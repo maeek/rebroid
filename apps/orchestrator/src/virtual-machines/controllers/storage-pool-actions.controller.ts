@@ -1,0 +1,112 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  HttpCode,
+  NotFoundException,
+  Param,
+  Post,
+  Put,
+  UseInterceptors,
+} from '@nestjs/common';
+import {
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
+import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { hostReadStatusDto } from '../dto/host-read-status.dto';
+import { storagePoolDto } from '../dto/host-inventory.dto';
+import {
+  SetStoragePoolAutostartDto,
+  StoragePoolActionResponseDto,
+} from '../dto/storage-pool-action.dto';
+import {
+  type StoragePoolAction,
+  type StoragePoolActionResult,
+  StoragePoolLifecycleService,
+  storagePoolActions,
+} from '../lifecycle/storage-pool-lifecycle.service';
+import type { Caller } from '../scope/caller';
+import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
+import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+
+const isPoolAction = (value: string): value is StoragePoolAction =>
+  (storagePoolActions as readonly string[]).includes(value);
+
+/** Activation, autostart and removal of storage pools. Only for the `all` scope. */
+@ApiTags('virtual-machines')
+@Controller('virtual-machines/hosts/:hostId/storage-pools/:poolUuid')
+@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
+@UseInterceptors(LibvirtErrorInterceptor)
+@ApiCallerHeaders()
+export class StoragePoolActionsController {
+  constructor(private readonly pools: StoragePoolLifecycleService) {}
+
+  @Post('actions/:action')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Activates or deactivates a storage pool and returns it read again. Forbidden outside the `all` scope; 404 when the pool does not exist; 409 when the pool’s state does not allow the action.',
+  })
+  @ApiParam({ name: 'action', enum: storagePoolActions })
+  @ApiOkResponse({ type: StoragePoolActionResponseDto })
+  async act(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('poolUuid') poolUuid: string,
+    @Param('action') action: string,
+  ): Promise<StoragePoolActionResponseDto> {
+    if (!isPoolAction(action)) throw new NotFoundException();
+    return respond(
+      await this.pools.perform(caller, { hostId, uuid: poolUuid }, action),
+    );
+  }
+
+  @Put('autostart')
+  @ApiOperation({
+    summary:
+      'Turns a storage pool’s autostart on or off and returns the pool read again. Forbidden outside the `all` scope.',
+  })
+  @ApiOkResponse({ type: StoragePoolActionResponseDto })
+  async autostart(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('poolUuid') poolUuid: string,
+    @Body() dto: SetStoragePoolAutostartDto,
+  ): Promise<StoragePoolActionResponseDto> {
+    return respond(
+      await this.pools.setAutostart(
+        caller,
+        { hostId, uuid: poolUuid },
+        dto.enabled,
+      ),
+    );
+  }
+
+  @Delete()
+  @HttpCode(204)
+  @ApiOperation({
+    summary:
+      'Removes an inactive storage pool’s definition; the data of its volumes stays on the host. 409 while the pool is active.',
+  })
+  @ApiNoContentResponse()
+  async remove(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('poolUuid') poolUuid: string,
+  ): Promise<void> {
+    await this.pools.remove(caller, { hostId, uuid: poolUuid });
+  }
+}
+
+const respond = ({
+  host,
+  pool,
+}: StoragePoolActionResult): StoragePoolActionResponseDto => ({
+  host: hostReadStatusDto(host),
+  pool: storagePoolDto(pool),
+});

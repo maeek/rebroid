@@ -12323,6 +12323,37 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/{hostId}/reconnect": {
+      "post": {
+        "operationId": "HostsController_reconnect",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Connect to a remote host now instead of after the retry wait. Returns the host once the attempt ended.",
+        "tags": [
+          "virtual-machines-hosts"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/hosts/{hostId}/rekey": {
       "post": {
         "operationId": "HostsController_rekey",
@@ -12730,6 +12761,204 @@
           }
         },
         "summary": "The volumes of a pool, read from the host on first request and kept current by pool events.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools/{poolUuid}/actions/{action}": {
+      "post": {
+        "operationId": "StoragePoolActionsController_act",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "poolUuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "activate",
+                "deactivate"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoragePoolActionResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Activates or deactivates a storage pool and returns it read again. Forbidden outside the `all` scope; 404 when the pool does not exist; 409 when the pool’s state does not allow the action.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools/{poolUuid}/autostart": {
+      "put": {
+        "operationId": "StoragePoolActionsController_autostart",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "poolUuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetStoragePoolAutostartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoragePoolActionResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Turns a storage pool’s autostart on or off and returns the pool read again. Forbidden outside the `all` scope.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools/{poolUuid}": {
+      "delete": {
+        "operationId": "StoragePoolActionsController_remove",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "poolUuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Removes an inactive storage pool’s definition; the data of its volumes stays on the host. 409 while the pool is active.",
         "tags": [
           "virtual-machines"
         ]
@@ -26389,6 +26618,38 @@
           "hostId",
           "uuid",
           "console"
+        ]
+      },
+      "StoragePoolActionResponseDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "pool": {
+            "description": "The pool read again after the action.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoragePoolDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "host",
+          "pool"
+        ]
+      },
+      "SetStoragePoolAutostartDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether libvirt starts the pool when its host starts."
+          }
+        },
+        "required": [
+          "enabled"
         ]
       }
     }

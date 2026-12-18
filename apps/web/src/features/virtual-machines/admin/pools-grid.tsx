@@ -1,8 +1,11 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { IconPlayerPlay, IconPlayerStop, IconToggleLeft, IconToggleRight, IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
+import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
@@ -10,9 +13,10 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmRowOpenAction, VmStateStatus } from '../grid/vm-grid-cells'
-import { CapacityBar } from './capacity-bar'
+import { CapacityText } from './capacity-bar'
 import {
   allHosts,
   hostNameOf,
@@ -22,13 +26,31 @@ import {
   sortInventory,
   type HostRead
 } from './inventory-model'
+import {
+  DeactivatePoolsDialog,
+  poolChangeApplies,
+  RemovePoolDialog,
+  usePoolActions,
+  type PoolChange
+} from './pool-actions'
 import type { VirtualMachineStoragePoolList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
 
 export type PoolRow = VirtualMachineStoragePoolList['pools'][number]
 
-/** Every storage pool on every host that answered. A row opens the pool's volumes. Read-only. */
+const poolKey = (pool: PoolRow) => `${pool.hostId}/${pool.uuid}`
+
+const changeIcons = {
+  activate: IconPlayerPlay,
+  deactivate: IconPlayerStop,
+  autostartOn: IconToggleRight,
+  autostartOff: IconToggleLeft
+} as const satisfies Record<PoolChange, unknown>
+
+const changes: readonly PoolChange[] = ['activate', 'deactivate', 'autostartOn', 'autostartOff']
+
+/** Every storage pool on every host that answered. A row opens the pool's page; selected pools can be changed together. */
 export const StoragePoolsGrid = ({
   reads,
   initialHost = allHosts,
@@ -39,6 +61,7 @@ export const StoragePoolsGrid = ({
   loading?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin.pools.grid')
+  const tActions = useTranslations('virtualMachines.admin.pools.actions')
   const router = useRouter()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
@@ -81,13 +104,25 @@ export const StoragePoolsGrid = ({
     [rows, sorting, reads]
   )
 
+  const rowIds = useMemo(() => sorted.map(pool => ({ id: poolKey(pool) })), [sorted])
+  const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(rowIds)
+  const selected = useMemo(() => sorted.filter(pool => selectedIds.has(poolKey(pool))), [sorted, selectedIds])
+  const { change, pending } = usePoolActions()
+  const [deactivating, setDeactivating] = useState<readonly PoolRow[] | null>(null)
+  const [removing, setRemoving] = useState<PoolRow | null>(null)
+  const applicable = (list: readonly PoolRow[], kind: PoolChange) => list.filter(pool => poolChangeApplies(pool, kind))
+  const run = (list: readonly PoolRow[], kind: PoolChange) => {
+    if (kind === 'deactivate') setDeactivating(applicable(list, kind))
+    else void change(list, kind)
+  }
+
   const columns = useMemo<DataGridColumnDef<PoolRow>[]>(
     () => [
       {
         id: 'name',
         accessorFn: pool => pool.name,
         header: t('columns.name'),
-        size: 170,
+        size: 150,
         enableHiding: false,
         meta: {
           compactSlot: 'title',
@@ -109,7 +144,7 @@ export const StoragePoolsGrid = ({
         id: 'host',
         accessorFn: pool => hostNameOf(reads, pool.hostId),
         header: t('columns.host'),
-        size: 120,
+        size: 110,
         meta: { mobile: 'subtitle', label: t('columns.host'), skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row }) => <span className='truncate'>{hostNameOf(reads, row.original.hostId)}</span>
       },
@@ -117,7 +152,7 @@ export const StoragePoolsGrid = ({
         id: 'type',
         accessorFn: pool => pool.type ?? '',
         header: t('columns.type'),
-        size: 110,
+        size: 100,
         meta: { mobile: 'subtitle', label: t('columns.type'), skeleton: { kind: 'text', width: 'w-12' } },
         cell: ({ row }) => (row.original.type ? t(`type.${row.original.type}`) : <DataGridEmpty />)
       },
@@ -125,7 +160,7 @@ export const StoragePoolsGrid = ({
         id: 'path',
         accessorFn: pool => pool.path ?? '',
         header: t('columns.path'),
-        size: 200,
+        size: 170,
         meta: { mobile: 'hidden', label: t('columns.path'), skeleton: { kind: 'text', width: 'w-40' } },
         cell: ({ row }) =>
           row.original.path ? (
@@ -143,7 +178,7 @@ export const StoragePoolsGrid = ({
         id: 'state',
         accessorFn: pool => pool.state,
         header: t('columns.state'),
-        size: 120,
+        size: 110,
         meta: {
           kind: 'status',
           compactSlot: 'status',
@@ -162,7 +197,7 @@ export const StoragePoolsGrid = ({
         id: 'autostart',
         accessorFn: pool => pool.autostart,
         header: t('columns.autostart'),
-        size: 120,
+        size: 100,
         meta: { mobile: 'hidden', label: t('columns.autostart'), skeleton: { kind: 'text', width: 'w-8' } },
         cell: ({ row }) => (
           <span className={row.original.autostart ? undefined : 'text-foreground-muted'}>
@@ -174,10 +209,10 @@ export const StoragePoolsGrid = ({
         id: 'capacity',
         accessorFn: pool => poolAllocationShare(pool) ?? -1,
         header: t('columns.capacity'),
-        size: 220,
-        meta: { mobile: 'subtitle', label: t('columns.capacity'), skeleton: { kind: 'text', width: 'w-32' } },
+        size: 320,
+        meta: { mobile: 'subtitle', label: t('columns.capacity'), skeleton: { kind: 'text', width: 'w-48' } },
         cell: ({ row }) => (
-          <CapacityBar
+          <CapacityText
             capacityBytes={row.original.capacityBytes}
             allocationBytes={row.original.allocationBytes}
             availableBytes={row.original.availableBytes}
@@ -226,6 +261,33 @@ export const StoragePoolsGrid = ({
           ]),
           onReset: () => setHost(allHosts)
         }}
+        selection={{
+          count: selected.length,
+          actions: (
+            <>
+              {changes.map(kind => {
+                const Icon = changeIcons[kind]
+                const count = applicable(selected, kind).length
+                const iconOnly = kind.startsWith('autostart')
+                return (
+                  <Button
+                    key={kind}
+                    type='button'
+                    variant='ghost'
+                    size={iconOnly ? 'icon-md' : undefined}
+                    aria-label={iconOnly ? tActions(kind) : undefined}
+                    title={iconOnly ? tActions(kind) : undefined}
+                    disabled={pending || count === 0}
+                    onClick={() => run(selected, kind)}
+                  >
+                    <Icon className='size-4' />
+                    {iconOnly ? null : tActions(kind)}
+                  </Button>
+                )
+              })}
+            </>
+          )
+        }}
       >
         <DataGrid
           loading={loading}
@@ -233,12 +295,12 @@ export const StoragePoolsGrid = ({
           data={sorted}
           fillPage
           focusRow={focusRow}
-          getRowId={pool => `${pool.hostId}/${pool.uuid}`}
+          getRowId={poolKey}
           sorting={sorting}
           onSortingChange={updater =>
             setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
           }
-          minWidth='62rem'
+          minWidth='64rem'
           rowActivation={{
             getLabel: pool => t('rowOpen', { name: pool.name }),
             onActivate: pool => router.push(poolHref(pool))
@@ -249,12 +311,57 @@ export const StoragePoolsGrid = ({
               href={poolHref(pool)}
             />
           )}
-          rowContextMenu={({ original: pool }) => (
-            <VmOpenMenuItem
-              label={t('rowOpen', { name: pool.name })}
-              href={poolHref(pool)}
-            />
-          )}
+          selection={{ selectAllLimit: 1000, selectedIds, onSelectedIdsChange: setSelectedIds }}
+          rowContextMenu={({ original: pool }) => {
+            const bulk = selectedIds.has(poolKey(pool)) && selected.length > 1
+            return (
+              <>
+                {bulk
+                  ? changes.map(kind => {
+                      const Icon = changeIcons[kind]
+                      const count = applicable(selected, kind).length
+                      return (
+                        <ContextMenuItem
+                          key={kind}
+                          disabled={pending || count === 0}
+                          onSelect={() => run(selected, kind)}
+                        >
+                          <Icon className='size-4' />
+                          {tActions(`bulk.${kind}`, { count: String(count) })}
+                        </ContextMenuItem>
+                      )
+                    })
+                  : null}
+                <VmOpenMenuItem
+                  label={t('rowOpen', { name: pool.name })}
+                  href={poolHref(pool)}
+                />
+                {changes
+                  .filter(kind => poolChangeApplies(pool, kind))
+                  .map(kind => {
+                    const Icon = changeIcons[kind]
+                    return (
+                      <ContextMenuItem
+                        key={kind}
+                        disabled={pending}
+                        onSelect={() => run([pool], kind)}
+                      >
+                        <Icon className='size-4' />
+                        {tActions(kind)}
+                      </ContextMenuItem>
+                    )
+                  })}
+                <ContextMenuItem
+                  className='text-danger focus:text-danger'
+                  disabled={pending || pool.state !== 'inactive'}
+                  onSelect={() => setRemoving(pool)}
+                >
+                  <IconTrash className='size-4' />
+                  {tActions('remove')}
+                </ContextMenuItem>
+              </>
+            )
+          }}
           unfilteredCount={pools.length}
           emptyState={
             <DataGridEmptyState
@@ -266,6 +373,18 @@ export const StoragePoolsGrid = ({
           }
         />
       </DataGridWorkspace>
+      <DeactivatePoolsDialog
+        pools={deactivating}
+        onClose={() => {
+          setDeactivating(null)
+          clearSelection()
+        }}
+      />
+      <RemovePoolDialog
+        pool={removing}
+        hostName={removing ? hostNameOf(reads, removing.hostId) : ''}
+        onClose={() => setRemoving(null)}
+      />
     </Section>
   )
 }

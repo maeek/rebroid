@@ -1420,6 +1420,66 @@ export function decodeStoragePoolLookupByUuidRet(
   };
 }
 
+export interface StoragePoolUndefineArgs {
+  pool: NonnullStoragePool;
+}
+
+export function encodeStoragePoolUndefineArgs(
+  writer: XdrWriter,
+  value: StoragePoolUndefineArgs,
+): void {
+  encodeNonnullStoragePool(writer, value.pool);
+}
+
+export function decodeStoragePoolUndefineArgs(
+  reader: XdrReader,
+): StoragePoolUndefineArgs {
+  return {
+    pool: decodeNonnullStoragePool(reader),
+  };
+}
+
+export interface StoragePoolCreateArgs {
+  pool: NonnullStoragePool;
+  flags: number;
+}
+
+export function encodeStoragePoolCreateArgs(
+  writer: XdrWriter,
+  value: StoragePoolCreateArgs,
+): void {
+  encodeNonnullStoragePool(writer, value.pool);
+  writer.uint(value.flags);
+}
+
+export function decodeStoragePoolCreateArgs(
+  reader: XdrReader,
+): StoragePoolCreateArgs {
+  return {
+    pool: decodeNonnullStoragePool(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface StoragePoolDestroyArgs {
+  pool: NonnullStoragePool;
+}
+
+export function encodeStoragePoolDestroyArgs(
+  writer: XdrWriter,
+  value: StoragePoolDestroyArgs,
+): void {
+  encodeNonnullStoragePool(writer, value.pool);
+}
+
+export function decodeStoragePoolDestroyArgs(
+  reader: XdrReader,
+): StoragePoolDestroyArgs {
+  return {
+    pool: decodeNonnullStoragePool(reader),
+  };
+}
+
 export interface StoragePoolGetXmlDescArgs {
   pool: NonnullStoragePool;
   flags: number;
@@ -1542,6 +1602,28 @@ export function decodeStoragePoolGetAutostartRet(
   reader: XdrReader,
 ): StoragePoolGetAutostartRet {
   return {
+    autostart: reader.int(),
+  };
+}
+
+export interface StoragePoolSetAutostartArgs {
+  pool: NonnullStoragePool;
+  autostart: number;
+}
+
+export function encodeStoragePoolSetAutostartArgs(
+  writer: XdrWriter,
+  value: StoragePoolSetAutostartArgs,
+): void {
+  encodeNonnullStoragePool(writer, value.pool);
+  writer.int(value.autostart);
+}
+
+export function decodeStoragePoolSetAutostartArgs(
+  reader: XdrReader,
+): StoragePoolSetAutostartArgs {
+  return {
+    pool: decodeNonnullStoragePool(reader),
     autostart: reader.int(),
   };
 }
@@ -3034,6 +3116,30 @@ export const remoteProcedures = {
     stream: "none",
     since: null,
   },
+  storagePoolCreate: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 78,
+    name: "REMOTE_PROC_STORAGE_POOL_CREATE",
+    stream: "none",
+    since: "0.4.1",
+  },
+  storagePoolDestroy: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 80,
+    name: "REMOTE_PROC_STORAGE_POOL_DESTROY",
+    stream: "none",
+    since: "0.4.1",
+  },
+  storagePoolUndefine: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 82,
+    name: "REMOTE_PROC_STORAGE_POOL_UNDEFINE",
+    stream: "none",
+    since: "0.4.1",
+  },
   storagePoolLookupByUuid: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3063,6 +3169,14 @@ export const remoteProcedures = {
     version: REMOTE_PROTOCOL_VERSION,
     number: 89,
     name: "REMOTE_PROC_STORAGE_POOL_GET_AUTOSTART",
+    stream: "none",
+    since: "0.4.1",
+  },
+  storagePoolSetAutostart: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 90,
+    name: "REMOTE_PROC_STORAGE_POOL_SET_AUTOSTART",
     stream: "none",
     since: "0.4.1",
   },
@@ -3712,6 +3826,51 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_STORAGE_POOL_CREATE (virStoragePoolCreate), since libvirt 0.4.1.
+   */
+  storagePoolCreate(
+    args: StoragePoolCreateArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.storagePoolCreate,
+      (writer) => encodeStoragePoolCreateArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_POOL_DESTROY (virStoragePoolDestroy), since libvirt 0.4.1.
+   */
+  storagePoolDestroy(
+    args: StoragePoolDestroyArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.storagePoolDestroy,
+      (writer) => encodeStoragePoolDestroyArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_POOL_UNDEFINE (virStoragePoolUndefine), since libvirt 0.4.1.
+   */
+  storagePoolUndefine(
+    args: StoragePoolUndefineArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.storagePoolUndefine,
+      (writer) => encodeStoragePoolUndefineArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_STORAGE_POOL_LOOKUP_BY_UUID (virStoragePoolLookupByUUID), since libvirt 0.4.1.
    */
   storagePoolLookupByUuid(
@@ -3767,6 +3926,21 @@ export class RemoteCalls {
       remoteProcedures.storagePoolGetAutostart,
       (writer) => encodeStoragePoolGetAutostartArgs(writer, args),
       decodeStoragePoolGetAutostartRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_POOL_SET_AUTOSTART (virStoragePoolSetAutostart), since libvirt 0.4.1.
+   */
+  storagePoolSetAutostart(
+    args: StoragePoolSetAutostartArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.storagePoolSetAutostart,
+      (writer) => encodeStoragePoolSetAutostartArgs(writer, args),
+      decodeNothing,
       options,
     );
   }

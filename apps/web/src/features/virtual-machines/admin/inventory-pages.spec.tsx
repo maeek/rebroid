@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewEmptyVolumes, previewNetworkReads, previewPoolReads, previewVolumes } from './inventory-preview'
 import { NetworksPageClient } from './networks-page-client'
@@ -9,11 +9,23 @@ import { StoragePoolsPageClient } from './storage-pools-page-client'
 import { VolumesPageClient } from './volumes-page-client'
 
 const push = vi.fn()
+const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
   usePathname: () => '/virtual-machines/networks',
-  useRouter: () => ({ push, refresh: vi.fn() }),
+  useRouter: () => ({ push, refresh, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams()
 }))
+
+const poolActions = vi.hoisted(() => {
+  const ok = { ok: true, data: {}, requestId: 'r' }
+  return {
+    activateStoragePoolAction: vi.fn(async () => ok),
+    deactivateStoragePoolAction: vi.fn(async () => ok),
+    setStoragePoolAutostartAction: vi.fn(async () => ok),
+    removeStoragePoolAction: vi.fn(async () => ok)
+  }
+})
+vi.mock('@/server/orchestrator/virtual-machines/actions/storage-pool-actions', () => poolActions)
 
 const row = (name: string) => {
   const found = screen
@@ -29,6 +41,10 @@ const rowNames = () =>
     .map(candidate => candidate.textContent ?? '')
 
 const wrap = { wrapper: QueryClientWrapper }
+
+beforeEach(() => {
+  vi.clearAllMocks()
+})
 
 describe('NetworksPageClient', () => {
   it('lists the networks of several hosts with their addresses and DHCP range', () => {
@@ -77,21 +93,26 @@ describe('NetworksPageClient', () => {
 })
 
 describe('StoragePoolsPageClient', () => {
-  it('draws each pool capacity as a resource bar and warns on a nearly full pool', () => {
+  it('reads each capacity as a share, what is allocated of the total and what is free', () => {
     render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
-    const meters = screen.getAllByRole('meter')
-    expect(meters.length).toBe(4)
-    const fast = within(row('fast')).getByRole('meter')
-    expect(fast.getAttribute('aria-valuenow')).toBe('96')
-    expect(fast.firstElementChild?.className).toContain('bg-warning')
-    const standard = within(row('empty')).getByRole('meter')
-    expect(standard.getAttribute('aria-valuenow')).toBe('0')
-    expect(within(row('empty')).getByText('0 B of 100 GB · 100 GB free')).toBeTruthy()
+    expect(within(row('fast')).getByText('96% · 192 GB of 200 GB · 8 GB free')).toBeTruthy()
+    expect(within(row('empty')).getByText('0% · 0 B of 100 GB · 100 GB free')).toBeTruthy()
+    expect(screen.queryAllByRole('meter')).toHaveLength(0)
   })
 
-  it('leaves the bar out of a pool with no capacity', () => {
+  it('leaves the capacity empty for a pool with none', () => {
     render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
-    expect(within(row('offline')).queryByRole('meter')).toBeNull()
+    expect(within(row('offline')).getAllByText('--').length).toBeGreaterThan(0)
+  })
+
+  it('has a checkbox per row and shows the bulk actions for the selected pools', () => {
+    render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
+    fireEvent.click(within(row('offline')).getByRole('checkbox'))
+    const bar = screen.getByRole('button', { name: 'Activate' })
+    expect(bar).toBeTruthy()
+    fireEvent.click(bar)
+    expect(poolActions.activateStoragePoolAction).toHaveBeenCalledWith('lab-1', '3b4c5d6e-7f80-4192-a3b4-c5d6e7f80910')
+    expect(screen.getByRole('button', { name: 'Deactivate' }).hasAttribute('disabled')).toBe(true)
   })
 
   it('notes the stale and unknown hosts and opens a pool on a row click', () => {
@@ -115,12 +136,61 @@ describe('StoragePoolsPageClient', () => {
 })
 
 describe('VolumesPageClient', () => {
-  it('lists the pool, its details and its volumes', () => {
+  it('lists the pool, its status and its volumes', () => {
     render(<VolumesPageClient data={previewVolumes} />, wrap)
     expect(screen.getByRole('heading', { name: 'default' })).toBeTruthy()
+    expect(screen.getAllByText('Running').length).toBeGreaterThan(0)
     expect(within(row('win11-test.qcow2')).getByText('128 GB')).toBeTruthy()
     expect(within(row('win11-test.qcow2')).getByText('96 GB')).toBeTruthy()
     expect(within(row('unreadable.img')).getAllByText('--').length).toBe(3)
+  })
+
+  it('shows the capacity as its own section with a progress bar', () => {
+    render(<VolumesPageClient data={previewVolumes} />, wrap)
+    expect(screen.getByRole('heading', { name: 'Capacity' })).toBeTruthy()
+    const meter = screen.getByRole('meter')
+    expect(Number(meter.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(0)
+    expect(screen.getByText('Allocated')).toBeTruthy()
+    expect(screen.getByText('Free')).toBeTruthy()
+  })
+
+  it('turns autostart off and deactivates an active pool after a confirmation', async () => {
+    render(<VolumesPageClient data={previewVolumes} />, wrap)
+    const pool = previewVolumes.pool
+    fireEvent.click(screen.getByRole('switch', { name: 'Autostart' }))
+    expect(poolActions.setStoragePoolAutostartAction).toHaveBeenCalledWith(pool?.hostId, pool?.uuid, !pool?.autostart)
+    fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    expect(poolActions.deactivateStoragePoolAction).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
+    await waitFor(() => expect(poolActions.deactivateStoragePoolAction).toHaveBeenCalledWith(pool?.hostId, pool?.uuid))
+  })
+
+  it('activates an inactive pool and keeps Remove for it only', () => {
+    const inactive = previewVolumes.pool && { ...previewVolumes.pool, state: 'inactive' as const }
+    render(<VolumesPageClient data={{ ...previewVolumes, pool: inactive ?? null }} />, wrap)
+    fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
+    expect(poolActions.activateStoragePoolAction).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Remove pool' }).hasAttribute('disabled')).toBe(false)
+  })
+
+  it('cannot remove an active pool', () => {
+    render(<VolumesPageClient data={previewVolumes} />, wrap)
+    expect(screen.getByRole('button', { name: 'Remove pool' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByText('Deactivate the pool before removing it.')).toBeTruthy()
+  })
+
+  it('removes a pool only after its name is typed', async () => {
+    const inactive = previewVolumes.pool && { ...previewVolumes.pool, state: 'inactive' as const }
+    render(<VolumesPageClient data={{ ...previewVolumes, pool: inactive ?? null }} />, wrap)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove pool' }))
+    const dialog = screen.getByRole('dialog')
+    const confirm = within(dialog).getByRole('button', { name: 'Remove pool' })
+    expect(confirm.hasAttribute('disabled')).toBe(true)
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: inactive?.name } })
+    fireEvent.click(confirm)
+    await waitFor(() =>
+      expect(poolActions.removeStoragePoolAction).toHaveBeenCalledWith(inactive?.hostId, inactive?.uuid)
+    )
   })
 
   it('says so for an empty pool', () => {

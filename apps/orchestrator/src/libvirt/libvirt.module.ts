@@ -13,6 +13,7 @@ import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
 import { LIBVIRT_INVENTORY_EVENTS } from './contracts/libvirt-inventory-events.port';
 import { LIBVIRT_INVENTORY } from './contracts/libvirt-inventory.port';
 import { LIBVIRT_MACHINE_LIFECYCLE } from './contracts/libvirt-machine-lifecycle.port';
+import { LIBVIRT_STORAGE_POOL_LIFECYCLE } from './contracts/libvirt-storage-pool-lifecycle.port';
 import { LibvirtConsoleService } from './console/libvirt-console.service';
 import { SshConsoleSessions } from './console/ssh-console-sessions';
 import { LibvirtInventoryEvents } from './events/libvirt-inventory-events.service';
@@ -21,6 +22,7 @@ import { HostPrivateKeys } from './hosts/host-private-keys';
 import { LibvirtHostRegistry } from './hosts/libvirt-host-registry.service';
 import { LibvirtInventoryService } from './inventory/libvirt-inventory.service';
 import { LibvirtMachineLifecycleService } from './lifecycle/libvirt-machine-lifecycle.service';
+import { LibvirtStoragePoolLifecycleService } from './lifecycle/libvirt-storage-pool-lifecycle.service';
 import { LibvirtHostsRepository } from './persistence/libvirt-hosts.repository';
 import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.module';
 
@@ -53,6 +55,11 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
     {
       provide: LIBVIRT_MACHINE_LIFECYCLE,
       useExisting: LibvirtMachineLifecycleService,
+    },
+    LibvirtStoragePoolLifecycleService,
+    {
+      provide: LIBVIRT_STORAGE_POOL_LIFECYCLE,
+      useExisting: LibvirtStoragePoolLifecycleService,
     },
     {
       provide: LIBVIRT_HOST_TRANSPORTS,
@@ -92,6 +99,7 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
     LIBVIRT_INVENTORY,
     LIBVIRT_INVENTORY_EVENTS,
     LIBVIRT_MACHINE_LIFECYCLE,
+    LIBVIRT_STORAGE_POOL_LIFECYCLE,
   ],
 })
 export class LibvirtModule {}

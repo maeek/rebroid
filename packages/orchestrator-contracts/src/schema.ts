@@ -3480,6 +3480,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/reconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect to a remote host now instead of after the retry wait. Returns the host once the attempt ended. */
+        post: operations["HostsController_reconnect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/hosts/{hostId}/rekey": {
         parameters: {
             query?: never;
@@ -3611,6 +3628,57 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools/{poolUuid}/actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activates or deactivates a storage pool and returns it read again. Forbidden outside the `all` scope; 404 when the pool does not exist; 409 when the pool’s state does not allow the action. */
+        post: operations["StoragePoolActionsController_act"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools/{poolUuid}/autostart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Turns a storage pool’s autostart on or off and returns the pool read again. Forbidden outside the `all` scope. */
+        put: operations["StoragePoolActionsController_autostart"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools/{poolUuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Removes an inactive storage pool’s definition; the data of its volumes stays on the host. 409 while the pool is active. */
+        delete: operations["StoragePoolActionsController_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7484,6 +7552,15 @@ export interface components {
             hostId: string;
             uuid: string;
             console: components["schemas"]["ConsoleAutomationDto"];
+        };
+        StoragePoolActionResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description The pool read again after the action. */
+            pool: components["schemas"]["StoragePoolDto"];
+        };
+        SetStoragePoolAutostartDto: {
+            /** @description Whether libvirt starts the pool when its host starts. */
+            enabled: boolean;
         };
     };
     responses: never;
@@ -14257,6 +14334,27 @@ export interface operations {
             };
         };
     };
+    HostsController_reconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostDto"];
+                };
+            };
+        };
+    };
     HostsController_rekey: {
         parameters: {
             query?: {
@@ -14458,6 +14556,90 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VolumeListDto"];
                 };
+            };
+        };
+    };
+    StoragePoolActionsController_act: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                poolUuid: string;
+                action: "activate" | "deactivate";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoragePoolActionResponseDto"];
+                };
+            };
+        };
+    };
+    StoragePoolActionsController_autostart: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                poolUuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetStoragePoolAutostartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoragePoolActionResponseDto"];
+                };
+            };
+        };
+    };
+    StoragePoolActionsController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                poolUuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

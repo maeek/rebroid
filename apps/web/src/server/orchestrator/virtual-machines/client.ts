@@ -18,6 +18,7 @@ import {
   machineListSchema,
   machineXmlSchema,
   networkListSchema,
+  storagePoolActionResponseSchema,
   storagePoolListSchema,
   virtualMachineStreamTokenSchema,
   volumeListSchema
@@ -28,12 +29,15 @@ import type {
   VirtualMachineConsoleSessionMint,
   VirtualMachineKeyboardLayout,
   VirtualMachineLifecycleAction,
-  VirtualMachineMetadataInput
+  VirtualMachineMetadataInput,
+  VirtualMachineStoragePoolAction
 } from '@/shared/contracts/virtual-machines'
 
 const machinePath = (hostId: string, uuid: string) =>
   `/virtual-machines/hosts/${encodePathSegment(hostId)}/machines/${encodePathSegment(uuid)}`
 const hostPath = (hostId: string) => `/virtual-machines/hosts/${encodePathSegment(hostId)}`
+const poolPath = (hostId: string, poolUuid: string) =>
+  `${hostPath(hostId)}/storage-pools/${encodePathSegment(poolUuid)}`
 
 const scoped = (caller: VirtualMachineCaller, signal?: AbortSignal) => ({
   headers: virtualMachineCallerHeaders(caller),
@@ -110,6 +114,33 @@ export const orchestratorVirtualMachinesClient = {
 
   listStoragePools(caller: VirtualMachineCaller, hostId: string) {
     return emptyRequest(`${hostPath(hostId)}/storage-pools`, storagePoolListSchema, scoped(caller))
+  },
+
+  /** Activates or deactivates a pool; answers with the pool read again. A pool in the wrong state is a 409. */
+  runPoolAction(
+    caller: VirtualMachineCaller,
+    hostId: string,
+    poolUuid: string,
+    action: VirtualMachineStoragePoolAction
+  ) {
+    return emptyRequest(`${poolPath(hostId, poolUuid)}/actions/${action}`, storagePoolActionResponseSchema, {
+      method: 'POST',
+      headers: virtualMachineCallerHeaders(caller)
+    })
+  },
+
+  setPoolAutostart(caller: VirtualMachineCaller, hostId: string, poolUuid: string, enabled: boolean) {
+    return jsonRequest(`${poolPath(hostId, poolUuid)}/autostart`, 'PUT', { enabled }, storagePoolActionResponseSchema, {
+      headers: virtualMachineCallerHeaders(caller)
+    })
+  },
+
+  /** Removes an inactive pool's definition; the data of its volumes stays on the host. */
+  removePool(caller: VirtualMachineCaller, hostId: string, poolUuid: string) {
+    return requestVoid(poolPath(hostId, poolUuid), {
+      method: 'DELETE',
+      headers: virtualMachineCallerHeaders(caller)
+    })
   },
 
   listVolumes(caller: VirtualMachineCaller, hostId: string, poolUuid: string) {

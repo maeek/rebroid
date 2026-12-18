@@ -1,0 +1,118 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
+import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../instance-admission/contracts/instance-admission.port';
+import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
+import type { HostId } from '../../libvirt/contracts/libvirt-host';
+import type { StoragePoolSummary } from '../../libvirt/contracts/libvirt-storage';
+import {
+  LIBVIRT_STORAGE_POOL_LIFECYCLE,
+  type LibvirtStoragePoolLifecyclePort,
+  type StoragePoolRef,
+} from '../../libvirt/contracts/libvirt-storage-pool-lifecycle.port';
+import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import type { HostReadStatus } from '../inventory/inventory-read-types';
+import type { Caller } from '../scope/caller';
+
+/** The pool read again after an action, with its host's freshness. */
+export interface StoragePoolActionResult {
+  host: HostReadStatus;
+  pool: StoragePoolSummary;
+}
+
+export const storagePoolActions = ['activate', 'deactivate'] as const;
+export type StoragePoolAction = (typeof storagePoolActions)[number];
+
+/**
+ * Changes of a storage pool: activate, deactivate, autostart and removal.
+ * For callers with scope `all` (pools are host-level objects); anyone else
+ * is refused. Every change is admitted work of kind `vm_change`, so a
+ * restore refuses it, and changes of one pool run one at a time. After the
+ * libvirt call the host's pools are read again and the snapshot is updated
+ * with what was read. Libvirt decides whether an action fits the pool's state
+ * (`InvalidState`); a pool must be inactive to be removed.
+ */
+@Injectable()
+export class StoragePoolLifecycleService {
+  private readonly queue = new KeyedSerialQueue<string>();
+
+  constructor(
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
+    @Inject(LIBVIRT_STORAGE_POOL_LIFECYCLE)
+    private readonly lifecycle: LibvirtStoragePoolLifecyclePort,
+    private readonly model: InventoryReadModel,
+  ) {}
+
+  perform(
+    caller: Caller,
+    ref: StoragePoolRef,
+    action: StoragePoolAction,
+    signal?: AbortSignal,
+  ): Promise<StoragePoolActionResult> {
+    return this.change(caller, ref, signal, (pool) =>
+      action === 'activate'
+        ? this.lifecycle.activate(pool, signal)
+        : this.lifecycle.deactivate(pool, signal),
+    );
+  }
+
+  setAutostart(
+    caller: Caller,
+    ref: StoragePoolRef,
+    enabled: boolean,
+    signal?: AbortSignal,
+  ): Promise<StoragePoolActionResult> {
+    return this.change(caller, ref, signal, (pool) =>
+      this.lifecycle.setAutostart(pool, enabled, signal),
+    );
+  }
+
+  /** Removes an inactive pool's definition. Its volumes' data stays on the host. */
+  async remove(
+    caller: Caller,
+    ref: StoragePoolRef,
+    signal?: AbortSignal,
+  ): Promise<{ host: HostReadStatus }> {
+    const pool = this.canonical(ref);
+    this.model.listStoragePools(caller, pool.hostId);
+    await this.exclusive(pool, () => this.lifecycle.remove(pool, signal));
+    const { host } = await this.model.readFreshStoragePools(
+      caller,
+      pool.hostId,
+      signal,
+    );
+    return { host };
+  }
+
+  private async change(
+    caller: Caller,
+    ref: StoragePoolRef,
+    signal: AbortSignal | undefined,
+    work: (ref: StoragePoolRef) => Promise<void>,
+  ): Promise<StoragePoolActionResult> {
+    const pool = this.canonical(ref);
+    this.model.listStoragePools(caller, pool.hostId);
+    await this.exclusive(pool, () => work(pool));
+    const { host, pools } = await this.model.readFreshStoragePools(
+      caller,
+      pool.hostId,
+      signal,
+    );
+    const read = pools.find((candidate) => candidate.uuid === pool.uuid);
+    if (!read) throw new LibvirtAdapterError('NotFound');
+    return { host, pool: read };
+  }
+
+  private canonical(ref: StoragePoolRef): StoragePoolRef {
+    return { hostId: ref.hostId as HostId, uuid: ref.uuid.toLowerCase() };
+  }
+
+  private exclusive(ref: StoragePoolRef, work: () => Promise<void>) {
+    return this.admission.admit('vm_change', () =>
+      this.queue.run(`${ref.hostId}/${ref.uuid}`, work),
+    );
+  }
+}
