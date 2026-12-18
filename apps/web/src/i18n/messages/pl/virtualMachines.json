@@ -337,7 +337,8 @@
         "title": "Sieci",
         "description": "Sieci libvirt na każdym hoście.",
         "loadFailureTitle": "Nie udało się wczytać sieci",
-        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
+        "add": "Dodaj sieć"
       },
       "grid": {
         "label": "Sieci libvirt",
@@ -387,27 +388,34 @@
         "start": "Uruchom",
         "stop": "Zatrzymaj",
         "autostartOn": "Włącz autostart",
-        "autostartOff": "Wyłącz autostart"
+        "autostartOff": "Wyłącz autostart",
+        "deleteSelected": "Usuń zaznaczone",
+        "deleteSelectedCount": "Usuń {count, plural, one {# zatrzymaną sieć} few {# zatrzymane sieci} many {# zatrzymanych sieci} other {# zatrzymanej sieci}}",
+        "delete": "Usuń"
       },
       "action": {
         "failure": {
           "start": "Nie udało się uruchomić sieci",
           "stop": "Nie udało się zatrzymać sieci",
-          "autostart": "Nie udało się zmienić autostartu"
+          "autostart": "Nie udało się zmienić autostartu",
+          "remove": "Nie udało się usunąć sieci"
         },
         "done": {
           "start": "Uruchomiono {name}",
           "stop": "Zatrzymano {name}",
           "autostartOn": "Włączono autostart dla {name}",
-          "autostartOff": "Wyłączono autostart dla {name}"
+          "autostartOff": "Wyłączono autostart dla {name}",
+          "remove": "Usunięto {name}"
         },
         "bulkDone": {
           "start": "Uruchomiono sieci",
-          "stop": "Zatrzymano sieci"
+          "stop": "Zatrzymano sieci",
+          "remove": "Usunięto sieci"
         },
         "bulkFailed": {
           "start": "Nie wszystkie sieci udało się uruchomić",
-          "stop": "Nie wszystkie sieci udało się zatrzymać"
+          "stop": "Nie wszystkie sieci udało się zatrzymać",
+          "remove": "Nie udało się usunąć niektórych sieci"
         }
       },
       "stop": {
@@ -448,6 +456,76 @@
         },
         "loadFailureTitle": "Nie udało się wczytać sieci",
         "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+      },
+      "add": {
+        "title": "Dodaj sieć",
+        "description": "Definiuje sieć NAT lub izolowaną na hoście. Sieć można uruchomić od razu lub później.",
+        "noHost": "Żaden host nie jest połączony, więc nie można dodać sieci.",
+        "host": "Host",
+        "name": "Nazwa",
+        "forward": "Tryb przekazywania",
+        "forwardOptions": {
+          "nat": "NAT",
+          "isolated": "Izolowana"
+        },
+        "forwardDescription": {
+          "nat": "Maszyny łączą się z sieciami zewnętrznymi przez hosta.",
+          "isolated": "Maszyny w sieci widzą tylko siebie nawzajem i hosta."
+        },
+        "bridge": "Nazwa mostka",
+        "bridgeDescription": "Opcjonalnie. Gdy puste, libvirt wybierze nazwę.",
+        "address": "Adres sieci",
+        "addressDescription": "Adres sieci na hoście, na przykład 192.168.50.1.",
+        "prefix": "Prefiks",
+        "dhcp": "Zakres DHCP",
+        "dhcpDescription": "Opcjonalnie. Zostaw oba pola puste, aby nie uruchamiać DHCP.",
+        "dhcpStart": "Pierwszy adres DHCP",
+        "dhcpEnd": "Ostatni adres DHCP",
+        "autostart": "Autostart",
+        "autostartDescription": "Uruchamiaj sieć razem z hostem.",
+        "startNow": "Uruchom teraz",
+        "startNowDescription": "Uruchom sieć po jej zdefiniowaniu.",
+        "submit": "Dodaj sieć",
+        "pending": "Dodawanie",
+        "created": "Dodano {name}",
+        "incomplete": "Sieć została dodana, ale nie udało się jej uruchomić lub ustawić autostartu. Otwórz ją, aby spróbować ponownie.",
+        "problems": {
+          "name": {
+            "required": "Podaj nazwę.",
+            "invalid": "Użyj liter, cyfr, kropek, myślników i podkreślników, zaczynając od litery lub cyfry.",
+            "taken": "Sieć o tej nazwie już istnieje na hoście."
+          },
+          "bridge": {
+            "invalid": "Użyj do 15 liter, cyfr, kropek, myślników lub podkreślników, zaczynając od litery."
+          },
+          "address": {
+            "required": "Podaj adres.",
+            "invalid": "Podaj adres IPv4.",
+            "outside": "Użyj adresu hosta, a nie adresu sieci lub rozgłoszeniowego podsieci."
+          },
+          "prefix": {
+            "invalid": "Podaj prefiks od 8 do 30."
+          },
+          "dhcp": {
+            "invalid": "Podaj oba adresy, pierwszy przed ostatnim.",
+            "outside": "Zakres musi leżeć w podsieci i pomijać adres sieci."
+          }
+        }
+      },
+      "delete": {
+        "section": "Usuń sieć",
+        "sectionDescription": "Usuwa definicję sieci {name} z hosta. Maszyny, które z niej korzystają, tracą połączenie.",
+        "stopFirst": "Zatrzymaj sieć przed jej usunięciem.",
+        "action": "Usuń sieć",
+        "title": "Usunąć {name}?",
+        "bulkTitle": "Usunąć {count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}?",
+        "description": "Usuwana jest tylko definicja sieci. Podłączone maszyny zachowują interfejs, ale tracą połączenie.",
+        "confirm": "Usuń sieć",
+        "bulkConfirm": "Usuń {count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}",
+        "deleting": "Usuwanie",
+        "attachedTitle": "{count, plural, one {Podłączona jest # maszyna} few {Podłączone są # maszyny} many {Podłączonych jest # maszyn} other {Podłączonych jest # maszyny}}",
+        "attachedDescription": "{names}{more, plural, =0 {} other { i # więcej}}",
+        "attachedUnknown": "Nie udało się sprawdzić maszyn podłączonych do sieci."
       }
     },
     "pools": {

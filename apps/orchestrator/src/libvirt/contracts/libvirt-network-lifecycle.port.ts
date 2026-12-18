@@ -1,4 +1,5 @@
-import type { NetworkRef } from './libvirt-network';
+import type { NetworkDefinition, NetworkRef } from './libvirt-network';
+import type { HostId } from './libvirt-host';
 
 /** Injection token for the network lifecycle port. The adapter binds it with `useExisting`. */
 export const LIBVIRT_NETWORK_LIFECYCLE = Symbol('LIBVIRT_NETWORK_LIFECYCLE');
@@ -23,4 +24,17 @@ export interface LibvirtNetworkLifecyclePort {
     enabled: boolean,
     signal?: AbortSignal,
   ): Promise<void>;
+  /**
+   * Defines a persistent, inactive network from the definition and returns its
+   * UUID. The caller checks that the name is free: libvirt would redefine an
+   * existing network of the same name. A definition libvirt refuses (a bridge
+   * name or range already in use) is `Failed`.
+   */
+  define(
+    hostId: HostId,
+    definition: NetworkDefinition,
+    signal?: AbortSignal,
+  ): Promise<string>;
+  /** Undefines an inactive network. `InvalidState` while it is active. */
+  remove(ref: NetworkRef, signal?: AbortSignal): Promise<void>;
 }

@@ -342,18 +342,32 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     ref: NetworkRef,
     signal?: AbortSignal,
   ): Promise<{ host: HostReadStatus; network: NetworkSummary }> {
+    const { host, networks } = await this.readNetworksFresh(
+      caller,
+      ref.hostId,
+      signal,
+    );
+    const uuid = ref.uuid.toLowerCase();
+    const network = networks.find((candidate) => candidate.uuid === uuid);
+    if (!network) throw new LibvirtAdapterError('NotFound');
+    return { host, network };
+  }
+
+  /** Like `readNetworkFresh` for all of a host's networks. */
+  async readNetworksFresh(
+    caller: Caller,
+    hostId: HostId,
+    signal?: AbortSignal,
+  ): Promise<{ host: HostReadStatus; networks: NetworkSummary[] }> {
     this.assertAll(caller);
-    const startEntry = this.entries.get(ref.hostId);
-    const networks = await this.inventory.listNetworks(ref.hostId, signal);
-    const entry = this.entries.get(ref.hostId);
+    const startEntry = this.entries.get(hostId);
+    const networks = await this.inventory.listNetworks(hostId, signal);
+    const entry = this.entries.get(hostId);
     if (entry?.live && entry === startEntry && !entry.changedDuringBuild) {
       entry.networks = networks;
       entry.refreshedAt = new Date();
     }
-    const uuid = ref.uuid.toLowerCase();
-    const network = networks.find((candidate) => candidate.uuid === uuid);
-    if (!network) throw new LibvirtAdapterError('NotFound');
-    return { host: this.statusOfHost(ref.hostId), network };
+    return { host: this.statusOfHost(hostId), networks };
   }
 
   listStoragePools(

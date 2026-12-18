@@ -26,5 +26,7 @@ export const networkPowerAction = (network: Pick<VirtualMachineNetwork, 'state'>
 /** The networks each bulk action applies to; the rest of a selection is left alone. */
 export const networkBulkTargets = (networks: readonly VirtualMachineNetwork[]) => ({
   start: networks.filter(network => network.state === 'inactive'),
-  stop: networks.filter(network => network.state === 'active')
+  stop: networks.filter(network => network.state === 'active'),
+  /** Only a stopped network can be deleted. */
+  delete: networks.filter(network => network.state === 'inactive')
 })

@@ -1,10 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import type { LibvirtClient, NonnullNetwork } from '@rebroid/libvirt-rpc';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
-import type { NetworkRef } from '../contracts/libvirt-network';
+import type { HostId } from '../contracts/libvirt-host';
+import type {
+  NetworkDefinition,
+  NetworkRef,
+} from '../contracts/libvirt-network';
 import type { LibvirtNetworkLifecyclePort } from '../contracts/libvirt-network-lifecycle.port';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
-import { parseUuid } from '../inventory/uuid';
+import { formatUuid, parseUuid } from '../inventory/uuid';
+import { networkDefinitionXml } from './network-definition-xml';
 
 type NetworkCall = (
   client: LibvirtClient,
@@ -59,6 +64,36 @@ export class LibvirtNetworkLifecycleService implements LibvirtNetworkLifecyclePo
           { net, autostart: enabled ? 1 : 0 },
           { signal: callSignal },
         ),
+      signal,
+    );
+  }
+
+  async define(
+    hostId: HostId,
+    definition: NetworkDefinition,
+    signal?: AbortSignal,
+  ): Promise<string> {
+    const xml = networkDefinitionXml(definition);
+    return this.registry.call(
+      hostId,
+      { procedure: 'networkDefineXml', kind: 'lifecycle', signal },
+      async (client, callSignal) => {
+        const { net } = await client.networkDefineXml(
+          { xml },
+          { signal: callSignal },
+        );
+        return formatUuid(net.uuid);
+      },
+    );
+  }
+
+  remove(ref: NetworkRef, signal?: AbortSignal): Promise<void> {
+    return this.act(
+      ref,
+      'networkUndefine',
+      false,
+      (client, net, callSignal) =>
+        client.networkUndefine({ net }, { signal: callSignal }),
       signal,
     );
   }

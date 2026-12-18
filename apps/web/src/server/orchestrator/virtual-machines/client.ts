@@ -18,6 +18,7 @@ import {
   machineListSchema,
   machineXmlSchema,
   networkActionResponseSchema,
+  networkCreateResponseSchema,
   networkListSchema,
   storagePoolActionResponseSchema,
   networkXmlSchema,
@@ -33,7 +34,8 @@ import type {
   VirtualMachineLifecycleAction,
   VirtualMachineMetadataInput,
   VirtualMachineStoragePoolAction,
-  VirtualMachineNetworkAction
+  VirtualMachineNetworkAction,
+  CreateVirtualMachineNetworkInput
 } from '@/shared/contracts/virtual-machines'
 
 const machinePath = (hostId: string, uuid: string) =>
@@ -114,6 +116,18 @@ export const orchestratorVirtualMachinesClient = {
 
   listNetworks(caller: VirtualMachineCaller, hostId: string) {
     return emptyRequest(`${hostPath(hostId)}/networks`, networkListSchema, scoped(caller))
+  },
+
+  /** Defines a NAT or isolated network and optionally starts it. A taken name is a 409. */
+  createNetwork(caller: VirtualMachineCaller, hostId: string, input: CreateVirtualMachineNetworkInput) {
+    return jsonRequest(`${hostPath(hostId)}/networks`, 'POST', input, networkCreateResponseSchema, {
+      headers: virtualMachineCallerHeaders(caller)
+    })
+  },
+
+  /** Removes a stopped network's definition. An active network is a 409. */
+  removeNetwork(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return requestVoid(networkPath(hostId, uuid), { method: 'DELETE', headers: virtualMachineCallerHeaders(caller) })
   },
 
   getNetworkXml(caller: VirtualMachineCaller, hostId: string, uuid: string) {

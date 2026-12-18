@@ -1,4 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
+import type { HostId } from '../../libvirt/contracts/libvirt-host';
 import type { NetworkRef } from '../../libvirt/contracts/libvirt-network';
 import {
   LIBVIRT_NETWORK_LIFECYCLE,
@@ -7,7 +13,13 @@ import {
 import type { NetworkSummary } from '../../libvirt/contracts/libvirt-network';
 import type { HostReadStatus } from '../inventory/inventory-read-types';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { errorBody } from '../../common/errors/error-body';
 import type { Caller } from '../scope/caller';
+import {
+  checkNetworkDefinition,
+  type NetworkDefinitionInput,
+  type NetworkDefinitionProblem,
+} from './network-definition.rules';
 
 export const networkPowerActions = ['start', 'stop'] as const;
 export type NetworkPowerAction = (typeof networkPowerActions)[number];
@@ -15,6 +27,19 @@ export type NetworkPowerAction = (typeof networkPowerActions)[number];
 export interface NetworkActionResult {
   host: HostReadStatus;
   network: NetworkSummary;
+}
+
+const problemFields: Record<NetworkDefinitionProblem, string> = {
+  name: 'name',
+  bridge: 'bridge',
+  address: 'ipv4.address',
+  prefix: 'ipv4.prefix',
+  dhcp: 'ipv4.dhcp',
+};
+
+export interface NetworkCreateResult extends NetworkActionResult {
+  /** Steps after defining that failed; the network exists either way. */
+  incomplete: ('start' | 'autostart')[];
 }
 
 /**
@@ -49,6 +74,60 @@ export class NetworkActionsService {
     return this.run(caller, ref, () =>
       this.lifecycle.setAutostart(ref, enabled),
     );
+  }
+
+  /**
+   * Defines a network, then sets its autostart and starts it as asked. The
+   * network exists once it is defined, so a failure of a later step is
+   * reported in `incomplete` instead of failing the request.
+   */
+  async create(
+    caller: Caller,
+    hostId: HostId,
+    input: NetworkDefinitionInput & { autostart: boolean; start: boolean },
+  ): Promise<NetworkCreateResult> {
+    this.model.assertAll(caller);
+    const checked = checkNetworkDefinition(input);
+    if (!checked.ok) {
+      throw new BadRequestException(
+        errorBody('validation', 'The network settings are not valid.', {
+          fields: [problemFields[checked.problem]],
+        }),
+      );
+    }
+    const { definition } = checked;
+    const existing = await this.model.readNetworksFresh(caller, hostId);
+    if (existing.networks.some(({ name }) => name === definition.name)) {
+      throw new ConflictException(
+        errorBody(
+          'conflict',
+          'A network with this name already exists on the host.',
+          {
+            fields: ['name'],
+          },
+        ),
+      );
+    }
+    const uuid = await this.lifecycle.define(hostId, definition);
+    const ref = { hostId, uuid };
+    const incomplete: NetworkCreateResult['incomplete'] = [];
+    if (input.autostart) {
+      await this.lifecycle
+        .setAutostart(ref, true)
+        .catch(() => incomplete.push('autostart'));
+    }
+    if (input.start) {
+      await this.lifecycle.start(ref).catch(() => incomplete.push('start'));
+    }
+    const { host, network } = await this.model.readNetworkFresh(caller, ref);
+    return { host, network, incomplete };
+  }
+
+  /** Undefines a stopped network; `InvalidState` (409) while it is active. */
+  async remove(caller: Caller, ref: NetworkRef): Promise<void> {
+    this.model.assertAll(caller);
+    await this.lifecycle.remove(ref);
+    await this.model.readNetworksFresh(caller, ref.hostId);
   }
 
   private async run(

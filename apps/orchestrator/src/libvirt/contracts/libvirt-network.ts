@@ -47,3 +47,16 @@ export interface NetworkRef {
   hostId: HostId;
   uuid: string;
 }
+
+/** What an administrator can define: a NAT or isolated network with one IPv4 range. */
+export interface NetworkDefinition {
+  name: string;
+  forward: 'nat' | 'isolated';
+  /** The host bridge's name; null lets libvirt pick one. */
+  bridge: string | null;
+  ipv4: {
+    address: string;
+    prefix: number;
+    dhcp: DhcpRange | null;
+  };
+}

@@ -52,6 +52,6 @@ describe('network model', () => {
   it('splits a selection into the networks each bulk action applies to', () => {
     const active = network('active', { uuid: 'a' })
     const inactive = network('inactive', { uuid: 'b' })
-    expect(networkBulkTargets([active, inactive])).toEqual({ start: [inactive], stop: [active] })
+    expect(networkBulkTargets([active, inactive])).toEqual({ start: [inactive], stop: [active], delete: [inactive] })
   })
 })
