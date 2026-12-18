@@ -130,6 +130,7 @@ import {
   UsersListPreview
 } from './preview-compositions'
 import { ReorderRefreshDisclosurePreview } from './reorder-refresh-disclosure-preview'
+import { SecurityAuditPreview } from './security-audit-preview'
 import { SkeletonContractFixture } from './skeleton-contract-fixture'
 import { VmMachinePreview } from './vm-machine-preview'
 import { VmMiniPlayerPreview } from './vm-mini-player-preview'
@@ -213,6 +214,7 @@ export default async function SkeletonContractPage({
   if (editor === 'immediate-feedback') return <ImmediateFeedbackPreview />
   if (editor === 'field-feedback') return <FieldFeedbackPreview />
   if (editor === 'interaction-polish') return <InteractionPolishPreview />
+  if (editor === 'security-audit') return <SecurityAuditPreview />
   if (editor === 'console-player')
     return (
       <ConsolePlayerPreview

@@ -216,4 +216,101 @@ describe('host kernel parsing', () => {
     ).toBe(false);
     expect(cpuInfoHasHypervisorFlag('processor\t: 0\n')).toBeNull();
   });
+
+  describe('virtual machine checks', () => {
+    const vmChecks = (input: SecurityAuditInput) =>
+      runSecurityAuditChecks(input).filter((check) =>
+        check.id.startsWith('vm_'),
+      );
+    const host = {
+      username: 'rebroid',
+      pinned: true,
+      keyChanged: false,
+      keyUnavailable: false,
+    };
+    const console = {
+      maxPerMachine: 4,
+      maxPerUser: 4,
+      maxSessions: 64,
+      idleMinutes: 60,
+      maxHours: 8,
+    };
+
+    it('leaves them out while the feature is off', () => {
+      expect(vmChecks(hardened)).toEqual([]);
+      expect(vmChecks({ ...hardened, virtualMachines: null })).toEqual([]);
+    });
+
+    it('checks only the console limits without remote hosts', () => {
+      const checks = vmChecks({
+        ...hardened,
+        virtualMachines: { remoteHosts: [], console },
+      });
+      expect(checks.map((check) => check.id)).toEqual(['vm_console_limits']);
+      expect(checks[0]?.status).toBe('in_place');
+    });
+
+    it('rates host key pinning by the worst host', () => {
+      const status = (hosts: (typeof host)[]) =>
+        statusOf(
+          { ...hardened, virtualMachines: { remoteHosts: hosts, console } },
+          'vm_host_key_pinning',
+        );
+      expect(status([host])).toEqual({
+        id: 'vm_host_key_pinning',
+        status: 'in_place',
+        observed: '1/1',
+      });
+      expect(status([host, { ...host, pinned: false }])?.status).toBe('review');
+      expect(
+        status([host, { ...host, pinned: false, keyChanged: true }])?.status,
+      ).toBe('attention');
+    });
+
+    it('flags a host key the keyring cannot open', () => {
+      const input = (keyUnavailable: boolean) => ({
+        ...hardened,
+        virtualMachines: {
+          remoteHosts: [{ ...host, keyUnavailable }],
+          console,
+        },
+      });
+      expect(statusOf(input(false), 'vm_host_key_storage')?.status).toBe(
+        'in_place',
+      );
+      expect(statusOf(input(true), 'vm_host_key_storage')?.status).toBe(
+        'attention',
+      );
+    });
+
+    it('always asks for review of the SSH key restrictions and lists the users', () => {
+      expect(
+        statusOf(
+          {
+            ...hardened,
+            virtualMachines: {
+              remoteHosts: [host, { ...host, username: 'root' }],
+              console,
+            },
+          },
+          'vm_ssh_access',
+        ),
+      ).toEqual({ id: 'vm_ssh_access', status: 'review', observed: 'rebroid, root' });
+    });
+
+    it('asks for review of console limits above the ceilings', () => {
+      expect(
+        statusOf(
+          {
+            ...hardened,
+            virtualMachines: {
+              remoteHosts: [],
+              console: { ...console, maxHours: 72 },
+            },
+          },
+          'vm_console_limits',
+        )?.status,
+      ).toBe('review');
+    });
+  });
 });

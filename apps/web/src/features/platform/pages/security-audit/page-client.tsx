@@ -2,13 +2,13 @@
 
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useFormatters } from '@/lib/use-formatters'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { groupSecurityAuditChecks, securityAuditGroups } from './model/security-audit-presentation'
 import { SecurityAuditCheckRow } from './ui/security-audit-check-row'
 import { SecurityAuditSummary } from './ui/security-audit-summary'
@@ -61,30 +61,33 @@ export const SecurityAuditPageClient = ({
         />
         {audit ? (
           <>
-            <SecurityAuditSummary
-              checks={audit.checks}
-              checkedAt={format.dateTime(audit.checkedAt, '-')}
-            />
-            {groupSecurityAuditChecks(audit.checks).map(group =>
-              group.checks.length > 0 ? (
-                <Section
-                  key={group.id}
-                  surface='panel'
-                  title={t(`groups.${group.id}.title`)}
-                  description={t(`groups.${group.id}.description`)}
-                  contentClassName='gap-0'
-                >
-                  <ul className='grid divide-y divide-surface-border/60'>
+            <SettingsSections>
+              <SettingsSection
+                title={t('summary.title')}
+                description={t('summary.description')}
+              >
+                <SecurityAuditSummary
+                  checks={audit.checks}
+                  checkedAt={format.dateTime(audit.checkedAt, '-')}
+                />
+              </SettingsSection>
+              {groupSecurityAuditChecks(audit.checks).map(group =>
+                group.checks.length > 0 ? (
+                  <SettingsSection
+                    key={group.id}
+                    title={t(`groups.${group.id}.title`)}
+                    description={t(`groups.${group.id}.description`)}
+                  >
                     {group.checks.map(check => (
                       <SecurityAuditCheckRow
                         key={check.id}
                         check={check}
                       />
                     ))}
-                  </ul>
-                </Section>
-              ) : null
-            )}
+                  </SettingsSection>
+                ) : null
+              )}
+            </SettingsSections>
           </>
         ) : null}
         {loading ? <LoadingGroups /> : null}
