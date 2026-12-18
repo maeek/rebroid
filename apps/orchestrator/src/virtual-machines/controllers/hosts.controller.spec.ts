@@ -7,6 +7,7 @@ import { Test } from '@nestjs/testing';
 import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
 import type { HostSummary } from '../../libvirt/contracts/libvirt-host';
 import { LIBVIRT_HOSTS } from '../../libvirt/contracts/libvirt-hosts.port';
+import { LIBVIRT_INVENTORY } from '../../libvirt/contracts/libvirt-inventory.port';
 import { HostsController } from './hosts.controller';
 
 const since = new Date('2026-12-16T10:00:00.000Z');
@@ -55,11 +56,17 @@ describe('HostsController', () => {
     rekey: jest.fn(),
   };
 
+  const inventory = { readHostResources: jest.fn() };
+
   beforeEach(async () => {
     for (const method of Object.values(hosts)) method.mockReset();
+    inventory.readHostResources.mockReset();
     const module = await Test.createTestingModule({
       controllers: [HostsController],
-      providers: [{ provide: LIBVIRT_HOSTS, useValue: hosts }],
+      providers: [
+        { provide: LIBVIRT_HOSTS, useValue: hosts },
+        { provide: LIBVIRT_INVENTORY, useValue: inventory },
+      ],
     }).compile();
     server = module.createNestApplication<NestFastifyApplication>(
       new FastifyAdapter(),
@@ -96,6 +103,42 @@ describe('HostsController', () => {
         },
       },
     ]);
+  });
+
+  it('reads the live resources of a host', async () => {
+    inventory.readHostResources.mockResolvedValue({
+      collectedAt: since,
+      cpuCount: 4,
+      cpu: { userNs: 1, kernelNs: 2, idleNs: 3, iowaitNs: 4 },
+      memory: { totalKib: 10, freeKib: 5, buffersKib: 1, cachedKib: 2 },
+    });
+
+    const response = await server.inject({
+      method: 'GET',
+      url: '/virtual-machines/hosts/host-1/resources',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      collectedAt: since.toISOString(),
+      cpuCount: 4,
+      cpu: { userNs: 1, kernelNs: 2, idleNs: 3, iowaitNs: 4 },
+      memory: { totalKib: 10, freeKib: 5, buffersKib: 1, cachedKib: 2 },
+    });
+    expect(inventory.readHostResources).toHaveBeenCalledWith('host-1');
+  });
+
+  it('answers 503 for the resources of a host that is not connected', async () => {
+    inventory.readHostResources.mockRejectedValue(
+      new LibvirtAdapterError('HostUnavailable'),
+    );
+
+    const response = await server.inject({
+      method: 'GET',
+      url: '/virtual-machines/hosts/host-1/resources',
+    });
+
+    expect(response.statusCode).toBe(503);
   });
 
   it('creates a host and returns the public key and the suggested line', async () => {

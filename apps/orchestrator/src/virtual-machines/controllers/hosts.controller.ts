@@ -23,6 +23,10 @@ import {
   type LibvirtHostsPort,
 } from '../../libvirt/contracts/libvirt-hosts.port';
 import {
+  LIBVIRT_INVENTORY,
+  type LibvirtInventoryPort,
+} from '../../libvirt/contracts/libvirt-inventory.port';
+import {
   AcceptHostKeyDto,
   CreatedHostDto,
   CreateRemoteHostDto,
@@ -32,6 +36,7 @@ import {
   PublicKeyQueryDto,
   UpdateRemoteHostDto,
 } from '../dto/host.dto';
+import { HostResourcesDto, hostResourcesDto } from '../dto/host-resources.dto';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
@@ -47,6 +52,7 @@ import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
 export class HostsController {
   constructor(
     @Inject(LIBVIRT_HOSTS) private readonly hosts: LibvirtHostsPort,
+    @Inject(LIBVIRT_INVENTORY) private readonly inventory: LibvirtInventoryPort,
   ) {}
 
   @Get()
@@ -90,6 +96,16 @@ export class HostsController {
   @ApiNoContentResponse()
   async remove(@Param('hostId') hostId: string): Promise<void> {
     await this.hosts.remove(hostId);
+  }
+
+  @Get(':hostId/resources')
+  @ApiOperation({
+    summary:
+      'Live CPU and memory of a connected host, from libvirt node statistics. CPU times are cumulative counters.',
+  })
+  @ApiOkResponse({ type: HostResourcesDto })
+  async resources(@Param('hostId') hostId: string): Promise<HostResourcesDto> {
+    return hostResourcesDto(await this.inventory.readHostResources(hostId));
   }
 
   @Get(':hostId/public-key')

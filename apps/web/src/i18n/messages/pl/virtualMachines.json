@@ -556,6 +556,21 @@
       "open": "Otwórz",
       "title": "Sieci i pule danych"
     },
+    "resources": {
+      "title": "Zasoby na żywo",
+      "paused": "Wstrzymano",
+      "live": "Na żywo · co {seconds, number} s",
+      "resume": "Wznów",
+      "pause": "Wstrzymaj",
+      "clear": "Wyczyść",
+      "cpu": "CPU",
+      "cpuDetail": "{cpus, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}} · szczyt {peak}",
+      "memory": "Pamięć",
+      "memoryDetail": "szczyt {peak} · łącznie {total}",
+      "failed": "Nie udało się odczytać zasobów hosta na żywo.",
+      "notConnected": "Zasoby na żywo są dostępne, gdy host jest połączony.",
+      "sampling": "CPU i pamięć pochodzą ze statystyk węzła libvirt, próbkowanych co {seconds, number} s, gdy ta strona jest otwarta. Nic nie jest zapisywane; wykresy zerują się po wyjściu."
+    },
     "local": "Lokalnego hosta definiuje konfiguracja wdrożenia, więc nie można go tu zmienić.",
     "remove": {
       "title": "Usuń hosta",

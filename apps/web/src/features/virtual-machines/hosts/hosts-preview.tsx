@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { actionOk } from '@/shared/actions/action-result'
 import { virtualMachinesQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { AddHostDialog } from './add-host-dialog'
 import { connectedState, hostKey, localHost, sshHost } from './host-fixtures'
@@ -163,11 +164,47 @@ const list: VirtualMachineList = {
   machines: [...machines('local', 2), ...machines('lab-1', 5)]
 }
 
+/** Answers the live-resources reads with counters that advance 4 CPUs by 5 s per read at a wandering load. */
+const previewResources = () => {
+  if (typeof window === 'undefined') return
+  let reads = 0
+  let busyNs = 0
+  let idleNs = 0
+  const original = window.fetch.bind(window)
+  window.fetch = (input, init) => {
+    const url = input instanceof Request ? input.url : String(input)
+    if (!url.endsWith('/resources')) return original(input, init)
+    reads += 1
+    const load = 0.35 + 0.25 * Math.sin(reads / 2) + 0.05 * Math.sin(reads * 3.1)
+    busyNs += 4 * 5e9 * load
+    idleNs += 4 * 5e9 * (1 - load)
+    const memoryUsedKib = (9 + 2 * Math.sin(reads / 4)) * 1024 * 1024
+    const body = actionOk({
+      collectedAt: new Date().toISOString(),
+      cpuCount: 4,
+      cpu: {
+        userNs: Math.round(busyNs * 0.8),
+        kernelNs: Math.round(busyNs * 0.2),
+        idleNs: Math.round(idleNs),
+        iowaitNs: 0
+      },
+      memory: {
+        totalKib: 32 * 1024 * 1024,
+        freeKib: Math.round(32 * 1024 * 1024 - memoryUsedKib - 6 * 1024 * 1024),
+        buffersKib: 1024 * 1024,
+        cachedKib: 5 * 1024 * 1024
+      }
+    })
+    return Promise.resolve(Response.json(body))
+  }
+}
+
 const hostById = (id: string) => hosts.find(host => host.id === id) ?? lab1
 
 /** The Hosts pages on fixture data. Queries are off, so nothing reads the orchestrator. */
 export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
   const [client] = useState(() => {
+    previewResources()
     const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false, staleTime: Infinity } } })
     queryClient.setQueryData(virtualMachineHostsQueryKey, hosts)
     queryClient.setQueryData(virtualMachinesQueryKey, list)

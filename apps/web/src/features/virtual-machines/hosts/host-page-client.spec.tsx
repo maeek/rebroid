@@ -33,6 +33,12 @@ vi.mock('@/shared/model/virtual-machines/use-virtual-machine-events', () => ({
 let served: VirtualMachineHost[] = []
 let servedConsoles: HostConsoleStates = {}
 let servedKey = hostKey
+const resources = {
+  collectedAt: '2026-12-18T10:00:00.000Z',
+  cpuCount: 4,
+  cpu: { userNs: 100, kernelNs: 0, idleNs: 900, iowaitNs: 0 },
+  memory: { totalKib: 1000, freeKib: 400, buffersKib: 100, cachedKib: 200 }
+}
 
 beforeEach(() => {
   servedKey = hostKey
@@ -40,6 +46,7 @@ beforeEach(() => {
   vi.mocked(getBff).mockImplementation((url: string) => {
     if (url.includes('/public-key')) return Promise.resolve(servedKey)
     if (url.endsWith('/hosts')) return Promise.resolve(served)
+    if (url.endsWith('/resources')) return Promise.resolve(resources)
     if (url.endsWith('/host-consoles')) return Promise.resolve(servedConsoles)
     return Promise.resolve({ hosts: [], machines: [] })
   })
@@ -64,7 +71,14 @@ const sections = () => screen.getAllByRole('heading', { level: 2 }).map(heading 
 describe('a connected remote host', () => {
   it('leads with the connection, then the overview, links, access key and remove', async () => {
     renderHost(sshHost('lab-1', connectedState, {}, 'Lab 1'), true, { 'lab-1': { session: 'open', failure: null } })
-    expect(sections()).toEqual(['Connection', 'Overview', 'Networks and storage pools', 'Access key', 'Remove host'])
+    expect(sections()).toEqual([
+      'Connection',
+      'Overview',
+      'Live resources',
+      'Networks and storage pools',
+      'Access key',
+      'Remove host'
+    ])
     const overview = screen.getByRole('region', { name: 'Overview' })
     expect(overview).toHaveTextContent('9.0.0')
     expect(overview).toHaveTextContent('7.2.0')
@@ -168,6 +182,8 @@ describe('host states', () => {
     const overview = screen.getByRole('region', { name: 'Overview' })
     expect(overview).toHaveTextContent('did not answer within 10 seconds')
     expect(overview).toHaveTextContent('The host refused the console channel.')
+    expect(screen.getByText('Live resources are available while the host is connected.')).toBeInTheDocument()
+    expect(getBff).not.toHaveBeenCalledWith(expect.stringContaining('/resources'), expect.anything())
   })
 
   it('shows a disabled host as idle', () => {
@@ -348,9 +364,16 @@ describe('the local host', () => {
     expect(screen.queryByRole('button', { name: 'Re-key' })).toBeNull()
   })
 
+  it('shows live resources only while the host is connected', async () => {
+    renderHost(sshHost('lab-1', connectedState, {}, 'Lab 1'))
+    expect(await screen.findByText('CPU')).toBeInTheDocument()
+    expect(screen.getByText('Memory')).toBeInTheDocument()
+    expect(getBff).toHaveBeenCalledWith('/api/bff/virtual-machines/hosts/lab-1/resources', expect.anything())
+  })
+
   it('keeps the links to networks and pools while the feature is on', () => {
     renderHost(localHost)
-    expect(sections()).toEqual(['Overview', 'Networks and storage pools'])
+    expect(sections()).toEqual(['Overview', 'Live resources', 'Networks and storage pools'])
   })
 })
 
@@ -399,6 +422,13 @@ describe('in Polish', () => {
       'pl',
       { wrapper: QueryClientWrapper }
     )
-    expect(sections()).toEqual(['Połączenie', 'Przegląd', 'Sieci i pule danych', 'Klucz dostępu', 'Usuń hosta'])
+    expect(sections()).toEqual([
+      'Połączenie',
+      'Przegląd',
+      'Zasoby na żywo',
+      'Sieci i pule danych',
+      'Klucz dostępu',
+      'Usuń hosta'
+    ])
   })
 })

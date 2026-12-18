@@ -546,6 +546,48 @@ export function decodeTypedParam(reader: XdrReader): TypedParam {
   };
 }
 
+export interface NodeGetCpuStats {
+  field: NonnullString;
+  value: bigint;
+}
+
+export function encodeNodeGetCpuStats(
+  writer: XdrWriter,
+  value: NodeGetCpuStats,
+): void {
+  encodeNonnullString(writer, value.field);
+  writer.uhyper(value.value);
+}
+
+export function decodeNodeGetCpuStats(reader: XdrReader): NodeGetCpuStats {
+  return {
+    field: decodeNonnullString(reader),
+    value: reader.uhyper(),
+  };
+}
+
+export interface NodeGetMemoryStats {
+  field: NonnullString;
+  value: bigint;
+}
+
+export function encodeNodeGetMemoryStats(
+  writer: XdrWriter,
+  value: NodeGetMemoryStats,
+): void {
+  encodeNonnullString(writer, value.field);
+  writer.uhyper(value.value);
+}
+
+export function decodeNodeGetMemoryStats(
+  reader: XdrReader,
+): NodeGetMemoryStats {
+  return {
+    field: decodeNonnullString(reader),
+    value: reader.uhyper(),
+  };
+}
+
 export interface ConnectOpenArgs {
   name: RemoteString;
   flags: number;
@@ -782,6 +824,106 @@ export function decodeConnectGetDomainCapabilitiesRet(
 ): ConnectGetDomainCapabilitiesRet {
   return {
     capabilities: decodeNonnullString(reader),
+  };
+}
+
+export interface NodeGetCpuStatsArgs {
+  cpuNum: number;
+  nparams: number;
+  flags: number;
+}
+
+export function encodeNodeGetCpuStatsArgs(
+  writer: XdrWriter,
+  value: NodeGetCpuStatsArgs,
+): void {
+  writer.int(value.cpuNum);
+  writer.int(value.nparams);
+  writer.uint(value.flags);
+}
+
+export function decodeNodeGetCpuStatsArgs(
+  reader: XdrReader,
+): NodeGetCpuStatsArgs {
+  return {
+    cpuNum: reader.int(),
+    nparams: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface NodeGetCpuStatsRet {
+  params: NodeGetCpuStats[];
+  nparams: number;
+}
+
+export function encodeNodeGetCpuStatsRet(
+  writer: XdrWriter,
+  value: NodeGetCpuStatsRet,
+): void {
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeNodeGetCpuStats(writer, item);
+  writer.int(value.nparams);
+}
+
+export function decodeNodeGetCpuStatsRet(
+  reader: XdrReader,
+): NodeGetCpuStatsRet {
+  return {
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeNodeGetCpuStats(reader),
+    ),
+    nparams: reader.int(),
+  };
+}
+
+export interface NodeGetMemoryStatsArgs {
+  nparams: number;
+  cellNum: number;
+  flags: number;
+}
+
+export function encodeNodeGetMemoryStatsArgs(
+  writer: XdrWriter,
+  value: NodeGetMemoryStatsArgs,
+): void {
+  writer.int(value.nparams);
+  writer.int(value.cellNum);
+  writer.uint(value.flags);
+}
+
+export function decodeNodeGetMemoryStatsArgs(
+  reader: XdrReader,
+): NodeGetMemoryStatsArgs {
+  return {
+    nparams: reader.int(),
+    cellNum: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface NodeGetMemoryStatsRet {
+  params: NodeGetMemoryStats[];
+  nparams: number;
+}
+
+export function encodeNodeGetMemoryStatsRet(
+  writer: XdrWriter,
+  value: NodeGetMemoryStatsRet,
+): void {
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeNodeGetMemoryStats(writer, item);
+  writer.int(value.nparams);
+}
+
+export function decodeNodeGetMemoryStatsRet(
+  reader: XdrReader,
+): NodeGetMemoryStatsRet {
+  return {
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeNodeGetMemoryStats(reader),
+    ),
+    nparams: reader.int(),
   };
 }
 
@@ -3154,6 +3296,22 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.9.2",
   },
+  nodeGetCpuStats: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 227,
+    name: "REMOTE_PROC_NODE_GET_CPU_STATS",
+    stream: "none",
+    since: "0.9.3",
+  },
+  nodeGetMemoryStats: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 228,
+    name: "REMOTE_PROC_NODE_GET_MEMORY_STATS",
+    stream: "none",
+    since: "0.9.3",
+  },
   domainDestroyFlags: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3931,6 +4089,36 @@ export class RemoteCalls {
       remoteProcedures.domainGetState,
       (writer) => encodeDomainGetStateArgs(writer, args),
       decodeDomainGetStateRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NODE_GET_CPU_STATS (virNodeGetCPUStats), since libvirt 0.9.3.
+   */
+  nodeGetCpuStats(
+    args: NodeGetCpuStatsArgs,
+    options?: CallOptions,
+  ): Promise<NodeGetCpuStatsRet> {
+    return this.#transport.call(
+      remoteProcedures.nodeGetCpuStats,
+      (writer) => encodeNodeGetCpuStatsArgs(writer, args),
+      decodeNodeGetCpuStatsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NODE_GET_MEMORY_STATS (virNodeGetMemoryStats), since libvirt 0.9.3.
+   */
+  nodeGetMemoryStats(
+    args: NodeGetMemoryStatsArgs,
+    options?: CallOptions,
+  ): Promise<NodeGetMemoryStatsRet> {
+    return this.#transport.call(
+      remoteProcedures.nodeGetMemoryStats,
+      (writer) => encodeNodeGetMemoryStatsArgs(writer, args),
+      decodeNodeGetMemoryStatsRet,
       options,
     );
   }

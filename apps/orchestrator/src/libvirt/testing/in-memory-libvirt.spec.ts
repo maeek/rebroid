@@ -99,6 +99,18 @@ describe('InMemoryLibvirt scripting', () => {
     await expect(fake.inventoryPort.listMachines('a')).resolves.toHaveLength(1);
   });
 
+  it('reads host resources whose CPU counters grow, and fails while the host is dropped', async () => {
+    const fake = build();
+    const first = await fake.inventoryPort.readHostResources('a');
+    const second = await fake.inventoryPort.readHostResources('a');
+    expect(second.cpu.userNs).toBeGreaterThan(first.cpu.userNs);
+    expect(first.memory.totalKib).toBeGreaterThan(0);
+    fake.drop('a');
+    await expect(
+      fake.inventoryPort.readHostResources('a'),
+    ).rejects.toMatchObject({ kind: 'HostUnavailable' });
+  });
+
   it('tells state listeners and event listeners about a drop and a restore', () => {
     const fake = build();
     const states: string[] = [];

@@ -109,6 +109,30 @@ describe('LibvirtInventoryService', () => {
       allocation: 40n,
       available: 60n,
     })),
+    nodeGetInfo: jest.fn(async () => ({ cpus: 8 })),
+    nodeGetCpuStats: jest.fn(async ({ nparams }: { nparams: number }) => ({
+      params:
+        nparams === 0
+          ? []
+          : [
+              { field: 'kernel', value: 11n },
+              { field: 'user', value: 22n },
+              { field: 'idle', value: 33n },
+              { field: 'iowait', value: 44n },
+            ],
+      nparams: 4,
+    })),
+    nodeGetMemoryStats: jest.fn(async ({ nparams }: { nparams: number }) => ({
+      params:
+        nparams === 0
+          ? []
+          : [
+              { field: 'total', value: 1000n },
+              { field: 'free', value: 400n },
+              { field: 'buffers', value: 50n },
+            ],
+      nparams: 3,
+    })),
     storagePoolGetAutostart: jest.fn(async () => ({ autostart: 0 })),
     storagePoolGetXmlDesc: jest.fn(async () => ({ xml: '<pool type="x">' })),
   };
@@ -153,6 +177,23 @@ describe('LibvirtInventoryService', () => {
       autostart: false,
       persistent: true,
     });
+  });
+
+  it('reads the host resources, counting fields first and using 0 for a field the driver omits', async () => {
+    const resources = await service.readHostResources('h1');
+    expect(resources).toMatchObject({
+      cpuCount: 8,
+      cpu: { userNs: 22, kernelNs: 11, idleNs: 33, iowaitNs: 44 },
+      memory: { totalKib: 1000, freeKib: 400, buffersKib: 50, cachedKib: 0 },
+    });
+    expect(client.nodeGetCpuStats).toHaveBeenCalledWith(
+      { cpuNum: -1, nparams: 0, flags: 0 },
+      expect.anything(),
+    );
+    expect(client.nodeGetMemoryStats).toHaveBeenCalledWith(
+      { nparams: 3, cellNum: -1, flags: 0 },
+      expect.anything(),
+    );
   });
 
   it('reads on the event connection for a host snapshot and on the pool otherwise', async () => {

@@ -12279,6 +12279,37 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/{hostId}/resources": {
+      "get": {
+        "operationId": "HostsController_resources",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostResourcesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Live CPU and memory of a connected host, from libvirt node statistics. CPU times are cumulative counters.",
+        "tags": [
+          "virtual-machines-hosts"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/hosts/{hostId}/public-key": {
       "get": {
         "operationId": "HostsController_publicKey",
@@ -26393,6 +26424,85 @@
           "hostId",
           "uuid",
           "console"
+        ]
+      },
+      "HostCpuDto": {
+        "type": "object",
+        "properties": {
+          "userNs": {
+            "type": "number",
+            "description": "Cumulative user CPU time in nanoseconds."
+          },
+          "kernelNs": {
+            "type": "number",
+            "description": "Cumulative kernel CPU time in nanoseconds."
+          },
+          "idleNs": {
+            "type": "number",
+            "description": "Cumulative idle CPU time in nanoseconds."
+          },
+          "iowaitNs": {
+            "type": "number",
+            "description": "Cumulative I/O wait CPU time in nanoseconds."
+          }
+        },
+        "required": [
+          "userNs",
+          "kernelNs",
+          "idleNs",
+          "iowaitNs"
+        ]
+      },
+      "HostMemoryDto": {
+        "type": "object",
+        "properties": {
+          "totalKib": {
+            "type": "number",
+            "description": "Kibibytes."
+          },
+          "freeKib": {
+            "type": "number",
+            "description": "Kibibytes."
+          },
+          "buffersKib": {
+            "type": "number",
+            "description": "Kibibytes."
+          },
+          "cachedKib": {
+            "type": "number",
+            "description": "Kibibytes."
+          }
+        },
+        "required": [
+          "totalKib",
+          "freeKib",
+          "buffersKib",
+          "cachedKib"
+        ]
+      },
+      "HostResourcesDto": {
+        "type": "object",
+        "properties": {
+          "collectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cpuCount": {
+            "type": "number",
+            "description": "Logical CPUs."
+          },
+          "cpu": {
+            "$ref": "#/components/schemas/HostCpuDto"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/HostMemoryDto"
+          }
+        },
+        "required": [
+          "collectedAt",
+          "cpuCount",
+          "cpu",
+          "memory"
         ]
       }
     }

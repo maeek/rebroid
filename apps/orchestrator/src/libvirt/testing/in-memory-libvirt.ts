@@ -25,6 +25,7 @@ import type {
   InventoryChange,
   LibvirtInventoryEventsPort,
 } from '../contracts/libvirt-inventory-events.port';
+import type { HostResources } from '../contracts/libvirt-host-resources';
 import type { LibvirtInventoryPort } from '../contracts/libvirt-inventory.port';
 import type { LibvirtMachineLifecyclePort } from '../contracts/libvirt-machine-lifecycle.port';
 import type {
@@ -63,6 +64,7 @@ const MIB = 1024 * 1024;
 
 /** The ports of the libvirt adapter, the way a test can name a call to fail or hold. */
 export type InMemoryLibvirtCall =
+  | 'readHostResources'
   | 'listMachines'
   | 'getMachine'
   | 'getMachineXml'
@@ -111,6 +113,8 @@ interface StoredHost {
   machines: Map<string, StoredMachine>;
   networks: Map<string, NetworkSummary>;
   pools: Map<string, StoredPool>;
+  /** How many times the host's resources were read, which drives the counters. */
+  resourceReads: number;
 }
 
 interface InjectedFailure {
@@ -354,6 +358,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       machines: new Map(),
       networks: new Map(),
       pools: new Map(),
+      resourceReads: 0,
     };
     this.#hosts.set(host.id, host);
     if (options.seed) this.loadSeed(options.seed);
@@ -856,6 +861,41 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       this.listStoragePools(hostId, signal),
     ]);
     return { machines, networks, pools };
+  }
+
+  /**
+   * A plausible 4-CPU host whose CPU counters grow by 100 ms of user time and
+   * 300 ms of idle time per CPU on every read.
+   */
+  async readHostResources(
+    hostId: HostId,
+    signal?: AbortSignal,
+  ): Promise<HostResources> {
+    const host = await this.#read(
+      'readHostResources',
+      hostId,
+      undefined,
+      signal,
+    );
+    host.resourceReads += 1;
+    const cpuCount = 4;
+    const elapsedNs = host.resourceReads * 400_000_000 * cpuCount;
+    return {
+      collectedAt: new Date(),
+      cpuCount,
+      cpu: {
+        userNs: host.resourceReads * 100_000_000 * cpuCount,
+        kernelNs: 0,
+        idleNs: elapsedNs - host.resourceReads * 100_000_000 * cpuCount,
+        iowaitNs: 0,
+      },
+      memory: {
+        totalKib: 16 * 1024 * 1024,
+        freeKib: 8 * 1024 * 1024,
+        buffersKib: 256 * 1024,
+        cachedKib: 2 * 1024 * 1024,
+      },
+    };
   }
 
   async listMachines(hostId: HostId, signal?: AbortSignal) {

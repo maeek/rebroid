@@ -10,6 +10,7 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { isLocalHost } from './host-model'
+import { HostResourcesSection } from './host-resources-section'
 import {
   HostAccessKeySection,
   HostConnectionSection,
@@ -84,6 +85,7 @@ const HostPage = ({
         machineCount={machineCount}
         console={consoles[host.id]}
       />
+      {featureEnabled ? <HostResourcesSection host={host} /> : null}
       {featureEnabled ? <HostLinks host={host} /> : null}
       {local ? null : <HostAccessKeySection host={host} />}
       {local ? null : <HostRemoveSection host={host} />}
