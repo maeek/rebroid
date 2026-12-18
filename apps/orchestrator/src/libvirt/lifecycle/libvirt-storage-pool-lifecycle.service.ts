@@ -9,6 +9,7 @@ import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type {
   LibvirtStoragePoolLifecyclePort,
   StoragePoolRef,
+  StorageVolumeRef,
 } from '../contracts/libvirt-storage-pool-lifecycle.port';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
 import { parseUuid } from '../inventory/uuid';
@@ -89,6 +90,25 @@ export class LibvirtStoragePoolLifecycleService implements LibvirtStoragePoolLif
       'inactive',
       (client, pool, callSignal) =>
         client.storagePoolUndefine({ pool }, { signal: callSignal }),
+      signal,
+    );
+  }
+
+  deleteVolume(ref: StorageVolumeRef, signal?: AbortSignal): Promise<void> {
+    return this.act(
+      ref,
+      'storageVolDelete',
+      'active',
+      async (client, pool, callSignal) => {
+        const { vol } = await client.storageVolLookupByName(
+          { pool, name: ref.name },
+          { signal: callSignal },
+        );
+        await client.storageVolDelete(
+          { vol, flags: NO_FLAGS },
+          { signal: callSignal },
+        );
+      },
       signal,
     );
   }

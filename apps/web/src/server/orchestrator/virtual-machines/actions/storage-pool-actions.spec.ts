@@ -6,6 +6,7 @@ import {
   activateStoragePoolAction,
   deactivateStoragePoolAction,
   removeStoragePoolAction,
+  removeVolumeAction,
   setStoragePoolAutostartAction
 } from './storage-pool-actions'
 
@@ -106,6 +107,23 @@ describe('storage pool actions', () => {
     expect(await removeStoragePoolAction('lab-1', poolUuid)).toMatchObject({ ok: true })
     expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}`)
     expect(lastCall().init.method).toBe('DELETE')
+  })
+
+  it('deletes a volume by name', async () => {
+    answer(null, 204)
+    expect(await removeVolumeAction('lab-1', poolUuid, 'web disk.qcow2')).toMatchObject({ ok: true })
+    expect(lastCall().url.pathname).toBe(
+      `/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}/volumes/web%20disk.qcow2`
+    )
+    expect(lastCall().init.method).toBe('DELETE')
+    expect(header('x-rebroid-vm-scope')).toBe('all')
+  })
+
+  it('refuses a volume delete without a name or for a non-administrator', async () => {
+    expect(await removeVolumeAction('lab-1', poolUuid, '')).toMatchObject({ ok: false, error: { code: 'validation' } })
+    signIn(false)
+    expect(await removeVolumeAction('lab-1', poolUuid, 'a.img')).toMatchObject({ ok: false })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('reports a pool in the wrong state as a conflict', async () => {

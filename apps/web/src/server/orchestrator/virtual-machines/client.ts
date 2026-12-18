@@ -143,6 +143,14 @@ export const orchestratorVirtualMachinesClient = {
     })
   },
 
+  /** Deletes a volume and its data from the host. The pool must be active (409 otherwise). */
+  removeVolume(caller: VirtualMachineCaller, hostId: string, poolUuid: string, volumeName: string) {
+    return requestVoid(`${poolPath(hostId, poolUuid)}/volumes/${encodePathSegment(volumeName)}`, {
+      method: 'DELETE',
+      headers: virtualMachineCallerHeaders(caller)
+    })
+  },
+
   listVolumes(caller: VirtualMachineCaller, hostId: string, poolUuid: string) {
     return emptyRequest(
       `${hostPath(hostId)}/storage-pools/${encodePathSegment(poolUuid)}/volumes`,

@@ -484,9 +484,34 @@
           "format": "Format",
           "capacity": "Capacity",
           "allocation": "Allocation"
+        },
+        "filterTitle": "Filter volumes",
+        "filters": {
+          "format": "Format",
+          "anyFormat": "Any format"
         }
       },
-      "uuid": "UUID"
+      "uuid": "UUID",
+      "actions": {
+        "delete": "Delete",
+        "copyPath": "Copy path",
+        "copied": "Path copied",
+        "copyFailed": "Could not copy the path",
+        "bulkDelete": "Delete {count} selected",
+        "rowCopy": "Copy path of {name}",
+        "rowDelete": "Delete {name}"
+      },
+      "delete": {
+        "title": "{count, plural, one {Delete {name}?} other {Delete # volumes?}}",
+        "description": "{count, plural, one {Deletes the volume and the data it holds from the pool {pool} on the host. This cannot be undone.} other {Deletes the volumes and the data they hold from the pool {pool} on the host. This cannot be undone.}}",
+        "confirm": "Delete",
+        "pending": "Deleting…",
+        "inUseTitle": "{count, plural, one {A machine uses this volume} other {Machines use # of these volumes}}",
+        "inUseItem": "{volume} is used by {machines}. Those machines may fail to start.",
+        "done": "{count, plural, one {Volume deleted} other {# volumes deleted}}",
+        "failed": "Could not delete the volume",
+        "partial": "{done} deleted, {failed} failed"
+      }
     }
   },
   "hosts": {

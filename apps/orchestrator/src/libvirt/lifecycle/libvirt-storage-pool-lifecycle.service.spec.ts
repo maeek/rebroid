@@ -33,6 +33,10 @@ describe('LibvirtStoragePoolLifecycleService', () => {
     storagePoolDestroy: jest.fn(),
     storagePoolUndefine: jest.fn(),
     storagePoolSetAutostart: jest.fn(),
+    storageVolLookupByName: jest.fn(async ({ name }: { name: string }) => ({
+      vol: { pool: 'p', name, key: `/k/${name}` },
+    })),
+    storageVolDelete: jest.fn(),
   };
   const options: HostCallOptions[] = [];
   const registry = {
@@ -65,6 +69,7 @@ describe('LibvirtStoragePoolLifecycleService', () => {
       client.storagePoolDestroy,
       client.storagePoolUndefine,
       client.storagePoolSetAutostart,
+      client.storageVolDelete,
     ]) {
       call.mockReset();
       call.mockResolvedValue(undefined);
@@ -92,6 +97,29 @@ describe('LibvirtStoragePoolLifecycleService', () => {
     ]);
     expect(options).toHaveLength(5);
     expect(options.every(({ kind }) => kind === 'lifecycle')).toBe(true);
+  });
+
+  it('deletes a volume looked up by name in the pool', async () => {
+    await service.deleteVolume({ ...ref, name: 'disk.qcow2' });
+
+    expect(client.storageVolLookupByName.mock.calls[0][0]).toEqual({
+      pool,
+      name: 'disk.qcow2',
+    });
+    expect(client.storageVolDelete.mock.calls[0][0]).toMatchObject({
+      vol: { name: 'disk.qcow2' },
+      flags: 0,
+    });
+  });
+
+  it('is InvalidState for a volume delete refused while the pool is inactive', async () => {
+    poolState = 0;
+    client.storageVolDelete.mockRejectedValue(
+      libvirtError(ErrorNumber.ERR_INTERNAL_ERROR),
+    );
+    await expect(
+      service.deleteVolume({ ...ref, name: 'disk.qcow2' }),
+    ).rejects.toMatchObject({ kind: 'InvalidState' });
   });
 
   it('is NotFound for a malformed UUID or a pool libvirt does not know, without a lifecycle call', async () => {

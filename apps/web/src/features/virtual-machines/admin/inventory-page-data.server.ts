@@ -2,7 +2,13 @@ import { notFound, unstable_rethrow } from 'next/navigation'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
-import { readHosts, readNetworks, readStoragePools, readVolumes } from '@/server/orchestrator/virtual-machines/reads'
+import {
+  readHosts,
+  readNetworks,
+  readStoragePools,
+  readVolumes,
+  readVolumeUsers
+} from '@/server/orchestrator/virtual-machines/reads'
 import type { HostRead } from './inventory-model'
 import type { HostReadStatus } from '@/shared/contracts/virtual-machines'
 
@@ -35,7 +41,9 @@ export const loadVolumesPageData = async (hostId: string, poolUuid: string) => {
   const result = await readOrchestratorPage(
     async () => {
       const [volumes, pools] = await Promise.all([readVolumes(hostId, poolUuid), readStoragePools(hostId)])
-      return { volumes, pool: pools.pools.find(pool => pool.uuid === poolUuid) ?? null, hostName: pools.host.name }
+      const pool = pools.pools.find(candidate => candidate.uuid === poolUuid) ?? null
+      const users = pool ? await readVolumeUsers(hostId, pool).catch(() => ({})) : {}
+      return { volumes, pool, hostName: pools.host.name, users }
     },
     { allowMissing: true }
   ).catch(error => {
@@ -45,7 +53,7 @@ export const loadVolumesPageData = async (hostId: string, poolUuid: string) => {
   })
   if (result === null || (!result.ok && result.failure.kind === 'missing')) notFound()
   if (!result.ok) return { requestId: result.failure.requestId }
-  const { volumes, pool, hostName } = result.data
+  const { volumes, pool, hostName, users } = result.data
   if (!pool && volumes.host.available && !volumes.host.stale) notFound()
-  return { hostName, pool, volumes }
+  return { hostName, pool, volumes, users }
 }

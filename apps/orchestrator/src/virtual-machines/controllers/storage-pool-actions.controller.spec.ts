@@ -20,7 +20,8 @@ const inactive = 'a2000000-0000-4000-8000-000000000002';
 const admin = { 'x-rebroid-vm-user': 'admin', 'x-rebroid-vm-scope': 'all' };
 const alice = { 'x-rebroid-vm-user': 'alice', 'x-rebroid-vm-scope': 'owner' };
 
-const base = (uuid: string) => `/virtual-machines/hosts/a/storage-pools/${uuid}`;
+const base = (uuid: string) =>
+  `/virtual-machines/hosts/a/storage-pools/${uuid}`;
 
 describe('storage pool action routes', () => {
   let server: NestFastifyApplication;
@@ -159,6 +160,43 @@ describe('storage pool action routes', () => {
         .listStoragePools({ userId: 'admin', scope: 'all' }, 'a')
         .pools.some((pool) => pool.uuid === active),
     ).toBe(true);
+  });
+
+  it("deletes a volume and returns the pool's volumes read again", async () => {
+    const response = await call('DELETE', `${base(active)}/volumes/blank.img`);
+
+    expect(response.statusCode).toBe(204);
+    const { volumes } = await world.model.listVolumes(
+      { userId: 'admin', scope: 'all' },
+      'a',
+      active,
+    );
+    expect(volumes.map((volume) => volume.name)).toEqual(['a-web.qcow2']);
+  });
+
+  it('answers not found for a volume that does not exist', async () => {
+    const response = await call('DELETE', `${base(active)}/volumes/nope.img`);
+
+    expect(response.statusCode).toBe(404);
+  });
+
+  it('refuses to delete a volume of an inactive pool', async () => {
+    const response = await call('DELETE', `${base(inactive)}/volumes/x.img`);
+
+    expect(response.statusCode).toBe(409);
+  });
+
+  it('refuses a volume delete from a caller outside the all scope', async () => {
+    const response = await call(
+      'DELETE',
+      `${base(active)}/volumes/blank.img`,
+      alice,
+    );
+
+    expect(response.statusCode).toBe(403);
+    expect(fake.calls.some((entry) => entry.call === 'deleteVolume')).toBe(
+      false,
+    );
   });
 
   it('answers not found for a pool that does not exist', async () => {

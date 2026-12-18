@@ -12,6 +12,7 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, poolUuid: z.uuid() })
+const volumeInput = target.extend({ volumeName: z.string().min(1).max(255) })
 const autostartInput = target.extend({ enabled: z.boolean() })
 
 const failure = {
@@ -56,4 +57,15 @@ export const removeStoragePoolAction = async (hostId: string, poolUuid: string) 
       await client.removePool(caller, input.hostId, input.poolUuid)
     },
     { fallbackMessage: 'Could not remove the storage pool.' }
+  )
+
+/** Deletes a volume and the data it holds on the host. */
+export const removeVolumeAction = async (hostId: string, poolUuid: string, volumeName: string) =>
+  runSafeAction<void>(
+    async () => {
+      const { caller } = await authorizeVirtualMachines('admin')
+      const input = parseActionInput(volumeInput, { hostId, poolUuid, volumeName })
+      await client.removeVolume(caller, input.hostId, input.poolUuid, input.volumeName)
+    },
+    { fallbackMessage: 'Could not delete the volume.' }
   )

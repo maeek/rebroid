@@ -1,31 +1,78 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { IconCopy, IconTrash } from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
+import { ContextMenuItem } from '@/components/ui/context-menu'
+import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { formatBytes } from '@/lib/format-bytes'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
+import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { vmGridPrimaryCell } from '../grid/vm-grid-cells'
 import { sortInventory } from './inventory-model'
+import { DeleteVolumesDialog, useCopyVolumePath, type VolumePool, type VolumeUsers } from './volume-actions'
 import type { VirtualMachineVolumeList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
 
 export type VolumeRow = VirtualMachineVolumeList['volumes'][number]
 
-/** The volumes of one storage pool. Read-only. */
-export const VolumesGrid = ({ volumes, loading = false }: { volumes: readonly VolumeRow[]; loading?: boolean }) => {
+const formatParam = 'format'
+const anyFormat = 'all'
+
+/** The `?format=` filter, kept in the address without a navigation. */
+const useFormatParam = () => {
+  const [format, setFormatState] = useState(() =>
+    typeof window === 'undefined'
+      ? anyFormat
+      : (new URLSearchParams(window.location.search).get(formatParam) ?? anyFormat)
+  )
+  const setFormat = (next: string) => {
+    setFormatState(next)
+    const url = new URL(window.location.href)
+    if (next === anyFormat) url.searchParams.delete(formatParam)
+    else url.searchParams.set(formatParam, next)
+    window.history.replaceState(window.history.state, '', url)
+  }
+  return [format, setFormat] as const
+}
+
+/** The volumes of one storage pool. Selected volumes can be deleted together; a volume in use asks first. */
+export const VolumesGrid = ({
+  volumes,
+  pool,
+  users = {},
+  loading = false
+}: {
+  volumes: readonly VolumeRow[]
+  pool?: VolumePool | null
+  users?: VolumeUsers
+  loading?: boolean
+}) => {
   const t = useTranslations('virtualMachines.admin.volumes.grid')
+  const tActions = useTranslations('virtualMachines.admin.volumes.actions')
   const locale = useLocale()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
+  const [format, setFormat] = useFormatParam()
+  const formats = useMemo(
+    () => [...new Set(volumes.map(volume => volume.format).filter((value): value is string => value !== null))].sort(),
+    [volumes]
+  )
+  const filtered = useMemo(
+    () => (format === anyFormat ? [...volumes] : volumes.filter(volume => volume.format === format)),
+    [volumes, format]
+  )
   const { rows, searchItems, focusRow } = useLocalGridSearch(
-    [...volumes],
+    filtered,
     search,
     volume => ({ key: volume.name, title: volume.name, detail: volume.format ?? '' }),
     () => {
@@ -44,6 +91,14 @@ export const VolumesGrid = ({ volumes, loading = false }: { volumes: readonly Vo
       ),
     [rows, sorting]
   )
+
+  const rowIds = useMemo(() => sorted.map(volume => ({ id: volume.name })), [sorted])
+  const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(rowIds)
+  const selected = useMemo(() => sorted.filter(volume => selectedIds.has(volume.name)), [sorted, selectedIds])
+  const [deleting, setDeleting] = useState<readonly string[] | null>(null)
+  const copyPath = useCopyVolumePath(pool ?? { path: null })
+  const canCopy = pool?.path != null
+  const manageable = pool != null
 
   const columns = useMemo<DataGridColumnDef<VolumeRow>[]>(() => {
     const size = (bytes: number | null) =>
@@ -107,6 +162,45 @@ export const VolumesGrid = ({ volumes, loading = false }: { volumes: readonly Vo
           onSubmit: setSearch
         }}
         disabled={loading}
+        filter={{
+          title: t('filterTitle'),
+          content: (
+            <DataGridFilterSelect
+              label={t('filters.format')}
+              value={format}
+              onChange={setFormat}
+              allLabel={t('filters.anyFormat')}
+              options={formats.map(value => ({ value, label: value }))}
+            />
+          ),
+          active: dataGridFilterChips([
+            {
+              id: 'format',
+              label: t('filters.format'),
+              value: format,
+              valueLabel: format,
+              onClear: () => setFormat(anyFormat)
+            }
+          ]),
+          onReset: () => setFormat(anyFormat)
+        }}
+        selection={
+          manageable
+            ? {
+                count: selected.length,
+                actions: (
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    onClick={() => setDeleting(selected.map(volume => volume.name))}
+                  >
+                    <IconTrash className='size-4' />
+                    {tActions('delete')}
+                  </Button>
+                )
+              }
+            : undefined
+        }
       >
         <DataGrid
           loading={loading}
@@ -120,6 +214,55 @@ export const VolumesGrid = ({ volumes, loading = false }: { volumes: readonly Vo
             setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
           }
           minWidth='40rem'
+          selection={
+            manageable ? { selectAllLimit: 1000, selectedIds, onSelectedIdsChange: setSelectedIds } : undefined
+          }
+          rowQuickAction={
+            manageable
+              ? ({ original: volume }) => (
+                  <>
+                    {canCopy ? (
+                      <RowActionButton
+                        label={tActions('rowCopy', { name: volume.name })}
+                        onClick={() => void copyPath(volume.name)}
+                      >
+                        <IconCopy className='size-4' />
+                      </RowActionButton>
+                    ) : null}
+                    <RowActionButton
+                      label={tActions('rowDelete', { name: volume.name })}
+                      onClick={() => setDeleting([volume.name])}
+                    >
+                      <IconTrash className='size-4' />
+                    </RowActionButton>
+                  </>
+                )
+              : undefined
+          }
+          rowContextMenu={
+            manageable
+              ? ({ original: volume }) => {
+                  const bulk = selectedIds.has(volume.name) && selected.length > 1
+                  return (
+                    <>
+                      {canCopy ? (
+                        <ContextMenuItem onSelect={() => void copyPath(volume.name)}>
+                          <IconCopy className='size-4' />
+                          {tActions('copyPath')}
+                        </ContextMenuItem>
+                      ) : null}
+                      <ContextMenuItem
+                        className='text-danger focus:text-danger'
+                        onSelect={() => setDeleting(bulk ? selected.map(row => row.name) : [volume.name])}
+                      >
+                        <IconTrash className='size-4' />
+                        {bulk ? tActions('bulkDelete', { count: String(selected.length) }) : tActions('delete')}
+                      </ContextMenuItem>
+                    </>
+                  )
+                }
+              : undefined
+          }
           unfilteredCount={volumes.length}
           emptyState={
             <DataGridEmptyState
@@ -131,6 +274,17 @@ export const VolumesGrid = ({ volumes, loading = false }: { volumes: readonly Vo
           }
         />
       </DataGridWorkspace>
+      {pool ? (
+        <DeleteVolumesDialog
+          pool={pool}
+          names={deleting}
+          users={users}
+          onClose={() => {
+            setDeleting(null)
+            clearSelection()
+          }}
+        />
+      ) : null}
     </Section>
   )
 }

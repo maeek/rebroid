@@ -194,18 +194,38 @@ describe('InMemoryLibvirt scripting', () => {
       await port.deactivate(ref);
       await port.remove(ref);
 
-      expect(changes).toEqual([
-        'stopped',
-        'started',
-        'stopped',
-        'undefined',
-      ]);
+      expect(changes).toEqual(['stopped', 'started', 'stopped', 'undefined']);
       await expect(port.remove(ref)).rejects.toMatchObject({
         kind: 'NotFound',
       });
       await expect(fake.inventoryPort.listStoragePools('a')).resolves.toEqual(
         [],
       );
+    });
+  });
+
+  describe('volume deletion', () => {
+    it('deletes a volume of an active pool and refuses the rest', async () => {
+      const fake = build();
+      const [pool] = freshHostSeed('a').pools;
+      fake.addVolume('a', pool.uuid, 'one.qcow2', 1024);
+      fake.addVolume('a', pool.uuid, 'two.qcow2', 1024);
+      const [first, second] = [{ name: 'one.qcow2' }, { name: 'two.qcow2' }];
+      const ref = { hostId: 'a', uuid: pool.uuid, name: first.name };
+      const port = fake.storagePoolLifecyclePort;
+
+      await port.deleteVolume(ref);
+      await expect(port.deleteVolume(ref)).rejects.toMatchObject({
+        kind: 'NotFound',
+      });
+      const names = (await fake.inventoryPort.listVolumes('a', pool.uuid)).map(
+        (volume) => volume.name,
+      );
+      expect(names).not.toContain(first.name);
+      await port.deactivate(ref);
+      await expect(
+        port.deleteVolume({ ...ref, name: second.name }),
+      ).rejects.toMatchObject({ kind: 'InvalidState' });
     });
   });
 

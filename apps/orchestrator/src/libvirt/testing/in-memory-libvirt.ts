@@ -88,7 +88,8 @@ export type InMemoryLibvirtCall =
   | 'activatePool'
   | 'deactivatePool'
   | 'setPoolAutostart'
-  | 'removePool';
+  | 'removePool'
+  | 'deleteVolume';
 
 /** A machine's console: what the running machine has and what its next start will have. */
 interface StoredConsole {
@@ -882,6 +883,23 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
           }
           host.pools.delete(ref.uuid);
           this.#emitObject(ref.hostId, 'storage-pool', ref.uuid, 'undefined');
+        }),
+      deleteVolume: (ref, signal) =>
+        act('deleteVolume', ref, signal, (_host, pool) => {
+          if (pool.summary.state !== 'running') {
+            throw new LibvirtAdapterError('InvalidState');
+          }
+          const index = pool.volumes.findIndex(
+            (volume) => volume.name === ref.name,
+          );
+          if (index < 0) throw new LibvirtAdapterError('NotFound');
+          const [volume] = pool.volumes.splice(index, 1);
+          pool.summary.allocationBytes = Math.max(
+            0,
+            pool.summary.allocationBytes - (volume.allocationBytes ?? 0),
+          );
+          pool.summary.availableBytes += volume.allocationBytes ?? 0;
+          this.#emitObject(ref.hostId, 'storage-pool', ref.uuid, 'config');
         }),
     };
   }

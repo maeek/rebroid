@@ -170,7 +170,7 @@ export const previewPoolReads: HostRead<VirtualMachineStoragePoolList>[] = [
   { hostId: 'lab-4', name: 'Lab 4', list: null }
 ]
 
-const volumes = (list: VirtualMachineVolumeList['volumes']): VolumesPageData => {
+const volumes = (list: VirtualMachineVolumeList['volumes'], users: Record<string, string[]> = {}): VolumesPageData => {
   const [first] = previewPoolReads
   return {
     hostName: 'This server',
@@ -180,39 +180,43 @@ const volumes = (list: VirtualMachineVolumeList['volumes']): VolumesPageData => 
       poolUuid: first.list?.pools[0].uuid ?? '',
       volumes: list,
       refreshedAt: localStatus.refreshedAt
-    }
+    },
+    users
   }
 }
 
 const poolUuid = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
 
-export const previewVolumes: VolumesPageData = volumes([
-  {
-    hostId: 'local',
-    poolUuid,
-    name: 'build-ubuntu.qcow2',
-    format: 'qcow2',
-    capacityBytes: 64 * GiB,
-    allocationBytes: 21 * GiB
-  },
-  {
-    hostId: 'local',
-    poolUuid,
-    name: 'win11-test.qcow2',
-    format: 'qcow2',
-    capacityBytes: 128 * GiB,
-    allocationBytes: 96 * GiB
-  },
-  {
-    hostId: 'local',
-    poolUuid,
-    name: 'ubuntu-24.04.iso',
-    format: 'iso',
-    capacityBytes: 6 * GiB,
-    allocationBytes: 6 * GiB
-  },
-  { hostId: 'local', poolUuid, name: 'unreadable.img', format: null, capacityBytes: null, allocationBytes: null }
-])
+export const previewVolumes: VolumesPageData = volumes(
+  [
+    {
+      hostId: 'local',
+      poolUuid,
+      name: 'build-ubuntu.qcow2',
+      format: 'qcow2',
+      capacityBytes: 64 * GiB,
+      allocationBytes: 21 * GiB
+    },
+    {
+      hostId: 'local',
+      poolUuid,
+      name: 'win11-test.qcow2',
+      format: 'qcow2',
+      capacityBytes: 128 * GiB,
+      allocationBytes: 96 * GiB
+    },
+    {
+      hostId: 'local',
+      poolUuid,
+      name: 'ubuntu-24.04.iso',
+      format: 'iso',
+      capacityBytes: 6 * GiB,
+      allocationBytes: 6 * GiB
+    },
+    { hostId: 'local', poolUuid, name: 'unreadable.img', format: null, capacityBytes: null, allocationBytes: null }
+  ],
+  { 'win11-test.qcow2': ['win11-dev'] }
+)
 
 export const previewEmptyVolumes: VolumesPageData = volumes([])
 

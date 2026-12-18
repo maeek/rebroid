@@ -37,7 +37,7 @@ import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
 const isPoolAction = (value: string): value is StoragePoolAction =>
   (storagePoolActions as readonly string[]).includes(value);
 
-/** Activation, autostart and removal of storage pools. Only for the `all` scope. */
+/** Activation, autostart and removal of storage pools, and deletion of their volumes. Only for the `all` scope. */
 @ApiTags('virtual-machines')
 @Controller('virtual-machines/hosts/:hostId/storage-pools/:poolUuid')
 @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
@@ -84,6 +84,26 @@ export class StoragePoolActionsController {
         { hostId, uuid: poolUuid },
         dto.enabled,
       ),
+    );
+  }
+
+  @Delete('volumes/:volumeName')
+  @HttpCode(204)
+  @ApiOperation({
+    summary:
+      'Deletes a volume and its data from the host. Forbidden outside the `all` scope; 404 when the volume does not exist; 409 while the pool is inactive.',
+  })
+  @ApiNoContentResponse()
+  async deleteVolume(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('poolUuid') poolUuid: string,
+    @Param('volumeName') volumeName: string,
+  ): Promise<void> {
+    await this.pools.deleteVolume(
+      caller,
+      { hostId, uuid: poolUuid },
+      volumeName,
     );
   }
 

@@ -22,7 +22,8 @@ const poolActions = vi.hoisted(() => {
     activateStoragePoolAction: vi.fn(async () => ok),
     deactivateStoragePoolAction: vi.fn(async () => ok),
     setStoragePoolAutostartAction: vi.fn(async () => ok),
-    removeStoragePoolAction: vi.fn(async () => ok)
+    removeStoragePoolAction: vi.fn(async () => ok),
+    removeVolumeAction: vi.fn(async () => ok)
   }
 })
 vi.mock('@/server/orchestrator/virtual-machines/actions/storage-pool-actions', () => poolActions)
@@ -44,6 +45,7 @@ const wrap = { wrapper: QueryClientWrapper }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  window.history.replaceState(null, '', '/')
 })
 
 describe('NetworksPageClient', () => {
@@ -191,6 +193,41 @@ describe('VolumesPageClient', () => {
     await waitFor(() =>
       expect(poolActions.removeStoragePoolAction).toHaveBeenCalledWith(inactive?.hostId, inactive?.uuid)
     )
+  })
+
+  it('filters the volumes by format and keeps the filter in the address', async () => {
+    render(<VolumesPageClient data={previewVolumes} />, wrap)
+    fireEvent.click(screen.getByRole('button', { name: /^Filter/ }))
+    const sheet = screen.getByRole('dialog')
+    fireEvent.click(within(sheet).getByRole('combobox', { name: 'Format' }))
+    const option = screen.getByRole('option', { name: 'iso' })
+    fireEvent.pointerDown(option, { pointerType: 'mouse' })
+    fireEvent.click(option)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(rowNames()).toHaveLength(1))
+    expect(window.location.search).toBe('?format=iso')
+  })
+
+  it('deletes the selected volumes after a confirmation that names the machines using them', async () => {
+    render(<VolumesPageClient data={previewVolumes} />, wrap)
+    fireEvent.click(within(row('win11-test.qcow2')).getByRole('checkbox'))
+    fireEvent.click(within(row('ubuntu-24.04.iso')).getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText(/win11-test\.qcow2 is used by win11-dev/)).toBeTruthy()
+    expect(poolActions.removeVolumeAction).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    const pool = previewVolumes.pool
+    await waitFor(() => expect(poolActions.removeVolumeAction).toHaveBeenCalledTimes(2))
+    expect(poolActions.removeVolumeAction).toHaveBeenCalledWith(pool?.hostId, pool?.uuid, 'win11-test.qcow2')
+    expect(poolActions.removeVolumeAction).toHaveBeenCalledWith(pool?.hostId, pool?.uuid, 'ubuntu-24.04.iso')
+  })
+
+  it('deletes one volume from its row action', async () => {
+    render(<VolumesPageClient data={previewVolumes} />, wrap)
+    fireEvent.click(within(row('unreadable.img')).getByRole('button', { name: 'Delete unreadable.img' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(poolActions.removeVolumeAction).toHaveBeenCalledTimes(1))
   })
 
   it('says so for an empty pool', () => {
