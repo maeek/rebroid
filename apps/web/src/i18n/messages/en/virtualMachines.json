@@ -495,16 +495,17 @@
       "pendingTitle": "A new key is waiting",
       "pending": "Rebroid keeps signing in with the old key until the host accepts the new one. Add the new line to authorized_keys; Rebroid tries the new key on each reconnect, at most 30 seconds apart. The old line can stay until then."
     },
-    "status": {
-      "title": "Status",
-      "state": "State",
+    "overview": {
+      "title": "Overview",
       "since": "Since",
-      "reason": "Reason",
       "hostname": "Hostname",
       "libvirt": "Libvirt version",
       "qemu": "QEMU version",
       "kvm": "KVM",
-      "machines": "Machines"
+      "machines": "Machines",
+      "console": "Console channel",
+      "consoleFailure": "Last console failure",
+      "reason": "Reason"
     },
     "keyChanged": {
       "title": "The host key changed",
@@ -546,13 +547,6 @@
       "rekeyTitle": "Re-key {name}?",
       "rekeyDescription": "Rebroid generates a new key. The old key stays in use until a connection with the new key succeeds.",
       "rekeyPending": "Generating"
-    },
-    "consoleSection": {
-      "title": "Console",
-      "description": "The connection Rebroid keeps for machine consoles.",
-      "session": "Connection",
-      "lastFailure": "Last failure",
-      "none": "None"
     },
     "links": {
       "networks": "Networks",

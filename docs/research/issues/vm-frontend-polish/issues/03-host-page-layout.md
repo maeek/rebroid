@@ -4,13 +4,23 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec: [spec.md](../spec.md)
 
-- [ ] Connection section is first, followed by Overview and other info
-- [ ] Overview reuses container overview components and chips; state is not repeated
-- [ ] Console info is shown as host details or removed if it carries nothing useful
-- [ ] Links to Networks and Storage pools carry the host filter and the pages honour it
-- [ ] Unsaved-changes bar is fixed to the bottom of the viewport
-- [ ] All themes and phone width checked
+- [x] Connection section is first, followed by Overview and other info
+- [x] Overview reuses container overview components and chips; state is not repeated
+- [x] Console info is shown as host details or removed if it carries nothing useful
+- [x] Links to Networks and Storage pools carry the host filter and the pages honour it
+- [x] Unsaved-changes bar is fixed to the bottom of the viewport
+- [x] All themes and phone width checked
+
+## Answer
+
+The host page now leads with the editable Connection section (remote hosts), followed by Overview, Networks and storage pools, Access key and Remove host. A state notice (changed or unavailable key) sits above the page content.
+
+- The state badge and a Local or SSH chip sit under the name. Overview (formerly Status) no longer repeats the state; it lists since, hostname, libvirt, QEMU, KVM, machine count, the console channel and its last failure, and the reason, using `DetailFields` like the container overview. The connection checklist stays in Overview while connecting.
+- The Console section is gone. The console channel is a field in Overview for SSH hosts, with the last failure shown only when there is one.
+- The Networks and Storage pools links carry `?host=`; both pages already honour it through `initialHostFilter`.
+- The unsaved-changes bar was a grid item inside the sections grid, so its sticky dock was bound to its own grid row. `HostConnectionSection` now renders the following sections as children and the bar outside the grid, so it stays at the bottom of the viewport.
+- Screenshots: `p03-*` in the shots folder (desktop light, dark and OLED; phone light and OLED; connecting and local variants).
