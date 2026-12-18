@@ -37,6 +37,11 @@ export const isStoragePoolTargetPath = (path: string): boolean =>
   }) &&
   !path.split('/').includes('..');
 
+/** A volume is identified by its pool and its name. */
+export interface StorageVolumeRef extends StoragePoolRef {
+  name: string;
+}
+
 /**
  * Changes a storage pool. Every method fails with a `LibvirtAdapterError`:
  * `NotFound` for an unknown host or pool, `InvalidState` when the pool's state
@@ -72,4 +77,9 @@ export interface LibvirtStoragePoolLifecyclePort {
   ): Promise<void>;
   /** Removes an inactive pool's definition. The volumes' data is not deleted. */
   remove(ref: StoragePoolRef, signal?: AbortSignal): Promise<void>;
+  /**
+   * Deletes a volume and its data from the host. The pool must be active
+   * (`InvalidState` otherwise); `NotFound` for an unknown volume.
+   */
+  deleteVolume(ref: StorageVolumeRef, signal?: AbortSignal): Promise<void>;
 }

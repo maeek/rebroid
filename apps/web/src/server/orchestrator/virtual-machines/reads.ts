@@ -131,3 +131,39 @@ export const readVolumes = async (hostIdParam: string, poolUuidParam: string) =>
   const { caller } = await authorizeVirtualMachines('admin')
   return client.listVolumes(caller, hostId(hostIdParam), uuid(poolUuidParam, 'Invalid storage pool.'))
 }
+
+type PoolRef = { name: string; path: string | null }
+type DiskSource = Awaited<ReturnType<typeof client.getMachine>>['machine']['disks'][number]['source']
+
+/** The volume a disk source is: named in the pool, or a file under the pool's directory. */
+const volumeOfSource = (source: DiskSource | null, pool: PoolRef): string | null => {
+  if (source?.kind === 'volume') return source.pool === pool.name ? (source.volume ?? null) : null
+  if (source?.kind !== 'file' || !pool.path) return null
+  const prefix = `${pool.path.replace(/\/$/, '')}/`
+  return source.path?.startsWith(prefix) ? source.path.slice(prefix.length) : null
+}
+
+/**
+ * The machines of a host that use volumes of a pool, by volume name. Machines that cannot be read are left out.
+ */
+export const readVolumeUsers = async (hostIdParam: string, pool: PoolRef): Promise<Record<string, string[]>> => {
+  const { caller } = await authorizeVirtualMachines('admin')
+  const host = hostId(hostIdParam)
+  const { machines } = await client.listMachines(caller)
+  const details = await Promise.all(
+    machines
+      .filter(machine => machine.hostId === host)
+      .map(machine => client.getMachine(caller, host, machine.uuid).catch(() => null))
+  )
+  const users: Record<string, string[]> = {}
+  for (const detail of details) {
+    if (!detail) continue
+    for (const disk of detail.machine.disks) {
+      const volume = volumeOfSource(disk.source, pool)
+      if (volume === null) continue
+      const names = (users[volume] ??= [])
+      if (!names.includes(detail.machine.name)) names.push(detail.machine.name)
+    }
+  }
+  return users
+}

@@ -700,9 +700,34 @@
           "format": "Format",
           "capacity": "Pojemność",
           "allocation": "Przydział"
+        },
+        "filterTitle": "Filtruj woluminy",
+        "filters": {
+          "format": "Format",
+          "anyFormat": "Dowolny format"
         }
       },
-      "uuid": "UUID"
+      "uuid": "UUID",
+      "actions": {
+        "delete": "Usuń",
+        "copyPath": "Kopiuj ścieżkę",
+        "copied": "Skopiowano ścieżkę",
+        "copyFailed": "Nie udało się skopiować ścieżki",
+        "bulkDelete": "Usuń zaznaczone: {count}",
+        "rowCopy": "Kopiuj ścieżkę {name}",
+        "rowDelete": "Usuń {name}"
+      },
+      "delete": {
+        "title": "{count, plural, one {Usunąć {name}?} few {Usunąć # woluminy?} other {Usunąć # woluminów?}}",
+        "description": "{count, plural, one {Usuwa wolumin i dane, które przechowuje, z puli {pool} na hoście. Tego nie można cofnąć.} other {Usuwa woluminy i dane, które przechowują, z puli {pool} na hoście. Tego nie można cofnąć.}}",
+        "confirm": "Usuń",
+        "pending": "Usuwanie…",
+        "inUseTitle": "{count, plural, one {Maszyna używa tego woluminu} other {Maszyny używają woluminów: #}}",
+        "inUseItem": "{volume} używa: {machines}. Te maszyny mogą się nie uruchomić.",
+        "done": "{count, plural, one {Usunięto wolumin} few {Usunięto # woluminy} other {Usunięto # woluminów}}",
+        "failed": "Nie udało się usunąć woluminu",
+        "partial": "Usunięto: {done}, niepowodzenia: {failed}"
+      }
     }
   },
   "hosts": {

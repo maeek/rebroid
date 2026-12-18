@@ -24,7 +24,13 @@ import type { VirtualMachineStoragePoolList, VirtualMachineVolumeList } from '@/
 
 type Pool = VirtualMachineStoragePoolList['pools'][number]
 
-export type VolumesPageData = { hostName: string; pool: Pool | null; volumes: VirtualMachineVolumeList }
+export type VolumesPageData = {
+  hostName: string
+  pool: Pool | null
+  volumes: VirtualMachineVolumeList
+  /** Machines using each volume, by volume name. */
+  users?: Record<string, string[]>
+}
 
 const PoolOverview = ({ pool, hostName }: { pool: Pool; hostName: string }) => {
   const t = useTranslations('virtualMachines.admin.volumes')
@@ -214,6 +220,8 @@ export const VolumesPageClient = ({
             ) : null}
             <VolumesGrid
               volumes={data?.volumes.volumes ?? []}
+              pool={pool}
+              users={data?.users}
               loading={loading}
               initialSearch={searchParams.get('volume') ?? ''}
             />

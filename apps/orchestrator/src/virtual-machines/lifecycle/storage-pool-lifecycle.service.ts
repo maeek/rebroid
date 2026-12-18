@@ -124,6 +124,32 @@ export class StoragePoolLifecycleService {
     return { host };
   }
 
+  /**
+   * Deletes a volume of an active pool; its data is deleted from the host.
+   * The pool's volumes are read again afterwards, also after a failure, since
+   * the call may still have happened.
+   */
+  async deleteVolume(
+    caller: Caller,
+    ref: StoragePoolRef,
+    name: string,
+    signal?: AbortSignal,
+  ): Promise<{ host: HostReadStatus }> {
+    const pool = this.canonical(ref);
+    this.model.listStoragePools(caller, pool.hostId);
+    try {
+      await this.exclusive(pool, () =>
+        this.lifecycle.deleteVolume({ ...pool, name }, signal),
+      );
+    } catch (error) {
+      await this.model
+        .readFreshVolumes(caller, pool.hostId, pool.uuid, signal)
+        .catch(() => undefined);
+      throw error;
+    }
+    return this.model.readFreshVolumes(caller, pool.hostId, pool.uuid, signal);
+  }
+
   private async change(
     caller: Caller,
     ref: StoragePoolRef,

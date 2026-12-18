@@ -1948,6 +1948,47 @@ export function decodeStoragePoolSetAutostartArgs(
   };
 }
 
+export interface StorageVolLookupByNameArgs {
+  pool: NonnullStoragePool;
+  name: NonnullString;
+}
+
+export function encodeStorageVolLookupByNameArgs(
+  writer: XdrWriter,
+  value: StorageVolLookupByNameArgs,
+): void {
+  encodeNonnullStoragePool(writer, value.pool);
+  encodeNonnullString(writer, value.name);
+}
+
+export function decodeStorageVolLookupByNameArgs(
+  reader: XdrReader,
+): StorageVolLookupByNameArgs {
+  return {
+    pool: decodeNonnullStoragePool(reader),
+    name: decodeNonnullString(reader),
+  };
+}
+
+export interface StorageVolLookupByNameRet {
+  vol: NonnullStorageVol;
+}
+
+export function encodeStorageVolLookupByNameRet(
+  writer: XdrWriter,
+  value: StorageVolLookupByNameRet,
+): void {
+  encodeNonnullStorageVol(writer, value.vol);
+}
+
+export function decodeStorageVolLookupByNameRet(
+  reader: XdrReader,
+): StorageVolLookupByNameRet {
+  return {
+    vol: decodeNonnullStorageVol(reader),
+  };
+}
+
 export interface StorageVolLookupByKeyArgs {
   key: NonnullString;
 }
@@ -2021,6 +2062,28 @@ export function decodeStorageVolLookupByPathRet(
 ): StorageVolLookupByPathRet {
   return {
     vol: decodeNonnullStorageVol(reader),
+  };
+}
+
+export interface StorageVolDeleteArgs {
+  vol: NonnullStorageVol;
+  flags: number;
+}
+
+export function encodeStorageVolDeleteArgs(
+  writer: XdrWriter,
+  value: StorageVolDeleteArgs,
+): void {
+  encodeNonnullStorageVol(writer, value.vol);
+  writer.uint(value.flags);
+}
+
+export function decodeStorageVolDeleteArgs(
+  reader: XdrReader,
+): StorageVolDeleteArgs {
+  return {
+    vol: decodeNonnullStorageVol(reader),
+    flags: reader.uint(),
   };
 }
 
@@ -3556,6 +3619,22 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.4.1",
   },
+  storageVolDelete: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 94,
+    name: "REMOTE_PROC_STORAGE_VOL_DELETE",
+    stream: "none",
+    since: "0.4.1",
+  },
+  storageVolLookupByName: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 95,
+    name: "REMOTE_PROC_STORAGE_VOL_LOOKUP_BY_NAME",
+    stream: "none",
+    since: "0.4.1",
+  },
   storageVolLookupByKey: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -4435,6 +4514,36 @@ export class RemoteCalls {
       remoteProcedures.storagePoolSetAutostart,
       (writer) => encodeStoragePoolSetAutostartArgs(writer, args),
       decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_VOL_DELETE (virStorageVolDelete), since libvirt 0.4.1.
+   */
+  storageVolDelete(
+    args: StorageVolDeleteArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.storageVolDelete,
+      (writer) => encodeStorageVolDeleteArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_VOL_LOOKUP_BY_NAME (virStorageVolLookupByName), since libvirt 0.4.1.
+   */
+  storageVolLookupByName(
+    args: StorageVolLookupByNameArgs,
+    options?: CallOptions,
+  ): Promise<StorageVolLookupByNameRet> {
+    return this.#transport.call(
+      remoteProcedures.storageVolLookupByName,
+      (writer) => encodeStorageVolLookupByNameArgs(writer, args),
+      decodeStorageVolLookupByNameRet,
       options,
     );
   }

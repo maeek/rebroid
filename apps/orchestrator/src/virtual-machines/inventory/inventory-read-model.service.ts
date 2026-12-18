@@ -445,6 +445,26 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     return { host: this.statusOfHost(hostId), volumes, refreshedAt };
   }
 
+  /**
+   * Reads a pool's volumes from libvirt now and puts them in the host's
+   * snapshot, so a change Rebroid just made shows at once. For `all` only.
+   */
+  async readFreshVolumes(
+    caller: Caller,
+    hostId: HostId,
+    poolUuid: string,
+    signal?: AbortSignal,
+  ): Promise<{ host: HostReadStatus }> {
+    this.assertAll(caller);
+    const entry = this.entries.get(hostId);
+    const generation = entry?.generation;
+    const volumes = await this.inventory.listVolumes(hostId, poolUuid, signal);
+    if (entry?.live && entry.generation === generation) {
+      entry.volumes.set(poolUuid, { volumes, refreshedAt: new Date() });
+    }
+    return { host: this.statusOfHost(hostId) };
+  }
+
   /** Changes of hosts and machines, unscoped. Returns a function that stops the listener. */
   subscribe(listener: (event: InventoryReadEvent) => void): () => void {
     this.listeners.add(listener);

@@ -111,7 +111,7 @@ describe('raw machine page', () => {
       'href',
       '/virtual-machines/storage-pools/local/p1?volume=a'
     )
-    expect(within(hardware).getByRole('link', { name: 'Network default' })).toHaveAttribute(
+    expect(within(hardware).getByRole('link', { name: 'default' })).toHaveAttribute(
       'href',
       '/virtual-machines/networks/local/n1'
     )
