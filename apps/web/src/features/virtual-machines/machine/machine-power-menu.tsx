@@ -19,6 +19,10 @@ import {
   virtualMachineQuickAction
 } from '@/shared/model/machines/virtual-machine-power-actions'
 import {
+  needsVirtualMachineConfirmation,
+  type ConfirmedVirtualMachineAction
+} from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
+import {
   useVirtualMachineActionLabels,
   virtualMachineActionIcons
 } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
@@ -29,7 +33,6 @@ import type {
   VirtualMachineSummary
 } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
-import type { ConfirmedVirtualMachineAction } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 
 /**
  * The header's power button and menu. The button is the one quick action (Start, Resume or Shut down); the menu holds
@@ -62,7 +65,7 @@ export const MachinePowerMenu = ({
   const QuickIcon = quick ? virtualMachineActionIcons[quick] : null
 
   const run = (action: VirtualMachineLifecycleAction) => {
-    if (action === 'force-off' || action === 'reset') onConfirm(action)
+    if (needsVirtualMachineConfirmation(action)) onConfirm(action)
     else void runner.run(machine, action)
   }
 

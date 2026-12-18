@@ -36,6 +36,12 @@
     }
   },
   "confirm": {
+    "shutdown": {
+      "title": "Zamknąć system {name}?",
+      "description": "System gościa zostanie poproszony o zamknięcie i może to chwilę potrwać. Niezapisane dane w gościu mogą zostać utracone, jeśli nie zamknie swoich programów.",
+      "confirm": "Zamknij system",
+      "pending": "Zamykanie systemu"
+    },
     "force-off": {
       "title": "Wymusić wyłączenie {name}?",
       "description": "Maszyna zostanie wyłączona natychmiast, jak po odłączeniu zasilania. Niezapisane dane w systemie gościa zostaną utracone.",
@@ -108,7 +114,9 @@
           "warning": "Ostrzeżenie",
           "tags": "Tagi"
         },
-        "unowned": "Bez właściciela",
+        "bulkName": "wybrane maszyny ({count, number})",
+        "startSelected": "Uruchom ({count, number})",
+        "shutdownSelected": "Zamknij system ({count, number})",
         "yes": "Tak",
         "no": "Nie",
         "noValue": "Brak",
@@ -138,6 +146,8 @@
       "reset": "Zresetuj"
     },
     "menu": {
+      "hostUnavailable": "Host nie jest połączony, więc akcje są niedostępne, dopóki nie odpowie.",
+      "stateUnknown": "Stan tej maszyny nie jest znany, więc akcje są niedostępne.",
       "adopt": "Przypisz",
       "changeOwner": "Zmień właściciela",
       "release": "Zwolnij",

@@ -40,8 +40,8 @@ export const VmInventoryPage = ({
   title: string
   description: string
   actions?: ReactNode
-  /** Absent while the page is loading: the button then shows disabled. */
-  refresh?: ReturnType<typeof useInventoryRefresh>
+  /** Absent while the page is loading: the button then shows disabled. `false` leaves the button out. */
+  refresh?: ReturnType<typeof useInventoryRefresh> | false
   children: ReactNode
 }) => (
   <StandardPage
@@ -54,12 +54,14 @@ export const VmInventoryPage = ({
       description={description}
       actions={actions}
       breadcrumbRefresh={
-        <PlatformPageRefreshButton
-          disabled={!refresh}
-          isRefreshing={refresh?.isRefreshing}
-          refreshResult={refresh?.refreshResult}
-          onRefresh={refresh?.onRefresh ?? (() => undefined)}
-        />
+        refresh === false ? undefined : (
+          <PlatformPageRefreshButton
+            disabled={!refresh}
+            isRefreshing={refresh?.isRefreshing}
+            refreshResult={refresh?.refreshResult}
+            onRefresh={refresh?.onRefresh ?? (() => undefined)}
+          />
+        )
       }
     />
     <PageContent>{children}</PageContent>

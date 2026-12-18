@@ -45,6 +45,7 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
 import {
   ConfirmVirtualMachineActionDialog,
+  needsVirtualMachineConfirmation,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import { AvailabilityNotice } from '../external-devices/availability-notice'
@@ -284,7 +285,7 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
   const vmBulkWorking = vmBulkRunning
   const vmTarget = (item: VirtualMachineListItem) => ({ hostId: item.machine.hostId, uuid: item.machine.uuid })
   const requestVmAction = (item: VirtualMachineListItem, action: VirtualMachineLifecycleAction) => {
-    if (action === 'force-off' || action === 'reset') setConfirming({ item, action })
+    if (needsVirtualMachineConfirmation(action)) setConfirming({ item, action })
     else void vmRunner.run(vmTarget(item), action)
   }
   const toggleVmSelected = (id: string) =>
