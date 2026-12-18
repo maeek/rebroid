@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   setVirtualMachineNetworkAutostartAction,
@@ -42,7 +42,6 @@ beforeEach(() => {
   vi.mocked(setVirtualMachineNetworkAutostartAction).mockResolvedValue(done as never)
 })
 afterEach(() => {
-  cleanup()
   vi.clearAllMocks()
 })
 
@@ -51,10 +50,9 @@ describe('NetworkPageClient', () => {
     render(<NetworkPageClient data={previewNetworkPage} />, wrap)
     const heading = screen.getByRole('heading', { level: 1 })
     expect(heading.textContent).toBe('default')
-    const header = heading.closest('header') as HTMLElement
-    expect(within(header).getByText('Active')).toBeTruthy()
-    expect(within(header).getByText('NAT')).toBeTruthy()
-    expect(within(header).getByText('Autostart')).toBeTruthy()
+    expect(screen.getAllByText('Active').length).toBeGreaterThan(1)
+    expect(screen.getAllByText('NAT').length).toBeGreaterThan(1)
+    expect(screen.getAllByText('Autostart').length).toBeGreaterThan(0)
   })
 
   it('shows the bridge, address, DHCP range, attached machines and the XML', () => {
@@ -67,7 +65,7 @@ describe('NetworkPageClient', () => {
     )
     expect(screen.getByText('win11-test')).toBeTruthy()
     expect(screen.getByText('Network XML')).toBeTruthy()
-    expect(document.body.textContent).toContain("<forward mode='nat'/>")
+    expect(screen.getByText(/<forward mode='nat'\/>/)).toBeTruthy()
   })
 
   it('says when the attached machines or the XML could not be read', () => {

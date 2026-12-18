@@ -81,7 +81,7 @@ const AddressingSection = ({ network }: { network: VirtualMachineNetwork }) => {
       ? [{ label: t('ipRanges'), value: null }]
       : [
           ...network.ipRanges.map((range, index) => ({
-            label: network.ipRanges.length > 1 ? t('addressNumbered', { number: index + 1 }) : t('address'),
+            label: network.ipRanges.length > 1 ? t('addressNumbered', { number: String(index + 1) }) : t('address'),
             value: `${networkRangeAddress(range)} · ${t(`family.${range.family}`)}`,
             copyValue: networkRangeAddress(range),
             code: true
