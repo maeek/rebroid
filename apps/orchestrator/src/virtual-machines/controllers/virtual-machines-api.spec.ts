@@ -682,6 +682,7 @@ describe('virtual machines read API', () => {
         [
           `GET /virtual-machines/machines`,
           `GET /virtual-machines/hosts/a/machines/${web.uuid}`,
+          `GET /virtual-machines/hosts/a/machines/${web.uuid}/stats`,
           `GET /virtual-machines/hosts/a/machines/${web.uuid}/xml`,
           `GET /virtual-machines/hosts/a/networks`,
           `GET /virtual-machines/hosts/a/storage-pools`,
