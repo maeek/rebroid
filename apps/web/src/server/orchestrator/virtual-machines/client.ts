@@ -25,6 +25,7 @@ import {
 } from './schemas'
 import type {
   CreateRemoteHostInput,
+  CreateStoragePoolInput,
   UpdateRemoteHostInput,
   VirtualMachineConsoleSessionMint,
   VirtualMachineKeyboardLayout,
@@ -114,6 +115,13 @@ export const orchestratorVirtualMachinesClient = {
 
   listStoragePools(caller: VirtualMachineCaller, hostId: string) {
     return emptyRequest(`${hostPath(hostId)}/storage-pools`, storagePoolListSchema, scoped(caller))
+  },
+
+  /** Defines a directory pool on the host; answers with the pool read again. A name already in use is a 409. */
+  createPool(caller: VirtualMachineCaller, hostId: string, input: CreateStoragePoolInput) {
+    return jsonRequest(`${hostPath(hostId)}/storage-pools`, 'POST', input, storagePoolActionResponseSchema, {
+      headers: virtualMachineCallerHeaders(caller)
+    })
   },
 
   /** Activates or deactivates a pool; answers with the pool read again. A pool in the wrong state is a 409. */

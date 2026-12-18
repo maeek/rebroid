@@ -464,6 +464,35 @@
         "pending": "Usuwanie…",
         "removed": "Usunięto pulę {name}",
         "failed": "Nie udało się usunąć puli."
+      },
+      "add": {
+        "action": "Dodaj pulę magazynową",
+        "title": "Dodaj pulę magazynową",
+        "description": "Definiuje pulę katalogową w konfiguracji libvirt hosta. Katalog zostanie utworzony, jeśli nie istnieje.",
+        "host": "Host",
+        "noHosts": "Żaden host nie jest połączony. Połącz host, aby dodać do niego pulę magazynową.",
+        "name": "Nazwa",
+        "nameDescription": "Litery, cyfry, kropki, podkreślenia i myślniki, do 64 znaków.",
+        "type": "Typ",
+        "typeDirectory": "Katalog",
+        "path": "Ścieżka docelowa",
+        "pathPlaceholder": "/var/lib/libvirt/images",
+        "pathDescription": "Ścieżka bezwzględna na hoście. Woluminy są przechowywane jako pliki w tym katalogu.",
+        "autostart": "Autostart",
+        "autostartDescription": "Uruchamiaj pulę razem z hostem.",
+        "start": "Uruchom teraz",
+        "startDescription": "Aktywuj pulę zaraz po utworzeniu.",
+        "submit": "Dodaj pulę",
+        "pending": "Dodawanie…",
+        "created": "Dodano pulę {name}",
+        "errors": {
+          "nameRequired": "Podaj nazwę.",
+          "nameInvalid": "Użyj liter, cyfr, kropek, podkreśleń i myślników; nazwa zaczyna się od litery lub cyfry. Maksymalnie 64 znaki.",
+          "nameTaken": "Ten host ma już pulę o tej nazwie.",
+          "pathRequired": "Podaj ścieżkę.",
+          "pathNotAbsolute": "Ścieżka musi zaczynać się od /.",
+          "pathInvalid": "Ścieżka nie może zawierać segmentów „..” ani znaków sterujących."
+        }
       }
     },
     "volumes": {

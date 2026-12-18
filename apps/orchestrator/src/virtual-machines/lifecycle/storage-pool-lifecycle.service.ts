@@ -10,6 +10,7 @@ import type { StoragePoolSummary } from '../../libvirt/contracts/libvirt-storage
 import {
   LIBVIRT_STORAGE_POOL_LIFECYCLE,
   type LibvirtStoragePoolLifecyclePort,
+  type StoragePoolCreateSpec,
   type StoragePoolRef,
 } from '../../libvirt/contracts/libvirt-storage-pool-lifecycle.port';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
@@ -45,6 +46,42 @@ export class StoragePoolLifecycleService {
     private readonly lifecycle: LibvirtStoragePoolLifecyclePort,
     private readonly model: InventoryReadModel,
   ) {}
+
+  /**
+   * Defines a pool on a host, builds its directory, and applies autostart and
+   * start as asked. A name the host already uses is `InvalidState` (409).
+   * Creations on one host run one at a time, so two requests cannot both pass
+   * the name check.
+   */
+  async create(
+    caller: Caller,
+    hostId: string,
+    spec: StoragePoolCreateSpec,
+    signal?: AbortSignal,
+  ): Promise<StoragePoolActionResult> {
+    const host = hostId as HostId;
+    this.model.listStoragePools(caller, host);
+    const { uuid } = await this.admission.admit('vm_change', () =>
+      this.queue.run(`${host}/create`, async () => {
+        const { pools } = await this.model.readFreshStoragePools(
+          caller,
+          host,
+          signal,
+        );
+        if (pools.some((pool) => pool.name === spec.name)) {
+          throw new LibvirtAdapterError(
+            'InvalidState',
+            'A storage pool with this name already exists on the host.',
+          );
+        }
+        return this.lifecycle.create(host, spec, signal);
+      }),
+    );
+    const read = await this.model.readFreshStoragePools(caller, host, signal);
+    const pool = read.pools.find((candidate) => candidate.uuid === uuid);
+    if (!pool) throw new LibvirtAdapterError('NotFound');
+    return { host: read.host, pool };
+  }
 
   perform(
     caller: Caller,

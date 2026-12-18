@@ -6,16 +6,32 @@ import {
 } from '@rebroid/libvirt-rpc';
 import { libvirtErrorKind, rawErrorDetail } from '../connection/error-mapping';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
-import type {
-  LibvirtStoragePoolLifecyclePort,
-  StoragePoolRef,
+import {
+  isStoragePoolTargetPath,
+  STORAGE_POOL_NAME_PATTERN,
+  type LibvirtStoragePoolLifecyclePort,
+  type StoragePoolCreateSpec,
+  type StoragePoolRef,
 } from '../contracts/libvirt-storage-pool-lifecycle.port';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
-import { parseUuid } from '../inventory/uuid';
+import { formatUuid, parseUuid } from '../inventory/uuid';
+import type { HostId } from '../contracts/libvirt-host';
 
 const NO_FLAGS = 0;
 
 const logger = new Logger('LibvirtStoragePoolLifecycle');
+
+const xmlEscape = (text: string): string =>
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
+
+/** The libvirt XML of a directory pool. Every value is escaped. */
+export const directoryPoolXml = (spec: StoragePoolCreateSpec): string =>
+  `<pool type="dir"><name>${xmlEscape(spec.name)}</name><target><path>${xmlEscape(spec.path)}</path></target></pool>`;
 
 /** libvirt's `virStoragePoolState`: 0 is inactive, anything else is running, building or degraded. */
 const POOL_INACTIVE = 0;
@@ -38,6 +54,53 @@ type PoolCall = (
 @Injectable()
 export class LibvirtStoragePoolLifecycleService implements LibvirtStoragePoolLifecyclePort {
   constructor(private readonly registry: LibvirtHostRegistry) {}
+
+  async create(
+    hostId: HostId,
+    spec: StoragePoolCreateSpec,
+    signal?: AbortSignal,
+  ): Promise<{ uuid: string }> {
+    if (
+      spec.type !== 'dir' ||
+      !STORAGE_POOL_NAME_PATTERN.test(spec.name) ||
+      !isStoragePoolTargetPath(spec.path)
+    ) {
+      throw new LibvirtAdapterError('Unsupported');
+    }
+    return this.registry.call(
+      hostId,
+      { procedure: 'storagePoolDefineXml', kind: 'lifecycle', signal },
+      async (client, callSignal) => {
+        const { pool } = await client.storagePoolDefineXml(
+          { xml: directoryPoolXml(spec), flags: NO_FLAGS },
+          { signal: callSignal },
+        );
+        try {
+          const options = { signal: callSignal };
+          await client.storagePoolBuild({ pool, flags: NO_FLAGS }, options);
+          if (spec.autostart) {
+            await client.storagePoolSetAutostart(
+              { pool, autostart: 1 },
+              options,
+            );
+          }
+          if (spec.start) {
+            await client.storagePoolCreate({ pool, flags: NO_FLAGS }, options);
+          }
+        } catch (error) {
+          try {
+            await client.storagePoolUndefine({ pool });
+          } catch (rollback) {
+            logger.warn(
+              `Could not undefine pool ${spec.name} on host ${hostId} after a failed create: ${rawErrorDetail(rollback)}`,
+            );
+          }
+          throw error;
+        }
+        return { uuid: formatUuid(pool.uuid) };
+      },
+    );
+  }
 
   activate(ref: StoragePoolRef, signal?: AbortSignal): Promise<void> {
     return this.act(

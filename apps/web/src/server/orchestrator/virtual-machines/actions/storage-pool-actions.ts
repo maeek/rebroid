@@ -4,20 +4,37 @@ import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
+import { isStoragePoolTargetPath, storagePoolNamePattern } from '@/shared/model/virtual-machines/storage-pool-input'
 import { authorizeVirtualMachines } from '../caller'
 import { orchestratorVirtualMachinesClient as client } from '../client'
 import type {
+  CreateStoragePoolInput,
   VirtualMachineStoragePoolAction,
   VirtualMachineStoragePoolActionResponse
 } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, poolUuid: z.uuid() })
+const createInput = z.strictObject({
+  hostId: routeResourceId,
+  pool: z.strictObject({
+    name: z.string().regex(storagePoolNamePattern),
+    type: z.literal('dir'),
+    path: z.string().refine(isStoragePoolTargetPath),
+    autostart: z.boolean(),
+    start: z.boolean()
+  })
+})
 const autostartInput = target.extend({ enabled: z.boolean() })
 
 const failure = {
   activate: 'Could not activate the storage pool.',
   deactivate: 'Could not deactivate the storage pool.'
 } as const satisfies Record<VirtualMachineStoragePoolAction, string>
+
+const createFieldMessages = {
+  'pool.name': 'Use letters, digits, dots, underscores and hyphens, starting with a letter or digit (64 at most).',
+  'pool.path': 'Enter an absolute path without “..” segments.'
+}
 
 const runPoolAction = (action: VirtualMachineStoragePoolAction, hostId: string, poolUuid: string) =>
   runSafeAction<VirtualMachineStoragePoolActionResponse>(
@@ -56,4 +73,15 @@ export const removeStoragePoolAction = async (hostId: string, poolUuid: string) 
       await client.removePool(caller, input.hostId, input.poolUuid)
     },
     { fallbackMessage: 'Could not remove the storage pool.' }
+  )
+
+/** Defines a directory pool on a host, then builds and starts it as asked. A name the host already uses is a conflict. */
+export const createStoragePoolAction = async (hostId: string, pool: CreateStoragePoolInput) =>
+  runSafeAction<VirtualMachineStoragePoolActionResponse>(
+    async () => {
+      const { caller } = await authorizeVirtualMachines('admin')
+      const input = parseActionInput(createInput, { hostId, pool }, { fieldMessages: createFieldMessages })
+      return client.createPool(caller, input.hostId, input.pool)
+    },
+    { fallbackMessage: 'Could not create the storage pool.' }
   )

@@ -18,6 +18,7 @@ import { ConsoleSessionService } from './console/sessions/console-session.servic
 import { MachineActionsController } from './controllers/machine-actions.controller';
 import { MachineOwnersController } from './controllers/machine-owners.controller';
 import { StoragePoolActionsController } from './controllers/storage-pool-actions.controller';
+import { StoragePoolCreateController } from './controllers/storage-pool-create.controller';
 import { HostInventoryController } from './controllers/host-inventory.controller';
 import { HostsController } from './controllers/hosts.controller';
 import { VmConsoleController } from './controllers/vm-console.controller';
@@ -70,6 +71,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     VmConsoleSessionsController,
     VmConsoleRevocationController,
     StoragePoolActionsController,
+    StoragePoolCreateController,
   ],
   providers: [
     VirtualMachinesHealthContribution,

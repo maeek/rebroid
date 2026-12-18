@@ -12703,6 +12703,67 @@
         "tags": [
           "virtual-machines"
         ]
+      },
+      "post": {
+        "operationId": "StoragePoolCreateController_create",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStoragePoolDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoragePoolActionResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Defines a directory storage pool on the host, builds its directory, and applies autostart and start as asked. Forbidden outside the `all` scope; 409 when the host already has a pool with the name.",
+        "tags": [
+          "virtual-machines"
+        ]
       }
     },
     "/api/v1/virtual-machines/hosts/{hostId}/storage-pools/{poolUuid}/volumes": {
@@ -26622,6 +26683,45 @@
           "hostId",
           "uuid",
           "console"
+        ]
+      },
+      "CreateStoragePoolDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The pool name: a letter or digit first, then letters, digits, dots, underscores and hyphens, at most 64 characters.",
+            "example": "images",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "dir"
+            ],
+            "description": "Only directory pools."
+          },
+          "path": {
+            "type": "string",
+            "description": "The absolute target directory on the host.",
+            "example": "/var/lib/libvirt/images",
+            "maxLength": 4096
+          },
+          "autostart": {
+            "type": "boolean",
+            "description": "Whether libvirt starts the pool with its host."
+          },
+          "start": {
+            "type": "boolean",
+            "description": "Whether the pool is started once defined."
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "path",
+          "autostart",
+          "start"
         ]
       },
       "StoragePoolActionResponseDto": {

@@ -85,6 +85,7 @@ export type InMemoryLibvirtCall =
   | 'pause'
   | 'resume'
   | 'setAutostart'
+  | 'createPool'
   | 'activatePool'
   | 'deactivatePool'
   | 'setPoolAutostart'
@@ -854,6 +855,30 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       change(host, pool);
     };
     return {
+      create: async (hostId, spec, signal) => {
+        const host = await this.#read('createPool', hostId, undefined, signal);
+        const taken = [...host.pools.values()].some(
+          ({ summary }) => summary.name === spec.name,
+        );
+        if (taken) throw new LibvirtAdapterError('InvalidState');
+        const uuid = randomUUID();
+        const pool = poolOf(hostId, {
+          uuid,
+          name: spec.name,
+          type: 'dir',
+          path: spec.path,
+          active: false,
+          autostart: spec.autostart,
+          volumes: [],
+        });
+        host.pools.set(uuid, pool);
+        this.#emitObject(hostId, 'storage-pool', uuid, 'defined');
+        if (spec.start) {
+          pool.summary.state = 'running';
+          this.#emitObject(hostId, 'storage-pool', uuid, 'started');
+        }
+        return { uuid };
+      },
       activate: (ref, signal) =>
         act('activatePool', ref, signal, (_host, pool) => {
           if (pool.summary.state !== 'inactive') {
