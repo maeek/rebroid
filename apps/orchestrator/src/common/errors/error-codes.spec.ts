@@ -18,7 +18,11 @@ const exceptionBodyCodes = (source: string) => {
   for (const match of source.matchAll(constructor)) {
     const body = source.slice(match.index, match.index + 600);
     const end = body.indexOf(');');
-    const call = end === -1 ? body : body.slice(0, end);
+    const call = (end === -1 ? body : body.slice(0, end)).replace(
+      // Field errors in the details carry their own validation codes.
+      /\berrors:\s*\[[^\]]*\]/g,
+      '',
+    );
     for (const code of call.matchAll(
       /(?:\bcode:\s*|\berrorBody\(\s*)'([a-z0-9_]+)'/g,
     )) {
