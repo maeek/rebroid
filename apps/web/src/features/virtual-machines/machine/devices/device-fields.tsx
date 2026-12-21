@@ -1,13 +1,20 @@
 'use client'
 
-import { useId } from 'react'
-import { useTranslations } from 'next-intl'
-import { FormField } from '@/components/ui/form-field'
+import { useId, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useLocale, useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { formatBytes } from '@/lib/format-bytes'
+import { createDiskVolumeAction } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
 import { definitionErrorKey } from '@/shared/model/virtual-machines/machine-definition-errors'
-import type { DeviceFields, DeviceKind, FieldValue } from './definition-draft'
+import { SettingsSections, SettingsSection, SettingsField, SettingsItem } from '@/shared/ui/settings/settings-layout'
+import { OptionSegments } from './option-segments'
+import { useDeviceSources } from './use-device-sources'
+import type { DeviceFields, FieldValue } from './definition-draft'
+import type { FieldKind } from './device-catalog'
 
 type FieldSpec = {
   key: string
@@ -23,7 +30,7 @@ type FieldSpec = {
 const optionNames = ['device', 'bus', 'format', 'sourceType', 'model', 'type', 'listen'] as const
 type OptionName = (typeof optionNames)[number]
 
-const specs: Record<DeviceKind, readonly FieldSpec[]> = {
+const specs: Record<FieldKind, readonly FieldSpec[]> = {
   disk: [
     { key: 'device', control: 'select', options: ['disk', 'cdrom'] },
     { key: 'target', control: 'text', identity: true },
@@ -56,6 +63,8 @@ const asText = (value: FieldValue | undefined) => (value === null || value === u
 
 /** The typed fields of one device: a control per field, with the refusals that name it. */
 export const DeviceFieldsForm = ({
+  hostId,
+  supportedOptions,
   kind,
   fields,
   saved,
@@ -64,7 +73,9 @@ export const DeviceFieldsForm = ({
   errors,
   onChange
 }: {
-  kind: DeviceKind
+  hostId?: string
+  supportedOptions?: Record<string, string[]>
+  kind: FieldKind
   fields: DeviceFields
   /** The saved fields of a saved device, to mark what changed. Absent for an added device. */
   saved?: DeviceFields
@@ -76,6 +87,35 @@ export const DeviceFieldsForm = ({
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
   const idBase = useId()
+  const locale = useLocale()
+  const sources = useDeviceSources(hostId, fields)
+  const client = useQueryClient()
+  const [manualBridge, setManualBridge] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [diskName, setDiskName] = useState('')
+  const [size, setSize] = useState(20)
+  const [pending, setPending] = useState(false)
+  const [failure, setFailure] = useState('')
+  const createDisk = async () => {
+    if (!hostId || !sources.poolUuid || pending) return
+    setPending(true)
+    setFailure('')
+    try {
+      const result = await createDiskVolumeAction(hostId, sources.poolUuid, diskName, size)
+      if (!result.ok) {
+        setFailure(result.error.message)
+        return
+      }
+      onChange('volume', diskName)
+      onChange('format', diskName.toLowerCase().endsWith('.qcow2') ? 'qcow2' : 'raw')
+      setCreating(false)
+      await client.invalidateQueries({ queryKey: ['virtual-machines', 'device-volumes', hostId, sources.poolUuid] })
+    } catch {
+      setFailure(t('detail.createFailed'))
+    } finally {
+      setPending(false)
+    }
+  }
   const label = (key: string) => t(`fields.${kind}.${key}` as never)
   const optionLabel = (name: OptionName, value: string) => t(`options.${name}.${value}` as never)
   const errorText = (key: string) => {
@@ -83,106 +123,327 @@ export const DeviceFieldsForm = ({
     return codes ? codes.map(code => t(`errors.${code}` as never)).join(' ') : undefined
   }
 
+  const connectionKeys = ['sourceType', 'file', 'pool', 'volume', 'network', 'bridge', 'listen', 'address', 'port']
+  const visible = specs[kind].filter(spec => spec.visible?.(fields) ?? true)
+  const groups = [
+    { title: t('detail.general'), fields: visible.filter(spec => !connectionKeys.includes(spec.key)) },
+    {
+      title: kind === 'disk' ? t('detail.storageSource') : t('detail.connection'),
+      fields: visible.filter(spec => connectionKeys.includes(spec.key))
+    }
+  ]
   return (
-    <div className='grid gap-4 sm:grid-cols-2'>
-      {specs[kind]
-        .filter(spec => spec.visible?.(fields) ?? true)
-        .map(spec => {
-          const value = fields[spec.key]
-          const locked = spec.identity === true && !added
-          const modified = saved ? !Object.is(saved[spec.key], value) : undefined
-          const common = {
-            controlId: `${idBase}-${spec.key}`,
-            label: label(spec.key),
-            error: errorText(spec.key),
-            modified
-          }
-          if (spec.control === 'switch') {
-            return (
-              <FormField
-                key={spec.key}
-                layout='vertical'
-                {...common}
-              >
-                <Switch
-                  checked={value === true}
-                  disabled={disabled}
-                  onCheckedChange={checked => onChange(spec.key, checked)}
-                />
-              </FormField>
-            )
-          }
-          if (spec.control === 'select' && isOptionName(spec.key)) {
-            const name = spec.key
-            const current = asText(value)
-            // A value the editor can read but not set, such as a block device source, stays visible.
-            const options =
-              current === '' || spec.options?.includes(current)
-                ? (spec.options ?? [])
-                : [...(spec.options ?? []), current]
-            return (
-              <FormField
-                key={spec.key}
-                layout='vertical'
-                {...common}
-              >
-                <Select
-                  value={current === '' ? undefined : current}
-                  disabled={disabled}
-                  onValueChange={next => onChange(spec.key, next)}
+    <SettingsSections>
+      {groups.map(group => (
+        <SettingsSection
+          key={group.title}
+          title={group.title}
+        >
+          {group.fields.map(spec => {
+            const value = fields[spec.key]
+            const locked = spec.identity === true && !added
+            const modified = saved ? !Object.is(saved[spec.key], value) : undefined
+            const common = {
+              controlId: `${idBase}-${spec.key}`,
+              label: label(spec.key),
+              error: errorText(spec.key),
+              modified
+            }
+            if (spec.control === 'switch') {
+              return (
+                <SettingsField
+                  key={spec.key}
+
+                  {...common}
                 >
-                  <SelectTrigger className='w-full'>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {options.map(option => {
-                      const settable = spec.options?.includes(option) ?? false
-                      return (
+                  <Switch
+                    checked={value === true}
+                    disabled={disabled || pending}
+                    onCheckedChange={checked => onChange(spec.key, checked)}
+                  />
+                </SettingsField>
+              )
+            }
+            if (spec.control === 'select' && isOptionName(spec.key)) {
+              const name = spec.key
+              const current = asText(value)
+              // A value the editor can read but not set, such as a block device source, stays visible.
+              const hostPath = kind === 'disk' && spec.key === 'bus' ? 'disk.target.bus' : kind + '.' + spec.key
+              const hostValues = supportedOptions?.[hostPath]
+              const allowed = (spec.options ?? []).filter(
+                option => hostValues === undefined || hostValues.includes(option)
+              )
+              const options = current && !allowed.includes(current) ? [...allowed, current] : allowed
+              const shortList = allowed.length >= 2 && allowed.length <= 4 && allowed.includes(current)
+              if (shortList) {
+                return (
+                  <SettingsField
+                    key={spec.key}
+                    {...common}
+                    contentClassName='shrink max-w-full'
+                  >
+                    <OptionSegments
+                      label={common.label}
+                      value={current}
+                      options={allowed.map(option => ({ value: option, label: optionLabel(name, option) }))}
+                      disabled={disabled || pending}
+                      onChange={next => onChange(spec.key, next)}
+                    />
+                  </SettingsField>
+                )
+              }
+              return (
+                <SettingsField
+                  key={spec.key}
+
+                  {...common}
+                >
+                  <Select
+                    value={current === '' ? undefined : current}
+                    disabled={disabled || pending}
+                    onValueChange={next => onChange(spec.key, next)}
+                  >
+                    <SelectTrigger
+                      id={common.controlId}
+                      aria-invalid={Boolean(common.error)}
+                      className='w-44 max-w-full'
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {options.map(option => {
+                        const settable = allowed.includes(option)
+                        return (
+                          <SelectItem
+                            key={option}
+                            value={option}
+                            disabled={!settable}
+                          >
+                            {optionLabel(name, option)}
+                          </SelectItem>
+                        )
+                      })}
+                    </SelectContent>
+                  </Select>
+                </SettingsField>
+              )
+            }
+            const suggestions = spec.key === 'bridge' ? (sources.bridges ?? []) : []
+            if (
+              (spec.key === 'pool' ||
+                spec.key === 'volume' ||
+                spec.key === 'network' ||
+                (spec.key === 'bridge' &&
+                  !manualBridge &&
+                  (sources.bridges?.includes(asText(value)) || !value) &&
+                  !!sources.bridges?.length)) &&
+              hostId
+            ) {
+              const names =
+                { pool: sources.pool, volume: sources.volume, network: sources.network, bridge: sources.bridges ?? [] }[
+                  spec.key
+                ] ?? []
+              const current = asText(value)
+              return (
+                <SettingsField
+                  key={spec.key}
+                  {...common}
+                  wide
+                >
+                  <Select
+                    value={current || undefined}
+                    disabled={disabled || pending || (spec.key === 'volume' && !sources.poolUuid)}
+                    onValueChange={next => {
+                      if (spec.key === 'bridge' && next === '__manual__') {
+                        setManualBridge(true)
+                        return
+                      }
+                      onChange(spec.key, next)
+                      if (spec.key === 'pool') setCreating(false)
+                      const volume = sources.volumes.find(item => item.name === next)
+                      if (spec.key === 'volume' && volume && (volume.format === 'qcow2' || volume.format === 'raw'))
+                        onChange('format', volume.format)
+                    }}
+                  >
+                    <SelectTrigger
+                      id={common.controlId}
+                      className='w-full'
+                    >
+                      <SelectValue
+                        placeholder={
+                          spec.key === 'network' || spec.key === 'bridge'
+                            ? t('detail.selectNetwork')
+                            : t('detail.selectStorage')
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[...new Set([...names, ...(current ? [current] : [])])].map(option => (
                         <SelectItem
                           key={option}
                           value={option}
-                          disabled={!settable}
+                          disabled={!names.includes(option)}
                         >
-                          {optionLabel(name, option)}
+                          {option}
                         </SelectItem>
-                      )
-                    })}
-                  </SelectContent>
-                </Select>
-              </FormField>
+                      ))}
+                      {spec.key === 'bridge' ? (
+                        <SelectItem value='__manual__'>{t('detail.manualBridge')}</SelectItem>
+                      ) : null}
+                    </SelectContent>
+                  </Select>
+                </SettingsField>
+              )
+            }
+            const listId = common.controlId + '-choices'
+            let description: string | undefined
+            if (locked) description = t('detail.identityLocked')
+            if (spec.key === 'address') description = t('detail.addressDefault')
+            let placeholder: string | undefined
+            if (spec.automatic === 'mac' && !locked) placeholder = t('detail.macAuto')
+            if (spec.automatic === 'port') placeholder = t('detail.portAuto')
+            return (
+              <SettingsField
+                key={spec.key}
+
+                {...common}
+                description={description}
+                wide={spec.key === 'file'}
+                contentClassName={spec.key === 'file' ? undefined : 'w-full max-w-64 shrink'}
+              >
+                <Input
+                  name={spec.key}
+                  id={common.controlId}
+                  aria-invalid={Boolean(common.error)}
+                  list={suggestions.length ? listId : undefined}
+                  autoComplete='off'
+                  spellCheck={false}
+                  disabled={disabled || locked || pending}
+                  type={spec.control === 'number' ? 'number' : undefined}
+                  inputMode={spec.control === 'number' ? 'numeric' : undefined}
+                  placeholder={placeholder}
+                  value={asText(value)}
+                  onChange={event => {
+                    const text = event.target.value
+                    if (spec.control !== 'number') onChange(spec.key, spec.key === 'address' && !text ? null : text)
+                    else onChange(spec.key, text.trim() === '' ? null : Number(text))
+                  }}
+                />
+                {suggestions.length ? (
+                  <datalist id={listId}>
+                    {suggestions.map(name => (
+                      <option
+                        key={name}
+                        value={name}
+                      />
+                    ))}
+                  </datalist>
+                ) : null}
+              </SettingsField>
             )
-          }
-          let description: string | undefined
-          if (locked) description = t('detail.identityLocked')
-          let placeholder: string | undefined
-          if (spec.automatic === 'mac' && !locked) placeholder = t('detail.macAuto')
-          if (spec.automatic === 'port') placeholder = t('detail.portAuto')
-          return (
-            <FormField
-              key={spec.key}
-              layout='vertical'
-              {...common}
-              description={description}
+          })}
+          {kind === 'disk' && group.title === t('detail.storageSource') && fields.sourceType === 'file' && hostId ? (
+            <SettingsItem
+              title={t('detail.browseStorage')}
+              description={t('detail.browseStorageHint')}
             >
-              <Input
-                name={spec.key}
-                autoComplete='off'
-                spellCheck={false}
-                disabled={disabled || locked}
-                type={spec.control === 'number' ? 'number' : undefined}
-                inputMode={spec.control === 'number' ? 'numeric' : undefined}
-                placeholder={placeholder}
-                value={asText(value)}
-                onChange={event => {
-                  const text = event.target.value
-                  if (spec.control !== 'number') onChange(spec.key, text)
-                  else onChange(spec.key, text.trim() === '' ? null : Number(text))
-                }}
-              />
-            </FormField>
-          )
-        })}
-    </div>
+              <Button
+                variant='secondary'
+                disabled={disabled || pending}
+                onClick={() => onChange('sourceType', 'volume')}
+              >
+                {t('detail.selectStorage')}
+              </Button>
+            </SettingsItem>
+          ) : null}
+          {kind === 'disk' && group.title === t('detail.storageSource') && sources.matchedVolume ? (
+            <>
+              <SettingsItem title={t('detail.diskCapacity')}>
+                {sources.matchedVolume.capacityBytes == null
+                  ? '—'
+                  : formatBytes(sources.matchedVolume.capacityBytes, { locale, precision: 'compact' })}
+              </SettingsItem>
+              <SettingsItem title={t('detail.diskAllocated')}>
+                {sources.matchedVolume.allocationBytes == null
+                  ? '—'
+                  : formatBytes(sources.matchedVolume.allocationBytes, { locale, precision: 'compact' })}
+              </SettingsItem>
+            </>
+          ) : null}
+          {kind === 'disk' &&
+          group.title === t('detail.storageSource') &&
+          fields.sourceType === 'volume' &&
+          fields.device !== 'cdrom' &&
+          hostId &&
+          sources.poolUuid ? (
+            <SettingsField
+              label={t('detail.newDisk')}
+              description={t('detail.newDiskHint')}
+              wide
+            >
+              {creating ? (
+                <div className='grid w-full gap-3'>
+                  <label className='grid gap-1 text-xs text-foreground-muted'>
+                    {t('detail.diskName')}
+                    <Input
+                      aria-label={t('detail.diskName')}
+                      placeholder={t('detail.diskNameExample')}
+                      value={diskName}
+                      disabled={pending}
+                      onChange={event => setDiskName(event.target.value)}
+                    />
+                  </label>
+                  <label className='grid gap-1 text-xs text-foreground-muted'>
+                    {t('detail.diskSize')}
+                    <Input
+                      aria-label={t('detail.diskSize')}
+                      type='number'
+                      min={1}
+                      max={512}
+                      value={size}
+                      disabled={pending}
+                      onChange={event => setSize(event.target.valueAsNumber)}
+                    />
+                  </label>
+                  {failure ? (
+                    <p
+                      role='alert'
+                      className='text-danger'
+                    >
+                      {failure}
+                    </p>
+                  ) : null}
+                  <div className='flex gap-2'>
+                    <Button
+                      disabled={pending || disabled || !diskName || !Number.isInteger(size) || size < 1 || size > 512}
+                      onClick={() => void createDisk()}
+                    >
+                      {t('detail.createDisk')}
+                    </Button>
+                    <Button
+                      disabled={pending}
+                      variant='secondary'
+                      onClick={() => setCreating(false)}
+                    >
+                      {t('detail.cancelCreate')}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  aria-label={t('detail.createDisk')}
+                  disabled={disabled || pending}
+                  variant='secondary'
+                  onClick={() => setCreating(true)}
+                >
+                  {t('detail.createDisk')}
+                </Button>
+              )}
+            </SettingsField>
+          ) : null}
+        </SettingsSection>
+      ))}
+    </SettingsSections>
   )
 }
 

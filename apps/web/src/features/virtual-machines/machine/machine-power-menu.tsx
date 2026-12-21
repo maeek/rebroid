@@ -1,23 +1,12 @@
 'use client'
 
-import { IconArrowsMaximize, IconDots } from '@tabler/icons-react'
-import Link from 'next/link'
+import { IconChevronDown, IconLoader2, IconPower } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
-import { virtualMachineFullPageHref } from '@/shared/model/machines/virtual-machine-links'
-import {
-  virtualMachinePowerActions,
-  virtualMachineQuickAction
-} from '@/shared/model/machines/virtual-machine-power-actions'
+import { virtualMachinePowerActions } from '@/shared/model/machines/virtual-machine-power-actions'
 import {
   needsVirtualMachineConfirmation,
   type ConfirmedVirtualMachineAction
@@ -35,8 +24,7 @@ import type {
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 
 /**
- * The header's power button and menu. The button is the one quick action (Start, Resume or Shut down); the menu holds
- * the rest, with Force off and Reset behind a confirmation, and Open full page for those who may open the console.
+ * A compact menu for the available lifecycle actions. Confirmation remains with the owning page.
  */
 export const MachinePowerMenu = ({
   runner,
@@ -60,67 +48,72 @@ export const MachinePowerMenu = ({
   const actions = isVirtualMachineHostCurrent(host)
     ? virtualMachinePowerActions(machine.state, abilities, { inFlightShutdown: inFlight })
     : []
-  const quick = virtualMachineQuickAction(actions)
-  const rest = actions.filter(action => action !== quick)
-  const QuickIcon = quick ? virtualMachineActionIcons[quick] : null
 
   const run = (action: VirtualMachineLifecycleAction) => {
     if (needsVirtualMachineConfirmation(action)) onConfirm(action)
     else void runner.run(machine, action)
   }
 
+  if (actions.length === 0) return null
+  if (actions.length === 1) {
+    const action = actions[0]
+    const Icon = virtualMachineActionIcons[action]
+    return (
+      <MutationButton
+        size='md'
+        variant={action === 'start' || action === 'resume' ? 'primary' : 'secondary'}
+        pending={pending === action}
+        pendingLabel={label(action)}
+        disabled={pending !== undefined}
+        onClick={() => run(action)}
+      >
+        <Icon className='size-4' />
+        {label(action)}
+      </MutationButton>
+    )
+  }
   return (
-    <>
-      {quick ? (
-        <MutationButton
-          size='sm'
-          pending={pending === quick}
-          pendingLabel={label(quick)}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          size='md'
+          variant='secondary'
+          aria-label={t('powerActions')}
+          title={t('powerActions')}
+          aria-busy={pending !== undefined || undefined}
           disabled={pending !== undefined}
-          onClick={() => run(quick)}
         >
-          {QuickIcon ? <QuickIcon className='size-4' /> : null}
-          {label(quick)}
-        </MutationButton>
-      ) : null}
-      {rest.length > 0 || abilities.openConsole ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size='icon-md'
-              variant='secondary'
-              data-icon-only
-              aria-label={t('menu')}
-              disabled={pending !== undefined}
+          {pending !== undefined ? (
+            <IconLoader2
+              aria-hidden
+              className='size-4 motion-safe:animate-spin'
+            />
+          ) : (
+            <IconPower
+              aria-hidden
+              className='size-4'
+            />
+          )}
+          <IconChevronDown
+            aria-hidden
+            className='size-3.5 text-foreground-muted'
+          />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align='end'>
+        {actions.map(action => {
+          const Icon = virtualMachineActionIcons[action]
+          return (
+            <DropdownMenuItem
+              key={action}
+              onClick={() => run(action)}
             >
-              <IconDots className='size-4' />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align='end'>
-            {rest.map(action => {
-              const Icon = virtualMachineActionIcons[action]
-              return (
-                <DropdownMenuItem
-                  key={action}
-                  onClick={() => run(action)}
-                >
-                  <Icon className='size-4' />
-                  {label(action)}
-                </DropdownMenuItem>
-              )
-            })}
-            {rest.length > 0 && abilities.openConsole ? <DropdownMenuSeparator /> : null}
-            {abilities.openConsole ? (
-              <DropdownMenuItem asChild>
-                <Link href={virtualMachineFullPageHref(machine.hostId, machine.uuid)}>
-                  <IconArrowsMaximize className='size-4' />
-                  {t('openFullPage')}
-                </Link>
-              </DropdownMenuItem>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
-    </>
+              <Icon className='size-4' />
+              {label(action)}
+            </DropdownMenuItem>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

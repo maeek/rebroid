@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
@@ -16,8 +17,8 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
 import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
-import { CapacityMeter } from './capacity-bar'
-import { poolAllocationShare, poolStateTone } from './inventory-model'
+import { CapacityBreakdown } from './capacity-bar'
+import { poolStateTone } from './inventory-model'
 import { DeactivatePoolsDialog, RemovePoolDialog, usePoolActions, type PoolTarget } from './pool-actions'
 import { VolumesGrid } from './volumes-grid'
 import type { VirtualMachineStoragePoolList, VirtualMachineVolumeList } from '@/shared/contracts/virtual-machines'
@@ -32,7 +33,15 @@ export type VolumesPageData = {
   users?: Record<string, string[]>
 }
 
-const PoolOverview = ({ pool, hostName }: { pool: Pool; hostName: string }) => {
+const PoolOverview = ({
+  pool,
+  hostName,
+  volumeBytes
+}: {
+  pool: Pool
+  hostName: string
+  volumeBytes: number | null
+}) => {
   const t = useTranslations('virtualMachines.admin.volumes')
   const tPool = useTranslations('virtualMachines.admin.pools.grid')
   const { change, pending } = usePoolActions()
@@ -61,23 +70,12 @@ const PoolOverview = ({ pool, hostName }: { pool: Pool; hostName: string }) => {
   return (
     <PlatformDetailPanel title={t('poolTitle')}>
       <DetailFields fields={fields} />
-    </PlatformDetailPanel>
-  )
-}
-
-const PoolCapacity = ({ pool }: { pool: Pool }) => {
-  const t = useTranslations('virtualMachines.admin.inventory.capacity')
-  const share = poolAllocationShare(pool)
-  return (
-    <PlatformDetailPanel
-      title={t('title')}
-      summary={share === null ? undefined : t('percent', { percent: String(Math.round(share * 100)) })}
-    >
-      <CapacityMeter
-        capacityBytes={pool.capacityBytes}
-        allocationBytes={pool.allocationBytes}
-        availableBytes={pool.availableBytes}
-      />
+      <div className='border-t border-surface-border/60 pt-4'>
+        <CapacityBreakdown
+          pool={pool}
+          volumeBytes={volumeBytes}
+        />
+      </div>
     </PlatformDetailPanel>
   )
 }
@@ -90,7 +88,7 @@ const PoolPowerButton = ({ pool }: { pool: Pool }) => {
     return (
       <Button
         type='button'
-        variant='outline'
+        variant='secondary'
         disabled={pending}
         onClick={() => void change([pool], 'activate')}
       >
@@ -103,7 +101,7 @@ const PoolPowerButton = ({ pool }: { pool: Pool }) => {
     <>
       <Button
         type='button'
-        variant='outline'
+        variant='secondary'
         disabled={pending}
         onClick={() => setConfirming(true)}
       >
@@ -152,6 +150,12 @@ const PoolDangerZone = ({ pool, hostName }: { pool: Pool; hostName: string }) =>
   )
 }
 
+/** Allocation of the listed volumes, or null when the host could not list them all. */
+const volumeAllocation = (list: VirtualMachineVolumeList) =>
+  !list.host.available || list.host.stale
+    ? null
+    : list.volumes.reduce((total, volume) => total + (volume.allocationBytes ?? 0), 0)
+
 /** One storage pool: its state and capacity, its settings and actions, and its volumes. */
 export const VolumesPageClient = ({
   data,
@@ -189,6 +193,14 @@ export const VolumesPageClient = ({
             />
           ) : undefined
         }
+        meta={
+          pool ? (
+            <>
+              {pool.type ? <Badge variant='neutral'>{tPool(`type.${pool.type}`)}</Badge> : null}
+              {pool.autostart ? <Badge variant='neutral'>{tPool('columns.autostart')}</Badge> : null}
+            </>
+          ) : undefined
+        }
         actions={pool ? <PoolPowerButton pool={pool} /> : undefined}
         breadcrumbRefresh={
           <PlatformPageRefreshButton
@@ -214,8 +226,8 @@ export const VolumesPageClient = ({
                 <PoolOverview
                   pool={pool}
                   hostName={data.hostName}
+                  volumeBytes={volumeAllocation(data.volumes)}
                 />
-                <PoolCapacity pool={pool} />
               </>
             ) : null}
             <VolumesGrid

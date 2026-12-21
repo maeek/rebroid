@@ -26,7 +26,7 @@ const RawMachinePageContent = async ({
 }) => {
   // Activity shares the overview's route, as on the machine page.
   const asked = Array.isArray(search.view) ? search.view[0] : search.view
-  const view = routeView === 'overview' && asked === 'activity' ? 'activity' : routeView
+  const view = routeView === 'overview' && (asked === 'activity' || asked === 'recovery') ? asked : routeView
   const data = await loadRawMachinePageData(hostId, uuid, view)
   let activity: ReactNode
   if (view === 'activity' && data.detail) {

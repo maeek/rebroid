@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-status'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
+import { desktopFrameRatio } from '@/shared/ui/desktop-frame/desktop-frame'
 import { DeviceFrameSlot, DeviceStage, deviceScreenProps } from '@/shared/ui/device-frame/device-frame'
 import { AppGalleryTile, VirtualDeviceTile, type AppGalleryCardData } from './app-gallery-tile'
 import { AppSnapshotPreview } from './app-snapshot-preview'
@@ -216,9 +217,8 @@ export const AppGalleryCard = ({
 }) => {
   const t = useTranslations('sharedUi.appCard')
   const focusSelection = useRef(false)
-  const screen = deviceScreenProps(
-    useDeviceScreenRatio(launcher ? app?.id : undefined, launcher ? app?.displaySize : undefined)
-  )
+  const screenRatio = useDeviceScreenRatio(launcher ? app?.id : undefined, launcher ? app?.displaySize : undefined)
+  const screen = deviceScreenProps(app?.vm ? desktopFrameRatio : screenRatio)
   const label = app?.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : (app?.name ?? '')
   const menuTrigger = launcher ? null : (
     <Button

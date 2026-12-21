@@ -12,12 +12,14 @@ import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
 import { connectedState, hostKey, localHost, sshHost } from './host-fixtures'
-import { HostPageClient } from './host-page-client'
+import { HostPageClient, type HostView } from './host-page-client'
+import type { HostInventory } from './host-inventory-summary'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const replace = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace }) }))
+const refresh = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace, refresh }) }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({
   acceptHostKeyAction: vi.fn(),
@@ -52,7 +54,13 @@ beforeEach(() => {
   })
 })
 
-const renderHost = (host: VirtualMachineHost, featureEnabled = true, consoles: HostConsoleStates = {}) => {
+const renderHost = (
+  host: VirtualMachineHost,
+  featureEnabled = true,
+  consoles: HostConsoleStates = {},
+  view: HostView = 'settings',
+  inventory: Omit<HostInventory, 'machines'> = { networks: null, pools: null }
+) => {
   served = [localHost, host]
   servedConsoles = consoles
   return render(
@@ -61,25 +69,26 @@ const renderHost = (host: VirtualMachineHost, featureEnabled = true, consoles: H
       initialHosts={served}
       initialConsoles={servedConsoles}
       featureEnabled={featureEnabled}
+      view={view}
+      inventory={inventory}
     />,
     { wrapper: QueryClientWrapper }
   )
 }
 
+const renderOverview = (host: VirtualMachineHost, featureEnabled = true, consoles: HostConsoleStates = {}) =>
+  renderHost(host, featureEnabled, consoles, 'overview')
+
+const connection = () => screen.getByRole('region', { name: /cannot reach|Connecting to|is turned off/ })
+
 const sections = () => screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)
 
 describe('a connected remote host', () => {
-  it('leads with the connection, then the danger zone, overview and links', async () => {
-    renderHost(sshHost('lab-1', connectedState, { keyAuthorized: true }, 'Lab 1'), true, {
+  it('splits the host into Overview and Settings tabs', () => {
+    renderOverview(sshHost('lab-1', connectedState, { keyAuthorized: true }, 'Lab 1'), true, {
       'lab-1': { session: 'open', failure: null }
     })
-    expect(sections()).toEqual([
-      'Connection',
-      'Danger zone',
-      'Overview',
-      'Live resources',
-      'Networks and storage pools'
-    ])
+    expect(sections()).toEqual(['Live resources', 'Overview', 'On this host'])
     const overview = screen.getByRole('region', { name: 'Overview' })
     expect(overview).toHaveTextContent('9.0.0')
     expect(overview).toHaveTextContent('7.2.0')
@@ -88,16 +97,71 @@ describe('a connected remote host', () => {
     expect(overview).not.toHaveTextContent('Connected')
     expect(screen.getByText('Connected')).toBeInTheDocument()
     expect(screen.getByText('SSH')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Connection' })).getByText('Access key')).toBeInTheDocument()
-    const [networks, pools] = screen.getAllByRole('link', { name: 'Open' })
-    expect(networks).toHaveAttribute('href', '/virtual-machines/networks?host=lab-1')
-    expect(pools).toHaveAttribute('href', '/virtual-machines/storage-pools?host=lab-1')
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      '/virtual-machines/hosts/lab-1/settings'
+    )
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('drops the links to networks and pools while the feature is off', () => {
-    renderHost(sshHost('lab-1', connectedState), false)
-    expect(sections()).not.toContain('Networks and storage pools')
+  it('keeps the connection, access key and danger zone on Settings', () => {
+    renderHost(sshHost('lab-1', connectedState, { keyAuthorized: true }, 'Lab 1'))
+    expect(sections()).toEqual(['Connection', 'Danger zone'])
+    expect(within(screen.getByRole('region', { name: 'Connection' })).getByText('Access key')).toBeInTheDocument()
+  })
+
+  it('counts the machines, networks and pools and links to their filtered lists', () => {
+    renderHost(sshHost('lab-1', connectedState, {}, 'Lab 1'), true, {}, 'overview', {
+      networks: {
+        host: {
+          hostId: 'lab-1',
+          name: 'Lab 1',
+          kind: 'ssh',
+          state: 'connected',
+          available: true,
+          stale: false,
+          refreshedAt: null
+        },
+        networks: [
+          {
+            hostId: 'lab-1',
+            uuid: 'n1',
+            name: 'default',
+            state: 'active',
+            autostart: true,
+            forward: 'nat',
+            bridge: 'virbr0',
+            ipRanges: []
+          },
+          {
+            hostId: 'lab-1',
+            uuid: 'n2',
+            name: 'lab',
+            state: 'inactive',
+            autostart: true,
+            forward: null,
+            bridge: null,
+            ipRanges: []
+          }
+        ]
+      },
+      pools: null
+    })
+    expect(screen.getByRole('heading', { name: 'On this host' })).toBeInTheDocument()
+    const links = screen.getAllByRole('link', { name: 'Open list' }).map(link => link.getAttribute('href'))
+    expect(links).toEqual([
+      '/virtual-machines/machines?host=lab-1',
+      '/virtual-machines/networks?host=lab-1',
+      '/virtual-machines/storage-pools?host=lab-1'
+    ])
+    expect(screen.getByText('1 active')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Needs attention' })).toBeInTheDocument()
+    expect(screen.getByText('Inactive with autostart on')).toBeInTheDocument()
+  })
+
+  it('drops the summary while the feature is off', () => {
+    renderOverview(sshHost('lab-1', connectedState), false)
+    expect(screen.queryByRole('heading', { name: 'On this host' })).toBeNull()
   })
 
   it('saves like a settings page: a bar appears with the first change and saves or discards it', async () => {
@@ -196,7 +260,7 @@ describe('a connected remote host', () => {
 
 describe('host states', () => {
   it('explains an unreachable host with its reason', () => {
-    renderHost(
+    renderOverview(
       sshHost('lab-2', {
         state: 'unreachable',
         since: '2026-12-17T10:00:00Z',
@@ -207,15 +271,14 @@ describe('host states', () => {
         'lab-2': { session: 'idle', failure: { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00Z' } }
       }
     )
-    const overview = screen.getByRole('region', { name: 'Overview' })
-    expect(overview).toHaveTextContent('did not answer within 10 seconds')
-    expect(overview).toHaveTextContent('The host refused the console channel.')
-    expect(screen.getByText('Live resources are available while the host is connected.')).toBeInTheDocument()
+    expect(connection()).toHaveTextContent('did not answer within 10 seconds')
+    expect(screen.getByRole('region', { name: 'Overview' })).toHaveTextContent('The host refused the console channel.')
+    expect(screen.queryByRole('heading', { name: 'Live resources' })).toBeNull()
     expect(getBff).not.toHaveBeenCalledWith(expect.stringContaining('/resources'), expect.anything())
   })
 
   it('shows a disabled host as idle', () => {
-    renderHost(sshHost('lab-2', { state: 'disabled' }, { enabled: false }), true, {
+    renderOverview(sshHost('lab-2', { state: 'disabled' }, { enabled: false }), true, {
       'lab-2': { session: 'idle', failure: null }
     })
     expect(screen.getByText('Disabled')).toBeInTheDocument()
@@ -307,9 +370,9 @@ describe('the connection checklist', () => {
     sshHost('lab-2', { state: 'unreachable', reason: { code, message: 'x' } }, remote, 'Lab 2')
 
   it('says a key the host has not accepted is the thing to fix, and what Rebroid does meanwhile', () => {
-    renderHost(unreachable('authentication-failed', { username: 'rebroid' }))
+    renderOverview(unreachable('authentication-failed', { username: 'rebroid' }))
     expect(stageStatuses()).toEqual({ reach: 'done', hostKey: 'done', signIn: 'failed', libvirt: 'pending' })
-    const status = screen.getByRole('region', { name: 'Overview' })
+    const status = connection()
     expect(status).toHaveTextContent("did not accept Rebroid's key for rebroid")
     expect(status).toHaveTextContent("Add Rebroid's key to the host")
     expect(status).toHaveTextContent('retries by itself')
@@ -317,22 +380,20 @@ describe('the connection checklist', () => {
   })
 
   it('fails the first stage for a refused connection and a timeout', () => {
-    renderHost(unreachable('connection-refused'))
+    renderOverview(unreachable('connection-refused'))
     expect(stageStatuses()).toEqual({ reach: 'failed', hostKey: 'pending', signIn: 'pending', libvirt: 'pending' })
-    expect(screen.getByRole('region', { name: 'Overview' })).toHaveTextContent(
-      'Nothing accepted the connection on lab-2.example.com:22'
-    )
+    expect(connection()).toHaveTextContent('Nothing accepted the connection on lab-2.example.com:22')
   })
 
   it('shows the first stage in progress while connecting', () => {
-    renderHost(sshHost('lab-4', { state: 'connecting' }))
+    renderOverview(sshHost('lab-4', { state: 'connecting' }))
     expect(stageStatuses()).toEqual({ reach: 'active', hostKey: 'pending', signIn: 'pending', libvirt: 'pending' })
-    expect(screen.getByRole('region', { name: 'Overview' })).toHaveTextContent('Rebroid is connecting now.')
+    expect(connection()).toHaveTextContent('Rebroid is connecting now.')
     expect(screen.queryByRole('button', { name: 'Try now' })).toBeNull()
   })
 
   it('fails the host key stage for a changed key without offering Try now', () => {
-    renderHost(
+    renderOverview(
       sshHost(
         'lab-2',
         { state: 'host-key-changed', reason: { code: 'host-key-changed', message: 'x' } },
@@ -344,19 +405,19 @@ describe('the connection checklist', () => {
   })
 
   it('fails the libvirt stage for an unsupported host', () => {
-    renderHost(sshHost('lab-2', { state: 'unsupported', reason: { code: 'version-unsupported', message: 'x' } }))
+    renderOverview(sshHost('lab-2', { state: 'unsupported', reason: { code: 'version-unsupported', message: 'x' } }))
     expect(stageStatuses()).toEqual({ reach: 'done', hostKey: 'done', signIn: 'done', libvirt: 'failed' })
-    expect(screen.getByRole('region', { name: 'Overview' })).toHaveTextContent('older than Rebroid supports')
+    expect(connection()).toHaveTextContent('older than Rebroid supports')
   })
 
   it('explains a disabled host and has no Try now', () => {
-    renderHost(sshHost('lab-5', { state: 'disabled' }, { enabled: false }))
-    expect(screen.getByRole('region', { name: 'Overview' })).toHaveTextContent('Turn on Enabled under Connection.')
+    renderOverview(sshHost('lab-5', { state: 'disabled' }, { enabled: false }))
+    expect(connection()).toHaveTextContent('Turn on Enabled under Connection.')
     expect(screen.queryByRole('button', { name: 'Try now' })).toBeNull()
   })
 
   it('shows no checklist for a connected host', () => {
-    renderHost(sshHost('lab-1', connectedState))
+    renderOverview(sshHost('lab-1', connectedState))
     expect(screen.queryByRole('list', { name: 'Connection progress' })).toBeNull()
   })
 
@@ -366,12 +427,35 @@ describe('the connection checklist', () => {
       served = [localHost, sshHost('lab-2', connectedState, {}, 'Lab 2')]
       return Promise.resolve(actionOk(served[1]))
     })
-    renderHost(waiting)
+    renderOverview(waiting)
     fireEvent.click(screen.getByRole('button', { name: 'Try now' }))
     await waitFor(() => expect(reconnectHostAction).toHaveBeenCalledWith('lab-2'))
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Connection progress' })).toBeNull())
     expect(screen.getByText('Connected')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Overview' })).toHaveTextContent('lab-1')
+  })
+
+  it('shows the attempt as connecting while Try now runs', async () => {
+    let finish: (value: Awaited<ReturnType<typeof reconnectHostAction>>) => void = () => undefined
+    vi.mocked(reconnectHostAction).mockImplementation(() => new Promise(resolve => (finish = resolve)))
+    renderOverview(unreachable('connect-timeout'))
+    fireEvent.click(screen.getByRole('button', { name: 'Try now' }))
+    const progress = await screen.findByRole('list', { name: 'Connection progress' })
+    await waitFor(() => expect(progress).toHaveTextContent('Reach the host over SSH: in progress'))
+    expect(screen.getByRole('heading', { name: /Connecting to/ })).toBeInTheDocument()
+    expect(progress).not.toHaveTextContent('did not answer')
+    finish(actionOk(unreachable('connect-timeout')))
+    expect(await screen.findByRole('heading', { name: /cannot reach/ })).toBeInTheDocument()
+  })
+
+  it('reads the page again once the host connects', async () => {
+    vi.mocked(reconnectHostAction).mockImplementation(() => {
+      served = [localHost, sshHost('lab-2', connectedState, {}, 'Lab 2')]
+      return Promise.resolve(actionOk(served[1]))
+    })
+    renderOverview(unreachable('authentication-failed'))
+    fireEvent.click(screen.getByRole('button', { name: 'Try now' }))
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
   })
 
   it('names the host user in the access key section and gives the command', async () => {
@@ -395,15 +479,16 @@ describe('the local host', () => {
   })
 
   it('shows live resources only while the host is connected', async () => {
-    renderHost(sshHost('lab-1', connectedState, {}, 'Lab 1'))
+    renderOverview(sshHost('lab-1', connectedState, {}, 'Lab 1'))
     expect(await screen.findByText('CPU')).toBeInTheDocument()
     expect(screen.getByText('Memory')).toBeInTheDocument()
     expect(getBff).toHaveBeenCalledWith('/api/bff/virtual-machines/hosts/lab-1/resources', expect.anything())
   })
 
-  it('keeps the links to networks and pools while the feature is on', () => {
+  it('shows the local host as one page with no tabs', () => {
     renderHost(localHost)
-    expect(sections()).toEqual(['Overview', 'Live resources', 'Networks and storage pools'])
+    expect(sections()).toEqual(['Live resources', 'Overview', 'On this host'])
+    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull()
   })
 })
 
@@ -445,7 +530,6 @@ describe('removing a host', () => {
       })
     })
     renderHost(lab)
-    await screen.findByText('Machines')
     await waitFor(() => expect(getBff).toHaveBeenCalledWith(expect.stringContaining('/machines'), expect.anything()))
     fireEvent.click(screen.getByRole('button', { name: 'Remove host' }))
     const dialog = await screen.findByRole('dialog')
@@ -482,10 +566,12 @@ describe('in Polish', () => {
         hostId='lab-1'
         initialHosts={served}
         featureEnabled
+        view='settings'
       />,
       'pl',
       { wrapper: QueryClientWrapper }
     )
-    expect(sections()).toEqual(['Połączenie', 'Strefa zagrożenia', 'Przegląd', 'Zasoby na żywo', 'Sieci i pule danych'])
+    expect(sections()).toEqual(['Połączenie', 'Strefa zagrożenia'])
+    expect(screen.getByRole('link', { name: 'Przegląd' })).toBeInTheDocument()
   })
 })

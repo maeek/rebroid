@@ -52,7 +52,7 @@ export const DetailFieldRow = ({
         layout === 'grid' ? 'grid content-start gap-1' : 'col-span-2 grid grid-cols-subgrid',
         layout === 'list' && 'items-center',
         layout === 'columns' && 'items-start',
-        layout === 'grid' && fullWidth && 'sm:col-span-2'
+        layout === 'grid' && fullWidth && 'col-span-full'
       )}
     >
       <dt

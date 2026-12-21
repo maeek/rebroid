@@ -1,16 +1,19 @@
 'use client'
 
 import { useState } from 'react'
-import { IconPlayerPlayFilled, IconPlayerStopFilled, IconToggleLeft, IconToggleRight } from '@tabler/icons-react'
+import { IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
+import { formatBytes } from '@/lib/format-bytes'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DetailFields, loadingDetailFields, type DetailField } from '@/shared/ui/detail-fields'
@@ -21,27 +24,60 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
+import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { XmlViewer } from '@/shared/ui/xml-viewer'
+import { DetailTableSection } from './detail-table-section'
 import { hostNameOf } from './inventory-model'
 import { DeleteNetworksDialog } from './network-delete-dialog'
-import { networkDhcpRanges, networkPowerAction, networkRangeAddress, networkStateTone } from './network-model'
+import {
+  networkDhcpRanges,
+  networkViewHref,
+  networkViews,
+  type NetworkView,
+  networkPowerAction,
+  networkRangeAddress,
+  networkStateTone
+} from './network-model'
 import { StopNetworksDialog } from './network-stop-dialog'
+import { networkXmlFacts, type NetworkXmlFacts } from './network-xml-facts'
 import { rawMachinePath } from './raw-machines-grid'
 import { useNetworkActions } from './use-network-actions'
 import type { NetworkPageData } from './network-page-model'
 import type { VirtualMachineNetwork } from '@/shared/contracts/virtual-machines'
 
-const OverviewSection = ({ network, hostName }: { network: VirtualMachineNetwork; hostName: string }) => {
+const onOffLabel = (value: boolean | null, t: (key: 'on' | 'off') => string) => {
+  if (value === null) return null
+  return t(value ? 'on' : 'off')
+}
+
+const OverviewSection = ({
+  network,
+  hostName,
+  facts
+}: {
+  network: VirtualMachineNetwork
+  hostName: string
+  facts: NetworkXmlFacts | null
+}) => {
   const t = useTranslations('virtualMachines.admin.networks')
   const tGrid = useTranslations('virtualMachines.admin.networks.grid')
   const actions = useNetworkActions()
   const working = actions.busy.size > 0
+  const bridge =
+    network.bridge === null
+      ? null
+      : [
+          network.bridge,
+          facts?.bridgeStp === null || facts === null ? null : `stp ${facts.bridgeStp ? 'on' : 'off'}`,
+          facts?.bridgeDelaySeconds === null || facts === null ? null : `delay ${facts.bridgeDelaySeconds}`
+        ]
+          .filter(Boolean)
+          .join(' · ')
   const fields: DetailField[] = [
     { label: t('detail.name'), value: network.name, copyValue: network.name },
-    { label: tGrid('columns.host'), value: hostName },
-    { label: t('detail.uuid'), value: network.uuid, copyValue: network.uuid, code: true },
     {
       label: tGrid('columns.state'),
       value: (
@@ -51,32 +87,37 @@ const OverviewSection = ({ network, hostName }: { network: VirtualMachineNetwork
         />
       )
     },
-    { label: tGrid('columns.autostart'), value: tGrid(network.autostart ? 'yes' : 'no') },
+    { label: tGrid('columns.host'), value: hostName },
+    {
+      label: tGrid('columns.autostart'),
+      value: (
+        <Switch
+          aria-label={tGrid('columns.autostart')}
+          checked={network.autostart}
+          disabled={working}
+          onCheckedChange={enabled => void actions.setAutostart(network, enabled)}
+        />
+      )
+    },
     { label: tGrid('columns.forward'), value: network.forward ? tGrid(`forward.${network.forward}`) : null },
-    { label: tGrid('columns.bridge'), value: network.bridge, code: network.bridge !== null }
+    { label: tGrid('columns.bridge'), value: bridge, code: bridge !== null, copyValue: network.bridge ?? undefined },
+    {
+      label: t('detail.mac'),
+      value: facts?.mac ?? null,
+      code: Boolean(facts?.mac),
+      copyValue: facts?.mac ?? undefined
+    },
+    { label: t('detail.uuid'), value: network.uuid, copyValue: network.uuid, code: true }
   ]
   return (
-    <Section
-      surface='panel'
-      title={t('detail.overview')}
-      actions={
-        <Button
-          size='sm'
-          variant='outline'
-          disabled={working}
-          onClick={() => void actions.setAutostart(network, !network.autostart)}
-        >
-          {network.autostart ? <IconToggleLeft className='size-4' /> : <IconToggleRight className='size-4' />}
-          {t(network.autostart ? 'grid.autostartOff' : 'grid.autostartOn')}
-        </Button>
-      }
-    >
+    <PlatformDetailPanel title={t('detail.overview')}>
       <DetailFields fields={fields} />
-    </Section>
+    </PlatformDetailPanel>
   )
 }
 
-const AddressingSection = ({ network }: { network: VirtualMachineNetwork }) => {
+const AddressingSection = ({ network, facts }: { network: VirtualMachineNetwork; facts: NetworkXmlFacts | null }) => {
+  const tOnOff = useTranslations('virtualMachines.admin.networks.detail.switch')
   const t = useTranslations('virtualMachines.admin.networks.detail')
   const dhcp = networkDhcpRanges(network)
   const fields: DetailField[] =
@@ -106,53 +147,81 @@ const AddressingSection = ({ network }: { network: VirtualMachineNetwork }) => {
                   ))}
                 </span>
               )
-          }
+          },
+          ...(facts?.natPorts
+            ? [{ label: t('natPorts'), value: `${facts.natPorts.start} – ${facts.natPorts.end}`, code: true }]
+            : []),
+          ...(facts?.dns === null || facts === null ? [] : [{ label: t('dns'), value: onOffLabel(facts.dns, tOnOff) }])
         ]
   return (
-    <Section
-      surface='panel'
-      title={t('addressing')}
-    >
+    <PlatformDetailPanel title={t('addressing')}>
       <DetailFields fields={fields} />
-    </Section>
+    </PlatformDetailPanel>
   )
 }
 
 const AttachedMachinesSection = ({ machines }: { machines: NetworkPageData['machines'] }) => {
   const t = useTranslations('virtualMachines.admin.networks.detail')
+  const tGrid = useTranslations('virtualMachines.admin.networks.grid')
+  if (machines === null) {
+    return (
+      <DetailTableSection title={t('attached')}>
+        <div className='p-4'>
+          <Notice
+            tone='info'
+            title={t('attachedUnavailable')}
+          />
+        </div>
+      </DetailTableSection>
+    )
+  }
   return (
-    <Section
-      surface='panel'
+    <DetailTableSection
       title={t('attached')}
-      description={machines ? t('attachedCount', { count: machines.length }) : undefined}
+      count={t('attachedCount', { count: machines.length })}
     >
-      {machines === null ? (
-        <Notice
-          tone='info'
-          title={t('attachedUnavailable')}
-        />
-      ) : null}
-      {machines?.length === 0 ? <p className='text-sm text-foreground-muted'>{t('attachedNone')}</p> : null}
-      {machines && machines.length > 0 ? (
-        <ul className='grid gap-2'>
-          {machines.map(machine => (
-            <li
-              key={machine.uuid}
-              className='flex min-w-0 items-center justify-between gap-3'
-            >
-              <ResourceLink
-                href={rawMachinePath(machine)}
-                className='truncate'
-              >
-                {machine.displayName ?? machine.name}
-              </ResourceLink>
-              <VirtualMachineStateBadge state={virtualMachineState(machine)} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </Section>
+      {machines.length === 0 ? (
+        <p className='p-4 text-sm text-foreground-muted'>{t('attachedNone')}</p>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow className='hover:bg-transparent'>
+              <TableHead className='px-4'>{t('machine')}</TableHead>
+              <TableHead className='px-4'>{tGrid('columns.state')}</TableHead>
+              <TableHead className='px-4 text-right'>{t('vcpus')}</TableHead>
+              <TableHead className='px-4 text-right'>{t('memory')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {machines.map(machine => (
+              <TableRow key={machine.uuid}>
+                <TableCell className='px-4 py-3'>
+                  <ResourceLink
+                    href={rawMachinePath(machine)}
+                    className='truncate'
+                  >
+                    {machine.displayName ?? machine.name}
+                  </ResourceLink>
+                </TableCell>
+                <TableCell className='px-4 py-3'>
+                  <VirtualMachineStateBadge state={virtualMachineState(machine)} />
+                </TableCell>
+                <TableCell className='px-4 py-3 text-right tabular-nums'>{machine.vcpus ?? '—'}</TableCell>
+                <TableCell className='px-4 py-3 text-right tabular-nums'>
+                  {machine.memoryBytes === null ? '—' : <MemoryValue bytes={machine.memoryBytes} />}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </DetailTableSection>
   )
+}
+
+const MemoryValue = ({ bytes }: { bytes: number }) => {
+  const locale = useLocale()
+  return formatBytes(bytes, { precision: 'compact', locale })
 }
 
 const DangerSection = ({
@@ -206,16 +275,42 @@ const DangerSection = ({
   )
 }
 
-const Content = ({ data }: { data: NetworkPageData }) => {
+const NetworkXmlView = ({ xml }: { xml: NetworkPageData['xml'] }) => {
+  const tXml = useTranslations('virtualMachines.admin.networks.detail.xml')
+  if ('xml' in xml) {
+    return (
+      <XmlViewer
+        title={tXml('title')}
+        formatLabel={tXml('format')}
+        output={xml.xml.xml}
+      />
+    )
+  }
+  return (
+    <Section
+      surface='panel'
+      title={tXml('title')}
+    >
+      <Notice
+        tone='warning'
+        title={tXml('unavailableTitle')}
+        description={tXml('unavailableDescription')}
+      />
+    </Section>
+  )
+}
+
+const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) => {
   const t = useTranslations('virtualMachines.admin.networks')
   const tGrid = useTranslations('virtualMachines.admin.networks.grid')
-  const tXml = useTranslations('virtualMachines.admin.networks.detail.xml')
   const refresh = useInventoryRefresh(data)
   const actions = useNetworkActions()
   const [confirmingStop, setConfirmingStop] = useState(false)
   const { host, network, xml, machines } = data
   const working = actions.busy.size > 0
   const stopping = network ? networkPowerAction(network) === 'stop' : false
+  const facts = 'xml' in xml ? networkXmlFacts(xml.xml.xml) : null
+  const firstRange = network?.ipRanges[0]
 
   const header = (
     <PageHeader
@@ -240,8 +335,15 @@ const Content = ({ data }: { data: NetworkPageData }) => {
           </>
         ) : null
       }
-      meta={network ? <span className='font-mono'>{network.uuid}</span> : undefined}
-      description={t('detail.description', { host: host.name })}
+      meta={
+        network ? (
+          <span className='flex flex-wrap gap-x-2'>
+            <span>{t('detail.onHost', { host: host.name })}</span>
+            {network.bridge ? <span className='font-mono'>· {network.bridge}</span> : null}
+            {firstRange ? <span className='font-mono'>· {networkRangeAddress(firstRange)}</span> : null}
+          </span>
+        ) : undefined
+      }
       actions={
         network ? (
           <MutationButton
@@ -273,34 +375,32 @@ const Content = ({ data }: { data: NetworkPageData }) => {
           />
         ) : null}
         {network ? (
+          <ResourceNavigation
+            label={t('detail.sections')}
+            items={networkViews.map(item => ({
+              id: item,
+              label: t(`detail.views.${item}`),
+              href: networkViewHref(network, item),
+              current: view === item
+            }))}
+          />
+        ) : null}
+        {network && view === 'overview' ? (
           <>
             <OverviewSection
               network={network}
               hostName={hostNameOf([{ hostId: host.hostId, name: host.name }], network.hostId)}
+              facts={facts}
             />
-            <AddressingSection network={network} />
+            <AddressingSection
+              network={network}
+              facts={facts}
+            />
             <AttachedMachinesSection machines={machines} />
-            {'xml' in xml ? (
-              <XmlViewer
-                title={tXml('title')}
-                formatLabel={tXml('format')}
-                output={xml.xml.xml}
-              />
-            ) : (
-              <Section
-                surface='panel'
-                title={tXml('title')}
-              >
-                <Notice
-                  tone='warning'
-                  title={tXml('unavailableTitle')}
-                  description={tXml('unavailableDescription')}
-                />
-              </Section>
-            )}
           </>
         ) : null}
-        {network ? (
+        {network && view === 'xml' ? <NetworkXmlView xml={xml} /> : null}
+        {network && view === 'overview' ? (
           <DangerSection
             network={network}
             machines={machines}
@@ -324,16 +424,24 @@ const Content = ({ data }: { data: NetworkPageData }) => {
 /** Administration → Virtual machines → Networks → one network: its state and addressing, attached machines and XML. */
 export const NetworkPageClient = ({
   data,
+  view = 'overview',
   loading = false,
   requestId
 }: {
   data?: NetworkPageData
+  view?: NetworkView
   loading?: boolean
   /** Set when the read failed; the page shows the failure instead of the network. */
   requestId?: string
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.detail')
-  if (data) return <Content data={data} />
+  if (data)
+    return (
+      <Content
+        data={data}
+        view={view}
+      />
+    )
   return (
     <StandardPage className='gap-2'>
       <PageHeader

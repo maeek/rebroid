@@ -28,6 +28,7 @@ export function CodeEditorSurface({
   status,
   hostRef,
   onChange,
+  onCursorOffsetChange,
   metrics,
   readOnly = false,
   className
@@ -37,6 +38,7 @@ export function CodeEditorSurface({
   status: CodeEditorStatus
   hostRef: RefObject<HTMLDivElement | null>
   onChange: (value: string) => void
+  onCursorOffsetChange?: (offset: number) => void
   metrics: CodeEditorMetrics
   readOnly?: boolean
   className?: string
@@ -100,6 +102,8 @@ export function CodeEditorSurface({
             spellCheck={false}
             readOnly={readOnly || !hydrated}
             onChange={event => onChange(event.target.value)}
+            onClick={event => onCursorOffsetChange?.(event.currentTarget.selectionStart)}
+            onSelect={event => onCursorOffsetChange?.(event.currentTarget.selectionStart)}
           />
         )}
       </div>

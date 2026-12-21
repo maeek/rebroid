@@ -3,7 +3,7 @@ export const virtualMachineHref = (hostId: string, uuid: string) =>
   `/machines/vm/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}`
 
 /** The sections of a machine's page, in tab order. Activity is for administrators. */
-export const virtualMachineViews = ['overview', 'console', 'xml', 'devices', 'activity'] as const
+export const virtualMachineViews = ['overview', 'devices', 'recovery', 'console', 'activity', 'xml'] as const
 
 export type VirtualMachineView = (typeof virtualMachineViews)[number]
 

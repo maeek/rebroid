@@ -17,11 +17,11 @@ export const loadRawMachinePageData = async (hostId: string, uuid: string, view:
       if (error instanceof PublicActionError && (error.status === 400 || error.status === 404)) return null
       throw error
     }),
-    view === 'xml' ? loadMachineXml(hostId, uuid) : undefined,
+    view === 'activity' ? undefined : loadMachineXml(hostId, uuid),
     listVirtualMachineAccounts()
   ])
   if (detail === null || (!detail.ok && detail.failure.kind === 'missing')) notFound()
   if (!detail.ok) return { requestId: detail.failure.requestId, xml, accounts }
-  const links = view === 'devices' ? await loadMachineHardwareLinks(detail.data.machine) : undefined
+  const links = view === 'devices' || view === 'xml' ? await loadMachineHardwareLinks(detail.data.machine) : undefined
   return { detail: detail.data, xml, accounts, links }
 }

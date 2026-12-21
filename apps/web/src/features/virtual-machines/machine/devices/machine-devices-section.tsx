@@ -6,6 +6,7 @@ import { noHardwareLinks, type MachineHardwareLinks } from '../../admin/hardware
 import { machineDeviceItems, type HardwareLabel } from './device-items'
 import { DeviceList } from './device-list'
 import { MachineDefinitionEditor } from './machine-definition-editor'
+import type { DomainFacts } from '../domain-facts'
 import type { HostReadStatus, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 
 /**
@@ -16,13 +17,20 @@ export const MachineDevicesSection = ({
   machine,
   host,
   links = noHardwareLinks,
-  editable = false
+  allowXml = false,
+  initialDomainXml = false,
+  editable = false,
+  facts = null
 }: {
+  /** The platform and the devices the editor does not change, from the domain XML. */
+  facts?: DomainFacts | null
   machine: VirtualMachineDetailRead['machine']
   host: HostReadStatus
   /** Where disks and networks open, for administrators. */
   links?: MachineHardwareLinks
   /** Offers the editor to accounts that may edit details. The orchestrator refuses an owner the settings that connect a device (files, networks, listen addresses) and raw XML. */
+  allowXml?: boolean
+  initialDomainXml?: boolean
   editable?: boolean
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
@@ -30,10 +38,13 @@ export const MachineDevicesSection = ({
   if (editable) {
     return (
       <MachineDefinitionEditor
+        allowXml={allowXml}
+        initialDomainXml={initialDomainXml}
         hostId={machine.hostId}
         uuid={machine.uuid}
         host={host}
         links={links}
+        facts={facts}
       />
     )
   }

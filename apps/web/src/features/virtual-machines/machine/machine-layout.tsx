@@ -105,6 +105,7 @@ const Sections = ({
   return (
     <MachineViewNavigation
       views={views}
+      showConsole
       view={view}
       leadingAction={leadingAction}
       hrefFor={item => virtualMachineViewHref(identity.hostId, identity.uuid, item)}
@@ -113,9 +114,11 @@ const Sections = ({
 }
 
 /**
- * A virtual machine's page frame: the device page layout with the console pinned on top. The placement toggle is
- * hidden, and on phones the console and the sections switch as the device viewer and its sections do.
+ * The docked console sits above the overview and hardware workspace on desktop; on phones it remains in its own pane.
  */
+const hasDockedMachineConsole = (view: VirtualMachineView) =>
+  view === 'overview' || view === 'console' || view === 'devices' || view === 'xml'
+
 export const MachineLayout = ({
   identity,
   actions,
@@ -142,6 +145,7 @@ export const MachineLayout = ({
       key={identity ? `${identity.hostId}/${identity.uuid}` : undefined}
       view={view}
       placement='top'
+      desktopViewerVisible={hasDockedMachineConsole(view)}
       initialPane={initialPane}
       liveScreenAvailable
       loading={loading}

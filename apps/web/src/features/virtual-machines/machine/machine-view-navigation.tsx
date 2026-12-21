@@ -10,12 +10,14 @@ export const MachineViewNavigation = ({
   views,
   view,
   hrefFor,
-  leadingAction
+  leadingAction,
+  showConsole = false
 }: {
   views: readonly VirtualMachineView[]
   view: VirtualMachineView
   hrefFor: (view: VirtualMachineView) => string
   leadingAction?: ReactNode
+  showConsole?: boolean
 }) => {
   const t = useTranslations('virtualMachines.machine')
   return (
@@ -23,12 +25,14 @@ export const MachineViewNavigation = ({
       label={t('layout.sections')}
       preserveScroll
       leadingAction={leadingAction}
-      items={views.map(item => ({
-        id: item,
-        label: t(`views.${item}`),
-        href: hrefFor(item),
-        current: view === item
-      }))}
+      items={views
+        .filter(item => item !== 'xml' && (showConsole || item !== 'console'))
+        .map(item => ({
+          id: item,
+          label: t(`views.${item}`),
+          href: hrefFor(item),
+          current: view === item || (view === 'xml' && item === 'devices')
+        }))}
     />
   )
 }

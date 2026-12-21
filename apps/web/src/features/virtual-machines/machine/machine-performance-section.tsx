@@ -29,21 +29,43 @@ import type { VirtualMachineStatsRead, VirtualMachineSummary } from '@/shared/co
 
 type MachineState = VirtualMachineSummary['state']
 
-const emptyReason = ({
-  running,
-  hostUnavailable,
-  noStats
-}: {
-  running: boolean
-  hostUnavailable: boolean
-  noStats: boolean
-}) => {
-  if (!running) return 'stopped'
+const emptyReason = ({ hostUnavailable, noStats }: { hostUnavailable: boolean; noStats: boolean }) => {
   if (hostUnavailable) return 'unreachable'
   return noStats ? 'noStats' : null
 }
 
 const sampleSeconds = liveStatsSampleIntervalMs / 1000
+const incomingColor = 'text-primary'
+const outgoingColor = 'text-chart-4'
+
+const RatePair = ({
+  incoming,
+  outgoing
+}: {
+  incoming: { label: string; value: string }
+  outgoing: { label: string; value: string }
+}) => (
+  <span className='inline-flex flex-wrap justify-end gap-x-4 gap-y-1'>
+    {[
+      { ...incoming, color: incomingColor },
+      { ...outgoing, color: outgoingColor }
+    ].map(({ label, value, color }) => (
+      <span
+        key={label}
+        className={color}
+      >
+        <span className='inline-flex items-center gap-1.5 font-sans text-xs font-medium'>
+          <span
+            aria-hidden='true'
+            className='size-2 rounded-sm bg-current'
+          />
+          {label}
+        </span>{' '}
+        <span className='whitespace-nowrap'>{value}</span>
+      </span>
+    ))}
+  </span>
+)
 
 /** Live CPU, memory, disk and network of a running machine, from libvirt's domain statistics. */
 export const MachinePerformanceSection = ({
@@ -80,6 +102,8 @@ export const MachinePerformanceSection = ({
     setHistory(current => appendMachinePerformanceSample(current, stats, liveStatsHistoryLimit))
   }
 
+  if (!running) return null
+
   const percent = (value: number) =>
     intl.number(value / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
   const rateText = (value: number) => `${format.bytes(Math.round(value))}/s`
@@ -89,10 +113,10 @@ export const MachinePerformanceSection = ({
   const vcpus = history.last?.vcpus ?? null
   const memoryTotal = latest?.memoryTotalBytes ?? null
   const hostUnavailable = data !== undefined && data.host.state !== 'connected'
-  const emptyKey = emptyReason({ running, hostUnavailable, noStats: data !== undefined && !stats })
-  const loading = running && !latest && !error && !emptyKey
-  const failure = running && error ? failureText.message(error, t('failed')) : null
-  const showCharts = running && !emptyKey
+  const emptyKey = emptyReason({ hostUnavailable, noStats: data !== undefined && !stats })
+  const loading = !latest && !error && !emptyKey
+  const failure = error ? failureText.message(error, t('failed')) : null
+  const showCharts = !emptyKey
 
   return (
     <PlatformResourceSection
@@ -174,7 +198,7 @@ export const MachinePerformanceSection = ({
               <LiveResourceChart
                 slots={liveStatsHistoryLimit}
                 max={100}
-                series={[{ values: points.map(point => point.cpuPercent), className: 'text-primary' }]}
+                series={[{ values: points.map(point => point.cpuPercent), className: 'text-chart-1' }]}
               />
             }
           />
@@ -199,12 +223,14 @@ export const MachinePerformanceSection = ({
             label={t('disk')}
             loading={loading}
             value={
-              latest
-                ? t('pair', {
-                    first: rateText(latest.diskReadBytesPerSecond),
-                    second: rateText(latest.diskWriteBytesPerSecond)
-                  })
-                : '—'
+              latest ? (
+                <RatePair
+                  incoming={{ label: t('read'), value: rateText(latest.diskReadBytesPerSecond) }}
+                  outgoing={{ label: t('write'), value: rateText(latest.diskWriteBytesPerSecond) }}
+                />
+              ) : (
+                '—'
+              )
             }
             detail={t('diskDetail', {
               read: rateText(summary.diskReadPeak),
@@ -214,8 +240,8 @@ export const MachinePerformanceSection = ({
               <LiveResourceChart
                 slots={liveStatsHistoryLimit}
                 series={[
-                  { values: points.map(point => point.diskReadBytesPerSecond), className: 'text-primary' },
-                  { values: points.map(point => point.diskWriteBytesPerSecond), className: 'text-chart-2' }
+                  { values: points.map(point => point.diskReadBytesPerSecond), className: incomingColor },
+                  { values: points.map(point => point.diskWriteBytesPerSecond), className: outgoingColor }
                 ]}
               />
             }
@@ -224,12 +250,14 @@ export const MachinePerformanceSection = ({
             label={t('network')}
             loading={loading}
             value={
-              latest
-                ? t('pair', {
-                    first: rateText(latest.networkReceivedBytesPerSecond),
-                    second: rateText(latest.networkSentBytesPerSecond)
-                  })
-                : '—'
+              latest ? (
+                <RatePair
+                  incoming={{ label: t('receive'), value: rateText(latest.networkReceivedBytesPerSecond) }}
+                  outgoing={{ label: t('send'), value: rateText(latest.networkSentBytesPerSecond) }}
+                />
+              ) : (
+                '—'
+              )
             }
             detail={t('networkDetail', {
               received: rateText(summary.networkReceivedPeak),
@@ -239,8 +267,8 @@ export const MachinePerformanceSection = ({
               <LiveResourceChart
                 slots={liveStatsHistoryLimit}
                 series={[
-                  { values: points.map(point => point.networkReceivedBytesPerSecond), className: 'text-primary' },
-                  { values: points.map(point => point.networkSentBytesPerSecond), className: 'text-chart-2' }
+                  { values: points.map(point => point.networkReceivedBytesPerSecond), className: incomingColor },
+                  { values: points.map(point => point.networkSentBytesPerSecond), className: outgoingColor }
                 ]}
               />
             }

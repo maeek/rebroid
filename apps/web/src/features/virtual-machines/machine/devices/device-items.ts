@@ -1,3 +1,4 @@
+import { deviceOptionLabel } from './xml-device-field-options'
 import type { DeviceFields } from './definition-draft'
 import type { DeviceItem } from './device-list'
 import type { MachineHardwareLinks } from '../../admin/hardware-links'
@@ -46,7 +47,9 @@ export const machineDeviceItems = (
     group: 'disk',
     name: disk.target,
     mono: true,
-    kind: disk.bus ? `${label(`device.${disk.device}`)} · ${disk.bus}` : label(`device.${disk.device}`),
+    kind: disk.bus
+      ? `${label(`device.${disk.device}`)} · ${deviceOptionLabel(disk.bus)}`
+      : label(`device.${disk.device}`),
     detail: diskSourceText(disk),
     href: links.disks[disk.target]?.href
   })),
@@ -57,7 +60,7 @@ export const machineDeviceItems = (
       group: 'interface',
       name: device.mac,
       mono: true,
-      kind: device.model ?? label(`attachmentKind.${device.attachment.kind}`),
+      kind: device.model ? deviceOptionLabel(device.model) : label(`attachmentKind.${device.attachment.kind}`),
       detail: name,
       href: device.attachment.kind === 'network' && name ? links.networks[name] : undefined
     }
@@ -99,11 +102,12 @@ export const definitionDeviceItem = (
     const network = fields.sourceType === 'network' ? text(fields.network) : null
     const bridge = fields.sourceType === 'bridge' ? text(fields.bridge) : null
     const mac = text(fields.mac)
+    const model = text(fields.model)
     return {
       group: 'interface',
       name: mac ?? fallbackName,
       mono: mac !== null,
-      kind: text(fields.model),
+      kind: model ? deviceOptionLabel(model) : null,
       detail: network ?? bridge,
       href: network ? links.networks[network] : undefined
     }

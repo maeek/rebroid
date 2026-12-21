@@ -73,6 +73,7 @@ export const PageHeader = ({
   const breadcrumbs = currentAlreadyPresent
     ? [...breadcrumbTrail.slice(0, -1), { label: currentLabel }]
     : [...breadcrumbTrail, { label: currentLabel }]
+  const alignBadgesWithLeading = Boolean(leading && badges)
   const heading = (
     <h1
       aria-label={
@@ -80,7 +81,7 @@ export const PageHeader = ({
       }
       className='flex min-w-0 items-center gap-2.5 text-3xl font-medium max-sm:text-2xl'
     >
-      {leading}
+      {alignBadgesWithLeading ? null : leading}
       <span className='min-w-0 [overflow-wrap:anywhere]'>{title}</span>
     </h1>
   )
@@ -91,6 +92,25 @@ export const PageHeader = ({
     </div>
   ) : (
     heading
+  )
+
+  const headingContent = alignBadgesWithLeading ? (
+    <div className='flex min-w-0 items-center gap-3'>
+      {leading}
+      <div className='grid min-w-0 gap-1'>
+        {headingWithBadge}
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-2 text-xs text-foreground-muted',
+            showCompactTitle && 'max-sm:hidden'
+          )}
+        >
+          {badges}
+        </div>
+      </div>
+    </div>
+  ) : (
+    headingWithBadge
   )
 
   return (
@@ -165,22 +185,24 @@ export const PageHeader = ({
                     styles.headingWithSubtitle
                   )}
                 >
-                  {headingWithBadge}
+                  {headingContent}
                 </div>
                 <div className={cn('text-sm text-foreground-muted', styles.headingSubtitle)}>{subtitle}</div>
               </div>
             ) : (
-              headingWithBadge
+              headingContent
             )}
           </PageHeadingRow>
-          <Visible when={badges || meta}>
+          <Visible when={(!alignBadgesWithLeading && badges) || meta || (showCompactTitle && badges)}>
             <div
               className={cn(
                 'flex min-w-0 flex-wrap items-center gap-2 text-xs text-foreground-muted',
-                styles.headerMeta
+                styles.headerMeta,
+                alignBadgesWithLeading && !meta && 'sm:hidden'
               )}
             >
-              {badges}
+              {!alignBadgesWithLeading && badges}
+              {alignBadgesWithLeading && showCompactTitle && <span className='sm:hidden'>{badges}</span>}
               {meta}
             </div>
           </Visible>

@@ -35,7 +35,12 @@ import { MachineDetailsDialog } from './machine-details-dialog'
 import { MachineLayout, type MachineIdentity } from './machine-layout'
 import { MachinePerformanceSection } from './machine-performance-section'
 import { MachinePowerMenu } from './machine-power-menu'
-import { MachineConsoleSection, MachineOverviewSection, MachineXmlSection } from './machine-sections'
+import {
+  MachineConsoleSection,
+  MachineOverviewSection,
+  MachineXmlSection,
+  MachineRecoverySection
+} from './machine-sections'
 import { useLiveMachine } from './use-live-machine'
 import type { MachineHardwareLinks } from '../admin/hardware-links'
 import type { RawMachineXml } from '../admin/raw-machine-model'
@@ -109,7 +114,7 @@ const Content = ({
     hostId: machine.hostId,
     uuid: machine.uuid,
     name,
-    icon: machine.icon,
+    icon: machine.icon ?? machine.osIcon,
     host: host.name,
     breadcrumbs: [{ label: navigation('groups.virtualMachines') }],
     refresh: (
@@ -187,7 +192,7 @@ const Content = ({
             actions={
               <Button
                 size='sm'
-                variant='outline'
+                variant='secondary'
                 disabled={busy}
                 onClick={() => setConfirming('force-off')}
               >
@@ -206,8 +211,6 @@ const Content = ({
             onEdit={() => setEditing(true)}
             onChangeOwner={isAdmin ? () => setOwnerDialog('transfer') : undefined}
             onAdopt={isAdmin ? () => setOwnerDialog('adopt') : undefined}
-            console={abilities.openConsole || abilities.configureConsole ? detail.console : undefined}
-            consoleHref={abilities.openConsole ? virtualMachineFullPageHref(machine.hostId, machine.uuid) : undefined}
           />
         ) : null}
         {view === 'overview' ? (
@@ -226,12 +229,15 @@ const Content = ({
             initial={detail.console}
           />
         ) : null}
-        {view === 'xml' ? <MachineXmlSection xml={xml} /> : null}
-        {view === 'devices' ? (
+        {view === 'xml' && !(isAdmin && abilities.editDetails) ? <MachineXmlSection xml={xml} /> : null}
+        {view === 'recovery' ? <MachineRecoverySection xml={xml} /> : null}
+        {view === 'devices' || (view === 'xml' && isAdmin && abilities.editDetails) ? (
           <MachineDevicesSection
             machine={machine}
             host={host}
             links={links}
+            allowXml={isAdmin}
+            initialDomainXml={view === 'xml'}
             editable={abilities.editDetails && abilities.viewBackendDetails}
           />
         ) : null}

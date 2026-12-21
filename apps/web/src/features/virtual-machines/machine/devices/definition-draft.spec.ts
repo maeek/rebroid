@@ -142,3 +142,26 @@ describe('definition draft', () => {
     expect(validateDraft(definition, emptyDraft())).toEqual({})
   })
 })
+
+describe('additional hardware drafts', () => {
+  it.each(['pci', 'mdev', 'hostdev'] as const)(
+    'requires identifiers for %s and submits a single hostdev operation',
+    choice => {
+      const { draft, id } = addDevice(emptyDraft(), choice)
+      expect(validateDraft(definition, draft)[id + '/']).toContain('required')
+      const device = draft.added[0]!
+      const xml = device.template!.replaceAll('=""', '="1"')
+      const edited = setDeviceXml(draft, device, xml)
+      expect(countChanges(edited)).toBe(1)
+      expect(buildChange(definition, edited).devices).toEqual([{ op: 'add', id, kind: 'hostdev', xml }])
+      expect(countChanges(removeDevice(edited, id))).toBe(0)
+    }
+  )
+  it('keeps new XML devices in the same change as resource edits', () => {
+    const { draft } = addDevice(setResource(emptyDraft(), definition.resources, 'vcpus', 4), 'vsock')
+    expect(buildChange(definition, draft)).toMatchObject({
+      resources: { vcpus: 4 },
+      devices: [{ kind: 'vsock', xml: expect.stringContaining('<cid') }]
+    })
+  })
+})

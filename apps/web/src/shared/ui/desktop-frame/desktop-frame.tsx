@@ -13,8 +13,8 @@ export type DesktopFrameStatus = {
   title?: string
 }
 
-/** The frame's width / height, stand included. Tiles hand it to `deviceScreenProps` so a gallery shapes them alike. */
-export const desktopFrameRatio = 1.25
+/** Desktop display aspect ratio, shared by the frame, its overlay and gallery layout. */
+export const desktopFrameRatio = 16 / 10
 
 /** Healthy and resting states read from the screen itself; only work, problems and stale data get a visible chip. */
 const quietTones = new Set<DesktopFrameStatus['tone']>(['neutral', 'success'])
@@ -73,13 +73,6 @@ export function DesktopFrame({
             </span>
           ) : null}
         </span>
-      </span>
-      <span
-        aria-hidden='true'
-        className={styles.stand}
-      >
-        <span className={styles.neck} />
-        <span className={styles.base} />
       </span>
     </span>
   )

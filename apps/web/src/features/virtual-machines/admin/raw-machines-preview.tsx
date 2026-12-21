@@ -31,6 +31,7 @@ const machine = (overrides: Partial<VirtualMachineSummary> & Pick<VirtualMachine
     note: '',
     displayName: null,
     icon: null,
+    osIcon: null,
     ...overrides
   }) satisfies VirtualMachineSummary
 

@@ -20,7 +20,10 @@ export const StandardPage = ({
 )
 
 export const PageContent = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div className={cn('flex w-full flex-col items-stretch gap-6 px-(--page-inline-gutter) pb-16', className)}>
+  <div
+    data-slot='page-content'
+    className={cn('flex w-full flex-col items-stretch gap-6 px-(--page-inline-gutter) pb-16', className)}
+  >
     {children}
   </div>
 )

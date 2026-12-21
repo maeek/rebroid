@@ -95,7 +95,7 @@ const withState = (state: VirtualMachineDetailRead['machine']['state']): Virtual
 
 describe('machine views by ability', () => {
   it('lists every section for an administrator', () => {
-    expect(machineViewsFor(admin, true)).toEqual(['overview', 'console', 'xml', 'devices', 'activity'])
+    expect(machineViewsFor(admin, true)).toEqual(['overview', 'devices', 'recovery', 'console', 'activity', 'xml'])
   })
 
   it('lists only the overview for an account that may only view', () => {
@@ -112,7 +112,7 @@ describe('machine views by ability', () => {
       },
       false
     )
-    expect(machineViewsFor(abilities, false)).toEqual(['overview', 'console', 'xml', 'devices'])
+    expect(machineViewsFor(abilities, false)).toEqual(['overview', 'devices', 'recovery', 'console', 'xml'])
   })
 })
 
@@ -132,11 +132,11 @@ describe('machine page frame', () => {
     renderPage()
     const tabs = screen.getByRole('navigation', { name: 'Machine sections' })
     const links = within(tabs).getAllByRole('link')
-    expect(links.map(link => link.textContent)).toEqual(['Overview', 'Console', 'XML', 'Devices', 'Activity'])
+    expect(links.map(link => link.textContent)).toEqual(['Overview', 'Hardware', 'Recovery', 'Console', 'Activity'])
     expect(links[0]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}`)
-    expect(links[1]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/console`)
-    expect(links[2]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/xml`)
-    expect(links[3]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/devices`)
+    expect(links[1]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/devices`)
+    expect(links[2]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=recovery`)
+    expect(links[3]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/console`)
     expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=activity`)
   })
 
@@ -166,7 +166,8 @@ describe('power menu', () => {
       actionOk({ host: previewDetail.host, machine: previewDetail.machine })
     )
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Shut down' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Shut down' }))
     const dialog = await screen.findByRole('dialog')
     expect(shutdownVirtualMachineAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Shut down' }))
@@ -174,9 +175,10 @@ describe('power menu', () => {
     await waitFor(() => expect(screen.getAllByText('Shutting down').length).toBeGreaterThan(0))
   })
 
-  it('offers Start for a stopped machine', () => {
+  it('offers Start directly for a stopped machine', () => {
     renderPage({ detail: withState('shutoff') })
     expect(screen.getByRole('button', { name: 'Start' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Power actions' })).toBeNull()
   })
 
   it('asks before forcing off, and runs it after confirming', async () => {
@@ -184,7 +186,7 @@ describe('power menu', () => {
       actionOk({ host: previewDetail.host, machine: withState('shutoff').machine })
     )
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'More machine actions' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off…' }))
     expect(forceOffVirtualMachineAction).not.toHaveBeenCalled()
     const dialog = await screen.findByRole('dialog')
@@ -193,19 +195,10 @@ describe('power menu', () => {
     await waitFor(() => expect(forceOffVirtualMachineAction).toHaveBeenCalledWith(hostId, uuid))
   })
 
-  it('links Open full page from the menu', async () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'More machine actions' }))
-    expect(await screen.findByRole('menuitem', { name: 'Open full page' })).toHaveAttribute(
-      'href',
-      `/viewer/vm/${hostId}/${uuid}`
-    )
-  })
-
   it('shows no power controls without any power permission', () => {
     renderPage({ abilities: viewerOnly })
     expect(screen.queryByRole('button', { name: 'Shut down' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'More machine actions' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Power actions' })).toBeNull()
   })
 })
 
@@ -225,24 +218,10 @@ describe('Overview tab', () => {
     expect(within(overview).getByRole('button', { name: 'Change owner' })).toBeVisible()
   })
 
-  it('shows the capability strip with Open console first and the reason in a popover', async () => {
-    renderPage({
-      detail: {
-        ...previewDetail,
-        console: { ...previewDetail.console, vnc: { state: 'setup-required', reason: 'no-vnc', hasPassword: null } }
-      }
-    })
-    const strip = screen.getByRole('group', { name: 'Capabilities' })
-    const items = within(strip).getAllByRole('link').concat(within(strip).getAllByRole('button'))
-    expect(items[0]).toHaveAccessibleName('Open console')
-    expect(within(strip).getByRole('link', { name: 'Open console' })).toHaveAttribute(
-      'href',
-      `/viewer/vm/${hostId}/${uuid}`
-    )
-    expect(within(strip).getByRole('button', { name: 'Keyboard US' })).toBeVisible()
-    expect(screen.queryByText('The machine has no VNC graphics device.')).toBeNull()
-    fireEvent.click(within(strip).getByRole('button', { name: 'VNC needs setup' }))
-    expect(await screen.findByText('The machine has no VNC graphics device.')).toBeVisible()
+  it('omits the redundant console link when the console is docked', () => {
+    renderPage()
+    expect(screen.queryByRole('link', { name: 'Open console' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Capabilities' })).toBeNull()
   })
 
   it('hides the owner row, Edit and Change owner with the minimal abilities', () => {
@@ -393,6 +372,12 @@ describe('Console tab', () => {
 })
 
 describe('Devices and XML tabs', () => {
+  it('keeps the docked console above the hardware workspace without a duplicate action', () => {
+    renderPage({ view: 'devices' })
+    expect(screen.getByTestId('console')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open console' })).toBeNull()
+  })
+
   it('offers the editor to an owner who may edit details and see backend details', () => {
     const owner = virtualMachineAbilities(
       {
@@ -419,16 +404,17 @@ describe('Devices and XML tabs', () => {
     expect(screen.queryByRole('region', { name: 'Hardware' })).toBeNull()
   })
 
-  it('shows the XML on its own tab', () => {
+  it('shows legacy XML for a read-only account', () => {
     renderPage({
       view: 'xml',
+      abilities: backendReader,
       xml: { xml: { host: previewDetail.host, xml: '<domain><name>build</name></domain>' } }
     })
     expect(screen.getByRole('group', { name: 'Domain XML editor' })).toHaveTextContent('<name>build</name>')
   })
 
   it('says why there is no XML without failing the tab', () => {
-    renderPage({ view: 'xml', xml: { failed: true } })
+    renderPage({ view: 'xml', abilities: backendReader, xml: { failed: true } })
     expect(screen.getByText('The XML could not be loaded')).toBeVisible()
   })
 
@@ -452,6 +438,11 @@ describe('Activity tab', () => {
   it('shows the activity the server rendered', () => {
     renderPage({ view: 'activity', activity: <div data-testid='activity'>Activity table</div> })
     expect(screen.getByTestId('activity')).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Open console' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Console' })).toHaveAttribute(
+      'href',
+      `/machines/vm/${hostId}/${uuid}/console`
+    )
     expect(screen.queryByRole('region', { name: 'Overview' })).toBeNull()
   })
 })

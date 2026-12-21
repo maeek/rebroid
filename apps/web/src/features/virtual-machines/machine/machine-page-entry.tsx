@@ -29,7 +29,7 @@ type ActivityProps = Awaited<ReturnType<typeof loadApplicationActivity>> & {
 export const machineViewsFor = (abilities: VirtualMachineAbilities, isAdmin: boolean): VirtualMachineView[] =>
   virtualMachineViews.filter(view => {
     if (view === 'console') return abilities.openConsole || abilities.configureConsole
-    if (view === 'devices' || view === 'xml') return abilities.viewBackendDetails
+    if (view === 'devices' || view === 'xml' || view === 'recovery') return abilities.viewBackendDetails
     if (view === 'activity') return isAdmin
     return true
   })
@@ -71,17 +71,19 @@ const Content = async ({
   if (routeView === 'overview') {
     const legacy = legacyVirtualMachineView(asked)
     // Links from before the subpages named a section in the query.
-    if (legacy && legacy !== 'overview' && legacy !== 'activity' && allowed.includes(legacy)) {
+    if (legacy && legacy !== 'overview' && legacy !== 'activity' && legacy !== 'recovery' && allowed.includes(legacy)) {
       redirect(virtualMachineViewHref(hostId, uuid, legacy))
     }
-    view = legacy === 'activity' && allowed.includes('activity') ? 'activity' : 'overview'
+    view = (legacy === 'activity' || legacy === 'recovery') && allowed.includes(legacy) ? legacy : 'overview'
     requested = asked
   }
 
   const [accounts, xml, links] = await Promise.all([
     user.isPlatformAdmin ? listVirtualMachineAccounts() : undefined,
-    view === 'xml' ? loadMachineXml(hostId, uuid) : undefined,
-    user.isPlatformAdmin && view === 'devices' ? loadMachineHardwareLinks(detail.machine) : undefined
+    view === 'xml' || view === 'recovery' ? loadMachineXml(hostId, uuid) : undefined,
+    user.isPlatformAdmin && (view === 'devices' || view === 'xml')
+      ? loadMachineHardwareLinks(detail.machine)
+      : undefined
   ])
   let activity: ReactNode
   if (view === 'activity') {

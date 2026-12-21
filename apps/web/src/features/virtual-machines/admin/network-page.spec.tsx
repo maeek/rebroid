@@ -57,20 +57,40 @@ describe('NetworkPageClient', () => {
 
   it('shows the bridge, address, DHCP range, attached machines and the XML', () => {
     render(<NetworkPageClient data={previewNetworkPage} />, wrap)
-    expect(screen.getByText('virbr0')).toBeTruthy()
-    expect(screen.getByText(/192\.168\.122\.1\/24/)).toBeTruthy()
+    expect(screen.getAllByText(/virbr0/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/192\.168\.122\.1\/24/).length).toBeGreaterThan(0)
     expect(screen.getByText('192.168.122.2 – 192.168.122.254')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'build-ubuntu' }).getAttribute('href')).toBe(
       '/virtual-machines/machines/local/a1000000-0000-4000-8000-000000000001'
     )
     expect(screen.getByText('win11-test')).toBeTruthy()
+    expect(screen.queryByText('Network XML')).toBeNull()
+  })
+
+  it('shows the XML on its own tab', () => {
+    render(
+      <NetworkPageClient
+        data={previewNetworkPage}
+        view='xml'
+      />,
+      wrap
+    )
     expect(screen.getByText('Network XML')).toBeTruthy()
     expect(screen.getByText(/<forward mode='nat'\/>/)).toBeTruthy()
   })
 
   it('says when the attached machines or the XML could not be read', () => {
-    render(<NetworkPageClient data={{ ...previewNetworkPage, machines: null, xml: { failed: true } }} />, wrap)
+    const data = { ...previewNetworkPage, machines: null, xml: { failed: true as const } }
+    const { unmount } = render(<NetworkPageClient data={data} />, wrap)
     expect(screen.getByText('The attached machines could not be read.')).toBeTruthy()
+    unmount()
+    render(
+      <NetworkPageClient
+        data={data}
+        view='xml'
+      />,
+      wrap
+    )
     expect(screen.getByText('The XML could not be loaded')).toBeTruthy()
   })
 
@@ -92,7 +112,7 @@ describe('NetworkPageClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(startVirtualMachineNetworkAction).toHaveBeenCalled())
     expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Turn on autostart' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Autostart' }))
     await waitFor(() =>
       expect(setVirtualMachineNetworkAutostartAction).toHaveBeenCalledWith(
         'local',

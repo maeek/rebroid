@@ -1,4 +1,5 @@
 import { definitionErrorKey } from '@/shared/model/virtual-machines/machine-definition-errors'
+import { kindOf, templates, usesFields, type DeviceChoice } from './device-catalog'
 import type {
   VirtualMachineDefinition,
   VirtualMachineDefinitionChange,
@@ -15,13 +16,14 @@ export type Resources = VirtualMachineDefinition['resources']
 export const resourcesRowId = 'resources'
 
 /** A device the draft adds. Its id is the draft name the server's errors refer to. */
-export type AddedDevice = { id: string; kind: DeviceKind; fields: DeviceFields }
+export type AddedDevice = { id: string; kind: DeviceKind; fields: DeviceFields; template?: string }
 
 /**
  * Everything the user changed and has not applied: field edits by device id, whole-device XML replacements, removed
  * ids, added devices and resources. A device is either edited through its fields or through its XML, never both.
  */
 export type Draft = {
+  tuning?: Record<string, string>
   resources: Partial<Resources>
   edits: Record<string, DeviceFields>
   xml: Record<string, string>
@@ -39,6 +41,7 @@ const maxOperations = 64
 
 /** What the server starts an added device from, so the draft row shows the same values. */
 const deviceDefaults = (kind: DeviceKind): DeviceFields => {
+  if (!usesFields(kind)) return {}
   if (kind === 'disk') {
     return {
       device: 'disk',
@@ -58,13 +61,23 @@ const deviceDefaults = (kind: DeviceKind): DeviceFields => {
   return { type: 'vnc', listen: 'address', address: '127.0.0.1', port: null }
 }
 
-export const addDevice = (draft: Draft, kind: DeviceKind): { draft: Draft; id: string } => {
+export const addDevice = (draft: Draft, choice: DeviceChoice): { draft: Draft; id: string } => {
+  const kind = kindOf(choice)
+  const template = choice === 'pci' || choice === 'mdev' ? templates[choice] : undefined
   const id = `new:${draft.nextAdded}`
   return {
     id,
     draft: {
       ...draft,
-      added: [...draft.added, { id, kind, fields: deviceDefaults(kind) }],
+      added: [
+        ...draft.added,
+        {
+          id,
+          kind,
+          fields: deviceDefaults(kind),
+          template: template ?? (usesFields(kind) ? undefined : templates[kind])
+        }
+      ],
       nextAdded: draft.nextAdded + 1
     }
   }
@@ -88,23 +101,37 @@ export const setField = (
   value: FieldValue
 ): Draft => {
   if (!('summary' in device)) {
+    const changes: DeviceFields = { [key]: value }
+    if (device.kind === 'disk' && key === 'device' && value === 'cdrom') {
+      Object.assign(changes, { readOnly: true, format: 'raw', bus: 'sata' })
+    }
+    if (device.kind === 'disk' && key === 'pool' && value !== device.fields.pool) changes.volume = null
     return {
       ...draft,
+      xml: withoutKey(draft.xml, device.id),
       added: draft.added.map(added =>
-        added.id === device.id ? { ...added, fields: { ...added.fields, [key]: value } } : added
+        added.id === device.id ? { ...added, fields: { ...added.fields, ...changes } } : added
       )
     }
   }
   const edited = { ...draft.edits[device.id], [key]: value }
   if (Object.is(device.fields[key], value)) delete edited[key]
+  if (device.kind === 'disk' && key === 'pool' && value !== effectiveFields(device, draft).pool) {
+    edited.volume = null
+  }
   const edits =
     Object.keys(edited).length === 0 ? withoutKey(draft.edits, device.id) : { ...draft.edits, [device.id]: edited }
   return { ...draft, edits, xml: withoutKey(draft.xml, device.id) }
 }
 
 /** Replaces a device's XML. A fragment equal to the saved one is dropped; a changed one replaces the field edits. */
-export const setDeviceXml = (draft: Draft, device: VirtualMachineDefinitionDevice, xml: string): Draft => {
-  if (xml === device.xml) return { ...draft, xml: withoutKey(draft.xml, device.id) }
+export const setDeviceXml = (
+  draft: Draft,
+  device: VirtualMachineDefinitionDevice | AddedDevice,
+  xml: string
+): Draft => {
+  if (xml === ('summary' in device ? device.xml : device.template))
+    return { ...draft, xml: withoutKey(draft.xml, device.id) }
   return { ...draft, xml: { ...draft.xml, [device.id]: xml }, edits: withoutKey(draft.edits, device.id) }
 }
 
@@ -117,8 +144,16 @@ export const revertDevice = (draft: Draft, id: string): Draft => ({
 
 /** Removes a saved device (its edits go with it) or drops an added one. */
 export const removeDevice = (draft: Draft, id: string): Draft => {
-  if (isAddedId(id)) return { ...draft, added: draft.added.filter(added => added.id !== id) }
-  return { ...revertDevice(draft, id), removed: draft.removed.includes(id) ? draft.removed : [...draft.removed, id] }
+  const next = revertDevice(draft, id)
+  if (next.tuning?.bootOrder !== undefined) {
+    const order = next.tuning.bootOrder
+      .split(',')
+      .filter(bootId => bootId !== id)
+      .join(',')
+    next.tuning = order ? { ...next.tuning, bootOrder: order } : withoutKey(next.tuning, 'bootOrder')
+  }
+  if (isAddedId(id)) return { ...next, added: draft.added.filter(added => added.id !== id) }
+  return { ...next, removed: draft.removed.includes(id) ? draft.removed : [...draft.removed, id] }
 }
 
 export const restoreDevice = (draft: Draft, id: string): Draft => ({
@@ -142,8 +177,8 @@ export const isXmlManaged = (draft: Draft, id: string) => id in draft.xml
 
 /** One change per resource row, edited device, removed device and added device. */
 export const countChanges = (draft: Draft) =>
-  (Object.keys(draft.resources).length > 0 ? 1 : 0) +
-  new Set([...Object.keys(draft.edits), ...Object.keys(draft.xml)]).size +
+  (Object.keys(draft.resources).length > 0 || Object.keys(draft.tuning ?? {}).length ? 1 : 0) +
+  new Set([...Object.keys(draft.edits), ...Object.keys(draft.xml).filter(id => !isAddedId(id))]).size +
   draft.removed.length +
   draft.added.length
 
@@ -186,7 +221,6 @@ const validateInterface = (errors: DraftErrors, id: string, fields: DeviceFields
 }
 
 const validateGraphics = (errors: DraftErrors, id: string, fields: DeviceFields) => {
-  if (fields.listen === 'address' && text(fields.address) === '') addError(errors, id, 'address', 'required')
   const port = fields.port
   if (
     port !== null &&
@@ -225,9 +259,10 @@ export const validateDraft = (
   ]
   const seen = new Map<string, string>()
   for (const { id, kind, fields, added } of devices) {
-    const xml = draft.xml[id]
+    const xml = draft.xml[id] ?? draft.added.find(device => device.id === id)?.template
     if (xml !== undefined) {
-      if (xml.trim() === '') addError(errors, id, null, 'required')
+      if (xml.trim() === '' || (/=["']{2}/.test(xml) && !usesFields(kind) && added))
+        addError(errors, id, null, 'required')
       else if (new TextEncoder().encode(xml).length > maxDeviceXmlBytes) addError(errors, id, null, 'limit')
       else if (options.xmlWellFormed && !options.xmlWellFormed(xml)) addError(errors, id, null, 'xml_invalid')
       continue
@@ -248,7 +283,9 @@ export const validateDraft = (
 }
 
 const countOperations = (draft: Draft) =>
-  new Set([...Object.keys(draft.edits), ...Object.keys(draft.xml)]).size + draft.removed.length + draft.added.length
+  new Set([...Object.keys(draft.edits), ...Object.keys(draft.xml).filter(id => !isAddedId(id))]).size +
+  draft.removed.length +
+  draft.added.length
 
 /** The fields an added device sends: those the user filled in. The server fills the rest from its defaults. */
 const filledFields = (fields: DeviceFields): DeviceFields =>
@@ -269,7 +306,7 @@ export const buildChange = (definition: VirtualMachineDefinition, draft: Draft):
     )
   }
   for (const added of draft.added) {
-    const xml = draft.xml[added.id]
+    const xml = draft.xml[added.id] ?? added.template
     operations.push(
       xml === undefined
         ? { op: 'add', id: added.id, kind: added.kind, fields: filledFields(added.fields) }
@@ -281,5 +318,6 @@ export const buildChange = (definition: VirtualMachineDefinition, draft: Draft):
   if (Object.keys(draft.resources).length > 0 && vcpus !== null && memoryMiB !== null) {
     change.resources = { vcpus, memoryMiB }
   }
+  if (Object.keys(draft.tuning ?? {}).length) change.tuning = draft.tuning
   return change
 }

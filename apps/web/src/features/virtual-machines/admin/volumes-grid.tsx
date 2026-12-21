@@ -171,7 +171,7 @@ export const VolumesGrid = ({
           pool ? (
             <Button
               type='button'
-              variant='outline'
+              variant='secondary'
               disabled={loading || pool.state === 'inactive'}
               onClick={() => setUploading(true)}
             >

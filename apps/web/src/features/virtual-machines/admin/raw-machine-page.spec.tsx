@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { releaseVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/adoption-actions'
 import {
   forceOffVirtualMachineAction,
+  previewVirtualMachineDefinitionAction,
+  updateVirtualMachineDefinitionAction,
   shutdownVirtualMachineAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { actionOk } from '@/shared/actions/action-result'
@@ -13,6 +15,10 @@ import { RawMachinePageClient } from './raw-machine-page-client'
 import { previewAccounts, previewDetail, previewList } from './raw-machines-preview'
 import type { RawMachineXml } from './raw-machine-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
+
+vi.mock('../console/vm-docked-console', () => ({
+  VmDockedConsole: () => <div data-testid='admin-console' />
+}))
 
 vi.mock('@/hooks/use-toast', async importOriginal => ({
   ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
@@ -31,6 +37,8 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () =>
 }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
   startVirtualMachineAction: vi.fn(),
+  previewVirtualMachineDefinitionAction: vi.fn(),
+  updateVirtualMachineDefinitionAction: vi.fn(),
   resumeVirtualMachineAction: vi.fn(),
   shutdownVirtualMachineAction: vi.fn(),
   forceOffVirtualMachineAction: vi.fn(),
@@ -41,6 +49,45 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => 
   updateVirtualMachineDetailsAction: vi.fn(),
   setUpVirtualMachineConsoleAction: vi.fn(),
   setVirtualMachineKeyboardLayoutAction: vi.fn()
+}))
+
+vi.mock('@/shared/ui/xml-editor', () => ({
+  XmlEditor: ({
+    value,
+    label,
+    onChange,
+    onCursorOffsetChange,
+    highlight
+  }: Parameters<typeof import('@/shared/ui/xml-editor').XmlEditor>[0]) => (
+    <div
+      role='group'
+      aria-label={`${label} editor`}
+      data-highlight={JSON.stringify(highlight?.ranges)}
+      data-jump={highlight?.request}
+    >
+      {onChange ? (
+        <textarea
+          aria-label={label}
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          onClick={event => onCursorOffsetChange?.(event.currentTarget.selectionStart)}
+        />
+      ) : (
+        <pre>{value}</pre>
+      )}
+    </div>
+  )
+}))
+
+vi.mock('../machine/devices/definition-xml-diff', () => ({
+  DefinitionXmlDiff: ({ before, after }: { before: string; after: string }) => (
+    <div
+      role='group'
+      aria-label='XML comparison'
+      data-before={before}
+      data-after={after}
+    />
+  )
 }))
 
 vi.mock('../machine/devices/use-machine-definition', () => ({
@@ -107,7 +154,7 @@ const unowned = (overrides: Partial<VirtualMachineDetailRead['machine']> = {}): 
 describe('raw machine page', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('shows identity and the capability strip on the overview, with the same tabs as the machine page', () => {
+  it('shows compact identity, collapsed technical details and a console tab', () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1, name: 'Build server' })).toBeVisible()
     const tabs = screen.getByRole('navigation', { name: 'Machine sections' })
@@ -115,22 +162,26 @@ describe('raw machine page', () => {
       within(tabs)
         .getAllByRole('link')
         .map(link => link.textContent)
-    ).toEqual(['Overview', 'Console', 'XML', 'Devices', 'Activity'])
-    expect(within(tabs).getByRole('link', { name: 'XML' })).toHaveAttribute(
+    ).toEqual(['Overview', 'Hardware', 'Recovery', 'Console', 'Activity'])
+    expect(within(tabs).getByRole('link', { name: 'Hardware' })).toHaveAttribute(
       'href',
-      `/virtual-machines/machines/local/${previewDetail.machine.uuid}/xml`
+      `/virtual-machines/machines/local/${previewDetail.machine.uuid}/devices`
     )
     const identity = screen.getByRole('region', { name: 'Identity' })
-    expect(within(identity).getByText(previewDetail.machine.uuid)).toBeVisible()
+    expect(within(identity).queryByText(previewDetail.machine.uuid)).toBeNull()
+    const technical = screen.getByRole('region', { name: 'Technical details' })
+    expect(within(technical).getByText(previewDetail.machine.uuid)).not.toBeVisible()
+    fireEvent.click(within(technical).getByText('Technical details'))
+    expect(within(technical).getByText(previewDetail.machine.uuid)).toBeVisible()
     expect(within(identity).getByText('Ada Lovelace')).toBeVisible()
     expect(within(identity).getByText('UEFI')).toBeVisible()
     expect(within(identity).getByText('8 GB')).toBeVisible()
-    const strip = screen.getByRole('group', { name: 'Capabilities' })
-    expect(within(strip).getByRole('link', { name: 'Open console' })).toHaveAttribute(
+    expect(within(tabs).getByRole('link', { name: 'Console' })).toHaveAttribute(
       'href',
-      `/viewer/vm/local/${previewDetail.machine.uuid}`
+      `/virtual-machines/machines/local/${previewDetail.machine.uuid}/console`
     )
-    expect(within(strip).getByRole('button', { name: 'VNC ready' })).toBeVisible()
+    expect(screen.queryByRole('link', { name: 'Open console' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Capabilities' })).toBeNull()
     expect(screen.queryByRole('group', { name: 'Domain XML editor' })).toBeNull()
   })
 
@@ -147,10 +198,10 @@ describe('raw machine page', () => {
     expect(within(console).getByText('Ready')).toBeVisible()
     expect(within(console).getByText('Guest agent connected')).toBeVisible()
     expect(within(console).getByText('Keyboard')).toBeVisible()
-    expect(within(console).getByRole('link', { name: 'Open console' })).toBeVisible()
+    expect(screen.getByTestId('admin-console')).toBeVisible()
   })
 
-  it('edits from the same list on the devices subpage, with links to the pool volume and the network', () => {
+  it('groups devices in the hardware navigation, with links to the pool volume and the network', () => {
     render(
       <RawMachinePageClient
         detail={previewDetail}
@@ -163,25 +214,140 @@ describe('raw machine page', () => {
       />,
       { wrapper: QueryClientWrapper }
     )
-    expect(screen.getByRole('list', { name: 'Disks' })).toBeVisible()
-    expect(screen.getByRole('list', { name: 'Network interfaces' })).toBeVisible()
-    expect(screen.getByRole('button', { name: /^vda/ })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Open vda' })).toHaveAttribute(
-      'href',
-      '/virtual-machines/storage-pools/local/p1?volume=a'
-    )
-    expect(screen.getByRole('link', { name: 'Open 52:54:00:ab:cd:ef' })).toHaveAttribute(
-      'href',
-      '/virtual-machines/networks/local/n1'
-    )
-    expect(screen.getByRole('button', { name: 'Add device' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Storage' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Network' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Processor and memory' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'vda' })).toBeVisible()
+    const hrefs = screen.getAllByRole('link').map(link => link.getAttribute('href'))
+    expect(hrefs).toContain('/virtual-machines/storage-pools/local/p1?volume=a')
+    expect(hrefs).toContain('/virtual-machines/networks/local/n1')
+    expect(screen.getAllByRole('button', { name: 'Add device' })[0]!).toBeVisible()
     expect(screen.queryByRole('region', { name: 'Hardware' })).toBeNull()
   })
 
-  it('shows the XML on its own subpage', () => {
+  it('stages an input device and saves the edited XML against the original revision', async () => {
+    vi.mocked(updateVirtualMachineDefinitionAction).mockResolvedValueOnce(
+      actionOk({
+        revision: 'r2',
+        persistent: true,
+        running: false,
+        resources: { vcpus: 4, memoryMiB: 8192 },
+        devices: [],
+        appliesAt: 'already'
+      })
+    )
     render(
       <RawMachinePageClient
         detail={previewDetail}
+        view='devices'
+        live={false}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add device' })[0]!)
+    fireEvent.click(await screen.findByText('Input device'))
+    const input = await screen.findByRole('combobox', { name: 'Type' })
+    fireEvent.click(input)
+    fireEvent.input(input, { target: { value: 'keyboard' }, inputType: 'insertText' })
+    fireEvent.click(await screen.findByRole('option', { name: 'Keyboard' }))
+    expect(updateVirtualMachineDefinitionAction).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Processor' }))
+    fireEvent.click(screen.getByRole('radio', { name: '6 vCPU' }))
+    const definition = {
+      revision: 'r1',
+      persistent: true,
+      running: false,
+      resources: { vcpus: 4, memoryMiB: 8192 },
+      devices: []
+    }
+    vi.mocked(previewVirtualMachineDefinitionAction)
+      .mockResolvedValueOnce(actionOk({ xml: '<domain><devices/></domain>', definition }))
+      .mockResolvedValueOnce(
+        actionOk({ xml: '<domain><devices><input type="keyboard" bus="usb"/></devices></domain>', definition })
+      )
+    fireEvent.click(await screen.findByRole('button', { name: 'Review changes' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Review changes' })
+    expect(within(dialog).getByRole('region', { name: 'Processor' })).toBeVisible()
+    fireEvent.click(within(dialog).getByRole('button', { name: /Input device/ }))
+    const group = within(dialog).getByRole('region', { name: 'Input device' })
+    expect(within(group).getByText('Added')).toBeVisible()
+    expect(within(group).getByLabelText('After Keyboard')).toBeVisible()
+    expect(within(group).getByLabelText('After USB')).toBeVisible()
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'XML' }))
+    const comparison = await within(dialog).findByRole('group', { name: 'XML comparison' })
+    expect(comparison).toHaveAttribute('data-after', expect.stringContaining('<input type="keyboard" bus="usb"/>'))
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Visual' }))
+    expect(within(dialog).getByRole('region', { name: 'Input device' })).toBeVisible()
+    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }))
+    await waitFor(() =>
+      expect(updateVirtualMachineDefinitionAction).toHaveBeenCalledWith(
+        previewDetail.machine.hostId,
+        previewDetail.machine.uuid,
+        {
+          expectedRevision: 'r1',
+          resources: { vcpus: 6, memoryMiB: 8192 },
+          devices: [{ op: 'add', id: 'new:0', kind: 'input', xml: '<input type="keyboard" bus="usb"/>' }]
+        }
+      )
+    )
+  })
+
+  it('navigates the editable domain XML and stages a device without losing manual edits', async () => {
+    const domain =
+      '<domain><name>build-ubuntu</name><vcpu>4</vcpu><devices><input type="mouse" bus="usb"/><video><model type="virtio"/></video></devices></domain>'
+    const definition = {
+      revision: 'r1',
+      persistent: true,
+      running: false,
+      resources: { vcpus: 4, memoryMiB: 8192 },
+      devices: []
+    }
+    vi.mocked(previewVirtualMachineDefinitionAction).mockResolvedValueOnce(actionOk({ xml: domain, definition }))
+    render(
+      <RawMachinePageClient
+        detail={previewDetail}
+        view='devices'
+        live={false}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Domain XML' }))
+    const editor = await screen.findByRole('group', { name: 'Domain XML editor' })
+    expect(screen.getByRole('button', { name: 'Hardware' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Add device' })).toBeVisible()
+    const video = screen.getByRole('button', { name: 'Video adapter' })
+    expect(within(video).getByText('VirtIO')).toBeVisible()
+    fireEvent.click(video)
+    expect(video).toHaveAttribute('aria-current', 'true')
+    const start = domain.indexOf('<video>')
+    const end = domain.indexOf('</video>') + '</video>'.length
+    expect(editor).toHaveAttribute('data-highlight', JSON.stringify([{ start, end }]))
+    const textarea = within(editor).getByRole<HTMLTextAreaElement>('textbox')
+    textarea.setSelectionRange(domain.indexOf('mouse'), domain.indexOf('mouse'))
+    fireEvent.click(textarea)
+    expect(screen.getByRole('button', { name: 'Input device' })).toHaveAttribute('aria-current', 'true')
+    expect(video).toHaveAttribute('aria-current', 'false')
+    expect(editor).not.toHaveAttribute('data-jump')
+    const edited = domain.replace('bus="usb"', 'bus="virtio"')
+    fireEvent.change(within(editor).getByRole('textbox'), { target: { value: edited } })
+    expect(within(screen.getByRole('button', { name: 'Input device' })).getByText('VirtIO')).toBeVisible()
+    vi.mocked(previewVirtualMachineDefinitionAction).mockResolvedValueOnce(actionOk({ xml: edited, definition }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add device' }))
+    fireEvent.click(await screen.findByText('Sound card'))
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Domain XML editor' })).toBeNull())
+    expect(previewVirtualMachineDefinitionAction).toHaveBeenLastCalledWith(
+      previewDetail.machine.hostId,
+      previewDetail.machine.uuid,
+      { expectedRevision: 'r1', devices: [], domainXml: edited }
+    )
+    expect(screen.getByRole('button', { name: 'Sound card' })).toHaveAttribute('aria-current', 'true')
+    expect(updateVirtualMachineDefinitionAction).not.toHaveBeenCalled()
+  })
+
+  it('shows legacy XML for transient machines', () => {
+    render(
+      <RawMachinePageClient
+        detail={{ ...previewDetail, machine: { ...previewDetail.machine, persistent: false } }}
         view='xml'
         xml={xml}
         live={false}
@@ -195,7 +361,7 @@ describe('raw machine page', () => {
   it('says when the XML could not be loaded without failing the page', () => {
     render(
       <RawMachinePageClient
-        detail={previewDetail}
+        detail={{ ...previewDetail, machine: { ...previewDetail.machine, persistent: false } }}
         view='xml'
         xml={{ failed: true }}
         live={false}
@@ -249,25 +415,28 @@ describe('raw machine page', () => {
       actionOk({ host: previewList.hosts[0], machine: { ...previewDetail.machine, state: 'shutoff' as const } })
     )
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Shut down' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Shut down' }))
     const shutdownDialog = await screen.findByRole('dialog', { name: 'Shut down Build server?' })
     expect(shutdownVirtualMachineAction).not.toHaveBeenCalled()
     fireEvent.click(within(shutdownDialog).getByRole('button', { name: 'Shut down' }))
     await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith('local', previewDetail.machine.uuid))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Force off Build server?' })
     expect(forceOffVirtualMachineAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Force off' }))
     await waitFor(() => expect(forceOffVirtualMachineAction).toHaveBeenCalledWith('local', previewDetail.machine.uuid))
   })
 
-  it('offers Start for a stopped machine', () => {
+  it('offers Start directly for a stopped machine', () => {
     renderPage(unowned({ state: 'shutoff', stateReason: 'shutdown' }))
     expect(screen.getByRole('button', { name: 'Start' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Power actions' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Shut down' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Performance' })).toBeNull()
   })
 
   it('shows the load failure when the machine could not be read', () => {

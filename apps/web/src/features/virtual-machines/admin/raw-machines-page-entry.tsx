@@ -3,10 +3,15 @@ import { RawMachinesPageClient } from './raw-machines-page-client'
 import { loadRawMachinesPageData } from './raw-machines-page-data.server'
 import { RawMachinesPageLoading } from './raw-machines-page-loading'
 
-const RawMachinesPageContent = async () => <RawMachinesPageClient {...await loadRawMachinesPageData()} />
+const RawMachinesPageContent = async ({ host }: { host?: string }) => (
+  <RawMachinesPageClient
+    {...await loadRawMachinesPageData()}
+    host={host}
+  />
+)
 
-export const RawMachinesPageEntry = () => (
+export const RawMachinesPageEntry = ({ host }: { host?: string }) => (
   <Suspense fallback={<RawMachinesPageLoading />}>
-    <RawMachinesPageContent />
+    <RawMachinesPageContent host={host} />
   </Suspense>
 )

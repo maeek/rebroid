@@ -147,12 +147,11 @@ describe('VolumesPageClient', () => {
     expect(within(row('unreadable.img')).getAllByText('--').length).toBe(3)
   })
 
-  it('shows the capacity as its own section with a progress bar', () => {
+  it('shows the capacity in the pool panel with a split bar', () => {
     render(<VolumesPageClient data={previewVolumes} />, wrap)
-    expect(screen.getByRole('heading', { name: 'Capacity' })).toBeTruthy()
+    expect(screen.getByText('Volumes', { selector: 'li' })).toBeTruthy()
     const meter = screen.getByRole('meter')
     expect(Number(meter.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(0)
-    expect(screen.getByText('Allocated')).toBeTruthy()
     expect(screen.getByText('Free')).toBeTruthy()
   })
 

@@ -18,6 +18,8 @@ type BarState = 'dirty' | 'saving' | 'saved'
  * confirms a successful save. On narrow screens it takes the mobile navigation's place.
  */
 export const UnsavedChangesBar = ({
+  saveLabel,
+  floating = false,
   changeCount,
   saving = false,
   saved = false,
@@ -28,6 +30,8 @@ export const UnsavedChangesBar = ({
   onSave,
   onDiscard
 }: {
+  saveLabel?: string
+  floating?: boolean
   changeCount: number
   saving?: boolean
   saved?: boolean
@@ -107,7 +111,7 @@ export const UnsavedChangesBar = ({
 
   return (
     <div
-      className={cn(styles.dock, takeover.dock)}
+      className={cn(styles.dock, takeover.dock, floating && styles.floatingDock)}
       data-mobile-chrome-takeover=''
     >
       <div
@@ -174,7 +178,7 @@ export const UnsavedChangesBar = ({
               'aria-busy:border-transparent aria-busy:bg-primary/10 aria-busy:px-0 aria-busy:opacity-100'
             )}
           >
-            <span className={styles.saveLabel}>{t('save')}</span>
+            <span className={styles.saveLabel}>{saveLabel ?? t('save')}</span>
             <svg
               aria-hidden='true'
               viewBox='0 0 40 40'

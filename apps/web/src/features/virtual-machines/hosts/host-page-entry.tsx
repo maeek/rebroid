@@ -1,15 +1,30 @@
 import { Suspense } from 'react'
-import { notFound } from 'next/navigation'
+import { notFound, unstable_rethrow } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
-import { readHostConsoleStates, readHosts } from '@/server/orchestrator/virtual-machines/reads'
+import {
+  readHostConsoleStates,
+  readHosts,
+  readNetworks,
+  readStoragePools
+} from '@/server/orchestrator/virtual-machines/reads'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
-import { HostPageClient } from './host-page-client'
+import { HostPageClient, type HostView } from './host-page-client'
 import { HostPageLoading } from './host-page-loading'
 
-const HostPageContent = async ({ params }: { params: Promise<{ hostId: string }> }) => {
+/** A list the summary counts, or null when it could not be read: a failed read never fails the page. */
+const settled = async <Value,>(read: () => Promise<Value>) => {
+  try {
+    return await read()
+  } catch (error) {
+    unstable_rethrow(error)
+    return null
+  }
+}
+
+const HostPageContent = async ({ params, view }: { params: Promise<{ hostId: string }>; view: HostView }) => {
   const { hostId } = await params
   const result = await readOrchestratorPage(async () => {
     const [hosts, consoles, features] = await Promise.all([readHosts(), readHostConsoleStates(), loadFeatureFlags()])
@@ -32,18 +47,35 @@ const HostPageContent = async ({ params }: { params: Promise<{ hostId: string }>
     )
   }
   if (!result.data.hosts.some(host => host.id === hostId)) notFound()
+  const inventory =
+    view === 'overview' && result.data.featureEnabled
+      ? await Promise.all([settled(() => readNetworks(hostId)), settled(() => readStoragePools(hostId))]).then(
+          ([networks, pools]) => ({ networks, pools })
+        )
+      : undefined
   return (
     <HostPageClient
       hostId={hostId}
       initialHosts={result.data.hosts}
       initialConsoles={result.data.consoles}
       featureEnabled={result.data.featureEnabled}
+      view={view}
+      inventory={inventory}
     />
   )
 }
 
-export const HostPageEntry = ({ params }: { params: Promise<{ hostId: string }> }) => (
+export const HostPageEntry = ({
+  params,
+  view = 'overview'
+}: {
+  params: Promise<{ hostId: string }>
+  view?: HostView
+}) => (
   <Suspense fallback={<HostPageLoading />}>
-    <HostPageContent params={params} />
+    <HostPageContent
+      params={params}
+      view={view}
+    />
   </Suspense>
 )

@@ -29,6 +29,7 @@ const previewMachine = (index: number, overrides: Partial<VirtualMachineSummary>
   note: '',
   displayName: null,
   icon: null,
+  osIcon: null,
   ...overrides
 })
 

@@ -9,24 +9,28 @@ export const XmlViewer = ({
   output,
   title,
   formatLabel,
-  className
+  className,
+  fill = false
 }: {
   output: string
   title: string
   formatLabel: string
   className?: string
+  fill?: boolean
 }) => (
   <Section
     surface='plain'
     title={title}
     titleClassName='max-sm:flex-col max-sm:gap-3'
     className={className}
+    contentClassName={fill ? 'lg:flex-1 lg:min-h-0' : undefined}
     actions={<CopyButton value={output} />}
   >
     <XmlEditor
       value={output}
       label={title}
       editorLabel={`${title} ${formatLabel}`}
+      className={fill ? 'lg:h-auto lg:flex-1 lg:min-h-0' : undefined}
     />
   </Section>
 )

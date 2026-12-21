@@ -8,6 +8,8 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { cn } from '@/lib/utils'
+import { SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { XmlEditor } from '@/shared/ui/xml-editor'
 import {
   isXmlManaged,
@@ -18,7 +20,11 @@ import {
   type FieldValue,
   type Resources
 } from './definition-draft'
+import { usesFields } from './device-catalog'
 import { DeviceFieldsForm } from './device-fields'
+import { HostDevicePicker } from './host-device-picker'
+import { newDeviceXml } from './new-device-xml'
+import { XmlDeviceFields } from './xml-device-fields'
 import type { VirtualMachineDefinitionDevice } from '@/shared/contracts/virtual-machines'
 
 type DetailView = 'settings' | 'xml'
@@ -30,23 +36,25 @@ const DetailHeader = ({
   children
 }: {
   title: string
-  onBack: () => void
+  onBack?: () => void
   children?: React.ReactNode
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
   return (
     <div className='flex flex-wrap items-center gap-2'>
-      <Button
-        type='button'
-        variant='ghost'
-        size='sm'
-        onClick={onBack}
-        className='-ms-2 lg:hidden'
-      >
-        <IconChevronLeft className='size-4' />
-        {t('list.back')}
-      </Button>
-      <h3 className='min-w-0 flex-1 truncate text-base font-medium'>{title}</h3>
+      {onBack ? (
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
+          onClick={onBack}
+          className='-ms-2 lg:hidden'
+        >
+          <IconChevronLeft className='size-4' />
+          {t('list.back')}
+        </Button>
+      ) : null}
+      <h2 className='min-w-0 flex-1 truncate text-xl font-medium'>{title}</h2>
       {children}
     </div>
   )
@@ -74,6 +82,7 @@ export const ResourcesDetail = ({
   errors,
   disabled,
   onBack,
+  hideTitle = false,
   onChange
 }: {
   saved: Resources
@@ -81,7 +90,9 @@ export const ResourcesDetail = ({
   /** Error codes by `vcpus` and `memoryMiB`. */
   errors: Record<string, string[]>
   disabled: boolean
-  onBack: () => void
+  onBack?: () => void
+  /** Leaves the title to the panel around it. */
+  hideTitle?: boolean
   onChange: (key: keyof Resources, value: number) => void
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
@@ -90,11 +101,13 @@ export const ResourcesDetail = ({
     { key: 'memoryMiB', hint: t('resources.memoryMiBHint') }
   ] as const
   return (
-    <div className='grid content-start gap-4'>
-      <DetailHeader
-        title={t('resources.title')}
-        onBack={onBack}
-      />
+    <div className='grid min-w-0 content-start gap-5'>
+      {hideTitle ? null : (
+        <DetailHeader
+          title={t('resources.title')}
+          onBack={onBack}
+        />
+      )}
       <div className='grid gap-4 sm:grid-cols-2'>
         {fields.map(({ key, hint }) => {
           const codes = errors[key]
@@ -129,6 +142,8 @@ export const ResourcesDetail = ({
 
 /** One device: its settings or its XML, with revert and remove. A removed device shows only its way back. */
 export const DeviceDetail = ({
+  hostId,
+  uuid,
   device,
   kind,
   title,
@@ -139,11 +154,16 @@ export const DeviceDetail = ({
   disabled,
   onBack,
   onField,
+  allowXml,
+  supportedOptions,
   onXml,
+  onPreviewXml,
   onRevert,
   onRemove,
   onRestore
 }: {
+  hostId: string
+  uuid: string
   device: VirtualMachineDefinitionDevice | AddedDevice
   kind: DeviceKind
   title: string
@@ -153,23 +173,42 @@ export const DeviceDetail = ({
   errors: Record<string, string[]>
   removed: boolean
   disabled: boolean
-  onBack: () => void
+  onBack?: () => void
   onField: (key: string, value: FieldValue) => void
+  allowXml: boolean
+  supportedOptions?: Record<string, string[]>
   onXml: (xml: string) => void
+  onPreviewXml?: () => Promise<string | null>
   onRevert: () => void
   onRemove: () => void
   onRestore: () => void
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
   const [view, setView] = useState<DetailView>('settings')
+  const [previewFragment, setPreviewFragment] = useState<string | null>(null)
   const saved = 'summary' in device ? device : null
+  const original = 'summary' in device ? device.xml : device.template
+  const generated = view === 'xml' && !original && usesFields(kind) ? newDeviceXml(kind, fields) : ''
+  const fragment = draft.xml[device.id] ?? (view === 'xml' ? previewFragment : null) ?? original ?? generated
   const xmlManaged = isXmlManaged(draft, device.id)
-  const pendingEdits = Object.keys(draft.edits[device.id] ?? {}).length > 0
+  const pendingEdits =
+    (!saved && usesFields(kind) && !xmlManaged) || Object.keys(draft.edits[device.id] ?? {}).length > 0
   const modified = xmlManaged || pendingEdits
+  const switchView = async (next: DetailView) => {
+    if (disabled || next === view) return
+    if (next === 'xml' && saved && pendingEdits && !xmlManaged && onPreviewXml) {
+      const xml = await onPreviewXml()
+      if (xml === null) return
+      setPreviewFragment(xml)
+    } else {
+      setPreviewFragment(null)
+    }
+    setView(next)
+  }
 
   if (removed) {
     return (
-      <div className='grid content-start gap-4'>
+      <div className='grid min-w-0 content-start gap-5'>
         <DetailHeader
           title={title}
           onBack={onBack}
@@ -181,7 +220,7 @@ export const DeviceDetail = ({
           actions={
             <Button
               type='button'
-              variant='outline'
+              variant='secondary'
               size='sm'
               disabled={disabled}
               onClick={onRestore}
@@ -196,17 +235,22 @@ export const DeviceDetail = ({
   }
 
   return (
-    <div className='grid content-start gap-4'>
+    <div
+      className={cn(
+        'grid min-w-0 content-start gap-5',
+        view === 'xml' && '@min-[640px]:lg:flex @min-[640px]:lg:flex-1 @min-[640px]:lg:min-h-0 @min-[640px]:lg:flex-col'
+      )}
+    >
       <DetailHeader
         title={title}
         onBack={onBack}
       >
-        {saved ? (
+        {allowXml ? (
           <SegmentedControl
             size='sm'
             aria-label={t('detail.tabs')}
             value={view}
-            onValueChange={setView}
+            onValueChange={next => void switchView(next)}
             options={[
               { value: 'settings', label: t('detail.settings') },
               { value: 'xml', label: t('detail.xml') }
@@ -219,7 +263,10 @@ export const DeviceDetail = ({
             variant='ghost'
             size='sm'
             disabled={disabled}
-            onClick={onRevert}
+            onClick={() => {
+              setPreviewFragment(null)
+              onRevert()
+            }}
           >
             <IconArrowBackUp className='size-4' />
             {t('detail.revert')}
@@ -227,7 +274,7 @@ export const DeviceDetail = ({
         ) : null}
         <Button
           type='button'
-          variant='ghost'
+          variant='danger'
           size='sm'
           disabled={disabled}
           onClick={onRemove}
@@ -236,8 +283,27 @@ export const DeviceDetail = ({
           {t('detail.remove')}
         </Button>
       </DetailHeader>
-      <DeviceErrorNotice codes={errors['']} />
-      {view === 'settings' || !saved ? (
+      <DeviceErrorNotice codes={errors[''] ?? errors.xml} />
+      {view === 'settings' && !usesFields(kind) ? (
+        <SettingsSections>
+          {allowXml && kind === 'hostdev' ? (
+            <HostDevicePicker
+              hostId={hostId}
+              uuid={uuid}
+              xml={fragment}
+              disabled={disabled}
+              onChange={onXml}
+            />
+          ) : null}
+          <XmlDeviceFields
+            supportedOptions={supportedOptions}
+            xml={fragment}
+            disabled={disabled}
+            onChange={onXml}
+          />
+        </SettingsSections>
+      ) : null}
+      {view === 'settings' && usesFields(kind) ? (
         <>
           {xmlManaged ? (
             <Notice
@@ -246,6 +312,8 @@ export const DeviceDetail = ({
             />
           ) : null}
           <DeviceFieldsForm
+            supportedOptions={supportedOptions}
+            hostId={allowXml ? hostId : undefined}
             kind={kind}
             fields={fields}
             saved={saved?.fields}
@@ -255,22 +323,27 @@ export const DeviceDetail = ({
             onChange={onField}
           />
         </>
-      ) : (
-        <div className='grid gap-3'>
-          {pendingEdits ? (
+      ) : null}
+      {view === 'xml' ? (
+        <div className='flex min-w-0 flex-col gap-3 @min-[640px]:lg:flex-1 @min-[640px]:lg:min-h-0'>
+          <div className='grid gap-1'>
+            <h3 className='text-sm font-medium'>{t('detail.xmlLabel')}</h3>
+            <p className='text-xs text-foreground-muted'>{t('detail.xmlHint')}</p>
+          </div>
+          {pendingEdits && !previewFragment && saved ? (
             <Notice
               tone='warning'
               title={t('detail.xmlReplacesFields')}
             />
           ) : null}
           <XmlEditor
-            value={draft.xml[device.id] ?? saved.xml}
+            value={fragment}
             label={t('detail.xmlLabel')}
             onChange={disabled ? undefined : onXml}
+            className='@min-[640px]:lg:h-auto @min-[640px]:lg:flex-1 @min-[640px]:lg:min-h-0'
           />
-          <p className='text-xs text-foreground-muted'>{t('detail.xmlHint')}</p>
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

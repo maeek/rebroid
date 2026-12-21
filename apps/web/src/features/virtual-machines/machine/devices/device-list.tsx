@@ -263,7 +263,7 @@ export const DeviceList = ({
       {onAdd ? (
         <Button
           type='button'
-          variant='outline'
+          variant='secondary'
           size='sm'
           disabled={disabled}
           onClick={onAdd}

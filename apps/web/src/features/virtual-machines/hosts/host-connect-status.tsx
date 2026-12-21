@@ -77,7 +77,7 @@ const StageIcon = ({ status }: { status: ConnectStage['status'] }) => {
 }
 
 /** Makes the host's connection attempt now and puts the answer, the host after that attempt, into the hosts list. */
-const useTryNow = (host: VirtualMachineHost) => {
+export const useTryNow = (host: VirtualMachineHost) => {
   const t = useTranslations('virtualMachines.hosts.connect')
   const queryClient = useQueryClient()
   const failureText = useFailureText()
@@ -111,71 +111,99 @@ const useTryNow = (host: VirtualMachineHost) => {
  * failed, and what happens next. The orchestrator retries by itself, 1 to 30 seconds apart; "Try now" asks for an
  * attempt at once and shows its outcome.
  */
-export const HostConnectStatus = ({ host, className }: { host: VirtualMachineHost; className?: string }) => {
+export const HostConnectStatus = ({
+  host,
+  className,
+  part = 'all',
+  attempt
+}: {
+  host: VirtualMachineHost
+  className?: string
+  /** A Try now shared with the other part of the same page, so both show the attempt. */
+  attempt?: ReturnType<typeof useTryNow>
+  /** One half of it, for a page that lays the checklist and what happens next out apart. */
+  part?: 'all' | 'checklist' | 'action'
+}) => {
   const t = useTranslations('virtualMachines.hosts.connect')
-  const { pending, tryNow } = useTryNow(host)
-  const stages = connectStages(host)
-  const next = nextKey(host)
+  const own = useTryNow(host)
+  const { pending, tryNow } = attempt ?? own
+  // While an attempt runs, the checklist shows it starting over instead of the last failure.
+  const shown =
+    pending && host.state.state !== 'connected'
+      ? ({ ...host, state: { ...host.state, state: 'connecting', reason: undefined } } as VirtualMachineHost)
+      : host
+  const stages = connectStages(shown)
+  const next = nextKey(shown)
   const remote = host.remote
   const retries = next === 'authorize' || next === 'retrying' || next === 'connecting'
   const canTryNow = next === 'authorize' || next === 'retrying'
 
   return (
-    <div className={cn('grid min-w-0 gap-3', className)}>
-      <ol
-        aria-label={t('checklist')}
-        className='grid min-w-0 gap-2.5'
-      >
-        {stages.map(stage => (
-          <li
-            key={stage.id}
-            data-stage={stage.id}
-            data-status={stage.status}
-            className='grid min-w-0 grid-cols-[1rem_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5'
-          >
-            <span className='pt-0.5'>
-              <StageIcon status={stage.status} />
-            </span>
-            <div className='grid min-w-0 gap-0.5'>
-              <p className={cn('text-sm leading-5', stage.status === 'pending' && 'text-foreground-muted')}>
-                {t(`stage.${stage.id}`)}
-                <span className='sr-only'>{`: ${t(`stageStatus.${stage.status}`)}`}</span>
-              </p>
-              {stage.status === 'failed' ? (
-                <p className='text-xs leading-relaxed text-foreground-muted [overflow-wrap:anywhere]'>
-                  {t(`failure.${failureCode(stage, host)}`, {
-                    address: remote?.address ?? '',
-                    port: String(remote?.port ?? 22),
-                    user: remote?.username ?? ''
-                  })}
+    <div className={cn('grid min-w-0 gap-3', part !== 'all' && 'gap-4', className)}>
+      {part === 'action' ? null : (
+        <ol
+          aria-label={t('checklist')}
+          className={cn('grid min-w-0 gap-2.5', part === 'checklist' && 'gap-0')}
+        >
+          {stages.map(stage => (
+            <li
+              key={stage.id}
+              data-stage={stage.id}
+              data-status={stage.status}
+              className={cn(
+                'grid min-w-0 grid-cols-[1rem_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5',
+                part === 'checklist' &&
+                  'relative pb-5 before:absolute before:start-[7.5px] before:top-6 before:bottom-1 before:w-px before:bg-surface-border last:pb-0 last:before:hidden'
+              )}
+            >
+              <span className='pt-0.5'>
+                <StageIcon status={stage.status} />
+              </span>
+              <div className='grid min-w-0 gap-0.5'>
+                <p className={cn('text-sm leading-5', stage.status === 'pending' && 'text-foreground-muted')}>
+                  {t(`stage.${stage.id}`)}
+                  <span className='sr-only'>{`: ${t(`stageStatus.${stage.status}`)}`}</span>
                 </p>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div
-        role='status'
-        className='grid gap-1 text-sm leading-relaxed'
-      >
-        <p>{t(`next.${next}`)}</p>
-        {retries ? <p className='text-xs text-foreground-muted'>{t('autoRetry')}</p> : null}
-      </div>
-      {canTryNow ? (
-        <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-          <MutationButton
-            type='button'
-            variant='outline'
-            size='sm'
-            pending={pending}
-            pendingLabel={t('trying')}
-            onClick={() => void tryNow()}
+                {stage.status === 'failed' ? (
+                  <p className='text-xs leading-relaxed text-foreground-muted [overflow-wrap:anywhere]'>
+                    {t(`failure.${failureCode(stage, host)}`, {
+                      address: remote?.address ?? '',
+                      port: String(remote?.port ?? 22),
+                      user: remote?.username ?? ''
+                    })}
+                  </p>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {part === 'checklist' ? null : (
+        <div className='grid min-w-0 gap-3'>
+          <div
+            role='status'
+            className='grid gap-1 text-sm leading-relaxed'
           >
-            {t('tryNow')}
-          </MutationButton>
-          <span className='text-xs text-foreground-muted'>{t('tryNowNote')}</span>
+            <p className={cn(part === 'action' && 'font-medium')}>{t(`next.${next}`)}</p>
+            {retries ? <p className='text-xs text-foreground-muted'>{t('autoRetry')}</p> : null}
+          </div>
+          {canTryNow ? (
+            <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+              <MutationButton
+                type='button'
+                variant='secondary'
+                size={part === 'action' ? 'md' : 'sm'}
+                pending={pending}
+                pendingLabel={t('trying')}
+                onClick={() => void tryNow()}
+              >
+                {t('tryNow')}
+              </MutationButton>
+              <span className='text-xs text-foreground-muted'>{t('tryNowNote')}</span>
+            </div>
+          ) : null}
         </div>
-      ) : null}
+      )}
     </div>
   )
 }

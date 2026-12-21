@@ -2,17 +2,34 @@ import { Suspense } from 'react'
 import { NetworkPageClient } from './network-page-client'
 import { loadNetworkPageData } from './network-page-data.server'
 import { NetworkPageLoading } from './network-page-loading'
+import type { NetworkView } from './network-model'
 
-const NetworkPageContent = async ({ hostId, uuid }: { hostId: string; uuid: string }) => {
+const NetworkPageContent = async ({ hostId, uuid, view }: { hostId: string; uuid: string; view: NetworkView }) => {
   const result = await loadNetworkPageData(hostId, uuid)
-  return 'host' in result ? <NetworkPageClient data={result} /> : <NetworkPageClient requestId={result.requestId} />
+  return 'host' in result ? (
+    <NetworkPageClient
+      data={result}
+      view={view}
+    />
+  ) : (
+    <NetworkPageClient requestId={result.requestId} />
+  )
 }
 
-export const NetworkPageEntry = ({ hostId, uuid }: { hostId: string; uuid: string }) => (
+export const NetworkPageEntry = ({
+  hostId,
+  uuid,
+  view = 'overview'
+}: {
+  hostId: string
+  uuid: string
+  view?: NetworkView
+}) => (
   <Suspense fallback={<NetworkPageLoading />}>
     <NetworkPageContent
       hostId={hostId}
       uuid={uuid}
+      view={view}
     />
   </Suspense>
 )

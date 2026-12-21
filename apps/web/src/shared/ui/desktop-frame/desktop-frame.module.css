@@ -1,6 +1,6 @@
 @reference '../../../app/globals.css';
 
-/* A desktop monitor on a stand whose screen follows the machine: lit while running, dimmed when idle, dark when off.
+/* A desktop display whose screen follows the machine: lit while running, dimmed when idle, dark when off.
    Like the phone frame it draws physical hardware, so the bezel and screen keep one dark palette in every theme.
    Only plain boxes, borders, gradients-free fills and container query units are used, so Firefox draws it as Chromium does. */
 .frame {
@@ -8,8 +8,8 @@
   flex-direction: column;
   flex: none;
   box-sizing: border-box;
-  inline-size: min(100cqw, calc(100cqh * var(--device-frame-ratio, 1.25)));
-  aspect-ratio: var(--device-frame-ratio, 1.25);
+  inline-size: min(100cqw, calc(100cqh * var(--device-frame-ratio, 1.6)));
+  aspect-ratio: var(--device-frame-ratio, 1.6);
   /* The status text scales with the frame, as on the phone frame. */
   container-type: inline-size;
 }
@@ -19,25 +19,23 @@
   display: block;
   flex: none;
   box-sizing: border-box;
-  inline-size: min(100cqw, calc(100cqh * var(--device-frame-ratio, 1.25)));
-  aspect-ratio: var(--device-frame-ratio, 1.25);
+  inline-size: min(100cqw, calc(100cqh * var(--device-frame-ratio, 1.6)));
+  aspect-ratio: var(--device-frame-ratio, 1.6);
 }
 
-/* The slot covers the monitor's screen only, so an overlay centres on the screen and not on the stand. */
+/* The overlay fills the desktop display. */
 .slotScreen {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
+  inset: 0;
   display: grid;
   place-items: center;
-  aspect-ratio: 16 / 10;
 }
 
 .monitor {
   position: relative;
   flex: none;
   box-sizing: border-box;
-  aspect-ratio: 16 / 10;
+  block-size: 100%;
   padding: 4px;
   border-radius: 0.75rem;
   background: #24272d;
@@ -77,33 +75,6 @@
 
 .frame[data-state='live'] .content {
   color: #7ee8b4;
-}
-
-.stand {
-  position: relative;
-  flex: 1;
-  min-block-size: 0;
-}
-
-.neck {
-  position: absolute;
-  inset-block: 0 14%;
-  inset-inline-start: 50%;
-  inline-size: 11%;
-  margin-inline-start: -5.5%;
-  background: #2e3138;
-  box-shadow: inset 0 0 0 1px #3a3e47;
-}
-
-.base {
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline-start: 50%;
-  inline-size: 34%;
-  block-size: 18%;
-  margin-inline-start: -17%;
-  border-radius: 999px;
-  background: #3a3e47;
 }
 
 .chip {

@@ -3,25 +3,26 @@
 import { useState, type ReactNode } from 'react'
 import { IconEdit, IconUserCheck } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { CopyButton } from '@/components/ui/copy-button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { formatBytes } from '@/lib/format-bytes'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
-import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { type DetailField } from '@/shared/ui/detail-fields'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { XmlViewer } from '@/shared/ui/xml-viewer'
 import { UnownedOwnerValue } from '../admin/owner-field-value'
 import { ConsoleCapabilities } from '../console/console-capabilities'
-import { ConsoleCapabilityStrip } from '../console/console-capability-strip'
 import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
+import { useMachineWorkspaceHeight } from './devices/use-machine-workspace-height'
+import { MachineOverviewFacts } from './machine-platform-sections'
 import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import type {
@@ -49,9 +50,7 @@ export const MachineOverviewSection = ({
   ownerLabel,
   onEdit,
   onChangeOwner,
-  onAdopt,
-  console,
-  consoleHref
+  onAdopt
 }: {
   runner: VirtualMachineActionRunner
   machine: Machine
@@ -64,23 +63,13 @@ export const MachineOverviewSection = ({
   onChangeOwner?: () => void
   /** Offered to administrators of an unowned machine, inline in the Owner field. */
   onAdopt?: () => void
-  /** The console's capabilities, as a strip above the details for those who may use the console. */
-  console?: VirtualMachineConsoleInfo
-  /** Where Open console goes, when the account may open the console. */
-  consoleHref?: string
 }) => {
   const t = useTranslations('virtualMachines.machine.overview')
   const tIdentity = useTranslations('virtualMachines.admin.machine.identity')
   const tFirmware = useTranslations('virtualMachines.admin.machine.firmware')
-  const locale = useLocale()
   const yesNo = (value: boolean) => tIdentity(value ? 'yes' : 'no')
   const fields: DetailField[] = [
     { label: tIdentity('host'), value: host.name },
-    { label: tIdentity('vcpus'), value: machine.vcpus === null ? null : String(machine.vcpus) },
-    {
-      label: tIdentity('memory'),
-      value: machine.memoryBytes === null ? null : formatBytes(machine.memoryBytes, { precision: 'compact', locale })
-    },
     { label: tIdentity('firmware'), value: tFirmware(firmwareKey(machine.firmware)) },
     {
       label: tIdentity('autostart'),
@@ -96,7 +85,7 @@ export const MachineOverviewSection = ({
         yesNo(machine.autostart)
       )
     },
-    { label: tIdentity('persistent'), value: yesNo(machine.persistent) },
+    ...(!machine.persistent ? [{ label: tIdentity('persistent'), value: yesNo(machine.persistent) }] : []),
     ...(ownerLabel === undefined
       ? []
       : [
@@ -114,74 +103,70 @@ export const MachineOverviewSection = ({
               )
           } satisfies DetailField
         ]),
-    {
-      label: tIdentity('tags'),
-      value:
-        machine.tags.length === 0 ? (
-          tIdentity('none')
-        ) : (
-          <span className='flex flex-wrap gap-1'>
-            {machine.tags.map(tag => (
-              <Badge
-                key={tag}
-                className='max-w-full'
-              >
-                <span className='truncate'>{tag}</span>
-              </Badge>
-            ))}
-          </span>
-        ),
-      fullWidth: true
-    },
-    {
-      label: tIdentity('note'),
-      value: machine.note ? (
-        <span className='whitespace-pre-wrap [overflow-wrap:anywhere]'>{machine.note}</span>
-      ) : (
-        tIdentity('none')
-      ),
-      fullWidth: true
-    }
+    ...(machine.tags.length
+      ? [
+          {
+            label: tIdentity('tags'),
+            value: (
+              <span className='flex flex-wrap gap-1'>
+                {machine.tags.map(tag => (
+                  <Badge
+                    key={tag}
+                    className='max-w-full'
+                  >
+                    <span className='truncate'>{tag}</span>
+                  </Badge>
+                ))}
+              </span>
+            ),
+            fullWidth: true
+          }
+        ]
+      : []),
+    ...(machine.note
+      ? [
+          {
+            label: tIdentity('note'),
+            value: <span className='whitespace-pre-wrap [overflow-wrap:anywhere]'>{machine.note}</span>,
+            fullWidth: true
+          }
+        ]
+      : [])
   ]
   return (
-    <>
-      {console ? (
-        <ConsoleCapabilityStrip
-          info={console}
-          openHref={consoleHref}
-        />
-      ) : null}
-      <Section
-        surface='panel'
-        title={t('title')}
-        actions={
-          <>
-            {onChangeOwner && machine.ownerUserId !== null ? (
-              <Button
-                size='sm'
-                variant='outline'
-                onClick={onChangeOwner}
-              >
-                <IconUserCheck className='size-4' />
-                {t('changeOwner')}
-              </Button>
-            ) : null}
-            {abilities.editDetails ? (
-              <Button
-                size='sm'
-                variant='outline'
-                onClick={onEdit}
-              >
-                <IconEdit className='size-4' />
-                {t('edit')}
-              </Button>
-            ) : null}
-          </>
-        }
-      >
-        <DetailFields fields={fields} />
-      </Section>
-    </>
+    <Section
+      surface='panel'
+      title={t('title')}
+      actions={
+        <>
+          {onChangeOwner && machine.ownerUserId !== null ? (
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={onChangeOwner}
+            >
+              <IconUserCheck className='size-4' />
+              {t('changeOwner')}
+            </Button>
+          ) : null}
+          {abilities.editDetails ? (
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={onEdit}
+            >
+              <IconEdit className='size-4' />
+              {t('edit')}
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      <MachineOverviewFacts
+        machine={machine}
+        fields={fields}
+      />
+    </Section>
   )
 }
 
@@ -255,7 +240,7 @@ export const MachineConsoleSection = ({
             {needsRestart ? (
               <MutationButton
                 size='sm'
-                variant='outline'
+                variant='secondary'
                 pending={pending === 'reboot'}
                 pendingLabel={tAction('reboot')}
                 disabled={!current || pending !== undefined}
@@ -306,12 +291,21 @@ export const MachineConsoleSection = ({
 export const MachineXmlSection = ({ xml }: { xml: RawMachineXml }) => {
   const tMachine = useTranslations('virtualMachines.admin.machine')
   const tXml = useTranslations('virtualMachines.admin.machine.xml')
+  const workspaceRef = useMachineWorkspaceHeight('xml' in xml)
   return 'xml' in xml ? (
-    <XmlViewer
-      title={tXml('title')}
-      formatLabel={tXml('format')}
-      output={xml.xml.xml}
-    />
+    <div
+      ref={workspaceRef}
+      data-machine-device-workspace
+      className='min-w-0 lg:h-[var(--device-editor-height,calc(100dvh-16rem))]'
+    >
+      <XmlViewer
+        fill
+        className='lg:h-full lg:min-h-0'
+        title={tXml('title')}
+        formatLabel={tXml('format')}
+        output={xml.xml.xml}
+      />
+    </div>
   ) : (
     <Section
       surface='panel'
@@ -323,5 +317,47 @@ export const MachineXmlSection = ({ xml }: { xml: RawMachineXml }) => {
         description={'failed' in xml ? tXml('unavailableDescription') : undefined}
       />
     </Section>
+  )
+}
+
+export const MachineRecoverySection = ({ xml }: { xml: RawMachineXml }) => {
+  const t = useTranslations('virtualMachines.machine.recovery')
+  return (
+    <div className='grid gap-6'>
+      <SettingsSection
+        title={t('definition')}
+        description={t('definitionHint')}
+      >
+        <SettingsField
+          label={t('export')}
+          description={t('exportHint')}
+        >
+          {'xml' in xml ? (
+            <div className='flex gap-2'>
+              <CopyButton value={xml.xml.xml} />
+              <Button
+                asChild
+                variant='secondary'
+              >
+                <a
+                  download='domain.xml'
+                  href={'data:application/xml;charset=utf-8,' + encodeURIComponent(xml.xml.xml)}
+                >
+                  {t('download')}
+                </a>
+              </Button>
+            </div>
+          ) : (
+            <span className='text-foreground-muted'>{t('unavailable')}</span>
+          )}
+        </SettingsField>
+      </SettingsSection>
+      <SettingsSection title={t('restorePoints')}>
+        <Notice
+          tone='info'
+          title={t('restoreUnavailable')}
+        />
+      </SettingsSection>
+    </div>
   )
 }

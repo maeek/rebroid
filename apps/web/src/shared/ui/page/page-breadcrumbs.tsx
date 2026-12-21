@@ -30,7 +30,7 @@ export const pageBackButtonClassName =
 export const PageBreadcrumbRow = ({ className, children, ...props }: ComponentProps<'div'>) => (
   <div
     {...props}
-    className={cn('flex min-h-(--page-header-control-size) min-w-0 items-start gap-2', className)}
+    className={cn('flex min-h-(--page-header-control-size) min-w-0 items-start gap-1', className)}
   >
     {children}
     <WorkspaceSearchSlot />

@@ -113,3 +113,5 @@ export type VirtualMachineConsoleSession = {
 /** Volume image uploads go through the edge straight to the orchestrator, like backup uploads. */
 export const volumeUploadUrl = (hostId: string, poolUuid: string, name: string) =>
   `/virtual-machines/transfer/volumes?${new URLSearchParams({ host: hostId, pool: poolUuid, name }).toString()}`
+
+export type MachineHostDevice = OrchestratorApiSchemas['MachineHostDeviceDto']

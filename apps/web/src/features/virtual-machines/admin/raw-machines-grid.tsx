@@ -156,9 +156,12 @@ export const RawMachinesGrid = ({
   runner,
   handlers,
   loading = false,
+  initialHost,
   onOpen
 }: {
   machines: VirtualMachineSummary[]
+  /** The `?host=` filter the page was opened with. */
+  initialHost?: string
   hosts: readonly HostReadStatus[]
   accounts: readonly VirtualMachineAccount[]
   runner: ReturnType<typeof useVirtualMachineActionRunner>
@@ -173,7 +176,11 @@ export const RawMachinesGrid = ({
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
-  const [filters, setFilters] = useState<RawMachineFilters>(noRawMachineFilters)
+  const [filters, setFilters] = useState<RawMachineFilters>(() =>
+    initialHost && hosts.some(host => host.hostId === initialHost)
+      ? { ...noRawMachineFilters, host: initialHost }
+      : noRawMachineFilters
+  )
   const [confirming, setConfirming] = useState<{
     machine: VirtualMachineSummary
     action: ConfirmedVirtualMachineAction
@@ -284,7 +291,7 @@ export const RawMachinesGrid = ({
         cell: ({ row }) => (
           <span className='flex min-w-0 items-center gap-2'>
             <MachineIconTile
-              icon={row.original.icon}
+              icon={row.original.icon ?? row.original.osIcon}
               className='size-6 rounded-[0.4rem]'
             />
             <ResourceLink
@@ -432,7 +439,7 @@ export const RawMachinesGrid = ({
               <Button
                 type='button'
                 size='sm'
-                variant='outline'
+                variant='secondary'
                 disabled={bulkRunning || startable.length === 0}
                 onClick={() => void runBulk('start', startable)}
               >
@@ -442,7 +449,7 @@ export const RawMachinesGrid = ({
               <Button
                 type='button'
                 size='sm'
-                variant='outline'
+                variant='secondary'
                 disabled={bulkRunning || shutdownable.length === 0}
                 onClick={() => setConfirmingBulk(shutdownable)}
               >

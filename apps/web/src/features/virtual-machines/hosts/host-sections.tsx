@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState, type ReactNode } from 'react'
+import { IconPlugConnected, IconPlugConnectedX } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -10,10 +11,12 @@ import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
+import { panelSurfaceClassName } from '@/components/ui/surface'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
+import { cn } from '@/lib/utils'
 import {
   acceptHostKeyAction,
   rekeyHostAction,
@@ -34,7 +37,7 @@ import {
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { HostAccessKey } from './host-access-key'
-import { HostConnectStatus } from './host-connect-status'
+import { HostConnectStatus, useTryNow } from './host-connect-status'
 import { hostConsoleSession, hostKeyChange, hostKeyUnavailable, virtualMachineHostsQueryKey } from './host-model'
 import type { HostConsoleState } from '@/shared/contracts/virtual-machine-host-console'
 import type {
@@ -148,7 +151,7 @@ export const KeyChangedNotice = ({ host }: { host: VirtualMachineHost }) => {
         actions={
           <Button
             type='button'
-            variant='outline'
+            variant='secondary'
             size='sm'
             disabled={!change.presented}
             onClick={() => setConfirming(true)}
@@ -196,7 +199,7 @@ export const KeyUnavailableNotice = ({
       actions={
         <MutationButton
           type='button'
-          variant='outline'
+          variant='secondary'
           size='sm'
           pending={rekey.pending}
           pendingLabel={t('pending')}
@@ -236,6 +239,70 @@ export const HostStateNotice = ({
 )
 
 /** What the host reports about itself, laid out like a container's overview. Its state is shown under the name. */
+/**
+ * The first thing on the overview of a remote host that is not connected: what state it is in and since when, each
+ * connection stage, what Rebroid does next and the way to try again at once.
+ */
+export const HostConnectionProblem = ({ host }: { host: VirtualMachineHost }) => {
+  const t = useTranslations('virtualMachines.hosts')
+  const { state, since } = host.state
+  const attempt = useTryNow(host)
+  const failed =
+    !attempt.pending && (state === 'unreachable' || state === 'unsupported' || state === 'host-key-changed')
+  const Icon = failed ? IconPlugConnectedX : IconPlugConnected
+  let problemKey: 'unreachable' | 'connecting' | 'disabled' = 'connecting'
+  if (failed) problemKey = 'unreachable'
+  else if (state === 'disabled') problemKey = 'disabled'
+  return (
+    <section
+      aria-labelledby='host-connection-problem'
+      className={cn(panelSurfaceClassName, '@container p-6 max-sm:p-4')}
+    >
+      <div className='grid gap-6 @3xl:grid-cols-[minmax(0,32rem)_minmax(0,22rem)] @3xl:gap-16'>
+        <div className='grid content-start gap-4'>
+          <div className='flex items-start gap-3'>
+            <span
+              className={cn(
+                'grid size-9 shrink-0 place-items-center rounded-full',
+                failed ? 'bg-danger/14 text-danger' : 'bg-warning/14 text-warning'
+              )}
+            >
+              <Icon
+                aria-hidden='true'
+                className='size-4.5'
+              />
+            </span>
+            <div className='grid min-w-0 gap-1'>
+              <h2
+                id='host-connection-problem'
+                className='text-lg font-medium'
+              >
+                {t(`problem.${problemKey}`, { name: host.name })}
+              </h2>
+              {since ? (
+                <p className='text-sm text-foreground-muted'>
+                  {t('problem.since')} <DataGridTime value={since} />
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <HostConnectStatus
+            host={host}
+            part='action'
+            attempt={attempt}
+            className='@3xl:ps-12'
+          />
+        </div>
+        <HostConnectStatus
+          host={host}
+          part='checklist'
+          attempt={attempt}
+        />
+      </div>
+    </section>
+  )
+}
+
 export const HostOverviewSection = ({
   host,
   machineCount,
@@ -284,11 +351,6 @@ export const HostOverviewSection = ({
   return (
     <SettingsSection title={t('overview.title')}>
       <SettingsBlock>{fields.length > 0 ? <DetailFields fields={fields} /> : null}</SettingsBlock>
-      {connecting ? (
-        <SettingsBlock>
-          <HostConnectStatus host={host} />
-        </SettingsBlock>
-      ) : null}
     </SettingsSection>
   )
 }
@@ -568,7 +630,7 @@ export const HostAccessKeyArea = ({
         <div className='flex flex-wrap items-center justify-end gap-2'>
           <Button
             type='button'
-            variant='outline'
+            variant='secondary'
             size='sm'
             onClick={() => setConfirming(true)}
           >
@@ -577,7 +639,7 @@ export const HostAccessKeyArea = ({
           {canShow ? (
             <Button
               type='button'
-              variant='outline'
+              variant='secondary'
               size='sm'
               aria-expanded={expanded}
               aria-controls={id}

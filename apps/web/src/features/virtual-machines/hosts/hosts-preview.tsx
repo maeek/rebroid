@@ -139,7 +139,8 @@ const machines = (hostId: string, count: number): VirtualMachineList['machines']
     tags: [],
     note: '',
     displayName: null,
-    icon: null
+    icon: null,
+    osIcon: null
   }))
 
 const list: VirtualMachineList = {

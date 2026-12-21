@@ -25,11 +25,13 @@ const refreshedQueries = [virtualMachineListQueryKey]
 const Content = ({
   list,
   accounts,
-  loading
+  loading,
+  host
 }: {
   list: VirtualMachineList
   accounts: readonly VirtualMachineAccount[]
   loading: boolean
+  host?: string
 }) => {
   const router = useRouter()
   const runner = useVirtualMachineActionRunner()
@@ -45,6 +47,7 @@ const Content = ({
         accounts={accounts}
         runner={runner}
         loading={loading}
+        initialHost={host}
         onOpen={machine => router.push(rawMachinePath(machine))}
         handlers={{
           onAdopt: machine => setOwning({ machine, mode: 'adopt' }),
@@ -78,8 +81,11 @@ export const RawMachinesPageClient = ({
   accounts = [],
   loading = false,
   live = true,
+  host,
   requestId
 }: {
+  /** The `?host=` filter the page was opened with. */
+  host?: string
   initialList?: VirtualMachineList
   accounts?: readonly VirtualMachineAccount[]
   loading?: boolean
@@ -119,6 +125,7 @@ export const RawMachinesPageClient = ({
             list={list}
             accounts={accounts}
             loading={loading}
+            host={host}
           />
         </VirtualMachineEventsProvider>
       )}

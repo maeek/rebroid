@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { controlSurfaceClassName } from '@/components/ui/surface'
 import { registerMonacoWorkers } from '@/lib/monaco/register-monaco-workers'
@@ -11,6 +12,8 @@ import {
   type CodeEditorMetrics,
   type CodeEditorStatus
 } from '@/shared/ui/code-editor-surface'
+import styles from './xml-editor.module.css'
+import { xmlSyntaxIssue } from './xml-syntax'
 import type * as Monaco from 'monaco-editor'
 
 const xmlMetrics: CodeEditorMetrics = { fontSize: 13, lineHeight: 22, paddingTop: 12 }
@@ -27,6 +30,8 @@ export const XmlEditor = ({
   label,
   editorLabel = label,
   onChange,
+  onCursorOffsetChange,
+  highlight,
   className
 }: {
   value: string
@@ -35,16 +40,23 @@ export const XmlEditor = ({
   /** Names the text area inside the editor, when it differs from the group's name. */
   editorLabel?: string
   onChange?: (value: string) => void
+  onCursorOffsetChange?: (offset: number) => void
+  /** Source offsets in the current value; request changes only when the user asks to jump. */
+  highlight?: { ranges: readonly { start: number; end: number }[]; request?: number }
   className?: string
 }) => {
   const editorId = useId()
+  const t = useTranslations('sharedUi.codeEditor')
   const { resolvedTheme } = useTheme()
   const hostRef = useRef<HTMLDivElement | null>(null)
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null)
   const modelRef = useRef<Monaco.editor.ITextModel | null>(null)
   const monacoRef = useRef<typeof Monaco | null>(null)
+  const highlightRef = useRef<Monaco.editor.IEditorDecorationsCollection | null>(null)
+  const lastReveal = useRef<number | null>(null)
   const valueRef = useRef(value)
   const onChangeRef = useRef(onChange)
+  const onCursorRef = useRef(onCursorOffsetChange)
   const [status, setStatus] = useState<CodeEditorStatus>('loading')
   const readOnly = onChange === undefined
   const monacoTheme = resolvedTheme === 'light' ? 'rebroid-xml-light' : 'rebroid-xml-dark'
@@ -56,7 +68,8 @@ export const XmlEditor = ({
     themeRef.current = monacoTheme
     valueRef.current = value
     onChangeRef.current = onChange
-  }, [monacoTheme, value, onChange])
+    onCursorRef.current = onCursorOffsetChange
+  }, [monacoTheme, value, onChange, onCursorOffsetChange])
 
   useEffect(() => {
     if (!hostRef.current || editorRef.current) return
@@ -103,7 +116,20 @@ export const XmlEditor = ({
           ariaLabel: labelRef.current,
           wordWrap: 'on',
           renderLineHighlight: 'none',
+          folding: true,
+          showFoldingControls: 'mouseover',
+          renderValidationDecorations: 'on',
+          quickSuggestions: false,
+          matchBrackets: 'near',
           theme: themeRef.current
+        })
+        highlightRef.current = editorRef.current.createDecorationsCollection()
+        editorRef.current.onDidChangeCursorPosition(event => {
+          if (event.reason === monaco.editor.CursorChangeReason.Explicit)
+            onCursorRef.current?.(model.getOffsetAt(event.position))
+        })
+        editorRef.current.onMouseDown(event => {
+          if (event.target.position) onCursorRef.current?.(model.getOffsetAt(event.target.position))
         })
         setStatus('ready')
       } catch {
@@ -115,6 +141,9 @@ export const XmlEditor = ({
 
     return () => {
       disposed = true
+      highlightRef.current?.clear()
+      highlightRef.current = null
+      lastReveal.current = null
       editorRef.current?.dispose()
       editorRef.current = null
       modelRef.current?.dispose()
@@ -127,6 +156,90 @@ export const XmlEditor = ({
     const model = modelRef.current
     if (model && model.getValue() !== value) model.setValue(value)
   }, [value])
+
+  useEffect(() => {
+    const model = modelRef.current
+    const editor = editorRef.current
+    const monaco = monacoRef.current
+    const decorations = highlightRef.current
+    if (!model || !editor || !monaco || !decorations || status !== 'ready') return
+    if (highlight?.request === undefined) lastReveal.current = null
+    if (!highlight?.ranges.length || model.getValue() !== value) {
+      decorations.clear()
+      return
+    }
+    const ranges = highlight.ranges.map(({ start, end }) => {
+      const first = model.getPositionAt(start)
+      const last = model.getPositionAt(end)
+      return {
+        range: {
+          startLineNumber: first.lineNumber,
+          startColumn: first.column,
+          endLineNumber: last.lineNumber,
+          endColumn: last.column
+        },
+        options: {
+          className: styles.highlight,
+          stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges
+        }
+      }
+    })
+    decorations.set(ranges)
+    if (highlight.request !== undefined && lastReveal.current !== highlight.request) {
+      lastReveal.current = highlight.request
+      const position = model.getPositionAt(highlight.ranges[0].start)
+      const version = model.getVersionId()
+      const reveal = () => {
+        if (
+          editorRef.current === editor &&
+          lastReveal.current === highlight.request &&
+          model.getVersionId() === version
+        )
+          editor.revealPositionNearTop(position)
+      }
+      // Reopen folded ancestors of the chosen device without moving the caret.
+      const unfold = editor.getAction('editor.unfold')
+      if (unfold) {
+        void unfold
+          .run({ direction: 'up', levels: Number.MAX_SAFE_INTEGER, selectionLines: [position.lineNumber - 1] })
+          .then(reveal, reveal)
+      } else {
+        reveal()
+      }
+    }
+  }, [highlight, status, value])
+
+  useEffect(() => {
+    const model = modelRef.current
+    const monaco = monacoRef.current
+    if (!model || !monaco || status !== 'ready') return
+    const owner = 'rebroid-xml-syntax'
+    if (readOnly) {
+      monaco.editor.setModelMarkers(model, owner, [])
+      return
+    }
+    const timer = window.setTimeout(() => {
+      const issue = xmlSyntaxIssue(model.getValue())
+      if (!issue) {
+        monaco.editor.setModelMarkers(model, owner, [])
+        return
+      }
+      const line = Math.max(1, Math.min(model.getLineCount(), issue.line))
+      const maxColumn = model.getLineMaxColumn(line)
+      const column = Math.max(1, Math.min(Math.max(1, maxColumn - 1), issue.column))
+      monaco.editor.setModelMarkers(model, owner, [
+        {
+          severity: monaco.MarkerSeverity.Error,
+          message: t(issue.kind === 'declaration' ? 'xmlDeclaration' : 'xmlSyntax'),
+          startLineNumber: line,
+          endLineNumber: line,
+          startColumn: column,
+          endColumn: Math.min(maxColumn, column + 1)
+        }
+      ])
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [value, status, readOnly, t])
 
   useEffect(() => {
     readOnlyRef.current = readOnly
@@ -144,6 +257,7 @@ export const XmlEditor = ({
       status={status}
       hostRef={hostRef}
       onChange={next => onChange?.(next)}
+      onCursorOffsetChange={onCursorOffsetChange}
       readOnly={readOnly}
       metrics={xmlMetrics}
       className={cn(xmlEditorHeight, controlSurfaceClassName, className)}

@@ -238,7 +238,8 @@ const attachedMachine = (name: string, uuid: string, state: VirtualMachineSummar
   tags: [],
   note: '',
   displayName: null,
-  icon: null
+  icon: null,
+  osIcon: null
 })
 
 const networkXml = `<network>

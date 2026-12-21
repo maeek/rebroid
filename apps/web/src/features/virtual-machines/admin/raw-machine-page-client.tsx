@@ -1,35 +1,17 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
-import {
-  IconDots,
-  IconPlayerPause,
-  IconPlayerPlay,
-  IconPlayerStop,
-  IconPower,
-  IconRefresh,
-  IconRotate,
-  IconTerminal2,
-  IconUserCheck,
-  IconUserMinus
-} from '@tabler/icons-react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { IconUserCheck, IconUserMinus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
-import { formatBytes } from '@/lib/format-bytes'
 import { rawVirtualMachineViewHref, type VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
-import {
-  allPowerAbilities,
-  virtualMachinePowerActions,
-  virtualMachineQuickAction
-} from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
@@ -37,6 +19,7 @@ import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-mac
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DetailFields, loadingDetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
@@ -44,12 +27,15 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import {
   ConfirmVirtualMachineActionDialog,
-  needsVirtualMachineConfirmation,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
-import { ConsoleCapabilityStrip } from '../console/console-capability-strip'
+import { VmDockedConsole } from '../console/vm-docked-console'
 import { MachineDevicesSection } from '../machine/devices/machine-devices-section'
-import { MachineConsoleSection, MachineXmlSection } from '../machine/machine-sections'
+import { domainFacts } from '../machine/domain-facts'
+import { MachinePerformanceSection } from '../machine/machine-performance-section'
+import { MachineOverviewFacts, MachinePlatformSection } from '../machine/machine-platform-sections'
+import { MachinePowerMenu } from '../machine/machine-power-menu'
+import { MachineConsoleSection, MachineXmlSection, MachineRecoverySection } from '../machine/machine-sections'
 import { MachineViewNavigation } from '../machine/machine-view-navigation'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
 import { noHardwareLinks, type MachineHardwareLinks } from './hardware-links'
@@ -58,22 +44,8 @@ import { hostName, machineTitle, ownerName, type RawMachineXml } from './raw-mac
 import { vmConsolePath, vmMachinePath } from './raw-machines-grid'
 import { ReleaseMachineDialog } from './release-machine-dialog'
 import { useMachineOwnership } from './use-machine-ownership'
-import type {
-  VirtualMachineDetailRead,
-  VirtualMachineLifecycleAction,
-  VirtualMachineList
-} from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineDetailRead, VirtualMachineList } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
-
-const actionIcons = {
-  start: IconPlayerPlay,
-  shutdown: IconPower,
-  reboot: IconRefresh,
-  pause: IconPlayerPause,
-  resume: IconPlayerPlay,
-  'force-off': IconPlayerStop,
-  reset: IconRotate
-} as const satisfies Record<VirtualMachineLifecycleAction, unknown>
 
 const firmwareText = (
   firmware: VirtualMachineDetailRead['machine']['firmware'],
@@ -85,7 +57,14 @@ const firmwareText = (
 }
 
 /** Administrators have every section. */
-export const rawMachineViews: readonly VirtualMachineView[] = ['overview', 'console', 'xml', 'devices', 'activity']
+export const rawMachineViews: readonly VirtualMachineView[] = [
+  'overview',
+  'devices',
+  'recovery',
+  'console',
+  'activity',
+  'xml'
+]
 
 const adminAbilities = virtualMachineAbilities({}, true)
 
@@ -111,7 +90,6 @@ const Content = ({
   const tMachine = useTranslations('virtualMachines.admin.machine')
   const tIdentity = useTranslations('virtualMachines.admin.machine.identity')
   const tFirmware = useTranslations('virtualMachines.admin.machine.firmware')
-  const locale = useLocale()
   const refresh = useInventoryRefresh(detail)
   const runner = useVirtualMachineActionRunner()
   const ownership = useMachineOwnership(accounts)
@@ -127,27 +105,17 @@ const Content = ({
   const { hostId, uuid } = detail.machine
   const cached = list?.machines.find(machine => machine.hostId === hostId && machine.uuid === uuid)
   const machine = { ...detail.machine, ...cached }
+  const editable = machine.persistent
   const host = list?.hosts.find(candidate => candidate.hostId === hostId) ?? detail.host
   const hosts = [host]
   const busy = runner.pending(machine) !== undefined
   const inFlight = runner.shutdownInFlight(machine)
-  const actions = virtualMachinePowerActions(machine.state, allPowerAbilities, { inFlightShutdown: inFlight })
-  const quick = virtualMachineQuickAction(actions)
-  const QuickIcon = quick ? actionIcons[quick] : null
-  const rest = actions.filter(action => action !== quick)
   const owner = ownerName(accounts, machine.ownerUserId)
-
-  const run = (action: VirtualMachineLifecycleAction) => {
-    if (needsVirtualMachineConfirmation(action)) setConfirming(action)
-    else void runner.run(machine, action)
-  }
+  const facts = useMemo(() => ('xml' in xml ? domainFacts(xml.xml.xml) : null), [xml])
 
   const firmware = firmwareText(machine.firmware, tFirmware)
   const yesNo = (value: boolean) => tIdentity(value ? 'yes' : 'no')
   const fields: DetailField[] = [
-    { label: tIdentity('uuid'), value: machine.uuid, copyValue: machine.uuid, code: true },
-    { label: tIdentity('name'), value: machine.name, copyValue: machine.name },
-    { label: tIdentity('displayName'), value: machine.displayName },
     { label: tIdentity('host'), value: hostName(hosts, hostId) },
     {
       label: tIdentity('owner'),
@@ -162,16 +130,16 @@ const Content = ({
           (owner ?? t('owner.unknownAccount'))
         )
     },
-    { label: tIdentity('persistent'), value: yesNo(machine.persistent) },
     { label: tIdentity('autostart'), value: yesNo(machine.autostart) },
     { label: tIdentity('firmware'), value: firmware },
-    { label: tIdentity('vcpus'), value: machine.vcpus === null ? null : String(machine.vcpus) },
-    {
-      label: tIdentity('memory'),
-      value: machine.memoryBytes === null ? null : formatBytes(machine.memoryBytes, { precision: 'compact', locale })
-    },
-    { label: tIdentity('tags'), value: machine.tags.length ? machine.tags.join(', ') : tIdentity('none') },
-    { label: tIdentity('note'), value: machine.note || tIdentity('none'), fullWidth: true }
+    ...(machine.tags.length ? [{ label: tIdentity('tags'), value: machine.tags.join(' · '), fullWidth: true }] : []),
+    ...(machine.note ? [{ label: tIdentity('note'), value: machine.note, fullWidth: true }] : [])
+  ]
+  const technicalFields: DetailField[] = [
+    { label: tIdentity('uuid'), value: machine.uuid, copyValue: machine.uuid, code: true },
+    { label: tIdentity('name'), value: machine.name, copyValue: machine.name },
+    { label: tIdentity('displayName'), value: machine.displayName },
+    { label: tIdentity('persistent'), value: yesNo(machine.persistent) }
   ]
 
   const header = (
@@ -179,10 +147,19 @@ const Content = ({
       section={{ label: navigation('groups.virtualMachines') }}
       trail={[{ label: tMachine('section'), href: '/virtual-machines/machines' }]}
       title={machineTitle(machine)}
-      badges={
-        <VirtualMachineStateBadge
-          state={virtualMachineState(machine, { inFlightShutdown: inFlight, stale: host.stale })}
+      leading={
+        <MachineIconTile
+          icon={machine.icon ?? machine.osIcon}
+          className='size-14 shrink-0 rounded-[24%]'
+          glyphClassName='size-8'
         />
+      }
+      badges={
+        <Badge variant={machine.state === 'running' ? 'success' : 'neutral'}>
+          <VirtualMachineStateBadge
+            state={virtualMachineState(machine, { inFlightShutdown: inFlight, stale: host.stale })}
+          />
+        </Badge>
       }
       breadcrumbRefresh={
         <PlatformPageRefreshButton
@@ -193,51 +170,18 @@ const Content = ({
       }
       actions={
         <>
-          {quick ? (
-            <MutationButton
-              size='sm'
-              pending={runner.pending(machine) === quick}
-              pendingLabel={t(`action.${quick}`)}
-              disabled={busy}
-              onClick={() => run(quick)}
-            >
-              {QuickIcon ? <QuickIcon className='size-4' /> : null}
-              {t(`action.${quick}`)}
-            </MutationButton>
-          ) : null}
-          {rest.length > 0 ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  aria-label={tMachine('moreActions')}
-                  disabled={busy}
-                >
-                  <IconDots className='size-4' />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align='end'>
-                {rest.map(action => {
-                  const Icon = actionIcons[action]
-                  return (
-                    <DropdownMenuItem
-                      key={action}
-                      onClick={() => run(action)}
-                    >
-                      <Icon className='size-4' />
-                      {t(`action.${action}`)}
-                    </DropdownMenuItem>
-                  )
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
+          <MachinePowerMenu
+            runner={runner}
+            machine={machine}
+            host={host}
+            abilities={adminAbilities}
+            onConfirm={setConfirming}
+          />
           {machine.ownerUserId === null ? null : (
             <Button
               asChild
               size='sm'
-              variant='outline'
+              variant='secondary'
             >
               <Link href={vmMachinePath(machine)}>{t('menu.openMachine')}</Link>
             </Button>
@@ -261,15 +205,12 @@ const Content = ({
         ) : null}
         <MachineViewNavigation
           views={views}
+          showConsole
           view={view}
           hrefFor={item => rawVirtualMachineViewHref(hostId, uuid, item)}
         />
         {view === 'overview' ? (
           <>
-            <ConsoleCapabilityStrip
-              info={detail.console}
-              openHref={vmConsolePath(machine)}
-            />
             <Section
               surface='panel'
               title={tMachine('sections.identity')}
@@ -278,7 +219,7 @@ const Content = ({
                   <>
                     <Button
                       size='sm'
-                      variant='outline'
+                      variant='secondary'
                       onClick={() => setOwning('transfer')}
                     >
                       <IconUserCheck className='size-4' />
@@ -286,7 +227,7 @@ const Content = ({
                     </Button>
                     <Button
                       size='sm'
-                      variant='outline'
+                      variant='secondary'
                       onClick={() => setReleasing(true)}
                     >
                       <IconUserMinus className='size-4' />
@@ -296,38 +237,53 @@ const Content = ({
                 )
               }
             >
-              <DetailFields fields={fields} />
+              <MachineOverviewFacts
+                machine={machine}
+                fields={fields}
+              />
             </Section>
+            <MachinePerformanceSection
+              hostId={hostId}
+              uuid={uuid}
+              state={machine.state}
+            />
+            <MachinePlatformSection
+              facts={facts}
+              identityFields={technicalFields}
+            />
           </>
         ) : null}
         {view === 'console' ? (
-          <MachineConsoleSection
-            runner={runner}
-            machine={machine}
-            host={host}
-            abilities={adminAbilities}
-            initial={detail.console}
-            leadingActions={
-              <Button
-                asChild
-                size='sm'
-                variant='outline'
-              >
-                <Link href={vmConsolePath(machine)}>
-                  <IconTerminal2 className='size-4' />
-                  {tMachine('console.openConsole')}
-                </Link>
-              </Button>
-            }
-          />
+          <>
+            <VmDockedConsole
+              hostId={hostId}
+              uuid={uuid}
+              initial={detail}
+              abilities={adminAbilities}
+              fullPageHref={vmConsolePath(machine)}
+              runner={runner}
+              className='w-full'
+            />
+            <MachineConsoleSection
+              runner={runner}
+              machine={machine}
+              host={host}
+              abilities={adminAbilities}
+              initial={detail.console}
+            />
+          </>
         ) : null}
-        {view === 'xml' ? <MachineXmlSection xml={xml} /> : null}
-        {view === 'devices' ? (
+        {view === 'xml' && !editable ? <MachineXmlSection xml={xml} /> : null}
+        {view === 'recovery' ? <MachineRecoverySection xml={xml} /> : null}
+        {view === 'devices' || (view === 'xml' && editable) ? (
           <MachineDevicesSection
             machine={detail.machine}
             host={host}
             links={links}
-            editable
+            allowXml
+            initialDomainXml={view === 'xml'}
+            editable={editable}
+            facts={facts}
           />
         ) : null}
         {view === 'activity' ? activity : null}
