@@ -80,6 +80,7 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
     >
       <form
         className='grid gap-4'
+        method='post'
         onSubmit={event => {
           event.preventDefault()
           if (!isUpdatingMfa) void (mfaSecret ? confirmMfaSetup() : beginMfaSetup())

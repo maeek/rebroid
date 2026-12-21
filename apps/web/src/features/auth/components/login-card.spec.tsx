@@ -27,6 +27,12 @@ describe('login card', () => {
     expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument()
   })
 
+  it('keeps credentials out of the URL if the form is submitted before hydration', () => {
+    render(<LoginCard />)
+
+    expect(screen.getByLabelText('Password')).toHaveProperty('form.method', 'post')
+  })
+
   it('explains a refused sign-in in the active language', async () => {
     vi.mocked(beginLoginAction).mockResolvedValue(
       actionError(

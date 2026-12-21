@@ -28,6 +28,17 @@ it('skips with empty password fields and returns to the requested console page',
   expect(skipRequiredPasswordChangeAction).toHaveBeenCalledOnce()
 })
 
+it('keeps passwords out of the URL if the form is submitted before hydration', () => {
+  render(
+    <RequiredPasswordChangePageClient
+      {...props}
+      canSkip
+    />
+  )
+
+  expect(screen.getByLabelText('Current password')).toHaveProperty('form.method', 'post')
+})
+
 it('hides the skip option when the account must replace its password', () => {
   render(
     <RequiredPasswordChangePageClient

@@ -115,6 +115,7 @@ export default function LoginCard({
     >
       <form
         className='grid gap-5'
+        method='post'
         noValidate
         onSubmit={event => {
           event.preventDefault()

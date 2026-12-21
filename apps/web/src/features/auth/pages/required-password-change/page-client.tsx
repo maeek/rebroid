@@ -105,6 +105,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
   const form = (
     <form
       className='grid gap-5'
+      method='post'
       onSubmit={event => void submit(event)}
     >
       <FormField
