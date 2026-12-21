@@ -2147,11 +2147,7 @@
     },
     "capabilities": {
       "title": "Capabilities",
-      "state": {
-        "on": "On",
-        "off": "Off",
-        "unavailable": "Unavailable"
-      },
+      "description": "What the console can do for this machine right now.",
       "names": {
         "vnc": "VNC",
         "keyboard": "Keyboard",
@@ -2160,31 +2156,13 @@
         "automation": "Automation",
         "viewerInput": "Viewer input"
       },
-      "short": {
-        "vncState": {
-          "ready": "VNC ready",
-          "restart-required": "VNC needs restart",
-          "setup-required": "VNC needs setup",
-          "unreachable": "VNC unreachable"
-        },
-        "keyboard": "Keyboard {layout}",
-        "pointerState": {
-          "tablet": "Pointer tablet",
-          "relative-only": "Pointer relative"
-        },
-        "clipboardState": {
-          "agent-connected": "Clipboard on",
-          "agent-disconnected": "Clipboard off",
-          "unavailable": "Clipboard unavailable"
-        },
-        "automationState": {
-          "idle": "Automation idle",
-          "active": "Automation active"
-        },
-        "viewerInputState": {
-          "allow": "Viewer input on",
-          "block": "Viewer input off"
-        }
+      "about": {
+        "vnc": "Shows the screen and sends keys and clicks to the guest.",
+        "keyboard": "Keys typed in the console are sent in this layout.",
+        "pointer": "A tablet pointer follows the cursor exactly; a relative pointer moves by offsets.",
+        "clipboard": "Copies text between the browser and the guest through the guest agent.",
+        "automation": "Whether a workflow is driving the console.",
+        "viewerInput": "Whether viewers can type and click while a workflow drives the console."
       }
     },
     "performance": {

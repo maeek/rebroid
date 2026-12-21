@@ -2147,11 +2147,7 @@
     },
     "capabilities": {
       "title": "Możliwości",
-      "state": {
-        "on": "Włączone",
-        "off": "Wyłączone",
-        "unavailable": "Niedostępne"
-      },
+      "description": "Co konsola może teraz zrobić dla tej maszyny.",
       "names": {
         "vnc": "VNC",
         "keyboard": "Klawiatura",
@@ -2160,31 +2156,13 @@
         "automation": "Automatyzacja",
         "viewerInput": "Sterowanie z podglądu"
       },
-      "short": {
-        "vncState": {
-          "ready": "VNC gotowy",
-          "restart-required": "VNC wymaga restartu",
-          "setup-required": "VNC wymaga konfiguracji",
-          "unreachable": "VNC nieosiągalny"
-        },
-        "keyboard": "Klawiatura {layout}",
-        "pointerState": {
-          "tablet": "Wskaźnik tablet",
-          "relative-only": "Wskaźnik względny"
-        },
-        "clipboardState": {
-          "agent-connected": "Schowek włączony",
-          "agent-disconnected": "Schowek wyłączony",
-          "unavailable": "Schowek niedostępny"
-        },
-        "automationState": {
-          "idle": "Automatyzacja bezczynna",
-          "active": "Automatyzacja aktywna"
-        },
-        "viewerInputState": {
-          "allow": "Sterowanie z podglądu włączone",
-          "block": "Sterowanie z podglądu wyłączone"
-        }
+      "about": {
+        "vnc": "Pokazuje ekran i przekazuje klawisze oraz kliknięcia do gościa.",
+        "keyboard": "Klawisze wpisane w konsoli są wysyłane w tym układzie.",
+        "pointer": "Wskaźnik tabletu dokładnie podąża za kursorem; wskaźnik względny przesuwa się o przesunięcia.",
+        "clipboard": "Kopiuje tekst między przeglądarką a gościem przez agenta gościa.",
+        "automation": "Czy przepływ pracy steruje konsolą.",
+        "viewerInput": "Czy oglądający mogą pisać i klikać, gdy przepływ pracy steruje konsolą."
       }
     },
     "performance": {
