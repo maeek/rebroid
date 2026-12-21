@@ -33,6 +33,18 @@ export const codeOf: Readonly<Record<LibvirtErrorKind, string>> = {
   Failed: 'failed',
 };
 
+/** Reasons precise enough to be the response's code instead of the kind's. */
+const reasonCodes: ReadonlySet<string> = new Set([
+  'machine_exists',
+  'volume_exists',
+  'machine_running',
+]);
+
+const responseCode = (error: LibvirtAdapterError) =>
+  error.reason && reasonCodes.has(error.reason)
+    ? error.reason
+    : codeOf[error.kind];
+
 /** Failures that may pass: repeating the request is safe once the host answers again. */
 const retryable: ReadonlySet<LibvirtErrorKind> = new Set([
   'ConnectionLost',
@@ -53,7 +65,7 @@ export class LibvirtErrorInterceptor implements NestInterceptor {
           error instanceof LibvirtAdapterError
             ? new HttpException(
                 {
-                  code: codeOf[error.kind],
+                  code: responseCode(error),
                   message: error.message,
                   ...(retryable.has(error.kind) && { retryable: true }),
                 },

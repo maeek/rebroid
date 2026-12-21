@@ -1,0 +1,132 @@
+import {
+  blueprintOf,
+  generatedMachineName,
+  parseMachineName,
+  parseRecipe,
+  RecipeError,
+} from './machine-recipe';
+
+const pool = '11111111-1111-1111-1111-111111111111';
+
+const recipe = (overrides: Record<string, unknown> = {}) => ({
+  osPreset: 'ubuntu',
+  vcpus: 2,
+  memoryMib: 4096,
+  firmware: 'uefi',
+  tpm: false,
+  cpuMode: 'host-passthrough',
+  diskBus: 'virtio',
+  nicModel: 'virtio',
+  video: 'virtio',
+  sound: false,
+  guestAgent: true,
+  clock: 'utc',
+  hyperv: false,
+  disk: {
+    kind: 'new',
+    poolUuid: pool,
+    sizeBytes: 20 * 1024 ** 3,
+    format: 'qcow2',
+  },
+  cdrom: { poolUuid: pool, volume: 'ubuntu.iso' },
+  network: { kind: 'network', name: 'default' },
+  autostart: false,
+  ...overrides,
+});
+
+const fieldOf = (read: () => unknown) => {
+  try {
+    read();
+  } catch (error) {
+    if (error instanceof RecipeError) return error.field;
+    throw error;
+  }
+  return null;
+};
+
+describe('parseRecipe', () => {
+  it('reads a complete recipe', () => {
+    expect(parseRecipe(recipe(), { forTemplate: false })).toMatchObject({
+      osPreset: 'ubuntu',
+      disk: { kind: 'new', sizeBytes: 20 * 1024 ** 3 },
+    });
+  });
+
+  it('names the field that is wrong', () => {
+    expect(
+      fieldOf(() => parseRecipe(recipe({ vcpus: 0 }), { forTemplate: false })),
+    ).toBe('vcpus');
+    expect(
+      fieldOf(() =>
+        parseRecipe(recipe({ osPreset: 'beos' }), { forTemplate: false }),
+      ),
+    ).toBe('osPreset');
+    expect(
+      fieldOf(() =>
+        parseRecipe(
+          recipe({ disk: { kind: 'clone', poolUuid: pool, mode: 'copy' } }),
+          {
+            forTemplate: false,
+          },
+        ),
+      ),
+    ).toBe('disk.from');
+  });
+
+  it('keeps templates from sharing one existing disk between machines', () => {
+    const shared = recipe({
+      disk: { kind: 'existing', poolUuid: pool, volume: 'golden.qcow2' },
+    });
+    expect(parseRecipe(shared, { forTemplate: false }).disk?.kind).toBe(
+      'existing',
+    );
+    expect(fieldOf(() => parseRecipe(shared, { forTemplate: true }))).toBe(
+      'disk.kind',
+    );
+  });
+
+  it('needs a disk or an installation image', () => {
+    expect(
+      fieldOf(() =>
+        parseRecipe(recipe({ disk: null, cdrom: null }), {
+          forTemplate: false,
+        }),
+      ),
+    ).toBe('disk');
+  });
+});
+
+describe('blueprintOf', () => {
+  it('names the new disk after the machine', () => {
+    const blueprint = blueprintOf(
+      parseRecipe(recipe(), { forTemplate: false }),
+      'web-01',
+      'uuid',
+    );
+    expect(blueprint.disks).toEqual([
+      {
+        kind: 'new',
+        poolUuid: pool,
+        sizeBytes: 20 * 1024 ** 3,
+        format: 'qcow2',
+        volume: 'web-01.qcow2',
+      },
+    ]);
+    expect(blueprint.osId).toBe('http://ubuntu.com/ubuntu/24.04');
+  });
+});
+
+describe('machine names', () => {
+  it('accepts libvirt names and refuses others', () => {
+    expect(parseMachineName('web-01')).toBe('web-01');
+    expect(() => parseMachineName('-web')).toThrow(RecipeError);
+    expect(() => parseMachineName('web 01')).toThrow(RecipeError);
+  });
+
+  it('makes a libvirt name from a display name', () => {
+    expect(generatedMachineName('Mój Komputer!', 'abc123')).toBe(
+      'moj-komputer-abc123',
+    );
+    expect(generatedMachineName('???', 'abc123')).toBe('vm-abc123');
+  });
+});

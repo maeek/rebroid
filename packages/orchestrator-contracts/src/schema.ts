@@ -4404,6 +4404,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/creation-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the host offers a new machine: its capabilities, the OS presets, running pools with their volumes, and networks. Forbidden outside the `all` scope. */
+        get: operations["MachineProvisioningController_creationOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The domain XML a recipe makes, to read or edit before creating. Forbidden outside the `all` scope; 400 for a recipe that cannot become a machine. */
+        post: operations["MachineProvisioningController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Creates a machine from a recipe (or from the XML its preview made, edited), with its disk, and starts it when asked. Forbidden outside the `all` scope; 409 when the name or a volume name is taken or a start would pass the open-machine limit. */
+        post: operations["MachineProvisioningController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/templates/{templateId}/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Creates a machine from a template, owned by the caller, and starts it when asked. Not found for a template the caller cannot use; 409 when the caller already has the template’s limit of machines or a start would pass the open-machine limit. */
+        post: operations["MachineProvisioningController_createFromTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The machine’s disks and the volumes behind them, with which the caller may delete along with it. Not found when the machine is outside the caller’s scope. */
+        get: operations["MachineProvisioningController_removalPlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deletes a machine with its snapshot metadata, then the volumes asked for. Not found when the machine is outside the caller’s scope; 409 when it runs and `forceOff` is false; 403 for a volume the caller may not delete. */
+        post: operations["MachineProvisioningController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The templates the caller can use: every template for the `all` scope, enabled ones otherwise. Only the `all` scope gets recipes. */
+        get: operations["MachineTemplatesController_list"];
+        put?: never;
+        /** Adds a template. Forbidden outside the `all` scope; 400 for a recipe a template cannot keep. */
+        post: operations["MachineTemplatesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One template the caller can use. */
+        get: operations["MachineTemplatesController_get"];
+        /** Replaces a template. Machines already made from it keep their hardware. Forbidden outside the `all` scope. */
+        put: operations["MachineTemplatesController_update"];
+        post?: never;
+        /** Deletes a template. Machines made from it stay. Forbidden outside the `all` scope. */
+        delete: operations["MachineTemplatesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -9056,11 +9195,240 @@ export interface components {
             /** @description Whether the pool is started once defined. */
             start: boolean;
         };
+        FirmwareSupportDto: {
+            uefi: boolean;
+            secureBoot: boolean;
+        };
+        ProvisioningCapabilitiesDto: {
+            arch: string;
+            machineType: string | null;
+            /** @enum {string} */
+            virtType: "kvm" | "qemu";
+            cpuCount: number;
+            memoryMib: number;
+            maxVcpus: number | null;
+            firmware: components["schemas"]["FirmwareSupportDto"];
+            tpm: boolean;
+            diskBuses: ("virtio" | "sata" | "scsi")[];
+            videoModels: ("virtio" | "qxl" | "vga" | "bochs")[];
+            cpuModes: ("host-passthrough" | "host-model")[];
+            sound: boolean;
+        };
+        OsPresetHardwareDto: {
+            vcpus: number;
+            memoryMib: number;
+            diskGib: number;
+            /** @enum {string} */
+            firmware: "bios" | "uefi" | "uefi-secure";
+            tpm: boolean;
+            /** @enum {string} */
+            diskBus: "virtio" | "sata" | "scsi";
+            /** @enum {string} */
+            nicModel: "virtio" | "e1000e" | "rtl8139";
+            /** @enum {string} */
+            video: "virtio" | "qxl" | "vga" | "bochs";
+            /** @enum {string} */
+            clock: "utc" | "localtime";
+            hyperv: boolean;
+            guestAgent: boolean;
+            sound: boolean;
+        };
+        OsPresetMinimumDto: {
+            memoryMib: number;
+            diskGib: number;
+        };
+        OsPresetDto: {
+            /** @enum {string} */
+            id: "ubuntu" | "debian" | "fedora" | "rhel" | "arch" | "opensuse" | "linux" | "windows-11" | "windows-10" | "windows-server" | "freebsd" | "other";
+            osId: string | null;
+            icon: string | null;
+            /** @enum {string} */
+            family: "linux" | "windows" | "bsd" | "other";
+            defaults: components["schemas"]["OsPresetHardwareDto"];
+            minimum: components["schemas"]["OsPresetMinimumDto"];
+        };
+        CreationOptionsDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            capabilities: components["schemas"]["ProvisioningCapabilitiesDto"];
+            presets: components["schemas"]["OsPresetDto"][];
+            /** @description The running pools. */
+            pools: components["schemas"]["StoragePoolDto"][];
+            /** @description The volumes of the running pools. */
+            volumes: components["schemas"]["VolumeDto"][];
+            networks: components["schemas"]["NetworkDto"][];
+        };
+        VolumeRefDto: {
+            /** Format: uuid */
+            poolUuid: string;
+            volume: string;
+        };
+        RecipeDiskDto: {
+            /**
+             * @description `new`: an empty volume; `clone`: from another volume, copied or as a thin overlay (`linked`); `existing`: a volume as it is (not in templates).
+             * @enum {string}
+             */
+            kind: "new" | "clone" | "existing";
+            /**
+             * Format: uuid
+             * @description The pool the disk lives in.
+             */
+            poolUuid: string;
+            /** @description For `new`, and to grow a `clone`. */
+            sizeBytes?: number | null;
+            /**
+             * @description For `new`.
+             * @enum {string}
+             */
+            format?: "qcow2" | "raw";
+            /** @description For `clone`: the volume to clone. */
+            from?: components["schemas"]["VolumeRefDto"];
+            /**
+             * @description For `clone`.
+             * @enum {string}
+             */
+            mode?: "copy" | "linked";
+            /** @description For `existing`: the volume to use. */
+            volume?: string;
+        };
+        RecipeNetworkDto: {
+            /** @enum {string} */
+            kind: "network" | "bridge";
+            name: string;
+        };
+        MachineRecipeDto: {
+            /** @enum {string} */
+            osPreset: "ubuntu" | "debian" | "fedora" | "rhel" | "arch" | "opensuse" | "linux" | "windows-11" | "windows-10" | "windows-server" | "freebsd" | "other";
+            vcpus: number;
+            memoryMib: number;
+            /** @enum {string} */
+            firmware: "bios" | "uefi" | "uefi-secure";
+            tpm: boolean;
+            /** @enum {string} */
+            cpuMode: "host-passthrough" | "host-model";
+            /** @enum {string} */
+            diskBus: "virtio" | "sata" | "scsi";
+            /** @enum {string} */
+            nicModel: "virtio" | "e1000e" | "rtl8139";
+            /** @enum {string} */
+            video: "virtio" | "qxl" | "vga" | "bochs";
+            sound: boolean;
+            guestAgent: boolean;
+            /** @enum {string} */
+            clock: "utc" | "localtime";
+            hyperv: boolean;
+            disk: components["schemas"]["RecipeDiskDto"] | null;
+            cdrom: components["schemas"]["VolumeRefDto"] | null;
+            network: components["schemas"]["RecipeNetworkDto"] | null;
+            autostart: boolean;
+        };
+        PreviewMachineXmlDto: {
+            /** @example web-01 */
+            name: string;
+            recipe: components["schemas"]["MachineRecipeDto"];
+        };
+        MachineXmlPreviewDto: {
+            xml: string;
+        };
+        CreateMachineDto: {
+            /** @example web-01 */
+            name: string;
+            recipe: components["schemas"]["MachineRecipeDto"];
+            /** @description What Rebroid calls the machine. */
+            displayName?: string | null;
+            /** @description The user who owns the machine; none leaves it to administrators. */
+            ownerUserId?: string | null;
+            /** @description The domain XML to define instead of the recipe’s, as `preview` made it and an administrator edited it. It must keep the name; the UUID is replaced. */
+            xml?: string | null;
+            /** @description Whether to start the machine once it is created. */
+            start: boolean;
+        };
+        CreateMachineFromTemplateDto: {
+            /** @description What to call the machine; the template’s name when left out. */
+            displayName?: string | null;
+            /** @description Whether to start the machine once it is created. */
+            start: boolean;
+        };
+        RemovalVolumeDto: {
+            /** Format: uuid */
+            poolUuid: string;
+            poolName: string;
+            name: string;
+            capacityBytes: number;
+            path: string;
+        };
+        RemovalPlanDiskDto: {
+            target: string;
+            /** @enum {string} */
+            device: "disk" | "cdrom" | "floppy" | "lun";
+            volume: components["schemas"]["RemovalVolumeDto"] | null;
+            source: string | null;
+            sharedWith: string[];
+            deletable: boolean;
+            suggested: boolean;
+        };
+        RemovalPlanDto: {
+            disks: components["schemas"]["RemovalPlanDiskDto"][];
+        };
+        DeleteMachineDto: {
+            /** @description Volumes to delete once the machine is gone. */
+            volumes: components["schemas"]["VolumeRefDto"][];
+            /** @description Turn a running machine off first instead of refusing. */
+            forceOff: boolean;
+        };
+        FailedVolumeDto: {
+            /** Format: uuid */
+            poolUuid: string;
+            volume: string;
+            reason: string;
+        };
+        DeleteMachineResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            deleted: components["schemas"]["VolumeRefDto"][];
+            failed: components["schemas"]["FailedVolumeDto"][];
+        };
+        TemplateSummaryDto: {
+            /** @enum {string} */
+            osPreset: "ubuntu" | "debian" | "fedora" | "rhel" | "arch" | "opensuse" | "linux" | "windows-11" | "windows-10" | "windows-server" | "freebsd" | "other";
+            vcpus: number;
+            memoryMib: number;
+            diskBytes: number | null;
+            /** @enum {string|null} */
+            diskSource: "new" | "clone" | "existing" | null;
+            /** @enum {string} */
+            firmware: "bios" | "uefi" | "uefi-secure";
+            hasInstallImage: boolean;
+        };
+        MachineTemplateDto: {
+            id: string;
+            name: string;
+            description: string;
+            hostId: string;
+            enabled: boolean;
+            maxPerUser: number | null;
+            /** @description How many machines from the template the caller owns. */
+            ownedByCaller: number;
+            summary: components["schemas"]["TemplateSummaryDto"];
+            /** @description For administrators only. */
+            recipe: components["schemas"]["MachineRecipeDto"] | null;
+            createdAt: string;
+            updatedAt: string;
+        };
+        MachineTemplateListDto: {
+            templates: components["schemas"]["MachineTemplateDto"][];
+        };
+        SaveMachineTemplateDto: {
+            name: string;
+            description?: string;
+            hostId: string;
+            recipe: components["schemas"]["MachineRecipeDto"];
+            maxPerUser?: number | null;
+            enabled: boolean;
+        };
         OrchestratorErrorResponseDto: {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "snapshot_exists" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "snapshot_exists" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -17607,6 +17975,316 @@ export interface operations {
             path: {
                 hostId: string;
                 poolUuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineProvisioningController_creationOptions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreationOptionsDto"];
+                };
+            };
+        };
+    };
+    MachineProvisioningController_preview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewMachineXmlDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineXmlPreviewDto"];
+                };
+            };
+        };
+    };
+    MachineProvisioningController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
+                "x-rebroid-max-open-apps"?: number;
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMachineDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineActionResponseDto"];
+                };
+            };
+        };
+    };
+    MachineProvisioningController_createFromTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
+                "x-rebroid-max-open-apps"?: number;
+            };
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMachineFromTemplateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineActionResponseDto"];
+                };
+            };
+        };
+    };
+    MachineProvisioningController_removalPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalPlanDto"];
+                };
+            };
+        };
+    };
+    MachineProvisioningController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteMachineDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteMachineResponseDto"];
+                };
+            };
+        };
+    };
+    MachineTemplatesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTemplateListDto"];
+                };
+            };
+        };
+    };
+    MachineTemplatesController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMachineTemplateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTemplateDto"];
+                };
+            };
+        };
+    };
+    MachineTemplatesController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTemplateDto"];
+                };
+            };
+        };
+    };
+    MachineTemplatesController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMachineTemplateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTemplateDto"];
+                };
+            };
+        };
+    };
+    MachineTemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
             };
             cookie?: never;
         };

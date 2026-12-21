@@ -60,6 +60,10 @@ export class MachineMetadata {
   @Column({ type: 'datetime' })
   checkedAt!: Date;
 
+  /** The template the machine was created from, kept to count a person's machines from it. */
+  @Column({ type: 'varchar', nullable: true })
+  templateId!: string | null;
+
   /** When the machine's host was removed. While set, the machine is for administrators only; adding the host again clears it. */
   @Column({ type: 'datetime', nullable: true })
   hostRemovedAt!: Date | null;

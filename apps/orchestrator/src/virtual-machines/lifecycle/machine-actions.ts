@@ -24,6 +24,8 @@ export type MachinePowerAction = (typeof machinePowerActions)[number];
 export type MachineAction =
   | MachinePowerAction
   | 'autostart'
+  | 'create'
+  | 'delete'
   | 'console-setup'
   | 'edit-definition'
   | MachineSnapshotAction

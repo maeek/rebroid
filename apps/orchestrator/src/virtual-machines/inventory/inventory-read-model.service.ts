@@ -283,6 +283,22 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     if (machine) this.emit({ kind: 'machine', machine });
   }
 
+  /**
+   * Drops a machine Rebroid just deleted from the host's snapshot, so lists
+   * stop showing it before its `undefined` event arrives.
+   */
+  machineRemoved(ref: MachineRef) {
+    const entry = this.entries.get(ref.hostId);
+    if (!entry?.live) return;
+    this.refreshes.cancel(`${ref.hostId}/machine:${ref.uuid}`);
+    this.removeMachine(entry, ref.hostId, ref.uuid);
+  }
+
+  /** The host's read status, for a result about it. */
+  hostStatus(hostId: HostId): HostReadStatus {
+    return this.statusOfHost(hostId);
+  }
+
   /** `NotFound` for a machine outside the caller's scope, as for one that does not exist. */
   async getMachine(
     caller: Caller,

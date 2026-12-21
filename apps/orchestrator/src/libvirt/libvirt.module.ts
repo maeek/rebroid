@@ -17,6 +17,7 @@ import { LIBVIRT_MACHINE_INSIGHTS } from './contracts/libvirt-machine-insights';
 import { LIBVIRT_MACHINE_SNAPSHOTS } from './contracts/libvirt-machine-snapshots';
 import { LIBVIRT_MACHINE_LIFECYCLE } from './contracts/libvirt-machine-lifecycle.port';
 import { LIBVIRT_STORAGE_POOL_LIFECYCLE } from './contracts/libvirt-storage-pool-lifecycle.port';
+import { LIBVIRT_MACHINE_PROVISIONING } from './contracts/libvirt-machine-provisioning';
 import { LIBVIRT_NETWORK_LIFECYCLE } from './contracts/libvirt-network-lifecycle.port';
 import { LIBVIRT_MACHINE_STORAGE } from './contracts/libvirt-machine-storage';
 import { LIBVIRT_MACHINE_TUNING } from './contracts/libvirt-machine-tuning';
@@ -36,6 +37,7 @@ import { LibvirtMachineInsightsService } from './insights/libvirt-machine-insigh
 import { LibvirtMachineSnapshotsService } from './snapshots/libvirt-machine-snapshots.service';
 import { LibvirtMachineLifecycleService } from './lifecycle/libvirt-machine-lifecycle.service';
 import { LibvirtStoragePoolLifecycleService } from './lifecycle/libvirt-storage-pool-lifecycle.service';
+import { LibvirtMachineProvisioningService } from './provisioning/libvirt-machine-provisioning.service';
 import { LibvirtNetworkLifecycleService } from './lifecycle/libvirt-network-lifecycle.service';
 import { LibvirtNetworkConfigService } from './networks/libvirt-network-config.service';
 import { LibvirtNetworkConfigXmlService } from './networks/libvirt-network-config-xml.service';
@@ -88,6 +90,11 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
     {
       provide: LIBVIRT_MACHINE_INSIGHTS,
       useExisting: LibvirtMachineInsightsService,
+    },
+    LibvirtMachineProvisioningService,
+    {
+      provide: LIBVIRT_MACHINE_PROVISIONING,
+      useExisting: LibvirtMachineProvisioningService,
     },
     LibvirtStoragePoolLifecycleService,
     {
@@ -161,6 +168,7 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
     LIBVIRT_MACHINE_SNAPSHOTS,
     LIBVIRT_MACHINE_LIFECYCLE,
     LIBVIRT_STORAGE_POOL_LIFECYCLE,
+    LIBVIRT_MACHINE_PROVISIONING,
     LIBVIRT_NETWORK_LIFECYCLE,
     LIBVIRT_NETWORK_CONFIG,
     LIBVIRT_NETWORK_CONFIG_XML,

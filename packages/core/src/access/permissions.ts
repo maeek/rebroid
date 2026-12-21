@@ -47,6 +47,8 @@ export const permissionIds = [
   "virtual-machines:configure-console",
   "virtual-machines:view-backend-details",
   "virtual-machines:manage-snapshots",
+  "virtual-machines:create",
+  "virtual-machines:delete",
   "virtual-machines:open-console",
   "virtual-machines:control-console",
   "virtual-machines:sync-console-clipboard",

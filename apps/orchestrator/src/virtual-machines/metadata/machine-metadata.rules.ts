@@ -132,10 +132,17 @@ export const storedKeyboardLayout = (
 export const isBlank = (
   record: Pick<
     MachineMetadata,
-    'ownerUserId' | 'tags' | 'note' | 'keyboardLayout' | 'displayName' | 'icon'
+    | 'ownerUserId'
+    | 'tags'
+    | 'note'
+    | 'keyboardLayout'
+    | 'displayName'
+    | 'icon'
+    | 'templateId'
   >,
 ): boolean =>
   record.ownerUserId === null &&
+  record.templateId === null &&
   record.displayName === null &&
   record.icon === null &&
   record.tags.length === 0 &&
@@ -203,4 +210,5 @@ export const newRecord = (
   unseenMs: 0,
   checkedAt: now,
   hostRemovedAt: null,
+  templateId: null,
 });

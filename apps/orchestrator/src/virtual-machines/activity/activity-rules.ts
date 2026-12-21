@@ -40,6 +40,9 @@ const producedBy: Readonly<
   pause: ['paused'],
   resume: ['resumed'],
   autostart: [],
+  create: ['defined'],
+  // Deleting a running machine turns it off first.
+  delete: ['stopped', 'undefined'],
   // libvirt reports a definition that updates a machine as `config`, which is never reported.
   'console-setup': [],
   'edit-definition': [],

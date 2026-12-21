@@ -56,6 +56,14 @@ const machineErrorCodes = [
   'definition_invalid',
   'definition_conflict',
   'snapshot_exists',
+  'machine_exists',
+  'volume_exists',
+  'machine_running',
+  'invalid_recipe',
+  'invalid_template',
+  'template_limit_reached',
+  'clone_source_in_use',
+  'volume_not_deletable',
 ] as const;
 
 /** Container engine and platform services. */

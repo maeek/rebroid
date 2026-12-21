@@ -2018,6 +2018,50 @@ export function decodeDomainGetInfoRet(reader: XdrReader): DomainGetInfoRet {
   };
 }
 
+export interface DomainScreenshotArgs {
+  dom: NonnullDomain;
+  screen: number;
+  flags: number;
+}
+
+export function encodeDomainScreenshotArgs(
+  writer: XdrWriter,
+  value: DomainScreenshotArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.screen);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainScreenshotArgs(
+  reader: XdrReader,
+): DomainScreenshotArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    screen: reader.uint(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainScreenshotRet {
+  mime: RemoteString;
+}
+
+export function encodeDomainScreenshotRet(
+  writer: XdrWriter,
+  value: DomainScreenshotRet,
+): void {
+  encodeRemoteString(writer, value.mime);
+}
+
+export function decodeDomainScreenshotRet(
+  reader: XdrReader,
+): DomainScreenshotRet {
+  return {
+    mime: decodeRemoteString(reader),
+  };
+}
+
 export interface DomainGetXmlDescArgs {
   dom: NonnullDomain;
   flags: number;
@@ -2138,6 +2182,28 @@ export function decodeDomainDefineXmlFlagsRet(
 ): DomainDefineXmlFlagsRet {
   return {
     dom: decodeNonnullDomain(reader),
+  };
+}
+
+export interface DomainUndefineFlagsArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainUndefineFlagsArgs(
+  writer: XdrWriter,
+  value: DomainUndefineFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainUndefineFlagsArgs(
+  reader: XdrReader,
+): DomainUndefineFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
   };
 }
 
@@ -3696,6 +3762,82 @@ export function decodeStoragePoolLookupByUuidRet(
   };
 }
 
+export interface StoragePoolLookupByNameArgs {
+  name: NonnullString;
+}
+
+export function encodeStoragePoolLookupByNameArgs(
+  writer: XdrWriter,
+  value: StoragePoolLookupByNameArgs,
+): void {
+  encodeNonnullString(writer, value.name);
+}
+
+export function decodeStoragePoolLookupByNameArgs(
+  reader: XdrReader,
+): StoragePoolLookupByNameArgs {
+  return {
+    name: decodeNonnullString(reader),
+  };
+}
+
+export interface StoragePoolLookupByNameRet {
+  pool: NonnullStoragePool;
+}
+
+export function encodeStoragePoolLookupByNameRet(
+  writer: XdrWriter,
+  value: StoragePoolLookupByNameRet,
+): void {
+  encodeNonnullStoragePool(writer, value.pool);
+}
+
+export function decodeStoragePoolLookupByNameRet(
+  reader: XdrReader,
+): StoragePoolLookupByNameRet {
+  return {
+    pool: decodeNonnullStoragePool(reader),
+  };
+}
+
+export interface StoragePoolLookupByVolumeArgs {
+  vol: NonnullStorageVol;
+}
+
+export function encodeStoragePoolLookupByVolumeArgs(
+  writer: XdrWriter,
+  value: StoragePoolLookupByVolumeArgs,
+): void {
+  encodeNonnullStorageVol(writer, value.vol);
+}
+
+export function decodeStoragePoolLookupByVolumeArgs(
+  reader: XdrReader,
+): StoragePoolLookupByVolumeArgs {
+  return {
+    vol: decodeNonnullStorageVol(reader),
+  };
+}
+
+export interface StoragePoolLookupByVolumeRet {
+  pool: NonnullStoragePool;
+}
+
+export function encodeStoragePoolLookupByVolumeRet(
+  writer: XdrWriter,
+  value: StoragePoolLookupByVolumeRet,
+): void {
+  encodeNonnullStoragePool(writer, value.pool);
+}
+
+export function decodeStoragePoolLookupByVolumeRet(
+  reader: XdrReader,
+): StoragePoolLookupByVolumeRet {
+  return {
+    pool: decodeNonnullStoragePool(reader),
+  };
+}
+
 export interface StoragePoolDefineXmlArgs {
   xml: NonnullString;
   flags: number;
@@ -4150,6 +4292,53 @@ export function decodeStorageVolCreateXmlRet(
   };
 }
 
+export interface StorageVolCreateXmlFromArgs {
+  pool: NonnullStoragePool;
+  xml: NonnullString;
+  clonevol: NonnullStorageVol;
+  flags: number;
+}
+
+export function encodeStorageVolCreateXmlFromArgs(
+  writer: XdrWriter,
+  value: StorageVolCreateXmlFromArgs,
+): void {
+  encodeNonnullStoragePool(writer, value.pool);
+  encodeNonnullString(writer, value.xml);
+  encodeNonnullStorageVol(writer, value.clonevol);
+  writer.uint(value.flags);
+}
+
+export function decodeStorageVolCreateXmlFromArgs(
+  reader: XdrReader,
+): StorageVolCreateXmlFromArgs {
+  return {
+    pool: decodeNonnullStoragePool(reader),
+    xml: decodeNonnullString(reader),
+    clonevol: decodeNonnullStorageVol(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface StorageVolCreateXmlFromRet {
+  vol: NonnullStorageVol;
+}
+
+export function encodeStorageVolCreateXmlFromRet(
+  writer: XdrWriter,
+  value: StorageVolCreateXmlFromRet,
+): void {
+  encodeNonnullStorageVol(writer, value.vol);
+}
+
+export function decodeStorageVolCreateXmlFromRet(
+  reader: XdrReader,
+): StorageVolCreateXmlFromRet {
+  return {
+    vol: decodeNonnullStorageVol(reader),
+  };
+}
+
 export interface StorageVolDeleteArgs {
   vol: NonnullStorageVol;
   flags: number;
@@ -4166,6 +4355,28 @@ export function encodeStorageVolDeleteArgs(
 export function decodeStorageVolDeleteArgs(
   reader: XdrReader,
 ): StorageVolDeleteArgs {
+  return {
+    vol: decodeNonnullStorageVol(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface StorageVolWipeArgs {
+  vol: NonnullStorageVol;
+  flags: number;
+}
+
+export function encodeStorageVolWipeArgs(
+  writer: XdrWriter,
+  value: StorageVolWipeArgs,
+): void {
+  encodeNonnullStorageVol(writer, value.vol);
+  writer.uint(value.flags);
+}
+
+export function decodeStorageVolWipeArgs(
+  reader: XdrReader,
+): StorageVolWipeArgs {
   return {
     vol: decodeNonnullStorageVol(reader),
     flags: reader.uint(),
@@ -4213,6 +4424,50 @@ export function decodeStorageVolGetXmlDescRet(
   };
 }
 
+export interface StorageVolGetInfoArgs {
+  vol: NonnullStorageVol;
+}
+
+export function encodeStorageVolGetInfoArgs(
+  writer: XdrWriter,
+  value: StorageVolGetInfoArgs,
+): void {
+  encodeNonnullStorageVol(writer, value.vol);
+}
+
+export function decodeStorageVolGetInfoArgs(
+  reader: XdrReader,
+): StorageVolGetInfoArgs {
+  return {
+    vol: decodeNonnullStorageVol(reader),
+  };
+}
+
+export interface StorageVolGetInfoRet {
+  type: number;
+  capacity: bigint;
+  allocation: bigint;
+}
+
+export function encodeStorageVolGetInfoRet(
+  writer: XdrWriter,
+  value: StorageVolGetInfoRet,
+): void {
+  writer.int(value.type);
+  writer.uhyper(value.capacity);
+  writer.uhyper(value.allocation);
+}
+
+export function decodeStorageVolGetInfoRet(
+  reader: XdrReader,
+): StorageVolGetInfoRet {
+  return {
+    type: reader.int(),
+    capacity: reader.uhyper(),
+    allocation: reader.uhyper(),
+  };
+}
+
 export interface StorageVolGetInfoFlagsArgs {
   vol: NonnullStorageVol;
   flags: number;
@@ -4257,6 +4512,69 @@ export function decodeStorageVolGetInfoFlagsRet(
     type: reader.int(),
     capacity: reader.uhyper(),
     allocation: reader.uhyper(),
+  };
+}
+
+export interface StorageVolGetPathArgs {
+  vol: NonnullStorageVol;
+}
+
+export function encodeStorageVolGetPathArgs(
+  writer: XdrWriter,
+  value: StorageVolGetPathArgs,
+): void {
+  encodeNonnullStorageVol(writer, value.vol);
+}
+
+export function decodeStorageVolGetPathArgs(
+  reader: XdrReader,
+): StorageVolGetPathArgs {
+  return {
+    vol: decodeNonnullStorageVol(reader),
+  };
+}
+
+export interface StorageVolGetPathRet {
+  name: NonnullString;
+}
+
+export function encodeStorageVolGetPathRet(
+  writer: XdrWriter,
+  value: StorageVolGetPathRet,
+): void {
+  encodeNonnullString(writer, value.name);
+}
+
+export function decodeStorageVolGetPathRet(
+  reader: XdrReader,
+): StorageVolGetPathRet {
+  return {
+    name: decodeNonnullString(reader),
+  };
+}
+
+export interface StorageVolResizeArgs {
+  vol: NonnullStorageVol;
+  capacity: bigint;
+  flags: number;
+}
+
+export function encodeStorageVolResizeArgs(
+  writer: XdrWriter,
+  value: StorageVolResizeArgs,
+): void {
+  encodeNonnullStorageVol(writer, value.vol);
+  writer.uhyper(value.capacity);
+  writer.uint(value.flags);
+}
+
+export function decodeStorageVolResizeArgs(
+  reader: XdrReader,
+): StorageVolResizeArgs {
+  return {
+    vol: decodeNonnullStorageVol(reader),
+    capacity: reader.uhyper(),
+    flags: reader.uint(),
   };
 }
 
@@ -5350,6 +5668,91 @@ export function decodeDomainEventCallbackPmsuspendDiskMsg(
   };
 }
 
+export interface DomainManagedSaveArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainManagedSaveArgs(
+  writer: XdrWriter,
+  value: DomainManagedSaveArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainManagedSaveArgs(
+  reader: XdrReader,
+): DomainManagedSaveArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainHasManagedSaveImageArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainHasManagedSaveImageArgs(
+  writer: XdrWriter,
+  value: DomainHasManagedSaveImageArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainHasManagedSaveImageArgs(
+  reader: XdrReader,
+): DomainHasManagedSaveImageArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainHasManagedSaveImageRet {
+  result: number;
+}
+
+export function encodeDomainHasManagedSaveImageRet(
+  writer: XdrWriter,
+  value: DomainHasManagedSaveImageRet,
+): void {
+  writer.int(value.result);
+}
+
+export function decodeDomainHasManagedSaveImageRet(
+  reader: XdrReader,
+): DomainHasManagedSaveImageRet {
+  return {
+    result: reader.int(),
+  };
+}
+
+export interface DomainManagedSaveRemoveArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainManagedSaveRemoveArgs(
+  writer: XdrWriter,
+  value: DomainManagedSaveRemoveArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainManagedSaveRemoveArgs(
+  reader: XdrReader,
+): DomainManagedSaveRemoveArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
 export interface DomainSnapshotCreateXmlArgs {
   dom: NonnullDomain;
   xmlDesc: NonnullString;
@@ -6306,6 +6709,32 @@ export function decodeDomainGetTimeRet(reader: XdrReader): DomainGetTimeRet {
   return {
     seconds: reader.hyper(),
     nseconds: reader.uint(),
+  };
+}
+
+export interface DomainSetTimeArgs {
+  dom: NonnullDomain;
+  seconds: bigint;
+  nseconds: number;
+  flags: number;
+}
+
+export function encodeDomainSetTimeArgs(
+  writer: XdrWriter,
+  value: DomainSetTimeArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.hyper(value.seconds);
+  writer.uint(value.nseconds);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetTimeArgs(reader: XdrReader): DomainSetTimeArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    seconds: reader.hyper(),
+    nseconds: reader.uint(),
+    flags: reader.uint(),
   };
 }
 
@@ -7387,6 +7816,74 @@ export function decodeDomainInterfaceAddressesRet(
     ifaces: Array.from({ length: reader.arrayLength(2048) }, () =>
       decodeDomainInterface(reader),
     ),
+  };
+}
+
+export interface DomainSetUserPasswordArgs {
+  dom: NonnullDomain;
+  user: RemoteString;
+  password: RemoteString;
+  flags: number;
+}
+
+export function encodeDomainSetUserPasswordArgs(
+  writer: XdrWriter,
+  value: DomainSetUserPasswordArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeRemoteString(writer, value.user);
+  encodeRemoteString(writer, value.password);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetUserPasswordArgs(
+  reader: XdrReader,
+): DomainSetUserPasswordArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    user: decodeRemoteString(reader),
+    password: decodeRemoteString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainRenameArgs {
+  dom: NonnullDomain;
+  newName: RemoteString;
+  flags: number;
+}
+
+export function encodeDomainRenameArgs(
+  writer: XdrWriter,
+  value: DomainRenameArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeRemoteString(writer, value.newName);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainRenameArgs(reader: XdrReader): DomainRenameArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    newName: decodeRemoteString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainRenameRet {
+  retcode: number;
+}
+
+export function encodeDomainRenameRet(
+  writer: XdrWriter,
+  value: DomainRenameRet,
+): void {
+  writer.int(value.retcode);
+}
+
+export function decodeDomainRenameRet(reader: XdrReader): DomainRenameRet {
+  return {
+    retcode: reader.int(),
   };
 }
 
@@ -9061,11 +9558,27 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.4.1",
   },
+  storagePoolLookupByName: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 84,
+    name: "REMOTE_PROC_STORAGE_POOL_LOOKUP_BY_NAME",
+    stream: "none",
+    since: "0.4.1",
+  },
   storagePoolLookupByUuid: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
     number: 85,
     name: "REMOTE_PROC_STORAGE_POOL_LOOKUP_BY_UUID",
+    stream: "none",
+    since: "0.4.1",
+  },
+  storagePoolLookupByVolume: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 86,
+    name: "REMOTE_PROC_STORAGE_POOL_LOOKUP_BY_VOLUME",
     stream: "none",
     since: "0.4.1",
   },
@@ -9141,11 +9654,27 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.4.1",
   },
+  storageVolGetInfo: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 98,
+    name: "REMOTE_PROC_STORAGE_VOL_GET_INFO",
+    stream: "none",
+    since: "0.4.1",
+  },
   storageVolGetXmlDesc: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
     number: 99,
     name: "REMOTE_PROC_STORAGE_VOL_GET_XML_DESC",
+    stream: "none",
+    since: "0.4.1",
+  },
+  storageVolGetPath: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 100,
+    name: "REMOTE_PROC_STORAGE_VOL_GET_PATH",
     stream: "none",
     since: "0.4.1",
   },
@@ -9204,6 +9733,14 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_NODE_DEVICE_LIST_CAPS",
     stream: "none",
     since: "0.5.0",
+  },
+  storageVolCreateXmlFrom: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 125,
+    name: "REMOTE_PROC_STORAGE_VOL_CREATE_XML_FROM",
+    stream: "none",
+    since: "0.6.4",
   },
   domainIsActive: {
     program: REMOTE_PROGRAM,
@@ -9269,6 +9806,14 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.7.7",
   },
+  storageVolWipe: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 165,
+    name: "REMOTE_PROC_STORAGE_VOL_WIPE",
+    stream: "none",
+    since: "0.8.0",
+  },
   domainMigrateSetMaxDowntime: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -9314,6 +9859,30 @@ export const remoteProcedures = {
     version: REMOTE_PROTOCOL_VERSION,
     number: 181,
     name: "REMOTE_PROC_NWFILTER_UNDEFINE",
+    stream: "none",
+    since: "0.8.0",
+  },
+  domainManagedSave: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 182,
+    name: "REMOTE_PROC_DOMAIN_MANAGED_SAVE",
+    stream: "none",
+    since: "0.8.0",
+  },
+  domainHasManagedSaveImage: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 183,
+    name: "REMOTE_PROC_DOMAIN_HAS_MANAGED_SAVE_IMAGE",
+    stream: "none",
+    since: "0.8.0",
+  },
+  domainManagedSaveRemove: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 184,
+    name: "REMOTE_PROC_DOMAIN_MANAGED_SAVE_REMOVE",
     stream: "none",
     since: "0.8.0",
   },
@@ -9477,6 +10046,14 @@ export const remoteProcedures = {
     stream: "read",
     since: "0.9.0",
   },
+  domainScreenshot: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 211,
+    name: "REMOTE_PROC_DOMAIN_SCREENSHOT",
+    stream: "read",
+    since: "0.9.2",
+  },
   domainGetState: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -9540,6 +10117,14 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_DOMAIN_GET_VCPU_PIN_INFO",
     stream: "none",
     since: "0.9.3",
+  },
+  domainUndefineFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 231,
+    name: "REMOTE_PROC_DOMAIN_UNDEFINE_FLAGS",
+    stream: "none",
+    since: "0.9.4",
   },
   domainDestroyFlags: {
     program: REMOTE_PROGRAM,
@@ -9658,6 +10243,14 @@ export const remoteProcedures = {
     version: REMOTE_PROTOCOL_VERSION,
     number: 258,
     name: "REMOTE_PROC_DOMAIN_SHUTDOWN_FLAGS",
+    stream: "none",
+    since: "0.9.10",
+  },
+  storageVolResize: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 260,
+    name: "REMOTE_PROC_STORAGE_VOL_RESIZE",
     stream: "none",
     since: "0.9.10",
   },
@@ -9885,6 +10478,14 @@ export const remoteProcedures = {
     stream: "none",
     since: "1.2.5",
   },
+  domainSetTime: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 338,
+    name: "REMOTE_PROC_DOMAIN_SET_TIME",
+    stream: "none",
+    since: "1.2.5",
+  },
   nodeGetFreePages: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -9980,6 +10581,22 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_DOMAIN_DEL_IOTHREAD",
     stream: "none",
     since: "1.2.15",
+  },
+  domainSetUserPassword: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 357,
+    name: "REMOTE_PROC_DOMAIN_SET_USER_PASSWORD",
+    stream: "none",
+    since: "1.2.16",
+  },
+  domainRename: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 358,
+    name: "REMOTE_PROC_DOMAIN_RENAME",
+    stream: "none",
+    since: "1.2.19",
   },
   connectStoragePoolEventRegisterAny: {
     program: REMOTE_PROGRAM,
@@ -11028,6 +11645,21 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_STORAGE_POOL_LOOKUP_BY_NAME (virStoragePoolLookupByName), since libvirt 0.4.1.
+   */
+  storagePoolLookupByName(
+    args: StoragePoolLookupByNameArgs,
+    options?: CallOptions,
+  ): Promise<StoragePoolLookupByNameRet> {
+    return this.#transport.call(
+      remoteProcedures.storagePoolLookupByName,
+      (writer) => encodeStoragePoolLookupByNameArgs(writer, args),
+      decodeStoragePoolLookupByNameRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_STORAGE_POOL_LOOKUP_BY_UUID (virStoragePoolLookupByUUID), since libvirt 0.4.1.
    */
   storagePoolLookupByUuid(
@@ -11038,6 +11670,21 @@ export class RemoteCalls {
       remoteProcedures.storagePoolLookupByUuid,
       (writer) => encodeStoragePoolLookupByUuidArgs(writer, args),
       decodeStoragePoolLookupByUuidRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_POOL_LOOKUP_BY_VOLUME (virStoragePoolLookupByVolume), since libvirt 0.4.1.
+   */
+  storagePoolLookupByVolume(
+    args: StoragePoolLookupByVolumeArgs,
+    options?: CallOptions,
+  ): Promise<StoragePoolLookupByVolumeRet> {
+    return this.#transport.call(
+      remoteProcedures.storagePoolLookupByVolume,
+      (writer) => encodeStoragePoolLookupByVolumeArgs(writer, args),
+      decodeStoragePoolLookupByVolumeRet,
       options,
     );
   }
@@ -11178,6 +11825,21 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_STORAGE_VOL_GET_INFO (virStorageVolGetInfo), since libvirt 0.4.1.
+   */
+  storageVolGetInfo(
+    args: StorageVolGetInfoArgs,
+    options?: CallOptions,
+  ): Promise<StorageVolGetInfoRet> {
+    return this.#transport.call(
+      remoteProcedures.storageVolGetInfo,
+      (writer) => encodeStorageVolGetInfoArgs(writer, args),
+      decodeStorageVolGetInfoRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_STORAGE_VOL_GET_XML_DESC (virStorageVolGetXMLDesc), since libvirt 0.4.1.
    */
   storageVolGetXmlDesc(
@@ -11188,6 +11850,21 @@ export class RemoteCalls {
       remoteProcedures.storageVolGetXmlDesc,
       (writer) => encodeStorageVolGetXmlDescArgs(writer, args),
       decodeStorageVolGetXmlDescRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_VOL_GET_PATH (virStorageVolGetPath), since libvirt 0.4.1.
+   */
+  storageVolGetPath(
+    args: StorageVolGetPathArgs,
+    options?: CallOptions,
+  ): Promise<StorageVolGetPathRet> {
+    return this.#transport.call(
+      remoteProcedures.storageVolGetPath,
+      (writer) => encodeStorageVolGetPathArgs(writer, args),
+      decodeStorageVolGetPathRet,
       options,
     );
   }
@@ -11290,6 +11967,21 @@ export class RemoteCalls {
       remoteProcedures.nodeDeviceListCaps,
       (writer) => encodeNodeDeviceListCapsArgs(writer, args),
       decodeNodeDeviceListCapsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_VOL_CREATE_XML_FROM (virStorageVolCreateXMLFrom), since libvirt 0.6.4.
+   */
+  storageVolCreateXmlFrom(
+    args: StorageVolCreateXmlFromArgs,
+    options?: CallOptions,
+  ): Promise<StorageVolCreateXmlFromRet> {
+    return this.#transport.call(
+      remoteProcedures.storageVolCreateXmlFrom,
+      (writer) => encodeStorageVolCreateXmlFromArgs(writer, args),
+      decodeStorageVolCreateXmlFromRet,
       options,
     );
   }
@@ -11414,6 +12106,21 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_STORAGE_VOL_WIPE (virStorageVolWipe), since libvirt 0.8.0.
+   */
+  storageVolWipe(
+    args: StorageVolWipeArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.storageVolWipe,
+      (writer) => encodeStorageVolWipeArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_DOMAIN_MIGRATE_SET_MAX_DOWNTIME (virDomainMigrateSetMaxDowntime), since libvirt 0.8.0.
    */
   domainMigrateSetMaxDowntime(
@@ -11498,6 +12205,51 @@ export class RemoteCalls {
     return this.#transport.call(
       remoteProcedures.nwfilterUndefine,
       (writer) => encodeNwfilterUndefineArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_MANAGED_SAVE (virDomainManagedSave), since libvirt 0.8.0.
+   */
+  domainManagedSave(
+    args: DomainManagedSaveArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainManagedSave,
+      (writer) => encodeDomainManagedSaveArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_HAS_MANAGED_SAVE_IMAGE (virDomainHasManagedSaveImage), since libvirt 0.8.0.
+   */
+  domainHasManagedSaveImage(
+    args: DomainHasManagedSaveImageArgs,
+    options?: CallOptions,
+  ): Promise<DomainHasManagedSaveImageRet> {
+    return this.#transport.call(
+      remoteProcedures.domainHasManagedSaveImage,
+      (writer) => encodeDomainHasManagedSaveImageArgs(writer, args),
+      decodeDomainHasManagedSaveImageRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_MANAGED_SAVE_REMOVE (virDomainManagedSaveRemove), since libvirt 0.8.0.
+   */
+  domainManagedSaveRemove(
+    args: DomainManagedSaveRemoveArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainManagedSaveRemove,
+      (writer) => encodeDomainManagedSaveRemoveArgs(writer, args),
       decodeNothing,
       options,
     );
@@ -11806,6 +12558,21 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_SCREENSHOT (virDomainScreenshot), since libvirt 0.9.2.
+   */
+  domainScreenshot(
+    args: DomainScreenshotArgs,
+    options?: StreamCallOptions,
+  ): Promise<{ ret: DomainScreenshotRet; stream: Readable }> {
+    return this.#transport.callStream(
+      remoteProcedures.domainScreenshot,
+      (writer) => encodeDomainScreenshotArgs(writer, args),
+      decodeDomainScreenshotRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_DOMAIN_GET_STATE (virDomainGetState), since libvirt 0.9.2.
    */
   domainGetState(
@@ -11923,6 +12690,21 @@ export class RemoteCalls {
       remoteProcedures.domainGetVcpuPinInfo,
       (writer) => encodeDomainGetVcpuPinInfoArgs(writer, args),
       decodeDomainGetVcpuPinInfoRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_UNDEFINE_FLAGS (virDomainUndefineFlags), since libvirt 0.9.4.
+   */
+  domainUndefineFlags(
+    args: DomainUndefineFlagsArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainUndefineFlags,
+      (writer) => encodeDomainUndefineFlagsArgs(writer, args),
+      decodeNothing,
       options,
     );
   }
@@ -12152,6 +12934,21 @@ export class RemoteCalls {
     return this.#transport.call(
       remoteProcedures.domainShutdownFlags,
       (writer) => encodeDomainShutdownFlagsArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_VOL_RESIZE (virStorageVolResize), since libvirt 0.9.10.
+   */
+  storageVolResize(
+    args: StorageVolResizeArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.storageVolResize,
+      (writer) => encodeStorageVolResizeArgs(writer, args),
       decodeNothing,
       options,
     );
@@ -12584,6 +13381,18 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_SET_TIME (virDomainSetTime), since libvirt 1.2.5.
+   */
+  domainSetTime(args: DomainSetTimeArgs, options?: CallOptions): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetTime,
+      (writer) => encodeDomainSetTimeArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_NODE_GET_FREE_PAGES (virNodeGetFreePages), since libvirt 1.2.6.
    *
    * `pages` lists page sizes in KiB. `counts` holds one entry per page size for each cell from `startCell`, cell by cell. `pages.length * cellCount` may not exceed 1024.
@@ -12763,6 +13572,36 @@ export class RemoteCalls {
       remoteProcedures.domainDelIothread,
       (writer) => encodeDomainDelIothreadArgs(writer, args),
       decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SET_USER_PASSWORD (virDomainSetUserPassword), since libvirt 1.2.16.
+   */
+  domainSetUserPassword(
+    args: DomainSetUserPasswordArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetUserPassword,
+      (writer) => encodeDomainSetUserPasswordArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_RENAME (virDomainRename), since libvirt 1.2.19.
+   */
+  domainRename(
+    args: DomainRenameArgs,
+    options?: CallOptions,
+  ): Promise<DomainRenameRet> {
+    return this.#transport.call(
+      remoteProcedures.domainRename,
+      (writer) => encodeDomainRenameArgs(writer, args),
+      decodeDomainRenameRet,
       options,
     );
   }

@@ -47,9 +47,13 @@ export class LibvirtAdapterError extends Error {
  * than None or VNC Authentication. `insufficient_space` (`InvalidState`): the
  * pool has less free space than an upload needs. `volume_exists`
  * (`InvalidState`): the pool already has a volume of that name.
+ * `machine_exists` (`InvalidState`): the host already has a machine of that
+ * name. `machine_running` (`InvalidState`): the machine must be shut off.
  */
 export type LibvirtErrorReason =
   | 'console_forwarding_refused'
   | 'console_auth_unsupported'
   | 'insufficient_space'
-  | 'volume_exists';
+  | 'volume_exists'
+  | 'machine_exists'
+  | 'machine_running';

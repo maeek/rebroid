@@ -60,6 +60,12 @@ import { MachineMetadataRepository } from './persistence/machine-metadata.reposi
 import { VolumeUploadAuthorizationService } from './transfer/volume-upload-authorization.service';
 import { VirtualMachineEventStreamService } from './stream/virtual-machine-event-stream.service';
 
+import { MachineTemplate } from './persistence/machine-template.entity';
+import { MachineTemplateRepository } from './persistence/machine-template.repository';
+import { MachineTemplatesService } from './provisioning/machine-templates.service';
+import { MachineProvisioningService } from './provisioning/machine-provisioning.service';
+import { MachineProvisioningController } from './controllers/machine-provisioning.controller';
+import { MachineTemplatesController } from './controllers/machine-templates.controller';
 /** Virtual machines on libvirt hosts, behind `feature.virtual-machines`. */
 @Module({
   imports: [
@@ -71,6 +77,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     OpenMachineLedgerModule,
     TypeOrmModule.forFeature([
       MachineMetadata,
+      MachineTemplate,
       MachineClaim,
       ActivityOutboxRow,
     ]),
@@ -94,6 +101,8 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     VmConsoleRevocationController,
     StoragePoolActionsController,
     StoragePoolCreateController,
+    MachineProvisioningController,
+    MachineTemplatesController,
   ],
   providers: [
     VirtualMachinesHealthContribution,
@@ -120,6 +129,9 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     MachineDefinitionService,
     MachineInsightsService,
     MachineSnapshotsService,
+    MachineTemplateRepository,
+    MachineTemplatesService,
+    MachineProvisioningService,
     VirtualMachinePowerScheduledTaskActions,
     VirtualMachineEventStreamService,
     ConsoleAuthorizationClient,

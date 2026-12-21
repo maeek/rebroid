@@ -1,0 +1,464 @@
+import { randomUUID } from 'node:crypto';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
+import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
+import {
+  INSTANCE_ADMISSION,
+  type InstanceAdmissionPort,
+} from '../../instance-admission/contracts/instance-admission.port';
+import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
+import type { HostId, MachineRef } from '../../libvirt/contracts/libvirt-host';
+import {
+  LIBVIRT_MACHINE_LIFECYCLE,
+  type LibvirtMachineLifecyclePort,
+} from '../../libvirt/contracts/libvirt-machine-lifecycle.port';
+import {
+  LIBVIRT_MACHINE_PROVISIONING,
+  type BlueprintVolumeRef,
+  type LibvirtMachineProvisioningPort,
+  type ProvisioningCapabilities,
+  type RemovalDisk,
+  type RemovalReport,
+} from '../../libvirt/contracts/libvirt-machine-provisioning';
+import type { NetworkSummary } from '../../libvirt/contracts/libvirt-network';
+import type {
+  StoragePoolSummary,
+  VolumeSummary,
+} from '../../libvirt/contracts/libvirt-storage';
+import type { HostReadStatus } from '../inventory/inventory-read-types';
+import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { MachineClaims } from '../lifecycle/machine-claims.service';
+import {
+  MACHINE_ACTION_JOURNAL,
+  type MachineActionContext,
+  type MachineActionJournal,
+  type MachineActionResult,
+} from '../lifecycle/machine-actions';
+import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
+import {
+  machineMetadataLimits,
+  newRecord,
+  normalizeDisplayName,
+} from '../metadata/machine-metadata.rules';
+import { MachineMetadataStore } from '../metadata/machine-metadata.store';
+import { errorBody } from '../../common/errors/error-body';
+import type { Caller } from '../scope/caller';
+import {
+  blueprintOf,
+  generatedMachineName,
+  parseMachineName,
+  parseRecipe,
+  RecipeError,
+  type MachineRecipe,
+} from './machine-recipe';
+import { MachineTemplatesService } from './machine-templates.service';
+import { osPresets, type OsPreset } from './os-presets';
+
+/** A disk of a machine about to be deleted, and whether its volume may go with it. */
+export interface RemovalPlanDisk extends RemovalDisk {
+  /** Other machines on the host that use the same volume; a shared volume is never deleted. */
+  sharedWith: string[];
+  /** Whether the caller may delete the volume with the machine. */
+  deletable: boolean;
+  /** Whether the delete dialog ticks it at first: a machine's own disks, not its installation images. */
+  suggested: boolean;
+}
+
+export interface CreationOptions {
+  host: HostReadStatus;
+  capabilities: ProvisioningCapabilities;
+  presets: OsPreset[];
+  pools: StoragePoolSummary[];
+  volumes: VolumeSummary[];
+  networks: NetworkSummary[];
+}
+
+export interface CreateFromRecipeInput {
+  hostId: string;
+  name: unknown;
+  displayName: unknown;
+  ownerUserId: string | null;
+  recipe: unknown;
+  xml: string | null;
+  start: boolean;
+}
+
+export interface CreateFromTemplateInput {
+  templateId: string;
+  displayName: unknown;
+  start: boolean;
+}
+
+const badRequest = (error: RecipeError) =>
+  new BadRequestException(
+    errorBody('invalid_recipe', error.message, { fields: [error.field] }),
+  );
+
+const parsed = <T>(read: () => T): T => {
+  try {
+    return read();
+  } catch (error) {
+    if (error instanceof RecipeError) throw badRequest(error);
+    throw error;
+  }
+};
+
+/** Reads host-level objects for the service's own checks, whoever the request is for. */
+const systemCaller: Caller = { userId: 'rebroid', scope: 'all' };
+
+const sourceKey = (disk: RemovalDisk): string | null => {
+  if (disk.volume) return disk.volume.path;
+  return disk.source;
+};
+
+/**
+ * Creates and deletes machines. Administrators create from a recipe (the
+ * full form, or their own edit of the XML it makes); anyone else creates
+ * only from an enabled template, as the machine's owner, within the
+ * template's limit per person.
+ *
+ * A create is admitted work of kind `vm_change`. The machine's UUID is
+ * chosen here, so the activity log names it before libvirt defines it and
+ * the `defined` event counts as Rebroid's own. Its record (owner, display
+ * name, template) is written as soon as libvirt has it, then the machine is
+ * read into the snapshot, and started under the owner's open-machine limit
+ * when asked.
+ */
+@Injectable()
+export class MachineProvisioningService {
+  private readonly queue = new KeyedSerialQueue<string>();
+
+  constructor(
+    @Inject(INSTANCE_ADMISSION)
+    private readonly admission: InstanceAdmissionPort,
+    @Inject(LIBVIRT_MACHINE_PROVISIONING)
+    private readonly provisioning: LibvirtMachineProvisioningPort,
+    @Inject(LIBVIRT_MACHINE_LIFECYCLE)
+    private readonly power: LibvirtMachineLifecyclePort,
+    private readonly model: InventoryReadModel,
+    private readonly store: MachineMetadataStore,
+    private readonly claims: MachineClaims,
+    private readonly lifecycle: VirtualMachineLifecycleService,
+    private readonly templates: MachineTemplatesService,
+    @Inject(MACHINE_ACTION_JOURNAL)
+    private readonly journal: MachineActionJournal,
+  ) {}
+
+  /** What the create form offers on a host. For `all` only. */
+  async creationOptions(
+    caller: Caller,
+    hostId: HostId,
+    signal?: AbortSignal,
+  ): Promise<CreationOptions> {
+    this.model.assertAll(caller);
+    const capabilities = await this.provisioning.capabilities(hostId, signal);
+    const { host, pools } = this.model.listStoragePools(caller, hostId);
+    const running = pools.filter((pool) => pool.state === 'running');
+    const volumes: VolumeSummary[] = [];
+    for (const pool of running) {
+      try {
+        volumes.push(
+          ...(await this.model.listVolumes(caller, hostId, pool.uuid, signal))
+            .volumes,
+        );
+      } catch {
+        // A pool that cannot list its volumes still takes new disks.
+      }
+    }
+    return {
+      host,
+      capabilities,
+      presets: Object.values(osPresets),
+      pools: running,
+      volumes,
+      networks: this.model.listNetworks(caller, hostId).networks,
+    };
+  }
+
+  /** The domain XML the form's recipe makes, for an administrator to read or edit. */
+  async previewXml(
+    caller: Caller,
+    hostId: HostId,
+    input: { name: unknown; recipe: unknown },
+    signal?: AbortSignal,
+  ): Promise<string> {
+    this.model.assertAll(caller);
+    const name = parsed(() => parseMachineName(input.name));
+    const recipe = parsed(() =>
+      parseRecipe(input.recipe, { forTemplate: false }),
+    );
+    return this.provisioning.domainXml(
+      hostId,
+      blueprintOf(recipe, name, randomUUID()),
+      signal,
+    );
+  }
+
+  /** An administrator's new machine. The owner, when given, sees it like any machine they own. */
+  async createFromRecipe(
+    context: MachineActionContext,
+    input: CreateFromRecipeInput,
+  ): Promise<MachineActionResult> {
+    this.model.assertAll(context.caller);
+    const name = parsed(() => parseMachineName(input.name));
+    const recipe = parsed(() =>
+      parseRecipe(input.recipe, { forTemplate: false }),
+    );
+    const displayName = normalizeDisplayName(input.displayName ?? null);
+    return this.create(context, {
+      hostId: input.hostId,
+      name,
+      recipe,
+      xml: input.xml,
+      record: { ownerUserId: input.ownerUserId, displayName, templateId: null },
+      start: input.start,
+    });
+  }
+
+  /** A new machine from a template, owned by the caller. */
+  async createFromTemplate(
+    context: MachineActionContext,
+    input: CreateFromTemplateInput,
+  ): Promise<MachineActionResult> {
+    const { caller } = context;
+    const template = this.templates.usable(caller, input.templateId);
+    const recipe = parsed(() =>
+      parseRecipe(JSON.parse(template.recipe) as unknown, {
+        forTemplate: true,
+      }),
+    );
+    const displayName =
+      normalizeDisplayName(input.displayName ?? null) ??
+      template.name.slice(0, machineMetadataLimits.maxDisplayNameLength);
+    // One create at a time per person and template, so two cannot pass the limit together.
+    return this.queue.run(`${template.id}/${caller.userId}`, async () => {
+      if (
+        template.maxPerUser !== null &&
+        this.templates.countOwned(template.id, caller.userId) >=
+          template.maxPerUser
+      ) {
+        throw new ConflictException(
+          errorBody(
+            'template_limit_reached',
+            `You already have ${template.maxPerUser} machines from this template.`,
+          ),
+        );
+      }
+      return this.create(context, {
+        hostId: template.hostId,
+        name: generatedMachineName(displayName),
+        recipe,
+        xml: null,
+        record: {
+          ownerUserId: caller.userId,
+          displayName,
+          templateId: template.id,
+        },
+        start: input.start,
+      });
+    });
+  }
+
+  /** The machine's disks, with what the caller may delete along with it. */
+  async removalPlan(
+    caller: Caller,
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<RemovalPlanDisk[]> {
+    if (!this.model.isVisible(caller, ref)) {
+      throw new LibvirtAdapterError('NotFound');
+    }
+    const disks = await this.provisioning.removalDisks(ref, signal);
+    const others = this.model
+      .listMachineHardware(systemCaller, ref.hostId)
+      .machines.filter((machine) => machine.uuid !== ref.uuid);
+    return disks.map((disk) => {
+      const key = sourceKey(disk);
+      const sharedWith = key
+        ? others
+            .filter((machine) =>
+              machine.disks.some((other) => {
+                const source = other.source;
+                if (!source) return false;
+                if (source.kind === 'volume') {
+                  return (
+                    disk.volume !== null &&
+                    source.pool === disk.volume.poolName &&
+                    source.volume === disk.volume.name
+                  );
+                }
+                return 'path' in source && source.path === key;
+              }),
+            )
+            .map((machine) => machine.name)
+        : [];
+      const ownDisk = disk.device === 'disk' && sharedWith.length === 0;
+      return {
+        ...disk,
+        sharedWith,
+        deletable:
+          disk.volume !== null &&
+          sharedWith.length === 0 &&
+          (caller.scope === 'all' || disk.device === 'disk'),
+        suggested: disk.volume !== null && ownDisk,
+      };
+    });
+  }
+
+  /**
+   * Deletes a machine, and the volumes asked for once the definition is gone.
+   * Every volume must be one `removalPlan` allows the caller to delete.
+   */
+  async remove(
+    context: MachineActionContext,
+    ref: MachineRef,
+    input: { volumes: BlueprintVolumeRef[]; forceOff: boolean },
+  ): Promise<{ host: HostReadStatus; report: RemovalReport }> {
+    return this.lifecycle.runExclusive(
+      context,
+      ref,
+      { action: 'delete' },
+      async (machine, signal) => {
+        const plan = await this.removalPlan(context.caller, machine, signal);
+        const allowed = new Set(
+          plan.flatMap((disk) =>
+            disk.deletable && disk.volume
+              ? [`${disk.volume.poolUuid}/${disk.volume.name}`]
+              : [],
+          ),
+        );
+        const refused = input.volumes.find(
+          (volume) =>
+            !allowed.has(`${volume.poolUuid.toLowerCase()}/${volume.volume}`),
+        );
+        if (refused) {
+          throw new ForbiddenException(
+            errorBody(
+              'volume_not_deletable',
+              `The volume ${refused.volume} cannot be deleted with this machine.`,
+            ),
+          );
+        }
+        const report = await this.provisioning.remove(
+          machine,
+          { volumes: input.volumes, forceOff: input.forceOff },
+          signal,
+        );
+        await this.store.update([machine], () => null);
+        this.model.machineRemoved(machine);
+        await this.claims.release(machine);
+        return { host: this.model.hostStatus(machine.hostId), report };
+      },
+    );
+  }
+
+  /**
+   * A clone reads its source while it is made, and a linked clone keeps
+   * reading it afterwards. A copy of a disk a running machine writes to is
+   * torn; a linked clone of a disk any machine may write to breaks once that
+   * machine changes it. Both are refused.
+   */
+  private assertCloneSource(hostId: HostId, recipe: MachineRecipe) {
+    const disk = recipe.disk;
+    if (disk?.kind !== 'clone') return;
+    const pool = this.model
+      .listStoragePools(systemCaller, hostId)
+      .pools.find((candidate) => candidate.uuid === disk.from.poolUuid);
+    const path = pool?.path
+      ? `${pool.path.replace(/\/+$/, '')}/${disk.from.volume}`
+      : null;
+    const users = this.model
+      .listMachineHardware(systemCaller, hostId)
+      .machines.filter((machine) =>
+        machine.disks.some(({ source }) => {
+          if (!source) return false;
+          if (source.kind === 'volume') {
+            return (
+              source.pool === pool?.name && source.volume === disk.from.volume
+            );
+          }
+          return path !== null && 'path' in source && source.path === path;
+        }),
+      );
+    const states = new Map(
+      this.model
+        .snapshotAll()
+        .machines.map((machine) => [machine.uuid, machine.state]),
+    );
+    const blocking =
+      disk.mode === 'linked'
+        ? users
+        : users.filter((machine) => states.get(machine.uuid) !== 'shutoff');
+    if (blocking.length > 0) {
+      throw new ConflictException(
+        errorBody(
+          'clone_source_in_use',
+          disk.mode === 'linked'
+            ? `A linked clone needs a base image no machine uses; ${blocking[0].name} uses this one.`
+            : `Turn off ${blocking[0].name} before copying its disk.`,
+        ),
+      );
+    }
+  }
+
+  private async create(
+    context: MachineActionContext,
+    plan: {
+      hostId: HostId;
+      name: string;
+      recipe: MachineRecipe;
+      xml: string | null;
+      record: {
+        ownerUserId: string | null;
+        displayName: string | null;
+        templateId: string | null;
+      };
+      start: boolean;
+    },
+  ): Promise<MachineActionResult> {
+    this.assertCloneSource(plan.hostId, plan.recipe);
+    const uuid = randomUUID();
+    const ref: MachineRef = { hostId: plan.hostId, uuid };
+    const blueprint = blueprintOf(plan.recipe, plan.name, uuid);
+    await this.admission.admit('vm_change', async () => {
+      const handle = this.journal.begin({
+        ref,
+        actor: context.actor,
+        action: 'create',
+      });
+      try {
+        context.signal?.throwIfAborted();
+        await this.provisioning.create(
+          plan.hostId,
+          blueprint,
+          plan.xml,
+          context.signal,
+        );
+        const now = new Date();
+        await this.store.update([ref], (current) => ({
+          ...(current ?? newRecord(ref.hostId, ref.uuid, now)),
+          ...plan.record,
+          updatedAt: now,
+        }));
+        if (plan.recipe.autostart) {
+          await this.power.setAutostart(ref, true, context.signal);
+        }
+        handle.finish({ ok: true });
+      } catch (error) {
+        handle.finish({ ok: false, error });
+        throw error;
+      }
+    });
+    if (plan.start) {
+      return this.lifecycle.perform(context, ref, 'start');
+    }
+    const result = await this.model.readFresh(ref, context.signal);
+    this.model.refreshMachineView(ref);
+    return result;
+  }
+}
