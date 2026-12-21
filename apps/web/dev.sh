@@ -31,7 +31,7 @@ case " ${NODE_OPTIONS:-} " in
 esac
 
 set -- next dev --experimental-https --hostname "$DEV_HOST" -p "$PORT"
-# Node keeps a parsed source map for every server module, and each dev route bundles its own copy of the app.
+# Node keeps a parsed source map for every server chunk it loads.
 # Set DEV_SOURCE_MAPS=true for source-mapped server stack traces at the cost of several GB.
 if [ "${DEV_SOURCE_MAPS:-false}" != "true" ]; then
   set -- "$@" --disable-source-maps

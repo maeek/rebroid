@@ -3,6 +3,7 @@ const path = require('node:path')
 const createNextIntlPlugin = require('next-intl/plugin')
 const { devEdgeRewrites } = require('./src/lib/dev-edge-rewrites.cjs')
 const { legacyRedirects } = require('./src/lib/navigation/legacy-redirects.cjs')
+const { workspaceSourceAliases } = require('./src/lib/workspace-source-aliases.cjs')
 
 // Typed ICU arguments (experimental): next-intl writes a git-ignored `*.d.json.ts` beside each English namespace.
 const englishMessages = path.join('src', 'i18n', 'messages', 'en')
@@ -39,27 +40,15 @@ const nextConfig = {
   allowedDevOrigins,
   output: 'standalone',
   pageExtensions: [...(includeTestRoutes ? ['e2e.tsx'] : []), 'tsx', 'ts', 'jsx', 'js'],
-  // Compile @rebroid/core from its TypeScript source through the `@rebroid/source` export
-  // condition, so the web app needs no package build. Turbopack cannot add export
-  // conditions, so `next build` and `next dev` (see dev.sh) both run with --webpack.
-  transpilePackages: ['@rebroid/core'],
-  webpack: (config, { isServer }) => {
-    config.resolve.conditionNames = ['@rebroid/source', ...(config.resolve.conditionNames ?? ['...'])]
-    // Editors load Monaco in an effect, which never runs on the server, but webpack would still compile its 70 MB
-    // into every server bundle that reaches an editor. The server gets an empty module instead.
-    if (isServer) config.resolve.alias = { ...config.resolve.alias, 'monaco-editor': false }
-    return config
-  },
-  // Each machine and network tab is its own route. Keep fewer compiled routes in memory while developing.
-  onDemandEntries: { maxInactiveAge: 30 * 1000, pagesBufferLength: 3 },
+  // Compile workspace packages such as @rebroid/core from their TypeScript source, so the web app needs no
+  // package build.
+  turbopack: { resolveAlias: workspaceSourceAliases(__dirname) },
   // The display sidecar serves the viewer directly. Keep slash normalization
   // disabled so same-origin viewer routes do not trigger redirect loops.
   skipTrailingSlashRedirect: true,
   experimental: {
     // Keep `next dev` from writing CLI upgrade instructions into AGENTS.md.
     agentUpgrade: false,
-    // Lowers webpack's peak memory in `next dev` and `next build` for slightly slower compiles.
-    webpackMemoryOptimizations: true,
     proxyClientMaxBodySize: '4mb',
     serverActions: {
       bodySizeLimit: process.env.NEXT_SERVER_ACTIONS_BODY_SIZE_LIMIT || '4mb'

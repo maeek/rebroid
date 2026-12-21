@@ -4,7 +4,6 @@
   "version": "0.1.0",
   "description": "Framework-neutral access vocabulary, Android runtime, automation and firewall policy shared by Rebroid applications.",
   "private": true,
-  "type": "commonjs",
   "sideEffects": false,
   "exports": {
     "./access/*.spec": null,
