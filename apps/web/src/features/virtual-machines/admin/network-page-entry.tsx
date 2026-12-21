@@ -5,7 +5,7 @@ import { NetworkPageLoading } from './network-page-loading'
 import type { NetworkView } from './network-model'
 
 const NetworkPageContent = async ({ hostId, uuid, view }: { hostId: string; uuid: string; view: NetworkView }) => {
-  const result = await loadNetworkPageData(hostId, uuid)
+  const result = await loadNetworkPageData(hostId, uuid, view)
   return 'host' in result ? (
     <NetworkPageClient
       data={result}
@@ -25,7 +25,7 @@ export const NetworkPageEntry = ({
   uuid: string
   view?: NetworkView
 }) => (
-  <Suspense fallback={<NetworkPageLoading />}>
+  <Suspense fallback={<NetworkPageLoading view={view} />}>
     <NetworkPageContent
       hostId={hostId}
       uuid={uuid}

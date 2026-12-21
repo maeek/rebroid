@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getBff } from '@/lib/http/bff'
-import type { VirtualMachineConsoleInfo, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineConsoleInfo } from '@/shared/contracts/virtual-machines'
 
 /** The machine route's path, which the console info and the console session mint share. */
 export const virtualMachineRoute = (hostId: string, uuid: string) =>
@@ -24,10 +24,10 @@ export const useVirtualMachineConsoleInfo = (
 ) => {
   const info = useQuery({
     queryKey: consoleInfoQueryKey(hostId, uuid),
-    queryFn: async ({ signal }) =>
-      (await getBff<VirtualMachineDetailRead>(virtualMachineRoute(hostId, uuid), signal)).console,
+    queryFn: ({ signal }) => getBff<VirtualMachineConsoleInfo>(`${virtualMachineRoute(hostId, uuid)}/console`, signal),
     initialData: initial,
-    staleTime: 30_000
+    // A state change reads it again below; otherwise it changes only when an administrator edits the console.
+    staleTime: 5 * 60_000
   })
   const refetch = info.refetch
   const lastState = useRef(state)

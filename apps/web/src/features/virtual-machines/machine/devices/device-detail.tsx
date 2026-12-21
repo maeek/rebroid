@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { IconArrowBackUp, IconChevronLeft, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -60,8 +60,8 @@ const DetailHeader = ({
   )
 }
 
-const codesText = (t: ReturnType<typeof useTranslations>, codes: readonly string[]) =>
-  codes.map(code => t(`errors.${code}` as never)).join(' ')
+/** The messages of error codes as one line. Takes a plain function: comparing translator types is costly. */
+const codesText = (codes: readonly string[], message: (code: string) => string) => codes.map(message).join(' ')
 
 /** The device's pending errors that are not about one field: its XML, or the whole device. */
 const DeviceErrorNotice = ({ codes }: { codes: readonly string[] | undefined }) => {
@@ -70,7 +70,7 @@ const DeviceErrorNotice = ({ codes }: { codes: readonly string[] | undefined }) 
   return (
     <Notice
       tone='danger'
-      title={codesText(t, codes)}
+      title={codesText(codes, code => t(`errors.${code}` as never))}
     />
   )
 }
@@ -118,7 +118,7 @@ export const ResourcesDetail = ({
               label={t(`resources.${key}`)}
               hint={hint}
               modified={saved[key] !== resources[key]}
-              error={codes ? codesText(t, codes) : undefined}
+              error={codes ? codesText(codes, code => t(`errors.${code}` as never)) : undefined}
             >
               <Input
                 name={key}
@@ -160,7 +160,8 @@ export const DeviceDetail = ({
   onPreviewXml,
   onRevert,
   onRemove,
-  onRestore
+  onRestore,
+  extras
 }: {
   hostId: string
   uuid: string
@@ -182,6 +183,8 @@ export const DeviceDetail = ({
   onRevert: () => void
   onRemove: () => void
   onRestore: () => void
+  /** Sections after a saved device's settings that are not part of its definition, such as its disk's storage. */
+  extras?: ReactNode
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
   const [view, setView] = useState<DetailView>('settings')
@@ -320,10 +323,12 @@ export const DeviceDetail = ({
             added={!saved}
             disabled={disabled}
             errors={errors}
+            limitsEditable={allowXml}
             onChange={onField}
           />
         </>
       ) : null}
+      {view === 'settings' && extras ? <SettingsSections>{extras}</SettingsSections> : null}
       {view === 'xml' ? (
         <div className='flex min-w-0 flex-col gap-3 @min-[640px]:lg:flex-1 @min-[640px]:lg:min-h-0'>
           <div className='grid gap-1'>

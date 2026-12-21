@@ -93,7 +93,7 @@ it('mints through the BFF, applies the snapshot and patches the cache', async ()
   })
 })
 
-it('reads the machines again after a reconnect', async () => {
+it('takes the list from a reconnect’s snapshot without reading it again', async () => {
   renderProvider()
   await flush()
   FakeSocket.instances[0]!.send({ kind: 'snapshot', hosts: [], machines: [] })
@@ -102,9 +102,9 @@ it('reads the machines again after a reconnect', async () => {
   await act(() => vi.advanceTimersByTimeAsync(3_000))
   act(() => FakeSocket.instances[0]!.onclose?.())
   await flush()
-  act(() => FakeSocket.instances[1]!.send({ kind: 'snapshot', hosts: [], machines: [] }))
+  act(() => FakeSocket.instances[1]!.send({ kind: 'snapshot', hosts: [], machines: [machine] }))
   await flush()
-  expect(getBff).toHaveBeenCalledWith('/api/bff/virtual-machines/machines', expect.any(AbortSignal))
+  expect(getBff).not.toHaveBeenCalled()
   expect(client.getQueryData<VirtualMachineList>(virtualMachinesQueryKey)?.machines).toEqual([machine])
 })
 

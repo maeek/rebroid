@@ -23,13 +23,16 @@ import { ConsoleCapabilities } from '../console/console-capabilities'
 import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
 import { useMachineWorkspaceHeight } from './devices/use-machine-workspace-height'
 import { MachineOverviewFacts } from './machine-platform-sections'
+import { MachineSnapshotsSection } from './recovery/machine-snapshots-section'
+import { MachineBackupsSection } from './storage/machine-backups-section'
 import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import type {
   HostReadStatus,
   VirtualMachineConsoleInfo,
   VirtualMachineDetailRead,
-  VirtualMachineKeyboardLayout
+  VirtualMachineKeyboardLayout,
+  VirtualMachineSummary
 } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 
@@ -320,7 +323,19 @@ export const MachineXmlSection = ({ xml }: { xml: RawMachineXml }) => {
   )
 }
 
-export const MachineRecoverySection = ({ xml }: { xml: RawMachineXml }) => {
+/**
+ * Recovery of one machine: a copy of its domain definition, and its snapshots for accounts that see backend details.
+ * Administrators take, revert and delete snapshots.
+ */
+export const MachineRecoverySection = ({
+  machine,
+  xml,
+  snapshots
+}: {
+  machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid' | 'state'>
+  xml: RawMachineXml
+  snapshots: 'manage' | 'view' | 'hidden'
+}) => {
   const t = useTranslations('virtualMachines.machine.recovery')
   return (
     <div className='grid gap-6'>
@@ -352,12 +367,13 @@ export const MachineRecoverySection = ({ xml }: { xml: RawMachineXml }) => {
           )}
         </SettingsField>
       </SettingsSection>
-      <SettingsSection title={t('restorePoints')}>
-        <Notice
-          tone='info'
-          title={t('restoreUnavailable')}
+      {snapshots === 'hidden' ? null : (
+        <MachineSnapshotsSection
+          machine={machine}
+          canManage={snapshots === 'manage'}
         />
-      </SettingsSection>
+      )}
+      {snapshots === 'manage' ? <MachineBackupsSection machine={machine} /> : null}
     </div>
   )
 }

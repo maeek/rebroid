@@ -43,16 +43,23 @@ const nextConfig = {
   // condition, so the web app needs no package build. Turbopack cannot add export
   // conditions, so `next build` and `next dev` (see dev.sh) both run with --webpack.
   transpilePackages: ['@rebroid/core'],
-  webpack: config => {
+  webpack: (config, { isServer }) => {
     config.resolve.conditionNames = ['@rebroid/source', ...(config.resolve.conditionNames ?? ['...'])]
+    // Editors load Monaco in an effect, which never runs on the server, but webpack would still compile its 70 MB
+    // into every server bundle that reaches an editor. The server gets an empty module instead.
+    if (isServer) config.resolve.alias = { ...config.resolve.alias, 'monaco-editor': false }
     return config
   },
+  // Each machine and network tab is its own route. Keep fewer compiled routes in memory while developing.
+  onDemandEntries: { maxInactiveAge: 30 * 1000, pagesBufferLength: 3 },
   // The display sidecar serves the viewer directly. Keep slash normalization
   // disabled so same-origin viewer routes do not trigger redirect loops.
   skipTrailingSlashRedirect: true,
   experimental: {
     // Keep `next dev` from writing CLI upgrade instructions into AGENTS.md.
     agentUpgrade: false,
+    // Lowers webpack's peak memory in `next dev` and `next build` for slightly slower compiles.
+    webpackMemoryOptimizations: true,
     proxyClientMaxBodySize: '4mb',
     serverActions: {
       bodySizeLimit: process.env.NEXT_SERVER_ACTIONS_BODY_SIZE_LIMIT || '4mb'

@@ -45,11 +45,23 @@ const mapMessages = (tree: MessageTree, transform: (message: string) => string):
   )
 
 /**
- * Every namespace for a locale. A message missing from a translation falls back to English, and development logs
+ * Every namespace for a locale, shared by every request; callers must not change it. A message missing from a translation falls back to English, and development logs
  * the key. `pseudo` returns the English messages stretched and accented.
  */
+const built = new Map<string, Messages>()
+
+/** Builds a tree once per process: the catalogs never change while it runs, and every request asks for one. */
+const buildOnce = (key: string, build: () => Messages): Messages => {
+  let messages = built.get(key)
+  if (!messages) {
+    messages = build()
+    built.set(key, messages)
+  }
+  return messages
+}
+
 export const loadMessages = (locale: Locale, { pseudo = false } = {}): Messages => {
-  if (pseudo) return mapMessages(en, pseudoLocalize) as Messages
-  if (locale === 'en') return { ...en }
-  return withFallback(en, catalogs[locale], locale, '') as Messages
+  if (pseudo) return buildOnce('pseudo', () => mapMessages(en, pseudoLocalize) as Messages)
+  if (locale === 'en') return buildOnce('en', () => ({ ...en }))
+  return buildOnce(locale, () => withFallback(en, catalogs[locale], locale, '') as Messages)
 }

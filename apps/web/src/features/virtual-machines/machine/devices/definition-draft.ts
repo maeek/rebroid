@@ -1,3 +1,4 @@
+import { diskLimitFields, diskLimitGroups } from '@/shared/model/virtual-machines/disk-limits'
 import { definitionErrorKey } from '@/shared/model/virtual-machines/machine-definition-errors'
 import { kindOf, templates, usesFields, type DeviceChoice } from './device-catalog'
 import type {
@@ -52,7 +53,8 @@ const deviceDefaults = (kind: DeviceKind): DeviceFields => {
       file: '',
       pool: null,
       volume: null,
-      readOnly: false
+      readOnly: false,
+      ...Object.fromEntries(diskLimitFields.map(field => [field, null]))
     }
   }
   if (kind === 'interface') {
@@ -210,6 +212,16 @@ const validateDisk = (errors: DraftErrors, id: string, fields: DeviceFields, add
   if (fields.sourceType === 'volume') {
     if (text(fields.pool) === '') addError(errors, id, 'pool', 'required')
     if (text(fields.volume) === '') addError(errors, id, 'volume', 'required')
+  }
+  for (const field of diskLimitFields) {
+    const value = fields[field]
+    if (isBlank(value)) continue
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) addError(errors, id, field, 'invalid')
+  }
+  for (const [total, ...directions] of diskLimitGroups) {
+    if (!isBlank(fields[total]) && directions.some(field => !isBlank(fields[field]))) {
+      addError(errors, id, total, 'limit_conflict')
+    }
   }
 }
 

@@ -11,7 +11,10 @@ import { AppViewerPane } from './app-viewer-pane'
 import { ApplicationViewerContext } from './application-viewer-context'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
-vi.mock('@/server/recent-apps/actions', () => ({ rememberRecentAppAction: vi.fn() }))
+vi.mock('@/shared/model/recent-apps/recent-apps', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/shared/model/recent-apps/recent-apps')>()),
+  rememberRecentApp: vi.fn()
+}))
 vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions', () => ({
   requestApplicationStartAction: vi.fn()
 }))

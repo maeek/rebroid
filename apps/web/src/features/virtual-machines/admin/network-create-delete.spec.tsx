@@ -22,6 +22,8 @@ const actions = vi.hoisted(() => ({
   readNetworkAttachedMachinesAction: vi.fn(),
   startVirtualMachineNetworkAction: vi.fn(),
   stopVirtualMachineNetworkAction: vi.fn(),
+  restartVirtualMachineNetworkAction: vi.fn(),
+  updateVirtualMachineNetworkConfigAction: vi.fn(),
   setVirtualMachineNetworkAutostartAction: vi.fn()
 }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/network-actions', () => actions)

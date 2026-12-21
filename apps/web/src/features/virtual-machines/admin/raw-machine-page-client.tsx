@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { IconUserCheck, IconUserMinus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
@@ -10,8 +10,15 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
-import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
-import { rawVirtualMachineViewHref, type VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
+import {
+  useVirtualMachineActionRunner,
+  type VirtualMachineActionRunner
+} from '@/hooks/use-virtual-machine-action-runner'
+import {
+  rawVirtualMachineViewHref,
+  virtualMachineViews,
+  type VirtualMachineView
+} from '@/shared/model/machines/virtual-machine-links'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
@@ -32,11 +39,13 @@ import {
 import { VmDockedConsole } from '../console/vm-docked-console'
 import { MachineDevicesSection } from '../machine/devices/machine-devices-section'
 import { domainFacts } from '../machine/domain-facts'
+import { MachineHealthSection } from '../machine/health/machine-health-section'
 import { MachinePerformanceSection } from '../machine/machine-performance-section'
 import { MachineOverviewFacts, MachinePlatformSection } from '../machine/machine-platform-sections'
 import { MachinePowerMenu } from '../machine/machine-power-menu'
 import { MachineConsoleSection, MachineXmlSection, MachineRecoverySection } from '../machine/machine-sections'
 import { MachineViewNavigation } from '../machine/machine-view-navigation'
+import { useRouteMachineView } from '../machine/use-route-machine-view'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
 import { noHardwareLinks, type MachineHardwareLinks } from './hardware-links'
 import { UnownedOwnerValue } from './owner-field-value'
@@ -57,39 +66,52 @@ const firmwareText = (
 }
 
 /** Administrators have every section. */
-export const rawMachineViews: readonly VirtualMachineView[] = [
-  'overview',
-  'devices',
-  'recovery',
-  'console',
-  'activity',
-  'xml'
-]
+export const rawMachineViews: readonly VirtualMachineView[] = virtualMachineViews
 
 const adminAbilities = virtualMachineAbilities({}, true)
 
-const Content = ({
+/** The server's read with the stream's newer state, which arrives without the hardware. */
+const liveMachine = (detail: VirtualMachineDetailRead, cached: VirtualMachineList['machines'][number] | undefined) => ({
+  ...detail.machine,
+  ...cached
+})
+
+type RawMachineFrameState = {
+  detail: VirtualMachineDetailRead
+  machine: ReturnType<typeof liveMachine>
+  host: VirtualMachineDetailRead['host']
+  runner: VirtualMachineActionRunner
+  accounts: readonly VirtualMachineAccount[]
+  owning: (mode: AdoptDialogMode) => void
+  releasing: () => void
+}
+
+const RawMachineFrameContext = createContext<RawMachineFrameState | null>(null)
+
+const useRawMachineFrame = () => {
+  const state = useContext(RawMachineFrameContext)
+  if (!state) throw new Error('A machine section needs its RawMachineFrame.')
+  return state
+}
+
+const FrameContent = ({
   detail,
-  view,
+  view: shownView,
   views,
-  xml,
   accounts,
-  links,
-  activity
+  children
 }: {
   detail: VirtualMachineDetailRead
-  view: VirtualMachineView
+  view?: VirtualMachineView
   views: readonly VirtualMachineView[]
-  xml: RawMachineXml
   accounts: readonly VirtualMachineAccount[]
-  links: MachineHardwareLinks
-  activity?: ReactNode
+  children: ReactNode
 }) => {
   const t = useTranslations('virtualMachines.admin')
   const navigation = useTranslations('shell.navigation')
   const tMachine = useTranslations('virtualMachines.admin.machine')
-  const tIdentity = useTranslations('virtualMachines.admin.machine.identity')
-  const tFirmware = useTranslations('virtualMachines.admin.machine.firmware')
+  const routeView = useRouteMachineView(views)
+  const view = shownView ?? routeView
   const refresh = useInventoryRefresh(detail)
   const runner = useVirtualMachineActionRunner()
   const ownership = useMachineOwnership(accounts)
@@ -104,43 +126,10 @@ const Content = ({
   })
   const { hostId, uuid } = detail.machine
   const cached = list?.machines.find(machine => machine.hostId === hostId && machine.uuid === uuid)
-  const machine = { ...detail.machine, ...cached }
-  const editable = machine.persistent
+  const machine = liveMachine(detail, cached)
   const host = list?.hosts.find(candidate => candidate.hostId === hostId) ?? detail.host
-  const hosts = [host]
   const busy = runner.pending(machine) !== undefined
   const inFlight = runner.shutdownInFlight(machine)
-  const owner = ownerName(accounts, machine.ownerUserId)
-  const facts = useMemo(() => ('xml' in xml ? domainFacts(xml.xml.xml) : null), [xml])
-
-  const firmware = firmwareText(machine.firmware, tFirmware)
-  const yesNo = (value: boolean) => tIdentity(value ? 'yes' : 'no')
-  const fields: DetailField[] = [
-    { label: tIdentity('host'), value: hostName(hosts, hostId) },
-    {
-      label: tIdentity('owner'),
-      value:
-        machine.ownerUserId === null ? (
-          <UnownedOwnerValue
-            unownedLabel={t('owner.unowned')}
-            adoptLabel={t('menu.adopt')}
-            onAdopt={() => setOwning('adopt')}
-          />
-        ) : (
-          (owner ?? t('owner.unknownAccount'))
-        )
-    },
-    { label: tIdentity('autostart'), value: yesNo(machine.autostart) },
-    { label: tIdentity('firmware'), value: firmware },
-    ...(machine.tags.length ? [{ label: tIdentity('tags'), value: machine.tags.join(' · '), fullWidth: true }] : []),
-    ...(machine.note ? [{ label: tIdentity('note'), value: machine.note, fullWidth: true }] : [])
-  ]
-  const technicalFields: DetailField[] = [
-    { label: tIdentity('uuid'), value: machine.uuid, copyValue: machine.uuid, code: true },
-    { label: tIdentity('name'), value: machine.name, copyValue: machine.name },
-    { label: tIdentity('displayName'), value: machine.displayName },
-    { label: tIdentity('persistent'), value: yesNo(machine.persistent) }
-  ]
 
   const header = (
     <CompactPageHeader
@@ -191,133 +180,260 @@ const Content = ({
     />
   )
 
+  const frame: RawMachineFrameState = {
+    detail,
+    machine,
+    host,
+    runner,
+    accounts,
+    owning: setOwning,
+    releasing: () => setReleasing(true)
+  }
+
   return (
-    <StandardPage className='gap-2'>
-      {header}
-      <PageContent>
-        <HostReadStatusNotices hosts={hosts} />
-        {machine.warning ? (
-          <Notice
-            tone='warning'
-            title={t('machines.grid.warningLabel')}
-            description={t('machines.grid.warningMessage', { message: machine.warning.message })}
+    <RawMachineFrameContext value={frame}>
+      <StandardPage className='gap-2'>
+        {header}
+        <PageContent>
+          <HostReadStatusNotices hosts={[host]} />
+          {machine.warning ? (
+            <Notice
+              tone='warning'
+              title={t('machines.grid.warningLabel')}
+              description={t('machines.grid.warningMessage', { message: machine.warning.message })}
+            />
+          ) : null}
+          <MachineViewNavigation
+            views={views}
+            showConsole
+            view={view}
+            hrefFor={item => rawVirtualMachineViewHref(hostId, uuid, item)}
           />
-        ) : null}
-        <MachineViewNavigation
-          views={views}
-          showConsole
-          view={view}
-          hrefFor={item => rawVirtualMachineViewHref(hostId, uuid, item)}
-        />
-        {view === 'overview' ? (
-          <>
-            <Section
-              surface='panel'
-              title={tMachine('sections.identity')}
-              actions={
-                machine.ownerUserId === null ? null : (
-                  <>
-                    <Button
-                      size='sm'
-                      variant='secondary'
-                      onClick={() => setOwning('transfer')}
-                    >
-                      <IconUserCheck className='size-4' />
-                      {t('menu.changeOwner')}
-                    </Button>
-                    <Button
-                      size='sm'
-                      variant='secondary'
-                      onClick={() => setReleasing(true)}
-                    >
-                      <IconUserMinus className='size-4' />
-                      {t('menu.release')}
-                    </Button>
-                  </>
-                )
-              }
-            >
-              <MachineOverviewFacts
-                machine={machine}
-                fields={fields}
-              />
-            </Section>
-            <MachinePerformanceSection
-              hostId={hostId}
-              uuid={uuid}
-              state={machine.state}
-            />
-            <MachinePlatformSection
-              facts={facts}
-              identityFields={technicalFields}
-            />
-          </>
-        ) : null}
-        {view === 'console' ? (
-          <>
-            <VmDockedConsole
-              hostId={hostId}
-              uuid={uuid}
-              initial={detail}
-              abilities={adminAbilities}
-              fullPageHref={vmConsolePath(machine)}
-              runner={runner}
-              className='w-full'
-            />
-            <MachineConsoleSection
-              runner={runner}
+          {children}
+          {owning ? (
+            <AdoptMachineDialog
+              key={owning}
               machine={machine}
-              host={host}
-              abilities={adminAbilities}
-              initial={detail.console}
+              mode={owning}
+              accounts={accounts}
+              ownership={ownership}
+              onClosed={() => setOwning(null)}
             />
-          </>
-        ) : null}
-        {view === 'xml' && !editable ? <MachineXmlSection xml={xml} /> : null}
-        {view === 'recovery' ? <MachineRecoverySection xml={xml} /> : null}
-        {view === 'devices' || (view === 'xml' && editable) ? (
-          <MachineDevicesSection
-            machine={detail.machine}
-            host={host}
-            links={links}
-            allowXml
-            initialDomainXml={view === 'xml'}
-            editable={editable}
-            facts={facts}
-          />
-        ) : null}
-        {view === 'activity' ? activity : null}
-        {owning ? (
-          <AdoptMachineDialog
-            key={owning}
-            machine={machine}
-            mode={owning}
+          ) : null}
+          <ReleaseMachineDialog
+            machine={releasing ? machine : null}
             accounts={accounts}
             ownership={ownership}
-            onClosed={() => setOwning(null)}
+            onClose={() => setReleasing(false)}
           />
-        ) : null}
-        <ReleaseMachineDialog
-          machine={releasing ? machine : null}
-          accounts={accounts}
-          ownership={ownership}
-          onClose={() => setReleasing(false)}
-        />
-        <ConfirmVirtualMachineActionDialog
-          action={confirming}
-          machineName={machineTitle(machine)}
-          pending={busy}
-          onOpenChange={open => {
-            if (!open) setConfirming(null)
-          }}
-          onConfirm={action => void runner.run(machine, action).then(() => setConfirming(null))}
-        />
-      </PageContent>
-    </StandardPage>
+          <ConfirmVirtualMachineActionDialog
+            action={confirming}
+            machineName={machineTitle(machine)}
+            pending={busy}
+            onOpenChange={open => {
+              if (!open) setConfirming(null)
+            }}
+            onConfirm={action => void runner.run(machine, action).then(() => setConfirming(null))}
+          />
+        </PageContent>
+      </StandardPage>
+    </RawMachineFrameContext>
   )
 }
 
-/** Administration → Virtual machines → Machines → one machine, with the same sections as the machine page. */
+/**
+ * The administration page's frame: heading, actions, tabs, live stream and dialogs. The machine's layout keeps it
+ * mounted while its sections change.
+ */
+export const RawMachineFrame = ({
+  detail,
+  view,
+  views = rawMachineViews,
+  accounts = [],
+  live = true,
+  children
+}: {
+  detail: VirtualMachineDetailRead
+  /** The open section. Without it the frame follows the address, as it does in the machine's layout. */
+  view?: VirtualMachineView
+  views?: readonly VirtualMachineView[]
+  accounts?: readonly VirtualMachineAccount[]
+  /** Whether the page subscribes to the live stream. Previews turn it off. */
+  live?: boolean
+  children: ReactNode
+}) => (
+  <VirtualMachineEventsProvider enabled={live}>
+    <FrameContent
+      detail={detail}
+      view={view}
+      views={views}
+      accounts={accounts}
+    >
+      {children}
+    </FrameContent>
+  </VirtualMachineEventsProvider>
+)
+
+export type RawMachineSectionsProps = {
+  view: VirtualMachineView
+  xml?: RawMachineXml
+  /** Where disks and networks open; absent without a match. */
+  links?: MachineHardwareLinks
+  /** The activity table, rendered on the server. */
+  activity?: ReactNode
+}
+
+/** The open section of a machine's administration page, inside its frame. */
+export const RawMachineSections = ({
+  view,
+  xml = { failed: true },
+  links = noHardwareLinks,
+  activity
+}: RawMachineSectionsProps) => {
+  const t = useTranslations('virtualMachines.admin')
+  const tMachine = useTranslations('virtualMachines.admin.machine')
+  const tIdentity = useTranslations('virtualMachines.admin.machine.identity')
+  const tFirmware = useTranslations('virtualMachines.admin.machine.firmware')
+  const { detail, machine, host, runner, accounts, owning, releasing } = useRawMachineFrame()
+  const { hostId, uuid } = machine
+  const editable = machine.persistent
+  const owner = ownerName(accounts, machine.ownerUserId)
+  const facts = useMemo(() => ('xml' in xml ? domainFacts(xml.xml.xml) : null), [xml])
+
+  const firmware = firmwareText(machine.firmware, tFirmware)
+  const yesNo = (value: boolean) => tIdentity(value ? 'yes' : 'no')
+  const fields: DetailField[] = [
+    { label: tIdentity('host'), value: hostName([host], hostId) },
+    {
+      label: tIdentity('owner'),
+      value:
+        machine.ownerUserId === null ? (
+          <UnownedOwnerValue
+            unownedLabel={t('owner.unowned')}
+            adoptLabel={t('menu.adopt')}
+            onAdopt={() => owning('adopt')}
+          />
+        ) : (
+          (owner ?? t('owner.unknownAccount'))
+        )
+    },
+    { label: tIdentity('autostart'), value: yesNo(machine.autostart) },
+    { label: tIdentity('firmware'), value: firmware },
+    ...(machine.tags.length ? [{ label: tIdentity('tags'), value: machine.tags.join(' · '), fullWidth: true }] : []),
+    ...(machine.note ? [{ label: tIdentity('note'), value: machine.note, fullWidth: true }] : [])
+  ]
+  const technicalFields: DetailField[] = [
+    { label: tIdentity('uuid'), value: machine.uuid, copyValue: machine.uuid, code: true },
+    { label: tIdentity('name'), value: machine.name, copyValue: machine.name },
+    { label: tIdentity('displayName'), value: machine.displayName },
+    { label: tIdentity('persistent'), value: yesNo(machine.persistent) }
+  ]
+
+  return (
+    <>
+      {view === 'overview' ? (
+        <>
+          <Section
+            surface='panel'
+            title={tMachine('sections.identity')}
+            actions={
+              machine.ownerUserId === null ? null : (
+                <>
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    onClick={() => owning('transfer')}
+                  >
+                    <IconUserCheck className='size-4' />
+                    {t('menu.changeOwner')}
+                  </Button>
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    onClick={releasing}
+                  >
+                    <IconUserMinus className='size-4' />
+                    {t('menu.release')}
+                  </Button>
+                </>
+              )
+            }
+          >
+            <MachineOverviewFacts
+              machine={machine}
+              fields={fields}
+            />
+          </Section>
+          <MachinePerformanceSection
+            hostId={hostId}
+            uuid={uuid}
+            state={machine.state}
+          />
+          <MachinePlatformSection
+            facts={facts}
+            identityFields={technicalFields}
+          />
+        </>
+      ) : null}
+      {view === 'console' ? (
+        <>
+          <VmDockedConsole
+            hostId={hostId}
+            uuid={uuid}
+            initial={detail}
+            abilities={adminAbilities}
+            fullPageHref={vmConsolePath(machine)}
+            runner={runner}
+            className='w-full'
+          />
+          <MachineConsoleSection
+            runner={runner}
+            machine={machine}
+            host={host}
+            abilities={adminAbilities}
+            initial={detail.console}
+          />
+        </>
+      ) : null}
+      {view === 'xml' && !editable ? <MachineXmlSection xml={xml} /> : null}
+      {view === 'recovery' ? (
+        <MachineRecoverySection
+          machine={machine}
+          xml={xml}
+          snapshots='manage'
+        />
+      ) : null}
+      {view === 'health' ? <MachineHealthSection machine={machine} /> : null}
+      {view === 'devices' || (view === 'xml' && editable) ? (
+        <MachineDevicesSection
+          machine={detail.machine}
+          host={host}
+          links={links}
+          allowXml
+          initialDomainXml={view === 'xml'}
+          editable={editable}
+          facts={facts}
+        />
+      ) : null}
+      {view === 'activity' ? activity : null}
+    </>
+  )
+}
+
+/** The section's skeleton while its data loads; the frame above it stays. */
+export const RawMachineSectionLoading = () => (
+  <Section surface='panel'>
+    <DetailFields
+      loading
+      fields={loadingDetailFields(8)}
+    />
+  </Section>
+)
+
+/**
+ * Administration → Virtual machines → Machines → one machine in one piece, for previews, tests and loading: the frame
+ * with one section, or the page's skeleton or failure without a machine.
+ */
 export const RawMachinePageClient = ({
   detail,
   view = 'overview',
@@ -373,16 +489,19 @@ export const RawMachinePageClient = ({
     )
   }
   return (
-    <VirtualMachineEventsProvider enabled={live}>
-      <Content
-        detail={detail}
+    <RawMachineFrame
+      detail={detail}
+      view={view}
+      views={views}
+      accounts={accounts}
+      live={live}
+    >
+      <RawMachineSections
         view={view}
-        views={views}
         xml={xml}
-        accounts={accounts}
         links={links}
         activity={activity}
       />
-    </VirtualMachineEventsProvider>
+    </RawMachineFrame>
   )
 }

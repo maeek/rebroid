@@ -19,9 +19,8 @@ import {
 import { useHydrated } from '@/hooks/use-hydrated'
 import { useValueChange } from '@/hooks/use-value-change'
 import { getBff } from '@/lib/http/bff'
-import { rememberRecentAppAction } from '@/server/recent-apps/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
-import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
+import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { ownedViewerCapabilities } from '@/shared/permissions/viewer-capabilities'
 import type { ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
@@ -127,9 +126,7 @@ export const ApplicationViewerProvider = ({
 
   useEffect(() => {
     if (currentAppId) {
-      void rememberRecentAppAction(currentAppId)
-        .then(notifyRecentAppsUpdated)
-        .catch(() => undefined)
+      rememberRecentApp(currentAppId)
     }
   }, [currentAppId])
 

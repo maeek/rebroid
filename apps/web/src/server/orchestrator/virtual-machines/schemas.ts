@@ -4,6 +4,10 @@ import { deviceKinds } from '@/shared/model/virtual-machines/device-kinds'
 import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { contractObject } from '../response-schema'
 import type {
+  VirtualMachineNetworkConfig,
+  VirtualMachineNetworkConfigUpdate,
+  VirtualMachineNetworkDhcpLease,
+  VirtualMachineNetworkSettings,
   HostReadStatus,
   VirtualMachineActionResponse,
   VirtualMachineAnnotation,
@@ -14,6 +18,11 @@ import type {
   VirtualMachineConsoleSessionMint,
   VirtualMachineDefinition,
   VirtualMachineDefinitionUpdate,
+  VirtualMachineCompatibility,
+  VirtualMachineGuestInfo,
+  VirtualMachineSnapshot,
+  VirtualMachineHealth,
+  VirtualMachinePendingChanges,
   VirtualMachineHost,
   VirtualMachineHostPublicKey,
   VirtualMachineHostResources,
@@ -122,6 +131,19 @@ export const machineDetailResponseSchema = contractObject<Schemas['MachineDetail
   )
 })
 
+/** Every machine of a host with its disks and interfaces, for finding what uses a network or volume. */
+export const machineHardwareListSchema = contractObject<Schemas['MachineHardwareListDto']>()({
+  host: hostReadStatusSchema,
+  machines: z.array(
+    z.object({
+      uuid: z.string(),
+      name: z.string(),
+      disks: z.array(diskSchema),
+      interfaces: z.array(interfaceSchema)
+    })
+  )
+})
+
 export const machineActionResponseSchema = contractObject<VirtualMachineActionResponse>()({
   host: hostReadStatusSchema,
   machine: machineSummarySchema
@@ -224,8 +246,108 @@ const definitionShape = {
   running: z.boolean()
 }
 
-export const machineDeviceOptionsSchema = contractObject<Schemas['MachineDeviceOptionsDto']>()({
-  options: z.record(z.string(), z.array(z.string()))
+const nullableString = z.string().nullable()
+const supportStatus = z.enum(['supported', 'unsupported', 'unknown'])
+
+export const machinePendingChangesSchema = contractObject<VirtualMachinePendingChanges>()({
+  running: z.boolean(),
+  changes: z.array(
+    z.object({
+      scope: z.enum(['device', 'setting']),
+      id: z.string(),
+      kind: z.enum(deviceKinds).nullable(),
+      summary: nullableString,
+      area: z.enum(['processor', 'memory', 'boot', 'platform']).nullable(),
+      change: z.enum(['added', 'removed', 'changed']),
+      fields: z.array(z.object({ name: z.string(), running: nullableString, next: nullableString }))
+    })
+  )
+})
+
+export const machineCompatibilitySchema = contractObject<VirtualMachineCompatibility>()({
+  target: z.object({
+    emulator: nullableString,
+    arch: nullableString,
+    machine: nullableString,
+    virtType: nullableString
+  }),
+  maxVcpus: nullableNumber,
+  cpuModes: z.array(z.object({ name: z.string(), supported: z.boolean(), model: nullableString })),
+  firmware: z.array(z.string()),
+  secureBoot: z.boolean().nullable(),
+  features: z.array(z.object({ name: z.string(), status: supportStatus })),
+  options: z.record(z.string(), z.array(z.string())),
+  checks: z.array(z.object({ subject: z.string(), path: z.string(), value: z.string(), status: supportStatus }))
+})
+
+export const machineHealthSchema = contractObject<VirtualMachineHealth>()({
+  running: z.boolean(),
+  disks: z.array(
+    z.object({
+      target: z.string(),
+      device: z.string(),
+      capacityBytes: nullableNumber,
+      allocationBytes: nullableNumber,
+      physicalBytes: nullableNumber,
+      error: z.enum(['none', 'unspecified', 'no-space'])
+    })
+  ),
+  memory: z
+    .object({
+      actualBytes: nullableNumber,
+      availableBytes: nullableNumber,
+      unusedBytes: nullableNumber,
+      usableBytes: nullableNumber,
+      diskCachesBytes: nullableNumber,
+      swapInBytes: nullableNumber,
+      swapOutBytes: nullableNumber,
+      majorFaults: nullableNumber,
+      residentBytes: nullableNumber,
+      updatedAtMs: nullableNumber
+    })
+    .nullable(),
+  messages: z.array(z.object({ kind: z.enum(['tainting', 'deprecation', 'io-error']), text: z.string() })),
+  pendingChanges: z.number()
+})
+
+export const machineGuestInfoSchema = contractObject<VirtualMachineGuestInfo>()({
+  running: z.boolean(),
+  agent: z.enum(['connected', 'unavailable']),
+  hostname: nullableString,
+  os: z
+    .object({
+      id: nullableString,
+      name: nullableString,
+      version: nullableString,
+      kernel: nullableString,
+      machine: nullableString
+    })
+    .nullable(),
+  timezone: nullableString,
+  filesystems: z.array(
+    z.object({
+      mountpoint: z.string(),
+      name: z.string(),
+      type: z.string(),
+      totalBytes: nullableNumber,
+      usedBytes: nullableNumber,
+      disks: z.array(z.string())
+    })
+  ),
+  addresses: z.array(
+    z.object({
+      source: z.enum(['agent', 'lease', 'arp']),
+      status: z.enum(['ok', 'unavailable']),
+      interfaces: z.array(
+        z.object({
+          name: z.string(),
+          mac: nullableString,
+          addresses: z.array(z.object({ address: z.string(), prefix: z.number(), family: z.enum(['ipv4', 'ipv6']) }))
+        })
+      )
+    })
+  ),
+  readAtMs: z.number()
 })
 
 export const machineHostDevicesSchema = z.array(
@@ -351,6 +473,98 @@ export const networkXmlSchema = contractObject<VirtualMachineNetworkXml>()({
   xml: z.string()
 })
 
+const networkRateSchema = contractObject<Schemas['NetworkRateDto']>()({
+  average: z.number(),
+  peak: z.number().nullable(),
+  burst: z.number().nullable()
+})
+
+const networkBandwidthSchema = contractObject<Schemas['NetworkBandwidthDto']>()({
+  inbound: networkRateSchema.nullable(),
+  outbound: networkRateSchema.nullable()
+})
+
+const networkSettingsSchema = contractObject<VirtualMachineNetworkSettings>()({
+  forward: contractObject<Schemas['NetworkForwardSettingsDto']>()({
+    mode: z.enum(['isolated', 'nat', 'route', 'open', 'bridge', 'private', 'vepa', 'passthrough']),
+    device: z.string().nullable(),
+    interfaces: z.array(z.string()),
+    natPorts: contractObject<Schemas['NetworkNatPortsDto']>()({ start: z.number(), end: z.number() }).nullable()
+  }),
+  bridge: contractObject<Schemas['NetworkBridgeSettingsDto']>()({
+    name: z.string().nullable(),
+    stp: z.boolean(),
+    delay: z.number().nullable()
+  }),
+  mtu: z.number().nullable(),
+  domain: contractObject<Schemas['NetworkDomainSettingsDto']>()({
+    name: z.string().nullable(),
+    localOnly: z.boolean()
+  }),
+  ips: z.array(
+    contractObject<Schemas['NetworkIpSettingsDto']>()({
+      family: z.enum(['ipv4', 'ipv6']),
+      address: z.string(),
+      prefix: z.number(),
+      dhcp: contractObject<Schemas['NetworkDhcpSettingsDto']>()({
+        ranges: z.array(
+          contractObject<Schemas['NetworkDhcpRangeSettingsDto']>()({ start: z.string(), end: z.string() })
+        ),
+        hosts: z.array(
+          contractObject<Schemas['NetworkDhcpHostDto']>()({
+            mac: z.string().nullable(),
+            name: z.string().nullable(),
+            ip: z.string()
+          })
+        )
+      }).nullable()
+    })
+  ),
+  dns: contractObject<Schemas['NetworkDnsSettingsDto']>()({
+    enabled: z.boolean(),
+    forwarders: z.array(z.string()),
+    hosts: z.array(contractObject<Schemas['NetworkDnsHostDto']>()({ ip: z.string(), hostnames: z.array(z.string()) }))
+  }),
+  portGroups: z.array(
+    contractObject<Schemas['NetworkPortGroupDto']>()({
+      name: z.string(),
+      isDefault: z.boolean(),
+      vlanTag: z.number().nullable(),
+      bandwidth: networkBandwidthSchema.nullable()
+    })
+  ),
+  bandwidth: networkBandwidthSchema
+})
+
+export const networkConfigSchema = contractObject<VirtualMachineNetworkConfig>()({
+  revision: z.string(),
+  name: z.string(),
+  active: z.boolean(),
+  xml: z.string(),
+  settings: networkSettingsSchema.nullable(),
+  restartPending: z.boolean()
+})
+
+export const networkConfigUpdateSchema = contractObject<VirtualMachineNetworkConfigUpdate>()({
+  config: networkConfigSchema,
+  live: z.enum(['applied', 'restart', 'inactive'])
+})
+
+export const networkDhcpLeaseListSchema = contractObject<Schemas['NetworkDhcpLeaseListDto']>()({
+  leases: z.array(
+    contractObject<VirtualMachineNetworkDhcpLease>()({
+      interfaceName: z.string(),
+      family: z.enum(['ipv4', 'ipv6']),
+      ip: z.string(),
+      prefix: z.number(),
+      mac: z.string().nullable(),
+      hostname: z.string().nullable(),
+      clientId: z.string().nullable(),
+      expiresAt: z.string().nullable()
+    })
+  )
+})
+
 const storagePoolSchema = contractObject<Schemas['StoragePoolDto']>()({
   hostId: z.string(),
   uuid: z.string(),
@@ -423,3 +637,18 @@ export const consoleSessionMintSchema = contractObject<VirtualMachineConsoleSess
   pointer: z.enum(['tablet', 'relative-only']),
   resizable: z.literal('unknown')
 })
+
+const snapshotLocation = z.enum(['internal', 'external', 'none'])
+
+export const machineSnapshotSchema = contractObject<VirtualMachineSnapshot>()({
+  name: z.string(),
+  description: nullableString,
+  createdAtMs: nullableNumber,
+  state: z.string(),
+  parent: nullableString,
+  current: z.boolean(),
+  memory: snapshotLocation,
+  disks: z.array(z.object({ target: z.string(), location: snapshotLocation }))
+})
+
+export const machineSnapshotListSchema = z.array(machineSnapshotSchema)

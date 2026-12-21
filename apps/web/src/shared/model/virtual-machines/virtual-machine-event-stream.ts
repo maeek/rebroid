@@ -37,8 +37,8 @@ export type VirtualMachineStreamOptions = {
   /** Asks the BFF for a token and the URL to open. */
   mint: (signal: AbortSignal) => Promise<VirtualMachineEventStream>
   onEvent: (event: VirtualMachineStreamEvent) => void
-  /** Called after a reconnect's snapshot, so the caller can read the list again. */
-  onReconnected: () => void
+  /** Called after a reconnect's snapshot. */
+  onReconnected?: () => void
   onStatus: (status: VirtualMachineStreamStatus) => void
   createSocket?: (url: string) => WebSocket
 }
@@ -156,7 +156,7 @@ export const startVirtualMachineStream = ({
         hasConnected = true
         setStatus('live')
         onEvent(event)
-        if (reconnected) onReconnected()
+        if (reconnected) onReconnected?.()
         return
       }
       onEvent(event)

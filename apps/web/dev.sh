@@ -23,8 +23,19 @@ if [ "${REBROID_KEEP_NEXTAUTH_URL:-false}" != "true" ]; then
   unset NEXTAUTH_URL AUTH_URL
 fi
 
-# Webpack, like `next build`, resolves @rebroid/core from source; Turbopack would read its unbuilt dist.
-set -- next dev --webpack --experimental-https --hostname "$DEV_HOST" -p "$PORT"
+# Next gives the dev server half the machine's memory, and V8 lets garbage grow to that limit before it collects
+# hard. Cap it lower; raise DEV_MAX_OLD_SPACE_MB if a compile runs out of memory.
+case " ${NODE_OPTIONS:-} " in
+  *max-old-space-size*|*max_old_space_size*) ;;
+  *) export NODE_OPTIONS="--max-old-space-size=${DEV_MAX_OLD_SPACE_MB:-4096} ${NODE_OPTIONS:-}" ;;
+esac
+
+set -- next dev --experimental-https --hostname "$DEV_HOST" -p "$PORT"
+# Node keeps a parsed source map for every server module, and each dev route bundles its own copy of the app.
+# Set DEV_SOURCE_MAPS=true for source-mapped server stack traces at the cost of several GB.
+if [ "${DEV_SOURCE_MAPS:-false}" != "true" ]; then
+  set -- "$@" --disable-source-maps
+fi
 if [ -n "${DEV_HTTPS_KEY:-}${DEV_HTTPS_CERT:-}" ]; then
   : "${DEV_HTTPS_KEY:?Set DEV_HTTPS_KEY with DEV_HTTPS_CERT}"
   : "${DEV_HTTPS_CERT:?Set DEV_HTTPS_CERT with DEV_HTTPS_KEY}"

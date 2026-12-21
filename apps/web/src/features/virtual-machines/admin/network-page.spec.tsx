@@ -3,9 +3,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  restartVirtualMachineNetworkAction,
   setVirtualMachineNetworkAutostartAction,
   startVirtualMachineNetworkAction,
-  stopVirtualMachineNetworkAction
+  stopVirtualMachineNetworkAction,
+  updateVirtualMachineNetworkConfigAction
 } from '@/server/orchestrator/virtual-machines/actions/network-actions'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewNetworkPage, previewNetworkReads, previewStoppedNetworkPage } from './inventory-preview'
@@ -22,11 +24,32 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/server/orchestrator/virtual-machines/actions/network-actions', () => ({
   startVirtualMachineNetworkAction: vi.fn(),
   stopVirtualMachineNetworkAction: vi.fn(),
+  restartVirtualMachineNetworkAction: vi.fn(),
+  updateVirtualMachineNetworkConfigAction: vi.fn(),
   setVirtualMachineNetworkAutostartAction: vi.fn()
+}))
+
+vi.mock('@/shared/ui/xml-editor', () => ({
+  XmlEditor: ({ value, label, onChange }: Parameters<typeof import('@/shared/ui/xml-editor').XmlEditor>[0]) =>
+    onChange ? (
+      <textarea
+        aria-label={label}
+        value={value}
+        onChange={event => onChange(event.target.value)}
+      />
+    ) : (
+      <pre aria-label={label}>{value}</pre>
+    )
 }))
 
 const wrap = { wrapper: QueryClientWrapper }
 const done = { ok: true, data: {}, requestId: 'r' }
+
+const readConfig = () => {
+  const config = previewNetworkPage.config
+  if (!config || !('value' in config)) throw new Error('The preview has no configuration')
+  return config.value
+}
 
 const row = (name: string) => {
   const found = screen
@@ -40,6 +63,12 @@ beforeEach(() => {
   vi.mocked(startVirtualMachineNetworkAction).mockResolvedValue(done as never)
   vi.mocked(stopVirtualMachineNetworkAction).mockResolvedValue(done as never)
   vi.mocked(setVirtualMachineNetworkAutostartAction).mockResolvedValue(done as never)
+  vi.mocked(restartVirtualMachineNetworkAction).mockResolvedValue(done as never)
+  vi.mocked(updateVirtualMachineNetworkConfigAction).mockResolvedValue({
+    ok: true,
+    data: { live: 'applied' },
+    requestId: 'r'
+  } as never)
 })
 afterEach(() => {
   vi.clearAllMocks()
@@ -55,22 +84,60 @@ describe('NetworkPageClient', () => {
     expect(screen.getAllByText('Autostart').length).toBeGreaterThan(0)
   })
 
-  it('shows the bridge, address, DHCP range, attached machines and the XML', () => {
+  it('shows the bridge, address and DHCP range, and links the attached machines tab', () => {
     render(<NetworkPageClient data={previewNetworkPage} />, wrap)
     expect(screen.getAllByText(/virbr0/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/192\.168\.122\.1\/24/).length).toBeGreaterThan(0)
     expect(screen.getByText('192.168.122.2 – 192.168.122.254')).toBeTruthy()
+    const tabs = screen.getByRole('navigation', { name: 'Network sections' })
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map(link => link.textContent)
+    ).toEqual(['Overview', 'Configuration', 'Leases', 'Machines', 'XML'])
+    expect(screen.queryByRole('link', { name: 'build-ubuntu' })).toBeNull()
+    expect(screen.queryByText('Network XML')).toBeNull()
+  })
+
+  it('lists the attached machines on their own tab', () => {
+    render(
+      <NetworkPageClient
+        data={previewNetworkPage}
+        view='machines'
+      />,
+      wrap
+    )
     expect(screen.getByRole('link', { name: 'build-ubuntu' }).getAttribute('href')).toBe(
       '/virtual-machines/machines/local/a1000000-0000-4000-8000-000000000001'
     )
     expect(screen.getByText('win11-test')).toBeTruthy()
-    expect(screen.queryByText('Network XML')).toBeNull()
   })
 
-  it('shows the XML on its own tab', () => {
+  it('edits the stored XML on its own tab and saves it against the revision read', async () => {
     render(
       <NetworkPageClient
         data={previewNetworkPage}
+        view='xml'
+      />,
+      wrap
+    )
+    const editor = screen.getByRole('textbox', { name: 'Stored definition' })
+    expect((editor as HTMLTextAreaElement).value).toContain("<forward mode='nat'/>")
+    const xml = (editor as HTMLTextAreaElement).value.replace("<forward mode='nat'/>", "<forward mode='route'/>")
+    fireEvent.change(editor, { target: { value: xml } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() =>
+      expect(updateVirtualMachineNetworkConfigAction).toHaveBeenCalledWith('local', previewNetworkPage.network?.uuid, {
+        expectedRevision: 'r1',
+        xml
+      })
+    )
+  })
+
+  it('shows the running XML read-only when the stored definition could not be read', () => {
+    render(
+      <NetworkPageClient
+        data={{ ...previewNetworkPage, config: { failed: true } }}
         view='xml'
       />,
       wrap
@@ -79,9 +146,118 @@ describe('NetworkPageClient', () => {
     expect(screen.getByText(/<forward mode='nat'\/>/)).toBeTruthy()
   })
 
+  it('changes the network type and subnet in the configuration and saves the settings', async () => {
+    render(
+      <NetworkPageClient
+        data={previewNetworkPage}
+        view='configuration'
+      />,
+      wrap
+    )
+    expect(screen.getByRole('radio', { name: /NAT/ }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByRole('radio', { name: /Isolated/ }))
+    expect(screen.queryByText('Outbound interface')).toBeNull()
+    const address = screen.getByRole('textbox', { name: 'Gateway and subnet' })
+    fireEvent.change(address, { target: { value: '10.9.0.1/16' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(updateVirtualMachineNetworkConfigAction).toHaveBeenCalled())
+    const [, , change] = vi.mocked(updateVirtualMachineNetworkConfigAction).mock.calls[0]
+    expect(change).toMatchObject({
+      expectedRevision: 'r1',
+      settings: {
+        forward: { mode: 'isolated', device: null, natPorts: null },
+        ips: [{ family: 'ipv4', address: '10.9.0.1', prefix: 16 }]
+      }
+    })
+  })
+
+  it('keeps an unfinished subnet from being saved', () => {
+    render(
+      <NetworkPageClient
+        data={previewNetworkPage}
+        view='configuration'
+      />,
+      wrap
+    )
+    fireEvent.change(screen.getByRole('textbox', { name: 'Gateway and subnet' }), { target: { value: '10.9.0' } })
+    expect(screen.getByRole('button', { name: 'Save changes' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('shows the field a refused setting belongs to', async () => {
+    vi.mocked(updateVirtualMachineNetworkConfigAction).mockResolvedValue({
+      ok: false,
+      requestId: 'r',
+      error: {
+        message: 'Some of the network settings were refused.',
+        code: 'validation',
+        status: 422,
+        requestId: 'r',
+        fieldErrors: { 'ips.0.dhcp.ranges.0.end': ['outside'] }
+      }
+    } as never)
+    render(
+      <NetworkPageClient
+        data={previewNetworkPage}
+        view='configuration'
+      />,
+      wrap
+    )
+    fireEvent.change(screen.getByRole('textbox', { name: 'Last address 1' }), { target: { value: '192.168.200.9' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText('This address is outside the subnet.')).toBeTruthy()
+  })
+
+  it('lists the leases with their machines and makes one fixed', async () => {
+    render(
+      <NetworkPageClient
+        data={previewNetworkPage}
+        view='leases'
+      />,
+      wrap
+    )
+    expect(screen.getByRole('link', { name: 'build-ubuntu' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Make fixed' }))
+    await waitFor(() => expect(updateVirtualMachineNetworkConfigAction).toHaveBeenCalled())
+    const [, , change] = vi.mocked(updateVirtualMachineNetworkConfigAction).mock.calls[0]
+    expect(change).toMatchObject({
+      settings: {
+        ips: [{ dhcp: { hosts: [{ mac: '52:54:00:aa:01:01', name: 'build-ubuntu', ip: '192.168.122.45' }] } }]
+      }
+    })
+  })
+
+  it('offers a restart while the running network waits for one, and asks first', async () => {
+    const config = { ...previewNetworkPage.config, value: { ...readConfig(), restartPending: true } }
+    render(
+      <NetworkPageClient
+        data={{ ...previewNetworkPage, config }}
+        view='configuration'
+      />,
+      wrap
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Restart network' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/2 machines lose their connection/)).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Restart network' }))
+    await waitFor(() =>
+      expect(restartVirtualMachineNetworkAction).toHaveBeenCalledWith('local', previewNetworkPage.network?.uuid)
+    )
+  })
+
   it('says when the attached machines or the XML could not be read', () => {
-    const data = { ...previewNetworkPage, machines: null, xml: { failed: true as const } }
-    const { unmount } = render(<NetworkPageClient data={data} />, wrap)
+    const data = {
+      ...previewNetworkPage,
+      machines: null,
+      xml: { failed: true as const },
+      config: { failed: true as const }
+    }
+    const { unmount } = render(
+      <NetworkPageClient
+        data={data}
+        view='machines'
+      />,
+      wrap
+    )
     expect(screen.getByText('The attached machines could not be read.')).toBeTruthy()
     unmount()
     render(
@@ -145,9 +321,13 @@ describe('NetworkPageClient', () => {
 })
 
 describe('NetworksPageClient actions', () => {
-  it('opens the network page on a row click', () => {
+  it('links the network name and opens the network page on a row click', () => {
     render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
-    fireEvent.click(within(row('host-bridge')).getByText('host-bridge'))
+    expect(within(row('host-bridge')).getByRole('link', { name: 'host-bridge' })).toHaveAttribute(
+      'href',
+      '/virtual-machines/networks/lab-1/n-4'
+    )
+    fireEvent.click(within(row('host-bridge')).getByText('br0'))
     expect(push).toHaveBeenCalledWith('/virtual-machines/networks/lab-1/n-4')
   })
 

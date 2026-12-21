@@ -10,6 +10,8 @@ import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const pollMs = 15_000
 const connectingPollMs = 3000
+/** Console readiness is not in the stream; it changes only with the console service, so a slow poll is enough. */
+const streamedConsolesPollMs = 60_000
 
 /** A host that is connecting or whose key the host has not accepted yet: the state that changes without any click. */
 const waitingForConnection = (host: VirtualMachineHost) =>
@@ -18,7 +20,8 @@ const waitingForConnection = (host: VirtualMachineHost) =>
 
 /**
  * The hosts, from the server render first. While the feature is on, the live stream tells when a host's state moved
- * and the list is read again; the feature being off leaves the stream unavailable, so the list polls instead.
+ * and the list is read again, so it polls only while a host connects; the feature being off leaves the stream
+ * unavailable, so the list polls instead.
  */
 export const useLiveHosts = (
   initialHosts: VirtualMachineHost[],
@@ -30,13 +33,17 @@ export const useLiveHosts = (
     queryKey: virtualMachineHostsQueryKey,
     queryFn: ({ signal }) => getBff<VirtualMachineHost[]>('/api/bff/virtual-machines/hosts', signal),
     initialData: initialHosts,
-    refetchInterval: query => (query.state.data?.some(waitingForConnection) ? connectingPollMs : pollMs)
+    // The stream reports host state changes, so the list polls only without it or while a host connects.
+    refetchInterval: query => {
+      if (query.state.data?.some(waitingForConnection)) return connectingPollMs
+      return streamed ? false : pollMs
+    }
   })
   const consoles = useQuery({
     queryKey: hostConsolesQueryKey,
     queryFn: ({ signal }) => getBff<HostConsoleStates>('/api/bff/virtual-machines/host-consoles', signal),
     initialData: initialConsoles,
-    refetchInterval: pollMs
+    refetchInterval: streamed ? streamedConsolesPollMs : pollMs
   })
   const stream = useQuery({
     queryKey: virtualMachinesQueryKey,

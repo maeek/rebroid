@@ -94,11 +94,11 @@ export function CpuGrid({ title, hint, label, value, capacity, disabled, onChang
       </div>
       <div className='flex flex-wrap gap-x-5 gap-y-2 text-xs text-foreground-muted'>
         <span className='flex items-center gap-2'>
-          <span className='size-3 rounded-sm bg-primary' />
+          <span className='size-3 rounded-xs bg-primary' />
           {t('allocated', { count: String(Math.max(0, Math.min(count, selected))) })}
         </span>
         <span className='flex items-center gap-2'>
-          <span className='size-3 rounded-sm bg-control-hover ring-1 ring-control-border' />
+          <span className='size-3 rounded-xs bg-control-hover ring-1 ring-control-border' />
           {t('available', { count: String(count - Math.max(0, Math.min(count, selected))) })}
         </span>
       </div>

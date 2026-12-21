@@ -5,11 +5,12 @@ import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
-import { deviceKinds } from '@/shared/model/virtual-machines/device-kinds'
 import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { machineMetadataLimits } from '@/shared/model/virtual-machines/machine-metadata-limits'
+import { snapshotDescriptionMaxLength, snapshotNamePattern } from '@/shared/model/virtual-machines/snapshot-names'
 import { authorizeVirtualMachines } from '../caller'
 import { orchestratorVirtualMachinesClient as client } from '../client'
+import { definitionChangeSchema } from '../definition-change-input'
 import type {
   VirtualMachineActionResponse,
   VirtualMachineAnnotation,
@@ -18,7 +19,9 @@ import type {
   VirtualMachineDefinitionChange,
   VirtualMachineDefinitionUpdate,
   VirtualMachineLifecycleAction,
-  VirtualMachineMetadataInput
+  VirtualMachineMetadataInput,
+  VirtualMachineSnapshot,
+  VirtualMachineSnapshotInput
 } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
@@ -36,30 +39,16 @@ const metadataInput = target.extend({
     .partial()
     .refine(details => Object.keys(details).length > 0)
 })
-const definitionFields = z.record(
-  z.string().max(40),
-  z.union([z.string().max(4096), z.number(), z.boolean(), z.null()])
-)
-const definitionInput = target.extend({
-  change: z.strictObject({
-    domainXml: z.string().max(1048576).optional(),
-    tuning: z.record(z.string().max(40), z.string().max(16384)).optional(),
-    expectedRevision: z.string().regex(/^[0-9a-f]{64}$/),
-    resources: z.strictObject({ vcpus: z.number().int(), memoryMiB: z.number().int() }).optional(),
-    devices: z
-      .array(
-        z.strictObject({
-          op: z.enum(['add', 'update', 'remove']),
-          id: z.string().max(100).optional(),
-          kind: z.enum(deviceKinds).optional(),
-          fields: definitionFields.optional(),
-          xml: z.string().max(16384).optional()
-        })
-      )
-      .max(64)
+const definitionInput = target.extend({ change: definitionChangeSchema })
+const autostartInput = target.extend({ enabled: z.boolean() })
+const snapshotName = z.string().regex(snapshotNamePattern)
+const snapshotInput = target.extend({
+  snapshot: z.strictObject({
+    name: snapshotName,
+    description: z.string().trim().max(snapshotDescriptionMaxLength).optional()
   })
 })
-const autostartInput = target.extend({ enabled: z.boolean() })
+const snapshotTarget = target.extend({ name: snapshotName })
 const keyboardLayoutInput = target.extend({ keyboardLayout: z.enum(keyboardLayouts) })
 
 /** What each lifecycle action needs, and the fallback text when it fails. */
@@ -175,16 +164,39 @@ export const updateVirtualMachineDefinitionAction = async (
     { fallbackMessage: 'Could not save the hardware changes.' }
   )
 
-export const previewVirtualMachineDefinitionAction = async (
+/** Takes a snapshot of the machine's disks, and of its memory while it runs. For administrators. */
+export const createVirtualMachineSnapshotAction = async (
   hostId: string,
   uuid: string,
-  change: VirtualMachineDefinitionChange
+  snapshot: VirtualMachineSnapshotInput
 ) =>
-  runSafeAction(
+  runSafeAction<VirtualMachineSnapshot>(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(definitionInput, { hostId, uuid, change })
-      return client.previewDefinition(caller, input.hostId, input.uuid, input.change)
+      const input = parseActionInput(snapshotInput, { hostId, uuid, snapshot })
+      return client.createSnapshot(caller, input.hostId, input.uuid, input.snapshot)
     },
-    { fallbackMessage: 'Could not prepare the domain XML. Check the XML and protected device settings.' }
+    { fallbackMessage: 'Could not take the snapshot.' }
+  )
+
+/** Returns the machine to a snapshot. What happened since is lost. For administrators. */
+export const revertVirtualMachineSnapshotAction = async (hostId: string, uuid: string, name: string) =>
+  runSafeAction<VirtualMachineActionResponse>(
+    async () => {
+      const { caller } = await authorizeVirtualMachines('admin')
+      const input = parseActionInput(snapshotTarget, { hostId, uuid, name })
+      return client.revertSnapshot(caller, input.hostId, input.uuid, input.name)
+    },
+    { fallbackMessage: 'Could not revert to the snapshot.' }
+  )
+
+/** Deletes one snapshot; the ones taken after it are kept. For administrators. */
+export const deleteVirtualMachineSnapshotAction = async (hostId: string, uuid: string, name: string) =>
+  runSafeAction<void>(
+    async () => {
+      const { caller } = await authorizeVirtualMachines('admin')
+      const input = parseActionInput(snapshotTarget, { hostId, uuid, name })
+      await client.deleteSnapshot(caller, input.hostId, input.uuid, input.name)
+    },
+    { fallbackMessage: 'Could not delete the snapshot.' }
   )

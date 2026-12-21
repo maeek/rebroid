@@ -1,1 +1,1 @@
-export { MachinePageLoading as default } from '@/features/virtual-machines/machine/machine-page-loading'
+export { MachineSectionLoading as default } from '@/features/virtual-machines/machine/machine-page-client'

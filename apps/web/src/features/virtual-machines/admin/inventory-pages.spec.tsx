@@ -139,7 +139,13 @@ describe('StoragePoolsPageClient', () => {
 
 describe('VolumesPageClient', () => {
   it('lists the pool, its status and its volumes', () => {
-    render(<VolumesPageClient data={previewVolumes} />, wrap)
+    render(
+      <VolumesPageClient
+        data={previewVolumes}
+        view='volumes'
+      />,
+      wrap
+    )
     expect(screen.getByRole('heading', { name: 'default' })).toBeTruthy()
     expect(screen.getAllByText('Running').length).toBeGreaterThan(0)
     expect(within(row('win11-test.qcow2')).getByText('128 GB')).toBeTruthy()
@@ -147,8 +153,15 @@ describe('VolumesPageClient', () => {
     expect(within(row('unreadable.img')).getAllByText('--').length).toBe(3)
   })
 
-  it('shows the capacity in the pool panel with a split bar', () => {
+  it('shows the capacity on the overview and links the volumes tab', () => {
     render(<VolumesPageClient data={previewVolumes} />, wrap)
+    const tabs = screen.getByRole('navigation', { name: 'Storage pool sections' })
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map(link => link.textContent)
+    ).toEqual(['Overview', 'Volumes'])
+    expect(screen.queryByRole('row')).toBeNull()
     expect(screen.getByText('Volumes', { selector: 'li' })).toBeTruthy()
     const meter = screen.getByRole('meter')
     expect(Number(meter.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(0)
@@ -195,7 +208,13 @@ describe('VolumesPageClient', () => {
   })
 
   it('filters the volumes by format and keeps the filter in the address', async () => {
-    render(<VolumesPageClient data={previewVolumes} />, wrap)
+    render(
+      <VolumesPageClient
+        data={previewVolumes}
+        view='volumes'
+      />,
+      wrap
+    )
     fireEvent.click(screen.getByRole('button', { name: /^Filter/ }))
     const sheet = screen.getByRole('dialog')
     fireEvent.click(within(sheet).getByRole('combobox', { name: 'Format' }))
@@ -208,7 +227,13 @@ describe('VolumesPageClient', () => {
   })
 
   it('deletes the selected volumes after a confirmation that names the machines using them', async () => {
-    render(<VolumesPageClient data={previewVolumes} />, wrap)
+    render(
+      <VolumesPageClient
+        data={previewVolumes}
+        view='volumes'
+      />,
+      wrap
+    )
     fireEvent.click(within(row('win11-test.qcow2')).getByRole('checkbox'))
     fireEvent.click(within(row('ubuntu-24.04.iso')).getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
@@ -223,14 +248,26 @@ describe('VolumesPageClient', () => {
   })
 
   it('deletes one volume from its row action', async () => {
-    render(<VolumesPageClient data={previewVolumes} />, wrap)
+    render(
+      <VolumesPageClient
+        data={previewVolumes}
+        view='volumes'
+      />,
+      wrap
+    )
     fireEvent.click(within(row('unreadable.img')).getByRole('button', { name: 'Delete unreadable.img' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(poolActions.removeVolumeAction).toHaveBeenCalledTimes(1))
   })
 
   it('says so for an empty pool', () => {
-    render(<VolumesPageClient data={previewEmptyVolumes} />, wrap)
+    render(
+      <VolumesPageClient
+        data={previewEmptyVolumes}
+        view='volumes'
+      />,
+      wrap
+    )
     expect(screen.getByText('No volumes')).toBeTruthy()
   })
 
@@ -239,7 +276,13 @@ describe('VolumesPageClient', () => {
       ...previewVolumes,
       volumes: { ...previewVolumes.volumes, host: previewNetworkReads[2].list?.host ?? previewVolumes.volumes.host }
     }
-    render(<VolumesPageClient data={stale} />, wrap)
+    render(
+      <VolumesPageClient
+        data={stale}
+        view='volumes'
+      />,
+      wrap
+    )
     expect(screen.getByText(/Host Lab 2 is unreachable\. States are from/)).toBeTruthy()
     expect(rowNames()).toHaveLength(4)
   })

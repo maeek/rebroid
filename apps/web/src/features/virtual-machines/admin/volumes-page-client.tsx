@@ -6,19 +6,22 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Section } from '@/components/ui/section'
 import { Switch } from '@/components/ui/switch'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { MachineStateBadge } from '@/shared/ui/machine-state/machine-state-badge'
-import { PageHeader } from '@/shared/ui/page/page-header'
+import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
-import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
+import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { VmResourceTile, vmResourceIcons } from '../grid/vm-grid-cells'
 import { CapacityBreakdown } from './capacity-bar'
-import { poolStateTone } from './inventory-model'
+import { poolStateTone, poolViewHref, poolViews, type PoolView } from './inventory-model'
 import { DeactivatePoolsDialog, RemovePoolDialog, usePoolActions, type PoolTarget } from './pool-actions'
 import { VolumesGrid } from './volumes-grid'
 import type { VirtualMachineStoragePoolList, VirtualMachineVolumeList } from '@/shared/contracts/virtual-machines'
@@ -33,14 +36,20 @@ export type VolumesPageData = {
   users?: Record<string, string[]>
 }
 
+/** Allocation of the listed volumes, or null when the host could not list them all. */
+const volumeAllocation = (list: VirtualMachineVolumeList) =>
+  !list.host.available || list.host.stale
+    ? null
+    : list.volumes.reduce((total, volume) => total + (volume.allocationBytes ?? 0), 0)
+
 const PoolOverview = ({
   pool,
   hostName,
-  volumeBytes
+  volumes
 }: {
   pool: Pool
   hostName: string
-  volumeBytes: number | null
+  volumes: VirtualMachineVolumeList
 }) => {
   const t = useTranslations('virtualMachines.admin.volumes')
   const tPool = useTranslations('virtualMachines.admin.pools.grid')
@@ -53,6 +62,14 @@ const PoolOverview = ({
       value: pool.path ?? '—',
       code: pool.path !== null,
       copyValue: pool.path ?? undefined
+    },
+    {
+      label: t('page.views.volumes'),
+      value: volumes.host.available ? (
+        <ResourceLink href={poolViewHref(pool, 'volumes')}>
+          {t('page.volumeCount', { count: volumes.volumes.length })}
+        </ResourceLink>
+      ) : null
     },
     { label: t('uuid'), value: pool.uuid, code: true, copyValue: pool.uuid },
     {
@@ -68,15 +85,23 @@ const PoolOverview = ({
     }
   ]
   return (
-    <PlatformDetailPanel title={t('poolTitle')}>
-      <DetailFields fields={fields} />
-      <div className='border-t border-surface-border/60 pt-4'>
+    <>
+      <Section
+        surface='panel'
+        title={t('poolTitle')}
+      >
+        <DetailFields fields={fields} />
+      </Section>
+      <Section
+        surface='panel'
+        title={t('page.capacity')}
+      >
         <CapacityBreakdown
           pool={pool}
-          volumeBytes={volumeBytes}
+          volumeBytes={volumeAllocation(volumes)}
         />
-      </div>
-    </PlatformDetailPanel>
+      </Section>
+    </>
   )
 }
 
@@ -88,7 +113,7 @@ const PoolPowerButton = ({ pool }: { pool: Pool }) => {
     return (
       <Button
         type='button'
-        variant='secondary'
+        size='sm'
         disabled={pending}
         onClick={() => void change([pool], 'activate')}
       >
@@ -101,6 +126,7 @@ const PoolPowerButton = ({ pool }: { pool: Pool }) => {
     <>
       <Button
         type='button'
+        size='sm'
         variant='secondary'
         disabled={pending}
         onClick={() => setConfirming(true)}
@@ -150,21 +176,17 @@ const PoolDangerZone = ({ pool, hostName }: { pool: Pool; hostName: string }) =>
   )
 }
 
-/** Allocation of the listed volumes, or null when the host could not list them all. */
-const volumeAllocation = (list: VirtualMachineVolumeList) =>
-  !list.host.available || list.host.stale
-    ? null
-    : list.volumes.reduce((total, volume) => total + (volume.allocationBytes ?? 0), 0)
-
-/** One storage pool: its state and capacity, its settings and actions, and its volumes. */
+/** One storage pool: its state, capacity and settings on Overview, and its volumes on their own tab. */
 export const VolumesPageClient = ({
   data,
   poolUuid,
+  view = 'overview',
   loading = false,
   requestId
 }: {
   data?: VolumesPageData
   poolUuid?: string
+  view?: PoolView
   loading?: boolean
   requestId?: string
 }) => {
@@ -177,28 +199,39 @@ export const VolumesPageClient = ({
   const pool = data?.pool ?? null
   return (
     <StandardPage
-      gridToolbar
+      gridToolbar={view === 'volumes'}
       className='gap-2'
     >
-      <PageHeader
+      <CompactPageHeader
         section={{ label: navigation('groups.virtualMachines') }}
         trail={[{ label: t('section'), href: '/virtual-machines/storage-pools' }]}
         title={pool?.name ?? poolUuid ?? t('title')}
+        breadcrumbLabel={t(`views.${view}`)}
+        leading={
+          <VmResourceTile
+            icon={vmResourceIcons.pool}
+            size='page'
+          />
+        }
         badges={
           pool ? (
-            <MachineStateBadge
-              tone={poolStateTone(pool.state)}
-              label={tPool(`state.${pool.state}`)}
-              stale={data?.volumes.host.stale}
-            />
-          ) : undefined
-        }
-        meta={
-          pool ? (
             <>
+              <MachineStateBadge
+                tone={poolStateTone(pool.state)}
+                label={tPool(`state.${pool.state}`)}
+                stale={data?.volumes.host.stale}
+              />
               {pool.type ? <Badge variant='neutral'>{tPool(`type.${pool.type}`)}</Badge> : null}
               {pool.autostart ? <Badge variant='neutral'>{tPool('columns.autostart')}</Badge> : null}
             </>
+          ) : undefined
+        }
+        meta={
+          pool && data ? (
+            <span className='flex flex-wrap gap-x-2'>
+              <span>{t('onHost', { host: data.hostName })}</span>
+              {pool.path ? <span className='font-mono'>· {pool.path}</span> : null}
+            </span>
           ) : undefined
         }
         actions={pool ? <PoolPowerButton pool={pool} /> : undefined}
@@ -221,26 +254,38 @@ export const VolumesPageClient = ({
         ) : (
           <>
             {data ? <HostReadStatusNotices hosts={[data.volumes.host]} /> : null}
-            {pool && data ? (
+            {pool ? (
+              <ResourceNavigation
+                label={t('sections')}
+                preserveScroll
+                items={poolViews.map(item => ({
+                  id: item,
+                  label: t(`views.${item}`),
+                  href: poolViewHref(pool, item),
+                  current: view === item
+                }))}
+              />
+            ) : null}
+            {view === 'overview' && pool && data ? (
               <>
                 <PoolOverview
                   pool={pool}
                   hostName={data.hostName}
-                  volumeBytes={volumeAllocation(data.volumes)}
+                  volumes={data.volumes}
+                />
+                <PoolDangerZone
+                  pool={pool}
+                  hostName={data.hostName}
                 />
               </>
             ) : null}
-            <VolumesGrid
-              volumes={data?.volumes.volumes ?? []}
-              pool={pool}
-              users={data?.users}
-              loading={loading}
-              initialSearch={searchParams.get('volume') ?? ''}
-            />
-            {pool && data ? (
-              <PoolDangerZone
+            {view === 'volumes' ? (
+              <VolumesGrid
+                volumes={data?.volumes.volumes ?? []}
                 pool={pool}
-                hostName={data.hostName}
+                users={data?.users}
+                loading={loading}
+                initialSearch={searchParams.get('volume') ?? ''}
               />
             ) : null}
           </>

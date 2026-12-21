@@ -11,6 +11,8 @@ import type {
   CreateVirtualMachineNetworkInput,
   VirtualMachineNetworkAction,
   VirtualMachineNetworkActionResponse,
+  VirtualMachineNetworkConfigChange,
+  VirtualMachineNetworkConfigUpdate,
   VirtualMachineNetworkCreateResponse
 } from '@/shared/contracts/virtual-machines'
 
@@ -33,9 +35,66 @@ const createInput = z.strictObject({
 const hostOnly = z.strictObject({ hostId: routeResourceId })
 const attachedInput = target.pick({ hostId: true }).extend({ networkName: z.string().min(1).max(63) })
 
+const address = z.string().trim().min(1).max(45)
+const nullableText = (max: number) => z.string().trim().max(max).nullable()
+const count = z.number().int().min(0).max(4_294_967_295)
+const rate = z.strictObject({ average: count, peak: count.nullable(), burst: count.nullable() })
+const bandwidth = z.strictObject({ inbound: rate.nullable(), outbound: rate.nullable() })
+const settingsInput = z.strictObject({
+  forward: z.strictObject({
+    mode: z.enum(['isolated', 'nat', 'route', 'open', 'bridge', 'private', 'vepa', 'passthrough']),
+    device: nullableText(15),
+    interfaces: z.array(z.string().trim().min(1).max(15)).max(64),
+    natPorts: z.strictObject({ start: count, end: count }).nullable()
+  }),
+  bridge: z.strictObject({ name: nullableText(15), stp: z.boolean(), delay: count.nullable() }),
+  mtu: count.nullable(),
+  domain: z.strictObject({ name: nullableText(253), localOnly: z.boolean() }),
+  ips: z
+    .array(
+      z.strictObject({
+        family: z.enum(['ipv4', 'ipv6']),
+        address,
+        prefix: z.number().int().min(0).max(128),
+        dhcp: z
+          .strictObject({
+            ranges: z.array(z.strictObject({ start: address, end: address })).max(1024),
+            hosts: z.array(z.strictObject({ mac: nullableText(17), name: nullableText(253), ip: address })).max(1024)
+          })
+          .nullable()
+      })
+    )
+    .max(16),
+  dns: z.strictObject({
+    enabled: z.boolean(),
+    forwarders: z.array(address).max(16),
+    hosts: z
+      .array(z.strictObject({ ip: address, hostnames: z.array(z.string().trim().min(1).max(253)).max(32) }))
+      .max(1024)
+  }),
+  portGroups: z
+    .array(
+      z.strictObject({
+        name: z.string().trim().min(1).max(63),
+        isDefault: z.boolean(),
+        vlanTag: count.nullable(),
+        bandwidth: bandwidth.nullable()
+      })
+    )
+    .max(256),
+  bandwidth
+})
+const configInput = target.extend({
+  change: z.union([
+    z.strictObject({ expectedRevision: z.string().min(1).max(64), settings: settingsInput }),
+    z.strictObject({ expectedRevision: z.string().min(1).max(64), xml: z.string().min(1).max(1_048_576) })
+  ])
+})
+
 const failures = {
   start: 'Could not start the network.',
-  stop: 'Could not stop the network.'
+  stop: 'Could not stop the network.',
+  restart: 'Could not restart the network.'
 } as const satisfies Record<VirtualMachineNetworkAction, string>
 
 const runNetworkAction = (action: VirtualMachineNetworkAction, hostId: string, uuid: string) =>
@@ -55,6 +114,28 @@ export const startVirtualMachineNetworkAction = async (hostId: string, uuid: str
 /** Stops an active network; machines attached to it lose their connection. Administrators only. */
 export const stopVirtualMachineNetworkAction = async (hostId: string, uuid: string) =>
   runNetworkAction('stop', hostId, uuid)
+
+/** Stops and starts an active network, so it runs its stored definition. Attached machines lose their connection briefly. */
+export const restartVirtualMachineNetworkAction = async (hostId: string, uuid: string) =>
+  runNetworkAction('restart', hostId, uuid)
+
+/**
+ * Stores new settings or XML for a network, checked against the revision the editor read. A running network takes
+ * lease, range, DNS host and port group changes at once and the rest when it restarts. Administrators only.
+ */
+export const updateVirtualMachineNetworkConfigAction = async (
+  hostId: string,
+  uuid: string,
+  change: VirtualMachineNetworkConfigChange
+) =>
+  runSafeAction<VirtualMachineNetworkConfigUpdate>(
+    async () => {
+      const { caller } = await authorizeVirtualMachines('admin')
+      const input = parseActionInput(configInput, { hostId, uuid, change })
+      return client.updateNetworkConfig(caller, input.hostId, input.uuid, input.change)
+    },
+    { fallbackMessage: 'Could not save the network settings.' }
+  )
 
 export const setVirtualMachineNetworkAutostartAction = async (hostId: string, uuid: string, enabled: boolean) =>
   runSafeAction<VirtualMachineNetworkActionResponse>(

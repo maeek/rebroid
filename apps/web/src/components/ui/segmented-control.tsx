@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 export type SegmentedControlOption<Value extends string> = {
   value: Value
   label: ReactNode
+  disabled?: boolean
 }
 
 /** Pill-shaped single choice for a few short, mutually exclusive options. */
@@ -54,8 +55,9 @@ export const SegmentedControl = <Value extends string>({
       <Radio.Root
         key={option.value}
         value={option.value}
+        disabled={option.disabled}
         className={cn(
-          'inline-flex cursor-pointer items-center justify-center rounded-full font-medium whitespace-nowrap text-foreground-muted transition-[color,background-color,box-shadow] duration-150 ease-out hover:text-foreground data-[checked]:bg-control-hover data-[checked]:text-foreground data-[checked]:shadow-control data-[checked]:inset-ring data-[checked]:inset-ring-control-border-strong/45 oled:data-[checked]:bg-surface-floating-control data-[disabled]:pointer-events-none',
+          'inline-flex cursor-pointer items-center justify-center rounded-full font-medium whitespace-nowrap text-foreground-muted transition-[color,background-color,box-shadow] duration-150 ease-out hover:text-foreground data-[checked]:bg-control-hover data-[checked]:text-foreground data-[checked]:shadow-control data-[checked]:inset-ring data-[checked]:inset-ring-control-border-strong/45 oled:data-[checked]:bg-surface-floating-control data-[disabled]:pointer-events-none data-[disabled]:opacity-45',
           size === 'sm'
             ? 'min-h-6.5 px-2.5 text-xs touch:min-h-9 touch:px-3'
             : 'min-h-8 px-3 text-sm touch:min-h-11 touch:px-4',

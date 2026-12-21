@@ -478,24 +478,28 @@
           "start": "Could not start the network",
           "stop": "Could not stop the network",
           "autostart": "Could not change autostart",
-          "remove": "Could not delete the network"
+          "remove": "Could not delete the network",
+          "restart": "Could not restart the network"
         },
         "done": {
           "start": "{name} started",
           "stop": "{name} stopped",
           "autostartOn": "Autostart turned on for {name}",
           "autostartOff": "Autostart turned off for {name}",
-          "remove": "{name} deleted"
+          "remove": "{name} deleted",
+          "restart": "{name} restarted"
         },
         "bulkDone": {
           "start": "Networks started",
           "stop": "Networks stopped",
-          "remove": "Networks deleted"
+          "remove": "Networks deleted",
+          "restart": "Networks restarted"
         },
         "bulkFailed": {
           "start": "Some networks could not be started",
           "stop": "Some networks could not be stopped",
-          "remove": "Some networks could not be deleted"
+          "remove": "Some networks could not be deleted",
+          "restart": "Some networks could not be restarted"
         }
       },
       "stop": {
@@ -546,12 +550,18 @@
         "sections": "Network sections",
         "views": {
           "overview": "Overview",
+          "configuration": "Configuration",
+          "leases": "Leases",
+          "machines": "Machines",
           "xml": "XML"
         },
         "switch": {
           "on": "On",
           "off": "Off"
-        }
+        },
+        "editConfiguration": "Edit",
+        "addresses": "Addresses",
+        "noLease": "No lease"
       },
       "add": {
         "title": "Add network",
@@ -622,6 +632,238 @@
         "attachedTitle": "{count, plural, one {# machine is attached} other {# machines are attached}}",
         "attachedDescription": "{names}{more, plural, =0 {} other { and # more}}",
         "attachedUnknown": "The machines attached to the network could not be checked."
+      },
+      "config": {
+        "unavailable": "The network's configuration could not be read",
+        "unavailableHint": "Refresh the page to try again. The overview still shows what the host reports.",
+        "removeValue": "Remove {value}",
+        "sections": {
+          "connection": "Connection",
+          "connectionHint": "How machines on this network reach the host and the world outside it.",
+          "bridge": "Virtual bridge",
+          "hostBridge": "Host bridge"
+        },
+        "kinds": {
+          "nat": {
+            "title": "NAT",
+            "description": "Machines share the host's address to reach outside. The usual choice."
+          },
+          "route": {
+            "title": "Routed",
+            "description": "Machines get their own subnet the outside can route to. Needs a route on your router."
+          },
+          "open": {
+            "title": "Open",
+            "description": "Routed without any firewall rules from libvirt. You manage the firewall yourself."
+          },
+          "isolated": {
+            "title": "Isolated",
+            "description": "Machines reach each other and the host, but nothing outside."
+          },
+          "bridge": {
+            "title": "Host bridge",
+            "description": "Machines join an existing bridge on the host, as if plugged into the LAN."
+          },
+          "direct": {
+            "title": "Direct (macvtap)",
+            "description": "Machines attach straight to host interfaces, without a bridge."
+          }
+        },
+        "directModeLabels": {
+          "bridge": "Bridge",
+          "private": "Private",
+          "vepa": "VEPA",
+          "passthrough": "Passthrough"
+        },
+        "directModes": {
+          "bridge": "Machines on the same interface talk to each other directly.",
+          "private": "Machines cannot talk to each other, only to the outside.",
+          "vepa": "Traffic between machines goes through the external switch, which must support it.",
+          "passthrough": "Each machine takes a whole host interface for itself."
+        },
+        "fields": {
+          "device": "Outbound interface",
+          "deviceHint": "Limit outside traffic to one host interface. Leave it empty to use any.",
+          "anyInterface": "Any interface",
+          "natPorts": "NAT source ports",
+          "natPortsHint": "The port range used for outgoing connections. Leave it empty for libvirt's default.",
+          "natPortsStart": "First port",
+          "natPortsEnd": "Last port",
+          "directMode": "Mode",
+          "interfaces": "Host interfaces",
+          "interfacesHint": "Interfaces machines attach to. Type a name and press Enter.",
+          "hostBridge": "Bridge",
+          "hostBridgeHint": "An existing bridge on the host, such as br0.",
+          "bridgeName": "Bridge name",
+          "bridgeNameHint": "The bridge libvirt creates for this network. Leave it empty to pick one.",
+          "stp": "Spanning tree",
+          "stpHint": "Prevents loops when the bridge is linked to other bridges.",
+          "delay": "Forward delay",
+          "delayHint": "How long a new port waits before it forwards traffic.",
+          "mtu": "MTU",
+          "mtuHint": "The largest packet on the network. Leave it empty for the default, usually 1500.",
+          "bytes": "bytes",
+          "interfacesPlaceholder": "eth0"
+        },
+        "addressing": {
+          "range": "Address range {number, number}",
+          "family": {
+            "ipv4": "IPv4",
+            "ipv6": "IPv6"
+          },
+          "removeRange": "Remove",
+          "address": "Gateway and subnet",
+          "addressHint": "The host's address on this network and the subnet size, such as 192.168.100.1/24.",
+          "addressHint6": "The host's address on this network and the prefix, such as fd00::1/64.",
+          "dhcp": "DHCP server",
+          "dhcpHint": "Hand out addresses to machines automatically.",
+          "dhcpHintMany": "Hand out addresses from this range. Only one range of each family can run DHCP.",
+          "pools": "Address pools",
+          "poolsHint": "Addresses the DHCP server hands out to any machine.",
+          "noPools": "No pools: only fixed leases get an address.",
+          "start": "First address",
+          "end": "Last address",
+          "addPool": "Add pool",
+          "removePool": "Remove pool {number, number}",
+          "reservations": "Fixed leases",
+          "reservationsHint": "Always give a machine the same address, matched by its MAC address or hostname.",
+          "reservationsHint6": "Always give a machine the same address, matched by its hostname.",
+          "noReservations": "No fixed leases.",
+          "mac": "MAC address",
+          "hostname": "Hostname",
+          "ip": "Address",
+          "optional": "Optional",
+          "addReservation": "Add fixed lease",
+          "removeReservation": "Remove fixed lease {number, number}",
+          "add": {
+            "ipv4": "Add IPv4 range",
+            "ipv6": "Add IPv6 range"
+          }
+        },
+        "subnet": {
+          "label": "{hosts, number} host addresses, {pool, number} handed out by DHCP, {fixed, number} fixed",
+          "pool": "DHCP pool {range}",
+          "fixed": "Fixed lease {ip} for {name}",
+          "gateway": "Host address {ip}",
+          "legendGateway": "Host",
+          "legendPool": "DHCP pool ({count, number})",
+          "legendFixed": "Fixed ({count, number})"
+        },
+        "dns": {
+          "title": "DNS",
+          "hint": "The network's own DNS server answers machines' lookups and can name them.",
+          "enabled": "DNS server",
+          "enabledHint": "Turn it off to leave name lookups to the machines' own settings.",
+          "domain": "Domain",
+          "domainHint": "Machines are reachable as name.domain from each other.",
+          "localOnly": "Answer only locally",
+          "localOnlyHint": "Never forward lookups for the domain outside the network.",
+          "forwarders": "Upstream servers",
+          "forwardersHint": "Where other lookups go. Leave it empty to use the host's resolvers.",
+          "hosts": "Host records",
+          "hostsHint": "Names the DNS server answers for, like a hosts file.",
+          "noHosts": "No host records.",
+          "ip": "Address",
+          "hostnames": "Names",
+          "addHost": "Add record",
+          "removeHost": "Remove record {number, number}",
+          "domainPlaceholder": "lab.internal",
+          "hostnamePlaceholder": "db"
+        },
+        "limits": {
+          "title": "Bandwidth and port groups",
+          "hint": "Limit the traffic of the whole network, or of the machines in a port group.",
+          "inbound": "Inbound limit",
+          "outbound": "Outbound limit",
+          "rateHint": "Average and peak in KiB/s, burst in KiB. Leave the average empty for no limit.",
+          "average": "Average",
+          "peak": "Peak",
+          "burst": "Burst",
+          "portGroups": "Port groups",
+          "portGroupsHint": "Named settings a machine's interface can choose: a VLAN tag and its own limits.",
+          "noPortGroups": "No port groups.",
+          "groupName": "Name",
+          "vlan": "VLAN",
+          "groupInbound": "Inbound",
+          "groupOutbound": "Outbound",
+          "default": "Default",
+          "unlimited": "No limit",
+          "addPortGroup": "Add port group",
+          "removePortGroup": "Remove port group {number, number}"
+        },
+        "errors": {
+          "invalid": "This value is not valid.",
+          "required": "Enter a value.",
+          "duplicate": "This value is already used.",
+          "outside": "This address is outside the subnet.",
+          "not_allowed": "This network type does not allow it."
+        },
+        "save": {
+          "note": "Pools, fixed leases, host records and port groups apply at once; other changes after a restart.",
+          "failed": "Could not save the network",
+          "conflict": "The network changed since you opened it. Its current settings were loaded again.",
+          "done": {
+            "applied": "{name} saved and updated",
+            "restart": "{name} saved. Restart it to apply every change.",
+            "inactive": "{name} saved. It applies when the network starts."
+          }
+        },
+        "restart": {
+          "title": "Restart to apply the changes",
+          "description": "The network still runs with its previous settings. Some changes only apply when it restarts.",
+          "action": "Restart network",
+          "restarting": "Restarting…",
+          "confirmTitle": "Restart {name}?",
+          "confirmDescription": "{count, plural, =0 {No machine uses this network.} one {# machine loses its connection for a moment.} other {# machines lose their connection for a moment.}} Machines may need to renew their address.",
+          "confirmUnknown": "Machines using this network lose their connection for a moment and may need to renew their address."
+        },
+        "xmlOnly": {
+          "title": "This network is edited as XML",
+          "description": "It uses features the form does not cover, such as a pool of host devices. Edit its XML instead.",
+          "action": "Edit XML"
+        },
+        "xml": {
+          "title": "Stored definition",
+          "hint": "The XML libvirt keeps for this network. The name and UUID cannot change.",
+          "runningTitle": "Running definition",
+          "runningHint": "What the running network uses until it restarts. Read only.",
+          "show": "Definition to show",
+          "stored": "Stored",
+          "running": "Running",
+          "notWellFormed": "The XML is not well-formed.",
+          "identity": "The name and UUID must stay the same. Create a new network to use another name.",
+          "invalid": "libvirt refused this XML.",
+          "note": "Changes that libvirt cannot apply live wait for a restart.",
+          "failed": "Could not save the XML",
+          "conflict": "The network changed since you opened it. Its current XML was loaded again.",
+          "done": {
+            "applied": "{name} saved and updated",
+            "restart": "{name} saved. Restart it to apply every change.",
+            "inactive": "{name} saved. It applies when the network starts."
+          }
+        },
+        "leases": {
+          "title": "DHCP leases",
+          "count": "{count, plural, one {# lease} other {# leases}}",
+          "none": "No machine holds an address from this network yet.",
+          "inactive": "The network is stopped, so it hands out no addresses.",
+          "unavailable": "The leases could not be read",
+          "unavailableHint": "Refresh the page to try again.",
+          "ip": "Address",
+          "machine": "Machine",
+          "mac": "MAC address",
+          "hostname": "Hostname",
+          "expires": "Expires",
+          "never": "Never",
+          "actions": "Actions",
+          "copyIp": "Copy address",
+          "unknownMachine": "Not a known machine",
+          "fixed": "Fixed",
+          "pin": "Make fixed",
+          "pinning": "Saving…",
+          "pinned": "{ip} is now a fixed lease",
+          "pinFailed": "Could not make the lease fixed"
+        }
       }
     },
     "pools": {
@@ -756,7 +998,15 @@
         "section": "Storage pools",
         "title": "Volumes",
         "loadFailureTitle": "Could not load the volumes",
-        "loadFailureDescription": "The orchestrator did not answer. Try again."
+        "loadFailureDescription": "The orchestrator did not answer. Try again.",
+        "sections": "Storage pool sections",
+        "views": {
+          "overview": "Overview",
+          "volumes": "Volumes"
+        },
+        "capacity": "Capacity",
+        "onHost": "Host {host}",
+        "volumeCount": "{count, plural, one {# volume} other {# volumes}}"
       },
       "grid": {
         "label": "Volumes",
@@ -1367,7 +1617,8 @@
       "xml": "XML",
       "devices": "Hardware",
       "activity": "Activity",
-      "recovery": "Recovery"
+      "recovery": "Recovery",
+      "health": "Health"
     },
     "recovery": {
       "definition": "Domain definition",
@@ -1376,8 +1627,63 @@
       "exportHint": "Contains the VM definition and excludes guest disk contents.",
       "download": "Download XML",
       "unavailable": "Configuration unavailable",
-      "restorePoints": "Restore points",
-      "restoreUnavailable": "VM snapshot and backup operations are not available in this app yet."
+      "snapshots": {
+        "title": "Snapshots",
+        "description": "Points the machine can return to: its disks, and its memory when it was running.",
+        "empty": "This machine has no snapshots.",
+        "emptyManage": "This machine has no snapshots. Take one before a risky change to come back to it.",
+        "unavailable": "Snapshots could not be read",
+        "current": "Current",
+        "createdUnknown": "Time not recorded",
+        "disks": "Disks: {disks}",
+        "branchedFrom": "Taken after reverting to {name}",
+        "kinds": {
+          "live": "Running, with memory",
+          "off": "Powered off",
+          "disks": "Disks only"
+        },
+        "create": {
+          "action": "Take snapshot",
+          "title": "Take a snapshot",
+          "descriptionRunning": "The machine is running, so its memory is saved too. The guest pauses while the snapshot is written.",
+          "descriptionOff": "The machine is off, so the snapshot holds its disks.",
+          "name": "Name",
+          "nameDescription": "Letters, digits, dots, dashes and underscores.",
+          "description": "Description",
+          "descriptionPlaceholder": "What the machine is like at this point",
+          "requirements": "Snapshots are kept inside qcow2 disk images. A host refuses them for other disk formats, and some refuse them for machines with UEFI firmware.",
+          "submit": "Take snapshot",
+          "pending": "Taking snapshot…",
+          "failed": "Could not take the snapshot.",
+          "created": "Snapshot {name} taken",
+          "problems": {
+            "required": "Enter a name.",
+            "invalid": "Use letters, digits, dots, dashes and underscores, starting with a letter or digit.",
+            "taken": "This machine already has a snapshot with this name."
+          }
+        },
+        "revert": {
+          "action": "Revert to snapshot",
+          "title": "Revert to {name}?",
+          "description": {
+            "live": "The machine returns to this point and runs from there. Its disks and memory since then are lost.",
+            "off": "The machine is turned off and its disks return to this point. What was written since then is lost.",
+            "disks": "The machine's disks return to this point. What was written since then is lost."
+          },
+          "confirm": "Revert",
+          "pending": "Reverting…",
+          "done": "Reverted to {name}"
+        },
+        "delete": {
+          "action": "Delete snapshot",
+          "title": "Delete {name}?",
+          "description": "The snapshot is removed from the disk images. Snapshots taken after it are kept.",
+          "descriptionCurrent": "The machine runs from this snapshot's point. Deleting the snapshot keeps the machine as it is, but it can no longer return here. Snapshots taken after it are kept.",
+          "confirm": "Delete",
+          "pending": "Deleting…",
+          "done": "Snapshot {name} deleted"
+        }
+      }
     },
     "viewUnavailable": "That section is not available for this machine.",
     "noConsole": {
@@ -1465,7 +1771,9 @@
         "copy": "Copy {name}",
         "open": "Open {name}",
         "openAction": "Open",
-        "actions": "Actions"
+        "actions": "Actions",
+        "pending": "Applies at the next start",
+        "unsupported": "Not supported by this host"
       },
       "kinds": {
         "disk": "Disk",
@@ -1577,7 +1885,13 @@
         "chooseHostDevice": "Choose a host device",
         "discoveryFailed": "Could not list devices. Enter the identifiers manually.",
         "noDevices": "No matching devices found.",
-        "discovering": "Reading host devices…"
+        "discovering": "Reading host devices…",
+        "limits": "I/O limits",
+        "limitsHint": "Caps on this disk's throughput and operations per second. Set a total, or read and write limits. Empty means no limit. They apply at the next start.",
+        "limitsReadOnly": "Caps on this disk's throughput and operations per second. An administrator sets them.",
+        "noLimit": "No limit",
+        "unitMebibytes": "MiB/s",
+        "unitOperations": "IOPS"
       },
       "resources": {
         "title": "CPU and memory",
@@ -1598,7 +1912,13 @@
           "file": "File path",
           "pool": "Storage pool",
           "volume": "Volume",
-          "readOnly": "Read only"
+          "readOnly": "Read only",
+          "totalBytesSec": "Total throughput",
+          "readBytesSec": "Read throughput",
+          "writeBytesSec": "Write throughput",
+          "totalIopsSec": "Total operations",
+          "readIopsSec": "Read operations",
+          "writeIopsSec": "Write operations"
         },
         "interface": {
           "mac": "MAC address",
@@ -1666,7 +1986,8 @@
         "xml_invalid": "The XML is not valid.",
         "kind_changed": "The kind of the device cannot change.",
         "id_changed": "The identity of the device cannot change.",
-        "rejected": "The host refused this definition."
+        "rejected": "The host refused this definition.",
+        "limit_conflict": "Set a total limit, or read and write limits, not both."
       },
       "failed": {
         "title": "Could not apply the changes",
@@ -1758,7 +2079,52 @@
         "memory": "Memory backing",
         "bootOrder": "First boot device",
         "remove": "Remove",
-        "add": "Add"
+        "add": "Add",
+        "tuningApplied": "Tuning applied"
+      },
+      "pending": {
+        "title": "{count, plural, one {# change waits for the next start} other {# changes wait for the next start}}",
+        "description": "The machine runs with its current hardware until it is shut down and started again. Restarting from inside the guest keeps the current hardware.",
+        "show": "{count, plural, one {Show the change} other {Show the changes}}",
+        "none": "none",
+        "becomes": "becomes",
+        "platform": "Machine platform",
+        "change": {
+          "added": "Added",
+          "removed": "Removed",
+          "changed": "Changed"
+        }
+      },
+      "host": {
+        "title": "Host support",
+        "description": "What this host's hypervisor offers for the machine's emulator and machine type. A supported value is no promise that the machine starts.",
+        "loadFailed": "Host support could not be read",
+        "notReported": "Not reported",
+        "status": {
+          "supported": "Supported",
+          "unsupported": "Not supported",
+          "unknown": "Unknown"
+        },
+        "unsupportedTitle": "{count, plural, one {# value is not supported by this host} other {# values are not supported by this host}}",
+        "unsupportedDescription": "The machine may fail to start here. Choose a supported value or move the machine to a host that offers it.",
+        "target": "Target",
+        "targetHint": "The combination the host was asked about.",
+        "emulator": "Emulator",
+        "arch": "Architecture",
+        "machine": "Machine type",
+        "virtType": "Virtualization",
+        "maxVcpus": "Most virtual CPUs",
+        "cpuModes": "CPU modes",
+        "resolvesTo": "On this host: {model}",
+        "firmware": "Firmware",
+        "firmwareAuto": "Automatic firmware",
+        "secureBoot": "Secure Boot",
+        "features": "Features",
+        "featuresHint": "Optional platform features such as memory encryption.",
+        "launchSecurity": "Launch security",
+        "checks": "Machine's values",
+        "checksHint": "Each value of the machine the host reports on, the ones it does not support first.",
+        "noChecks": "The host reports nothing to check for this machine."
       }
     },
     "capabilities": {
@@ -1830,6 +2196,427 @@
         "noStats": "The host returned no statistics for this machine."
       },
       "sampling": "Figures come from libvirt's domain statistics, sampled every {seconds, number} s while this page is open. Memory in use needs the guest's balloon driver; without it the host's resident memory is shown. Nothing is stored; the graphs reset when you leave."
+    },
+    "health": {
+      "title": "Health",
+      "description": "What needs attention, from the hypervisor. Refreshed every 30 seconds.",
+      "loadFailed": "Health could not be read",
+      "findings": {
+        "stopped": {
+          "title": "Stopped",
+          "description": "Disk errors, memory and guest details are known while the machine runs."
+        },
+        "healthy": {
+          "title": "Nothing needs attention",
+          "description": "No disk errors, memory pressure or hypervisor warnings."
+        },
+        "ioPaused": {
+          "title": "Paused after a disk error",
+          "description": "The hypervisor paused the machine when a disk failed to read or write. Free space or fix the storage, then resume it."
+        },
+        "crashed": {
+          "title": "The guest crashed",
+          "description": "The guest stopped with a crash or kernel panic. Check its logs before starting it again."
+        },
+        "watchdog": {
+          "title": "Paused by the watchdog",
+          "description": "The guest stopped answering its watchdog device. Check the guest before resuming it."
+        },
+        "diskError": {
+          "title": "Disk {disk} reported an I/O error",
+          "description": "A read or write to this disk failed since the machine started. Check the image and its storage."
+        },
+        "diskFull": {
+          "title": "Disk {disk} ran out of space",
+          "description": "The storage that holds this disk is full. Free space on the host, then resume the machine."
+        },
+        "memoryLow": {
+          "title": "Low memory in the guest",
+          "description": "The guest can still use {percent}% of its memory. Give it more memory or reduce its load."
+        },
+        "pending": {
+          "title": "{count, plural, one {# hardware change waits for the next start} other {# hardware changes wait for the next start}}",
+          "description": "Shut the machine down and start it again to apply them."
+        },
+        "tainted": {
+          "title": "The hypervisor marked this machine as tainted",
+          "description": "It runs with settings the hypervisor does not support, such as custom arguments. Problems may not be reproducible."
+        },
+        "deprecated": {
+          "title": "{count, plural, one {# deprecated setting} other {# deprecated settings}}",
+          "description": "A future hypervisor version may refuse them. The messages below name them."
+        }
+      },
+      "disks": {
+        "title": "Disks",
+        "description": "The size each disk has in the guest, and the space its image takes on the host.",
+        "empty": "No disks.",
+        "unknown": "Size not reported",
+        "meter": "Space allocated on the host for {disk}",
+        "noSpace": "Out of space",
+        "ioError": "I/O error",
+        "capacity": "{capacity} disk",
+        "allocated": "{allocated} allocated",
+        "onHost": "{size} on the host",
+        "overgrown": "more than the disk size, from snapshots or image metadata"
+      },
+      "memory": {
+        "title": "Memory",
+        "description": "As the guest balloon driver reports it.",
+        "stopped": "Known while the machine runs.",
+        "notReported": "The guest reports no memory figures. Its balloon driver may be missing.",
+        "inUse": "In use by the guest",
+        "ofTotal": "{used} of {total}",
+        "actual": "Assigned",
+        "available": "Visible to the guest",
+        "usable": "Usable",
+        "unused": "Unused",
+        "diskCaches": "Disk caches",
+        "resident": "Used on the host",
+        "swapIn": "Swapped in",
+        "swapOut": "Swapped out",
+        "majorFaults": "Major page faults"
+      },
+      "messages": {
+        "title": "Hypervisor messages",
+        "description": "Warnings the hypervisor recorded for this machine.",
+        "kind": {
+          "tainting": "Tainted",
+          "deprecation": "Deprecated",
+          "io-error": "I/O error"
+        }
+      },
+      "guest": {
+        "title": "Guest agent",
+        "description": "What the QEMU guest agent reports from inside the guest.",
+        "hint": "Asked only on request: the agent answers slowly or not at all.",
+        "stopped": "Start the machine to ask its guest agent.",
+        "ask": "Ask the guest",
+        "asking": "Asking",
+        "refresh": "Ask again",
+        "connected": "Agent connected",
+        "loadFailed": "The guest could not be asked",
+        "unavailable": {
+          "title": "The guest agent does not answer",
+          "description": "Install and start qemu-guest-agent in the guest, with a guest agent channel on the machine. Addresses from DHCP leases and the host still show."
+        },
+        "hostname": "Host name",
+        "os": "Operating system",
+        "kernel": "Kernel",
+        "arch": "Architecture",
+        "timezone": "Time zone",
+        "readAt": "Asked",
+        "filesystems": "Filesystems",
+        "used": "{used} of {total}",
+        "meter": "Space used on {mountpoint}",
+        "addresses": "Network addresses",
+        "source": {
+          "agent": "Guest agent",
+          "lease": "DHCP lease",
+          "arp": "Host neighbors"
+        },
+        "sourceUnavailable": "Not available",
+        "noAddresses": "No addresses"
+      }
+    },
+    "tuning": {
+      "unavailable": "Tuning could not be read.",
+      "failed": "The tuning was not applied",
+      "refused": "The host refused part of the change",
+      "noLimit": "No limit",
+      "notSet": "Not set",
+      "sections": {
+        "scheduling": "CPU time",
+        "schedulingHint": "How much host CPU time the machine gets when the host is busy.",
+        "memory": "Memory",
+        "memoryHint": "Memory the guest has now, and limits on what the host gives it.",
+        "shaping": "Network shaping",
+        "shapingHint": "Rate limits per network interface. Leave the average empty for no limit.",
+        "events": "Guest events",
+        "eventsHint": "What happens when the guest powers off, reboots or crashes.",
+        "pinning": "CPU pinning"
+      },
+      "pinning": {
+        "label": "CPU pinning",
+        "thread": "Thread",
+        "allowed": "Allowed",
+        "cell": "{row} on host CPU {cpu, number}",
+        "runningOn": "{row} last ran on CPU {cpu, number}",
+        "any": "Any CPU",
+        "vcpu": "vCPU {number, number}",
+        "emulator": "Emulator",
+        "iothread": "I/O thread {number, number}",
+        "hint": "Choose the host CPUs each virtual CPU and QEMU thread may run on. Click or drag across cells; a row with none marked runs anywhere.",
+        "hintLive": "Choose the host CPUs each virtual CPU and QEMU thread may run on. A ring marks where each vCPU last ran.",
+        "spread": "One CPU each",
+        "release": "Unpin all",
+        "host": "{cpus, plural, one {# host CPU} other {# host CPUs}}, {online, number} online"
+      },
+      "fields": {
+        "iothreads": "I/O threads",
+        "iothreadsHint": "Separate threads for disk I/O, which you can pin above.",
+        "removeIothread": "Remove I/O thread {number, number}",
+        "addIothread": "Add thread",
+        "cpuShares": "CPU weight",
+        "cpuSharesHint": "Relative to other machines; 1024 is the usual default.",
+        "cpuCap": "CPU cap per vCPU",
+        "cpuCapHint": "The most of one host CPU each vCPU may use.",
+        "balloon": "Current memory",
+        "balloonHint": "Memory the guest sees now, through the balloon driver, up to its maximum.",
+        "statsPeriod": "Memory statistics",
+        "statsPeriodHint": "How often the guest reports memory use. 0 turns it off.",
+        "limits": {
+          "hardLimitKib": "Hard limit",
+          "hardLimitKibHint": "The most memory the host gives the machine, including QEMU itself.",
+          "softLimitKib": "Soft limit",
+          "softLimitKibHint": "What the machine is pushed back to when the host is short of memory.",
+          "swapHardLimitKib": "Memory and swap limit",
+          "swapHardLimitKibHint": "The most memory plus swap the machine may use."
+        },
+        "numaMode": "NUMA placement",
+        "numaNodes": "NUMA nodes",
+        "numaNodesHint": "Host memory nodes the machine's memory comes from.",
+        "numaNode": "Node {number, number}",
+        "numaFree": "{free} free",
+        "weightUnit": "weight"
+      },
+      "numaModeLabels": {
+        "strict": "Strict",
+        "preferred": "Preferred",
+        "interleave": "Interleave",
+        "restrictive": "Restrictive"
+      },
+      "numaModes": {
+        "strict": "Memory comes only from the chosen nodes.",
+        "preferred": "Memory comes from the chosen node first, then any other.",
+        "interleave": "Memory is spread across the chosen nodes.",
+        "restrictive": "Like strict, but the host may move memory between the chosen nodes."
+      },
+      "shaping": {
+        "inbound": "Inbound",
+        "outbound": "Outbound",
+        "average": "Average",
+        "peak": "Peak",
+        "burst": "Burst",
+        "unlimited": "Unlimited",
+        "limited": "Limited",
+        "notFound": "The running machine has no interface with this address yet."
+      },
+      "events": {
+        "poweroff": "On power off",
+        "reboot": "On reboot",
+        "crash": "On crash"
+      },
+      "actions": {
+        "destroy": "Stop the machine",
+        "restart": "Restart it",
+        "rename-restart": "Keep it and start a renamed copy",
+        "preserve": "Keep it for inspection",
+        "coredump-destroy": "Save a memory dump, then stop",
+        "coredump-restart": "Save a memory dump, then restart"
+      },
+      "appliesNow": "Applies now",
+      "off": "Off"
+    },
+    "storage": {
+      "disks": {
+        "title": "Storage",
+        "description": "How large the disk is, the files it reads through and any job running on it.",
+        "unavailable": "The disk's storage could not be read.",
+        "guestSize": "Size",
+        "guestSizeHint": "What the guest sees",
+        "fileSize": "On the host",
+        "fileSizeHint": "Space its files take now",
+        "layers": "Images",
+        "layersHint": "{count, plural, one {Reads through # backing image} other {Reads through # backing images}}",
+        "layersSingle": "One self-contained file",
+        "chain": "Image chain",
+        "writable": "Active image",
+        "backing": "Backing image {number, number}",
+        "unknownSource": "Unknown source",
+        "stoppedHint": "Start the machine to grow the disk or run a job on it.",
+        "resize": "Grow",
+        "startJob": "Disk job"
+      },
+      "jobs": {
+        "kinds": {
+          "pull": "Flattening",
+          "copy": "Copying",
+          "commit": "Committing",
+          "active-commit": "Committing the active image",
+          "backup": "Backing up",
+          "unknown": "Disk job"
+        },
+        "ready": "Ready",
+        "starting": "Starting…",
+        "progress": "{done} of {total}",
+        "readyHint": "Both images are in step. Switch over to use the new one, or keep the original.",
+        "speed": "Speed limit",
+        "unlimited": "Unlimited",
+        "setSpeed": "Set",
+        "pivot": "Switch over",
+        "keepOriginal": "Keep original",
+        "cancel": "Cancel",
+        "pivoted": "{disk} now uses the new image",
+        "ended": "The job on {disk} ended",
+        "speedSet": "Changed the speed of the job on {disk}"
+      },
+      "resize": {
+        "title": "Resize {disk}",
+        "description": "Grows the disk while the machine runs. The guest then has to grow its partition and filesystem.",
+        "submit": "Resize",
+        "pending": "Resizing…",
+        "failed": "The disk was not resized.",
+        "size": "New size",
+        "current": "Now {size}. Disks can only grow.",
+        "problems": {
+          "invalid": "Enter a size in GiB.",
+          "notLarger": "Enter a size larger than the current one."
+        },
+        "done": "{disk} is now {size}"
+      },
+      "job": {
+        "title": "Disk job on {disk}",
+        "submit": "Start",
+        "pending": "Starting…",
+        "failed": "The job did not start.",
+        "done": "Started a job on {disk}",
+        "kind": "Job",
+        "backing": "Backing image {index, number}",
+        "kinds": {
+          "flatten": {
+            "label": "Flatten",
+            "description": "Copies data from the backing images into the active image, so the disk depends on fewer files."
+          },
+          "commit": {
+            "label": "Commit",
+            "description": "Merges an image down into a backing image below it. Committing the active image waits for a switch-over."
+          },
+          "copy": {
+            "label": "Copy",
+            "description": "Mirrors the disk to a new file on the host. When both are in step, switch over to the copy or keep the original."
+          }
+        },
+        "keepBelow": "Keep images from",
+        "keepBelowHint": "Flatten down to this image and keep it and those below.",
+        "wholeChain": "Flatten the whole chain",
+        "from": "Merge from",
+        "fromActiveHint": "The guest keeps writing while it merges; switch over when it is ready.",
+        "fromBackingHint": "Merges a backing image while the active one stays as it is.",
+        "activeImage": "The active image",
+        "into": "Into",
+        "nextBelow": "The image directly below",
+        "noBase": "There is no image below to merge into.",
+        "destination": "Destination file",
+        "destinationHint": "An absolute path on the machine's host.",
+        "destinationInvalid": "Enter an absolute path without “..”.",
+        "format": "Format",
+        "shallow": "Copy only the top image",
+        "reuse": "Write into an existing file",
+        "speed": "Speed limit",
+        "speedHint": "Empty runs as fast as the host allows.",
+        "unlimited": "Unlimited",
+        "destinationPlaceholder": "/var/lib/libvirt/images/copy.qcow2"
+      },
+      "checkpoints": {
+        "title": "Backup points",
+        "description": "Not snapshots: marks that track which blocks change, so the next backup copies only those.",
+        "empty": "No backup points yet.",
+        "createdUnknown": "Time unknown",
+        "create": {
+          "action": "Add backup point",
+          "title": "Add a backup point",
+          "description": "Starts tracking which blocks change on the chosen disks, for an incremental backup later.",
+          "submit": "Create",
+          "pending": "Creating…",
+          "failed": "The backup point was not added.",
+          "done": "Added backup point {name}",
+          "name": "Name",
+          "problems": {
+            "required": "Enter a name.",
+            "invalid": "Use letters, digits, dots, dashes and underscores, starting with a letter or digit.",
+            "taken": "A backup point with this name exists."
+          },
+          "notes": "Notes",
+          "disks": "Disks",
+          "noDisks": "Choose at least one disk.",
+          "quiesce": "Freeze the guest's filesystems while it is taken",
+          "quiesceHint": "Needs the guest agent."
+        },
+        "delete": {
+          "action": "Delete",
+          "title": "Delete {name}?",
+          "description": "Incremental backups can no longer start from it. The data on the disks stays.",
+          "confirm": "Delete",
+          "pending": "Deleting…",
+          "done": "Deleted backup point {name}",
+          "childrenQuestion": "Later backup points depend on it.",
+          "children": {
+            "none": "Only this one",
+            "children": "With later ones",
+            "children-only": "Only later ones"
+          }
+        },
+        "latest": "Latest"
+      },
+      "backup": {
+        "title": "Backups",
+        "description": "Copies the disks of the running machine into a directory on its host, whole or only what changed.",
+        "cancelled": "The backup was cancelled",
+        "incremental": "Incremental since {name}",
+        "full": "Full backup",
+        "modes": {
+          "push": "To the host",
+          "pull": "Pulled by a client",
+          "unknown": "Unknown"
+        },
+        "cancel": "Cancel",
+        "starting": "Starting…",
+        "progress": "{done} of {total}",
+        "create": {
+          "action": "Back up",
+          "title": "Back up the disks",
+          "description": "Each disk is written as its own file, such as vda.qcow2, while the machine keeps running.",
+          "submit": "Start backup",
+          "pending": "Starting…",
+          "failed": "The backup did not start.",
+          "started": "The backup started",
+          "directory": "Directory",
+          "directoryHint": "An existing directory on the machine's host.",
+          "directoryInvalid": "Enter an absolute path without “..”.",
+          "disks": "Disks",
+          "noDisks": "Choose at least one disk.",
+          "kind": "Copy",
+          "fullHint": "Copies every block of each disk.",
+          "incrementalHint": "Copies only what changed since {name}.",
+          "full": "Everything",
+          "since": "Changes since {name}",
+          "mark": "Add a backup point with it",
+          "markHint": "As {name}, so the next backup can copy only what changes after this one.",
+          "directoryPlaceholder": "/var/backups/machines"
+        },
+        "descriptionStopped": "Copies a running machine's disks into a directory on its host. Start the machine to back it up.",
+        "unavailable": "Backups could not be read.",
+        "running": "Backup running",
+        "fullOnly": "This host only takes full backups: it does not track changed blocks.",
+        "emptyTitle": "No backups yet",
+        "emptyDescription": "Back up now, or add a backup point first so later backups copy only what changed.",
+        "emptyStopped": "Start the machine to back it up.",
+        "addPoint": "Add backup point"
+      },
+      "guest": {
+        "title": "Guest filesystems",
+        "hint": "Freezing stops the guest's writes so an outside copy of its disks is consistent. Thaw it as soon as the copy is taken.",
+        "freeze": "Freeze",
+        "thaw": "Thaw",
+        "frozen": "{count, plural, one {Froze # filesystem} other {Froze # filesystems}}",
+        "thawed": "{count, plural, one {Thawed # filesystem} other {Thawed # filesystems}}",
+        "confirm": {
+          "title": "Freeze the guest's filesystems?",
+          "description": "Programs in the guest that write to disk wait until you thaw it.",
+          "pending": "Freezing…"
+        }
+      }
     }
   }
 }

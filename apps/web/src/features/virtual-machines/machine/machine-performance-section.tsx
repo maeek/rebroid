@@ -57,7 +57,7 @@ const RatePair = ({
         <span className='inline-flex items-center gap-1.5 font-sans text-xs font-medium'>
           <span
             aria-hidden='true'
-            className='size-2 rounded-sm bg-current'
+            className='size-2 rounded-xs bg-current'
           />
           {label}
         </span>{' '}

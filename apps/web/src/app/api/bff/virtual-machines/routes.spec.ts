@@ -4,6 +4,7 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorVirtualMachinesClient as client } from '@/server/orchestrator/virtual-machines/client'
+import { machineTuningStorageClient as tuningStorage } from '@/server/orchestrator/virtual-machines/machine-tuning-storage-client'
 import { GET as getNetworks } from './hosts/[hostId]/networks/route'
 import { GET as getPublicKey } from './hosts/[hostId]/public-key/route'
 import { GET as getResources } from './hosts/[hostId]/resources/route'
@@ -11,8 +12,16 @@ import { GET as getHost } from './hosts/[hostId]/route'
 import { GET as getVolumes } from './hosts/[hostId]/storage-pools/[poolUuid]/volumes/route'
 import { GET as getPools } from './hosts/[hostId]/storage-pools/route'
 import { GET as getHosts } from './hosts/route'
+import { GET as getMachineConsole } from './machines/[hostId]/[uuid]/console/route'
+import { GET as getMachineCompatibility } from './machines/[hostId]/[uuid]/definition/compatibility/route'
+import { GET as getMachinePendingChanges } from './machines/[hostId]/[uuid]/definition/pending/route'
+import { GET as getMachineGuest } from './machines/[hostId]/[uuid]/guest/route'
+import { GET as getMachineHealth } from './machines/[hostId]/[uuid]/health/route'
 import { GET as getMachine } from './machines/[hostId]/[uuid]/route'
+import { GET as getMachineSnapshots } from './machines/[hostId]/[uuid]/snapshots/route'
 import { GET as getMachineStats } from './machines/[hostId]/[uuid]/stats/route'
+import { GET as getMachineStorage } from './machines/[hostId]/[uuid]/storage/route'
+import { GET as getMachineTuning } from './machines/[hostId]/[uuid]/tuning/route'
 import { GET as getMachineXml } from './machines/[hostId]/[uuid]/xml/route'
 import { GET as getMachines } from './machines/route'
 import type { PermissionMap } from '@/shared/permissions/permissions'
@@ -26,6 +35,11 @@ vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
     getConsoleInfo: vi.fn(),
     getMachineXml: vi.fn(),
     getMachineStats: vi.fn(),
+    getPendingChanges: vi.fn(),
+    getCompatibility: vi.fn(),
+    getHealth: vi.fn(),
+    getGuestInfo: vi.fn(),
+    listSnapshots: vi.fn(),
     listHosts: vi.fn(),
     getHostPublicKey: vi.fn(),
     getHostResources: vi.fn(),
@@ -33,6 +47,9 @@ vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
     listStoragePools: vi.fn(),
     listVolumes: vi.fn()
   }
+}))
+vi.mock('@/server/orchestrator/virtual-machines/machine-tuning-storage-client', () => ({
+  machineTuningStorageClient: { getTuning: vi.fn(), getStorage: vi.fn() }
 }))
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
@@ -61,8 +78,36 @@ type Route = { name: string; call: () => Promise<Response>; permission: 'view' |
 const routes: Route[] = [
   { name: 'machines', call: () => get(getMachines as never), permission: 'view' },
   { name: 'machine', call: () => get(getMachine as never, machineParams), permission: 'view' },
+  { name: 'machine console', call: () => get(getMachineConsole as never, machineParams), permission: 'view' },
   { name: 'machine XML', call: () => get(getMachineXml as never, machineParams), permission: 'view-backend-details' },
   { name: 'machine stats', call: () => get(getMachineStats as never, machineParams), permission: 'view' },
+  {
+    name: 'machine pending changes',
+    call: () => get(getMachinePendingChanges as never, machineParams),
+    permission: 'view-backend-details'
+  },
+  {
+    name: 'machine compatibility',
+    call: () => get(getMachineCompatibility as never, machineParams),
+    permission: 'view-backend-details'
+  },
+  {
+    name: 'machine health',
+    call: () => get(getMachineHealth as never, machineParams),
+    permission: 'view-backend-details'
+  },
+  {
+    name: 'machine guest',
+    call: () => get(getMachineGuest as never, machineParams),
+    permission: 'view-backend-details'
+  },
+  {
+    name: 'machine snapshots',
+    call: () => get(getMachineSnapshots as never, machineParams),
+    permission: 'view-backend-details'
+  },
+  { name: 'machine tuning', call: () => get(getMachineTuning as never, machineParams), permission: 'admin' },
+  { name: 'machine storage', call: () => get(getMachineStorage as never, machineParams), permission: 'admin' },
   { name: 'hosts', call: () => get(getHosts as never), permission: 'admin' },
   { name: 'host', call: () => get(getHost as never, hostParams), permission: 'admin' },
   { name: 'host public key', call: () => get(getPublicKey as never, hostParams), permission: 'admin' },
@@ -84,12 +129,19 @@ beforeEach(() => {
   vi.mocked(client.getConsoleInfo).mockResolvedValue(consoleInfo as never)
   vi.mocked(client.getMachineXml).mockResolvedValue({ host: hostStatus, xml: '<domain/>' } as never)
   vi.mocked(client.getMachineStats).mockResolvedValue({ host: hostStatus, stats: null } as never)
+  vi.mocked(client.getPendingChanges).mockResolvedValue({ running: false, changes: [] } as never)
+  vi.mocked(client.getCompatibility).mockResolvedValue({ checks: [] } as never)
+  vi.mocked(client.getHealth).mockResolvedValue({ running: false, disks: [] } as never)
+  vi.mocked(client.getGuestInfo).mockResolvedValue({ running: false, agent: 'unavailable' } as never)
+  vi.mocked(client.listSnapshots).mockResolvedValue([])
   vi.mocked(client.listHosts).mockResolvedValue([{ id: hostId, name: 'Local', kind: 'local', state: {} }] as never)
   vi.mocked(client.getHostPublicKey).mockResolvedValue({ publicKey: 'ssh-ed25519 AAAA' } as never)
   vi.mocked(client.getHostResources).mockResolvedValue({ cpuCount: 4 } as never)
   vi.mocked(client.listNetworks).mockResolvedValue({ host: hostStatus, networks: [] } as never)
   vi.mocked(client.listStoragePools).mockResolvedValue({ host: hostStatus, pools: [] } as never)
   vi.mocked(client.listVolumes).mockResolvedValue({ host: hostStatus, poolUuid: uuid, volumes: [] } as never)
+  vi.mocked(tuningStorage.getTuning).mockResolvedValue({ running: false } as never)
+  vi.mocked(tuningStorage.getStorage).mockResolvedValue({ disks: [] } as never)
 })
 
 describe.each(routes)('GET $name', ({ call, permission }) => {
@@ -99,13 +151,13 @@ describe.each(routes)('GET $name', ({ call, permission }) => {
     )
     expect((await call()).status).toBe(401)
     expect(requireFeature).not.toHaveBeenCalled()
-    for (const read of Object.values(client)) expect(read).not.toHaveBeenCalled()
+    for (const read of [...Object.values(client), ...Object.values(tuningStorage)]) expect(read).not.toHaveBeenCalled()
   })
 
   it('answers 403 without the permission', async () => {
     signInAs('user-1', permissionMap('virtual-machines:open-console'))
     expect((await call()).status).toBe(403)
-    for (const read of Object.values(client)) expect(read).not.toHaveBeenCalled()
+    for (const read of [...Object.values(client), ...Object.values(tuningStorage)]) expect(read).not.toHaveBeenCalled()
   })
 
   it('answers 200 with the permission', async () => {
@@ -124,7 +176,7 @@ describe('feature flag', () => {
       expect((await call()).status, name).toBe(404)
     }
     expect(requireFeature).toHaveBeenCalledWith('feature.virtual-machines', 'api')
-    for (const read of Object.values(client)) expect(read).not.toHaveBeenCalled()
+    for (const read of [...Object.values(client), ...Object.values(tuningStorage)]) expect(read).not.toHaveBeenCalled()
   })
 })
 

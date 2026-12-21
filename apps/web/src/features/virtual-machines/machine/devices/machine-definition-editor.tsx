@@ -1,107 +1,76 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import {
-  IconCpu,
-  IconCode,
-  IconChevronRight,
-  IconExternalLink,
-  IconArrowUp,
-  IconArrowDown,
-  IconDatabase,
-  IconNetwork,
-  IconSettings,
-  IconPlus,
-  IconSearch,
-  IconDeviceDesktop,
-  IconClock
-} from '@tabler/icons-react'
+import { useEffect, useRef, useMemo, useState, type ReactNode } from 'react'
+import { IconCode, IconClockHour4, IconPlus, IconSearch, IconSettings } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { NumberSliderField } from '@/components/ui/number-slider-field'
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogTitle } from '@/components/ui/responsive-dialog'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
-import {
-  updateVirtualMachineDefinitionAction,
-  previewVirtualMachineDefinitionAction
-} from '@/server/orchestrator/virtual-machines/actions/machine-actions'
+import { updateVirtualMachineDefinitionAction } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
-import {
-  SettingsSections,
-  SettingsSection,
-  SettingsField,
-  SettingsItem,
-  SettingsBlock
-} from '@/shared/ui/settings/settings-layout'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { XmlEditor } from '@/shared/ui/xml-editor'
 import { noHardwareLinks, type MachineHardwareLinks } from '../../admin/hardware-links'
-import { virtualMachineRoute } from '../../console/use-console-info'
-import {
-  describeDomainDevice,
-  domainFacts,
-  deviceCategories,
-  formatDeviceAddress,
-  type DomainFacts
-} from '../domain-facts'
-import { child } from '../domain-xml'
+import { DiskStoragePanel } from '../storage/disk-storage-panel'
+import { InterfaceBandwidth } from '../tuning/tuning-sections'
+import { useTuningDraft, type TuningEditor } from '../tuning/use-tuning-draft'
+import { machineInsightsQueryKey, useMachineCompatibility, usePendingChanges } from '../use-machine-insights'
 import { AddDeviceDialog } from './add-device-dialog'
-import { CpuGrid } from './cpu-grid'
 import {
   addDevice,
   buildChange,
   countChanges,
   effectiveFields,
-  effectiveResources,
   emptyDraft,
-  isDeviceModified,
   removeDevice,
-  resourceLimits,
   resourcesRowId,
   restoreDevice,
   revertDevice,
   setDeviceXml,
   setField,
-  setResource,
   validateDraft,
-  type DeviceFields,
-  type DeviceKind,
   type Draft,
   type DraftErrors,
-  type FieldValue,
-  type Resources
+  type FieldValue
 } from './definition-draft'
 import { DefinitionReviewDialog } from './definition-review-dialog'
-import { categories, usesFields, type DeviceChoice } from './device-catalog'
 import { DeviceDetail } from './device-detail'
 import { deviceFieldErrors } from './device-fields'
-import { definitionDeviceItem, type HardwareLabel } from './device-items'
-import { type DeviceItem } from './device-list'
 import { domainXmlOutline, domainXmlSectionAt } from './domain-xml-outline'
-import { OptionSegments } from './option-segments'
+import { HardwareNavigation, type HardwarePanel, type PanelEntry } from './hardware-navigation'
+import {
+  domainXmlRows,
+  editorDevices,
+  filterRows,
+  readOnlyRows,
+  type HardwareRow,
+  type HardwareRowLabels
+} from './hardware-rows'
+import { HostSupportPanel } from './host-support-panel'
+import { insightMarkers, pendingCount, type ResourceSection } from './insight-markers'
+import { PendingChangesNotice } from './pending-changes-notice'
+import { previewDefinition } from './preview-definition'
+import { ResourcePanel, resourceState } from './resource-panels'
 import { machineDefinitionQueryKey, useMachineDefinition } from './use-machine-definition'
 import { useMachineWorkspaceHeight } from './use-machine-workspace-height'
-import { deviceOptionLabel, deviceTypeLabel } from './xml-device-field-options'
 import { xmlWellFormed } from './xml-well-formed'
-import type { HardwareRow } from './hardware-tables'
+import type { DeviceChoice } from './device-catalog'
+import type { DomainFacts } from '../domain-facts'
 import type {
   VirtualMachineHostResources,
   HostReadStatus,
-  VirtualMachineDefinition
+  VirtualMachineDefinition,
+  VirtualMachinePendingChange
 } from '@/shared/contracts/virtual-machines'
 
 const mergeErrors = (local: DraftErrors, server: DraftErrors): DraftErrors => {
@@ -112,15 +81,45 @@ const mergeErrors = (local: DraftErrors, server: DraftErrors): DraftErrors => {
   return merged
 }
 
-/** The bus address the domain XML gives a disk (by target) or an interface (by MAC). */
-const rowAddress = (kind: DeviceKind, name: string, facts: DomainFacts | null) => {
-  if (!facts) return null
-  if (kind === 'disk') return facts.addresses.disks[name] ?? null
-  if (kind === 'interface') return facts.addresses.interfaces[name.toLowerCase()] ?? null
+const resourceSections: readonly ResourceSection[] = ['cpu', 'ram', 'boot']
+const areaSections: Partial<Record<string, ResourceSection>> = { processor: 'cpu', memory: 'ram', boot: 'boot' }
+
+/** What a saved disk or interface has beyond its definition: the disk's storage, the interface's rate limits. */
+const DeviceTuning = ({
+  machine,
+  device,
+  running,
+  tuning,
+  disabled
+}: {
+  machine: { hostId: string; uuid: string }
+  device: VirtualMachineDefinition['devices'][number]
+  running: boolean
+  tuning: TuningEditor
+  disabled: boolean
+}) => {
+  const target = typeof device.fields.target === 'string' ? device.fields.target : null
+  const mac = typeof device.fields.mac === 'string' ? device.fields.mac : null
+  if (device.kind === 'disk' && target && device.fields.device !== 'cdrom') {
+    return (
+      <DiskStoragePanel
+        machine={machine}
+        target={target}
+        running={running}
+      />
+    )
+  }
+  if (device.kind === 'interface' && mac) {
+    return (
+      <InterfaceBandwidth
+        editor={tuning}
+        mac={mac}
+        disabled={disabled}
+      />
+    )
+  }
   return null
 }
-
-const hasErrorsFor = (errors: DraftErrors, id: string) => Object.keys(errors).some(key => key.startsWith(`${id}/`))
 
 const DefinitionEditor = ({
   allowXml,
@@ -131,6 +130,7 @@ const DefinitionEditor = ({
   hostCurrent,
   links,
   facts,
+  tuning,
   onReload
 }: {
   allowXml: boolean
@@ -141,11 +141,14 @@ const DefinitionEditor = ({
   hostCurrent: boolean
   links: MachineHardwareLinks
   facts: DomainFacts | null
+  /** The tuning draft, kept above this editor so it survives the remount after a definition save. */
+  tuning: TuningEditor | null
   onReload: () => Promise<unknown>
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
   const tHardware = useTranslations('virtualMachines.admin.machine.hardware')
-  const tPage = useTranslations('virtualMachines.admin.machine.hardwarePage')
+  const e = useTranslations('virtualMachines.machine.devices.editor')
+  const tHost = useTranslations('virtualMachines.machine.devices.host')
   const failureText = useFailureText()
   const queryClient = useQueryClient()
   const [draft, setDraftState] = useState<Draft>(emptyDraft)
@@ -172,8 +175,7 @@ const DefinitionEditor = ({
   const [selectedId, setSelectedId] = useState(resourcesRowId)
   const [browse, setBrowse] = useState(false)
   const [review, setReview] = useState(false)
-  const [section, setSection] = useState<'cpu' | 'ram' | 'boot'>('cpu')
-  const e = useTranslations('virtualMachines.machine.devices.editor')
+  const [panel, setPanel] = useState<HardwarePanel>('cpu')
   const workspaceRef = useMachineWorkspaceHeight()
 
   const { data: capacity } = useQuery({
@@ -187,25 +189,16 @@ const DefinitionEditor = ({
       )
   })
 
-  const { data: deviceCapabilities } = useQuery({
-    queryKey: ['virtual-machines', 'device-options', hostId, uuid, definition.revision],
-    enabled: hostCurrent,
-    staleTime: 300000,
-    retry: false,
-    queryFn: ({ signal }) =>
-      getBff<{ options: Record<string, string[]> }>(
-        `${virtualMachineRoute(hostId, uuid)}/definition/device-options`,
-        signal
-      )
-  })
-  const supportedOptions = deviceCapabilities?.options
+  const compatibility = useMachineCompatibility(hostId, uuid, savedDefinition.revision, hostCurrent)
+  const pending = usePendingChanges(hostId, uuid, hostCurrent && savedDefinition.running)
+  const markers = insightMarkers(pending.data, compatibility.data)
+  const supportedOptions = compatibility.data?.options
 
   const initialPreview = useQuery({
     queryKey: ['virtual-machines', 'domain-xml-preview', hostId, uuid, savedDefinition.revision],
     enabled: allowXml && initialDomainXml && hostCurrent,
     retry: false,
-    queryFn: () =>
-      previewVirtualMachineDefinitionAction(hostId, uuid, { expectedRevision: savedDefinition.revision, devices: [] })
+    queryFn: () => previewDefinition(hostId, uuid, { expectedRevision: savedDefinition.revision, devices: [] })
   })
   const [initialPreviewLoaded, setInitialPreviewLoaded] = useState(false)
   if (!initialPreviewLoaded && initialPreview.data?.ok) {
@@ -228,138 +221,20 @@ const DefinitionEditor = ({
   const localErrors = validateDraft(definition, draft, { xmlWellFormed })
   const errors = mergeErrors(localErrors, serverErrors)
   const localInvalid = domainEdited ? domainInvalid : Object.keys(localErrors).length > 0
-  const changeCount = domainEdited ? 1 : countChanges(draft) + (domainBase ? 1 : 0)
+  const definitionChanges = domainEdited ? 1 : countChanges(draft) + (domainBase ? 1 : 0)
+  const changeCount = definitionChanges + (tuning?.count ?? 0)
   const disabled = saving || previewing || !hostCurrent
 
-  type Row = {
-    id: string
-    kind: DeviceKind | 'resources'
-    item: Omit<DeviceItem, 'group'> & { group?: string; address?: string | null }
-    removed: boolean
+  const labels: HardwareRowLabels = {
+    kind: kind => t(`kinds.${kind}` as never),
+    newDevice: t('list.newDevice'),
+    hardware: key => tHardware(key as never)
   }
-  const label: HardwareLabel = key => tHardware(key as never)
-  const named = (kind: DeviceKind, fields: DeviceFields, id: string, original?: string) => {
-    if (usesFields(kind) && draft.xml[id] !== undefined) return { name: t(`kinds.${kind}`), kind: 'XML', detail: id }
-    if (usesFields(kind)) return definitionDeviceItem(kind, fields, links, label, t('list.newDevice'))
-    const fragment = draft.xml[id] ?? original
-    const details =
-      fragment && xmlWellFormed(fragment)
-        ? domainFacts(`<domain><devices>${fragment}</devices></domain>`)?.devices[0]
-        : undefined
-    return {
-      name: t(`kinds.${kind}` as never),
-      kind: details?.type ?? kind,
-      detail: details?.detail ?? details?.name ?? id,
-      address: details?.address
-    }
-  }
-  const rows: Row[] = [
-    {
-      id: resourcesRowId,
-      kind: 'resources',
-      removed: false,
-      item: {
-        id: resourcesRowId,
-        group: 'resources',
-        name: t('list.resources'),
-        kind: null,
-        detail: (({ vcpus, memoryMiB }: Resources) => `${vcpus} {'vCPU ·'} ${memoryMiB} {'MiB'}`)(
-          effectiveResources(definition.resources, draft)
-        ),
-        modified: Object.keys(draft.resources).length > 0,
-        invalid: Object.keys(errors).some(key => key.startsWith('/') && key !== '/')
-      }
-    },
-    ...definition.devices.map(device => {
-      const removed = draft.removed.includes(device.id)
-      return {
-        id: device.id,
-        kind: device.kind,
-        removed,
-        item: {
-          id: device.id,
-          ...named(device.kind, effectiveFields(device, draft), device.id, device.xml),
-          removed,
-          modified: isDeviceModified(draft, device.id),
-          invalid: hasErrorsFor(errors, device.id)
-        }
-      }
-    }),
-    ...draft.added.map(added => ({
-      id: added.id,
-      kind: added.kind,
-      removed: false,
-      item: {
-        id: added.id,
-        ...named(added.kind, added.fields, added.id, added.template),
-        added: true,
-        invalid: hasErrorsFor(errors, added.id)
-      }
-    }))
-  ]
-
-  const hardwareRows: HardwareRow[] = [
-    ...rows
-      .filter((row): row is Row & { kind: DeviceKind } => row.kind !== 'resources')
-      .map(row => ({
-        id: row.id,
-        category: categories[row.kind],
-        name: row.item.name,
-        mono: row.item.mono,
-        type: deviceTypeLabel(row.item.kind),
-        address: row.item.address ?? rowAddress(row.kind, row.item.name, facts),
-        detail: row.item.detail,
-        href: row.item.href,
-        removed: row.item.removed,
-        modified: row.item.modified,
-        added: row.item.added,
-        invalid: row.item.invalid,
-        editable: true
-      })),
-    ...(allowXml ? [] : (facts?.devices ?? [])).map(device => ({
-      id: device.id,
-      category: device.category,
-      name: device.name,
-      mono: device.category === 'serial' || device.category === 'controllers',
-      type: deviceTypeLabel(device.type),
-      address: device.address,
-      detail: device.detail
-    }))
-  ]
-  const xmlRows: HardwareRow[] =
-    (outline ?? lastOutline)?.devices.map(({ id, kind, index, element }) => {
-      const known = describeDomainDevice(element, index)
-      let name = t(`kinds.${kind}` as never)
-      let type: string | null = known?.type ?? element.attributes.model ?? element.attributes.type ?? null
-      let detail = known?.detail ?? known?.name ?? null
-      if (kind === 'disk') {
-        name = child(element, 'target')?.attributes.dev ?? name
-        const device = element.attributes.device ?? 'disk'
-        type = device === 'disk' || device === 'cdrom' ? label(`device.${device}`) : device
-        const source = child(element, 'source')?.attributes
-        detail = source?.file ?? source?.volume ?? null
-      } else if (kind === 'interface') {
-        name = child(element, 'mac')?.attributes.address ?? name
-        type = child(element, 'model')?.attributes.type ?? null
-        const source = child(element, 'source')?.attributes
-        detail = source?.network ?? source?.bridge ?? null
-      } else if (kind === 'graphics') {
-        name = element.attributes.type?.toUpperCase() ?? name
-        const listen = child(element, 'listen')?.attributes.type
-        type = listen ?? (element.attributes.listen ? 'address' : null)
-      }
-      return {
-        id,
-        category: categories[kind],
-        name,
-        mono: kind === 'disk' || kind === 'interface',
-        type: deviceTypeLabel(type),
-        detail,
-        address: formatDeviceAddress(child(element, 'address')?.attributes),
-        editable: Boolean(outline)
-      }
-    }) ?? []
-  const displayedRows = domainView ? xmlRows : hardwareRows
+  const devices = editorDevices(definition, draft, errors, { links, facts, labels })
+  const hardwareRows: HardwareRow[] = [...devices.map(device => device.row), ...(allowXml ? [] : readOnlyRows(facts))]
+  const shownOutline = outline ?? lastOutline
+  const xmlRows = shownOutline ? domainXmlRows(shownOutline, Boolean(outline), labels) : []
+  const visibleRows = filterRows(domainView ? xmlRows : hardwareRows, filter)
   const selectedXmlRanges = xmlSelection?.id && outline?.ranges.get(xmlSelection.id)
   const selectXml = (id: string) => {
     setXmlSelection(previous => ({ id, request: (previous?.request ?? 0) + 1, reveal: true }))
@@ -382,15 +257,8 @@ const DefinitionEditor = ({
     if (row.top < bounds.top) sidebar.scrollTop += row.top - bounds.top
     else if (row.bottom > bounds.bottom) sidebar.scrollTop += row.bottom - bounds.bottom
   }, [domainView, xmlSelection])
-  const needle = filter.trim().toLowerCase()
-  const visibleRows =
-    needle === ''
-      ? displayedRows
-      : displayedRows.filter(row =>
-          [row.name, row.type, row.address, row.detail].some(value => value?.toLowerCase().includes(needle))
-        )
-  const current = rows.find(row => row.id === selectedId) ?? rows[0]
-  const savedDevice = definition.devices.find(device => device.id === current?.id)
+  const current = selectedId === resourcesRowId ? null : (devices.find(item => item.id === selectedId) ?? null)
+  const savedDevice = definition.devices.find(item => item.id === current?.id)
   const addedDevice = draft.added.find(added => added.id === current?.id)
   const device = savedDevice ?? addedDevice
 
@@ -398,8 +266,13 @@ const DefinitionEditor = ({
     setSelectedId(id)
     setBrowse(false)
   }
+  const openPanel = (next: HardwarePanel) => {
+    setPanel(next)
+    select(resourcesRowId)
+  }
 
   const discardAll = () => {
+    tuning?.reset()
     update(emptyDraft)
     setDomainBase(null)
     setDomainView(false)
@@ -415,7 +288,7 @@ const DefinitionEditor = ({
     }
     setPreviewing(true)
     try {
-      const result = await previewVirtualMachineDefinitionAction(hostId, uuid, pendingChange())
+      const result = await previewDefinition(hostId, uuid, pendingChange())
       if (!result.ok) {
         if (result.error.code === 'conflict') setConflict(true)
         failureText.toast(t('failed.title'), new ActionResultError(result.error))
@@ -455,6 +328,18 @@ const DefinitionEditor = ({
     select(added.id)
   }
 
+  /** Applies tuning alone, which needs no review: each change shows where it is made. */
+  const applyTuning = async () => {
+    if (!tuning) return
+    saveFeedback.resetSaveFeedback()
+    setSaving(true)
+    try {
+      if (await tuning.apply()) toast({ title: e('tuningApplied'), variant: 'success' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const apply = async () => {
     saveFeedback.resetSaveFeedback()
     setSaving(true)
@@ -465,6 +350,7 @@ const DefinitionEditor = ({
       if (result.ok) {
         const { appliesAt, ...next } = result.data
         queryClient.setQueryData(machineDefinitionQueryKey(hostId, uuid), next)
+        void queryClient.invalidateQueries({ queryKey: machineInsightsQueryKey(hostId, uuid) })
         void queryClient.invalidateQueries({ queryKey: ['virtual-machines'], exact: false, refetchType: 'inactive' })
         const fresh = emptyDraft()
         setDraftState(fresh)
@@ -474,6 +360,8 @@ const DefinitionEditor = ({
         setDomainBaseline('')
         setSelectedId(resourcesRowId)
         saveFeedback.confirmSaved(fresh)
+        // The definition's new revision remounts this editor; tuning kept above it is applied after.
+        if (tuning && tuning.count > 0) await tuning.apply()
         if (appliesAt === 'next-start') {
           toast({
             title: t('appliedNextStart.title'),
@@ -488,7 +376,7 @@ const DefinitionEditor = ({
         const fieldErrors = error.fieldErrors ?? {}
         setServerErrors(fieldErrors)
         const first = Object.keys(fieldErrors)[0]
-        const target = first === undefined ? undefined : rows.find(row => first.startsWith(`${row.id}/`))
+        const target = first === undefined ? undefined : devices.find(item => first.startsWith(`${item.id}/`))
         if (target) select(target.id)
       } else if (error.code === 'conflict') {
         setConflict(true)
@@ -514,119 +402,65 @@ const DefinitionEditor = ({
   }
 
   const wholeChangeCodes = errors['/']
-  const detailErrors = current ? deviceFieldErrors(errors, current.kind === 'resources' ? '' : current.id) : {}
+  const detailErrors = deviceFieldErrors(errors, current?.id ?? '')
+  const resources = resourceState(definition, draft, capacity, allowXml)
+  const { invalid } = resources
 
-  const values = effectiveResources(definition.resources, draft)
-  const key = section === 'cpu' ? 'vcpus' : 'memoryMiB'
-  const setNumber = (n: number) => update(now => setResource(now, definition.resources, key, n))
-  const memoryMax = Math.min(
-    resourceLimits.memoryMiB.max,
-    Math.max(
-      definition.resources.memoryMiB ?? 16,
-      capacity?.memory.totalKib ? Math.floor(capacity.memory.totalKib / 1024) : resourceLimits.memoryMiB.max
-    )
-  )
-  const advanced = allowXml && !!definition.tuning
-  const settings = { ...definition.tuning, ...draft.tuning }
-  const memoryInvalid = !!draft.resources?.memoryMiB && Number(values.memoryMiB) > memoryMax
-  const invalid =
-    memoryInvalid ||
-    (advanced &&
-      !!(draft.resources?.vcpus || draft.tuning?.threads || draft.tuning?.sockets) &&
-      !Number.isInteger(Number(values.vcpus) / Number(settings.sockets) / Number(settings.threads)))
-  const tune = (k: string, v: string) =>
-    update(now => {
-      const tuning = { ...now.tuning, [k]: v }
-      if (definition.tuning?.[k] === v) delete tuning[k]
-      return { ...now, tuning }
-    })
-  const bootIds = (settings.bootOrder ?? '').split(',').filter(Boolean)
-  const bootCandidates = rows.filter(
-    row =>
-      !row.removed &&
-      (row.kind === 'disk' || row.kind === 'interface' || row.kind === 'hostdev' || bootIds.includes(row.id))
-  )
-  const bootOrder = bootIds.filter(id => bootCandidates.some(row => row.id === id))
-  const moveBoot = (id: string, delta: number) => {
-    const ordered = [...bootOrder]
-    const index = ordered.indexOf(id)
-    const target = index + delta
-    if (index < 0 || target < 0 || target >= ordered.length) return
-    ordered.splice(index, 1)
-    ordered.splice(target, 0, id)
-    tune('bootOrder', ordered.join(','))
+  const needle = filter.trim().toLowerCase()
+  const unsupportedCount = compatibility.data?.checks.filter(check => check.status === 'unsupported').length ?? 0
+  const panelEntries: PanelEntry[] = [
+    ...resourceSections
+      .filter(section => domainView || resources.advanced || section !== 'boot')
+      .map((section): PanelEntry => ({
+        id: section,
+        label: e(section),
+        current: domainView ? xmlSelection?.id === `resource:${section}` : !current && panel === section,
+        disabled: domainView && !outline?.ranges.get(`resource:${section}`)?.length,
+        marker: domainView ? undefined : markers.sections.get(section)
+      })),
+    ...(domainView || !hostCurrent
+      ? []
+      : [
+          {
+            id: 'host' as const,
+            label: tHost('title'),
+            current: !current && panel === 'host',
+            hint: unsupportedCount > 0 ? String(unsupportedCount) : undefined,
+            marker:
+              markers.unsupportedElsewhere.length > 0
+                ? { pending: markers.platform, unsupported: markers.unsupportedElsewhere }
+                : undefined
+          }
+        ])
+  ].filter(entry => `${entry.label} ${entry.id}`.toLowerCase().includes(needle))
+
+  const deviceName = (id: string) => devices.find(item => item.id === id)?.row.name
+  const settingNames: Record<string, string> = {
+    'setting:cpu': e('model'),
+    'setting:vcpus': t('resources.vcpus'),
+    'setting:firmware': tHost('firmware'),
+    'setting:launchSecurity': tHost('launchSecurity')
   }
-  const choice = (k: 'model' | 'sockets' | 'threads' | 'boot', options: string[]) => {
-    const supported = k === 'model' ? supportedOptions?.['cpu.mode'] : undefined
-    const available = supported ? options.filter(option => supported.includes(option)) : options
-    return (
-      <SettingsItem
-        title={e(k === 'boot' ? 'bootOrder' : k)}
-        description={k === 'model' ? e('modelHint') : undefined}
-      >
-        {available.length > 0 && (k === 'sockets' || k === 'threads' || available.includes(settings[k] ?? '')) ? (
-          <OptionSegments
-            label={e(k === 'boot' ? 'bootOrder' : k)}
-            value={settings[k] ?? ''}
-            options={available.map(value => ({ value, label: deviceOptionLabel(value) }))}
-            allowCustom={k === 'sockets' || k === 'threads'}
-            disabled={disabled}
-            onChange={value => tune(k, value)}
-          />
-        ) : (
-          <Select
-            disabled={disabled || (k === 'model' && settings[k] === 'custom')}
-            value={settings[k]}
-            onValueChange={v => tune(k, v)}
-          >
-            <SelectTrigger
-              className='w-44'
-              aria-label={e(k === 'boot' ? 'bootOrder' : k)}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {[...new Set([...available, settings[k] ?? 'default'])].map(v => (
-                <SelectItem
-                  key={v}
-                  disabled={!available.includes(v)}
-                  value={v}
-                >
-                  {deviceOptionLabel(v)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </SettingsItem>
-    )
+  const areaNames: Record<string, string> = {
+    processor: e('cpu'),
+    memory: e('ram'),
+    boot: e('boot'),
+    platform: t('pending.platform')
   }
-  const flag = (k: 'pages' | 'menu', yes: string, no: string) => (
-    <SettingsField
-      label={e(k)}
-      description={e(k === 'menu' ? 'menuHint' : 'pagesHint')}
-    >
-      <Switch
-        disabled={disabled}
-        checked={settings[k] === yes}
-        onCheckedChange={v => tune(k, v ? yes : no)}
-      />
-    </SettingsField>
-  )
-  const textField = (k: 'cpuset' | 'shares') => (
-    <SettingsField
-      label={e(k)}
-      description={k === 'cpuset' ? e('affinity') : e('sharesHint')}
-    >
-      <Input
-        className='w-36'
-        disabled={disabled}
-        placeholder={k === 'cpuset' ? '0-3,6' : '1024'}
-        value={settings[k] ?? ''}
-        onChange={ev => tune(k, ev.target.value)}
-      />
-    </SettingsField>
-  )
+  const pendingName = (change: VirtualMachinePendingChange) => {
+    if (change.scope === 'device') return deviceName(change.id) ?? change.summary ?? change.id
+    return areaNames[change.area ?? 'platform'] ?? change.id
+  }
+  const pendingTarget = (change: VirtualMachinePendingChange) => {
+    if (change.scope === 'device') return deviceName(change.id) ? () => select(change.id) : undefined
+    const section = change.area ? areaSections[change.area] : undefined
+    return section && panelEntries.some(entry => entry.id === section) ? () => openPanel(section) : undefined
+  }
+  const checkTarget = (subject: string) => {
+    if (subject === 'setting:cpu' || subject === 'setting:vcpus') return () => openPanel('cpu')
+    return deviceName(subject) ? () => select(subject) : undefined
+  }
+
   const add = (
     <Button
       className='min-w-0 justify-center gap-1 has-[>svg]:px-2 @min-[1024px]:gap-2 @min-[1024px]:has-[>svg]:px-3'
@@ -638,19 +472,14 @@ const DefinitionEditor = ({
       }}
     >
       <IconPlus className='size-4' />
-      <span className='truncate'>{tPage('add')}</span>
+      <span className='truncate'>{t('list.add')}</span>
     </Button>
   )
   const navigation = (
-    <div className='grid gap-5 text-sm'>
-      <div className='grid gap-2'>
-        <Input
-          type='search'
-          placeholder={tPage('filter')}
-          aria-label={tPage('filter')}
-          value={filter}
-          onChange={ev => setFilter(ev.target.value)}
-        />
+    <HardwareNavigation
+      filter={filter}
+      onFilter={setFilter}
+      actions={
         <div className={cn('grid gap-2', allowXml && 'grid-cols-[minmax(0,1fr)_auto]')}>
           {add}
           {allowXml ? (
@@ -677,102 +506,118 @@ const DefinitionEditor = ({
             </Tooltip>
           ) : null}
         </div>
-      </div>
-      <div className='grid gap-1'>
-        <h3 className='px-2 text-xs font-medium text-foreground-muted'>{tPage('processor')}</h3>
-        {(['cpu', 'ram', 'boot'] as const)
-          .filter(k => (domainView || advanced || k !== 'boot') && (e(k) + ' ' + k).toLowerCase().includes(needle))
-          .map(k => (
-            <Button
-              key={k}
-              className={cn(
-                'justify-start gap-2 rounded-control bg-surface-editor hover:bg-control-hover',
-                (domainView ? xmlSelection?.id === `resource:${k}` : current?.kind === 'resources' && section === k) &&
-                  'bg-primary/15 text-primary hover:bg-primary/20'
-              )}
-              aria-current={
-                domainView ? xmlSelection?.id === `resource:${k}` : current?.kind === 'resources' && section === k
-              }
-              variant='ghost'
-              disabled={domainView && !outline?.ranges.get(`resource:${k}`)?.length}
-              onClick={() => {
-                if (domainView) selectXml(`resource:${k}`)
-                else {
-                  setSection(k)
-                  select(resourcesRowId)
-                }
-              }}
-            >
-              <IconCpu className='size-4' />
-              {e(k)}
-              <IconChevronRight className='ms-auto size-4 text-foreground-muted' />
-            </Button>
-          ))}
-      </div>
-      {deviceCategories.map(category => {
-        const list = visibleRows.filter(r => r.category === category)
-        if (!list.length) return null
-        const Icon =
-          (
-            { storage: IconDatabase, network: IconNetwork, display: IconDeviceDesktop } as Record<
-              string,
-              typeof IconCpu
-            >
-          )[category] ?? IconSettings
-        return (
-          <div
-            key={category}
-            className='grid min-w-0 gap-1'
-          >
-            <h3 className='px-2 text-xs font-medium text-foreground-muted'>{tPage(`categories.${category}`)}</h3>
-            {list.map(r => (
-              <div
-                key={r.id}
-                className='flex min-w-0 items-center'
-              >
-                <button
-                  type='button'
-                  disabled={!r.editable}
-                  aria-label={r.name}
-                  aria-current={domainView ? xmlSelection?.id === r.id : current?.id === r.id}
-                  title={[r.type, r.address, r.detail].filter(Boolean).join(' · ')}
-                  onClick={() => (domainView ? selectXml(r.id) : select(r.id))}
-                  className={cn(
-                    'flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-control bg-surface-editor px-3 py-2 text-left hover:bg-control-hover cursor-pointer focus-visible:outline-ring focus-visible:outline-2 disabled:cursor-default',
-                    (domainView ? xmlSelection?.id === r.id : current?.id === r.id) &&
-                      'bg-primary/15 text-primary font-medium hover:bg-primary/20',
-                    r.removed && 'line-through'
-                  )}
-                >
-                  <Icon className='size-4 shrink-0' />
-                  <span className='min-w-0 flex-1 truncate'>{r.name}</span>
-                  <small className='max-w-20 truncate text-foreground-muted'>{r.type}</small>
-                  {r.invalid ? '!' : (r.added || r.modified || r.removed) && '•'}
-                  <IconChevronRight className='size-3.5 shrink-0 text-foreground-muted' />
-                </button>
-                {r.href ? (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Link
-                        className='ms-1 inline-flex size-9 shrink-0 items-center justify-center rounded-control bg-surface-editor text-foreground-muted hover:bg-control-hover hover:text-foreground'
-                        href={r.href}
-                        aria-label={e('openRelated') + ' ' + (r.detail ?? r.name)}
-                      >
-                        <IconExternalLink className='size-4' />
-                      </Link>
-                    </TooltipTrigger>
-                    <TooltipContent side='right'>
-                      {e(r.category === 'storage' ? 'openStorage' : 'openNetwork')}
-                    </TooltipContent>
-                  </Tooltip>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        )
-      })}
-    </div>
+      }
+      panels={panelEntries}
+      onPanel={next => (domainView ? selectXml(`resource:${next}`) : openPanel(next))}
+      rows={visibleRows}
+      isCurrent={id => (domainView ? xmlSelection?.id === id : current?.id === id)}
+      onRow={id => (domainView ? selectXml(id) : select(id))}
+      markers={domainView ? undefined : markers.devices}
+    />
   )
+
+  let detail: ReactNode
+  if (device && current) {
+    detail = (
+      <DeviceDetail
+        hostId={hostId}
+        uuid={uuid}
+        key={current.id}
+        allowXml={allowXml}
+        supportedOptions={supportedOptions}
+        device={device}
+        kind={current.kind}
+        title={t(`kinds.${current.kind}`)}
+        draft={draft}
+        fields={effectiveFields(device, draft)}
+        errors={detailErrors}
+        removed={current.removed}
+        disabled={disabled}
+        onField={(fieldKey: string, value: FieldValue) =>
+          update(draftNow => setField(draftNow, device, fieldKey, value))
+        }
+        onPreviewXml={async () => {
+          setPreviewing(true)
+          try {
+            const result = await previewDefinition(hostId, uuid, pendingChange())
+            if (!result.ok) {
+              if (result.error.code === 'conflict') setConflict(true)
+              failureText.toast(t('failed.title'), new ActionResultError(result.error))
+              return null
+            }
+            return result.data.definition.devices.find(item => item.id === device.id)?.xml ?? null
+          } catch (error) {
+            failureText.toast(t('failed.title'), error)
+            return null
+          } finally {
+            setPreviewing(false)
+          }
+        }}
+        onXml={xml => {
+          update(draftNow => setDeviceXml(draftNow, device, xml))
+        }}
+        onRevert={() => update(draftNow => revertDevice(draftNow, device.id))}
+        onRemove={() => {
+          update(draftNow => removeDevice(draftNow, device.id))
+          setBrowse(false)
+          if (addedDevice) setSelectedId(resourcesRowId)
+        }}
+        onRestore={() => update(draftNow => restoreDevice(draftNow, device.id))}
+        extras={
+          savedDevice && tuning ? (
+            <DeviceTuning
+              machine={{ hostId, uuid }}
+              device={savedDevice}
+              running={savedDefinition.running}
+              tuning={tuning}
+              disabled={disabled}
+            />
+          ) : null
+        }
+      />
+    )
+  } else if (panel === 'host') {
+    detail = (
+      <>
+        <div className='grid gap-1'>
+          <h2 className='text-xl font-medium'>{tHost('title')}</h2>
+          <p className='text-xs text-foreground-muted'>{tHost('description')}</p>
+        </div>
+        <HostSupportPanel
+          query={compatibility}
+          nameOf={subject => settingNames[subject] ?? deviceName(subject) ?? subject}
+          onSelect={checkTarget}
+        />
+      </>
+    )
+  } else {
+    detail = (
+      <>
+        <h2 className='text-xl font-medium'>{e(panel)}</h2>
+        <ResourcePanel
+          section={panel}
+          definition={definition}
+          draft={draft}
+          state={resources}
+          disabled={disabled}
+          capacity={capacity}
+          cpuModes={supportedOptions?.['cpu.mode']}
+          devices={devices}
+          update={update}
+          tuning={tuning}
+        />
+        {invalid || Object.keys(deviceFieldErrors(errors, '')).length ? (
+          <p
+            role='alert'
+            className='text-danger'
+          >
+            {e('invalid')}
+          </p>
+        ) : null}
+      </>
+    )
+  }
+
   return (
     <>
       {conflict ? (
@@ -858,213 +703,18 @@ const DefinitionEditor = ({
                   </Button>
                   {add}
                 </div>
-                {definition.running ? (
+                <PendingChangesNotice
+                  pending={pending.data}
+                  nameOf={pendingName}
+                  onSelect={pendingTarget}
+                />
+                {savedDefinition.running && pendingCount(pending.data) === 0 ? (
                   <div className='flex items-center gap-2 text-xs text-foreground-muted'>
-                    <IconClock className='size-4 shrink-0' />
+                    <IconClockHour4 className='size-4 shrink-0' />
                     {t('note')}
                   </div>
                 ) : null}
-                {device && current && current.kind !== 'resources' ? (
-                  <>
-                    <DeviceDetail
-                      hostId={hostId}
-                      uuid={uuid}
-                      key={current.id}
-                      allowXml={allowXml}
-                      supportedOptions={supportedOptions}
-                      device={device}
-                      kind={current.kind}
-                      title={t(`kinds.${current.kind}`)}
-                      draft={draft}
-                      fields={effectiveFields(device, draft)}
-                      errors={detailErrors}
-                      removed={current.removed}
-                      disabled={disabled}
-                      onField={(fieldKey: string, value: FieldValue) =>
-                        update(draftNow => setField(draftNow, device, fieldKey, value))
-                      }
-                      onPreviewXml={async () => {
-                        setPreviewing(true)
-                        try {
-                          const result = await previewVirtualMachineDefinitionAction(hostId, uuid, pendingChange())
-                          if (!result.ok) {
-                            if (result.error.code === 'conflict') setConflict(true)
-                            failureText.toast(t('failed.title'), new ActionResultError(result.error))
-                            return null
-                          }
-                          return result.data.definition.devices.find(item => item.id === device.id)?.xml ?? null
-                        } catch (error) {
-                          failureText.toast(t('failed.title'), error)
-                          return null
-                        } finally {
-                          setPreviewing(false)
-                        }
-                      }}
-                      onXml={xml => {
-                        update(draftNow => setDeviceXml(draftNow, device, xml))
-                      }}
-                      onRevert={() => update(draftNow => revertDevice(draftNow, device.id))}
-                      onRemove={() => {
-                        update(draftNow => removeDevice(draftNow, device.id))
-                        setBrowse(false)
-                        if (addedDevice) setSelectedId(resourcesRowId)
-                      }}
-                      onRestore={() => update(draftNow => restoreDevice(draftNow, device.id))}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <h2 className='text-xl font-medium'>{e(section)}</h2>
-                    {section === 'ram' ? (
-                      <SettingsSections>
-                        <SettingsSection title={e('allocation')}>
-                          <SettingsField
-                            label={t('resources.memoryMiB')}
-                            description={e('memoryRange', { max: String(memoryMax) })}
-                            wide
-                          >
-                            <NumberSliderField
-                              rangeLabel={t('resources.memoryMiB')}
-                              value={Number.isFinite(values.memoryMiB) ? String(values.memoryMiB) : ''}
-                              onValueChange={value => setNumber(value === '' ? NaN : Number(value))}
-                              min={16}
-                              max={memoryMax}
-                              suffix={t('resources.unit')}
-                              allowEmpty
-                              disabled={disabled}
-                            />
-                          </SettingsField>
-                        </SettingsSection>
-                        {advanced ? (
-                          <SettingsSection title={e('memory')}>{flag('pages', 'huge', 'standard')}</SettingsSection>
-                        ) : null}
-                      </SettingsSections>
-                    ) : null}
-                    {section === 'cpu' ? (
-                      <SettingsSections>
-                        <SettingsSection title={e('allocation')}>
-                          <SettingsBlock>
-                            <CpuGrid
-                              title={e('grid')}
-                              hint={e('gridHint')}
-                              label={t('resources.vcpus')}
-                              value={values.vcpus}
-                              capacity={capacity?.cpuCount}
-                              disabled={disabled}
-                              onChange={setNumber}
-                            />
-                          </SettingsBlock>
-                          <SettingsField
-                            label={t('resources.vcpus')}
-                            description={t('resources.vcpusHint')}
-                          >
-                            <Input
-                              className='w-28'
-                              type='number'
-                              disabled={disabled}
-                              {...resourceLimits.vcpus}
-                              value={Number.isNaN(values.vcpus) ? '' : (values.vcpus ?? '')}
-                              onChange={ev => setNumber(ev.target.valueAsNumber)}
-                            />
-                          </SettingsField>
-                          {advanced ? choice('model', ['host-model', 'host-passthrough']) : null}
-                        </SettingsSection>
-                        {advanced ? (
-                          <>
-                            <SettingsSection
-                              title={e('topology')}
-                              description={e('topologyHint')}
-                            >
-                              {choice('sockets', ['1', '2', '4', '8'])}
-                              {choice('threads', ['1', '2', '4'])}
-                            </SettingsSection>
-                            <SettingsSection title={e('advanced')}>
-                              {textField('cpuset')}
-                              {textField('shares')}
-                            </SettingsSection>
-                          </>
-                        ) : null}
-                      </SettingsSections>
-                    ) : null}
-                    {section === 'boot' ? (
-                      <SettingsSection title={e('startup')}>
-                        {settings.bootOrder !== undefined ? (
-                          <SettingsBlock className='grid gap-3'>
-                            <div className='grid gap-1'>
-                              <h3 className='text-sm font-medium'>{e('bootOrder')}</h3>
-                              <p className='text-xs text-foreground-muted'>{e('bootOrderHint')}</p>
-                            </div>
-                            {[
-                              ...bootOrder,
-                              ...bootCandidates.map(row => row.id).filter(id => !bootOrder.includes(id))
-                            ].map(id => {
-                              const row = bootCandidates.find(item => item.id === id)!
-                              const index = bootOrder.indexOf(id)
-                              return (
-                                <div
-                                  key={id}
-                                  className='flex items-center gap-3 rounded-control bg-surface-band px-3 py-2'
-                                >
-                                  <Switch
-                                    aria-label={row.item.name}
-                                    checked={index >= 0}
-                                    disabled={disabled || (index >= 0 && bootOrder.length === 1)}
-                                    onCheckedChange={checked =>
-                                      tune(
-                                        'bootOrder',
-                                        (checked ? [...bootOrder, id] : bootOrder.filter(item => item !== id)).join(',')
-                                      )
-                                    }
-                                  />
-                                  <span className='min-w-0 flex-1 truncate text-sm'>
-                                    {index >= 0 ? index + 1 + ' · ' : ''}
-                                    {row.item.name}
-                                  </span>
-                                  <Button
-                                    size='sm'
-                                    variant='ghost'
-                                    aria-label={e('moveUp')}
-                                    disabled={disabled || index <= 0}
-                                    onClick={() => moveBoot(id, -1)}
-                                  >
-                                    <IconArrowUp className='size-4' />
-                                  </Button>
-                                  <Button
-                                    size='sm'
-                                    variant='ghost'
-                                    aria-label={e('moveDown')}
-                                    disabled={disabled || index < 0 || index >= bootOrder.length - 1}
-                                    onClick={() => moveBoot(id, 1)}
-                                  >
-                                    <IconArrowDown className='size-4' />
-                                  </Button>
-                                </div>
-                              )
-                            })}
-                          </SettingsBlock>
-                        ) : null}
-                        {settings.bootOrder === undefined && settings.boot === 'per-device' ? (
-                          <SettingsItem
-                            title={e('bootOrder')}
-                            description={e('manual')}
-                          />
-                        ) : null}
-                        {settings.bootOrder === undefined && settings.boot !== 'per-device'
-                          ? choice('boot', ['hd', 'cdrom', 'network', 'fd'])
-                          : null}
-                        {flag('menu', 'yes', 'no')}
-                      </SettingsSection>
-                    ) : null}
-                    {invalid || Object.keys(deviceFieldErrors(errors, '')).length ? (
-                      <p
-                        role='alert'
-                        className='text-danger'
-                      >
-                        {e('invalid')}
-                      </p>
-                    ) : null}
-                  </>
-                )}
+                {detail}
               </div>
             )}
           </div>
@@ -1077,7 +727,7 @@ const DefinitionEditor = ({
             saveLabel={e('review')}
             saveDisabled={localInvalid || (!domainEdited && invalid)}
             note={definition.running ? t('note') : undefined}
-            onSave={() => setReview(true)}
+            onSave={() => (definitionChanges === 0 ? void applyTuning() : setReview(true))}
             onDiscard={discardAll}
           />
         </div>
@@ -1101,12 +751,10 @@ const DefinitionEditor = ({
         definition={definition}
         draft={draft}
         change={pendingChange()}
-        names={Object.fromEntries(
-          rows.map(row => [
-            row.id,
-            row.kind !== 'resources' && !usesFields(row.kind) ? (row.item.detail ?? row.item.name) : row.item.name
-          ])
-        )}
+        names={{
+          [resourcesRowId]: t('list.resources'),
+          ...Object.fromEntries(devices.map(item => [item.id, item.reviewName]))
+        }}
         domainEdited={domainEdited}
         localDomainBefore={domainBaseline}
         localDomainAfter={domainText}
@@ -1158,6 +806,7 @@ export const MachineDefinitionEditor = ({
   const failureText = useFailureText()
   const query = useMachineDefinition(hostId, uuid, true)
   const definition = query.data
+  const tuning = useTuningDraft(hostId, uuid, definition?.persistent === true)
 
   let body: ReactNode
   if (definition?.persistent === false) {
@@ -1180,6 +829,7 @@ export const MachineDefinitionEditor = ({
         hostCurrent={isVirtualMachineHostCurrent(host)}
         links={links}
         facts={facts}
+        tuning={tuning}
         onReload={() => query.refetch()}
       />
     )

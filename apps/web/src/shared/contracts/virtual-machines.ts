@@ -45,6 +45,33 @@ export type VirtualMachineDefinitionErrorCode =
   | 'id_changed'
   | 'rejected'
 
+/** What a running machine gets at its next start; empty for a machine that is off. */
+export type VirtualMachinePendingChanges = OrchestratorApiSchemas['MachinePendingChangesDto']
+export type VirtualMachinePendingChange = VirtualMachinePendingChanges['changes'][number]
+/** What the host supports for the machine, with the machine's own settings checked against it. */
+export type VirtualMachineCompatibility = OrchestratorApiSchemas['MachineCompatibilityDto']
+export type VirtualMachineSupportStatus = VirtualMachineCompatibility['checks'][number]['status']
+/** Disk capacity and errors, guest memory and hypervisor messages. */
+export type VirtualMachineHealth = OrchestratorApiSchemas['MachineHealthDto']
+/** What the guest agent reports, read on demand. */
+export type VirtualMachineGuestInfo = OrchestratorApiSchemas['MachineGuestInfoDto']
+
+export type VirtualMachineSnapshot = OrchestratorApiSchemas['MachineSnapshotDto']
+/** Everything that can be tuned on a machine: `live` as it runs, `config` as it starts next. Administrators only. */
+export type VirtualMachineTuning = OrchestratorApiSchemas['MachineTuningDto']
+/** Tuning changes applied together in one scope. */
+export type VirtualMachineTuningChange = OrchestratorApiSchemas['UpdateMachineTuningDto']
+export type VirtualMachineTuningScope = VirtualMachineTuningChange['scope']
+export type VirtualMachineTuningUpdate = OrchestratorApiSchemas['MachineTuningUpdateResponseDto']
+/** A machine's disks with backing chains and block jobs, checkpoints and the running job. Administrators only. */
+export type VirtualMachineStorage = OrchestratorApiSchemas['MachineStorageDto']
+export type VirtualMachineStorageDisk = VirtualMachineStorage['disks'][number]
+export type VirtualMachineCheckpoint = OrchestratorApiSchemas['MachineCheckpointDto']
+export type VirtualMachineBlockJobRequest = OrchestratorApiSchemas['StartBlockJobDto']
+export type VirtualMachineCheckpointRequest = OrchestratorApiSchemas['CreateCheckpointDto']
+export type VirtualMachineBackupRequest = OrchestratorApiSchemas['BeginBackupDto']
+export type VirtualMachineSnapshotInput = OrchestratorApiSchemas['CreateMachineSnapshotDto']
+
 export type VirtualMachineHost = OrchestratorApiSchemas['HostDto']
 export type VirtualMachineHostResources = OrchestratorApiSchemas['HostResourcesDto']
 export type VirtualMachineHostPublicKey = OrchestratorApiSchemas['HostPublicKeyDto']
@@ -66,8 +93,16 @@ export type VirtualMachineNetworkXml = OrchestratorApiSchemas['NetworkXmlRespons
 export type CreateVirtualMachineNetworkInput = OrchestratorApiSchemas['CreateNetworkDto']
 /** A created network read again; `incomplete` names the steps after defining that failed (start, autostart). */
 export type VirtualMachineNetworkCreateResponse = OrchestratorApiSchemas['CreateNetworkResponseDto']
-/** The power actions of a network. */
-export type VirtualMachineNetworkAction = 'start' | 'stop'
+/** The power actions of a network. A restart starts the stored definition, so pending changes take effect. */
+export type VirtualMachineNetworkAction = 'start' | 'stop' | 'restart'
+/** A network's stored definition: XML, revision, structured settings and whether the running network differs. */
+export type VirtualMachineNetworkConfig = OrchestratorApiSchemas['NetworkConfigDto']
+/** What the network editor writes. */
+export type VirtualMachineNetworkSettings = OrchestratorApiSchemas['NetworkSettingsDto']
+export type VirtualMachineNetworkConfigChange = OrchestratorApiSchemas['UpdateNetworkConfigDto']
+/** A stored change: the definition read again and whether the running network took it. */
+export type VirtualMachineNetworkConfigUpdate = OrchestratorApiSchemas['NetworkConfigUpdateResponseDto']
+export type VirtualMachineNetworkDhcpLease = OrchestratorApiSchemas['NetworkDhcpLeaseDto']
 export type VirtualMachineStoragePoolList = OrchestratorApiSchemas['StoragePoolListDto']
 /** What activating, deactivating or changing the autostart of a pool returns: the pool read again. */
 export type VirtualMachineStoragePoolActionResponse = OrchestratorApiSchemas['StoragePoolActionResponseDto']

@@ -14,8 +14,14 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { ResourceLink } from '@/shared/ui/resource-link'
-import { vmGridPrimaryCell, VmOpenMenuItem, VmRowOpenAction, VmStateStatus } from '../grid/vm-grid-cells'
+import {
+  vmGridPrimaryCell,
+  VmNameCell,
+  VmOpenMenuItem,
+  vmResourceIcons,
+  VmRowOpenAction,
+  VmStateStatus
+} from '../grid/vm-grid-cells'
 import { CapacityText } from './capacity-bar'
 import {
   allHosts,
@@ -132,12 +138,11 @@ export const StoragePoolsGrid = ({
           skeleton: { kind: 'text', width: 'w-28' }
         },
         cell: ({ row }) => (
-          <ResourceLink
+          <VmNameCell
+            icon={vmResourceIcons.pool}
             href={poolHref(row.original)}
-            className='block truncate font-medium'
-          >
-            {row.original.name}
-          </ResourceLink>
+            name={row.original.name}
+          />
         )
       },
       {

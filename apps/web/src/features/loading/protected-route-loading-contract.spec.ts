@@ -71,9 +71,13 @@ const renderableRoutes = [
   '(standard)/virtual-machines/machines/[hostId]/[uuid]/xml',
   '(standard)/virtual-machines/networks',
   '(standard)/virtual-machines/networks/[hostId]/[networkUuid]',
+  '(standard)/virtual-machines/networks/[hostId]/[networkUuid]/configuration',
+  '(standard)/virtual-machines/networks/[hostId]/[networkUuid]/leases',
+  '(standard)/virtual-machines/networks/[hostId]/[networkUuid]/machines',
   '(standard)/virtual-machines/networks/[hostId]/[networkUuid]/xml',
   '(standard)/virtual-machines/storage-pools',
   '(standard)/virtual-machines/storage-pools/[hostId]/[poolUuid]',
+  '(standard)/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',
   'account/required-password-change',
   'viewer/devices/[id]',
   'viewer/vm/[hostId]/[uuid]'

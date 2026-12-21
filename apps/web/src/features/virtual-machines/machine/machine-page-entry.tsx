@@ -1,14 +1,16 @@
-import { Suspense, type ReactNode } from 'react'
+import { cache, Suspense, type ReactNode } from 'react'
 import { notFound, redirect, unstable_rethrow } from 'next/navigation'
 import { loadApplicationActivity } from '@/server/audit/application-activity-query'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
 import { listVirtualMachineAccounts } from '@/server/users/virtual-machine-owners'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import {
   legacyVirtualMachineView,
+  virtualMachineQueryView,
   virtualMachineViewHref,
   virtualMachineViews,
   type VirtualMachineView
@@ -16,7 +18,7 @@ import {
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { loadMachineHardwareLinks } from '../hardware-links.server'
 import { loadMachineXml } from '../machine-xml.server'
-import { MachinePageClient, MachinePageFailure } from './machine-page-client'
+import { MachineFrame, MachinePageFailure, MachineSections } from './machine-page-client'
 import { MachinePageLoading } from './machine-page-loading'
 import type { AuditSearchParams } from '@/shared/contracts/audit'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
@@ -25,16 +27,72 @@ type ActivityProps = Awaited<ReturnType<typeof loadApplicationActivity>> & {
   application: { id: string; name: string; href: string; resourceType: string }
 }
 
-/** The sections an account may open. XML and Devices need backend details. */
+/** The sections an account may open. XML, Devices, Health and Recovery need backend details. */
 export const machineViewsFor = (abilities: VirtualMachineAbilities, isAdmin: boolean): VirtualMachineView[] =>
   virtualMachineViews.filter(view => {
     if (view === 'console') return abilities.openConsole || abilities.configureConsole
-    if (view === 'devices' || view === 'xml' || view === 'recovery') return abilities.viewBackendDetails
+    if (view === 'devices' || view === 'xml' || view === 'recovery' || view === 'health') {
+      return abilities.viewBackendDetails
+    }
     if (view === 'activity') return isAdmin
     return true
   })
 
-const Content = async ({
+/** One read of the machine per request, shared by its layout and the section below it. */
+const readMachinePage = cache(async (hostId: string, uuid: string) =>
+  readOrchestratorPage(() => readMachine(hostId, uuid), { allowMissing: true }).catch(error => {
+    unstable_rethrow(error)
+    // A host or UUID that is not valid has no machine to show.
+    if (error instanceof PublicActionError && (error.status === 400 || error.status === 404)) return null
+    throw error
+  })
+)
+
+type MachineRouteParams = Promise<{ hostId: string; uuid: string }>
+
+const FrameContent = async ({ params, children }: { params: MachineRouteParams; children: ReactNode }) => {
+  await requireFeature('feature.virtual-machines')
+  const [{ hostId, uuid }, user] = await Promise.all([params, getCurrentUser()])
+  const abilities = virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin)
+  if (!abilities.view) notFound()
+  const [read, accounts] = await Promise.all([
+    readMachinePage(hostId, uuid),
+    user.isPlatformAdmin ? listVirtualMachineAccounts() : undefined
+  ])
+  if (read === null || (!read.ok && read.failure.kind === 'missing')) notFound()
+  if (!read.ok) return <MachinePageFailure requestId={read.failure.requestId} />
+  return (
+    <MachineFrame
+      detail={read.data}
+      abilities={abilities}
+      views={machineViewsFor(abilities, user.isPlatformAdmin)}
+      isAdmin={user.isPlatformAdmin}
+      accounts={accounts}
+      hostHref={user.isPlatformAdmin ? `/virtual-machines/hosts/${encodeURIComponent(hostId)}` : undefined}
+    >
+      {children}
+    </MachineFrame>
+  )
+}
+
+/**
+ * `/machines/vm/<hostId>/<uuid>`'s layout: the console, heading, tabs and live stream, read once and kept while the
+ * sections below change. It awaits nothing before its fallback, so opening a machine never holds up the navigation.
+ */
+export const VirtualMachineFrameEntry = ({ params, children }: { params: MachineRouteParams; children: ReactNode }) => (
+  <Suspense fallback={<MachinePageLoading />}>
+    <FrameContent params={params}>{children}</FrameContent>
+  </Suspense>
+)
+
+/** The machine's hardware for a section that needs it, or null when the frame already reports the failure. */
+const machineOf = async (hostId: string, uuid: string) => {
+  const read = await readMachinePage(hostId, uuid)
+  return read?.ok ? read.data.machine : null
+}
+
+/** One section of `/machines/vm/<hostId>/<uuid>[/<subpage>]`, below the frame its layout keeps. */
+export const VirtualMachinePageEntry = async ({
   hostId,
   uuid,
   routeView,
@@ -50,49 +108,40 @@ const Content = async ({
   const user = await getCurrentUser()
   const abilities = virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin)
   if (!abilities.view) notFound()
-
-  const read = await readOrchestratorPage(() => readMachine(hostId, uuid), { allowMissing: true }).catch(error => {
-    unstable_rethrow(error)
-    // A host or UUID that is not valid has no machine to show.
-    if (error instanceof PublicActionError && (error.status === 400 || error.status === 404)) return null
-    throw error
-  })
-  if (read === null || (!read.ok && read.failure.kind === 'missing')) notFound()
-  if (!read.ok) return <MachinePageFailure requestId={read.failure.requestId} />
-
   const allowed = machineViewsFor(abilities, user.isPlatformAdmin)
-  const asked = Array.isArray(search.view) ? search.view[0] : search.view
   // A subpage the account cannot use has no page; the overview and activity share the page's route.
   if (!allowed.includes(routeView)) notFound()
-  const detail = read.data
-  const views = allowed
+  const asked = Array.isArray(search.view) ? search.view[0] : search.view
   let view = routeView
   let requested: string | undefined
   if (routeView === 'overview') {
     const legacy = legacyVirtualMachineView(asked)
+    const queryView = virtualMachineQueryView(legacy)
     // Links from before the subpages named a section in the query.
-    if (legacy && legacy !== 'overview' && legacy !== 'activity' && legacy !== 'recovery' && allowed.includes(legacy)) {
+    if (legacy && legacy !== 'overview' && !queryView && allowed.includes(legacy)) {
       redirect(virtualMachineViewHref(hostId, uuid, legacy))
     }
-    view = (legacy === 'activity' || legacy === 'recovery') && allowed.includes(legacy) ? legacy : 'overview'
+    view = queryView && allowed.includes(queryView) ? queryView : 'overview'
     requested = asked
   }
 
-  const [accounts, xml, links] = await Promise.all([
-    user.isPlatformAdmin ? listVirtualMachineAccounts() : undefined,
+  const needsMachine = (user.isPlatformAdmin && (view === 'devices' || view === 'xml')) || view === 'activity'
+  const [xml, machine, loaded] = await Promise.all([
     view === 'xml' || view === 'recovery' ? loadMachineXml(hostId, uuid) : undefined,
-    user.isPlatformAdmin && (view === 'devices' || view === 'xml')
-      ? loadMachineHardwareLinks(detail.machine)
-      : undefined
+    needsMachine ? machineOf(hostId, uuid) : null,
+    view === 'activity' ? loadApplicationActivity(`${hostId}/${uuid}`, search, 'virtual_machine') : undefined
   ])
+  const links =
+    machine && user.isPlatformAdmin && (view === 'devices' || view === 'xml')
+      ? await loadMachineHardwareLinks(machine)
+      : undefined
   let activity: ReactNode
-  if (view === 'activity') {
-    const loaded = await loadApplicationActivity(`${hostId}/${uuid}`, search, 'virtual_machine')
+  if (loaded) {
     activity = renderActivity({
       ...loaded,
       application: {
         id: `${hostId}/${uuid}`,
-        name: virtualMachineName(detail.machine),
+        name: machine ? virtualMachineName(machine) : uuid,
         href: virtualMachineViewHref(hostId, uuid),
         resourceType: 'virtual_machine'
       }
@@ -100,34 +149,12 @@ const Content = async ({
   }
 
   return (
-    <MachinePageClient
-      detail={detail}
-      abilities={abilities}
-      views={views}
+    <MachineSections
       view={view}
-      isAdmin={user.isPlatformAdmin}
-      accounts={accounts}
       xml={xml}
       links={links}
       activity={activity}
       viewUnavailable={requested !== undefined && requested !== view}
-      hostHref={user.isPlatformAdmin ? `/virtual-machines/hosts/${encodeURIComponent(hostId)}` : undefined}
     />
   )
 }
-
-/** `/machines/vm/<hostId>/<uuid>[/<subpage>]`: one virtual machine, with its console on top. */
-export const VirtualMachinePageEntry = (props: {
-  hostId: string
-  uuid: string
-  routeView: VirtualMachineView
-  search: AuditSearchParams
-  renderActivity: (activity: ActivityProps) => ReactNode
-}) => (
-  <Suspense
-    key={`${props.hostId}/${props.uuid}`}
-    fallback={<MachinePageLoading />}
-  >
-    <Content {...props} />
-  </Suspense>
-)

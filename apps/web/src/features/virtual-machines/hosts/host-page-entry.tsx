@@ -26,6 +26,15 @@ const settled = async <Value,>(read: () => Promise<Value>) => {
 
 const HostPageContent = async ({ params, view }: { params: Promise<{ hostId: string }>; view: HostView }) => {
   const { hostId } = await params
+  // Started with the host reads, not after them; a failed read stays inside its own result.
+  const inventoryRead =
+    view === 'overview'
+      ? Promise.all([settled(() => readNetworks(hostId)), settled(() => readStoragePools(hostId))]).then(
+          ([networks, pools]) => ({ networks, pools })
+        )
+      : undefined
+  // An early return never awaits it; the page's own reads report the same failure.
+  inventoryRead?.catch(() => undefined)
   const result = await readOrchestratorPage(async () => {
     const [hosts, consoles, features] = await Promise.all([readHosts(), readHostConsoleStates(), loadFeatureFlags()])
     return { hosts, consoles, featureEnabled: isFeatureEffective(features, 'feature.virtual-machines') }
@@ -47,12 +56,7 @@ const HostPageContent = async ({ params, view }: { params: Promise<{ hostId: str
     )
   }
   if (!result.data.hosts.some(host => host.id === hostId)) notFound()
-  const inventory =
-    view === 'overview' && result.data.featureEnabled
-      ? await Promise.all([settled(() => readNetworks(hostId)), settled(() => readStoragePools(hostId))]).then(
-          ([networks, pools]) => ({ networks, pools })
-        )
-      : undefined
+  const inventory = result.data.featureEnabled ? await inventoryRead : undefined
   return (
     <HostPageClient
       hostId={hostId}

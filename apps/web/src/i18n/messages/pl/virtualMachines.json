@@ -478,24 +478,28 @@
           "start": "Nie udało się uruchomić sieci",
           "stop": "Nie udało się zatrzymać sieci",
           "autostart": "Nie udało się zmienić autostartu",
-          "remove": "Nie udało się usunąć sieci"
+          "remove": "Nie udało się usunąć sieci",
+          "restart": "Nie udało się ponownie uruchomić sieci"
         },
         "done": {
           "start": "Uruchomiono {name}",
           "stop": "Zatrzymano {name}",
           "autostartOn": "Włączono autostart dla {name}",
           "autostartOff": "Wyłączono autostart dla {name}",
-          "remove": "Usunięto {name}"
+          "remove": "Usunięto {name}",
+          "restart": "Ponownie uruchomiono {name}"
         },
         "bulkDone": {
           "start": "Uruchomiono sieci",
           "stop": "Zatrzymano sieci",
-          "remove": "Usunięto sieci"
+          "remove": "Usunięto sieci",
+          "restart": "Ponownie uruchomiono sieci"
         },
         "bulkFailed": {
           "start": "Nie wszystkie sieci udało się uruchomić",
           "stop": "Nie wszystkie sieci udało się zatrzymać",
-          "remove": "Nie udało się usunąć niektórych sieci"
+          "remove": "Nie udało się usunąć niektórych sieci",
+          "restart": "Nie udało się ponownie uruchomić niektórych sieci"
         }
       },
       "stop": {
@@ -546,12 +550,18 @@
         "sections": "Sekcje sieci",
         "views": {
           "overview": "Przegląd",
+          "configuration": "Konfiguracja",
+          "leases": "Dzierżawy",
+          "machines": "Maszyny",
           "xml": "XML"
         },
         "switch": {
           "on": "Włączony",
           "off": "Wyłączony"
-        }
+        },
+        "editConfiguration": "Edytuj",
+        "addresses": "Adresy",
+        "noLease": "Brak dzierżawy"
       },
       "add": {
         "title": "Dodaj sieć",
@@ -622,6 +632,238 @@
         "attachedTitle": "{count, plural, one {Podłączona jest # maszyna} few {Podłączone są # maszyny} many {Podłączonych jest # maszyn} other {Podłączonych jest # maszyny}}",
         "attachedDescription": "{names}{more, plural, =0 {} other { i # więcej}}",
         "attachedUnknown": "Nie udało się sprawdzić maszyn podłączonych do sieci."
+      },
+      "config": {
+        "unavailable": "Nie udało się odczytać konfiguracji sieci",
+        "unavailableHint": "Odśwież stronę, aby spróbować ponownie. Przegląd nadal pokazuje dane z hosta.",
+        "removeValue": "Usuń {value}",
+        "sections": {
+          "connection": "Połączenie",
+          "connectionHint": "Jak maszyny w tej sieci łączą się z hostem i ze światem zewnętrznym.",
+          "bridge": "Wirtualny mostek",
+          "hostBridge": "Mostek hosta"
+        },
+        "kinds": {
+          "nat": {
+            "title": "NAT",
+            "description": "Maszyny korzystają z adresu hosta, aby wyjść na zewnątrz. Zwykły wybór."
+          },
+          "route": {
+            "title": "Routowana",
+            "description": "Maszyny dostają własną podsieć, do której można kierować ruch. Wymaga trasy na routerze."
+          },
+          "open": {
+            "title": "Otwarta",
+            "description": "Routowana bez reguł zapory libvirt. Zaporą zarządzasz samodzielnie."
+          },
+          "isolated": {
+            "title": "Izolowana",
+            "description": "Maszyny widzą siebie nawzajem i hosta, ale nic poza nimi."
+          },
+          "bridge": {
+            "title": "Mostek hosta",
+            "description": "Maszyny dołączają do istniejącego mostka hosta, jakby były w sieci LAN."
+          },
+          "direct": {
+            "title": "Bezpośrednia (macvtap)",
+            "description": "Maszyny podłączają się wprost do interfejsów hosta, bez mostka."
+          }
+        },
+        "directModeLabels": {
+          "bridge": "Mostek",
+          "private": "Prywatny",
+          "vepa": "VEPA",
+          "passthrough": "Przekazanie"
+        },
+        "directModes": {
+          "bridge": "Maszyny na tym samym interfejsie komunikują się bezpośrednio.",
+          "private": "Maszyny nie widzą siebie nawzajem, tylko świat zewnętrzny.",
+          "vepa": "Ruch między maszynami przechodzi przez zewnętrzny przełącznik, który musi to obsługiwać.",
+          "passthrough": "Każda maszyna zajmuje cały interfejs hosta."
+        },
+        "fields": {
+          "device": "Interfejs wyjściowy",
+          "deviceHint": "Ogranicz ruch na zewnątrz do jednego interfejsu hosta. Puste oznacza dowolny.",
+          "anyInterface": "Dowolny interfejs",
+          "natPorts": "Porty źródłowe NAT",
+          "natPortsHint": "Zakres portów dla połączeń wychodzących. Puste oznacza domyślny zakres libvirt.",
+          "natPortsStart": "Pierwszy port",
+          "natPortsEnd": "Ostatni port",
+          "directMode": "Tryb",
+          "interfaces": "Interfejsy hosta",
+          "interfacesHint": "Interfejsy, do których podłączają się maszyny. Wpisz nazwę i naciśnij Enter.",
+          "hostBridge": "Mostek",
+          "hostBridgeHint": "Istniejący mostek na hoście, na przykład br0.",
+          "bridgeName": "Nazwa mostka",
+          "bridgeNameHint": "Mostek, który libvirt tworzy dla tej sieci. Puste oznacza wybór automatyczny.",
+          "stp": "Spanning tree",
+          "stpHint": "Zapobiega pętlom, gdy mostek łączy się z innymi mostkami.",
+          "delay": "Opóźnienie przekazywania",
+          "delayHint": "Jak długo nowy port czeka, zanim zacznie przekazywać ruch.",
+          "mtu": "MTU",
+          "mtuHint": "Największy pakiet w sieci. Puste oznacza wartość domyślną, zwykle 1500.",
+          "bytes": "bajtów",
+          "interfacesPlaceholder": "eth0"
+        },
+        "addressing": {
+          "range": "Zakres adresów {number, number}",
+          "family": {
+            "ipv4": "IPv4",
+            "ipv6": "IPv6"
+          },
+          "removeRange": "Usuń",
+          "address": "Brama i podsieć",
+          "addressHint": "Adres hosta w tej sieci i rozmiar podsieci, na przykład 192.168.100.1/24.",
+          "addressHint6": "Adres hosta w tej sieci i prefiks, na przykład fd00::1/64.",
+          "dhcp": "Serwer DHCP",
+          "dhcpHint": "Automatycznie przydzielaj adresy maszynom.",
+          "dhcpHintMany": "Przydzielaj adresy z tego zakresu. DHCP może działać tylko w jednym zakresie każdej rodziny.",
+          "pools": "Pule adresów",
+          "poolsHint": "Adresy, które serwer DHCP przydziela dowolnym maszynom.",
+          "noPools": "Brak pul: adres dostają tylko stałe dzierżawy.",
+          "start": "Pierwszy adres",
+          "end": "Ostatni adres",
+          "addPool": "Dodaj pulę",
+          "removePool": "Usuń pulę {number, number}",
+          "reservations": "Stałe dzierżawy",
+          "reservationsHint": "Zawsze przydzielaj maszynie ten sam adres, według adresu MAC lub nazwy hosta.",
+          "reservationsHint6": "Zawsze przydzielaj maszynie ten sam adres, według nazwy hosta.",
+          "noReservations": "Brak stałych dzierżaw.",
+          "mac": "Adres MAC",
+          "hostname": "Nazwa hosta",
+          "ip": "Adres",
+          "optional": "Opcjonalnie",
+          "addReservation": "Dodaj stałą dzierżawę",
+          "removeReservation": "Usuń stałą dzierżawę {number, number}",
+          "add": {
+            "ipv4": "Dodaj zakres IPv4",
+            "ipv6": "Dodaj zakres IPv6"
+          }
+        },
+        "subnet": {
+          "label": "Adresy hostów: {hosts, number}, przydzielane przez DHCP: {pool, number}, stałe: {fixed, number}",
+          "pool": "Pula DHCP {range}",
+          "fixed": "Stała dzierżawa {ip} dla {name}",
+          "gateway": "Adres hosta {ip}",
+          "legendGateway": "Host",
+          "legendPool": "Pula DHCP ({count, number})",
+          "legendFixed": "Stałe ({count, number})"
+        },
+        "dns": {
+          "title": "DNS",
+          "hint": "Własny serwer DNS sieci odpowiada na zapytania maszyn i może je nazywać.",
+          "enabled": "Serwer DNS",
+          "enabledHint": "Wyłącz, aby maszyny korzystały z własnych ustawień DNS.",
+          "domain": "Domena",
+          "domainHint": "Maszyny są dostępne dla siebie jako nazwa.domena.",
+          "localOnly": "Odpowiadaj tylko lokalnie",
+          "localOnlyHint": "Nigdy nie przekazuj zapytań o domenę poza sieć.",
+          "forwarders": "Serwery nadrzędne",
+          "forwardersHint": "Dokąd trafiają pozostałe zapytania. Puste oznacza resolwery hosta.",
+          "hosts": "Rekordy hostów",
+          "hostsHint": "Nazwy, na które odpowiada serwer DNS, jak w pliku hosts.",
+          "noHosts": "Brak rekordów hostów.",
+          "ip": "Adres",
+          "hostnames": "Nazwy",
+          "addHost": "Dodaj rekord",
+          "removeHost": "Usuń rekord {number, number}",
+          "domainPlaceholder": "lab.internal",
+          "hostnamePlaceholder": "db"
+        },
+        "limits": {
+          "title": "Przepustowość i grupy portów",
+          "hint": "Ogranicz ruch całej sieci lub maszyn w grupie portów.",
+          "inbound": "Limit przychodzący",
+          "outbound": "Limit wychodzący",
+          "rateHint": "Średnia i szczyt w KiB/s, burst w KiB. Pusta średnia oznacza brak limitu.",
+          "average": "Średnia",
+          "peak": "Szczyt",
+          "burst": "Burst",
+          "portGroups": "Grupy portów",
+          "portGroupsHint": "Nazwane ustawienia, które może wybrać interfejs maszyny: znacznik VLAN i własne limity.",
+          "noPortGroups": "Brak grup portów.",
+          "groupName": "Nazwa",
+          "vlan": "VLAN",
+          "groupInbound": "Przychodzący",
+          "groupOutbound": "Wychodzący",
+          "default": "Domyślna",
+          "unlimited": "Bez limitu",
+          "addPortGroup": "Dodaj grupę portów",
+          "removePortGroup": "Usuń grupę portów {number, number}"
+        },
+        "errors": {
+          "invalid": "Ta wartość jest nieprawidłowa.",
+          "required": "Podaj wartość.",
+          "duplicate": "Ta wartość jest już używana.",
+          "outside": "Ten adres jest poza podsiecią.",
+          "not_allowed": "Ten typ sieci na to nie pozwala."
+        },
+        "save": {
+          "note": "Pule, stałe dzierżawy, rekordy hostów i grupy portów działają od razu; pozostałe zmiany po restarcie.",
+          "failed": "Nie udało się zapisać sieci",
+          "conflict": "Sieć zmieniła się od otwarcia. Wczytano jej bieżące ustawienia.",
+          "done": {
+            "applied": "Zapisano i zaktualizowano {name}",
+            "restart": "Zapisano {name}. Uruchom ją ponownie, aby zastosować wszystkie zmiany.",
+            "inactive": "Zapisano {name}. Zmiany zadziałają po uruchomieniu sieci."
+          }
+        },
+        "restart": {
+          "title": "Uruchom ponownie, aby zastosować zmiany",
+          "description": "Sieć nadal działa z poprzednimi ustawieniami. Niektóre zmiany działają dopiero po restarcie.",
+          "action": "Uruchom sieć ponownie",
+          "restarting": "Ponowne uruchamianie…",
+          "confirmTitle": "Uruchomić ponownie {name}?",
+          "confirmDescription": "{count, plural, =0 {Żadna maszyna nie korzysta z tej sieci.} one {# maszyna na chwilę straci połączenie.} few {# maszyny na chwilę stracą połączenie.} many {# maszyn na chwilę straci połączenie.} other {# maszyny na chwilę stracą połączenie.}} Maszyny mogą musieć odnowić adres.",
+          "confirmUnknown": "Maszyny korzystające z tej sieci na chwilę stracą połączenie i mogą musieć odnowić adres."
+        },
+        "xmlOnly": {
+          "title": "Tę sieć edytuje się jako XML",
+          "description": "Korzysta z funkcji, których nie obejmuje formularz, na przykład puli urządzeń hosta. Edytuj jej XML.",
+          "action": "Edytuj XML"
+        },
+        "xml": {
+          "title": "Zapisana definicja",
+          "hint": "XML, który libvirt przechowuje dla tej sieci. Nazwa i UUID nie mogą się zmienić.",
+          "runningTitle": "Działająca definicja",
+          "runningHint": "Z tego korzysta działająca sieć do czasu restartu. Tylko do odczytu.",
+          "show": "Pokazywana definicja",
+          "stored": "Zapisana",
+          "running": "Działająca",
+          "notWellFormed": "XML nie jest poprawnie zbudowany.",
+          "identity": "Nazwa i UUID muszą pozostać takie same. Aby użyć innej nazwy, utwórz nową sieć.",
+          "invalid": "libvirt odrzucił ten XML.",
+          "note": "Zmiany, których libvirt nie może zastosować na żywo, czekają na restart.",
+          "failed": "Nie udało się zapisać XML",
+          "conflict": "Sieć zmieniła się od otwarcia. Wczytano jej bieżący XML.",
+          "done": {
+            "applied": "Zapisano i zaktualizowano {name}",
+            "restart": "Zapisano {name}. Uruchom ją ponownie, aby zastosować wszystkie zmiany.",
+            "inactive": "Zapisano {name}. Zmiany zadziałają po uruchomieniu sieci."
+          }
+        },
+        "leases": {
+          "title": "Dzierżawy DHCP",
+          "count": "{count, plural, one {# dzierżawa} few {# dzierżawy} many {# dzierżaw} other {# dzierżawy}}",
+          "none": "Żadna maszyna nie ma jeszcze adresu z tej sieci.",
+          "inactive": "Sieć jest zatrzymana, więc nie przydziela adresów.",
+          "unavailable": "Nie udało się odczytać dzierżaw",
+          "unavailableHint": "Odśwież stronę, aby spróbować ponownie.",
+          "ip": "Adres",
+          "machine": "Maszyna",
+          "mac": "Adres MAC",
+          "hostname": "Nazwa hosta",
+          "expires": "Wygasa",
+          "never": "Nigdy",
+          "actions": "Akcje",
+          "copyIp": "Kopiuj adres",
+          "unknownMachine": "Nieznana maszyna",
+          "fixed": "Stała",
+          "pin": "Ustaw jako stałą",
+          "pinning": "Zapisywanie…",
+          "pinned": "{ip} jest teraz stałą dzierżawą",
+          "pinFailed": "Nie udało się ustawić stałej dzierżawy"
+        }
       }
     },
     "pools": {
@@ -756,7 +998,15 @@
         "section": "Pule magazynowania",
         "title": "Woluminy",
         "loadFailureTitle": "Nie udało się wczytać woluminów",
-        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
+        "sections": "Sekcje puli pamięci",
+        "views": {
+          "overview": "Przegląd",
+          "volumes": "Woluminy"
+        },
+        "capacity": "Pojemność",
+        "onHost": "Host {host}",
+        "volumeCount": "{count, plural, one {# wolumin} few {# woluminy} many {# woluminów} other {# woluminu}}"
       },
       "grid": {
         "label": "Woluminy",
@@ -1367,7 +1617,8 @@
       "xml": "XML",
       "devices": "Sprzęt",
       "activity": "Aktywność",
-      "recovery": "Odzyskiwanie"
+      "recovery": "Odzyskiwanie",
+      "health": "Kondycja"
     },
     "recovery": {
       "definition": "Definicja domeny",
@@ -1376,8 +1627,63 @@
       "exportHint": "Zawiera definicję maszyny bez zawartości dysków gościa.",
       "download": "Pobierz XML",
       "unavailable": "Konfiguracja niedostępna",
-      "restorePoints": "Punkty przywracania",
-      "restoreUnavailable": "Migawki i kopie zapasowe maszyn nie są jeszcze dostępne w aplikacji."
+      "snapshots": {
+        "title": "Migawki",
+        "description": "Punkty, do których maszyna może wrócić: jej dyski oraz pamięć, jeśli działała.",
+        "empty": "Ta maszyna nie ma migawek.",
+        "emptyManage": "Ta maszyna nie ma migawek. Utwórz migawkę przed ryzykowną zmianą, aby móc do niej wrócić.",
+        "unavailable": "Nie udało się odczytać migawek",
+        "current": "Bieżąca",
+        "createdUnknown": "Czas nieznany",
+        "disks": "Dyski: {disks}",
+        "branchedFrom": "Utworzona po powrocie do {name}",
+        "kinds": {
+          "live": "Działająca, z pamięcią",
+          "off": "Wyłączona",
+          "disks": "Tylko dyski"
+        },
+        "create": {
+          "action": "Utwórz migawkę",
+          "title": "Utwórz migawkę",
+          "descriptionRunning": "Maszyna działa, więc jej pamięć też zostanie zapisana. Gość zostanie wstrzymany na czas zapisu migawki.",
+          "descriptionOff": "Maszyna jest wyłączona, więc migawka obejmie jej dyski.",
+          "name": "Nazwa",
+          "nameDescription": "Litery, cyfry, kropki, myślniki i podkreślenia.",
+          "description": "Opis",
+          "descriptionPlaceholder": "Jaki jest stan maszyny w tym momencie",
+          "requirements": "Migawki są przechowywane w obrazach dysków qcow2. Host odrzuca je dla innych formatów dysków, a niektóre hosty także dla maszyn z oprogramowaniem UEFI.",
+          "submit": "Utwórz migawkę",
+          "pending": "Tworzenie migawki…",
+          "failed": "Nie udało się utworzyć migawki.",
+          "created": "Utworzono migawkę {name}",
+          "problems": {
+            "required": "Wpisz nazwę.",
+            "invalid": "Użyj liter, cyfr, kropek, myślników i podkreśleń, zaczynając od litery lub cyfry.",
+            "taken": "Ta maszyna ma już migawkę o tej nazwie."
+          }
+        },
+        "revert": {
+          "action": "Przywróć migawkę",
+          "title": "Przywrócić {name}?",
+          "description": {
+            "live": "Maszyna wróci do tego punktu i będzie z niego działać. Zmiany na dyskach i w pamięci od tego czasu zostaną utracone.",
+            "off": "Maszyna zostanie wyłączona, a jej dyski wrócą do tego punktu. Dane zapisane od tego czasu zostaną utracone.",
+            "disks": "Dyski maszyny wrócą do tego punktu. Dane zapisane od tego czasu zostaną utracone."
+          },
+          "confirm": "Przywróć",
+          "pending": "Przywracanie…",
+          "done": "Przywrócono {name}"
+        },
+        "delete": {
+          "action": "Usuń migawkę",
+          "title": "Usunąć {name}?",
+          "description": "Migawka zostanie usunięta z obrazów dysków. Migawki utworzone po niej zostaną zachowane.",
+          "descriptionCurrent": "Maszyna działa od punktu tej migawki. Usunięcie migawki nie zmieni maszyny, ale nie będzie można już do niego wrócić. Migawki utworzone po niej zostaną zachowane.",
+          "confirm": "Usuń",
+          "pending": "Usuwanie…",
+          "done": "Usunięto migawkę {name}"
+        }
+      }
     },
     "viewUnavailable": "Ta sekcja nie jest dostępna dla tej maszyny.",
     "noConsole": {
@@ -1465,7 +1771,9 @@
         "copy": "Kopiuj {name}",
         "open": "Otwórz {name}",
         "openAction": "Otwórz",
-        "actions": "Akcje"
+        "actions": "Akcje",
+        "pending": "Zastosowane przy następnym uruchomieniu",
+        "unsupported": "Nieobsługiwane przez ten host"
       },
       "kinds": {
         "disk": "Dysk",
@@ -1577,7 +1885,13 @@
         "chooseHostDevice": "Wybierz urządzenie hosta",
         "discoveryFailed": "Nie udało się pobrać urządzeń. Podaj identyfikatory ręcznie.",
         "noDevices": "Brak pasujących urządzeń.",
-        "discovering": "Pobieranie urządzeń hosta…"
+        "discovering": "Pobieranie urządzeń hosta…",
+        "limits": "Limity we/wy",
+        "limitsHint": "Limity przepustowości i liczby operacji na sekundę dla tego dysku. Ustaw limit łączny albo limity odczytu i zapisu. Puste pole oznacza brak limitu. Obowiązują od następnego uruchomienia.",
+        "limitsReadOnly": "Limity przepustowości i liczby operacji na sekundę dla tego dysku. Ustawia je administrator.",
+        "noLimit": "Bez limitu",
+        "unitMebibytes": "MiB/s",
+        "unitOperations": "IOPS"
       },
       "resources": {
         "title": "Procesor i pamięć",
@@ -1598,7 +1912,13 @@
           "file": "Ścieżka pliku",
           "pool": "Pula dyskowa",
           "volume": "Wolumin",
-          "readOnly": "Tylko do odczytu"
+          "readOnly": "Tylko do odczytu",
+          "totalBytesSec": "Łączna przepustowość",
+          "readBytesSec": "Przepustowość odczytu",
+          "writeBytesSec": "Przepustowość zapisu",
+          "totalIopsSec": "Łączna liczba operacji",
+          "readIopsSec": "Operacje odczytu",
+          "writeIopsSec": "Operacje zapisu"
         },
         "interface": {
           "mac": "Adres MAC",
@@ -1666,7 +1986,8 @@
         "xml_invalid": "XML jest niepoprawny.",
         "kind_changed": "Rodzaj urządzenia nie może się zmienić.",
         "id_changed": "Tożsamość urządzenia nie może się zmienić.",
-        "rejected": "Host odrzucił tę definicję."
+        "rejected": "Host odrzucił tę definicję.",
+        "limit_conflict": "Ustaw limit łączny albo limity odczytu i zapisu, nie oba naraz."
       },
       "failed": {
         "title": "Nie udało się zastosować zmian",
@@ -1758,7 +2079,52 @@
         "memory": "Konfiguracja pamięci",
         "bootOrder": "Pierwsze urządzenie rozruchowe",
         "remove": "Usuń",
-        "add": "Dodaj"
+        "add": "Dodaj",
+        "tuningApplied": "Zastosowano dostrojenie"
+      },
+      "pending": {
+        "title": "{count, plural, one {# zmiana czeka na następne uruchomienie} few {# zmiany czekają na następne uruchomienie} many {# zmian czeka na następne uruchomienie} other {# zmiany czeka na następne uruchomienie}}",
+        "description": "Maszyna działa z obecnym sprzętem, dopóki nie zostanie wyłączona i uruchomiona ponownie. Ponowne uruchomienie z wnętrza systemu gościa zachowuje obecny sprzęt.",
+        "show": "{count, plural, one {Pokaż zmianę} other {Pokaż zmiany}}",
+        "none": "brak",
+        "becomes": "zmienia się na",
+        "platform": "Platforma maszyny",
+        "change": {
+          "added": "Dodane",
+          "removed": "Usunięte",
+          "changed": "Zmienione"
+        }
+      },
+      "host": {
+        "title": "Obsługa przez host",
+        "description": "Co hiperwizor tego hosta oferuje dla emulatora i typu maszyny. Obsługiwana wartość nie gwarantuje, że maszyna się uruchomi.",
+        "loadFailed": "Nie udało się odczytać obsługi przez host",
+        "notReported": "Nie podano",
+        "status": {
+          "supported": "Obsługiwane",
+          "unsupported": "Nieobsługiwane",
+          "unknown": "Nieznane"
+        },
+        "unsupportedTitle": "{count, plural, one {# wartość nie jest obsługiwana przez ten host} few {# wartości nie są obsługiwane przez ten host} many {# wartości nie jest obsługiwanych przez ten host} other {# wartości nie jest obsługiwane przez ten host}}",
+        "unsupportedDescription": "Maszyna może się tu nie uruchomić. Wybierz obsługiwaną wartość lub przenieś maszynę na host, który ją oferuje.",
+        "target": "Cel",
+        "targetHint": "Kombinacja, o którą zapytano host.",
+        "emulator": "Emulator",
+        "arch": "Architektura",
+        "machine": "Typ maszyny",
+        "virtType": "Wirtualizacja",
+        "maxVcpus": "Najwięcej wirtualnych procesorów",
+        "cpuModes": "Tryby procesora",
+        "resolvesTo": "Na tym hoście: {model}",
+        "firmware": "Oprogramowanie układowe",
+        "firmwareAuto": "Automatyczne oprogramowanie układowe",
+        "secureBoot": "Secure Boot",
+        "features": "Funkcje",
+        "featuresHint": "Opcjonalne funkcje platformy, takie jak szyfrowanie pamięci.",
+        "launchSecurity": "Zabezpieczenia uruchomienia",
+        "checks": "Wartości maszyny",
+        "checksHint": "Każda wartość maszyny, o której host informuje; najpierw nieobsługiwane.",
+        "noChecks": "Host nie podaje niczego do sprawdzenia dla tej maszyny."
       }
     },
     "capabilities": {
@@ -1830,6 +2196,427 @@
         "noStats": "Host nie zwrócił statystyk tej maszyny."
       },
       "sampling": "Dane pochodzą ze statystyk domeny libvirt, próbkowanych co {seconds, number} s, gdy ta strona jest otwarta. Zajęta pamięć wymaga sterownika balloon w gościu; bez niego widać pamięć rezydentną hosta. Nic nie jest zapisywane; wykresy zerują się po wyjściu."
+    },
+    "health": {
+      "title": "Kondycja",
+      "description": "Co wymaga uwagi, według hiperwizora. Odświeżane co 30 sekund.",
+      "loadFailed": "Nie udało się odczytać kondycji",
+      "findings": {
+        "stopped": {
+          "title": "Zatrzymana",
+          "description": "Błędy dysków, pamięć i informacje o gościu są znane, gdy maszyna działa."
+        },
+        "healthy": {
+          "title": "Nic nie wymaga uwagi",
+          "description": "Brak błędów dysków, braku pamięci i ostrzeżeń hiperwizora."
+        },
+        "ioPaused": {
+          "title": "Wstrzymana po błędzie dysku",
+          "description": "Hiperwizor wstrzymał maszynę, gdy odczyt lub zapis na dysku się nie powiódł. Zwolnij miejsce lub napraw magazyn, a potem ją wznów."
+        },
+        "crashed": {
+          "title": "System gościa uległ awarii",
+          "description": "System gościa zatrzymał się z powodu awarii lub paniki jądra. Sprawdź jego logi przed ponownym uruchomieniem."
+        },
+        "watchdog": {
+          "title": "Wstrzymana przez watchdog",
+          "description": "System gościa przestał odpowiadać urządzeniu watchdog. Sprawdź go przed wznowieniem."
+        },
+        "diskError": {
+          "title": "Dysk {disk} zgłosił błąd wejścia/wyjścia",
+          "description": "Odczyt lub zapis na tym dysku nie powiódł się od uruchomienia maszyny. Sprawdź obraz i jego magazyn."
+        },
+        "diskFull": {
+          "title": "Na dysku {disk} zabrakło miejsca",
+          "description": "Magazyn tego dysku jest pełny. Zwolnij miejsce na hoście, a potem wznów maszynę."
+        },
+        "memoryLow": {
+          "title": "Mało pamięci w systemie gościa",
+          "description": "System gościa może jeszcze użyć {percent}% pamięci. Przydziel więcej pamięci lub zmniejsz obciążenie."
+        },
+        "pending": {
+          "title": "{count, plural, one {# zmiana sprzętu czeka na następne uruchomienie} few {# zmiany sprzętu czekają na następne uruchomienie} many {# zmian sprzętu czeka na następne uruchomienie} other {# zmiany sprzętu czeka na następne uruchomienie}}",
+          "description": "Wyłącz maszynę i uruchom ją ponownie, aby je zastosować."
+        },
+        "tainted": {
+          "title": "Hiperwizor oznaczył tę maszynę jako niezaufaną",
+          "description": "Działa z ustawieniami, których hiperwizor nie obsługuje, np. z własnymi argumentami. Problemy mogą być niepowtarzalne."
+        },
+        "deprecated": {
+          "title": "{count, plural, one {# przestarzałe ustawienie} few {# przestarzałe ustawienia} many {# przestarzałych ustawień} other {# przestarzałego ustawienia}}",
+          "description": "Przyszła wersja hiperwizora może je odrzucić. Komunikaty poniżej je wymieniają."
+        }
+      },
+      "disks": {
+        "title": "Dyski",
+        "description": "Rozmiar każdego dysku widziany przez gościa i miejsce, które jego obraz zajmuje na hoście.",
+        "empty": "Brak dysków.",
+        "unknown": "Rozmiar nieznany",
+        "meter": "Miejsce przydzielone na hoście dla {disk}",
+        "noSpace": "Brak miejsca",
+        "ioError": "Błąd we/wy",
+        "capacity": "Dysk {capacity}",
+        "allocated": "Przydzielono {allocated}",
+        "onHost": "{size} na hoście",
+        "overgrown": "więcej niż rozmiar dysku przez migawki lub metadane obrazu"
+      },
+      "memory": {
+        "title": "Pamięć",
+        "description": "Według sterownika balonu w systemie gościa.",
+        "stopped": "Znana, gdy maszyna działa.",
+        "notReported": "System gościa nie podaje danych o pamięci. Może brakować sterownika balonu.",
+        "inUse": "Używana przez gościa",
+        "ofTotal": "{used} z {total}",
+        "actual": "Przydzielona",
+        "available": "Widoczna dla gościa",
+        "usable": "Dostępna do użycia",
+        "unused": "Nieużywana",
+        "diskCaches": "Pamięć podręczna dysku",
+        "resident": "Używana na hoście",
+        "swapIn": "Wczytana z wymiany",
+        "swapOut": "Zapisana do wymiany",
+        "majorFaults": "Poważne błędy stron"
+      },
+      "messages": {
+        "title": "Komunikaty hiperwizora",
+        "description": "Ostrzeżenia, które hiperwizor zapisał dla tej maszyny.",
+        "kind": {
+          "tainting": "Niezaufana",
+          "deprecation": "Przestarzałe",
+          "io-error": "Błąd we/wy"
+        }
+      },
+      "guest": {
+        "title": "Agent gościa",
+        "description": "Co agent gościa QEMU podaje z wnętrza systemu gościa.",
+        "hint": "Pytany tylko na żądanie: agent odpowiada powoli albo wcale.",
+        "stopped": "Uruchom maszynę, aby zapytać agenta gościa.",
+        "ask": "Zapytaj gościa",
+        "asking": "Pytanie",
+        "refresh": "Zapytaj ponownie",
+        "connected": "Agent połączony",
+        "loadFailed": "Nie udało się zapytać gościa",
+        "unavailable": {
+          "title": "Agent gościa nie odpowiada",
+          "description": "Zainstaluj i uruchom qemu-guest-agent w systemie gościa oraz dodaj do maszyny kanał agenta. Adresy z dzierżaw DHCP i hosta nadal są widoczne."
+        },
+        "hostname": "Nazwa hosta",
+        "os": "System operacyjny",
+        "kernel": "Jądro",
+        "arch": "Architektura",
+        "timezone": "Strefa czasowa",
+        "readAt": "Zapytano",
+        "filesystems": "Systemy plików",
+        "used": "{used} z {total}",
+        "meter": "Zajęte miejsce na {mountpoint}",
+        "addresses": "Adresy sieciowe",
+        "source": {
+          "agent": "Agent gościa",
+          "lease": "Dzierżawa DHCP",
+          "arp": "Sąsiedzi hosta"
+        },
+        "sourceUnavailable": "Niedostępne",
+        "noAddresses": "Brak adresów"
+      }
+    },
+    "tuning": {
+      "unavailable": "Nie udało się odczytać dostrojenia.",
+      "failed": "Zmiany nie zostały zastosowane",
+      "refused": "Host odrzucił część zmiany",
+      "noLimit": "Bez limitu",
+      "notSet": "Nie ustawiono",
+      "sections": {
+        "scheduling": "Czas procesora",
+        "schedulingHint": "Ile czasu procesora hosta dostaje maszyna, gdy host jest obciążony.",
+        "memory": "Pamięć",
+        "memoryHint": "Pamięć, którą gość ma teraz, i limity tego, co daje mu host.",
+        "shaping": "Ograniczenia sieci",
+        "shapingHint": "Limity przepustowości dla każdego interfejsu. Puste średnie oznacza brak limitu.",
+        "events": "Zdarzenia gościa",
+        "eventsHint": "Co się dzieje, gdy gość się wyłącza, uruchamia ponownie lub ulega awarii.",
+        "pinning": "Przypinanie procesorów"
+      },
+      "pinning": {
+        "label": "Przypinanie procesorów",
+        "thread": "Wątek",
+        "allowed": "Dozwolone",
+        "cell": "{row} na procesorze hosta {cpu, number}",
+        "runningOn": "{row} ostatnio działał na procesorze {cpu, number}",
+        "any": "Dowolny",
+        "vcpu": "vCPU {number, number}",
+        "emulator": "Emulator",
+        "iothread": "Wątek I/O {number, number}",
+        "hint": "Wybierz procesory hosta, na których może działać każdy wirtualny procesor i wątek QEMU. Kliknij lub przeciągnij po komórkach; wiersz bez zaznaczeń działa wszędzie.",
+        "hintLive": "Wybierz procesory hosta, na których może działać każdy wirtualny procesor i wątek QEMU. Pierścień oznacza, gdzie każdy vCPU ostatnio działał.",
+        "spread": "Po jednym procesorze",
+        "release": "Odepnij wszystko",
+        "host": "{cpus, plural, one {# procesor hosta} few {# procesory hosta} many {# procesorów hosta} other {# procesora hosta}}, online: {online, number}"
+      },
+      "fields": {
+        "iothreads": "Wątki I/O",
+        "iothreadsHint": "Osobne wątki dla operacji dyskowych, które możesz przypiąć powyżej.",
+        "removeIothread": "Usuń wątek I/O {number, number}",
+        "addIothread": "Dodaj wątek",
+        "cpuShares": "Waga procesora",
+        "cpuSharesHint": "Względem innych maszyn; zwykle 1024.",
+        "cpuCap": "Limit na vCPU",
+        "cpuCapHint": "Najwyżej taka część jednego procesora hosta na każdy vCPU.",
+        "balloon": "Bieżąca pamięć",
+        "balloonHint": "Pamięć widoczna teraz dla gościa, przez sterownik balonowy, do jej maksimum.",
+        "statsPeriod": "Statystyki pamięci",
+        "statsPeriodHint": "Jak często gość zgłasza użycie pamięci. 0 wyłącza.",
+        "limits": {
+          "hardLimitKib": "Twardy limit",
+          "hardLimitKibHint": "Najwięcej pamięci, ile host da maszynie, razem z samym QEMU.",
+          "softLimitKib": "Miękki limit",
+          "softLimitKibHint": "Do tylu host ogranicza maszynę, gdy brakuje mu pamięci.",
+          "swapHardLimitKib": "Limit pamięci i swapu",
+          "swapHardLimitKibHint": "Najwięcej pamięci razem ze swapem, ile maszyna może użyć."
+        },
+        "numaMode": "Rozmieszczenie NUMA",
+        "numaNodes": "Węzły NUMA",
+        "numaNodesHint": "Węzły pamięci hosta, z których pochodzi pamięć maszyny.",
+        "numaNode": "Węzeł {number, number}",
+        "numaFree": "Wolne: {free}",
+        "weightUnit": "waga"
+      },
+      "numaModeLabels": {
+        "strict": "Ścisłe",
+        "preferred": "Preferowane",
+        "interleave": "Przeplatane",
+        "restrictive": "Ograniczone"
+      },
+      "numaModes": {
+        "strict": "Pamięć pochodzi tylko z wybranych węzłów.",
+        "preferred": "Pamięć pochodzi najpierw z wybranego węzła, potem z dowolnego.",
+        "interleave": "Pamięć jest rozłożona na wybrane węzły.",
+        "restrictive": "Jak ścisłe, ale host może przenosić pamięć między wybranymi węzłami."
+      },
+      "shaping": {
+        "inbound": "Przychodzący",
+        "outbound": "Wychodzący",
+        "average": "Średnio",
+        "peak": "Szczyt",
+        "burst": "Seria",
+        "unlimited": "Bez limitu",
+        "limited": "Ograniczone",
+        "notFound": "Działająca maszyna nie ma jeszcze interfejsu o tym adresie."
+      },
+      "events": {
+        "poweroff": "Po wyłączeniu",
+        "reboot": "Po ponownym uruchomieniu",
+        "crash": "Po awarii"
+      },
+      "actions": {
+        "destroy": "Zatrzymaj maszynę",
+        "restart": "Uruchom ponownie",
+        "rename-restart": "Zachowaj i uruchom kopię pod nową nazwą",
+        "preserve": "Zachowaj do analizy",
+        "coredump-destroy": "Zapisz zrzut pamięci i zatrzymaj",
+        "coredump-restart": "Zapisz zrzut pamięci i uruchom ponownie"
+      },
+      "appliesNow": "Działa od razu",
+      "off": "Wyłączone"
+    },
+    "storage": {
+      "disks": {
+        "title": "Magazyn",
+        "description": "Rozmiar dysku, pliki, przez które czyta, i zadania na nim.",
+        "unavailable": "Nie udało się odczytać magazynu dysku.",
+        "guestSize": "Rozmiar",
+        "guestSizeHint": "Tyle widzi gość",
+        "fileSize": "Na hoście",
+        "fileSizeHint": "Miejsce zajmowane teraz przez pliki",
+        "layers": "Obrazy",
+        "layersHint": "{count, plural, one {Czyta przez # obraz bazowy} few {Czyta przez # obrazy bazowe} many {Czyta przez # obrazów bazowych} other {Czyta przez # obrazu bazowego}}",
+        "layersSingle": "Jeden samodzielny plik",
+        "chain": "Łańcuch obrazów",
+        "writable": "Aktywny obraz",
+        "backing": "Obraz bazowy {number, number}",
+        "unknownSource": "Nieznane źródło",
+        "stoppedHint": "Uruchom maszynę, aby powiększyć dysk lub uruchomić na nim zadanie.",
+        "resize": "Powiększ",
+        "startJob": "Zadanie dysku"
+      },
+      "jobs": {
+        "kinds": {
+          "pull": "Spłaszczanie",
+          "copy": "Kopiowanie",
+          "commit": "Scalanie",
+          "active-commit": "Scalanie aktywnego obrazu",
+          "backup": "Kopia zapasowa",
+          "unknown": "Zadanie dyskowe"
+        },
+        "ready": "Gotowe",
+        "starting": "Uruchamianie…",
+        "progress": "{done} z {total}",
+        "readyHint": "Oba obrazy są zgodne. Przełącz na nowy albo zachowaj oryginał.",
+        "speed": "Limit prędkości",
+        "unlimited": "Bez limitu",
+        "setSpeed": "Ustaw",
+        "pivot": "Przełącz",
+        "keepOriginal": "Zachowaj oryginał",
+        "cancel": "Anuluj",
+        "pivoted": "{disk} używa teraz nowego obrazu",
+        "ended": "Zadanie na {disk} zakończone",
+        "speedSet": "Zmieniono prędkość zadania na {disk}"
+      },
+      "resize": {
+        "title": "Zmień rozmiar {disk}",
+        "description": "Powiększa dysk działającej maszyny. Gość musi potem powiększyć partycję i system plików.",
+        "submit": "Zmień rozmiar",
+        "pending": "Zmienianie rozmiaru…",
+        "failed": "Nie zmieniono rozmiaru dysku.",
+        "size": "Nowy rozmiar",
+        "current": "Teraz {size}. Dysk można tylko powiększyć.",
+        "problems": {
+          "invalid": "Podaj rozmiar w GiB.",
+          "notLarger": "Podaj rozmiar większy od obecnego."
+        },
+        "done": "{disk} ma teraz {size}"
+      },
+      "job": {
+        "title": "Zadanie dyskowe na {disk}",
+        "submit": "Uruchom",
+        "pending": "Uruchamianie…",
+        "failed": "Zadanie nie zostało uruchomione.",
+        "done": "Uruchomiono zadanie na {disk}",
+        "kind": "Zadanie",
+        "backing": "Obraz bazowy {index, number}",
+        "kinds": {
+          "flatten": {
+            "label": "Spłaszcz",
+            "description": "Kopiuje dane z obrazów bazowych do aktywnego, więc dysk zależy od mniejszej liczby plików."
+          },
+          "commit": {
+            "label": "Scal",
+            "description": "Scala obraz w dół, do obrazu bazowego pod nim. Scalanie aktywnego obrazu czeka na przełączenie."
+          },
+          "copy": {
+            "label": "Kopiuj",
+            "description": "Tworzy lustrzaną kopię dysku w nowym pliku na hoście. Gdy są zgodne, przełącz na kopię albo zachowaj oryginał."
+          }
+        },
+        "keepBelow": "Zachowaj obrazy od",
+        "keepBelowHint": "Spłaszcz do tego obrazu i zachowaj go wraz z niższymi.",
+        "wholeChain": "Spłaszcz cały łańcuch",
+        "from": "Scal od",
+        "fromActiveHint": "Gość nadal zapisuje podczas scalania; przełącz, gdy będzie gotowe.",
+        "fromBackingHint": "Scala obraz bazowy, a aktywny pozostaje bez zmian.",
+        "activeImage": "Aktywny obraz",
+        "into": "Do",
+        "nextBelow": "Obraz bezpośrednio niżej",
+        "noBase": "Nie ma niższego obrazu do scalenia.",
+        "destination": "Plik docelowy",
+        "destinationHint": "Ścieżka bezwzględna na hoście maszyny.",
+        "destinationInvalid": "Podaj ścieżkę bezwzględną bez „..”.",
+        "format": "Format",
+        "shallow": "Kopiuj tylko górny obraz",
+        "reuse": "Zapisz do istniejącego pliku",
+        "speed": "Limit prędkości",
+        "speedHint": "Puste działa tak szybko, jak pozwala host.",
+        "unlimited": "Bez limitu",
+        "destinationPlaceholder": "/var/lib/libvirt/images/copy.qcow2"
+      },
+      "checkpoints": {
+        "title": "Punkty kopii",
+        "description": "To nie migawki: znaczniki śledzące zmienione bloki, dzięki którym następna kopia obejmuje tylko je.",
+        "empty": "Brak punktów kopii.",
+        "createdUnknown": "Czas nieznany",
+        "create": {
+          "action": "Dodaj punkt kopii",
+          "title": "Dodaj punkt kopii",
+          "description": "Zaczyna śledzić zmienione bloki na wybranych dyskach na potrzeby późniejszej kopii przyrostowej.",
+          "submit": "Utwórz",
+          "pending": "Tworzenie…",
+          "failed": "Nie dodano punktu kopii.",
+          "done": "Dodano punkt kopii {name}",
+          "name": "Nazwa",
+          "problems": {
+            "required": "Podaj nazwę.",
+            "invalid": "Użyj liter, cyfr, kropek, myślników i podkreśleń, zaczynając od litery lub cyfry.",
+            "taken": "Punkt kopii o tej nazwie już istnieje."
+          },
+          "notes": "Notatki",
+          "disks": "Dyski",
+          "noDisks": "Wybierz co najmniej jeden dysk.",
+          "quiesce": "Zamroź systemy plików gościa na czas tworzenia",
+          "quiesceHint": "Wymaga agenta gościa."
+        },
+        "delete": {
+          "action": "Usuń",
+          "title": "Usunąć {name}?",
+          "description": "Przyrostowe kopie zapasowe nie będą mogły się od niego zaczynać. Dane na dyskach zostają.",
+          "confirm": "Usuń",
+          "pending": "Usuwanie…",
+          "done": "Usunięto punkt kopii {name}",
+          "childrenQuestion": "Zależą od niego późniejsze punkty kopii.",
+          "children": {
+            "none": "Tylko ten",
+            "children": "Razem z późniejszymi",
+            "children-only": "Tylko późniejsze"
+          }
+        },
+        "latest": "Najnowszy"
+      },
+      "backup": {
+        "title": "Kopie zapasowe",
+        "description": "Kopiuje dyski działającej maszyny do katalogu na jej hoście, w całości lub tylko zmiany.",
+        "cancelled": "Kopia zapasowa została anulowana",
+        "incremental": "Przyrostowa od {name}",
+        "full": "Pełna kopia",
+        "modes": {
+          "push": "Na hosta",
+          "pull": "Pobierana przez klienta",
+          "unknown": "Nieznany"
+        },
+        "cancel": "Anuluj",
+        "starting": "Uruchamianie…",
+        "progress": "{done} z {total}",
+        "create": {
+          "action": "Utwórz kopię",
+          "title": "Kopia zapasowa dysków",
+          "description": "Każdy dysk zostanie zapisany jako osobny plik, na przykład vda.qcow2, a maszyna działa dalej.",
+          "submit": "Rozpocznij",
+          "pending": "Uruchamianie…",
+          "failed": "Kopia zapasowa nie została rozpoczęta.",
+          "started": "Rozpoczęto kopię zapasową",
+          "directory": "Katalog",
+          "directoryHint": "Istniejący katalog na hoście maszyny.",
+          "directoryInvalid": "Podaj ścieżkę bezwzględną bez „..”.",
+          "disks": "Dyski",
+          "noDisks": "Wybierz co najmniej jeden dysk.",
+          "kind": "Zakres",
+          "fullHint": "Kopiuje każdy blok każdego dysku.",
+          "incrementalHint": "Kopiuje tylko zmiany od {name}.",
+          "full": "Wszystko",
+          "since": "Zmiany od {name}",
+          "mark": "Dodaj z nią punkt kopii",
+          "markHint": "Jako {name}, aby następna kopia obejmowała tylko późniejsze zmiany.",
+          "directoryPlaceholder": "/var/backups/machines"
+        },
+        "descriptionStopped": "Kopiuje dyski działającej maszyny do katalogu na jej hoście. Uruchom maszynę, aby wykonać kopię.",
+        "unavailable": "Nie udało się odczytać kopii zapasowych.",
+        "running": "Trwa kopia zapasowa",
+        "fullOnly": "Ten host wykonuje tylko pełne kopie: nie śledzi zmienionych bloków.",
+        "emptyTitle": "Brak kopii zapasowych",
+        "emptyDescription": "Wykonaj kopię teraz albo najpierw dodaj punkt kopii, aby kolejne kopie obejmowały tylko zmiany.",
+        "emptyStopped": "Uruchom maszynę, aby wykonać kopię.",
+        "addPoint": "Dodaj punkt kopii"
+      },
+      "guest": {
+        "title": "Systemy plików gościa",
+        "hint": "Zamrożenie wstrzymuje zapisy gościa, aby zewnętrzna kopia jego dysków była spójna. Odmroź go zaraz po wykonaniu kopii.",
+        "freeze": "Zamroź",
+        "thaw": "Odmroź",
+        "frozen": "{count, plural, one {Zamrożono # system plików} few {Zamrożono # systemy plików} many {Zamrożono # systemów plików} other {Zamrożono # systemu plików}}",
+        "thawed": "{count, plural, one {Odmrożono # system plików} few {Odmrożono # systemy plików} many {Odmrożono # systemów plików} other {Odmrożono # systemu plików}}",
+        "confirm": {
+          "title": "Zamrozić systemy plików gościa?",
+          "description": "Programy w gościu, które zapisują na dysk, poczekają, aż go odmrozisz.",
+          "pending": "Zamrażanie…"
+        }
+      }
     }
   }
 }

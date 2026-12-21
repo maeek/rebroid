@@ -59,3 +59,10 @@ export const poolWarningShare = 0.9
 
 export const poolHref = (pool: { hostId: string; uuid: string }) =>
   `/virtual-machines/storage-pools/${encodeURIComponent(pool.hostId)}/${encodeURIComponent(pool.uuid)}`
+
+/** The sections of a storage pool's page. */
+export const poolViews = ['overview', 'volumes'] as const
+export type PoolView = (typeof poolViews)[number]
+
+export const poolViewHref = (pool: { hostId: string; uuid: string }, view: PoolView) =>
+  view === 'overview' ? poolHref(pool) : `${poolHref(pool)}/${view}`

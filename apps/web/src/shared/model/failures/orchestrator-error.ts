@@ -105,6 +105,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   console_forwarding_refused: 'The host refused to forward the console connection.',
   definition_invalid: fallback,
   definition_conflict: 'The machine changed since you loaded it. Reload its hardware and apply your changes again.',
+  snapshot_exists: 'The machine already has a snapshot with this name. Choose another name.',
   console_session_limit: 'The machine has reached its limit of open consoles.',
   invalid_state: 'The machine is not in a state that allows that.',
   unsupported: 'The host or machine does not support that.',

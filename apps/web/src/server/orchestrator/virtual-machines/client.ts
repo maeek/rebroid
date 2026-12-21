@@ -11,26 +11,35 @@ import {
   consoleSetupResultSchema,
   createdHostSchema,
   hostListSchema,
-  hostSchema,
   hostPublicKeySchema,
   hostResourcesSchema,
+  hostSchema,
   machineActionResponseSchema,
   machineAnnotationSchema,
+  machineCompatibilitySchema,
   machineConsoleInfoSchema,
-  machineDefinitionSchema,
   machineDefinitionPreviewSchema,
-  machineHostDevicesSchema,
-  machineDeviceOptionsSchema,
+  machineDefinitionSchema,
   machineDefinitionUpdateSchema,
   machineDetailResponseSchema,
+  machineGuestInfoSchema,
+  machineHardwareListSchema,
+  machineHealthSchema,
+  machineHostDevicesSchema,
   machineListSchema,
+  machinePendingChangesSchema,
+  machineSnapshotListSchema,
+  machineSnapshotSchema,
   machineStatsReadSchema,
   machineXmlSchema,
   networkActionResponseSchema,
   networkCreateResponseSchema,
   networkListSchema,
-  storagePoolActionResponseSchema,
   networkXmlSchema,
+  networkConfigSchema,
+  networkConfigUpdateSchema,
+  networkDhcpLeaseListSchema,
+  storagePoolActionResponseSchema,
   storagePoolListSchema,
   virtualMachineStreamTokenSchema,
   volumeListSchema
@@ -46,6 +55,8 @@ import type {
   VirtualMachineMetadataInput,
   VirtualMachineStoragePoolAction,
   VirtualMachineNetworkAction,
+  VirtualMachineNetworkConfigChange,
+  VirtualMachineSnapshotInput,
   CreateVirtualMachineNetworkInput
 } from '@/shared/contracts/virtual-machines'
 
@@ -82,12 +93,27 @@ export const orchestratorVirtualMachinesClient = {
     return emptyRequest(`${machinePath(hostId, uuid)}/stats`, machineStatsReadSchema, scoped(caller))
   },
 
-  getDeviceOptions(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+  /** What a running machine gets at its next start. */
+  getPendingChanges(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(`${machinePath(hostId, uuid)}/definition/pending`, machinePendingChangesSchema, scoped(caller))
+  },
+
+  /** What the host supports for the machine, including the device options the hardware editor offers. */
+  getCompatibility(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(
-      `${machinePath(hostId, uuid)}/definition/device-options`,
-      machineDeviceOptionsSchema,
+      `${machinePath(hostId, uuid)}/definition/compatibility`,
+      machineCompatibilitySchema,
       scoped(caller)
     )
+  },
+
+  getHealth(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(`${machinePath(hostId, uuid)}/health`, machineHealthSchema, scoped(caller))
+  },
+
+  /** Asks the guest agent, so it is slower than other reads. */
+  getGuestInfo(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(`${machinePath(hostId, uuid)}/guest`, machineGuestInfoSchema, scoped(caller))
   },
 
   getHostDevices(caller: VirtualMachineCaller, hostId: string, uuid: string) {
@@ -96,6 +122,34 @@ export const orchestratorVirtualMachinesClient = {
       machineHostDevicesSchema,
       scoped(caller)
     )
+  },
+
+  /** The machine's snapshots, newest first. */
+  listSnapshots(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(`${machinePath(hostId, uuid)}/snapshots`, machineSnapshotListSchema, scoped(caller))
+  },
+
+  /** Takes a snapshot; for administrators. A name the machine already uses is a 409 `snapshot_exists`. */
+  createSnapshot(caller: VirtualMachineCaller, hostId: string, uuid: string, input: VirtualMachineSnapshotInput) {
+    return jsonRequest(`${machinePath(hostId, uuid)}/snapshots`, 'POST', input, machineSnapshotSchema, {
+      headers: virtualMachineCallerHeaders(caller)
+    })
+  },
+
+  /** Returns the machine to a snapshot and answers with the machine read again. */
+  revertSnapshot(caller: VirtualMachineCaller, hostId: string, uuid: string, name: string) {
+    return request(
+      `${machinePath(hostId, uuid)}/snapshots/${encodePathSegment(name)}/revert`,
+      { method: 'POST', headers: virtualMachineCallerHeaders(caller) },
+      machineActionResponseSchema
+    )
+  },
+
+  deleteSnapshot(caller: VirtualMachineCaller, hostId: string, uuid: string, name: string) {
+    return requestVoid(`${machinePath(hostId, uuid)}/snapshots/${encodePathSegment(name)}`, {
+      method: 'DELETE',
+      headers: virtualMachineCallerHeaders(caller)
+    })
   },
 
   /** The stored definition for the hardware editor: resources, devices and the revision a change must send back. */
@@ -199,6 +253,11 @@ export const orchestratorVirtualMachinesClient = {
     return requestVoid(hostPath(hostId), { method: 'DELETE' })
   },
 
+  /** Every machine of a host with its disks and interfaces, as the orchestrator keeps them. For administrators. */
+  listMachineHardware(caller: VirtualMachineCaller, hostId: string) {
+    return emptyRequest(`${hostPath(hostId)}/machine-hardware`, machineHardwareListSchema, scoped(caller))
+  },
+
   listNetworks(caller: VirtualMachineCaller, hostId: string) {
     return emptyRequest(`${hostPath(hostId)}/networks`, networkListSchema, scoped(caller))
   },
@@ -217,6 +276,39 @@ export const orchestratorVirtualMachinesClient = {
 
   getNetworkXml(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(`${networkPath(hostId, uuid)}/xml`, networkXmlSchema, scoped(caller))
+  },
+
+  /** The stored definition with its revision and structured settings. */
+  getNetworkConfig(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(`${networkPath(hostId, uuid)}/config`, networkConfigSchema, scoped(caller))
+  },
+
+  /** Stores new settings or XML. A stale revision is a 409, refused fields a 422 with `errors`. */
+  async updateNetworkConfig(
+    caller: VirtualMachineCaller,
+    hostId: string,
+    uuid: string,
+    change: VirtualMachineNetworkConfigChange
+  ) {
+    try {
+      return await jsonRequest(`${networkPath(hostId, uuid)}/config`, 'PUT', change, networkConfigUpdateSchema, {
+        headers: virtualMachineCallerHeaders(caller)
+      })
+    } catch (error) {
+      const refused = error instanceof OrchestratorRequestError ? error.details?.definitionErrors : undefined
+      if (!refused) throw error
+      const fieldErrors: Record<string, string[]> = {}
+      for (const { field, code } of refused) (fieldErrors[field ?? 'settings'] ??= []).push(code)
+      throw new PublicActionError('Some of the network settings were refused.', {
+        code: 'validation',
+        status: 422,
+        fieldErrors
+      })
+    }
+  },
+
+  listNetworkDhcpLeases(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(`${networkPath(hostId, uuid)}/dhcp-leases`, networkDhcpLeaseListSchema, scoped(caller))
   },
 
   runNetworkAction(caller: VirtualMachineCaller, hostId: string, uuid: string, action: VirtualMachineNetworkAction) {

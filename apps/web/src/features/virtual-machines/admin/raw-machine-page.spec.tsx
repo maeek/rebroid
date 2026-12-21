@@ -5,12 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { releaseVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/adoption-actions'
 import {
   forceOffVirtualMachineAction,
-  previewVirtualMachineDefinitionAction,
   updateVirtualMachineDefinitionAction,
   shutdownVirtualMachineAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { previewDefinition } from '../machine/devices/preview-definition'
 import { RawMachinePageClient } from './raw-machine-page-client'
 import { previewAccounts, previewDetail, previewList } from './raw-machines-preview'
 import type { RawMachineXml } from './raw-machine-model'
@@ -30,6 +30,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams()
 }))
+vi.mock('../machine/devices/preview-definition', () => ({ previewDefinition: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () => ({
   adoptVirtualMachineAction: vi.fn(),
   assignVirtualMachineOwnerAction: vi.fn(),
@@ -37,7 +38,6 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () =>
 }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
   startVirtualMachineAction: vi.fn(),
-  previewVirtualMachineDefinitionAction: vi.fn(),
   updateVirtualMachineDefinitionAction: vi.fn(),
   resumeVirtualMachineAction: vi.fn(),
   shutdownVirtualMachineAction: vi.fn(),
@@ -162,7 +162,7 @@ describe('raw machine page', () => {
       within(tabs)
         .getAllByRole('link')
         .map(link => link.textContent)
-    ).toEqual(['Overview', 'Hardware', 'Recovery', 'Console', 'Activity'])
+    ).toEqual(['Overview', 'Hardware', 'Health', 'Recovery', 'Console', 'Activity'])
     expect(within(tabs).getByRole('link', { name: 'Hardware' })).toHaveAttribute(
       'href',
       `/virtual-machines/machines/local/${previewDetail.machine.uuid}/devices`
@@ -260,7 +260,7 @@ describe('raw machine page', () => {
       resources: { vcpus: 4, memoryMiB: 8192 },
       devices: []
     }
-    vi.mocked(previewVirtualMachineDefinitionAction)
+    vi.mocked(previewDefinition)
       .mockResolvedValueOnce(actionOk({ xml: '<domain><devices/></domain>', definition }))
       .mockResolvedValueOnce(
         actionOk({ xml: '<domain><devices><input type="keyboard" bus="usb"/></devices></domain>', definition })
@@ -302,7 +302,7 @@ describe('raw machine page', () => {
       resources: { vcpus: 4, memoryMiB: 8192 },
       devices: []
     }
-    vi.mocked(previewVirtualMachineDefinitionAction).mockResolvedValueOnce(actionOk({ xml: domain, definition }))
+    vi.mocked(previewDefinition).mockResolvedValueOnce(actionOk({ xml: domain, definition }))
     render(
       <RawMachinePageClient
         detail={previewDetail}
@@ -331,15 +331,15 @@ describe('raw machine page', () => {
     const edited = domain.replace('bus="usb"', 'bus="virtio"')
     fireEvent.change(within(editor).getByRole('textbox'), { target: { value: edited } })
     expect(within(screen.getByRole('button', { name: 'Input device' })).getByText('VirtIO')).toBeVisible()
-    vi.mocked(previewVirtualMachineDefinitionAction).mockResolvedValueOnce(actionOk({ xml: edited, definition }))
+    vi.mocked(previewDefinition).mockResolvedValueOnce(actionOk({ xml: edited, definition }))
     fireEvent.click(screen.getByRole('button', { name: 'Add device' }))
     fireEvent.click(await screen.findByText('Sound card'))
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Domain XML editor' })).toBeNull())
-    expect(previewVirtualMachineDefinitionAction).toHaveBeenLastCalledWith(
-      previewDetail.machine.hostId,
-      previewDetail.machine.uuid,
-      { expectedRevision: 'r1', devices: [], domainXml: edited }
-    )
+    expect(previewDefinition).toHaveBeenLastCalledWith(previewDetail.machine.hostId, previewDetail.machine.uuid, {
+      expectedRevision: 'r1',
+      devices: [],
+      domainXml: edited
+    })
     expect(screen.getByRole('button', { name: 'Sound card' })).toHaveAttribute('aria-current', 'true')
     expect(updateVirtualMachineDefinitionAction).not.toHaveBeenCalled()
   })

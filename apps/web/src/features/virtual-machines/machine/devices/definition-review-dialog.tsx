@@ -15,7 +15,6 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { cn } from '@/lib/utils'
-import { previewVirtualMachineDefinitionAction } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import {
   domainReview,
   draftReview,
@@ -24,6 +23,7 @@ import {
   type ReviewGroup
 } from './definition-review-model'
 import { DefinitionXmlDiff } from './definition-xml-diff'
+import { previewDefinition } from './preview-definition'
 import { deviceFieldOptions, deviceOptionLabel, xmlFieldLabel } from './xml-device-field-options'
 import type { Draft, FieldValue } from './definition-draft'
 import type { VirtualMachineDefinition, VirtualMachineDefinitionChange } from '@/shared/contracts/virtual-machines'
@@ -329,8 +329,8 @@ const ReviewBody = ({
     gcTime: 0,
     queryFn: async () => {
       const [before, after] = await Promise.all([
-        previewVirtualMachineDefinitionAction(hostId, uuid, { expectedRevision: change.expectedRevision, devices: [] }),
-        previewVirtualMachineDefinitionAction(hostId, uuid, change)
+        previewDefinition(hostId, uuid, { expectedRevision: change.expectedRevision, devices: [] }),
+        previewDefinition(hostId, uuid, change)
       ])
       if (!before?.ok || !after?.ok) throw new Error('Domain comparison unavailable')
       return { before: before.data.xml, after: after.data.xml }

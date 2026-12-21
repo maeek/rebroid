@@ -116,6 +116,7 @@
     "console_restart_required": "Konfiguracja konsoli zaczyna działać przy następnym uruchomieniu maszyny.",
     "console_unreachable": "Nie udało się połączyć z konsolą na hoście.",
     "definition_conflict": "Maszyna zmieniła się od czasu wczytania. Wczytaj jej sprzęt ponownie i zastosuj zmiany jeszcze raz.",
+    "snapshot_exists": "Maszyna ma już migawkę o tej nazwie. Wybierz inną nazwę.",
     "console_session_limit": "Maszyna osiągnęła limit otwartych konsol.",
     "console_forwarding_refused": "Host odmówił przekazania połączenia z konsolą.",
     "host_unavailable": "Host jest niedostępny.",

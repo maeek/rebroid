@@ -14,9 +14,8 @@ import { RuntimeToolPanelLayout } from '@/features/applications/viewer/tools/run
 import { sendBff } from '@/lib/http/bff'
 import { draftWorkflowFromAdHocRunAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { suggestAdHocAiPromptsAction } from '@/server/orchestrator/automations/automation-run-actions'
-import { rememberRecentAppAction } from '@/server/recent-apps/actions'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
-import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
+import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
 import { LogsConsole } from '@/shared/ui/logs/logs-console'
 import { ExternalDeviceConnection } from './device-connection'
 import { ExternalDeviceDesktopModeCheck } from './device-desktop-mode'
@@ -24,9 +23,7 @@ import type { ExternalDevice, ExternalDeviceLogcat } from '@/shared/contracts/ex
 
 export function RememberExternalDevice({ id }: { id: string }) {
   useEffect(() => {
-    void rememberRecentAppAction(id)
-      .then(notifyRecentAppsUpdated)
-      .catch(() => undefined)
+    rememberRecentApp(id)
   }, [id])
   return null
 }

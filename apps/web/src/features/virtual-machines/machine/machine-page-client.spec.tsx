@@ -10,7 +10,6 @@ import {
   shutdownVirtualMachineAction,
   updateVirtualMachineDetailsAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
-import { rememberRecentAppAction } from '@/server/recent-apps/actions'
 import { actionOk } from '@/shared/actions/action-result'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -30,7 +29,10 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams()
 }))
-vi.mock('@/server/recent-apps/actions', () => ({ rememberRecentAppAction: vi.fn() }))
+vi.mock('@/shared/model/recent-apps/recent-apps', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/shared/model/recent-apps/recent-apps')>()),
+  rememberRecentApp: vi.fn()
+}))
 vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () => ({
   adoptVirtualMachineAction: vi.fn(),
   assignVirtualMachineOwnerAction: vi.fn(),
@@ -61,9 +63,6 @@ vi.mock('../console/vm-console', () => ({
 
 const { hostId, uuid } = previewDetail.machine
 
-beforeEach(() => {
-  vi.mocked(rememberRecentAppAction).mockResolvedValue([])
-})
 const admin = virtualMachineAbilities({}, true)
 const viewerOnly = virtualMachineAbilities({ 'virtual-machines:view': true }, false)
 const backendReader = virtualMachineAbilities(
@@ -95,7 +94,15 @@ const withState = (state: VirtualMachineDetailRead['machine']['state']): Virtual
 
 describe('machine views by ability', () => {
   it('lists every section for an administrator', () => {
-    expect(machineViewsFor(admin, true)).toEqual(['overview', 'devices', 'recovery', 'console', 'activity', 'xml'])
+    expect(machineViewsFor(admin, true)).toEqual([
+      'overview',
+      'devices',
+      'health',
+      'recovery',
+      'console',
+      'activity',
+      'xml'
+    ])
   })
 
   it('lists only the overview for an account that may only view', () => {
@@ -112,7 +119,7 @@ describe('machine views by ability', () => {
       },
       false
     )
-    expect(machineViewsFor(abilities, false)).toEqual(['overview', 'devices', 'recovery', 'console', 'xml'])
+    expect(machineViewsFor(abilities, false)).toEqual(['overview', 'devices', 'health', 'recovery', 'console', 'xml'])
   })
 })
 
@@ -132,12 +139,20 @@ describe('machine page frame', () => {
     renderPage()
     const tabs = screen.getByRole('navigation', { name: 'Machine sections' })
     const links = within(tabs).getAllByRole('link')
-    expect(links.map(link => link.textContent)).toEqual(['Overview', 'Hardware', 'Recovery', 'Console', 'Activity'])
+    expect(links.map(link => link.textContent)).toEqual([
+      'Overview',
+      'Hardware',
+      'Health',
+      'Recovery',
+      'Console',
+      'Activity'
+    ])
     expect(links[0]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}`)
     expect(links[1]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/devices`)
-    expect(links[2]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=recovery`)
-    expect(links[3]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/console`)
-    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=activity`)
+    expect(links[2]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=health`)
+    expect(links[3]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=recovery`)
+    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/console`)
+    expect(links[5]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=activity`)
   })
 
   it('shows a notice instead of the console without the console permission', () => {

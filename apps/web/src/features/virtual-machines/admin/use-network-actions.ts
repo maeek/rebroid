@@ -7,6 +7,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
   removeVirtualMachineNetworkAction,
+  restartVirtualMachineNetworkAction,
   setVirtualMachineNetworkAutostartAction,
   startVirtualMachineNetworkAction,
   stopVirtualMachineNetworkAction
@@ -18,7 +19,8 @@ import type { VirtualMachineNetwork, VirtualMachineNetworkAction } from '@/share
 
 const powerActions = {
   start: startVirtualMachineNetworkAction,
-  stop: stopVirtualMachineNetworkAction
+  stop: stopVirtualMachineNetworkAction,
+  restart: restartVirtualMachineNetworkAction
 } as const satisfies Record<VirtualMachineNetworkAction, unknown>
 
 type PowerResult = PromiseSettledResult<
@@ -57,7 +59,7 @@ export const useNetworkActions = () => {
   return useMemo(
     () => ({
       busy,
-      /** Starts or stops one or more networks. Several make one summary toast. */
+      /** Starts, stops or restarts one or more networks. Several make one summary toast. */
       run: (networks: readonly VirtualMachineNetwork[], action: VirtualMachineNetworkAction) =>
         track(networks.map(networkKey), async () => {
           const results = await Promise.allSettled(

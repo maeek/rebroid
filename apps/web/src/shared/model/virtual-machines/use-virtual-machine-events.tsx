@@ -7,7 +7,6 @@ import {
   applyEventToConsoles,
   applyEventToMachines,
   consoleAutomationQueryKey,
-  readVirtualMachines,
   virtualMachinesQueryKey,
   type ConsoleAutomationStates
 } from './virtual-machine-cache'
@@ -23,7 +22,8 @@ const VirtualMachineEventsContext = createContext<VirtualMachineEventsState | nu
 
 /**
  * Keeps the machine list, host read states and console automation states current for the pages below it. A
- * provider inside another one adds no second subscription, so a tab holds one stream.
+ * provider inside another one adds no second subscription, so a tab holds one stream. Each connection's snapshot
+ * replaces the list, so a reconnect needs no separate read of it.
  */
 export const VirtualMachineEventsProvider = ({
   children,
@@ -46,22 +46,11 @@ export const VirtualMachineEventsProvider = ({
     )
   })
 
-  const refetch = useEffectEvent(() => {
-    void queryClient
-      .fetchQuery({
-        queryKey: virtualMachinesQueryKey,
-        queryFn: ({ signal }) => readVirtualMachines(signal),
-        staleTime: 0
-      })
-      .catch(() => undefined)
-  })
-
   useEffect(() => {
     if (!subscribes) return
     return startVirtualMachineStream({
       mint: mintEventStream,
       onEvent: patch,
-      onReconnected: refetch,
       onStatus: setStatus
     })
   }, [subscribes])

@@ -128,6 +128,15 @@ describe('definition draft', () => {
     expect(validateDraft(definition, bad)[`${nic.id}/mac`]).toEqual(['invalid'])
   })
 
+  it('takes either a total I/O limit or read and write limits', () => {
+    const total = setField(emptyDraft(), disk, 'totalIopsSec', 500)
+    expect(validateDraft(definition, total)).toEqual({})
+    const both = setField(total, disk, 'readIopsSec', 200)
+    expect(validateDraft(definition, both)[`${disk.id}/totalIopsSec`]).toEqual(['limit_conflict'])
+    const zero = setField(emptyDraft(), disk, 'writeBytesSec', 0)
+    expect(validateDraft(definition, zero)[`${disk.id}/writeBytesSec`]).toEqual(['invalid'])
+  })
+
   it('validates XML size and well-formedness', () => {
     const empty = setDeviceXml(emptyDraft(), disk, ' ')
     expect(validateDraft(definition, empty)[`${disk.id}/`]).toEqual(['required'])

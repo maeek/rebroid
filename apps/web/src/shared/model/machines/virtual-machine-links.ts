@@ -3,12 +3,21 @@ export const virtualMachineHref = (hostId: string, uuid: string) =>
   `/machines/vm/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}`
 
 /** The sections of a machine's page, in tab order. Activity is for administrators. */
-export const virtualMachineViews = ['overview', 'devices', 'recovery', 'console', 'activity', 'xml'] as const
+export const virtualMachineViews = ['overview', 'devices', 'health', 'recovery', 'console', 'activity', 'xml'] as const
 
 export type VirtualMachineView = (typeof virtualMachineViews)[number]
 
-/** The sections with a route of their own below the machine page; the overview is the page, activity a query. */
+/** The sections with a route of their own below the machine page. */
 const virtualMachineSubpages = ['console', 'xml', 'devices'] as const
+
+/** The sections that share the overview's route and are named by its `?view=` query. */
+const virtualMachineQueryViews = ['activity', 'recovery', 'health'] as const
+
+export type VirtualMachineQueryView = (typeof virtualMachineQueryViews)[number]
+
+/** The section a `?view=` value names on the overview's route, if it names one that lives there. */
+export const virtualMachineQueryView = (value: string | undefined): VirtualMachineQueryView | undefined =>
+  virtualMachineQueryViews.find(view => view === value)
 
 const isVirtualMachineSubpage = (view: VirtualMachineView): view is (typeof virtualMachineSubpages)[number] =>
   (virtualMachineSubpages as readonly string[]).includes(view)

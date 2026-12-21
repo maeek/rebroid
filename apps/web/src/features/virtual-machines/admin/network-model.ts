@@ -31,7 +31,7 @@ export const networkBulkTargets = (networks: readonly VirtualMachineNetwork[]) =
   delete: networks.filter(network => network.state === 'inactive')
 })
 
-export const networkViews = ['overview', 'xml'] as const
+export const networkViews = ['overview', 'configuration', 'leases', 'machines', 'xml'] as const
 export type NetworkView = (typeof networkViews)[number]
 
 export const networkViewHref = (network: NetworkTarget, view: NetworkView) =>

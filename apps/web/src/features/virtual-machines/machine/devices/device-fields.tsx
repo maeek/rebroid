@@ -9,6 +9,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { formatBytes } from '@/lib/format-bytes'
 import { createDiskVolumeAction } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
+import {
+  bytesPerMebibyte,
+  diskLimitFields,
+  isByteLimit,
+  isDiskLimitField,
+  type DiskLimitField
+} from '@/shared/model/virtual-machines/disk-limits'
 import { definitionErrorKey } from '@/shared/model/virtual-machines/machine-definition-errors'
 import { SettingsSections, SettingsSection, SettingsField, SettingsItem } from '@/shared/ui/settings/settings-layout'
 import { OptionSegments } from './option-segments'
@@ -18,7 +25,7 @@ import type { FieldKind } from './device-catalog'
 
 type FieldSpec = {
   key: string
-  control: 'text' | 'select' | 'number' | 'switch'
+  control: 'text' | 'select' | 'number' | 'switch' | 'limit'
   options?: readonly string[]
   visible?: (fields: DeviceFields) => boolean
   /** Set when the device is added and fixed afterwards. */
@@ -40,7 +47,8 @@ const specs: Record<FieldKind, readonly FieldSpec[]> = {
     { key: 'file', control: 'text', visible: fields => fields.sourceType === 'file' },
     { key: 'pool', control: 'text', visible: fields => fields.sourceType === 'volume' },
     { key: 'volume', control: 'text', visible: fields => fields.sourceType === 'volume' },
-    { key: 'readOnly', control: 'switch' }
+    { key: 'readOnly', control: 'switch' },
+    ...diskLimitFields.map(key => ({ key, control: 'limit' as const }))
   ],
   interface: [
     { key: 'mac', control: 'text', identity: true, automatic: 'mac' },
@@ -61,6 +69,19 @@ const isOptionName = (key: string): key is OptionName => (optionNames as readonl
 
 const asText = (value: FieldValue | undefined) => (value === null || value === undefined ? '' : String(value))
 
+/** A limit as entered: MiB/s for bytes, a plain count for operations. */
+const limitText = (key: DiskLimitField, value: FieldValue | undefined) => {
+  if (typeof value !== 'number') return ''
+  return isByteLimit(key) ? String(Number((value / bytesPerMebibyte).toFixed(2))) : String(value)
+}
+
+const limitValue = (key: DiskLimitField, text: string): FieldValue => {
+  if (text.trim() === '') return null
+  const entered = Number(text)
+  if (!Number.isFinite(entered)) return Number.NaN
+  return isByteLimit(key) ? Math.round(entered * bytesPerMebibyte) : entered
+}
+
 /** The typed fields of one device: a control per field, with the refusals that name it. */
 export const DeviceFieldsForm = ({
   hostId,
@@ -71,6 +92,7 @@ export const DeviceFieldsForm = ({
   added,
   disabled,
   errors,
+  limitsEditable = false,
   onChange
 }: {
   hostId?: string
@@ -83,6 +105,8 @@ export const DeviceFieldsForm = ({
   disabled: boolean
   /** Error codes by field name. */
   errors: Record<string, string[]>
+  /** Disk I/O limits are set by administrators; others see them read-only. */
+  limitsEditable?: boolean
   onChange: (key: string, value: FieldValue) => void
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
@@ -126,18 +150,29 @@ export const DeviceFieldsForm = ({
   const connectionKeys = ['sourceType', 'file', 'pool', 'volume', 'network', 'bridge', 'listen', 'address', 'port']
   const visible = specs[kind].filter(spec => spec.visible?.(fields) ?? true)
   const groups = [
-    { title: t('detail.general'), fields: visible.filter(spec => !connectionKeys.includes(spec.key)) },
+    {
+      title: t('detail.general'),
+      description: undefined,
+      fields: visible.filter(spec => !connectionKeys.includes(spec.key) && spec.control !== 'limit')
+    },
     {
       title: kind === 'disk' ? t('detail.storageSource') : t('detail.connection'),
+      description: undefined,
       fields: visible.filter(spec => connectionKeys.includes(spec.key))
+    },
+    {
+      title: t('detail.limits'),
+      description: limitsEditable ? t('detail.limitsHint') : t('detail.limitsReadOnly'),
+      fields: visible.filter(spec => spec.control === 'limit')
     }
-  ]
+  ].filter(group => group.fields.length > 0)
   return (
     <SettingsSections>
       {groups.map(group => (
         <SettingsSection
           key={group.title}
           title={group.title}
+          description={group.description}
         >
           {group.fields.map(spec => {
             const value = fields[spec.key]
@@ -148,6 +183,36 @@ export const DeviceFieldsForm = ({
               label: label(spec.key),
               error: errorText(spec.key),
               modified
+            }
+            if (spec.control === 'limit' && isDiskLimitField(spec.key)) {
+              const limit = spec.key
+              return (
+                <SettingsField
+                  key={limit}
+                  {...common}
+                  contentClassName='w-full max-w-48 shrink'
+                >
+                  <div className='flex items-center gap-2'>
+                    <Input
+                      name={limit}
+                      id={common.controlId}
+                      aria-invalid={Boolean(common.error)}
+                      type='number'
+                      inputMode='decimal'
+                      min={0}
+                      step={isByteLimit(limit) ? 'any' : 1}
+                      autoComplete='off'
+                      disabled={disabled || pending || !limitsEditable}
+                      placeholder={t('detail.noLimit')}
+                      value={limitText(limit, value)}
+                      onChange={event => onChange(limit, limitValue(limit, event.target.value))}
+                    />
+                    <span className='shrink-0 text-xs text-foreground-muted'>
+                      {isByteLimit(limit) ? t('detail.unitMebibytes') : t('detail.unitOperations')}
+                    </span>
+                  </div>
+                </SettingsField>
+              )
             }
             if (spec.control === 'switch') {
               return (

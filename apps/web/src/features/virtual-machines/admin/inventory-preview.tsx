@@ -8,6 +8,7 @@ import type { HostRead } from './inventory-model'
 import type { NetworkPageData } from './network-page-model'
 import type {
   HostReadStatus,
+  VirtualMachineNetworkConfig,
   VirtualMachineNetworkList,
   VirtualMachineStoragePoolList,
   VirtualMachineSummary,
@@ -254,14 +255,57 @@ const networkXml = `<network>
   </ip>
 </network>`
 
+const networkConfig: VirtualMachineNetworkConfig = {
+  revision: 'r1',
+  name: 'default',
+  active: true,
+  xml: networkXml,
+  restartPending: false,
+  settings: {
+    forward: { mode: 'nat', device: null, interfaces: [], natPorts: null },
+    bridge: { name: 'virbr0', stp: true, delay: 0 },
+    mtu: null,
+    domain: { name: null, localOnly: false },
+    ips: [
+      {
+        family: 'ipv4',
+        address: '192.168.122.1',
+        prefix: 24,
+        dhcp: { ranges: [{ start: '192.168.122.2', end: '192.168.122.254' }], hosts: [] }
+      }
+    ],
+    dns: { enabled: true, forwarders: [], hosts: [] },
+    portGroups: [],
+    bandwidth: { inbound: null, outbound: null }
+  }
+}
+
 const networkPage = (overrides: Partial<VirtualMachineNetworkList['networks'][number]> = {}): NetworkPageData => ({
   host: localStatus,
   network: network('local', '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c11', 'default', overrides),
   xml: { xml: { host: localStatus, xml: networkXml } },
   machines: [
-    attachedMachine('build-ubuntu', 'a1000000-0000-4000-8000-000000000001', 'running'),
-    attachedMachine('win11-test', 'a1000000-0000-4000-8000-000000000002', 'shutoff')
-  ]
+    {
+      ...attachedMachine('build-ubuntu', 'a1000000-0000-4000-8000-000000000001', 'running'),
+      macs: ['52:54:00:aa:01:01']
+    },
+    { ...attachedMachine('win11-test', 'a1000000-0000-4000-8000-000000000002', 'shutoff'), macs: ['52:54:00:aa:01:02'] }
+  ],
+  config: { value: networkConfig },
+  leases: {
+    value: [
+      {
+        interfaceName: 'virbr0',
+        family: 'ipv4',
+        ip: '192.168.122.45',
+        prefix: 24,
+        mac: '52:54:00:aa:01:01',
+        hostname: 'build-ubuntu',
+        clientId: null,
+        expiresAt: '2026-12-21T14:00:00.000Z'
+      }
+    ]
+  }
 })
 
 export const previewNetworkPage = networkPage()

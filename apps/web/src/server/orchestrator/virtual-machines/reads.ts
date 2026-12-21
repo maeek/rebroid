@@ -6,6 +6,8 @@ import { orchestratorDiagnosticsClient } from '@/server/orchestrator/diagnostics
 import { vmHostHealth } from '@/shared/model/virtual-machines/vm-host-health'
 import { authorizeVirtualMachines } from './caller'
 import { orchestratorVirtualMachinesClient as client } from './client'
+import { definitionChangeSchema } from './definition-change-input'
+import { machineTuningStorageClient } from './machine-tuning-storage-client'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 
@@ -38,6 +40,12 @@ export const readMachine = async (hostIdParam: string, uuidParam: string): Promi
   }
 }
 
+/** The machine's console setup alone, for the console player; the scope check is the orchestrator's. */
+export const readMachineConsoleInfo = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('view')
+  return client.getConsoleInfo(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}
+
 export const readMachineXml = async (hostIdParam: string, uuidParam: string) => {
   const { caller } = await authorizeVirtualMachines('viewBackendDetails')
   return client.getMachineXml(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
@@ -53,6 +61,16 @@ export const readMachineStats = async (hostIdParam: string, uuidParam: string) =
 export const readMachineDefinition = async (hostIdParam: string, uuidParam: string) => {
   const { caller } = await authorizeVirtualMachines('viewBackendDetails')
   return client.getDefinition(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}
+
+/**
+ * The domain XML a definition change would produce, without saving it. For administrators. A read, so it is served
+ * as a route: a Server Action would hold up any navigation started while the host answers.
+ */
+export const previewMachineDefinition = async (hostIdParam: string, uuidParam: string, change: unknown) => {
+  const { caller } = await authorizeVirtualMachines('admin')
+  const input = parseRouteInput(definitionChangeSchema, change, 'Review the definition change and try again.')
+  return client.previewDefinition(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'), input)
 }
 
 export const readHosts = async () => {
@@ -108,30 +126,46 @@ export const readNetworkXml = async (hostIdParam: string, uuidParam: string) => 
   return client.getNetworkXml(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid network.'))
 }
 
-const attachmentReadConcurrency = 6
+/** A network's stored definition: XML, revision and structured settings. Administrators only. */
+export const readNetworkConfig = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('admin')
+  return client.getNetworkConfig(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid network.'))
+}
+
+/** The leases a network's DHCP server handed out. Administrators only. */
+export const readNetworkDhcpLeases = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('admin')
+  const { leases } = await client.listNetworkDhcpLeases(
+    caller,
+    hostId(hostIdParam),
+    uuid(uuidParam, 'Invalid network.')
+  )
+  return leases
+}
 
 /**
- * The machines of a host with an interface on the named network. libvirt lists a machine's interfaces only in its
- * detail, so this reads each machine of the host; one that cannot be read is left out.
+ * The machines of a host with an interface on the named network, with the MAC addresses of those interfaces, from
+ * the orchestrator's kept hardware: one read, not one per machine.
  */
 export const readNetworkMachines = async (hostIdParam: string, networkName: string) => {
   const { caller } = await authorizeVirtualMachines('admin')
   const host = hostId(hostIdParam)
-  const { machines } = await client.listMachines(caller)
-  const onHost = machines.filter(machine => machine.hostId === host)
-  const attached: typeof onHost = []
-  for (let start = 0; start < onHost.length; start += attachmentReadConcurrency) {
-    const batch = onHost.slice(start, start + attachmentReadConcurrency)
-    const details = await Promise.all(
-      batch.map(machine => client.getMachine(caller, host, machine.uuid).catch(() => null))
-    )
-    batch.forEach((machine, index) => {
-      const interfaces = details[index]?.machine.interfaces ?? []
-      if (interfaces.some(nic => nic.attachment.kind === 'network' && nic.attachment.network === networkName))
-        attached.push(machine)
+  const [{ machines }, hardware] = await Promise.all([
+    client.listMachines(caller),
+    client.listMachineHardware(caller, host)
+  ])
+  const attached = new Map(
+    hardware.machines.flatMap(machine => {
+      const macs = machine.interfaces
+        .filter(nic => nic.attachment.kind === 'network' && nic.attachment.network === networkName)
+        .map(nic => nic.mac.toLowerCase())
+      return macs.length > 0 ? [[machine.uuid, macs] as const] : []
     })
-  }
-  return attached
+  )
+  return machines.flatMap(machine => {
+    const macs = machine.hostId === host ? attached.get(machine.uuid) : undefined
+    return macs ? [{ ...machine, macs }] : []
+  })
 }
 
 export const readStoragePools = async (hostIdParam: string) => {
@@ -145,7 +179,7 @@ export const readVolumes = async (hostIdParam: string, poolUuidParam: string) =>
 }
 
 type PoolRef = { name: string; path: string | null }
-type DiskSource = Awaited<ReturnType<typeof client.getMachine>>['machine']['disks'][number]['source']
+type DiskSource = Awaited<ReturnType<typeof client.listMachineHardware>>['machines'][number]['disks'][number]['source']
 
 /** The volume a disk source is: named in the pool, or a file under the pool's directory. */
 const volumeOfSource = (source: DiskSource | null, pool: PoolRef): string | null => {
@@ -155,26 +189,17 @@ const volumeOfSource = (source: DiskSource | null, pool: PoolRef): string | null
   return source.path?.startsWith(prefix) ? source.path.slice(prefix.length) : null
 }
 
-/**
- * The machines of a host that use volumes of a pool, by volume name. Machines that cannot be read are left out.
- */
+/** The machines of a host that use volumes of a pool, by volume name, from the orchestrator's kept hardware. */
 export const readVolumeUsers = async (hostIdParam: string, pool: PoolRef): Promise<Record<string, string[]>> => {
   const { caller } = await authorizeVirtualMachines('admin')
-  const host = hostId(hostIdParam)
-  const { machines } = await client.listMachines(caller)
-  const details = await Promise.all(
-    machines
-      .filter(machine => machine.hostId === host)
-      .map(machine => client.getMachine(caller, host, machine.uuid).catch(() => null))
-  )
+  const { machines } = await client.listMachineHardware(caller, hostId(hostIdParam))
   const users: Record<string, string[]> = {}
-  for (const detail of details) {
-    if (!detail) continue
-    for (const disk of detail.machine.disks) {
+  for (const machine of machines) {
+    for (const disk of machine.disks) {
       const volume = volumeOfSource(disk.source, pool)
       if (volume === null) continue
       const names = (users[volume] ??= [])
-      if (!names.includes(detail.machine.name)) names.push(detail.machine.name)
+      if (!names.includes(machine.name)) names.push(machine.name)
     }
   }
   return users
@@ -185,7 +210,41 @@ export const readMachineHostDevices = async (hostIdParam: string, uuidParam: str
   return client.getHostDevices(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
 }
 
-export const readMachineDeviceOptions = async (hostIdParam: string, uuidParam: string) => {
+/** What a running machine gets at its next start. Only for accounts that may view backend details. */
+export const readMachinePendingChanges = async (hostIdParam: string, uuidParam: string) => {
   const { caller } = await authorizeVirtualMachines('viewBackendDetails')
-  return client.getDeviceOptions(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+  return client.getPendingChanges(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}
+
+/** What the host supports for the machine and the hardware editor's device options. */
+export const readMachineCompatibility = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('viewBackendDetails')
+  return client.getCompatibility(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}
+
+export const readMachineHealth = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('viewBackendDetails')
+  return client.getHealth(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}
+
+export const readMachineGuestInfo = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('viewBackendDetails')
+  return client.getGuestInfo(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}
+
+export const readMachineSnapshots = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('viewBackendDetails')
+  return client.listSnapshots(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}
+
+/** Everything that can be tuned on the machine, live and stored. Administrators only. */
+export const readMachineTuning = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('admin')
+  return machineTuningStorageClient.getTuning(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}
+
+/** The machine's disks, block jobs, checkpoints and running job. Administrators only. */
+export const readMachineStorage = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('admin')
+  return machineTuningStorageClient.getStorage(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
 }

@@ -21,7 +21,7 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
+import { vmGridPrimaryCell, VmNameCell, VmOpenMenuItem, vmResourceIcons, VmStateStatus } from '../grid/vm-grid-cells'
 import { allHosts, hostNameOf, sortInventory, type HostRead } from './inventory-model'
 import { DeleteNetworksDialog } from './network-delete-dialog'
 import {
@@ -163,7 +163,13 @@ export const NetworksGrid = ({
           cellContentClassName: vmGridPrimaryCell,
           skeleton: { kind: 'text', width: 'w-28' }
         },
-        cell: ({ row }) => <span className='truncate font-medium'>{row.original.name}</span>
+        cell: ({ row }) => (
+          <VmNameCell
+            icon={vmResourceIcons.network}
+            href={networkHref(row.original)}
+            name={row.original.name}
+          />
+        )
       },
       {
         id: 'host',

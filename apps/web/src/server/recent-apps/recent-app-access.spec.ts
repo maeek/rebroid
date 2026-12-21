@@ -4,7 +4,7 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { authorizeVirtualMachines } from '@/server/orchestrator/virtual-machines/caller'
 import { orchestratorVirtualMachinesClient } from '@/server/orchestrator/virtual-machines/client'
-import { rememberRecentAppAction } from './actions'
+import { rememberRecentApp } from './recent-app-access'
 import { rememberStoredRecentApp } from './store'
 
 vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
@@ -16,7 +16,6 @@ vi.mock('@/server/orchestrator/virtual-machines/caller', () => ({ authorizeVirtu
 vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
   orchestratorVirtualMachinesClient: { getMachine: vi.fn() }
 }))
-vi.mock('./service', () => ({ listVisibleRecentApps: vi.fn(() => Promise.resolve([])) }))
 vi.mock('./store', () => ({ rememberStoredRecentApp: vi.fn(), dismissStoredRecentApp: vi.fn() }))
 
 const uuid = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
@@ -39,7 +38,7 @@ beforeEach(() => {
 
 describe('remembering a virtual machine as a recent machine', () => {
   it('stores the visit when the machine is in the account scope, without asking the device catalog', async () => {
-    await rememberRecentAppAction(id)
+    await rememberRecentApp(id)
     expect(authorizeVirtualMachines).toHaveBeenCalledWith('view')
     expect(orchestratorVirtualMachinesClient.getMachine).toHaveBeenCalledWith(
       { userId: 'signed-in-user', scope: 'owner' },
@@ -54,13 +53,13 @@ describe('remembering a virtual machine as a recent machine', () => {
     vi.mocked(orchestratorVirtualMachinesClient.getMachine).mockRejectedValue(
       new OrchestratorRequestError('missing', 404)
     )
-    await expect(rememberRecentAppAction(id)).rejects.toMatchObject({ status: 404 })
+    await expect(rememberRecentApp(id)).rejects.toMatchObject({ status: 404 })
     expect(rememberStoredRecentApp).not.toHaveBeenCalled()
   })
 
   it('refuses an account without the permission or with the feature off', async () => {
     vi.mocked(authorizeVirtualMachines).mockRejectedValue(new Error('forbidden'))
-    await expect(rememberRecentAppAction(id)).rejects.toThrow('forbidden')
+    await expect(rememberRecentApp(id)).rejects.toThrow('forbidden')
     expect(orchestratorVirtualMachinesClient.getMachine).not.toHaveBeenCalled()
     expect(rememberStoredRecentApp).not.toHaveBeenCalled()
   })

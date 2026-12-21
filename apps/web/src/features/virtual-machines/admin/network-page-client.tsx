@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
+import { IconPencil, IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -20,17 +21,20 @@ import { DetailFields, loadingDetailFields, type DetailField } from '@/shared/ui
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { MachineStateBadge } from '@/shared/ui/machine-state/machine-state-badge'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
-import { PageHeader } from '@/shared/ui/page/page-header'
+import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
-import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { XmlViewer } from '@/shared/ui/xml-viewer'
+import { VmResourceTile, vmResourceIcons } from '../grid/vm-grid-cells'
 import { DetailTableSection } from './detail-table-section'
 import { hostNameOf } from './inventory-model'
+import { NetworkConfigEditor, NetworkConfigXmlOnly } from './network-config/network-config-editor'
+import { NetworkLeasesSection } from './network-config/network-leases-section'
+import { NetworkXmlEditor } from './network-config/network-xml-editor'
 import { DeleteNetworksDialog } from './network-delete-dialog'
 import {
   networkDhcpRanges,
@@ -45,8 +49,8 @@ import { StopNetworksDialog } from './network-stop-dialog'
 import { networkXmlFacts, type NetworkXmlFacts } from './network-xml-facts'
 import { rawMachinePath } from './raw-machines-grid'
 import { useNetworkActions } from './use-network-actions'
-import type { NetworkPageData } from './network-page-model'
-import type { VirtualMachineNetwork } from '@/shared/contracts/virtual-machines'
+import type { NetworkPageData, NetworkRead } from './network-page-model'
+import type { VirtualMachineNetwork, VirtualMachineNetworkDhcpLease } from '@/shared/contracts/virtual-machines'
 
 const onOffLabel = (value: boolean | null, t: (key: 'on' | 'off') => string) => {
   if (value === null) return null
@@ -56,11 +60,13 @@ const onOffLabel = (value: boolean | null, t: (key: 'on' | 'off') => string) => 
 const OverviewSection = ({
   network,
   hostName,
-  facts
+  facts,
+  machines
 }: {
   network: VirtualMachineNetwork
   hostName: string
   facts: NetworkXmlFacts | null
+  machines: NetworkPageData['machines']
 }) => {
   const t = useTranslations('virtualMachines.admin.networks')
   const tGrid = useTranslations('virtualMachines.admin.networks.grid')
@@ -107,12 +113,24 @@ const OverviewSection = ({
       code: Boolean(facts?.mac),
       copyValue: facts?.mac ?? undefined
     },
+    {
+      label: t('detail.attached'),
+      value:
+        machines === null ? null : (
+          <ResourceLink href={networkViewHref(network, 'machines')}>
+            {t('detail.attachedCount', { count: machines.length })}
+          </ResourceLink>
+        )
+    },
     { label: t('detail.uuid'), value: network.uuid, copyValue: network.uuid, code: true }
   ]
   return (
-    <PlatformDetailPanel title={t('detail.overview')}>
+    <Section
+      surface='panel'
+      title={t('detail.overview')}
+    >
       <DetailFields fields={fields} />
-    </PlatformDetailPanel>
+    </Section>
   )
 }
 
@@ -154,13 +172,34 @@ const AddressingSection = ({ network, facts }: { network: VirtualMachineNetwork;
           ...(facts?.dns === null || facts === null ? [] : [{ label: t('dns'), value: onOffLabel(facts.dns, tOnOff) }])
         ]
   return (
-    <PlatformDetailPanel title={t('addressing')}>
+    <Section
+      surface='panel'
+      title={t('addressing')}
+      actions={
+        <Button
+          asChild
+          size='sm'
+          variant='secondary'
+        >
+          <Link href={networkViewHref(network, 'configuration')}>
+            <IconPencil className='size-4' />
+            {t('editConfiguration')}
+          </Link>
+        </Button>
+      }
+    >
       <DetailFields fields={fields} />
-    </PlatformDetailPanel>
+    </Section>
   )
 }
 
-const AttachedMachinesSection = ({ machines }: { machines: NetworkPageData['machines'] }) => {
+const AttachedMachinesSection = ({
+  machines,
+  leases
+}: {
+  machines: NetworkPageData['machines']
+  leases: VirtualMachineNetworkDhcpLease[] | null
+}) => {
   const t = useTranslations('virtualMachines.admin.networks.detail')
   const tGrid = useTranslations('virtualMachines.admin.networks.grid')
   if (machines === null) {
@@ -188,6 +227,7 @@ const AttachedMachinesSection = ({ machines }: { machines: NetworkPageData['mach
             <TableRow className='hover:bg-transparent'>
               <TableHead className='px-4'>{t('machine')}</TableHead>
               <TableHead className='px-4'>{tGrid('columns.state')}</TableHead>
+              <TableHead className='px-4'>{t('addresses')}</TableHead>
               <TableHead className='px-4 text-right'>{t('vcpus')}</TableHead>
               <TableHead className='px-4 text-right'>{t('memory')}</TableHead>
             </TableRow>
@@ -205,6 +245,22 @@ const AttachedMachinesSection = ({ machines }: { machines: NetworkPageData['mach
                 </TableCell>
                 <TableCell className='px-4 py-3'>
                   <VirtualMachineStateBadge state={virtualMachineState(machine)} />
+                </TableCell>
+                <TableCell className='px-4 py-3'>
+                  <span className='grid gap-0.5'>
+                    {machine.macs.map(mac => {
+                      const ips = leases?.filter(lease => lease.mac === mac).map(lease => lease.ip) ?? []
+                      return (
+                        <span
+                          key={mac}
+                          className='flex flex-wrap items-baseline gap-x-2 text-xs'
+                        >
+                          <span className='font-mono text-sm'>{ips.length ? ips.join(', ') : t('noLease')}</span>
+                          <span className='font-mono text-foreground-muted'>{mac}</span>
+                        </span>
+                      )
+                    })}
+                  </span>
                 </TableCell>
                 <TableCell className='px-4 py-3 text-right tabular-nums'>{machine.vcpus ?? '—'}</TableCell>
                 <TableCell className='px-4 py-3 text-right tabular-nums'>
@@ -300,9 +356,59 @@ const NetworkXmlView = ({ xml }: { xml: NetworkPageData['xml'] }) => {
   )
 }
 
+/** The value of a part the server read, or null when it was not read or failed. */
+const readValue = <T,>(read: NetworkRead<T> | undefined): T | null => (read && 'value' in read ? read.value : null)
+
+/** The stored XML to edit; the running XML, read-only, when the stored definition could not be read. */
+const XmlTab = ({ network, data }: { network: VirtualMachineNetwork; data: NetworkPageData }) => {
+  const config = readValue(data.config)
+  if (!config) return <NetworkXmlView xml={data.xml} />
+  return (
+    <NetworkXmlEditor
+      key={config.revision}
+      network={network}
+      config={config}
+      runningXml={'xml' in data.xml ? data.xml.xml.xml : null}
+      attachedCount={data.machines?.length ?? null}
+    />
+  )
+}
+
+const ConfigurationView = ({
+  network,
+  config,
+  attachedCount
+}: {
+  network: VirtualMachineNetwork
+  config: NetworkPageData['config']
+  attachedCount: number | null
+}) => {
+  const t = useTranslations('virtualMachines.admin.networks.config')
+  if (!config || !('value' in config)) {
+    return (
+      <Notice
+        tone='warning'
+        title={t('unavailable')}
+        description={t('unavailableHint')}
+      />
+    )
+  }
+  const { value } = config
+  if (value.settings === null) return <NetworkConfigXmlOnly xmlHref={networkViewHref(network, 'xml')} />
+  return (
+    <NetworkConfigEditor
+      key={value.revision}
+      network={network}
+      config={{ ...value, settings: value.settings }}
+      attachedCount={attachedCount}
+    />
+  )
+}
+
 const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) => {
   const t = useTranslations('virtualMachines.admin.networks')
   const tGrid = useTranslations('virtualMachines.admin.networks.grid')
+  const navigation = useTranslations('shell.navigation')
   const refresh = useInventoryRefresh(data)
   const actions = useNetworkActions()
   const [confirmingStop, setConfirmingStop] = useState(false)
@@ -313,9 +419,16 @@ const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) =
   const firstRange = network?.ipRanges[0]
 
   const header = (
-    <PageHeader
-      section={{ label: t('detail.section'), href: '/virtual-machines/networks' }}
+    <CompactPageHeader
+      section={{ label: navigation('groups.virtualMachines') }}
+      trail={[{ label: t('detail.section'), href: '/virtual-machines/networks' }]}
       title={network?.name ?? host.name}
+      leading={
+        <VmResourceTile
+          icon={vmResourceIcons.network}
+          size='page'
+        />
+      }
       breadcrumbRefresh={
         <PlatformPageRefreshButton
           isRefreshing={refresh.isRefreshing}
@@ -348,7 +461,7 @@ const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) =
         network ? (
           <MutationButton
             size='sm'
-            variant={stopping ? 'outline' : 'primary'}
+            variant={stopping ? 'secondary' : 'primary'}
             pending={working}
             pendingLabel={t(stopping ? 'stop.stopping' : 'grid.start')}
             disabled={working}
@@ -377,6 +490,7 @@ const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) =
         {network ? (
           <ResourceNavigation
             label={t('detail.sections')}
+            preserveScroll
             items={networkViews.map(item => ({
               id: item,
               label: t(`detail.views.${item}`),
@@ -391,19 +505,43 @@ const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) =
               network={network}
               hostName={hostNameOf([{ hostId: host.hostId, name: host.name }], network.hostId)}
               facts={facts}
+              machines={machines}
             />
             <AddressingSection
               network={network}
               facts={facts}
             />
-            <AttachedMachinesSection machines={machines} />
+            <DangerSection
+              network={network}
+              machines={machines}
+            />
           </>
         ) : null}
-        {network && view === 'xml' ? <NetworkXmlView xml={xml} /> : null}
-        {network && view === 'overview' ? (
-          <DangerSection
+        {network && view === 'configuration' ? (
+          <ConfigurationView
             network={network}
+            config={data.config}
+            attachedCount={machines?.length ?? null}
+          />
+        ) : null}
+        {network && view === 'leases' ? (
+          <NetworkLeasesSection
+            network={network}
+            leases={readValue(data.leases)}
             machines={machines}
+            config={readValue(data.config)}
+          />
+        ) : null}
+        {network && view === 'machines' ? (
+          <AttachedMachinesSection
+            machines={machines}
+            leases={readValue(data.leases)}
+          />
+        ) : null}
+        {network && view === 'xml' ? (
+          <XmlTab
+            network={network}
+            data={data}
           />
         ) : null}
         {network ? (
@@ -435,6 +573,7 @@ export const NetworkPageClient = ({
   requestId?: string
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.detail')
+  const navigation = useTranslations('shell.navigation')
   if (data)
     return (
       <Content
@@ -444,10 +583,17 @@ export const NetworkPageClient = ({
     )
   return (
     <StandardPage className='gap-2'>
-      <PageHeader
-        section={{ label: t('section'), href: '/virtual-machines/networks' }}
+      <CompactPageHeader
+        section={{ label: navigation('groups.virtualMachines') }}
+        trail={[{ label: t('section'), href: '/virtual-machines/networks' }]}
         title={<PageTitleSkeleton />}
         breadcrumbLabel={t('overview')}
+        leading={
+          <VmResourceTile
+            icon={vmResourceIcons.network}
+            size='page'
+          />
+        }
         badges={loading ? <Skeleton className='h-5 w-16' /> : null}
       />
       <PageContent>

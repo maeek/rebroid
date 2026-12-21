@@ -1,4 +1,4 @@
-import { poolHref } from './inventory-model'
+import { poolHref, poolViewHref } from './inventory-model'
 import { networkHref } from './network-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 
@@ -61,9 +61,10 @@ export const machineHardwareLinks = (
     if (!disk.source) continue
     const link = diskLink(disk.source, inventory.pools, inventory.volumesOf)
     if (!link) continue
-    const base = poolHref(link.pool)
     disks[disk.target] = {
-      href: link.volume ? `${base}?volume=${encodeURIComponent(link.volume)}` : base,
+      href: link.volume
+        ? `${poolViewHref(link.pool, 'volumes')}?volume=${encodeURIComponent(link.volume)}`
+        : poolHref(link.pool),
       pool: link.pool.name,
       volume: link.volume
     }
