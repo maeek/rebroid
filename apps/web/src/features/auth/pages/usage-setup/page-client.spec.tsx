@@ -132,7 +132,7 @@ it('disables a tile whose backend is missing and checks again on request', async
 
 it('keeps the selection and shows the error when saving fails', async () => {
   vi.mocked(applyUsageSetupAction).mockResolvedValue(
-    actionError({ code: 'usage_selection_empty', message: 'Select at least one option.' })
+    actionError({ code: 'validation', message: 'Select at least one option.' })
   )
   render(
     <UsageSetupPageClient
