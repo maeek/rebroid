@@ -85,7 +85,7 @@ describe('feature-gated routes', () => {
     ],
     [
       'Raw virtual machines',
-      RawMachinesPage,
+      () => RawMachinesPage({ searchParams: Promise.resolve({}) }),
       RawMachinesPageEntry,
       'feature.virtual-machines',
       'virtual-machines',

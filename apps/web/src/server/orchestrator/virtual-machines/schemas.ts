@@ -1,5 +1,6 @@
 import { machineIconKeys } from '@rebroid/core/machines/icons'
 import { z } from 'zod'
+import { deviceKinds } from '@/shared/model/virtual-machines/device-kinds'
 import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { contractObject } from '../response-schema'
 import type {
@@ -65,7 +66,8 @@ const machineSummarySchema = contractObject<VirtualMachineSummary>()({
   tags: z.array(z.string()),
   note: z.string(),
   displayName: z.string().nullable(),
-  icon: z.enum(machineIconKeys).nullable()
+  icon: z.enum(machineIconKeys).nullable(),
+  osIcon: z.enum(machineIconKeys).nullable()
 })
 
 export const machineListSchema = contractObject<VirtualMachineList>()({
@@ -207,13 +209,14 @@ const definitionFieldsSchema = z.record(z.string(), z.union([z.string(), z.numbe
 
 const definitionDeviceSchema = z.object({
   id: z.string(),
-  kind: z.enum(['disk', 'interface', 'graphics']),
+  kind: z.enum(deviceKinds),
   summary: z.string(),
   fields: definitionFieldsSchema,
   xml: z.string()
 })
 
 const definitionShape = {
+  tuning: z.record(z.string().max(40), z.string().max(16384)).optional(),
   revision: z.string(),
   resources: z.object({ vcpus: z.number().nullable(), memoryMiB: z.number().nullable() }),
   devices: z.array(definitionDeviceSchema),
@@ -221,7 +224,21 @@ const definitionShape = {
   running: z.boolean()
 }
 
+export const machineDeviceOptionsSchema = contractObject<Schemas['MachineDeviceOptionsDto']>()({
+  options: z.record(z.string(), z.array(z.string()))
+})
+
+export const machineHostDevicesSchema = z.array(
+  contractObject<Schemas['MachineHostDeviceDto']>()({
+    name: z.string(),
+    type: z.enum(['usb', 'pci', 'mdev']),
+    source: z.string()
+  })
+)
+
 export const machineDefinitionSchema = contractObject<VirtualMachineDefinition>()(definitionShape)
+
+export const machineDefinitionPreviewSchema = z.object({ xml: z.string(), definition: machineDefinitionSchema })
 
 export const machineDefinitionUpdateSchema = contractObject<VirtualMachineDefinitionUpdate>()({
   ...definitionShape,

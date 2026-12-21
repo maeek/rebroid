@@ -97,3 +97,19 @@ export const removeVolumeAction = async (hostId: string, poolUuid: string, volum
     },
     { fallbackMessage: 'Could not delete the volume.' }
   )
+
+export const createDiskVolumeAction = async (hostId: string, poolUuid: string, name: string, sizeGiB: number) =>
+  runSafeAction<void>(
+    async () => {
+      const { caller } = await authorizeVirtualMachines('admin')
+      const input = parseActionInput(
+        target.extend({
+          name: z.string().regex(/^[A-Za-z0-9](?!.*\.\.)[A-Za-z0-9._-]{0,121}\.(qcow2|raw)$/i),
+          sizeGiB: z.number().int().min(1).max(512)
+        }),
+        { hostId, poolUuid, name, sizeGiB }
+      )
+      await client.createVolume(caller, input.hostId, input.poolUuid, input.name, input.sizeGiB)
+    },
+    { fallbackMessage: 'Could not create the disk.' }
+  )

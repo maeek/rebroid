@@ -179,3 +179,13 @@ export const readVolumeUsers = async (hostIdParam: string, pool: PoolRef): Promi
   }
   return users
 }
+
+export const readMachineHostDevices = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('admin')
+  return client.getHostDevices(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}
+
+export const readMachineDeviceOptions = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('viewBackendDetails')
+  return client.getDeviceOptions(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}

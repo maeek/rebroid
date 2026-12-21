@@ -1,5 +1,7 @@
 {
   "codeEditor": {
+    "xmlSyntax": "The XML is not well formed.",
+    "xmlDeclaration": "Document type and entity declarations are not supported.",
     "loading": "Loading editor…",
     "unavailable": "The code editor could not load, so highlighting and suggestions are off. Reload the page to try again."
   },

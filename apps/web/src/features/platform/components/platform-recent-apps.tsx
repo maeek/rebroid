@@ -14,6 +14,7 @@ import { recentAppsUpdatedEvent } from '@/shared/model/recent-apps/recent-apps'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
 import { AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
 import { DeviceGallery, DeviceGalleryTile, type DeviceGalleryItem } from '@/shared/ui/app-icon/device-gallery'
+import { desktopFrameRatio } from '@/shared/ui/desktop-frame/desktop-frame'
 import { AddDeviceTile } from '@/shared/ui/device-frame/add-device-tile'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { RecentApp } from '@/shared/contracts/recent-app'
@@ -96,7 +97,7 @@ export const PlatformRecentAppsContent = ({
         items={[
           ...apps.map(app => ({
             key: app.id,
-            ratio: resolveDeviceScreenRatio(screenRatios[app.id], app.displaySize),
+            ratio: app.vm ? desktopFrameRatio : resolveDeviceScreenRatio(screenRatios[app.id], app.displaySize),
             node: (
               <DeviceGalleryTile>
                 <AppGalleryCard

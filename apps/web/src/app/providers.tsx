@@ -25,7 +25,12 @@ const Providers = ({ children }: PropsWithChildren) => {
     () =>
       new QueryClient({
         defaultOptions: {
+          // Rebroid is reached on localhost, a LAN or a VPN, so the browser's online flag says nothing about
+          // reaching it. With the default mode one `offline` event, which a link change or a VPN reconnect can
+          // fire without an `online` after it, pauses every read and action until the page is reloaded.
+          mutations: { networkMode: 'always' },
           queries: {
+            networkMode: 'always',
             gcTime: 5 * 60 * 1000,
             refetchOnReconnect: true,
             refetchOnWindowFocus: true,

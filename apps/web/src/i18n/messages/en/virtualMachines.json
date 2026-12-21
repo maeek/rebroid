@@ -76,6 +76,7 @@
     "ubuntu": "Ubuntu",
     "debian": "Debian",
     "fedora": "Fedora",
+    "redhat": "Red Hat",
     "arch": "Arch Linux",
     "opensuse": "openSUSE",
     "windows": "Windows",
@@ -344,7 +345,54 @@
         "unavailableDescription": "Reload the page to read it again.",
         "needsPermission": "The XML needs the permission to view backend details."
       },
-      "moreActions": "More actions"
+      "moreActions": "More actions",
+      "platform": {
+        "title": "Platform",
+        "hypervisor": "Hypervisor",
+        "arch": "Architecture",
+        "machineType": "Machine type",
+        "cpuMode": "CPU mode",
+        "firmware": "Firmware",
+        "firmwareKind": {
+          "uefi": "UEFI",
+          "bios": "BIOS"
+        },
+        "clock": "Clock",
+        "emulator": "Emulator",
+        "loader": "Loader",
+        "nvram": "NVRAM",
+        "features": "Features",
+        "partition": "Resource partition",
+        "memory": "Maximum memory",
+        "domainId": "Domain ID",
+        "guestOs": "Guest OS"
+      },
+      "hardwarePage": {
+        "summaryTitle": "Devices",
+        "deviceCount": "{count, plural, one {# device} other {# devices}}",
+        "open": "Open hardware",
+        "filter": "Filter devices",
+        "add": "Add device",
+        "readOnly": "Read from the domain XML. Not editable here yet.",
+        "processor": "Processor and memory",
+        "empty": "No devices",
+        "address": "Address",
+        "device": "Device",
+        "type": "Type",
+        "detail": "Detail",
+        "categories": {
+          "storage": "Storage",
+          "network": "Network",
+          "display": "Display",
+          "input": "Input and audio",
+          "host": "Host devices",
+          "serial": "Serial and channels",
+          "controllers": "Controllers",
+          "system": "System"
+        },
+        "readOnlyUnavailable": "The domain XML could not be read, so only disks, network interfaces and graphics show.",
+        "jump": "Device groups"
+      }
     },
     "inventory": {
       "readFailed": "Host {name} could not be read. Its list is not shown.",
@@ -357,7 +405,10 @@
         "free": "Free",
         "total": "Total",
         "percentLabel": "of the capacity is allocated",
-        "meterLabel": "Allocated share of the pool"
+        "meterLabel": "Allocated share of the pool",
+        "ofTotal": "{allocated} of {capacity} allocated",
+        "volumes": "Volumes",
+        "other": "Other data"
       }
     },
     "networks": {
@@ -484,7 +535,23 @@
           "unavailableDescription": "Reload the page to read it again."
         },
         "loadFailureTitle": "Could not load the network",
-        "loadFailureDescription": "The orchestrator did not answer. Try again."
+        "loadFailureDescription": "The orchestrator did not answer. Try again.",
+        "onHost": "Host {host}",
+        "mac": "Bridge MAC",
+        "natPorts": "NAT port range",
+        "dns": "DNS",
+        "machine": "Machine",
+        "vcpus": "vCPUs",
+        "memory": "Memory",
+        "sections": "Network sections",
+        "views": {
+          "overview": "Overview",
+          "xml": "XML"
+        },
+        "switch": {
+          "on": "On",
+          "off": "Off"
+        }
       },
       "add": {
         "title": "Add network",
@@ -1084,6 +1151,72 @@
       "confirm": "Disable",
       "pending": "Disabling…",
       "listLabel": "Hosts to disable"
+    },
+    "inventory": {
+      "title": "On this host",
+      "openList": "Open list",
+      "unavailable": "Could not be read.",
+      "ofTotal": "{count} of {total}",
+      "sizeOf": "{used} of {total}",
+      "machines": {
+        "title": "Machines",
+        "runningVcpus": "Running vCPUs",
+        "runningMemory": "Running memory",
+        "state": {
+          "running": "{count} running",
+          "paused": "{count} paused",
+          "off": "{count} shut off",
+          "crashed": "{count} crashed",
+          "other": "{count} unknown"
+        }
+      },
+      "networks": {
+        "title": "Networks",
+        "active": "{count} active",
+        "inactive": "{count} inactive",
+        "autostart": "Autostart",
+        "forward": "Forward modes"
+      },
+      "pools": {
+        "title": "Storage pools",
+        "allocated": "Allocated",
+        "free": "Free",
+        "state": {
+          "running": "{count} running",
+          "degraded": "{count} degraded",
+          "inactive": "{count} inactive"
+        }
+      },
+      "attention": {
+        "title": "Needs attention",
+        "resource": "Resource",
+        "kind": "Kind",
+        "problem": "Problem",
+        "more": "{count, plural, one {# more problem is} other {# more problems are}} in the lists above.",
+        "kinds": {
+          "machine": "Machine",
+          "network": "Network",
+          "pool": "Storage pool"
+        },
+        "problems": {
+          "crashed": "Crashed",
+          "warning": "Some details could not be read",
+          "degraded": "Degraded",
+          "inaccessible": "Inaccessible",
+          "inactiveAutostart": "Inactive with autostart on"
+        }
+      }
+    },
+    "views": {
+      "overview": "Overview",
+      "settings": "Settings"
+    },
+    "sections": "Host sections",
+    "problem": {
+      "unreachable": "Rebroid cannot reach {name}",
+      "connecting": "Connecting to {name}",
+      "since": "In this state since",
+      "disabled": "{name} is turned off"
     }
   },
   "console": {
@@ -1216,6 +1349,7 @@
   },
   "machine": {
     "header": {
+      "powerActions": "Power actions",
       "host": "Host {name}",
       "menu": "More machine actions",
       "openFullPage": "Open full page"
@@ -1231,8 +1365,19 @@
       "overview": "Overview",
       "console": "Console",
       "xml": "XML",
-      "devices": "Devices",
-      "activity": "Activity"
+      "devices": "Hardware",
+      "activity": "Activity",
+      "recovery": "Recovery"
+    },
+    "recovery": {
+      "definition": "Domain definition",
+      "definitionHint": "Keep a copy of the domain configuration for recovery.",
+      "export": "Export configuration",
+      "exportHint": "Contains the VM definition and excludes guest disk contents.",
+      "download": "Download XML",
+      "unavailable": "Configuration unavailable",
+      "restorePoints": "Restore points",
+      "restoreUnavailable": "VM snapshot and backup operations are not available in this app yet."
     },
     "viewUnavailable": "That section is not available for this machine.",
     "noConsole": {
@@ -1247,6 +1392,11 @@
     "loadFailureDescription": "The orchestrator did not answer. Try again.",
     "backToMachines": "Back to Machines",
     "overview": {
+      "resources": "Resources",
+      "disks": "Disks",
+      "networkInterfaces": "Network interfaces",
+      "technicalDetails": "Technical details",
+      "technicalHint": "Machine identity and platform configuration",
       "title": "Overview",
       "edit": "Edit",
       "changeOwner": "Change owner",
@@ -1314,12 +1464,44 @@
         "added": "New",
         "copy": "Copy {name}",
         "open": "Open {name}",
-        "openAction": "Open"
+        "openAction": "Open",
+        "actions": "Actions"
       },
       "kinds": {
         "disk": "Disk",
         "interface": "Network interface",
-        "graphics": "Graphics"
+        "graphics": "Graphics",
+        "controller": "Controller",
+        "filesystem": "Shared filesystem",
+        "input": "Input device",
+        "sound": "Sound card",
+        "serial": "Serial port",
+        "parallel": "Parallel port",
+        "console": "Console",
+        "channel": "Channel",
+        "hostdev": "Host device",
+        "video": "Video adapter",
+        "watchdog": "Watchdog",
+        "smartcard": "Smart card",
+        "redirdev": "USB redirection",
+        "tpm": "Trusted Platform Module",
+        "rng": "Random number generator",
+        "panic": "Panic notifier",
+        "vsock": "VirtIO VSOCK",
+        "audio": "Audio backend",
+        "hub": "USB hub",
+        "redirfilter": "USB redirection filter",
+        "shmem": "Shared memory",
+        "memory": "Memory module",
+        "crypto": "VirtIO crypto",
+        "memballoon": "Memory balloon",
+        "nvram": "NVRAM device",
+        "iommu": "IOMMU",
+        "pstore": "Persistent crash log",
+        "lease": "Storage lease",
+        "pci": "PCI host device",
+        "mdev": "Mediated host device",
+        "usb": "USB host device"
       },
       "addDialog": {
         "title": "Add a device",
@@ -1327,6 +1509,32 @@
         "disk": "A disk or CD-ROM backed by a file or a volume.",
         "interface": "A virtual network card on a network or bridge.",
         "graphics": "A VNC or SPICE display."
+      },
+      "xmlFields": {
+        "other": "Other",
+        "customValue": "Custom value for {field}",
+        "address": "Device address",
+        "generalHint": "Choose from suggested values or enter your own. Availability depends on the host. Use XML to add or remove attributes and elements.",
+        "hostReported": "Reported as supported by this host.",
+        "hostNone": "This host reports no supported values. You can still enter a custom value.",
+        "chooseOrType": "Choose or type a value",
+        "useCustom": "Use custom value",
+        "videoModel": "Video model",
+        "videoRam": "Primary BAR memory",
+        "videoVram": "Video RAM",
+        "videoVgamem": "VGA framebuffer memory",
+        "videoVram64": "64-bit video RAM",
+        "videoHeads": "Display heads",
+        "videoPrimary": "Primary adapter",
+        "memoryHint": "Size in KiB. Choose a common value or type the desired number of KiB.",
+        "memoryOption": "{size} MiB",
+        "type": "Type",
+        "bus": "Bus",
+        "addressType": "Address type",
+        "addressDomain": "Domain",
+        "addressBus": "Bus",
+        "addressSlot": "Slot",
+        "addressFunction": "Function"
       },
       "detail": {
         "settings": "Settings",
@@ -1342,7 +1550,34 @@
         "xmlHint": "Only this device. Its kind and identity cannot change.",
         "identityLocked": "Cannot be changed after the device is added.",
         "macAuto": "Generated when empty",
-        "portAuto": "Automatic when empty"
+        "portAuto": "Automatic when empty",
+        "done": "Done",
+        "advanced": "Set the values for this host. Use XML to add or remove attributes and elements.",
+        "noFields": "This device has no settings. Use XML for advanced options.",
+        "passthrough": "Assigning a physical device can make it unavailable to the host. Check the identifiers before applying.",
+        "general": "General",
+        "storageSource": "Storage source",
+        "connection": "Connection",
+        "browseStorage": "Browse storage pools",
+        "browseStorageHint": "Select a managed volume to replace this file.",
+        "diskCapacity": "Image capacity",
+        "diskAllocated": "Allocated on storage",
+        "addressDefault": "Leave empty to use the host’s default listen address.",
+        "manualBridge": "Enter bridge manually",
+        "selectNetwork": "Select network",
+        "selectStorage": "Select storage",
+        "newDisk": "New disk",
+        "newDiskHint": "Creates a volume immediately in this pool. Save changes to attach it to the machine.",
+        "diskNameExample": "disk.qcow2",
+        "diskName": "Disk name",
+        "diskSize": "Disk size (GiB)",
+        "createDisk": "Create disk",
+        "cancelCreate": "Cancel",
+        "createFailed": "Could not create the disk.",
+        "chooseHostDevice": "Choose a host device",
+        "discoveryFailed": "Could not list devices. Enter the identifiers manually.",
+        "noDevices": "No matching devices found.",
+        "discovering": "Reading host devices…"
       },
       "resources": {
         "title": "CPU and memory",
@@ -1453,7 +1688,78 @@
         "interface": "Network interfaces",
         "graphics": "Graphics"
       },
-      "empty": "No devices."
+      "empty": "No devices.",
+      "review": {
+        "view": "Review view",
+        "settings": "Visual",
+        "changeCount": "{count, plural, one {# change} other {# changes}}",
+        "filter": "Filter changes",
+        "noMatches": "No matching changes.",
+        "description": "Check the previous and proposed values before saving.",
+        "before": "Before",
+        "after": "After",
+        "add": "Added",
+        "remove": "Removed",
+        "update": "Modified",
+        "emptyValue": "—",
+        "yes": "Yes",
+        "no": "No",
+        "xmlOnly": "No field changes detected. Inspect the XML comparison for structural or formatting changes.",
+        "loading": "Preparing XML comparison…",
+        "previewUnavailable": "The XML comparison could not be prepared.",
+        "previewPartial": "The complete comparison is unavailable. Showing edits from this XML session.",
+        "diffUnavailable": "The diff editor could not load. The original and proposed XML are available below.",
+        "back": "Back to editing"
+      },
+      "editor": {
+        "cpu": "Processor",
+        "ram": "Memory",
+        "boot": "Boot options",
+        "review": "Review changes",
+        "apply": "Save changes",
+        "browse": "All settings",
+        "model": "CPU model",
+        "sockets": "Sockets",
+        "threads": "Threads per core",
+        "cpuset": "Allowed host CPUs",
+        "shares": "CPU shares",
+        "menu": "Boot menu",
+        "pages": "Huge pages",
+        "advanced": "Advanced options",
+        "now": "Current allocation",
+        "host": "Host capacity",
+        "free": "Free memory",
+        "invalid": "Check topology and settings before saving.",
+        "manual": "Per-device boot order is configured in device XML.",
+        "allocation": "Allocation",
+        "grid": "Quick selection",
+        "startup": "Startup",
+        "menuHint": "Show the firmware boot menu when the machine starts.",
+        "pagesHint": "The host must have enough huge pages available before starting the machine.",
+        "allocated": "{count} allocated",
+        "available": "{count} available to add",
+        "openRelated": "Open related resource",
+        "memoryRange": "From 16 to {max} MiB.",
+        "bootOrderHint": "Enable boot devices and arrange them in priority order.",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "xmlShort": "XML",
+        "openStorage": "Open storage volume",
+        "openNetwork": "Open virtual network",
+        "hardwareMode": "Hardware",
+        "domainXml": "Domain XML",
+        "domainXmlHint": "Review changes to the complete domain XML before applying. The machine name and UUID must remain the same.",
+        "gridHint": "Choose a square to set the total number of virtual CPUs.",
+        "modelHint": "Controls which processor features the guest can use.",
+        "topology": "Topology",
+        "topologyHint": "The vCPU count must divide evenly by sockets × threads per core.",
+        "sharesHint": "Relative CPU weight when guests compete for time. Leave blank for the default.",
+        "affinity": "Leave blank for default placement. Existing individual vCPU pins take precedence.",
+        "memory": "Memory backing",
+        "bootOrder": "First boot device",
+        "remove": "Remove",
+        "add": "Add"
+      }
     },
     "capabilities": {
       "title": "Capabilities",
@@ -1510,7 +1816,10 @@
       "memoryDetail": "peak {peak} · {total} visible to the machine",
       "memoryDetailNoTotal": "peak {peak}",
       "disk": "Disk I/O",
-      "pair": "↓ {first} · ↑ {second}",
+      "read": "Read",
+      "write": "Write",
+      "receive": "Receive",
+      "send": "Send",
       "diskDetail": "peak read {read} · write {write}",
       "network": "Network I/O",
       "networkDetail": "peak received {received} · sent {sent}",

@@ -18,6 +18,9 @@ import {
   machineAnnotationSchema,
   machineConsoleInfoSchema,
   machineDefinitionSchema,
+  machineDefinitionPreviewSchema,
+  machineHostDevicesSchema,
+  machineDeviceOptionsSchema,
   machineDefinitionUpdateSchema,
   machineDetailResponseSchema,
   machineListSchema,
@@ -79,6 +82,22 @@ export const orchestratorVirtualMachinesClient = {
     return emptyRequest(`${machinePath(hostId, uuid)}/stats`, machineStatsReadSchema, scoped(caller))
   },
 
+  getDeviceOptions(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(
+      `${machinePath(hostId, uuid)}/definition/device-options`,
+      machineDeviceOptionsSchema,
+      scoped(caller)
+    )
+  },
+
+  getHostDevices(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(
+      `${machinePath(hostId, uuid)}/definition/host-devices`,
+      machineHostDevicesSchema,
+      scoped(caller)
+    )
+  },
+
   /** The stored definition for the hardware editor: resources, devices and the revision a change must send back. */
   getDefinition(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(`${machinePath(hostId, uuid)}/definition`, machineDefinitionSchema, scoped(caller))
@@ -88,6 +107,21 @@ export const orchestratorVirtualMachinesClient = {
    * Applies a definition change in one redefinition. A stale revision is a 409. The refused parts of an invalid
    * change come back as a 422 `PublicActionError` whose `fieldErrors` are keyed by `definitionErrorKey`.
    */
+  previewDefinition(
+    caller: VirtualMachineCaller,
+    hostId: string,
+    uuid: string,
+    change: VirtualMachineDefinitionChange
+  ) {
+    return jsonRequest(
+      `${machinePath(hostId, uuid)}/definition/preview`,
+      'POST',
+      change,
+      machineDefinitionPreviewSchema,
+      { headers: virtualMachineCallerHeaders(caller) }
+    )
+  },
+
   async updateDefinition(
     caller: VirtualMachineCaller,
     hostId: string,
@@ -242,6 +276,15 @@ export const orchestratorVirtualMachinesClient = {
       method: 'DELETE',
       headers: virtualMachineCallerHeaders(caller)
     })
+  },
+
+  createVolume(caller: VirtualMachineCaller, hostId: string, poolUuid: string, name: string, sizeGiB: number) {
+    return jsonRequestVoid(
+      `${poolPath(hostId, poolUuid)}/volumes`,
+      'POST',
+      { name, sizeGiB },
+      { headers: virtualMachineCallerHeaders(caller) }
+    )
   },
 
   listVolumes(caller: VirtualMachineCaller, hostId: string, poolUuid: string) {

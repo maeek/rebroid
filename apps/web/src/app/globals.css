@@ -801,3 +801,15 @@
     inline-size: var(--page-header-control-visual-size);
   }
 }
+
+/* The desktop machine editor supplies its own independently scrolling panes. */
+@media (width >= 64rem) {
+  [data-slot='page-content']:has(> [data-machine-device-workspace]) {
+    padding-block-end: 0;
+  }
+
+  /* When the console is above the editor, continue scrolling the page at either end of a hardware pane. */
+  [data-stacked-viewer] [data-machine-device-workspace] :is(aside, [data-machine-device-detail]) {
+    overscroll-behavior-y: auto;
+  }
+}

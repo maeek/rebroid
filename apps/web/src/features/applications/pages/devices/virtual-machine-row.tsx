@@ -73,7 +73,7 @@ export function VirtualMachineInventoryRow({
         />
       )}
       <MachineIconTile
-        icon={machine.icon}
+        icon={machine.icon ?? machine.osIcon}
         compact
       />
       <div className='min-w-40 flex-1'>

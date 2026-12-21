@@ -60,7 +60,7 @@ export const listRecentVirtualMachines = async (
             hostId,
             uuid,
             hostName: host?.name ?? hostId,
-            icon: machine.icon,
+            icon: machine.icon ?? machine.osIcon,
             state: machine.state,
             stateReason: machine.stateReason,
             stale: host?.stale ?? false

@@ -76,6 +76,7 @@
     "ubuntu": "Ubuntu",
     "debian": "Debian",
     "fedora": "Fedora",
+    "redhat": "Red Hat",
     "arch": "Arch Linux",
     "opensuse": "openSUSE",
     "windows": "Windows",
@@ -344,7 +345,54 @@
         "unavailableDescription": "Odśwież stronę, aby wczytać go ponownie.",
         "needsPermission": "XML wymaga uprawnienia do podglądu szczegółów backendu."
       },
-      "moreActions": "Więcej działań"
+      "moreActions": "Więcej działań",
+      "platform": {
+        "title": "Platforma",
+        "hypervisor": "Hiperwizor",
+        "arch": "Architektura",
+        "machineType": "Typ maszyny",
+        "cpuMode": "Tryb CPU",
+        "firmware": "Oprogramowanie układowe",
+        "firmwareKind": {
+          "uefi": "UEFI",
+          "bios": "BIOS"
+        },
+        "clock": "Zegar",
+        "emulator": "Emulator",
+        "loader": "Loader",
+        "nvram": "NVRAM",
+        "features": "Funkcje",
+        "partition": "Partycja zasobów",
+        "memory": "Maksymalna pamięć",
+        "domainId": "ID domeny",
+        "guestOs": "System gościa"
+      },
+      "hardwarePage": {
+        "summaryTitle": "Urządzenia",
+        "deviceCount": "{count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}",
+        "open": "Otwórz sprzęt",
+        "filter": "Filtruj urządzenia",
+        "add": "Dodaj urządzenie",
+        "readOnly": "Odczytane z XML domeny. Na razie bez edycji.",
+        "processor": "Procesor i pamięć",
+        "empty": "Brak urządzeń",
+        "address": "Adres",
+        "device": "Urządzenie",
+        "type": "Typ",
+        "detail": "Szczegóły",
+        "categories": {
+          "storage": "Pamięć masowa",
+          "network": "Sieć",
+          "display": "Ekran",
+          "input": "Wejście i dźwięk",
+          "host": "Urządzenia hosta",
+          "serial": "Porty szeregowe i kanały",
+          "controllers": "Kontrolery",
+          "system": "System"
+        },
+        "readOnlyUnavailable": "Nie udało się odczytać XML domeny, więc widać tylko dyski, interfejsy sieciowe i grafikę.",
+        "jump": "Grupy urządzeń"
+      }
     },
     "inventory": {
       "readFailed": "Nie udało się odczytać hosta {name}. Jego lista nie jest pokazana.",
@@ -357,7 +405,10 @@
         "free": "Wolne",
         "total": "Razem",
         "percentLabel": "pojemności jest przydzielone",
-        "meterLabel": "Przydzielona część puli"
+        "meterLabel": "Przydzielona część puli",
+        "ofTotal": "Przydzielono {allocated} z {capacity}",
+        "volumes": "Woluminy",
+        "other": "Inne dane"
       }
     },
     "networks": {
@@ -484,7 +535,23 @@
           "unavailableDescription": "Odśwież stronę, aby wczytać go ponownie."
         },
         "loadFailureTitle": "Nie udało się wczytać sieci",
-        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
+        "onHost": "Host {host}",
+        "mac": "MAC mostka",
+        "natPorts": "Zakres portów NAT",
+        "dns": "DNS",
+        "machine": "Maszyna",
+        "vcpus": "vCPU",
+        "memory": "Pamięć",
+        "sections": "Sekcje sieci",
+        "views": {
+          "overview": "Przegląd",
+          "xml": "XML"
+        },
+        "switch": {
+          "on": "Włączony",
+          "off": "Wyłączony"
+        }
       },
       "add": {
         "title": "Dodaj sieć",
@@ -1084,6 +1151,72 @@
       "confirm": "Wyłącz",
       "pending": "Wyłączanie…",
       "listLabel": "Hosty do wyłączenia"
+    },
+    "inventory": {
+      "title": "Na tym hoście",
+      "openList": "Otwórz listę",
+      "unavailable": "Nie udało się odczytać.",
+      "ofTotal": "{count} z {total}",
+      "sizeOf": "{used} z {total}",
+      "machines": {
+        "title": "Maszyny",
+        "runningVcpus": "vCPU uruchomionych",
+        "runningMemory": "Pamięć uruchomionych",
+        "state": {
+          "running": "Uruchomione: {count}",
+          "paused": "Wstrzymane: {count}",
+          "off": "Wyłączone: {count}",
+          "crashed": "Awaria: {count}",
+          "other": "Nieznany stan: {count}"
+        }
+      },
+      "networks": {
+        "title": "Sieci",
+        "active": "Aktywne: {count}",
+        "inactive": "Nieaktywne: {count}",
+        "autostart": "Autostart",
+        "forward": "Tryby przekazywania"
+      },
+      "pools": {
+        "title": "Pule pamięci",
+        "allocated": "Przydzielone",
+        "free": "Wolne",
+        "state": {
+          "running": "Działające: {count}",
+          "degraded": "Zdegradowane: {count}",
+          "inactive": "Nieaktywne: {count}"
+        }
+      },
+      "attention": {
+        "title": "Wymaga uwagi",
+        "resource": "Zasób",
+        "kind": "Rodzaj",
+        "problem": "Problem",
+        "more": "{count, plural, one {# kolejny problem jest} few {# kolejne problemy są} many {# kolejnych problemów jest} other {# kolejnego problemu jest}} na listach powyżej.",
+        "kinds": {
+          "machine": "Maszyna",
+          "network": "Sieć",
+          "pool": "Pula pamięci"
+        },
+        "problems": {
+          "crashed": "Awaria",
+          "warning": "Nie udało się odczytać części szczegółów",
+          "degraded": "Zdegradowana",
+          "inaccessible": "Niedostępna",
+          "inactiveAutostart": "Nieaktywna mimo włączonego autostartu"
+        }
+      }
+    },
+    "views": {
+      "overview": "Przegląd",
+      "settings": "Ustawienia"
+    },
+    "sections": "Sekcje hosta",
+    "problem": {
+      "unreachable": "Rebroid nie może połączyć się z {name}",
+      "connecting": "Łączenie z {name}",
+      "since": "W tym stanie od",
+      "disabled": "Host {name} jest wyłączony"
     }
   },
   "console": {
@@ -1216,6 +1349,7 @@
   },
   "machine": {
     "header": {
+      "powerActions": "Zasilanie",
       "host": "Host {name}",
       "menu": "Więcej akcji maszyny",
       "openFullPage": "Otwórz na całej stronie"
@@ -1231,8 +1365,19 @@
       "overview": "Przegląd",
       "console": "Konsola",
       "xml": "XML",
-      "devices": "Urządzenia",
-      "activity": "Aktywność"
+      "devices": "Sprzęt",
+      "activity": "Aktywność",
+      "recovery": "Odzyskiwanie"
+    },
+    "recovery": {
+      "definition": "Definicja domeny",
+      "definitionHint": "Zachowaj kopię konfiguracji domeny do odzyskiwania.",
+      "export": "Eksportuj konfigurację",
+      "exportHint": "Zawiera definicję maszyny bez zawartości dysków gościa.",
+      "download": "Pobierz XML",
+      "unavailable": "Konfiguracja niedostępna",
+      "restorePoints": "Punkty przywracania",
+      "restoreUnavailable": "Migawki i kopie zapasowe maszyn nie są jeszcze dostępne w aplikacji."
     },
     "viewUnavailable": "Ta sekcja nie jest dostępna dla tej maszyny.",
     "noConsole": {
@@ -1247,6 +1392,11 @@
     "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
     "backToMachines": "Wróć do maszyn",
     "overview": {
+      "resources": "Zasoby",
+      "disks": "Dyski",
+      "networkInterfaces": "Interfejsy sieciowe",
+      "technicalDetails": "Szczegóły techniczne",
+      "technicalHint": "Tożsamość maszyny i konfiguracja platformy",
       "title": "Przegląd",
       "edit": "Edytuj",
       "changeOwner": "Zmień właściciela",
@@ -1314,12 +1464,44 @@
         "added": "Nowe",
         "copy": "Kopiuj {name}",
         "open": "Otwórz {name}",
-        "openAction": "Otwórz"
+        "openAction": "Otwórz",
+        "actions": "Akcje"
       },
       "kinds": {
         "disk": "Dysk",
         "interface": "Interfejs sieciowy",
-        "graphics": "Grafika"
+        "graphics": "Grafika",
+        "controller": "Kontroler",
+        "filesystem": "Współdzielony system plików",
+        "input": "Urządzenie wejściowe",
+        "sound": "Karta dźwiękowa",
+        "serial": "Port szeregowy",
+        "parallel": "Port równoległy",
+        "console": "Konsola",
+        "channel": "Kanał",
+        "hostdev": "Urządzenie hosta",
+        "video": "Karta graficzna",
+        "watchdog": "Watchdog",
+        "smartcard": "Karta inteligentna",
+        "redirdev": "Przekierowanie USB",
+        "tpm": "Moduł TPM",
+        "rng": "Generator liczb losowych",
+        "panic": "Powiadomienia o awarii",
+        "vsock": "VirtIO VSOCK",
+        "audio": "System dźwięku",
+        "hub": "Koncentrator USB",
+        "redirfilter": "Filtr przekierowania USB",
+        "shmem": "Pamięć współdzielona",
+        "memory": "Moduł pamięci",
+        "crypto": "VirtIO crypto",
+        "memballoon": "Balon pamięci",
+        "nvram": "Urządzenie NVRAM",
+        "iommu": "IOMMU",
+        "pstore": "Trwały dziennik awarii",
+        "lease": "Dzierżawa pamięci masowej",
+        "pci": "Urządzenie PCI hosta",
+        "mdev": "Urządzenie pośredniczone MDEV",
+        "usb": "Urządzenie USB hosta"
       },
       "addDialog": {
         "title": "Dodaj urządzenie",
@@ -1327,6 +1509,32 @@
         "disk": "Dysk lub napęd CD-ROM oparty na pliku albo woluminie.",
         "interface": "Wirtualna karta sieciowa w sieci lub moście.",
         "graphics": "Ekran VNC lub SPICE."
+      },
+      "xmlFields": {
+        "other": "Inne",
+        "customValue": "Własna wartość dla {field}",
+        "address": "Adres urządzenia",
+        "generalHint": "Wybierz sugerowaną wartość lub wpisz własną. Dostępność zależy od hosta. Użyj XML, aby dodawać lub usuwać atrybuty i elementy.",
+        "hostReported": "Host zgłasza obsługę tych wartości.",
+        "hostNone": "Host nie zgłasza obsługiwanych wartości. Nadal możesz wpisać własną wartość.",
+        "chooseOrType": "Wybierz lub wpisz wartość",
+        "useCustom": "Użyj własnej wartości",
+        "videoModel": "Model wideo",
+        "videoRam": "Pamięć głównego BAR",
+        "videoVram": "Pamięć wideo RAM",
+        "videoVgamem": "Pamięć bufora VGA",
+        "videoVram64": "64-bitowa pamięć wideo RAM",
+        "videoHeads": "Liczba ekranów",
+        "videoPrimary": "Karta główna",
+        "memoryHint": "Rozmiar w KiB. Wybierz typową wartość lub wpisz liczbę KiB.",
+        "memoryOption": "{size} MiB",
+        "type": "Typ",
+        "bus": "Magistrala",
+        "addressType": "Typ adresu",
+        "addressDomain": "Domena",
+        "addressBus": "Magistrala",
+        "addressSlot": "Gniazdo",
+        "addressFunction": "Funkcja"
       },
       "detail": {
         "settings": "Ustawienia",
@@ -1342,7 +1550,34 @@
         "xmlHint": "Tylko to urządzenie. Jego rodzaj i tożsamość nie mogą się zmienić.",
         "identityLocked": "Nie można zmienić po dodaniu urządzenia.",
         "macAuto": "Generowany, gdy puste",
-        "portAuto": "Automatyczny, gdy puste"
+        "portAuto": "Automatyczny, gdy puste",
+        "done": "Gotowe",
+        "advanced": "Podaj wartości dla tego hosta. Aby dodać lub usunąć atrybuty i elementy, użyj XML.",
+        "noFields": "To urządzenie nie ma ustawień. Zaawansowane opcje są dostępne w XML.",
+        "passthrough": "Przypisanie urządzenia fizycznego może uniemożliwić korzystanie z niego na hoście. Sprawdź identyfikatory przed zapisaniem.",
+        "general": "Ogólne",
+        "storageSource": "Źródło danych",
+        "connection": "Połączenie",
+        "browseStorage": "Przeglądaj pule pamięci",
+        "browseStorageHint": "Wybierz zarządzany wolumin, aby zastąpić plik.",
+        "diskCapacity": "Pojemność obrazu",
+        "diskAllocated": "Zajęta przestrzeń",
+        "addressDefault": "Pozostaw puste, aby użyć domyślnego adresu hosta.",
+        "manualBridge": "Wpisz most ręcznie",
+        "selectNetwork": "Wybierz sieć",
+        "selectStorage": "Wybierz pamięć masową",
+        "newDisk": "Nowy dysk",
+        "newDiskHint": "Tworzy wolumin w puli. Zapisz zmiany, aby podłączyć go do maszyny.",
+        "diskNameExample": "disk.qcow2",
+        "diskName": "Nazwa dysku",
+        "diskSize": "Rozmiar dysku (GiB)",
+        "createDisk": "Utwórz dysk",
+        "cancelCreate": "Anuluj",
+        "createFailed": "Nie udało się utworzyć dysku.",
+        "chooseHostDevice": "Wybierz urządzenie hosta",
+        "discoveryFailed": "Nie udało się pobrać urządzeń. Podaj identyfikatory ręcznie.",
+        "noDevices": "Brak pasujących urządzeń.",
+        "discovering": "Pobieranie urządzeń hosta…"
       },
       "resources": {
         "title": "Procesor i pamięć",
@@ -1453,7 +1688,78 @@
         "interface": "Interfejsy sieciowe",
         "graphics": "Grafika"
       },
-      "empty": "Brak urządzeń."
+      "empty": "Brak urządzeń.",
+      "review": {
+        "view": "Widok przeglądu",
+        "settings": "Wizualny",
+        "changeCount": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
+        "filter": "Filtruj zmiany",
+        "noMatches": "Brak pasujących zmian.",
+        "description": "Sprawdź poprzednie i proponowane wartości przed zapisaniem.",
+        "before": "Przed",
+        "after": "Po",
+        "add": "Dodano",
+        "remove": "Usunięto",
+        "update": "Zmieniono",
+        "emptyValue": "—",
+        "yes": "Tak",
+        "no": "Nie",
+        "xmlOnly": "Nie wykryto zmian pól. Sprawdź porównanie XML pod kątem zmian struktury lub formatowania.",
+        "loading": "Przygotowywanie porównania XML…",
+        "previewUnavailable": "Nie udało się przygotować porównania XML.",
+        "previewPartial": "Pełne porównanie jest niedostępne. Pokazano zmiany z bieżącej sesji XML.",
+        "diffUnavailable": "Nie udało się wczytać edytora różnic. Poniżej dostępne są oryginalny i proponowany XML.",
+        "back": "Wróć do edycji"
+      },
+      "editor": {
+        "cpu": "Procesor",
+        "ram": "Pamięć",
+        "boot": "Opcje rozruchu",
+        "review": "Przejrzyj zmiany",
+        "apply": "Zapisz zmiany",
+        "browse": "Wszystkie ustawienia",
+        "model": "Model procesora",
+        "sockets": "Gniazda",
+        "threads": "Wątki na rdzeń",
+        "cpuset": "Dozwolone CPU hosta",
+        "shares": "Udziały CPU",
+        "menu": "Menu rozruchu",
+        "pages": "Duże strony",
+        "advanced": "Opcje zaawansowane",
+        "now": "Obecny przydział",
+        "host": "Zasoby hosta",
+        "free": "Wolna pamięć",
+        "invalid": "Sprawdź topologię i ustawienia przed zapisaniem.",
+        "manual": "Kolejność rozruchu jest ustawiona w XML urządzeń.",
+        "allocation": "Przydział",
+        "grid": "Szybki wybór",
+        "startup": "Uruchamianie",
+        "menuHint": "Wyświetl menu rozruchowe przy uruchamianiu maszyny.",
+        "pagesHint": "Przed uruchomieniem maszyny host musi mieć wystarczającą liczbę dużych stron pamięci.",
+        "allocated": "Przydzielone: {count}",
+        "available": "Dostępne: {count}",
+        "openRelated": "Otwórz powiązany zasób",
+        "memoryRange": "Od 16 do {max} MiB.",
+        "bootOrderHint": "Włącz urządzenia rozruchowe i ustaw ich kolejność.",
+        "moveUp": "Przenieś w górę",
+        "moveDown": "Przenieś w dół",
+        "xmlShort": "XML",
+        "openStorage": "Otwórz wolumin",
+        "openNetwork": "Otwórz sieć wirtualną",
+        "hardwareMode": "Sprzęt",
+        "domainXml": "XML domeny",
+        "domainXmlHint": "Przejrzyj zmiany pełnego XML domeny przed zastosowaniem. Nazwa i UUID maszyny muszą pozostać bez zmian.",
+        "gridHint": "Wybierz kwadrat, aby ustawić łączną liczbę procesorów wirtualnych.",
+        "modelHint": "Określa funkcje procesora dostępne dla gościa.",
+        "topology": "Topologia",
+        "topologyHint": "Liczba vCPU musi być podzielna przez iloczyn liczby gniazd i wątków na rdzeń.",
+        "sharesHint": "Względna waga przy współdzieleniu procesora. Pozostaw puste, aby użyć wartości domyślnej.",
+        "affinity": "Puste pole oznacza ustawienia domyślne. Przypisania poszczególnych vCPU mają pierwszeństwo.",
+        "memory": "Konfiguracja pamięci",
+        "bootOrder": "Pierwsze urządzenie rozruchowe",
+        "remove": "Usuń",
+        "add": "Dodaj"
+      }
     },
     "capabilities": {
       "title": "Możliwości",
@@ -1510,7 +1816,10 @@
       "memoryDetail": "szczyt {peak} · {total} widoczne dla maszyny",
       "memoryDetailNoTotal": "szczyt {peak}",
       "disk": "Operacje dyskowe",
-      "pair": "↓ {first} · ↑ {second}",
+      "read": "Odczyt",
+      "write": "Zapis",
+      "receive": "Odbieranie",
+      "send": "Wysyłanie",
       "diskDetail": "szczyt odczytu {read} · zapisu {write}",
       "network": "Operacje sieciowe",
       "networkDetail": "szczyt odbioru {received} · wysyłania {sent}",

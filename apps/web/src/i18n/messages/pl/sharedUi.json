@@ -1,5 +1,7 @@
 {
   "codeEditor": {
+    "xmlSyntax": "XML nie jest poprawnie sformowany.",
+    "xmlDeclaration": "Deklaracje typu dokumentu i encji nie są obsługiwane.",
     "loading": "Wczytywanie edytora…",
     "unavailable": "Nie udało się wczytać edytora kodu, więc podświetlanie składni i podpowiedzi są wyłączone. Odśwież stronę, aby spróbować ponownie."
   },

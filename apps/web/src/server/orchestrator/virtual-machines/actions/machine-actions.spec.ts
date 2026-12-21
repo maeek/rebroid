@@ -42,6 +42,7 @@ const machine = {
   vcpus: 2,
   memoryBytes: 1024,
   firmware: null,
+  osIcon: null,
   autostart: false,
   persistent: true,
   ownerUserId: 'user-1',

@@ -1,6 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const createNextIntlPlugin = require('next-intl/plugin')
+const { devEdgeRewrites } = require('./src/lib/dev-edge-rewrites.cjs')
 const { legacyRedirects } = require('./src/lib/navigation/legacy-redirects.cjs')
 
 // Typed ICU arguments (experimental): next-intl writes a git-ignored `*.d.json.ts` beside each English namespace.
@@ -75,6 +76,12 @@ const nextConfig = {
       ]
     }
   ],
+  // Production routes these at the edge.
+  rewrites: async () => ({
+    beforeFiles: process.env.NODE_ENV === 'development' ? devEdgeRewrites(process.env.ORCHESTRATOR_API_URL) : [],
+    afterFiles: [],
+    fallback: []
+  }),
   redirects: async () => {
     return [
       ...legacyRedirects,
