@@ -43,6 +43,9 @@ const nextConfig = {
   // Compile workspace packages such as @rebroid/core from their TypeScript source, so the web app needs no
   // package build.
   turbopack: { resolveAlias: workspaceSourceAliases(__dirname) },
+  // `pnpm typecheck` checks types before `pnpm check` and CI build, so `next build` skips its own pass (about
+  // 2 minutes and 3 GB).
+  typescript: { ignoreBuildErrors: true },
   // The display sidecar serves the viewer directly. Keep slash normalization
   // disabled so same-origin viewer routes do not trigger redirect loops.
   skipTrailingSlashRedirect: true,

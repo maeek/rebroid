@@ -13,7 +13,7 @@
     "i18n:check": "node scripts/check-i18n-messages.mjs",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx && pnpm i18n:check",
     "start": "next start -p 3001",
-    "test": "vitest run --coverage",
+    "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:watch": "vitest",

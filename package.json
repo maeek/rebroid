@@ -8,11 +8,12 @@
   },
   "scripts": {
     "build": "turbo run build",
-    "check": "pnpm check:static && pnpm test && pnpm build",
+    "check": "pnpm check:static && pnpm test:coverage && pnpm build",
     "check:static": "turbo run format:check lint typecheck && pnpm openapi:check && pnpm libvirt-rpc:check && pnpm boundaries && pnpm packages:check && pnpm deadcode && pnpm migrations:check",
     "deadcode": "knip",
     "deadcode:packages": "knip --workspace 'packages/*'",
-    "dev": "turbo run build --filter='./packages/*' && turbo run dev --parallel",
+    "dev": "turbo run build --filter='rebroid-orchestrator^...' && turbo run dev --parallel --filter=rebroid-web --filter=rebroid-orchestrator",
+    "dev:all": "turbo run build --filter='./packages/*' && turbo run dev --parallel",
     "dev:external-adb": "./apps/display-sidecar/dev.sh --external-adb",
     "fallow:web:audit": "corepack pnpm dlx fallow --root . --workspace apps/web audit",
     "fallow:web:dead-code": "corepack pnpm dlx fallow --root . --workspace apps/web --only dead-code",
@@ -44,6 +45,7 @@
     "reset:orchestrator-state": "node scripts/reset-orchestrator-state.mjs",
     "boundaries": "depcruise --config .dependency-cruiser.cjs apps packages && depcruise --config .dependency-cruiser.types.cjs apps/web/src/shared",
     "test": "turbo run test",
+    "test:coverage": "turbo run test --filter='!rebroid-web' && turbo run test:coverage --filter=rebroid-web",
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {

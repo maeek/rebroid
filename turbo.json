@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "concurrency": "3",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -26,6 +27,9 @@
       "outputs": []
     },
     "test": {
+      "outputs": []
+    },
+    "test:coverage": {
       "outputs": ["coverage/**"]
     },
     "@rebroid/core#test": {

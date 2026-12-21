@@ -2,6 +2,9 @@ import type { Config } from 'jest';
 
 const config: Config = {
   maxWorkers: 4,
+  // Each worker keeps a TypeScript program and every module it loaded; recycle one that grows past this
+  // between test files, so the suite stays within a few GB.
+  workerIdleMemoryLimit: '1GB',
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: '.',
   testRegex: '.*\\.spec\\.ts$',

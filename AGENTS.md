@@ -3,7 +3,7 @@
 ## Development and verification
 
 - Prefix shell commands with `rtk` when it is installed. Use Node.js 26 and pnpm through Corepack.
-- Run the owning workspace's check for a local change. Use `pnpm check` from the root for cross-app changes. Report any relevant checks you could not run.
+- Iterate with focused checks: the tests and lint for the files you changed ([Checks](CONTRIBUTING.md#checks)). Before finishing, run the owning workspace's tests, or `pnpm check` from the root for cross-app changes. Report any relevant checks you could not run.
 - Follow [Contributing](CONTRIBUTING.md) for architecture, local setup, API contract generation and dependency updates. Use the root workspace and shared catalog for dependency changes.
 - Every schema change in either app needs its own new migration, including changes to tables added since the last release. Never edit a committed migration, the initial schemas or a committed web migration step: dev and test databases may already have applied them. Committed old-release database fixtures must keep migrating. See [Database changes](CONTRIBUTING.md#database-changes).
 

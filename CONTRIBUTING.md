@@ -155,7 +155,7 @@ Then edit them:
 - Use one random value for `ORCHESTRATOR_SHARED_SECRET` in the web and orchestrator files and for `FIREWALL_AGENT_SHARED_SECRET` in both orchestrator and firewall agent files. Replace every `change-me`.
 - Point the orchestrator at your engine with `DOCKER_SOCKET_PATH` or `DOCKER_HOST`. `dev.sh` also checks common socket locations.
 
-Start the services you need, each in its own terminal, or all of them with `pnpm dev`:
+`pnpm dev` starts web and the orchestrator, which cover most work. It first builds the packages the orchestrator runs compiled; web compiles them from source. `pnpm dev:all` also starts the display sidecar, for device viewers and the external broker. The sidecar builds once and runs without a watcher, so restart it after changing it. To run a service on its own, start it in its own terminal:
 
 ```bash
 ./apps/orchestrator/dev.sh
@@ -208,7 +208,16 @@ To start again with empty local state, use `pnpm reset:orchestrator-state` or `p
 
 ## Checks
 
-Run the owning workspace's tests first, then the full gate for shared or cross-app changes:
+While you work, check only what you changed. The full web suite takes over ten minutes and the orchestrator suite about three:
+
+```bash
+pnpm --filter rebroid-web exec vitest related --run src/features/auth/components/login-card.tsx
+pnpm --filter rebroid-web exec vitest run src/features/auth
+pnpm --filter rebroid-orchestrator test src/libvirt/tuning
+pnpm --filter rebroid-web exec eslint src/features/auth/components/login-card.tsx
+```
+
+`vitest related` runs the tests that import the files you name. Then run the owning workspace's tests, and the full gate for shared or cross-app changes:
 
 ```bash
 pnpm --filter rebroid-web test
@@ -218,7 +227,7 @@ pnpm turbo run test --filter=@rebroid/core
 pnpm check
 ```
 
-`pnpm check` runs formatting, lint, type checks, tests, API contract drift, dependency boundaries, package rules, dead code detection and production builds. `pnpm check:static` runs everything except the tests and builds. CI runs the same steps as parallel jobs: the static checks, the web tests, the other workspace tests and the builds, with a `check` job that passes only when all of them do.
+`pnpm check` runs formatting, lint, type checks, tests, API contract drift, dependency boundaries, package rules, dead code detection and production builds. `pnpm check:static` runs everything except the tests and builds. `pnpm test` skips coverage; `pnpm test:coverage`, which `pnpm check` and CI run, measures web coverage against its thresholds. `next build` skips its own type check because `pnpm typecheck` runs first. Turbo runs at most three tasks at once (`concurrency` in `turbo.json`): type checks, type-aware lint and the test suites each take a few GB. CI runs the same steps as parallel jobs: the static checks, the web tests, the other workspace tests and the builds, with a `check` job that passes only when all of them do.
 
 `pnpm test:backend-services` runs the OCR tests, Compose wiring checks, the Google Play worker fixture, the egress adapter script and the volume archive helper check (`pnpm test:volume-archive-helper`, which runs the orchestrator's backup and restore helper commands against throwaway volumes); CI runs it as a separate job. It needs the [OCR test dependencies](apps/ocr-sidecar/README.md#development) and a Compose version that supports `volume.subpath` and `!override`. `CONTAINER_ENGINE` selects the engine binary for these and the reset scripts, and `OCR_TEST_PYTHON` the Python interpreter.
 

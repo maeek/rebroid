@@ -87,7 +87,7 @@ jobs:
           turbo-scope: web-tests
 
       - name: Run the web tests with coverage
-        run: pnpm turbo run test --filter=rebroid-web
+        run: pnpm turbo run test:coverage --filter=rebroid-web
 
       - name: Save Turbo task results
         if: ${{ github.ref == 'refs/heads/main' }}
