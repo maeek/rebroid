@@ -20,6 +20,7 @@ import { ExternalDeviceViewerController } from './devices/external-device-viewer
 import { ExternalDeviceViewerService } from './devices/external-device-viewer.service';
 import { ExternalAutomationDeviceService } from './devices/external-automation-device.service';
 import { ExternalViewerAdministrationController } from './devices/external-viewer-administration.controller';
+import { ExternalDevicesFeatureSupportService } from './devices/external-devices-feature-support.service';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { ExternalViewerAdministrationController } from './devices/external-viewe
     ExternalDeviceViewerController,
   ],
   providers: [
+    ExternalDevicesFeatureSupportService,
     ExternalDevicesRepository,
     ExternalDevicePolicyService,
     ExternalDeviceOperationLock,

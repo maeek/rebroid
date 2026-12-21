@@ -22,6 +22,7 @@ import type {
 } from './contracts/health-contribution';
 import type { ServiceHealthDto } from './dto/health-response.dto';
 import { HealthContributionRegistry } from './health-contribution.registry';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { OcrSidecarHealthService } from './ocr-sidecar-health.service';
 
 const SUMMARY_PROBE_FRESHNESS_MS = 5_000;
@@ -99,6 +100,11 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     settings: SettingsService,
     // Optional so the existing diagnostics spec can construct the service without it.
     @Optional() private readonly contributions?: HealthContributionRegistry,
+    @Optional()
+    private readonly features?: Pick<
+      FeatureFlagsService,
+      'isEnabled' | 'isInstalled'
+    >,
   ) {
     this.unsubscribe = settings.subscribeDiagnosticInputs(() => {
       this.summarySettingsRevision += 1;
@@ -166,9 +172,17 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
         };
 
     const contributed = await contributions;
+    // Device runtime and display health matter only while Android devices can run, and the engine only while
+    // the deployment provides it. Both stay listed under services.
+    const android = this.features?.isEnabled('feature.android') ?? true;
+    const engine = this.features?.isInstalled('feature.docker') ?? true;
 
     return {
-      ok: docker.ok && runtime.ok && display.ok && firewall.ok && ocr.ok,
+      ok:
+        (!engine || docker.ok) &&
+        (!android || (runtime.ok && display.ok)) &&
+        firewall.ok &&
+        ocr.ok,
       docker: docker.ok,
       runtime: runtime.ok,
       display: display.ok,

@@ -74,6 +74,8 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   feature_unsupported: 'This deployment does not support that feature.',
   feature_read_only: 'The deployment controls this feature, so it cannot be changed here.',
   feature_revision_conflict: 'Feature settings changed since you loaded them. Reload and try again.',
+  usage_selection_empty: 'Select at least one option.',
+  usage_setup_completed: 'The usage setup is already done. Change features on the Features page in Administration.',
   feature_dependency_conflict: fallback,
   unknown_feature: fallback,
   workflow_inputs_changed:

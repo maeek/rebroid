@@ -56,6 +56,7 @@ const createService = (apps: Record<string, unknown> = {}) => {
   const service = new AutomationRunnerTargetService(
     port as never,
     authorization as never,
+    { assertEnabled: () => undefined } as never,
   );
   return { port, authorization, service };
 };

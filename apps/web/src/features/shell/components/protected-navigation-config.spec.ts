@@ -59,7 +59,7 @@ describe('workspace destinations', () => {
   })
   it('regroups administration by backend and concern', () => {
     const sections = administrationSections({ ...operator, isPlatformAdmin: true }, () => false, labels)
-    expect(sections.map(group => group.label)).toEqual(['Docker', 'Android', 'System', 'Security'])
+    expect(sections.map(group => group.label)).toEqual(['System', 'Security'])
     expect(sections.flatMap(group => group.items.map(item => item.href))).not.toContain('/security/firewall')
     const all = administrationSections({ ...operator, isPlatformAdmin: true }, () => true, labels)
     expect(all.map(group => group.label)).toEqual([
@@ -93,6 +93,19 @@ describe('workspace destinations', () => {
     expect(workspaceDestinationActive('/machines/external/phone', '/machines')).toBe(true)
     expect(workspaceDestinationActive('/platform/services', '/admin')).toBe(true)
     expect(adminDestinationActive('/platform/services', '/platform')).toBe(false)
+  })
+  it('hides the Docker and Android groups while their features are off', () => {
+    const admin = { ...operator, isPlatformAdmin: true }
+    const groups = (off: string[]) =>
+      administrationSections(admin, feature => !off.includes(feature), labels).map(group => group.label)
+    expect(groups(['feature.docker'])).not.toContain('Docker')
+    expect(groups(['feature.docker'])).toContain('Android')
+    expect(groups(['feature.android'])).not.toContain('Android')
+    expect(groups(['feature.android'])).toContain('Docker')
+    const android = administrationSections(admin, feature => feature !== 'feature.external-devices', labels).find(
+      group => group.label === 'Android'
+    )
+    expect(android?.items.map(item => item.href)).not.toContain('/platform/external-adb')
   })
   it('leaves APK review to the Registry for an administrator and links it for a reviewer only', () => {
     const admin = { ...operator, isPlatformAdmin: true, canReviewApks: true }

@@ -20,8 +20,10 @@ import {
 } from '../../dto/docker-maintenance-response.dto';
 import { UpdateRuntimeImageMetadataDto } from '../../dto/update-runtime-image-metadata.dto';
 import { DockerMaintenanceImageQueryService } from '../services/docker-maintenance-image-query.service';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
+@RequiresFeature('feature.docker')
 @Controller('platform/docker/images')
 export class DockerMaintenanceImagesController {
   constructor(

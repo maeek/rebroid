@@ -185,8 +185,50 @@ describe('OrchestratorSettingsStore', () => {
       revision: 3,
     });
     await expect(
-      section.update((current) => ({ revision: current.revision + 1 })),
-    ).resolves.toEqual({ revision: 4 });
+      section.update((current) => ({
+        ...current,
+        flags: { revision: current.flags.revision + 1 },
+      })),
+    ).resolves.toEqual({
+      flags: { revision: 4 },
+      setup: { status: 'done', completedAt: null, completedBy: null },
+    });
+  });
+
+  it('starts a fresh install with the usage setup pending and keeps it across writes', async () => {
+    const section = store.attachFeatureFlags(featureFlagSettingsCodec());
+    await store.updateSettings((current) => ({
+      ...current,
+      maxApkUploadSizeMb: 80,
+    }));
+    const stored = JSON.parse(await readFile(settingsPath, 'utf8'));
+    expect(stored.setup).toEqual({
+      status: 'pending',
+      completedAt: null,
+      completedBy: null,
+    });
+    await section.update((current) => ({
+      ...current,
+      setup: {
+        status: 'done',
+        completedAt: '2026-12-21T10:00:00.000Z',
+        completedBy: 'admin',
+      },
+    }));
+    expect((await store.getStoredSettings()).setup).toEqual({
+      status: 'done',
+      completedAt: '2026-12-21T10:00:00.000Z',
+      completedBy: 'admin',
+    });
+  });
+
+  it('skips the usage setup for settings stored without it, as after an upgrade or an older backup', async () => {
+    await writeFile(settingsPath, JSON.stringify({ maxApkUploadSizeMb: 80 }));
+    expect((await store.getStoredSettings()).setup).toEqual({
+      status: 'done',
+      completedAt: null,
+      completedBy: null,
+    });
   });
 
   it('acknowledges a saved revision and updates later listeners when an observer throws', async () => {
@@ -194,7 +236,7 @@ describe('OrchestratorSettingsStore', () => {
       throw new Error('Listener failed');
     };
     store.subscribe(fail);
-    const flags = new FeatureFlagsService(store, new ConfigService({}));
+    const flags = new FeatureFlagsService(store);
     await flags.onModuleInit();
     flags.subscribe(fail);
     const observed = jest.fn(() => flags.isEnabled('feature.workflows'));
@@ -246,7 +288,7 @@ describe('OrchestratorSettingsStore', () => {
   });
 
   it('serializes concurrent read-modify-write updates without losing fields', async () => {
-    store.attachFeatureFlags(featureFlagSettingsCodec(() => undefined));
+    store.attachFeatureFlags(featureFlagSettingsCodec());
     const settings = new SettingsService(store, {} as never);
     await expect(settings.readAndroidRendering()).resolves.toEqual({
       mode: 'software',

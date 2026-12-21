@@ -38,6 +38,7 @@ beforeEach(() => {
   mocks.user.mockResolvedValue({ ownerUserId: 'operator', permissions: { 'automations:manage': true } })
   mocks.features.mockResolvedValue({
     features: [
+      { key: 'feature.android', effective: true },
       { key: 'feature.workflows', effective: true },
       { key: 'feature.external-devices', effective: true }
     ]
@@ -82,7 +83,7 @@ it('searches managed and external devices and workflows the account may manage',
 })
 
 it('skips gated features and treats forbidden sources as empty', async () => {
-  mocks.features.mockResolvedValue({ features: [] })
+  mocks.features.mockResolvedValue({ features: [{ key: 'feature.android', effective: true }] })
   mocks.devices.mockRejectedValue(new PublicActionError('Forbidden.', { code: 'forbidden', status: 403 }))
 
   await expect(search('q=scan')).resolves.toMatchObject({ items: [], partial: false })

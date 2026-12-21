@@ -1,26 +1,44 @@
 'use client'
 
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { IconRefresh } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
-import { updateFeatureFlagsAction } from '@/server/orchestrator/settings/actions'
-import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
+import {
+  previewFeatureImpactAction,
+  refreshFeatureSupportAction,
+  retryFeatureSynchronizationAction,
+  updateFeatureFlagsAction
+} from '@/server/orchestrator/settings/actions'
+import { ActionResultError, unwrapActionResult, type ActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { disablingStopsWork } from './feature-dependencies'
+import { featureLabel } from './feature-presentation'
 import { getEffectiveFeatureStatus } from './feature-status'
 import { FeaturesList } from './features-list'
 import type { EgressRoutedDevice } from '@/shared/contracts/egress-gateways'
-import type { FeatureFlagKey, FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
+import type {
+  FeatureDisableImpact,
+  FeatureFlagKey,
+  FeatureFlagManifest,
+  FeatureFlagState
+} from '@/shared/contracts/feature-flags'
 
-const FeaturesPageLayout = ({ children }: { children: ReactNode }) => {
+// How often the page reloads the manifest while a turned-off feature still stops what it ran.
+const teardownPollMs = 3000
+
+const FeaturesPageLayout = ({ children, actions }: { children: ReactNode; actions?: ReactNode }) => {
   const t = useTranslations('platformFeatures.page')
   return (
     <StandardPage className='gap-2'>
@@ -28,6 +46,7 @@ const FeaturesPageLayout = ({ children }: { children: ReactNode }) => {
         section={{ label: t('section'), href: '/admin' }}
         title={t('title')}
         description={t('description')}
+        actions={actions}
       />
       <PageContent>{children}</PageContent>
     </StandardPage>
@@ -36,7 +55,9 @@ const FeaturesPageLayout = ({ children }: { children: ReactNode }) => {
 
 const DisplayServiceWaitingNotice = ({ features }: { features: FeatureFlagState[] }) => {
   const t = useTranslations('platformFeatures')
-  const waiting = features.filter(feature => getEffectiveFeatureStatus(feature, t).kind === 'waiting').length
+  const waiting = features.filter(
+    feature => feature.owner === 'display' && getEffectiveFeatureStatus(feature, t).kind === 'waiting'
+  ).length
   if (!waiting) return null
   return (
     <Notice
@@ -70,22 +91,102 @@ const RoutedDevicesNotice = ({ devices }: { devices: EgressRoutedDevice[] }) => 
   )
 }
 
+const stopsSomething = (impact: FeatureDisableImpact) =>
+  impact.features.length > 1 || impact.impacts.some(entry => entry.items.some(item => item.count > 0))
+
+/** Confirms turning off a feature that stops devices or turns off the features that need it. */
+const DisableImpactDialog = ({
+  impact,
+  pending,
+  onConfirm,
+  onCancel
+}: {
+  impact: { key: FeatureFlagKey; preview: FeatureDisableImpact } | null
+  pending: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) => {
+  const t = useTranslations('platformFeatures')
+  const items = impact?.preview.impacts.flatMap(entry => entry.items).filter(item => item.count > 0) ?? []
+  const alsoOff = impact?.preview.features.filter(key => key !== impact.key) ?? []
+  return (
+    <ConfirmMutationDialog
+      open={impact !== null}
+      tone='warning'
+      pending={pending}
+      title={impact ? t('impact.title', { feature: featureLabel(impact.key, t) }) : ''}
+      description={t('impact.description')}
+      confirmLabel={t('impact.confirm')}
+      pendingLabel={t('impact.confirmPending')}
+      onConfirm={onConfirm}
+      onOpenChange={open => {
+        if (!open) onCancel()
+      }}
+    >
+      <ul className='grid list-disc gap-1 pl-5 text-sm'>
+        {alsoOff.length ? (
+          <li>{t('impact.alsoOff', { features: alsoOff.map(key => featureLabel(key, t)).join(', ') })}</li>
+        ) : null}
+        {items.map(item => (
+          <li key={item.kind}>
+            {item.kind === 'managed-device'
+              ? t('impact.managedDevices', { count: item.count })
+              : t('impact.externalDevices', { count: item.count })}
+          </li>
+        ))}
+      </ul>
+    </ConfirmMutationDialog>
+  )
+}
+
 export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlagManifest }) => {
   const failureText = useFailureText()
   const t = useTranslations('platformFeatures.update')
+  const tPage = useTranslations('platformFeatures.page')
   const router = useRouter()
   const [manifest, setManifest] = useState(initialManifest)
   const [routedDevices, setRoutedDevices] = useState<EgressRoutedDevice[]>([])
+  const [impact, setImpact] = useState<{ key: FeatureFlagKey; preview: FeatureDisableImpact } | null>(null)
+  const [pendingAction, setPendingAction] = useState<'check' | 'confirm' | FeatureFlagKey | null>(null)
+  const [previewKey, setPreviewKey] = useState<FeatureFlagKey | null>(null)
   const { pendingId: pendingKey, savedId, save } = useImmediateSave()
   const changing = useRef(false)
   useValueChange([initialManifest], () =>
     setManifest(current => (initialManifest.revision >= current.revision ? initialManifest : current))
   )
-  const updateFeature = useCallback(
-    async (key: FeatureFlagKey, enabled: boolean) => {
+  const tearingDown = manifest.features.some(
+    feature => feature.owner !== 'display' && !feature.enabled && feature.syncStatus === 'pending'
+  )
+  useEffect(() => {
+    if (!tearingDown) return
+    const timer = setInterval(() => router.refresh(), teardownPollMs)
+    return () => clearInterval(timer)
+  }, [router, tearingDown])
+
+  const showFailure = useCallback(
+    (error: unknown) =>
+      toast({ title: t('failedTitle'), ...failureText.toastFields(error, t('failedFallback')), variant: 'danger' }),
+    [failureText, t]
+  )
+
+  const applyFeature = useCallback(
+    async (key: FeatureFlagKey, enabled: boolean, confirmed = false) => {
       if (changing.current) return
       changing.current = true
       try {
+        // Turning off a feature that stops devices says what it stops before it happens.
+        if (!enabled && !confirmed && disablingStopsWork(key, manifest.features)) {
+          setPreviewKey(key)
+          try {
+            const preview = unwrapActionResult(await previewFeatureImpactAction([{ key, enabled }]))
+            if (stopsSomething(preview)) {
+              setImpact({ key, preview })
+              return
+            }
+          } finally {
+            setPreviewKey(null)
+          }
+        }
         await save(key, async () => {
           const updated = unwrapActionResult(
             await updateFeatureFlagsAction({
@@ -105,26 +206,75 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
           setRoutedDevices(devices)
           return
         }
-        toast({
-          title: t('failedTitle'),
-          ...failureText.toastFields(error, t('failedFallback')),
-          variant: 'danger'
-        })
+        showFailure(error)
       } finally {
         changing.current = false
       }
     },
-    [failureText, manifest.revision, router, save, t]
+    [manifest.features, manifest.revision, router, save, showFailure]
   )
+  const updateFeature = useCallback(
+    (key: FeatureFlagKey, enabled: boolean) => applyFeature(key, enabled),
+    [applyFeature]
+  )
+
+  const confirmImpact = async () => {
+    if (!impact) return
+    setPendingAction('confirm')
+    try {
+      await applyFeature(impact.key, false, true)
+    } finally {
+      setPendingAction(null)
+      setImpact(null)
+    }
+  }
+
+  const runManifestAction = async (
+    action: 'check' | FeatureFlagKey,
+    request: () => Promise<ActionResult<FeatureFlagManifest>>
+  ) => {
+    if (pendingAction) return
+    setPendingAction(action)
+    try {
+      setManifest(unwrapActionResult(await request()))
+      router.refresh()
+    } catch (error) {
+      showFailure(error)
+    } finally {
+      setPendingAction(null)
+    }
+  }
+
   return (
-    <FeaturesPageLayout>
+    <FeaturesPageLayout
+      actions={
+        <MutationButton
+          type='button'
+          variant='outline'
+          disabled={pendingAction !== null}
+          pending={pendingAction === 'check'}
+          pendingLabel={tPage('checkAgainPending')}
+          onClick={() => void runManifestAction('check', refreshFeatureSupportAction)}
+        >
+          <IconRefresh className='size-4' />
+          {tPage('checkAgain')}
+        </MutationButton>
+      }
+    >
       <DisplayServiceWaitingNotice features={manifest.features} />
       {routedDevices.length ? <RoutedDevicesNotice devices={routedDevices} /> : null}
       <FeaturesList
         features={manifest.features}
-        pendingKey={pendingKey}
+        pendingKey={pendingKey ?? previewKey ?? (pendingAction?.startsWith('feature.') ? pendingAction : null)}
         savedKey={savedId}
         onUpdate={updateFeature}
+        onRetry={key => void runManifestAction(key, () => retryFeatureSynchronizationAction(key))}
+      />
+      <DisableImpactDialog
+        impact={impact}
+        pending={pendingAction === 'confirm'}
+        onConfirm={() => void confirmImpact()}
+        onCancel={() => setImpact(null)}
       />
     </FeaturesPageLayout>
   )

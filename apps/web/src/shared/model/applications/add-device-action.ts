@@ -12,9 +12,16 @@ export function addDeviceAction(canCreate: boolean, canEnroll: boolean, canCreat
   return href ? { href } : null
 }
 
-/** Whether the account may create a managed device or enroll an external one now. */
-export const resolveAddDeviceAccess = (permissions: PermissionMap, externalDevicesEnabled: boolean) => ({
-  canCreate: hasPermission(permissions, 'applications:create'),
+/**
+ * Whether the account may create a managed device or enroll an external one now. External devices need Android, so
+ * their flag is only effective while Android is.
+ */
+export const resolveAddDeviceAccess = (
+  permissions: PermissionMap,
+  externalDevicesEnabled: boolean,
+  androidEnabled = true
+) => ({
+  canCreate: androidEnabled && hasPermission(permissions, 'applications:create'),
   canEnroll: hasPermission(permissions, 'devices:enroll-external') && externalDevicesEnabled
 })
 

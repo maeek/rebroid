@@ -83,8 +83,8 @@ describe('application network policy', () => {
         {
           provide: FeatureFlagsService,
           useValue: {
-            assertEnabled: () => {
-              if (!firewallEnabled)
+            assertEnabled: (feature: string) => {
+              if (feature === 'feature.firewall' && !firewallEnabled)
                 throw new FeatureDisabledException('feature.firewall');
             },
           },

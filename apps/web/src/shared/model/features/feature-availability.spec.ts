@@ -11,8 +11,10 @@ const feature = (overrides: Partial<FeatureFlagState>): FeatureFlagState => ({
   mutable: true,
   enabled: true,
   supported: true,
+  support: { status: 'available', message: '' },
   effective: true,
   syncStatus: 'applied',
+  syncErrorCode: null,
   disablePolicy: 'block_new',
   lifecycle: 'permanent',
   removalCondition: null,
@@ -36,5 +38,12 @@ describe('isFeatureEffective', () => {
   it('denies a missing manifest or an absent feature', () => {
     expect(isFeatureEffective(null, 'feature.display-virtual')).toBe(false)
     expect(isFeatureEffective(manifest(feature({})), 'feature.workflows')).toBe(false)
+  })
+
+  it('keeps Docker and Android shown while the manifest cannot be read, and only then', () => {
+    expect(isFeatureEffective(null, 'feature.docker')).toBe(true)
+    expect(isFeatureEffective(undefined, 'feature.android')).toBe(true)
+    const off = feature({ key: 'feature.android', owner: 'android-apps', enabled: false, effective: false })
+    expect(isFeatureEffective(manifest(off), 'feature.android')).toBe(false)
   })
 })

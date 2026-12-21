@@ -52,13 +52,29 @@ export interface PersistedSettingsSection<T> {
 }
 
 /**
- * Storage for the persisted feature flag section. The feature flags module
- * attaches its codec once, before it reads or writes the section.
+ * The usage setup the initial administrator completes once on a fresh install. A settings document stored
+ * without it is from an upgrade or an older backup and reads as `done`.
+ */
+export interface UsageSetupSettings {
+  status: 'pending' | 'done';
+  completedAt: string | null;
+  completedBy: string | null;
+}
+
+/** The feature flags and the usage setup, written together so applying the setup is one operation. */
+export interface FeatureSettingsSection<T> {
+  flags: T;
+  setup: UsageSetupSettings;
+}
+
+/**
+ * Storage for the persisted feature flag and setup sections. The feature flags
+ * module attaches its codec once, before it reads or writes them.
  */
 export interface FeatureFlagSettingsStorage {
   attachFeatureFlags<T>(
     codec: SettingsSectionCodec<T>,
-  ): PersistedSettingsSection<T>;
+  ): PersistedSettingsSection<FeatureSettingsSection<T>>;
 }
 
 export const FEATURE_FLAG_SETTINGS = Symbol('FEATURE_FLAG_SETTINGS');

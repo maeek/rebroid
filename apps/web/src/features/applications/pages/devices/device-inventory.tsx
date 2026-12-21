@@ -27,7 +27,7 @@ import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-actio
 import { managedDeviceSearchArtwork, externalDeviceSearchArtwork } from '@/shared/contracts/workspace-search'
 import { addDeviceAction } from '@/shared/model/applications/add-device-action'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
-import { connectExternalDeviceHref, newMachineHref } from '@/shared/model/machines/machine-kinds'
+import { connectExternalDeviceHref, newMachineHref, newVirtualMachineHref } from '@/shared/model/machines/machine-kinds'
 import {
   isVirtualMachineHostCurrent,
   toVirtualMachineListItems,
@@ -270,6 +270,7 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
   const firstUse = !hasInventory && !unavailable
   let emptyDescription = t('empty.description')
   if (add?.href === newMachineHref) emptyDescription = t('empty.descriptionAny')
+  else if (add?.href === newVirtualMachineHref) emptyDescription = t('empty.descriptionVirtualMachine')
   else if (add && add.href !== connectExternalDeviceHref) emptyDescription = t('empty.descriptionManaged')
   else if (add) emptyDescription = t('empty.descriptionExternal')
   const resetFilters = (includeSearch = false) => {

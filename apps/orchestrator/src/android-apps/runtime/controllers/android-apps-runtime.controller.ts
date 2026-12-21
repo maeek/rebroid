@@ -43,8 +43,10 @@ import {
   ApiRuntimeFileScope,
   RuntimeFileScopeHeader,
 } from './runtime-file-scope-header';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('app-runtime')
+@RequiresFeature('feature.android')
 @Controller('devices')
 export class AndroidAppsRuntimeController {
   constructor(private readonly runtime: AndroidAppsRuntimeAccessService) {}

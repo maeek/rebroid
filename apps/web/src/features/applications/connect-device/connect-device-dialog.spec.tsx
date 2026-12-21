@@ -2,8 +2,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { ConnectDeviceLink, connectDeviceHref } from '@/shared/ui/device-frame/connect-device-link'
 import { ConnectDeviceProvider } from './connect-device-dialog'
+import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 
 const { push, replace, toast } = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), toast: vi.fn() }))
 
@@ -19,11 +21,16 @@ const access = {
   administrator: false
 }
 
-const renderLink = () =>
+const manifest = (effective: boolean) =>
+  ({ revision: 1, features: [{ key: 'feature.external-devices', effective }] }) as unknown as FeatureFlagManifest
+
+const renderLink = (externalDevicesOn = true) =>
   render(
-    <ConnectDeviceProvider>
-      <ConnectDeviceLink>Connect a phone</ConnectDeviceLink>
-    </ConnectDeviceProvider>
+    <FeatureFlagsProvider manifest={manifest(externalDevicesOn)}>
+      <ConnectDeviceProvider>
+        <ConnectDeviceLink>Connect a phone</ConnectDeviceLink>
+      </ConnectDeviceProvider>
+    </FeatureFlagsProvider>
   )
 
 describe('connect device dialog', () => {
@@ -48,6 +55,14 @@ describe('connect device dialog', () => {
     renderLink()
     fireEvent.click(screen.getByRole('link', { name: 'Connect a phone' }))
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'warning' })))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('says connecting is off without asking the orchestrator while external devices or Android are off', async () => {
+    renderLink(false)
+    fireEvent.click(screen.getByRole('link', { name: 'Connect a phone' }))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'warning' })))
+    expect(getBff).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 

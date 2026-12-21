@@ -43,8 +43,9 @@ const appStateLabel = (text: SearchText, status: AndroidApplicationStatus, stage
   return text.appState.has(key) ? text.appState(key) : key
 }
 
-const managedDeviceCandidates = (user: User, text: SearchText): Candidates =>
-  listApplicationGallery(user).then(devices =>
+const managedDeviceCandidates = async (user: User, flags: Promise<FeatureFlags>, text: SearchText): Candidates => {
+  if (!isFeatureEffective(await flags, 'feature.android')) return []
+  return listApplicationGallery(user).then(devices =>
     devices.map(device => ({
       area: 'Devices',
       id: device.id,
@@ -59,6 +60,7 @@ const managedDeviceCandidates = (user: User, text: SearchText): Candidates =>
       ]
     }))
   )
+}
 
 const externalDeviceCandidates = async (flags: Promise<FeatureFlags>, text: SearchText): Candidates => {
   if (!isFeatureEffective(await flags, 'feature.external-devices')) return []
@@ -147,7 +149,7 @@ export async function searchWorkspace(params: URLSearchParams): Promise<Workspac
   const needsFlags = searchDevices || searchWorkflows
   const flags = needsFlags ? loadFeatureFlags() : Promise.resolve(null)
   const sources: Candidates[] = []
-  if (searchDevices) sources.push(managedDeviceCandidates(user, text), externalDeviceCandidates(flags, text))
+  if (searchDevices) sources.push(managedDeviceCandidates(user, flags, text), externalDeviceCandidates(flags, text))
   if (exclude !== 'APK library' && canBrowseApks(user.permissions)) sources.push(apkCandidates(user, text))
   if (searchWorkflows) sources.push(workflowCandidates(user, flags, text))
 

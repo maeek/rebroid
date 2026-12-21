@@ -102,6 +102,19 @@ export class AndroidAppsLifecycleService {
     return this.runRuntimeCommand(id, () => this.power.stop(id, options));
   }
 
+  /**
+   * Stops a device for turning Android off: drains its admitted work, ends its viewer sessions, stops it and
+   * removes its container and per-device network. Profiles and the device record stay.
+   */
+  stopForFeatureShutdown(id: string) {
+    return this.runRuntimeCommand(id, () =>
+      this.power.stopAndSettle(id, {
+        reason: 'feature_disabled',
+        removeRuntime: true,
+      }),
+    );
+  }
+
   async stopIfInactive(candidate: InactivityCandidate) {
     const { id } = candidate;
     if (this.pendingCommands.has(id)) return;

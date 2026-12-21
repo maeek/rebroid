@@ -55,8 +55,10 @@ import {
 } from '../common/controllers/open-app-quota-header';
 import { ApiImageAccess, ImageAccess } from './application-image-access-header';
 import type { ApplicationImageAccess } from '../lifecycle/utils/application-image-access';
+import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 
 @ApiTags('devices')
+@RequiresFeature('feature.android')
 @Controller('devices')
 export class AndroidAppsController {
   constructor(

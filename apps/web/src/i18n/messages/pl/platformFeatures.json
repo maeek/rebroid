@@ -2,9 +2,13 @@
   "page": {
     "section": "Administracja",
     "title": "Zarządzanie funkcjami",
-    "description": "Włączaj i wyłączaj funkcje platformy. Każdy przełącznik działa natychmiast."
+    "description": "Włączaj i wyłączaj funkcje platformy. Każdy przełącznik działa natychmiast.",
+    "checkAgain": "Sprawdź ponownie",
+    "checkAgainPending": "Sprawdzanie…"
   },
   "names": {
+    "docker": "Docker",
+    "android": "Android",
     "workflows": "Przepływy pracy",
     "ai": "AI",
     "ocr": "Rozpoznawanie OCR",
@@ -18,6 +22,10 @@
     "resourceQuota": "Limity zasobów"
   },
   "groups": {
+    "usage": {
+      "title": "Zastosowanie",
+      "description": "Co uruchamia ta instalacja: urządzenia z Androidem, kontenery Dockera i maszyny wirtualne."
+    },
     "automation": {
       "title": "Automatyzacja",
       "description": "Przepływy pracy oraz używane przez nie funkcje AI i rozpoznawania."
@@ -44,12 +52,13 @@
     "workflows": "Otwórz przepływy pracy",
     "externalDevices": "Otwórz urządzenia zewnętrzne",
     "users": "Zarządzaj użytkownikami",
-    "imageBuilder": "Otwórz kreator obrazów"
+    "imageBuilder": "Otwórz kreator obrazów",
+    "docker": "Otwórz Dockera",
+    "android": "Ustawienia Androida"
   },
   "status": {
     "unavailable": {
       "label": "Niedostępna",
-      "serviceMissing": "Jej usługa nie jest zainstalowana w tym wdrożeniu.",
       "unsupported": "To wdrożenie jej nie obsługuje."
     },
     "syncFailed": {
@@ -64,7 +73,8 @@
     "waiting": {
       "turningOn": "Włączanie…",
       "turningOff": "Wyłączanie…",
-      "description": "Zapisano. Czekam, aż zarządzana usługa wyświetlania to zastosuje."
+      "description": "Zapisano. Czekam, aż zarządzana usługa wyświetlania to zastosuje.",
+      "stopping": "Zapisano. Zatrzymuję i usuwam to, co uruchamiała."
     },
     "active": {
       "label": "Aktywna",
@@ -77,13 +87,18 @@
     "applying": {
       "label": "Stosowanie",
       "description": "Usługa odpowiedzialna za funkcję wciąż stosuje zapisane ustawienie."
+    },
+    "unreachable": {
+      "label": "Nie odpowiada"
     }
   },
   "row": {
     "requires": "Wymaga funkcji {feature}.",
     "setByDeployment": "Ustawione przez wdrożenie.",
     "enable": "Włącz: {feature}",
-    "disable": "Wyłącz: {feature}"
+    "disable": "Wyłącz: {feature}",
+    "retry": "Ponów wyłączanie: {feature}",
+    "retryShort": "Ponów"
   },
   "displayWaiting": {
     "title": "{count, plural, one {# zmiana czeka na zarządzaną usługę wyświetlania} few {# zmiany czekają na zarządzaną usługę wyświetlania} many {# zmian czeka na zarządzaną usługę wyświetlania} other {# zmiany czekają na zarządzaną usługę wyświetlania}}",
@@ -98,5 +113,14 @@
   "update": {
     "failedTitle": "Nie udało się zaktualizować funkcji",
     "failedFallback": "Odśwież, aby sprawdzić bieżące ustawienie funkcji."
+  },
+  "impact": {
+    "title": "Wyłączyć funkcję {feature}?",
+    "description": "Wyłączenie zatrzyma to, co funkcja uruchamia. Profile, rekordy i rejestracje zostaną zachowane.",
+    "alsoOff": "Wyłączy też: {features}.",
+    "managedDevices": "{count, plural, one {Zatrzyma # urządzenie i usunie jego kontener oraz sieć.} few {Zatrzyma # urządzenia i usunie ich kontenery oraz sieci.} many {Zatrzyma # urządzeń i usunie ich kontenery oraz sieci.} other {Zatrzyma # urządzenia i usunie ich kontenery oraz sieci.}}",
+    "externalDevices": "{count, plural, one {Odłączy # urządzenie zewnętrzne.} few {Odłączy # urządzenia zewnętrzne.} many {Odłączy # urządzeń zewnętrznych.} other {Odłączy # urządzenia zewnętrznego.}}",
+    "confirm": "Wyłącz",
+    "confirmPending": "Wyłączanie…"
   }
 }

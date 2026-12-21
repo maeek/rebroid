@@ -96,6 +96,8 @@
     "feature_unsupported": "Ta instalacja nie obsługuje tej funkcji.",
     "feature_read_only": "Ta funkcja jest zarządzana przez wdrożenie, dlatego nie można jej tu zmienić.",
     "feature_revision_conflict": "Ustawienia funkcji zmieniły się od czasu ich wczytania. Wczytaj je ponownie i spróbuj jeszcze raz.",
+    "usage_selection_empty": "Wybierz co najmniej jedną opcję.",
+    "usage_setup_completed": "Wybór zastosowania został już zapisany. Funkcje zmienisz na stronie Funkcje w Administracji.",
     "workflow_inputs_changed": "Sprawdź bieżące dane wejściowe przepływu pracy i podaj ich inputRevision przed uruchomieniem nowego przebiegu.",
     "webhook_workflow_changed": "Przepływ pracy został zmieniony. Wczytaj go ponownie i sprawdź dane wejściowe przed zapisaniem nasłuchiwacza.",
     "webhook_method_not_allowed": "Ten webhook nie przyjmuje tej metody HTTP.",

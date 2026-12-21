@@ -179,6 +179,14 @@ node ../scripts/reset-all-state.mjs --execute
 docker compose up -d
 ```
 
+## Turn off Android or Docker
+
+Turning off **Android** or **Docker** under **Administration → Features & integrations → Feature management** first shows what it stops. Turning off Docker turns off Android too.
+
+While Android turns off, its row reads **Turning off…**. Rebroid lets each device's running work finish, ends its viewers, stops it and removes its container and its own network with that network's firewall and egress rules. It detaches connected phones and VMs. Device profiles, records and external device enrollments stay, so turning Android back on brings the devices back stopped. If a step fails, the row reads **Sync failed**: fix the cause, for example a stopped container engine, and choose **Retry**. Turning Android back on cancels a teardown that is still running. A teardown cut short by a restart resumes when the orchestrator starts.
+
+With Docker off, Docker pages, container image pulls, image builds and Docker operation limits are unavailable. With Android off, device pages, the device viewer, Android defaults and workflows that target devices are unavailable. Scheduled workflow triggers are skipped and record `feature_disabled`.
+
 ## Workflow secret keys
 
 Secret workflow inputs and webhook URLs are encrypted with a keyring stored in the `orchestrator-keys` volume at `/app/workflow-secrets/input-keys`. It is created automatically. If you lose it, encrypted values cannot be recovered, so back it up with the orchestrator database.

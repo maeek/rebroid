@@ -36,6 +36,7 @@ function setAccess(permissions: PermissionMap, workflows = true, externalDevices
   vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ ownerUserId: 'owner', permissions })
   vi.mocked(loadFeatureFlags, { partial: true, deep: true }).mockResolvedValue({
     features: [
+      { key: 'feature.android', effective: true },
       { key: 'feature.workflows', effective: workflows },
       { key: 'feature.external-devices', effective: externalDevices }
     ]

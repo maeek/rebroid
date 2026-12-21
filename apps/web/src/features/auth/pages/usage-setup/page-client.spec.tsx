@@ -1,0 +1,149 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { applyUsageSetupAction, refreshUsageSetupSupportAction } from '@/server/orchestrator/settings/actions'
+import { actionError, actionOk } from '@/shared/actions/action-result'
+import { UsageSetupPageClient } from './page-client'
+import type { UsageSetup, UsageSetupOption } from '@/shared/contracts/feature-flags'
+
+const router = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
+vi.mock('next-auth/react', () => ({ signOut: vi.fn() }))
+vi.mock('@/server/orchestrator/settings/actions', () => ({
+  applyUsageSetupAction: vi.fn(),
+  refreshUsageSetupSupportAction: vi.fn()
+}))
+
+const option = (overrides: Partial<UsageSetupOption> & Pick<UsageSetupOption, 'id'>): UsageSetupOption => ({
+  flags: [],
+  support: { status: 'available', message: '' },
+  selectable: true,
+  selected: true,
+  requires: [],
+  ...overrides
+})
+
+const setup = (options: UsageSetupOption[]): UsageSetup => ({
+  status: 'pending',
+  revision: 3,
+  completedAt: null,
+  completedBy: null,
+  options
+})
+
+const available = setup([
+  option({ id: 'android', requires: ['docker'], flags: ['feature.android'] }),
+  option({ id: 'docker', flags: ['feature.docker'] }),
+  option({
+    id: 'virtual-machines',
+    flags: ['feature.virtual-machines'],
+    selected: false,
+    support: { status: 'available', message: 'No local libvirt host. Add remote hosts after setup.' }
+  })
+])
+
+const tile = (name: RegExp) => screen.getByRole('checkbox', { name })
+
+beforeEach(() => {
+  router.replace.mockReset()
+  router.refresh.mockReset()
+})
+
+it('pre-selects Android and Docker and continues to the console with that selection', async () => {
+  vi.mocked(applyUsageSetupAction).mockResolvedValue(actionOk({ revision: 4, features: [] }))
+  render(
+    <UsageSetupPageClient
+      setup={available}
+      displayName='Admin'
+    />
+  )
+
+  expect(tile(/^Android/)).toBeChecked()
+  expect(tile(/^Docker/)).toBeChecked()
+  expect(tile(/^Virtual machines/)).not.toBeChecked()
+  expect(screen.getByText('No local libvirt host. Add remote hosts after setup.')).toBeVisible()
+
+  fireEvent.click(tile(/^Virtual machines/))
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+  await waitFor(() =>
+    expect(applyUsageSetupAction).toHaveBeenCalledWith({
+      revision: 3,
+      selection: ['android', 'docker', 'virtual-machines']
+    })
+  )
+  expect(router.replace).toHaveBeenCalledWith('/machines')
+  expect(router.refresh).toHaveBeenCalledOnce()
+})
+
+it('clears Android with Docker, says why, and keeps Continue off with nothing selected', () => {
+  render(
+    <UsageSetupPageClient
+      setup={available}
+      displayName='Admin'
+    />
+  )
+
+  fireEvent.click(tile(/^Docker/))
+
+  expect(tile(/^Android/)).not.toBeChecked()
+  expect(tile(/^Android/)).toHaveAccessibleDescription(expect.stringContaining('Cleared because it needs Docker.'))
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+
+  fireEvent.click(tile(/^Android/))
+  expect(tile(/^Docker/)).toBeChecked()
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled()
+})
+
+it('disables a tile whose backend is missing and checks again on request', async () => {
+  const noDocker = setup([
+    option({
+      id: 'android',
+      requires: ['docker'],
+      selectable: false,
+      selected: true,
+      support: { status: 'missing', message: 'Needs Docker. Docker socket not found at /var/run/docker.sock.' }
+    }),
+    option({
+      id: 'docker',
+      selectable: false,
+      selected: true,
+      support: { status: 'missing', message: 'Docker socket not found at /var/run/docker.sock.' }
+    }),
+    option({ id: 'virtual-machines', selected: false })
+  ])
+  vi.mocked(refreshUsageSetupSupportAction).mockResolvedValue(actionOk(available))
+  render(
+    <UsageSetupPageClient
+      setup={noDocker}
+      displayName='Admin'
+    />
+  )
+
+  expect(tile(/^Docker/)).toHaveAttribute('aria-disabled', 'true')
+  expect(tile(/^Docker/)).not.toBeChecked()
+  expect(screen.getByText('Unavailable. Docker socket not found at /var/run/docker.sock.')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
+
+  await waitFor(() => expect(tile(/^Docker/)).not.toHaveAttribute('aria-disabled', 'true'))
+  expect(refreshUsageSetupSupportAction).toHaveBeenCalledOnce()
+})
+
+it('keeps the selection and shows the error when saving fails', async () => {
+  vi.mocked(applyUsageSetupAction).mockResolvedValue(
+    actionError({ code: 'usage_selection_empty', message: 'Select at least one option.' })
+  )
+  render(
+    <UsageSetupPageClient
+      setup={available}
+      displayName='Admin'
+    />
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not continue')
+  expect(tile(/^Android/)).toBeChecked()
+  expect(router.replace).not.toHaveBeenCalled()
+})

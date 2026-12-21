@@ -8,10 +8,10 @@ import { hasPermission } from '@/shared/permissions/permissions'
 /** The Add device destination the current account may use on Overview, or null when it can add none. */
 export async function loadOverviewAddDevice() {
   const { permissions } = await getCurrentUserContext('api')
-  const canCreate = hasPermission(permissions, 'applications:create')
+  const flags = await loadFeatureFlags()
+  const canCreate = hasPermission(permissions, 'applications:create') && isFeatureEffective(flags, 'feature.android')
   const canEnroll =
-    hasPermission(permissions, 'devices:enroll-external') &&
-    Boolean(isFeatureEffective(await loadFeatureFlags(), 'feature.external-devices'))
+    hasPermission(permissions, 'devices:enroll-external') && isFeatureEffective(flags, 'feature.external-devices')
   const action = addDeviceAction(canCreate, canEnroll)
   if (!action) return null
   const t = await getTranslations('platformPages.overview.addDevice')

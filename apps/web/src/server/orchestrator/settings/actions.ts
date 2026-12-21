@@ -6,13 +6,28 @@ import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
-import { assertPermission } from '@/server/auth/permission-errors'
+import { assertPermission, forbiddenError } from '@/server/auth/permission-errors'
+import { findSetupAdministrator } from '@/server/backups/setup-administrator'
 import { getCurrentUserContext } from '../current-user'
 import { revalidateOrchestratorSettingsPage } from '../shared'
-import { aiModelRole, aiProviderInput, aiProviderModelInput, featureFlagsInput, providerTarget } from './action-input'
+import {
+  aiModelRole,
+  aiProviderInput,
+  aiProviderModelInput,
+  featureFlagsInput,
+  featureImpactInput,
+  featureKeyInput,
+  providerTarget,
+  usageSetupInput
+} from './action-input'
 import { orchestratorSettingsClient } from './client'
 import type { AutomationAiProvider, AutomationAiProviderModel } from '@/shared/contracts/ai-provider'
-import type { UpdateFeatureFlags } from '@/shared/contracts/feature-flags'
+import type {
+  ApplyUsageSetup,
+  FeatureFlagChange,
+  FeatureFlagKey,
+  UpdateFeatureFlags
+} from '@/shared/contracts/feature-flags'
 
 const providerUpdateInput = providerTarget.extend({ input: aiProviderInput.partial() })
 const providerHealthInput = providerTarget.extend({
@@ -61,6 +76,89 @@ export const updateFeatureFlagsAction = async (request: UpdateFeatureFlags) =>
       return result
     },
     { fallbackMessage: 'Could not update the feature.', logLabel: 'updateFeatureFlagsAction failed' }
+  )
+
+/** Checks again what each feature needs, for example that the Docker socket is mounted and the engine answers. */
+export const refreshFeatureSupportAction = async () =>
+  runSafeAction(
+    async () => {
+      await requireAdmin()
+      const result = await orchestratorSettingsClient.refreshFeatureSupport()
+      revalidateOrchestratorSettingsPage()
+      return result
+    },
+    { fallbackMessage: 'Could not check the features again.', logLabel: 'refreshFeatureSupportAction failed' }
+  )
+
+/** What turning features off would stop, for the confirmation before the change. */
+export const previewFeatureImpactAction = async (changes: FeatureFlagChange[]) =>
+  runSafeAction(
+    async () => {
+      const input = parseActionInput(featureImpactInput, changes)
+      await requireAdmin()
+      return orchestratorSettingsClient.previewFeatureImpact(input)
+    },
+    { fallbackMessage: 'Could not check what the change stops.', logLabel: 'previewFeatureImpactAction failed' }
+  )
+
+export const retryFeatureSynchronizationAction = async (key: FeatureFlagKey) =>
+  runSafeAction(
+    async () => {
+      const feature = parseActionInput(featureKeyInput, key)
+      const admin = await requireAdmin()
+      const result = await orchestratorSettingsClient.retryFeatureSynchronization(feature)
+
+      recordAuditEvent({
+        actorUserId: admin.id,
+        actorLabel: auditActorLabel(admin),
+        category: 'settings',
+        action: 'settings.features.retry',
+        resourceType: 'feature_flags',
+        resourceId: feature
+      })
+      revalidateOrchestratorSettingsPage()
+      return result
+    },
+    { fallbackMessage: 'Could not retry the change.', logLabel: 'retryFeatureSynchronizationAction failed' }
+  )
+
+// Usage setup belongs to the initial administrator alone: the same rule as restoring a backup during setup.
+const requireSetupAdministrator = async () => {
+  const admin = await findSetupAdministrator()
+  if (!admin) throw forbiddenError('Only the initial administrator can choose the usage.', 'errors.auth.adminRequired')
+  return admin
+}
+
+export const refreshUsageSetupSupportAction = async () =>
+  runSafeAction(
+    async () => {
+      await requireSetupAdministrator()
+      await orchestratorSettingsClient.refreshFeatureSupport()
+      return orchestratorSettingsClient.getUsageSetup()
+    },
+    { fallbackMessage: 'Could not check the services again.', logLabel: 'refreshUsageSetupSupportAction failed' }
+  )
+
+export const applyUsageSetupAction = async (request: Omit<ApplyUsageSetup, 'completedBy'>) =>
+  runSafeAction(
+    async () => {
+      const input = parseActionInput(usageSetupInput, request)
+      const admin = await requireSetupAdministrator()
+      const actorLabel = auditActorLabel(admin)
+      const result = await orchestratorSettingsClient.applyUsageSetup({ ...input, completedBy: actorLabel })
+
+      recordAuditEvent({
+        actorUserId: admin.id,
+        actorLabel,
+        category: 'settings',
+        action: 'settings.usage-setup.apply',
+        resourceType: 'feature_flags',
+        details: { selection: input.selection }
+      })
+      revalidateOrchestratorSettingsPage()
+      return result
+    },
+    { fallbackMessage: 'Could not save the usage.', logLabel: 'applyUsageSetupAction failed' }
   )
 
 export const listAutomationAiProvidersAction = async () => {

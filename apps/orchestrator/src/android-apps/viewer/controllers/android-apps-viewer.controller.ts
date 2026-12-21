@@ -24,6 +24,7 @@ import {
   AndroidAppsViewerService,
   viewerAccessFromQuery,
 } from '../services/android-apps-viewer.service';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 /**
  * Reads the viewer's stream settings. Without either the sidecar waits for the
@@ -44,6 +45,7 @@ function viewerStreamPrewarm(
 }
 
 @ApiTags('app-viewer')
+@RequiresFeature('feature.android')
 @Controller('devices')
 export class AndroidAppsViewerController {
   constructor(private readonly viewer: AndroidAppsViewerService) {}

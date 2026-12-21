@@ -28,8 +28,10 @@ import {
 } from '../../dto/docker-maintenance-response.dto';
 import { MeasureVolumeSizesDto } from '../dto/measure-volume-sizes.dto';
 import { DockerMaintenanceVolumeQueryService } from '../services/docker-maintenance-volume-query.service';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
+@RequiresFeature('feature.docker')
 @Controller('platform/docker/volumes')
 export class DockerMaintenanceVolumesController {
   constructor(

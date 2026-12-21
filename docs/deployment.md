@@ -57,7 +57,7 @@ The first Google Play image build also builds its patch worker image locally, wh
 | `display-sidecar` | Streams the screens of virtual devices.                                                                                        | An unprivileged user, no capabilities                                                                        | Required |
 | `firewall-agent`  | Applies each device's outbound network rules on the host.                                                                      | root, the host network, only `NET_ADMIN` and `NET_RAW`                                                       | Optional |
 | `external-adb`    | Connects phones and VMs over your network or USB.                                                                              | An unprivileged user, no capabilities, your LAN and optionally USB                                           | Optional |
-| `ocr-sidecar`     | Reads text on device screens for workflows. About 1.1 GB.                                                                      | An unprivileged user, no capabilities                                                                                         | Optional |
+| `ocr-sidecar`     | Reads text on device screens for workflows. About 1.1 GB.                                                                      | An unprivileged user, no capabilities                                                                        | Optional |
 
 Without an optional service:
 
@@ -73,7 +73,7 @@ To remove one, delete its service from `deploy/compose.yaml` and the `rebroid` e
 docker compose up -d --remove-orphans
 ```
 
-Its feature then shows as unavailable under **Administration → Features & integrations → Feature management**. To add it back, restore both parts from the `compose.yaml` of your release and run the same command. Keep your edit when you update to a new release.
+Its feature then shows as unavailable under **Administration → Features & integrations → Feature management**, with what Rebroid found missing, for example `Firewall agent socket not configured. Set FIREWALL_AGENT_SOCKET.` Rebroid checks each feature at startup, every minute and when you choose **Check again** on that page. To add it back, restore both parts from the `compose.yaml` of your release and run the same command. Keep your edit when you update to a new release.
 
 ### First sign-in
 
@@ -82,6 +82,21 @@ docker compose exec rebroid cat /app/web-data/initial-admin-password
 ```
 
 Open `https://localhost:3443` and sign in as `admin`. You can change the password or choose **Skip password change**. Once `admin` sets a new password, here or later under account settings, Rebroid deletes the generated password file. To move an instance from another host, choose **Restore from backup** instead. See [Restore a backup](operations.md#restore-a-backup).
+
+Next, and after MFA setup when your account policy requires it, Rebroid asks what the install is for. Select one or more of:
+
+- **Android**: virtual Android devices and connected phones. It needs Docker, so selecting it selects Docker too.
+- **Docker**: the Docker administration pages, container image pulls and image builds.
+- **Virtual machines**: libvirt hosts and their machines. Without a local libvirt socket you can still select it and add remote hosts afterwards.
+
+Android and Docker start selected when Docker is available. A tile Rebroid cannot use is disabled and says why:
+
+| Message                                                             | Fix                                                                                        |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `Docker socket not found at <path>. Mount the Docker socket there.` | Mount the container engine socket into the `rebroid` service, then choose **Check again**. |
+| `Docker socket found, but the engine is not responding.`            | Start the Docker or Podman daemon, then choose **Check again**.                            |
+
+The choice only sets features. Change it later under **Administration → Features & integrations → Feature management**. Only the first administrator sees this step, once. Updated installs and restored backups skip it and keep their features.
 
 ## HTTPS
 
@@ -256,8 +271,8 @@ The binder devices must exist. See the [ReDroid documentation](https://github.co
 
 Each device adds iptables rules inside Android that keep its own apps away from its ADB service. They need these host kernel modules:
 
-| Module                                                         | Needed for                                                                                                                                                                   |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Module                                                         | Needed for                                                                                                                                                        |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ip_tables`, `ip6_tables`, `iptable_filter`, `ip6table_filter` | Required. Without them, devices fail to start with "Could not block apps on the device from connecting to it".                                                    |
 | `xt_owner`, `xt_addrtype`                                      | Recommended. Without them, devices still start, but apps are blocked only from the ADB port rather than from every local port. **System health** shows a warning. |
 

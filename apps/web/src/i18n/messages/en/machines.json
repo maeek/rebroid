@@ -119,7 +119,8 @@
     "description": "Devices you can access will appear here.",
     "descriptionAny": "Create a virtual Android device or connect a phone or VM you already use.",
     "descriptionManaged": "Create a virtual Android device for your work. You can choose an APK to install.",
-    "descriptionExternal": "Connect an Android phone or VM you already have."
+    "descriptionExternal": "Connect an Android phone or VM you already have.",
+    "descriptionVirtualMachine": "Create a virtual machine on one of your hosts."
   },
   "noResults": {
     "title": "No matching devices",

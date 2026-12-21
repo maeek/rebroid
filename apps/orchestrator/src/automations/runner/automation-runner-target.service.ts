@@ -19,6 +19,7 @@ import {
   type AutomationRunTargetOptions,
 } from './automation-runner-options';
 import { errorBody } from '../../common/errors/error-body';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 
 type TargetProfile = {
   profileMode: ApplicationProfileMode;
@@ -71,6 +72,7 @@ export class AutomationRunnerTargetService {
     @Inject(ANDROID_APPS_AUTOMATION)
     private readonly apps: AndroidAppsAutomationPort,
     private readonly authorization: AutomationRunAuthorizationService,
+    private readonly features: FeatureFlagsService,
   ) {}
 
   async prepareTarget({
@@ -84,6 +86,8 @@ export class AutomationRunnerTargetService {
     onPreparationPhase,
   }: PrepareTargetInput): Promise<PreparedAutomationTarget> {
     abortSignal.throwIfAborted();
+    // Authorized again with the account and target: Android may have been turned off since the run was queued.
+    this.features.assertEnabled('feature.android');
     if (onPreparationPhase) await onPreparationPhase('checking-target');
     abortSignal.throwIfAborted();
     let initial = await (this.apps.getAutomationDevice?.(targetDeviceId) ??

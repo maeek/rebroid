@@ -3,6 +3,8 @@ import { DockerContainersModule } from './containers/docker-containers.module';
 import { DockerEgressModule } from './egress/docker-egress.module';
 import { DockerEngineModule } from './engine/docker-engine.module';
 import { DockerHealthService } from './health/services/docker-health.service';
+import { DockerFeatureSupportService } from './health/services/docker-feature-support.service';
+import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { DockerImageRuntimeModule } from './images/docker-image-runtime.module';
 import { DockerImagesModule } from './images/docker-images.module';
 import { DockerNetworksModule } from './networks/docker-networks.module';
@@ -25,9 +27,11 @@ import { RUNTIME_HOST_CAPABILITIES } from '../device-runtime/contracts/runtime-h
     DockerPruneModule,
     DockerSidecarModule,
     DockerEgressModule,
+    FeatureFlagsModule,
   ],
   providers: [
     DockerHealthService,
+    DockerFeatureSupportService,
     { provide: DOCKER_HEALTH, useExisting: DockerHealthService },
     { provide: RUNTIME_HOST_CAPABILITIES, useExisting: DockerHealthService },
   ],

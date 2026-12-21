@@ -46,6 +46,7 @@ export class AndroidAppsNetworkController {
     return this.network.reconcileNetworkPolicies();
   }
 
+  @RequiresFeature('feature.android')
   @Patch('devices/:id/network-policy')
   @ApiHeader({
     name: allowBroadEgressHeader,
@@ -72,6 +73,7 @@ export class AndroidAppsNetworkController {
     );
   }
 
+  @RequiresFeature('feature.android')
   @Post('devices/:id/network-policy/apply')
   @ApiOperation({
     summary:

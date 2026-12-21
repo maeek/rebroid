@@ -73,6 +73,11 @@ export class DockerEngineService implements DockerEnginePort {
     this.setOperationLimits(this.operationLimits);
   }
 
+  /** The local socket the engine is reached through, or null for a remote `DOCKER_HOST`. */
+  get localSocketPath() {
+    return this.socketPath;
+  }
+
   getOperationLimits(): DockerOperationLimits {
     return { ...this.operationLimits };
   }

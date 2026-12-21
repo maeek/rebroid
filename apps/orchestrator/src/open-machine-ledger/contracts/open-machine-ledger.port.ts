@@ -1,3 +1,4 @@
+import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
 import type { EntityManager } from 'typeorm';
 
 /** Injection token for the open-machine ledger. */
@@ -26,12 +27,14 @@ export interface OpenMachineLedgerPort {
   /**
    * Sums every counter in the given transaction and throws the caller's
    * conflict when the owner has reached the limit. Skipped without a limit or
-   * while `feature.resource-quota` is off.
+   * while `feature.resource-quota` is off. With `feature`, refuses first
+   * while that feature is not effective, inside the same transaction.
    */
   assertOpenMachineSlot(
     manager: EntityManager,
     ownerUserId: string | null,
     limit: number | undefined,
     errorShape: OpenMachineQuotaError,
+    feature?: FeatureFlagKey,
   ): Promise<void>;
 }

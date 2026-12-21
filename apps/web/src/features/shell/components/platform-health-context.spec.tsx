@@ -41,8 +41,10 @@ const feature = (key: FeatureFlagState['key'], enabled: boolean): FeatureFlagSta
   mutable: true,
   enabled,
   supported: true,
+  support: { status: 'available', message: '' },
   effective: enabled,
   syncStatus: 'applied',
+  syncErrorCode: null,
   disablePolicy: 'block_new',
   lifecycle: 'permanent',
   removalCondition: null,
@@ -56,6 +58,8 @@ const sidebar = (optionalServicesEnabled = true, canManage = true, externalDevic
     manifest={{
       revision: 1,
       features: [
+        feature('feature.docker', true),
+        feature('feature.android', true),
         feature('feature.ocr', optionalServicesEnabled),
         feature('feature.firewall', optionalServicesEnabled),
         feature('feature.workflows', optionalServicesEnabled),

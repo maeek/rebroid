@@ -3,33 +3,22 @@ import type { BadgeTone } from '@/components/ui/badge'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 type EffectiveFeatureStatus = {
-  kind: 'unavailable' | 'sync-failed' | 'restart-required' | 'waiting' | 'off' | 'active' | 'applying'
+  kind: 'unavailable' | 'unreachable' | 'sync-failed' | 'restart-required' | 'waiting' | 'off' | 'active' | 'applying'
   label: string
   tone: BadgeTone
   description: string
-}
-
-// Features backed by a service the deployment can leave out of compose.yaml.
-const optionalServiceFeatures = new Set<FeatureFlagState['key']>([
-  'feature.ocr',
-  'feature.firewall',
-  'feature.egress-gateways',
-  'feature.external-devices'
-])
-
-const unavailableDescription = (feature: FeatureFlagState, t: FeaturesTranslator) => {
-  return optionalServiceFeatures.has(feature.key)
-    ? t('status.unavailable.serviceMissing')
-    : t('status.unavailable.unsupported')
+  /** Whether the step that failed can be run again from the page. */
+  retryable?: boolean
 }
 
 export const getEffectiveFeatureStatus = (feature: FeatureFlagState, t: FeaturesTranslator): EffectiveFeatureStatus => {
+  // The orchestrator checks what each feature needs and says what is missing, for example an unmounted socket.
   if (!feature.supported) {
     return {
       kind: 'unavailable',
       label: t('status.unavailable.label'),
       tone: 'neutral',
-      description: unavailableDescription(feature, t)
+      description: feature.support.message || t('status.unavailable.unsupported')
     }
   }
   if (feature.syncStatus === 'failed') {
@@ -37,7 +26,8 @@ export const getEffectiveFeatureStatus = (feature: FeatureFlagState, t: Features
       kind: 'sync-failed',
       label: t('status.syncFailed.label'),
       tone: 'danger',
-      description: feature.owner === 'display' ? t('status.syncFailed.display') : t('status.syncFailed.owner')
+      description: feature.owner === 'display' ? t('status.syncFailed.display') : t('status.syncFailed.owner'),
+      retryable: feature.owner !== 'display'
     }
   }
   if (feature.syncStatus === 'restart_required') {
@@ -54,6 +44,22 @@ export const getEffectiveFeatureStatus = (feature: FeatureFlagState, t: Features
       label: feature.enabled ? t('status.waiting.turningOn') : t('status.waiting.turningOff'),
       tone: 'warning',
       description: t('status.waiting.description')
+    }
+  }
+  if (feature.syncStatus === 'pending' && !feature.enabled) {
+    return {
+      kind: 'waiting',
+      label: t('status.waiting.turningOff'),
+      tone: 'warning',
+      description: t('status.waiting.stopping')
+    }
+  }
+  if (feature.enabled && feature.support.status === 'unreachable') {
+    return {
+      kind: 'unreachable',
+      label: t('status.unreachable.label'),
+      tone: 'warning',
+      description: feature.support.message
     }
   }
   if (feature.syncStatus === 'applied' && feature.enabled === feature.effective) {

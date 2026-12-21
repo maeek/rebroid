@@ -16,6 +16,9 @@ import { EXTERNAL_ATTACHMENT_RESERVATION } from './contracts/external-attachment
 import { EXTERNAL_DEVICE_INVENTORY } from './contracts/external-device-inventory.port';
 import { ExternalAndroidDevicesService } from './external/devices/external-android-devices.service';
 import { ExternalAndroidDevicesModule } from './external/external-android-devices.module';
+import { AndroidFeatureShutdownService } from './feature/android-feature-shutdown.service';
+import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
+import { AndroidAppsPersistenceModule } from './persistence/android-apps-persistence.module';
 
 const androidAppsServiceProvider = {
   provide: AndroidAppsService,
@@ -34,6 +37,8 @@ const androidAppsAutomationProvider = {
     AndroidAppsLifecycleModule,
     AndroidAppsRuntimeModule,
     ExternalAndroidDevicesModule,
+    FeatureFlagsModule,
+    AndroidAppsPersistenceModule,
   ],
   controllers: [AndroidAppsController],
   providers: [
@@ -50,6 +55,7 @@ const androidAppsAutomationProvider = {
       useExisting: ExternalAndroidDevicesService,
     },
     InactivityService,
+    AndroidFeatureShutdownService,
   ],
   exports: [
     AndroidAppsService,

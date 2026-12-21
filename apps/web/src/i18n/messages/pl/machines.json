@@ -119,7 +119,8 @@
     "description": "Tutaj pojawią się urządzenia, do których masz dostęp.",
     "descriptionAny": "Utwórz wirtualne urządzenie z Androidem albo połącz telefon lub maszynę wirtualną, których już używasz.",
     "descriptionManaged": "Utwórz wirtualne urządzenie z Androidem do swojej pracy. Możesz wybrać APK do zainstalowania.",
-    "descriptionExternal": "Połącz telefon z Androidem lub maszynę wirtualną, które już masz."
+    "descriptionExternal": "Połącz telefon z Androidem lub maszynę wirtualną, które już masz.",
+    "descriptionVirtualMachine": "Utwórz maszynę wirtualną na jednym ze swoich hostów."
   },
   "noResults": {
     "title": "Brak pasujących urządzeń",

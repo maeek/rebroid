@@ -117,6 +117,8 @@ export type NavigationGroup = {
   href?: string
   items: NavigationItem[]
   healthId?: NavigationHealthId
+  /** The group shows only while this feature is on; its items can carry their own flags too. */
+  feature?: FeatureFlagKey
 }
 
 export const hasChildWithSameHealth = (healthId: NavigationHealthId | undefined, items: NavigationItem[]) =>
@@ -129,6 +131,7 @@ const adminSections: NavigationGroupSource[] = [
   {
     id: 'docker',
     Icon: IconBrandDocker,
+    feature: 'feature.docker',
     items: [
       { name: 'dockerOverview', href: '/runtime/docker', Icon: IconBrandDocker, healthId: 'docker' },
       { name: 'containers', href: '/runtime/containers', Icon: IconBox },
@@ -171,6 +174,7 @@ const adminSections: NavigationGroupSource[] = [
   {
     id: 'android',
     Icon: IconDeviceMobile,
+    feature: 'feature.android',
     items: [
       { name: 'androidDefaults', href: '/platform/runtime', Icon: IconDeviceMobile },
       { name: 'sessions', href: '/platform/casting', Icon: IconCast, healthId: 'display' },
@@ -255,6 +259,7 @@ export function administrationSections(
       : []
   }
   return adminSections
+    .filter(group => !group.feature || enabled(group.feature))
     .map(group => ({
       ...group,
       label: labels.group(group.id),

@@ -268,6 +268,8 @@ export class AutomationRunnerService
 
     let run;
     try {
+      // Every target is an Android device for now.
+      this.features.assertEnabled('feature.android');
       const device = await this.devices?.getAutomationDevice?.(targetDeviceId);
       const isExternal = device?.kind === 'external';
       if (isExternal) {

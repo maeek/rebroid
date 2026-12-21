@@ -96,6 +96,8 @@
     "feature_unsupported": "This deployment does not support that feature.",
     "feature_read_only": "The deployment controls this feature, so it cannot be changed here.",
     "feature_revision_conflict": "Feature settings changed since you loaded them. Reload and try again.",
+    "usage_selection_empty": "Select at least one option.",
+    "usage_setup_completed": "The usage setup is already done. Change features on the Features page in Administration.",
     "workflow_inputs_changed": "Review the current workflow inputs and supply their inputRevision before starting a new run.",
     "webhook_workflow_changed": "Workflow changed. Reload and review its inputs before saving the listener.",
     "webhook_method_not_allowed": "This webhook does not accept that HTTP method.",

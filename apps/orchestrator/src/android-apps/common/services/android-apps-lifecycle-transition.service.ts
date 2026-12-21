@@ -212,6 +212,7 @@ export class AndroidAppsLifecycleTransitionService {
         app.ownerUserId,
         maxOpenApps,
         openDeviceQuotaError,
+        'feature.android',
       );
       await this.applications.saveIn(manager, app);
       return this.jobs.insertPending(manager, {
@@ -269,6 +270,7 @@ export class AndroidAppsLifecycleTransitionService {
           app.ownerUserId,
           maxOpenApps,
           openDeviceQuotaError,
+          'feature.android',
         );
       }
       this.applyPatch(app, patch);

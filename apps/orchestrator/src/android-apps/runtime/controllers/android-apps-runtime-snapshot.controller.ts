@@ -18,10 +18,12 @@ import {
 } from '@nestjs/swagger';
 import { ApplicationRuntimeSnapshotDto } from '../dto/application-runtime-snapshot.dto';
 import { AndroidAppsRuntimeSnapshotService } from '../services/android-apps-runtime-snapshot.service';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 const ownerHeader = 'x-rebroid-snapshot-owner';
 
 @ApiTags('app-runtime')
+@RequiresFeature('feature.android')
 @Controller('devices')
 export class AndroidAppsRuntimeSnapshotController {
   constructor(private readonly snapshots: AndroidAppsRuntimeSnapshotService) {}

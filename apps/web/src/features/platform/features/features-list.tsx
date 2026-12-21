@@ -4,6 +4,7 @@ import { createElement } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -21,9 +22,18 @@ type FeatureRowProps = {
   savedKey?: string | null
   loading: boolean
   onUpdate: (key: FeatureFlagKey, enabled: boolean) => Promise<void>
+  onRetry?: (key: FeatureFlagKey) => void
 }
 
-const FeatureRow = ({ feature, missingDependency, pendingKey, savedKey, loading, onUpdate }: FeatureRowProps) => {
+const FeatureRow = ({
+  feature,
+  missingDependency,
+  pendingKey,
+  savedKey,
+  loading,
+  onUpdate,
+  onRetry
+}: FeatureRowProps) => {
   const t = useTranslations('platformFeatures')
   const label = featureLabel(feature.key, t)
   const status = getEffectiveFeatureStatus(feature, t)
@@ -63,6 +73,18 @@ const FeatureRow = ({ feature, missingDependency, pendingKey, savedKey, loading,
             {label}
           </span>
           {!loading && exceptional ? <Badge variant={status.tone}>{status.label}</Badge> : null}
+          {!loading && status.retryable && onRetry ? (
+            <Button
+              type='button'
+              size='sm'
+              variant='outline'
+              disabled={pendingKey !== null}
+              aria-label={t('row.retry', { feature: label })}
+              onClick={() => onRetry(feature.key)}
+            >
+              {t('row.retryShort')}
+            </Button>
+          ) : null}
         </div>
         <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>
           {description}
@@ -103,12 +125,14 @@ export const FeaturesList = ({
   pendingKey,
   savedKey,
   onUpdate,
+  onRetry,
   loading = false
 }: {
   features: FeatureFlagState[]
   pendingKey: string | null
   savedKey?: string | null
   onUpdate: (key: FeatureFlagKey, enabled: boolean) => Promise<void>
+  onRetry?: (key: FeatureFlagKey) => void
   loading?: boolean
 }) => {
   const t = useTranslations('platformFeatures')
@@ -129,6 +153,7 @@ export const FeaturesList = ({
               savedKey={savedKey}
               loading={loading}
               onUpdate={onUpdate}
+              onRetry={onRetry}
             />
           ))}
         </SettingsSection>

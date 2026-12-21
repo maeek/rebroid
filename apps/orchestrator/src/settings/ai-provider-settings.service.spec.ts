@@ -14,6 +14,7 @@ const createSettings = (): StoredOrchestratorSettings => ({
   defaultScrcpyTransport: viewerTransport.WebRTC,
   defaultInactivityTimeoutSeconds: 300,
   maxApkUploadSizeMb: 128,
+  setup: { status: 'done', completedAt: null, completedBy: null },
   services: {
     ocr: {
       endpoint: null,

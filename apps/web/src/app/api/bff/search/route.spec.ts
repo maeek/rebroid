@@ -33,7 +33,7 @@ vi.mock('@/server/orchestrator/automations/client', () => ({
 
 beforeEach(() => {
   mocks.user.mockResolvedValue({ ownerUserId: 'operator', permissions: { 'applications:create': true } })
-  mocks.features.mockResolvedValue({ features: [] })
+  mocks.features.mockResolvedValue({ features: [{ key: 'feature.android', effective: true }] })
   mocks.apks.mockResolvedValue([
     { id: 'file', displayName: 'Maps', packageName: 'app.maps', originalName: 'maps.apk', sha256: 'example' }
   ])
@@ -60,4 +60,12 @@ it('does not present a partial upstream response as a complete set for later que
   expect(result.partial).toBe(true)
   expect(result.items).toHaveLength(1)
   expect(result.refinement).toBeUndefined()
+})
+
+it('leaves managed devices out while Android is off', async () => {
+  mocks.features.mockResolvedValue({ features: [{ key: 'feature.android', effective: false }] })
+  const response = await request('q=maps')
+  const { data: result } = (await response.json()) as { data: WorkspaceSearchResponse }
+  expect(mocks.devices).not.toHaveBeenCalled()
+  expect(result.partial).toBe(false)
 })

@@ -12,6 +12,7 @@ import {
   type ExternalDeviceAvailability
 } from '@/shared/contracts/external-device'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { ConnectDeviceContext } from '@/shared/ui/device-frame/connect-device-link'
 import { ExternalDeviceRegistrationDialog } from '../pages/register-device/registration-dialog'
 
@@ -34,9 +35,16 @@ export function ConnectDeviceProvider({ children }: { children: ReactNode }) {
   const [access, setAccess] = useState<ConnectAccess>()
   const [open, setOpen] = useState(false)
   const loading = useRef(false)
+  const { isFeatureEnabled } = useFeatureFlags()
+  // External devices need Android: with either off there is nothing to ask the orchestrator.
+  const externalDevicesOn = isFeatureEnabled('feature.external-devices')
 
   const openDialog = useCallback(async () => {
     if (loading.current) return
+    if (!externalDevicesOn) {
+      toast({ variant: 'warning', title: t('unavailableTitle'), description: t('unavailableOff') })
+      return
+    }
     loading.current = true
     try {
       const inventory = await getBff<ConnectAccess>(externalDeviceBffPath)
@@ -55,7 +63,7 @@ export function ConnectDeviceProvider({ children }: { children: ReactNode }) {
     } finally {
       loading.current = false
     }
-  }, [t, failureText])
+  }, [externalDevicesOn, t, failureText])
 
   // A link such as /machines?connect=external arrives here after navigation: open the dialog and tidy the address.
   useEffect(() => {

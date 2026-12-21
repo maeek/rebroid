@@ -8,10 +8,20 @@ import type {
   AutomationAiProviderModelDownload,
   AutomationAiProviderRemoteModel
 } from '@/shared/contracts/ai-provider'
-import type { FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
+import type {
+  FeatureDisableImpact,
+  FeatureFlagManifest,
+  FeatureFlagState,
+  FeatureShutdownImpact,
+  FeatureSupport,
+  UsageSetup,
+  UsageSetupOption
+} from '@/shared/contracts/feature-flags'
 import type { OrchestratorSettingsResponse } from '@/shared/contracts/ui-settings'
 
 const featureKeySchema = z.enum([
+  'feature.docker',
+  'feature.android',
   'feature.ocr',
   'feature.firewall',
   'feature.egress-gateways',
@@ -29,17 +39,32 @@ const aiProviderProtocolSchema = z.enum(['openai-chat-completions', 'ollama-nati
 const aiServerFlavorSchema = z.enum(['auto', 'openai', 'llama-cpp', 'lemonade', 'ollama'])
 const aiModelRolesSchema = z.array(z.enum(['controller', 'planner', 'vision']))
 
+const featureSupportSchema = contractObject<FeatureSupport>()({
+  status: z.enum(['available', 'not_configured', 'missing', 'unreachable']),
+  message: z.string()
+})
+
 const featureFlagStateSchema = contractObject<FeatureFlagState>()({
   key: featureKeySchema,
-  owner: z.enum(['automations', 'network-policy', 'container-images', 'display', 'android-apps', 'virtual-machines']),
+  owner: z.enum([
+    'automations',
+    'network-policy',
+    'container-images',
+    'display',
+    'android-apps',
+    'virtual-machines',
+    'docker'
+  ]),
   revision: z.number(),
   description: z.string(),
   control: z.enum(['runtime', 'deployment']),
   mutable: z.boolean(),
   enabled: z.boolean(),
   supported: z.boolean(),
+  support: featureSupportSchema,
   effective: z.boolean(),
   syncStatus: z.enum(['applied', 'pending', 'restart_required', 'failed']),
+  syncErrorCode: z.string().nullable(),
   disablePolicy: z.enum(['block_new', 'drain_active', 'stop_active', 'restart_required']),
   lifecycle: z.enum(['permanent', 'rollout']),
   removalCondition: z.string().nullable(),
@@ -62,6 +87,36 @@ export const orchestratorSettingsSchema = contractObject<OrchestratorSettingsRes
 export const featureFlagManifestSchema = contractObject<FeatureFlagManifest>()({
   revision: z.number(),
   features: z.array(featureFlagStateSchema)
+})
+
+const featureShutdownImpactSchema = contractObject<FeatureShutdownImpact>()({
+  feature: featureKeySchema,
+  items: z.array(z.object({ kind: z.enum(['managed-device', 'external-device']), count: z.number() }))
+})
+
+export const featureDisableImpactSchema = contractObject<FeatureDisableImpact>()({
+  revision: z.number(),
+  features: z.array(featureKeySchema),
+  impacts: z.array(featureShutdownImpactSchema)
+})
+
+const usageSetupOptionIdSchema = z.enum(['android', 'docker', 'virtual-machines'])
+
+const usageSetupOptionSchema = contractObject<UsageSetupOption>()({
+  id: usageSetupOptionIdSchema,
+  flags: z.array(featureKeySchema),
+  support: featureSupportSchema,
+  selectable: z.boolean(),
+  selected: z.boolean(),
+  requires: z.array(usageSetupOptionIdSchema)
+})
+
+export const usageSetupSchema = contractObject<UsageSetup>()({
+  status: z.enum(['pending', 'done']),
+  revision: z.number(),
+  completedAt: z.string().nullable(),
+  completedBy: z.string().nullable(),
+  options: z.array(usageSetupOptionSchema)
 })
 
 export const aiProviderModelSchema = contractObject<AutomationAiProviderModel>()({

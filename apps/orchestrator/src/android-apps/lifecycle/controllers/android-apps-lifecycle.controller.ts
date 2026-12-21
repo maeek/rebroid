@@ -23,8 +23,10 @@ import { StartAndroidApplicationDto } from '../dto/start-android-application.dto
 import { SwitchApplicationProfileDto } from '../dto/switch-application-profile.dto';
 import { UpdateAndroidApplicationApkDto } from '../dto/update-android-application-apk.dto';
 import { AndroidAppsLifecycleService } from '../services/android-apps-lifecycle.service';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('app-lifecycle')
+@RequiresFeature('feature.android')
 @Controller('devices')
 export class AndroidAppsLifecycleController {
   constructor(private readonly lifecycle: AndroidAppsLifecycleService) {}

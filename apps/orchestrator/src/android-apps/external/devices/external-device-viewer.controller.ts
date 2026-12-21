@@ -26,6 +26,7 @@ import {
 import { z } from 'zod';
 import { externalDeviceUser } from './external-device-actor';
 import { ExternalDeviceViewerService } from './external-device-viewer.service';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 const grants = ['control', 'clipboard', 'screenshot'] as const;
 const viewerInput = z.strictObject({
@@ -118,6 +119,7 @@ const ownerFrom = externalDeviceUser;
 @ApiHeader({ name: 'x-rebroid-device-user', required: true })
 @ApiHeader({ name: 'x-rebroid-device-use', required: true })
 @ApiHeader({ name: 'x-rebroid-device-admin', required: false })
+@RequiresFeature('feature.android')
 @Controller('devices/external/:id')
 export class ExternalDeviceViewerController {
   constructor(private readonly viewer: ExternalDeviceViewerService) {}

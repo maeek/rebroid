@@ -27,8 +27,10 @@ import {
   RevokeDockerSidecarSessionsDto,
 } from '../dto/docker-sidecar-revocation.dto';
 import { DockerSidecarService } from '../services/docker-sidecar.service';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-display-sidecar')
+@RequiresFeature('feature.android')
 @Controller('platform/display-sidecar')
 export class DockerSidecarController {
   constructor(private readonly sidecar: DockerSidecarService) {}

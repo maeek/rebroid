@@ -28,8 +28,10 @@ import {
 } from '../utils/platform-log-query';
 import { DockerMaintenanceContainerQueryService } from '../services/docker-maintenance-container-query.service';
 import { DockerMaintenanceContainerCommandService } from '../services/docker-maintenance-container-command.service';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
+@RequiresFeature('feature.docker')
 @Controller('platform/docker/containers')
 export class DockerMaintenanceContainersController {
   constructor(

@@ -53,13 +53,24 @@ beforeEach(() => {
   ])
 })
 
+const androidOnly = {
+  revision: 1,
+  features: [{ key: 'feature.android', effective: true }]
+} as unknown as Awaited<ReturnType<typeof loadFeatureFlags>>
+
 describe('authorized recent application reads', () => {
+  it('leaves the device catalog alone while Android is off', async () => {
+    vi.mocked(loadFeatureFlags).mockResolvedValue({ revision: 1, features: [] })
+    expect(await listRecentlyOpenedApps()).toEqual([])
+    expect(orchestratorAppCatalogClient.listApplicationNavigation).not.toHaveBeenCalled()
+  })
+
   it('skips external recent inventory while the feature is disabled', async () => {
     vi.stubEnv('EXTERNAL_ADB_BROKER_SECRET', 'test-broker-secret')
     try {
       const user = await getCurrentUserContext()
       vi.mocked(getCurrentUserContext).mockResolvedValue({ ...user, permissions: { 'devices:use-external': true } })
-      vi.mocked(loadFeatureFlags).mockResolvedValue({ revision: 1, features: [] })
+      vi.mocked(loadFeatureFlags).mockResolvedValue(androidOnly)
 
       expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual(['newest', 'older'])
       expect(externalDeviceClient.list).not.toHaveBeenCalled()
@@ -208,7 +219,10 @@ describe('recent virtual machines', () => {
     })
     vi.mocked(loadFeatureFlags).mockResolvedValue({
       revision: 1,
-      features: [{ key: 'feature.virtual-machines', effective: true }]
+      features: [
+        { key: 'feature.android', effective: true },
+        { key: 'feature.virtual-machines', effective: true }
+      ]
     } as unknown as Awaited<ReturnType<typeof loadFeatureFlags>>)
     vi.mocked(listStoredRecentApps).mockReturnValue([
       { id: 'older', openedAt: 100 },
@@ -255,7 +269,7 @@ describe('recent virtual machines', () => {
     const user = await getCurrentUserContext()
     vi.mocked(getCurrentUserContext).mockResolvedValueOnce({ ...user, permissions: {} })
     expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual(['older'])
-    vi.mocked(loadFeatureFlags).mockResolvedValueOnce({ revision: 1, features: [] })
+    vi.mocked(loadFeatureFlags).mockResolvedValue(androidOnly)
     expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual(['older'])
     vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockRejectedValueOnce(new Error('down'))
     expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual(['older'])

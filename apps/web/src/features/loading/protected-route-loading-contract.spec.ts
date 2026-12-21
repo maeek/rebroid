@@ -84,6 +84,7 @@ const renderableRoutes = [
   '(standard)/virtual-machines/templates/new',
   '(standard)/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',
   'account/required-password-change',
+  'account/usage-setup',
   'viewer/devices/[id]',
   'viewer/vm/[hostId]/[uuid]'
 ] as const

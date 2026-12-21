@@ -164,3 +164,36 @@ it('bounds summary Docker probes and retries a failed runtime probe before its h
   await diagnostics.read(true);
   expect(docker.runtimeSuitabilityHealth).toHaveBeenCalledTimes(3);
 });
+
+it('counts runtime and display health only while Android is effective, and the engine only while Docker is provided', async () => {
+  const offline = { ok: false, status: 'offline', message: 'Offline' } as const;
+  const docker = {
+    displaySidecarSummaryHealth: jest.fn().mockResolvedValue(offline),
+    dockerHealth: jest.fn().mockResolvedValue(offline),
+    runtimeSuitabilityHealth: jest.fn().mockResolvedValue(offline),
+    displaySidecarHealth: jest.fn().mockResolvedValue(offline),
+  };
+  const features = { android: false, docker: false };
+  const diagnostics = new OrchestratorDiagnosticsService(
+    docker as never,
+    { health: jest.fn().mockResolvedValue(healthy) } as never,
+    { health: jest.fn().mockResolvedValue(healthy) } as never,
+    { subscribeDiagnosticInputs: () => () => undefined } as never,
+    undefined,
+    {
+      isEnabled: () => features.android,
+      isInstalled: () => features.docker,
+    },
+  );
+
+  const reading = await diagnostics.read(false);
+  expect(reading.ok).toBe(true);
+  expect(reading.services).toMatchObject({ docker: offline, display: offline });
+
+  features.docker = true;
+  expect((await diagnostics.read(false)).ok).toBe(false);
+  docker.dockerHealth.mockResolvedValue(healthy);
+  expect((await diagnostics.read(false)).ok).toBe(true);
+  features.android = true;
+  expect((await diagnostics.read(false)).ok).toBe(false);
+});

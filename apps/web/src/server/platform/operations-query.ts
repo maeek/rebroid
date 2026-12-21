@@ -14,10 +14,11 @@ const overviewItemLimit = 3
 
 export const getPlatformOperations = async (): Promise<PlatformOperationsSnapshot> => {
   const admin = await requireAdmin('api')
-  const [apps, runs, manifest] = await Promise.all([
-    orchestratorAppCatalogClient.listApplicationGallery(),
-    canInspectWorkflowRuns(admin.effectivePermissions) ? listActiveWorkflowRuns(admin.id) : null,
-    hasPermission(admin.effectivePermissions, 'automations:manage') ? loadFeatureFlags() : null
+  const manifest = await loadFeatureFlags()
+  const [apps, runs] = await Promise.all([
+    // Managed devices exist only while Android is on; the orchestrator refuses the list otherwise.
+    isFeatureEffective(manifest, 'feature.android') ? orchestratorAppCatalogClient.listApplicationGallery() : [],
+    canInspectWorkflowRuns(admin.effectivePermissions) ? listActiveWorkflowRuns(admin.id) : null
   ])
   return {
     collectedAt: new Date().toISOString(),
@@ -32,6 +33,8 @@ export const getPlatformOperations = async (): Promise<PlatformOperationsSnapsho
       impact: run.status === 'queued' ? 'Queued' : 'Running',
       href: workflowTraceHref(run.automationId, run.id)
     })),
-    workflowCatalogAvailable: isFeatureEffective(manifest, 'feature.workflows')
+    workflowCatalogAvailable:
+      hasPermission(admin.effectivePermissions, 'automations:manage') &&
+      isFeatureEffective(manifest, 'feature.workflows')
   }
 }

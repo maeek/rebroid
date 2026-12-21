@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react'
 import {
+  IconBrandAndroid,
   IconBrandDocker,
+  IconHammer,
   IconCast,
   IconDeviceDesktop,
   IconDeviceMobileShare,
@@ -19,6 +21,8 @@ export type FeaturesTranslator = ReturnType<typeof useTranslations<'platformFeat
 
 // Message ids under `platformFeatures.names`, in display order.
 const featureNamesInDisplayOrder = {
+  'feature.docker': 'docker',
+  'feature.android': 'android',
   'feature.workflows': 'workflows',
   'feature.ai': 'ai',
   'feature.ocr': 'ocr',
@@ -33,10 +37,11 @@ const featureNamesInDisplayOrder = {
 } as const satisfies Record<FeatureFlagKey, string>
 
 const featureGroups = [
+  { id: 'usage', keys: ['feature.docker', 'feature.android', 'feature.virtual-machines'] },
   { id: 'automation', keys: ['feature.workflows', 'feature.ai', 'feature.ocr'] },
   {
     id: 'devices',
-    keys: ['feature.display-virtual', 'feature.display-webrtc', 'feature.external-devices', 'feature.virtual-machines']
+    keys: ['feature.display-virtual', 'feature.display-webrtc', 'feature.external-devices']
   },
   {
     id: 'platform',
@@ -45,6 +50,8 @@ const featureGroups = [
 ] as const satisfies readonly { id: string; keys: readonly FeatureFlagKey[] }[]
 
 const featureIcons = {
+  'feature.docker': IconBrandDocker,
+  'feature.android': IconBrandAndroid,
   'feature.workflows': IconSchema,
   'feature.ai': GradientSparklesIcon,
   'feature.ocr': IconTextRecognition,
@@ -52,7 +59,7 @@ const featureIcons = {
   'feature.display-webrtc': IconVideo,
   'feature.external-devices': IconDeviceMobileShare,
   'feature.virtual-machines': IconDeviceDesktop,
-  'feature.image-builder': IconBrandDocker,
+  'feature.image-builder': IconHammer,
   'feature.firewall': IconShield,
   'feature.egress-gateways': IconWorldShare,
   'feature.resource-quota': IconGauge
@@ -93,6 +100,10 @@ export const groupFeaturesForDisplay = (features: readonly FeatureFlagState[], t
 export const featureDestination = (feature: FeatureFlagState, t: FeaturesTranslator) => {
   if (!feature.supported) return null
 
+  if (feature.key === 'feature.docker' && feature.enabled)
+    return { label: t('destinations.docker'), href: '/runtime/docker' }
+  if (feature.key === 'feature.android' && feature.enabled)
+    return { label: t('destinations.android'), href: '/platform/runtime' }
   if (feature.key === 'feature.ocr' && feature.enabled) return { label: t('destinations.ocr'), href: '/platform/ocr' }
   if (feature.key === 'feature.firewall' && feature.enabled)
     return { label: t('destinations.firewall'), href: '/security/firewall' }

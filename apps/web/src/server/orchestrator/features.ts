@@ -25,3 +25,18 @@ export const requireFeature = async (key: FeatureFlagKey, response?: 'api') => {
     notFound()
   }
 }
+
+// Usage setup never returns to pending once it is done, so a finished setup stops asking the orchestrator.
+let usageSetupDone = false
+
+/** Whether the usage setup still waits for the initial administrator. An unreachable orchestrator never holds the console. */
+export const loadUsageSetupPending = async (): Promise<boolean> => {
+  if (usageSetupDone) return false
+  try {
+    const setup = await orchestratorSettingsClient.getUsageSetup()
+    usageSetupDone = setup.status === 'done'
+    return !usageSetupDone
+  } catch {
+    return false
+  }
+}

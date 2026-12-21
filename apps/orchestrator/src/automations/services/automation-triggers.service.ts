@@ -483,7 +483,19 @@ export class AutomationTriggersService implements OnModuleInit {
       await this.enqueueTriggerRun(trigger, automation, config);
     } catch (error) {
       if (error instanceof FeatureDisabledException) {
-        await this.recordSchedule(trigger, config);
+        // Android targets cannot run while Android is off: the skip and its reason stay on the trigger.
+        const feature = (error.getResponse() as { feature?: string }).feature;
+        await this.recordSchedule(
+          trigger,
+          config,
+          feature === 'feature.android'
+            ? {
+                at: attemptedAt,
+                message:
+                  'Skipped (feature_disabled): Android is turned off, so its devices cannot run workflows.',
+              }
+            : undefined,
+        );
         return;
       }
       const failure = automationPublicFailure(error);

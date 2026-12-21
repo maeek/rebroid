@@ -54,6 +54,7 @@ import {
   externalDeviceActor,
   type ExternalDeviceActorHeaders,
 } from './external-device-actor';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 const base = {
   name: z.string().trim().min(2).max(100),
@@ -109,6 +110,7 @@ function assertAdministrator(headers: ActorHeaders) {
 @ApiHeader({ name: 'x-rebroid-device-admin', required: false })
 @ApiHeader({ name: 'x-rebroid-device-enroll', required: false })
 @ApiHeader({ name: 'x-rebroid-device-use', required: false })
+@RequiresFeature('feature.android')
 @Controller('devices/external')
 export class ExternalAndroidDevicesController {
   constructor(private readonly devices: ExternalAndroidDevicesService) {}

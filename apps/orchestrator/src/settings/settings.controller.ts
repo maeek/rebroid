@@ -67,12 +67,14 @@ export class SettingsController {
     return this.settings.resetSettings();
   }
 
+  @RequiresFeature('feature.android')
   @Get('android-rendering')
   @ApiOkResponse({ type: AndroidRenderingSettingsDto })
   readAndroidRendering() {
     return this.settings.readAndroidRendering();
   }
 
+  @RequiresFeature('feature.android')
   @Put('android-rendering')
   @ApiOkResponse({ type: AndroidRenderingSettingsDto })
   updateAndroidRendering(@Body() dto: AndroidRenderingSettingsDto) {

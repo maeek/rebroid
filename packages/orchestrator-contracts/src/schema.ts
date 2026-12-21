@@ -410,6 +410,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/features/support/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FeatureFlagsController_refreshSupport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/features/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FeatureFlagsController_previewDisableImpact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/features/{key}/synchronization/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FeatureFlagsController_retrySynchronization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/features/usage-setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FeatureFlagsController_getUsageSetup"];
+        put?: never;
+        post: operations["FeatureFlagsController_applyUsageSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/logging": {
         parameters: {
             query?: never;
@@ -4975,9 +5039,9 @@ export interface components {
              * @example feature.ocr
              * @enum {string}
              */
-            key: "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
+            key: "feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
             /** @enum {string} */
-            owner: "automations" | "network-policy" | "container-images" | "display" | "android-apps" | "virtual-machines";
+            owner: "automations" | "network-policy" | "container-images" | "display" | "android-apps" | "virtual-machines" | "docker";
             /** @example 3 */
             revision: number;
             /** @example OCR-backed automation perception. */
@@ -4990,17 +5054,20 @@ export interface components {
             enabled: boolean;
             /** @example true */
             supported: boolean;
+            support: components["schemas"]["FeatureSupportDto"];
             /** @example true */
             effective: boolean;
             /** @enum {string} */
             syncStatus: "applied" | "pending" | "restart_required" | "failed";
+            /** @description The error code of the step that failed when syncStatus is failed. */
+            syncErrorCode: string | null;
             /** @enum {string} */
             disablePolicy: "block_new" | "drain_active" | "stop_active" | "restart_required";
             /** @enum {string} */
             lifecycle: "permanent" | "rollout";
             removalCondition: string | null;
-            dependencies: ("feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
-            conflicts: ("feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
+            dependencies: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
+            conflicts: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
         };
         FeatureFlagManifestDto: {
             /** @example 3 */
@@ -5012,7 +5079,7 @@ export interface components {
              * @example feature.ocr
              * @enum {string}
              */
-            key: "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
+            key: "feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
             /** @example false */
             enabled: boolean;
         };
@@ -9428,7 +9495,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "snapshot_exists" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "snapshot_exists" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -9463,6 +9530,70 @@ export interface components {
             event?: components["schemas"]["VirtualMachineStreamEventDto"];
             /** Format: date-time */
             at?: string;
+        };
+        FeatureSupportDto: {
+            /**
+             * @example available
+             * @enum {string}
+             */
+            status: "available" | "not_configured" | "missing" | "unreachable";
+            /** @example Docker engine answers. */
+            message: string;
+        };
+        FeatureDisableImpactRequestDto: {
+            changes: components["schemas"]["FeatureFlagChangeDto"][];
+        };
+        FeatureShutdownImpactItemDto: {
+            /** @enum {string} */
+            kind: "managed-device" | "external-device";
+            /** @example 2 */
+            count: number;
+        };
+        FeatureShutdownImpactDto: {
+            /**
+             * @example feature.android
+             * @enum {string}
+             */
+            feature: "feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
+            items: components["schemas"]["FeatureShutdownImpactItemDto"][];
+        };
+        FeatureDisableImpactDto: {
+            /** @example 3 */
+            revision: number;
+            /** @description Every feature the changes turn off, including the features that need them. */
+            features: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
+            impacts: components["schemas"]["FeatureShutdownImpactDto"][];
+        };
+        UsageSetupOptionDto: {
+            /** @enum {string} */
+            id: "android" | "docker" | "virtual-machines";
+            flags: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
+            support: components["schemas"]["FeatureSupportDto"];
+            /** @example true */
+            selectable: boolean;
+            /**
+             * @description Whether the option is on now: the pre-selection.
+             * @example true
+             */
+            selected: boolean;
+            requires: ("android" | "docker" | "virtual-machines")[];
+        };
+        UsageSetupDto: {
+            /** @enum {string} */
+            status: "pending" | "done";
+            /** @example 0 */
+            revision: number;
+            /** Format: date-time */
+            completedAt: string | null;
+            completedBy: string | null;
+            options: components["schemas"]["UsageSetupOptionDto"][];
+        };
+        ApplyUsageSetupDto: {
+            /** @example 0 */
+            revision: number;
+            selection: ("android" | "docker" | "virtual-machines")[];
+            /** @description The account that finished the setup, for the record. */
+            completedBy?: string;
         };
     };
     responses: never;
@@ -10147,6 +10278,111 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ResetFeatureFlagsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlagManifestDto"];
+                };
+            };
+        };
+    };
+    FeatureFlagsController_refreshSupport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlagManifestDto"];
+                };
+            };
+        };
+    };
+    FeatureFlagsController_previewDisableImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureDisableImpactRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureDisableImpactDto"];
+                };
+            };
+        };
+    };
+    FeatureFlagsController_retrySynchronization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: "feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlagManifestDto"];
+                };
+            };
+        };
+    };
+    FeatureFlagsController_getUsageSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageSetupDto"];
+                };
+            };
+        };
+    };
+    FeatureFlagsController_applyUsageSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyUsageSetupDto"];
             };
         };
         responses: {

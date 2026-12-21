@@ -66,6 +66,7 @@ import { MachineTemplatesService } from './provisioning/machine-templates.servic
 import { MachineProvisioningService } from './provisioning/machine-provisioning.service';
 import { MachineProvisioningController } from './controllers/machine-provisioning.controller';
 import { MachineTemplatesController } from './controllers/machine-templates.controller';
+import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-feature-support.service';
 /** Virtual machines on libvirt hosts, behind `feature.virtual-machines`. */
 @Module({
   imports: [
@@ -106,6 +107,7 @@ import { MachineTemplatesController } from './controllers/machine-templates.cont
   ],
   providers: [
     VirtualMachinesHealthContribution,
+    VirtualMachinesFeatureSupportService,
     MachineMetadataRepository,
     MachineMetadataStore,
     { provide: MACHINE_OWNERSHIP, useExisting: MachineMetadataStore },

@@ -59,6 +59,7 @@ export class ContainerImagesController {
   ) {}
 
   @Post('pull')
+  @RequiresFeature('feature.docker')
   @ApiOperation({ summary: 'Pull or update an image.' })
   @ApiCreatedResponse({
     schema: {
@@ -73,6 +74,7 @@ export class ContainerImagesController {
   }
 
   @Post('pulls')
+  @RequiresFeature('feature.docker')
   @ApiOperation({ summary: 'Start an image pull and return its job.' })
   @ApiCreatedResponse({ type: ContainerImagePullJobDto })
   startPull(@Body() dto: PullContainerImageDto) {
@@ -80,6 +82,7 @@ export class ContainerImagesController {
   }
 
   @Get('pulls/:id')
+  @RequiresFeature('feature.docker')
   @ApiOperation({ summary: 'Read the phase of an image pull.' })
   @ApiOkResponse({ type: ContainerImagePullJobDto })
   getPull(@Param('id', ParseUUIDPipe) id: string) {

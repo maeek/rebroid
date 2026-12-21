@@ -93,7 +93,7 @@ export function ProtectedNavigation({
         variant={variant}
         actionHref={
           addDeviceAction(
-            Boolean(initialUser.canCreateApp),
+            isFeatureEnabled('feature.android') && Boolean(initialUser.canCreateApp),
             Boolean(enrollment),
             isFeatureEnabled('feature.virtual-machines') && Boolean(initialUser.canCreateVirtualMachines)
           )?.href

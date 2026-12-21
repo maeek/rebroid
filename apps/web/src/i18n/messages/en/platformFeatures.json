@@ -2,9 +2,13 @@
   "page": {
     "section": "Administration",
     "title": "Feature management",
-    "description": "Turn platform capabilities on or off. Each switch applies immediately."
+    "description": "Turn platform capabilities on or off. Each switch applies immediately.",
+    "checkAgain": "Check again",
+    "checkAgainPending": "Checking…"
   },
   "names": {
+    "docker": "Docker",
+    "android": "Android",
     "workflows": "Workflows",
     "ai": "AI",
     "ocr": "OCR perception",
@@ -18,6 +22,10 @@
     "resourceQuota": "Resource quota"
   },
   "groups": {
+    "usage": {
+      "title": "Usage",
+      "description": "What this install runs: Android devices, Docker containers and virtual machines."
+    },
     "automation": {
       "title": "Automation",
       "description": "Workflows and the AI and perception features they use."
@@ -44,12 +52,13 @@
     "workflows": "Open workflows",
     "externalDevices": "Open external devices",
     "users": "Manage users",
-    "imageBuilder": "Open image builder"
+    "imageBuilder": "Open image builder",
+    "docker": "Open Docker",
+    "android": "Android defaults"
   },
   "status": {
     "unavailable": {
       "label": "Unavailable",
-      "serviceMissing": "Its service is not installed in this deployment.",
       "unsupported": "Not supported by this deployment."
     },
     "syncFailed": {
@@ -64,7 +73,8 @@
     "waiting": {
       "turningOn": "Turning on…",
       "turningOff": "Turning off…",
-      "description": "Saved. Waiting for the managed display service to apply it."
+      "description": "Saved. Waiting for the managed display service to apply it.",
+      "stopping": "Saved. Stopping and removing what it ran."
     },
     "active": {
       "label": "Active",
@@ -77,13 +87,18 @@
     "applying": {
       "label": "Applying",
       "description": "The owning service is still applying the saved setting."
+    },
+    "unreachable": {
+      "label": "Not responding"
     }
   },
   "row": {
     "requires": "Requires {feature}.",
     "setByDeployment": "Set by the deployment.",
     "enable": "Enable {feature}",
-    "disable": "Disable {feature}"
+    "disable": "Disable {feature}",
+    "retry": "Retry turning off {feature}",
+    "retryShort": "Retry"
   },
   "displayWaiting": {
     "title": "{count, plural, one {# change is waiting for the managed display service} other {# changes are waiting for the managed display service}}",
@@ -98,5 +113,14 @@
   "update": {
     "failedTitle": "Could not update feature",
     "failedFallback": "Refresh to check the current feature setting."
+  },
+  "impact": {
+    "title": "Turn off {feature}?",
+    "description": "Turning it off stops what it runs. Profiles, records and enrollments are kept.",
+    "alsoOff": "Also turns off: {features}.",
+    "managedDevices": "{count, plural, one {Stops # device and removes its container and network.} other {Stops # devices and removes their containers and networks.}}",
+    "externalDevices": "{count, plural, one {Detaches # external device.} other {Detaches # external devices.}}",
+    "confirm": "Turn off",
+    "confirmPending": "Turning off…"
   }
 }

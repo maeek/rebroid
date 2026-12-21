@@ -10,8 +10,10 @@ import {
   DockerPlatformNetworkDto,
   DockerPlatformRemovalResponseDto,
 } from '../../dto/docker-maintenance-response.dto';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
+@RequiresFeature('feature.docker')
 @Controller('platform/docker/networks')
 export class DockerMaintenanceNetworksController {
   constructor(

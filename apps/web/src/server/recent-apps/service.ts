@@ -44,9 +44,12 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
   const dismissedIds = recentOnly ? undefined : listDismissedRecentAppIds(user.ownerUserId)
   // Large dismissal histories fall back to the same narrow projection and local selection.
   const canExcludeUpstream = dismissedIds !== undefined && dismissedIds.size <= 512
-  // An empty id list asks for every device, so a list of machines only skips the device catalog.
+  // An empty id list asks for every device, so a list of machines only skips the device catalog. While Android is
+  // off there are no managed devices, and the orchestrator refuses the catalog.
+  const skipCatalog = recentOnly && recent.length === 0
+  const flags = skipCatalog ? null : await loadFeatureFlags()
   const apps =
-    recentOnly && recent.length === 0
+    skipCatalog || !isFeatureEffective(flags, 'feature.android')
       ? []
       : await orchestratorAppCatalogClient.listApplicationNavigation({
           ...(ownerUserId && { ownerUserId }),
@@ -108,8 +111,8 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
   if (!externalVisits.length || !externalDevicesConfigured() || !canAccessExternalDevices(user.permissions)) {
     return finish(entries, virtualMachineEntries)
   }
-  const flags = await loadFeatureFlags()
-  if (!isFeatureEffective(flags, 'feature.external-devices')) return finish(entries, virtualMachineEntries)
+  if (!isFeatureEffective(flags ?? (await loadFeatureFlags()), 'feature.external-devices'))
+    return finish(entries, virtualMachineEntries)
 
   const external = await externalDeviceClient
     .list({ userId: user.ownerUserId, administrator: user.isPlatformAdmin })

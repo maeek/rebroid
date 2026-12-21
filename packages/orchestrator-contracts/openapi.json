@@ -935,6 +935,153 @@
         ]
       }
     },
+    "/api/v1/features/support/refresh": {
+      "post": {
+        "operationId": "FeatureFlagsController_refreshSupport",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlagManifestDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "features"
+        ]
+      }
+    },
+    "/api/v1/features/impact": {
+      "post": {
+        "operationId": "FeatureFlagsController_previewDisableImpact",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeatureDisableImpactRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureDisableImpactDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "features"
+        ]
+      }
+    },
+    "/api/v1/features/{key}/synchronization/retry": {
+      "post": {
+        "operationId": "FeatureFlagsController_retrySynchronization",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "feature.docker",
+                "feature.android",
+                "feature.ocr",
+                "feature.firewall",
+                "feature.egress-gateways",
+                "feature.image-builder",
+                "feature.display-virtual",
+                "feature.ai",
+                "feature.workflows",
+                "feature.resource-quota",
+                "feature.external-devices",
+                "feature.display-webrtc",
+                "feature.virtual-machines"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlagManifestDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "features"
+        ]
+      }
+    },
+    "/api/v1/features/usage-setup": {
+      "get": {
+        "operationId": "FeatureFlagsController_getUsageSetup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageSetupDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "features"
+        ]
+      },
+      "post": {
+        "operationId": "FeatureFlagsController_applyUsageSetup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyUsageSetupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureFlagManifestDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "features"
+        ]
+      }
+    },
     "/api/v1/platform/logging": {
       "get": {
         "operationId": "LogLevelController_read",
@@ -18288,6 +18435,8 @@
           "key": {
             "type": "string",
             "enum": [
+              "feature.docker",
+              "feature.android",
               "feature.ocr",
               "feature.firewall",
               "feature.egress-gateways",
@@ -18310,7 +18459,8 @@
               "container-images",
               "display",
               "android-apps",
-              "virtual-machines"
+              "virtual-machines",
+              "docker"
             ]
           },
           "revision": {
@@ -18341,6 +18491,9 @@
             "type": "boolean",
             "example": true
           },
+          "support": {
+            "$ref": "#/components/schemas/FeatureSupportDto"
+          },
           "effective": {
             "type": "boolean",
             "example": true
@@ -18353,6 +18506,11 @@
               "restart_required",
               "failed"
             ]
+          },
+          "syncErrorCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "The error code of the step that failed when syncStatus is failed."
           },
           "disablePolicy": {
             "type": "string",
@@ -18379,6 +18537,8 @@
             "items": {
               "type": "string",
               "enum": [
+                "feature.docker",
+                "feature.android",
                 "feature.ocr",
                 "feature.firewall",
                 "feature.egress-gateways",
@@ -18398,6 +18558,8 @@
             "items": {
               "type": "string",
               "enum": [
+                "feature.docker",
+                "feature.android",
                 "feature.ocr",
                 "feature.firewall",
                 "feature.egress-gateways",
@@ -18422,8 +18584,10 @@
           "mutable",
           "enabled",
           "supported",
+          "support",
           "effective",
           "syncStatus",
+          "syncErrorCode",
           "disablePolicy",
           "lifecycle",
           "removalCondition",
@@ -18457,6 +18621,8 @@
           "key": {
             "type": "string",
             "enum": [
+              "feature.docker",
+              "feature.android",
               "feature.ocr",
               "feature.firewall",
               "feature.egress-gateways",
@@ -34640,6 +34806,8 @@
               "feature_revision_conflict",
               "feature_dependency_conflict",
               "unknown_feature",
+              "usage_selection_empty",
+              "usage_setup_completed",
               "workflow_inputs_changed",
               "webhook_workflow_changed",
               "webhook_method_not_allowed",
@@ -34798,6 +34966,276 @@
         },
         "required": [
           "type"
+        ]
+      },
+      "FeatureSupportDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "not_configured",
+              "missing",
+              "unreachable"
+            ],
+            "example": "available"
+          },
+          "message": {
+            "type": "string",
+            "example": "Docker engine answers."
+          }
+        },
+        "required": [
+          "status",
+          "message"
+        ]
+      },
+      "FeatureDisableImpactRequestDto": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureFlagChangeDto"
+            }
+          }
+        },
+        "required": [
+          "changes"
+        ]
+      },
+      "FeatureShutdownImpactItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "managed-device",
+              "external-device"
+            ]
+          },
+          "count": {
+            "type": "number",
+            "example": 2,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "kind",
+          "count"
+        ]
+      },
+      "FeatureShutdownImpactDto": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string",
+            "enum": [
+              "feature.docker",
+              "feature.android",
+              "feature.ocr",
+              "feature.firewall",
+              "feature.egress-gateways",
+              "feature.image-builder",
+              "feature.display-virtual",
+              "feature.ai",
+              "feature.workflows",
+              "feature.resource-quota",
+              "feature.external-devices",
+              "feature.display-webrtc",
+              "feature.virtual-machines"
+            ],
+            "example": "feature.android"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureShutdownImpactItemDto"
+            }
+          }
+        },
+        "required": [
+          "feature",
+          "items"
+        ]
+      },
+      "FeatureDisableImpactDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "example": 3,
+            "minimum": 0
+          },
+          "features": {
+            "type": "array",
+            "description": "Every feature the changes turn off, including the features that need them.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "feature.docker",
+                "feature.android",
+                "feature.ocr",
+                "feature.firewall",
+                "feature.egress-gateways",
+                "feature.image-builder",
+                "feature.display-virtual",
+                "feature.ai",
+                "feature.workflows",
+                "feature.resource-quota",
+                "feature.external-devices",
+                "feature.display-webrtc",
+                "feature.virtual-machines"
+              ]
+            }
+          },
+          "impacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureShutdownImpactDto"
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "features",
+          "impacts"
+        ]
+      },
+      "UsageSetupOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "android",
+              "docker",
+              "virtual-machines"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "feature.docker",
+                "feature.android",
+                "feature.ocr",
+                "feature.firewall",
+                "feature.egress-gateways",
+                "feature.image-builder",
+                "feature.display-virtual",
+                "feature.ai",
+                "feature.workflows",
+                "feature.resource-quota",
+                "feature.external-devices",
+                "feature.display-webrtc",
+                "feature.virtual-machines"
+              ]
+            }
+          },
+          "support": {
+            "$ref": "#/components/schemas/FeatureSupportDto"
+          },
+          "selectable": {
+            "type": "boolean",
+            "example": true
+          },
+          "selected": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether the option is on now: the pre-selection."
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "android",
+                "docker",
+                "virtual-machines"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "flags",
+          "support",
+          "selectable",
+          "selected",
+          "requires"
+        ]
+      },
+      "UsageSetupDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "done"
+            ]
+          },
+          "revision": {
+            "type": "number",
+            "example": 0,
+            "minimum": 0
+          },
+          "completedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "completedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageSetupOptionDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "revision",
+          "completedAt",
+          "completedBy",
+          "options"
+        ]
+      },
+      "ApplyUsageSetupDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number",
+            "example": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "selection": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "android",
+                "docker",
+                "virtual-machines"
+              ]
+            }
+          },
+          "completedBy": {
+            "type": "string",
+            "description": "The account that finished the setup, for the record.",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "revision",
+          "selection"
         ]
       }
     }

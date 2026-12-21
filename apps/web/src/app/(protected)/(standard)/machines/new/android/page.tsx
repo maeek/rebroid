@@ -15,7 +15,8 @@ export default async function AddDevicePage({
   const [params, user, flags] = await Promise.all([searchParams, getCurrentUserContext(), loadFeatureFlags()])
   const { canCreate, canEnroll } = resolveAddDeviceAccess(
     user.permissions,
-    isFeatureEffective(flags, 'feature.external-devices')
+    isFeatureEffective(flags, 'feature.external-devices'),
+    isFeatureEffective(flags, 'feature.android')
   )
   const kind = firstSearchParamValue(params.kind)
   // Connecting a phone happens in a dialog over the inventory, so an old or new-tab link lands there.

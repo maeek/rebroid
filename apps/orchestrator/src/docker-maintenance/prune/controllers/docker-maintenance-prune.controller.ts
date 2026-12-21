@@ -9,8 +9,10 @@ import {
   DockerPruneResponseDto,
 } from '../../dto/docker-maintenance-response.dto';
 import { PruneImagesDto } from '../dto/prune-images.dto';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
+@RequiresFeature('feature.docker')
 @Controller('platform/docker/prune')
 export class DockerMaintenancePruneController {
   constructor(

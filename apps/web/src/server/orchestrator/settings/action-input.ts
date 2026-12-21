@@ -2,10 +2,17 @@ import 'server-only'
 import { z } from 'zod'
 import { actionId } from '@/server/actions/validated-action'
 import type { AutomationAiProvider, AutomationAiProviderModel } from '@/shared/contracts/ai-provider'
-import type { FeatureFlagKey, UpdateFeatureFlags } from '@/shared/contracts/feature-flags'
+import type {
+  FeatureFlagChange,
+  FeatureFlagKey,
+  UpdateFeatureFlags,
+  UsageSetupOptionId
+} from '@/shared/contracts/feature-flags'
 
 // Typed as a record so that adding a feature to the contract fails to compile until it is listed here.
 const featureFlagKeyNames: Record<FeatureFlagKey, true> = {
+  'feature.docker': true,
+  'feature.android': true,
   'feature.ocr': true,
   'feature.firewall': true,
   'feature.egress-gateways': true,
@@ -20,13 +27,32 @@ const featureFlagKeyNames: Record<FeatureFlagKey, true> = {
 }
 const featureFlagKey = z.enum(Object.keys(featureFlagKeyNames) as [FeatureFlagKey, ...FeatureFlagKey[]])
 
+const featureFlagChanges = z
+  .array(z.strictObject({ key: featureFlagKey, enabled: z.boolean() }))
+  .min(1)
+  .max(Object.keys(featureFlagKeyNames).length)
+
 export const featureFlagsInput = z.strictObject({
   revision: z.int().min(0).max(Number.MAX_SAFE_INTEGER),
-  changes: z
-    .array(z.strictObject({ key: featureFlagKey, enabled: z.boolean() }))
-    .min(1)
-    .max(Object.keys(featureFlagKeyNames).length)
+  changes: featureFlagChanges
 }) satisfies z.ZodType<UpdateFeatureFlags>
+
+export const featureImpactInput = featureFlagChanges satisfies z.ZodType<FeatureFlagChange[]>
+
+export const featureKeyInput = featureFlagKey
+
+const usageSetupOptionIdNames: Record<UsageSetupOptionId, true> = {
+  android: true,
+  docker: true,
+  'virtual-machines': true
+}
+
+export const usageSetupInput = z.strictObject({
+  revision: z.int().min(0).max(Number.MAX_SAFE_INTEGER),
+  selection: z
+    .array(z.enum(Object.keys(usageSetupOptionIdNames) as [UsageSetupOptionId, ...UsageSetupOptionId[]]))
+    .max(Object.keys(usageSetupOptionIdNames).length)
+})
 
 export const aiModelRole = z.enum(['controller', 'planner', 'vision'])
 const modelRoles = z.array(aiModelRole).max(3)

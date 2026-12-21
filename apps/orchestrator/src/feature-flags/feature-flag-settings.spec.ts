@@ -1,25 +1,33 @@
 import { featureFlagSettingsCodec } from './feature-flag-settings';
 
 describe('featureFlagSettingsCodec', () => {
-  it('starts optional runtime features disabled when their deployment support is absent', () => {
-    expect(featureFlagSettingsCodec(() => undefined).defaults()).toEqual({
+  it('starts runtime features at their defaults, with Docker and Android on', () => {
+    expect(featureFlagSettingsCodec().defaults()).toEqual({
       revision: 0,
+      shutdowns: {},
       values: expect.objectContaining({
-        'feature.ocr': false,
-        'feature.firewall': false,
+        'feature.docker': true,
+        'feature.android': true,
+        'feature.ocr': true,
         'feature.workflows': true,
         'feature.ai': false,
+        'feature.virtual-machines': false,
       }) as unknown,
     });
   });
 
   it('keeps stored runtime values and drops unknown or malformed entries', () => {
-    const codec = featureFlagSettingsCodec(() => 'configured');
+    const codec = featureFlagSettingsCodec();
     const defaults = codec.defaults();
     const normalized = codec.normalize(
       {
         revision: 4,
         values: { 'feature.ocr': false, 'feature.ai': 'yes', unknown: true },
+        shutdowns: {
+          'feature.android': { revision: 4, status: 'failed', errorCode: 'x' },
+          'feature.unknown': { revision: 4, status: 'pending' },
+          'feature.ocr': { revision: 'no', status: 'pending' },
+        },
       },
       defaults,
     );
@@ -27,18 +35,31 @@ describe('featureFlagSettingsCodec', () => {
     expect(normalized.values['feature.ocr']).toBe(false);
     expect(normalized.values['feature.ai']).toBe(defaults.values['feature.ai']);
     expect(normalized.values).not.toHaveProperty('unknown');
+    expect(normalized.shutdowns).toEqual({
+      'feature.android': { revision: 4, status: 'failed', errorCode: 'x' },
+    });
   });
 
   it('falls back to defaults for a malformed section', () => {
-    const codec = featureFlagSettingsCodec(() => undefined);
+    const codec = featureFlagSettingsCodec();
     const defaults = codec.defaults();
     expect(codec.normalize([], defaults)).toEqual(defaults);
     expect(codec.normalize({ revision: -2 }, defaults).revision).toBe(0);
     expect(codec.normalize({ revision: 1.5 }, defaults).revision).toBe(0);
   });
 
+  it('turns new flags on for settings stored before them, so upgrades keep their behaviour', () => {
+    const codec = featureFlagSettingsCodec();
+    expect(
+      codec.normalize(
+        { revision: 3, values: { 'feature.image-builder': true } },
+        codec.defaults(),
+      ).values,
+    ).toMatchObject({ 'feature.docker': true, 'feature.android': true });
+  });
+
   it('starts a feature added after the stored settings off when a stored dependency is off', () => {
-    const codec = featureFlagSettingsCodec(() => 'configured');
+    const codec = featureFlagSettingsCodec();
     const defaults = codec.defaults();
     expect(defaults.values['feature.egress-gateways']).toBe(true);
     expect(
@@ -56,5 +77,11 @@ describe('featureFlagSettingsCodec', () => {
         defaults,
       ).values['feature.egress-gateways'],
     ).toBe(true);
+    expect(
+      codec.normalize(
+        { revision: 3, values: { 'feature.docker': false } },
+        defaults,
+      ).values['feature.android'],
+    ).toBe(false);
   });
 });

@@ -17,6 +17,7 @@ import {
 import { z } from 'zod';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
+import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 const owners = z.strictObject({
   ownerUserIds: z.array(z.string().min(1).max(200)).min(1).max(256),
@@ -63,6 +64,7 @@ function presentSession(
 }
 
 @ApiTags('external-devices')
+@RequiresFeature('feature.android')
 @Controller('devices/external/viewer-sessions')
 export class ExternalViewerAdministrationController {
   constructor(

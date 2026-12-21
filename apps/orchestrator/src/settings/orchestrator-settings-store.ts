@@ -47,11 +47,14 @@ import {
 import type { AutomationAiProvider } from '../ai-provider/contracts/ai-provider';
 import type {
   FeatureFlagSettingsStorage,
+  FeatureSettingsSection,
   FirewallServiceSettingsReader,
   OcrServiceSettingsReader,
   PersistedSettingsSection,
   SettingsSectionCodec,
+  UsageSetupSettings,
 } from './contracts/settings-ports';
+import { isRecord } from '../common/object-record';
 
 export type StoredOrchestratorSettings = OrchestratorSettingsDto & {
   aiProviders: AutomationAiProvider[];
@@ -62,6 +65,31 @@ export type StoredOrchestratorSettings = OrchestratorSettingsDto & {
   logLevels?: Partial<Record<AdjustableLogService, LogLevel>>;
   externalAdbTcpPolicy?: ExternalAdbTcpPolicy;
   externalDeviceTrustPolicy: ExternalDeviceTrustPolicy;
+  setup: UsageSetupSettings;
+};
+
+/** A fresh install asks the initial administrator what it is for. */
+const freshUsageSetup = (): UsageSetupSettings => ({
+  status: 'pending',
+  completedAt: null,
+  completedBy: null,
+});
+
+/** A document stored without the section is from an upgrade or an older backup: it skips the usage setup. */
+const normalizeUsageSetup = (value: unknown): UsageSetupSettings => {
+  if (!isRecord(value) || value.status !== 'pending')
+    return {
+      status: 'done',
+      completedAt:
+        isRecord(value) && typeof value.completedAt === 'string'
+          ? value.completedAt
+          : null,
+      completedBy:
+        isRecord(value) && typeof value.completedBy === 'string'
+          ? value.completedBy
+          : null,
+    };
+  return freshUsageSetup();
 };
 
 /**
@@ -131,21 +159,27 @@ export class OrchestratorSettingsStore
 
   attachFeatureFlags<T>(
     codec: SettingsSectionCodec<T>,
-  ): PersistedSettingsSection<T> {
+  ): PersistedSettingsSection<FeatureSettingsSection<T>> {
     this.featureFlagsCodec = codec as SettingsSectionCodec<unknown>;
     this.invalidate();
+    const section = (
+      settings: StoredOrchestratorSettings,
+    ): FeatureSettingsSection<T> => ({
+      flags: settings.featureFlags as T,
+      setup: settings.setup,
+    });
     return {
-      defaults: () => codec.defaults(),
+      defaults: () => ({ flags: codec.defaults(), setup: freshUsageSetup() }),
       subscribeWithCurrent: (listener) =>
         this.subscribeWithCurrent((settings, initial) =>
-          listener(settings.featureFlags as T, initial),
+          listener(section(settings), initial),
         ),
       update: async (update) => {
-        const updated = await this.updateSettings((current) => ({
-          ...current,
-          featureFlags: update(current.featureFlags as T),
-        }));
-        return updated.featureFlags as T;
+        const updated = await this.updateSettings((current) => {
+          const next = update(section(current));
+          return { ...current, featureFlags: next.flags, setup: next.setup };
+        });
+        return section(updated);
       },
     };
   }
@@ -181,7 +215,10 @@ export class OrchestratorSettingsStore
   }
 
   private async load() {
-    let stored: Partial<StoredOrchestratorSettings> = {};
+    // Without a settings file the install is fresh, and its usage setup is still pending.
+    let stored: Partial<StoredOrchestratorSettings> = {
+      setup: freshUsageSetup(),
+    };
     try {
       const content = await readFile(this.settingsPath(), 'utf-8');
       stored = readSettingsFile(content) as Partial<StoredOrchestratorSettings>;
@@ -260,6 +297,7 @@ export class OrchestratorSettingsStore
         featureFlags: this.featureFlagsCodec.defaults(),
       }),
       externalDeviceTrustPolicy: { ...defaultExternalDeviceTrustPolicy },
+      setup: freshUsageSetup(),
     };
   }
 
@@ -330,6 +368,7 @@ export class OrchestratorSettingsStore
             defaults.featureFlags,
           )
         : value.featureFlags,
+      setup: normalizeUsageSetup(value.setup),
     };
   }
 

@@ -446,6 +446,32 @@ export class ExternalAndroidDevicesService
     return forgotten;
   }
 
+  /** The devices attached now, for the impact of turning Android off. */
+  async countAttached() {
+    return (await this.devices.findActive()).length;
+  }
+
+  /**
+   * Detaches every attached device through its current attachment, which ends its viewer sessions, and keeps
+   * its enrollment. For turning Android off.
+   */
+  async detachAll(signal: AbortSignal) {
+    for (const { id } of await this.devices.findActive()) {
+      signal.throwIfAborted();
+      await this.lock.run(id, async () => {
+        const device = await this.devices.findById(id);
+        if (!device?.attemptId) return;
+        await this.attempts.detach(device);
+        await this.devices.updateDetached(id, {
+          connection: {
+            ...disconnected(device.connection),
+            observedAt: new Date().toISOString(),
+          },
+        });
+      });
+    }
+  }
+
   disconnect(id: string, actor: ExternalDeviceActor) {
     return this.lock.run(id, async () => {
       const device = await this.get(id, actor);
@@ -500,6 +526,7 @@ export class ExternalAndroidDevicesService
           device.ownerUserId,
           limits.maxOpenDevices,
           openDeviceQuotaError,
+          'feature.android',
         );
         const admitted = await this.devices.reserveAttempt(manager, device.id, {
           selector,

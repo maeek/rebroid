@@ -10,8 +10,7 @@ import { getAppsListPageData } from '../apps-list/page-data.server'
 import { DeviceInventory } from './device-inventory'
 import { loadVirtualMachineInventory } from './virtual-machine-inventory.server'
 
-async function readExternalInventory() {
-  const flags = await loadFeatureFlags()
+async function readExternalInventory(flags: Awaited<ReturnType<typeof loadFeatureFlags>>) {
   if (!flags) return { external: null, externalError: true }
   if (!isFeatureEffective(flags, 'feature.external-devices')) return { external: null, externalError: false }
   try {
@@ -22,10 +21,12 @@ async function readExternalInventory() {
   }
 }
 export async function DevicesPageEntry() {
-  const user = await getCurrentUserContext()
+  const [user, flags] = await Promise.all([getCurrentUserContext(), loadFeatureFlags()])
+  // An unreadable manifest keeps the managed list: the orchestrator still refuses what Android being off forbids.
+  const androidEnabled = !flags || isFeatureEffective(flags, 'feature.android')
   const [managed, external, virtualMachines] = await Promise.all([
-    getAppsListPageData(),
-    readExternalInventory(),
+    getAppsListPageData({ androidEnabled }),
+    readExternalInventory(flags),
     loadVirtualMachineInventory(user)
   ])
   const visibleIds = new Set(

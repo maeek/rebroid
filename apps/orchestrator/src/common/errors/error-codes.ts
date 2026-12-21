@@ -94,6 +94,8 @@ const featureErrorCodes = [
   'feature_revision_conflict',
   'feature_dependency_conflict',
   'unknown_feature',
+  'usage_selection_empty',
+  'usage_setup_completed',
 ] as const;
 
 /** Workflows, webhooks and their keys. */

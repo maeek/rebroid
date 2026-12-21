@@ -44,7 +44,12 @@ import {
   failureStatusMessage,
 } from '../../common/utils/application-failure';
 
-type StopOptions = { reason?: string; details?: Record<string, unknown> };
+type StopOptions = {
+  reason?: string;
+  details?: Record<string, unknown>;
+  /** Removes the container and per-device network after the stop, whatever the setting says. */
+  removeRuntime?: boolean;
+};
 
 @Injectable()
 export class AndroidAppsPowerService {
@@ -234,6 +239,25 @@ export class AndroidAppsPowerService {
     return this.queries.decorate(app);
   }
 
+  /**
+   * Stops the device and waits for the background stop to finish. Rejects when the stop or its cleanup failed,
+   * so a caller such as turning Android off can report it and try again.
+   */
+  async stopAndSettle(id: string, options: StopOptions = {}) {
+    await this.stop(id, options);
+    await this.backgroundJobs.settled(id);
+    const app = await this.queries.getStored(id);
+    if (app.lifecycleStage !== AndroidApplicationLifecycleStage.Stopped)
+      throw new ConflictException(
+        errorBody(
+          'application_state_changed',
+          `${app.name} did not stop. Check its logs, then try again.`,
+          { retryable: true },
+        ),
+      );
+    return app;
+  }
+
   async stopIfInactive(candidate: InactivityCandidate) {
     if (this.backgroundJobs.hasWork(candidate.id)) return;
     const app = await this.queries.getStored(candidate.id);
@@ -328,7 +352,10 @@ export class AndroidAppsPowerService {
     }
     await this.cleanup.releaseDisplaySessions(id, 'stopping');
     try {
-      if ((await this.settings.getSettings()).removeRuntimeOnStop) {
+      if (
+        options.removeRuntime ||
+        (await this.settings.getSettings()).removeRuntimeOnStop
+      ) {
         await this.cleanup.removeStoppedRuntime(app);
         app.recreateContainerOnNextStart = false;
       } else if (app.recreateContainerOnNextStart && app.containerId) {

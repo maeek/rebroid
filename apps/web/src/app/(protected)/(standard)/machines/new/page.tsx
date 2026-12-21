@@ -10,7 +10,8 @@ export default async function NewMachinePage() {
   const [user, flags] = await Promise.all([getCurrentUserContext(), loadFeatureFlags()])
   const { canCreate, canEnroll } = resolveAddDeviceAccess(
     user.permissions,
-    isFeatureEffective(flags, 'feature.external-devices')
+    isFeatureEffective(flags, 'feature.external-devices'),
+    isFeatureEffective(flags, 'feature.android')
   )
   const kinds = availableMachineKinds({
     android: canCreate,

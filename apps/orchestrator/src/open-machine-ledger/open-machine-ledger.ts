@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
-import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+import {
+  FeatureDisabledException,
+  FeatureFlagsService,
+} from '../feature-flags/feature-flags.service';
+import type { FeatureFlagKey } from '../feature-flags/feature-flag.registry';
 import type {
   OpenMachineCounter,
   OpenMachineLedgerPort,
@@ -31,14 +35,19 @@ export class OpenMachineLedger implements OpenMachineLedgerPort {
   /**
    * Sums every counter in the given transaction and throws the caller's
    * conflict when the owner has reached the limit. Skipped without a limit or
-   * while `feature.resource-quota` is off.
+   * while `feature.resource-quota` is off. With `feature`, refuses first
+   * while that feature is not effective: Android starts and attachments stop
+   * as soon as Android is turned off, and VMs still count toward the limit.
    */
   async assertOpenMachineSlot(
     manager: EntityManager,
     ownerUserId: string | null,
     limit: number | undefined,
     errorShape: OpenMachineQuotaError,
+    feature?: FeatureFlagKey,
   ) {
+    if (feature && !this.features.isEnabled(feature))
+      throw new FeatureDisabledException(feature);
     if (
       limit === undefined ||
       !this.features.isEnabled('feature.resource-quota')

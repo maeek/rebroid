@@ -1,5 +1,6 @@
 export const requiredPasswordChangePath = '/account/required-password-change'
 export const mfaSetupPath = '/account/mfa-setup'
+export const usageSetupPath = '/account/usage-setup'
 
 // Only console pages are valid sign-in destinations. Public hooks, API routes and auth
 // callbacks can carry credentials or have side effects when visited.

@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { isFeatureEffective } from './feature-availability'
 import type { FeatureFlagKey, FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 type FeatureFlagsContextValue = {
@@ -46,7 +47,7 @@ export const FeatureFlagsProvider = ({
       manifest,
       isLoading,
       getFeature: key => states.get(key),
-      isFeatureEnabled: key => states.get(key)?.effective === true
+      isFeatureEnabled: key => isFeatureEffective(manifest, key)
     }
   }, [isLoading, manifest])
 

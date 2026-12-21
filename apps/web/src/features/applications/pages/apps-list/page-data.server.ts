@@ -7,12 +7,14 @@ import { listApplicationGallery } from '@/server/orchestrator/applications/appli
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { getServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
-import { hasPermission } from '@/shared/permissions/permissions'
+import { hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 
-export const getAppsListPageData = async () => {
+/** With Android turned off there are no managed devices to list, and nobody may create or run one. */
+export const getAppsListPageData = async ({ androidEnabled = true }: { androidEnabled?: boolean } = {}) => {
   const initialSettingsPromise = getServerOrchestratorUiSettings()
   const user = await getCurrentUserContext()
-  const appsPromise = listApplicationGallery(user)
+  const can = (permission: PermissionId) => androidEnabled && hasPermission(user.permissions, permission)
+  const appsPromise = (androidEnabled ? listApplicationGallery(user) : Promise.resolve([]))
     .then(async rows => {
       const icons = await getStoredAppIcons(rows.map(row => row.id))
       return {
@@ -36,11 +38,11 @@ export const getAppsListPageData = async () => {
 
   return {
     ...gallery,
-    canCreate: hasPermission(user.permissions, 'applications:create'),
-    canStart: hasPermission(user.permissions, 'applications:start'),
-    canStop: hasPermission(user.permissions, 'applications:stop'),
-    canDelete: hasPermission(user.permissions, 'applications:delete'),
-    canViewSnapshots: hasPermission(user.permissions, 'applications:capture-screenshot'),
+    canCreate: can('applications:create'),
+    canStart: can('applications:start'),
+    canStop: can('applications:stop'),
+    canDelete: can('applications:delete'),
+    canViewSnapshots: can('applications:capture-screenshot'),
     canFilterByOwner: user.isPlatformAdmin,
     currentOwnerUserId: user.ownerUserId,
     initialSettings

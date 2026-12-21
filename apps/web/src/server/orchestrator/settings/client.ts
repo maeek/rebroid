@@ -8,11 +8,18 @@ import {
   aiProviderModelSchema,
   aiProviderRemoteModelSchema,
   aiProviderSchema,
+  featureDisableImpactSchema,
   featureFlagManifestSchema,
-  orchestratorSettingsSchema
+  orchestratorSettingsSchema,
+  usageSetupSchema
 } from './schemas'
 import type { AutomationAiProvider, AutomationAiProviderModel } from '@/shared/contracts/ai-provider'
-import type { UpdateFeatureFlags } from '@/shared/contracts/feature-flags'
+import type {
+  ApplyUsageSetup,
+  FeatureFlagChange,
+  FeatureFlagKey,
+  UpdateFeatureFlags
+} from '@/shared/contracts/feature-flags'
 import type { RuntimeUiSettingsPatch } from '@/shared/model/settings/orchestrator-ui-settings'
 
 export const orchestratorSettingsClient = {
@@ -34,6 +41,28 @@ export const orchestratorSettingsClient = {
 
   updateFeatures(input: UpdateFeatureFlags) {
     return jsonRequest('/features', 'PATCH', input, featureFlagManifestSchema)
+  },
+
+  refreshFeatureSupport() {
+    return emptyRequest('/features/support/refresh', featureFlagManifestSchema, { method: 'POST' })
+  },
+
+  previewFeatureImpact(changes: FeatureFlagChange[]) {
+    return jsonRequest('/features/impact', 'POST', { changes }, featureDisableImpactSchema)
+  },
+
+  retryFeatureSynchronization(key: FeatureFlagKey) {
+    return emptyRequest(`/features/${encodePathSegment(key)}/synchronization/retry`, featureFlagManifestSchema, {
+      method: 'POST'
+    })
+  },
+
+  getUsageSetup() {
+    return emptyRequest('/features/usage-setup', usageSetupSchema)
+  },
+
+  applyUsageSetup(input: ApplyUsageSetup) {
+    return jsonRequest('/features/usage-setup', 'POST', input, featureFlagManifestSchema)
   },
 
   listAiProviders(signal?: AbortSignal) {

@@ -48,6 +48,20 @@ export class DockerHealthService
     }
   }
 
+  /** Why the engine may not suit Android devices, or null when it suits them or cannot be inspected. */
+  async runtimeSuitabilityNote(
+    options?: DockerOperationOptions,
+  ): Promise<string | null> {
+    try {
+      const health = assessRuntimeSuitability(await this.engine.info(options), {
+        adbAppRule: this.adbAppRule,
+      });
+      return health.ok ? null : health.message;
+    } catch {
+      return null;
+    }
+  }
+
   private failedProbe(error: unknown): ServiceHealth {
     // A slow answer means Docker is reachable but busy; it is not reported as offline.
     if (error instanceof OperationDeadlineExceededError) {
