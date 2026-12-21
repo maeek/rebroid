@@ -4,6 +4,7 @@ import {
   connect,
   ConnectionClosedError,
   DomainEventID,
+  DomainEventIOErrorAction,
   DomainEventType,
   ErrorNumber,
   EventOverflowError,
@@ -12,6 +13,8 @@ import {
   LibvirtError,
   NetworkEventID,
   NetworkEventLifecycleType,
+  NodeDeviceEventID,
+  NodeDeviceEventLifecycleType,
   StoragePoolEventID,
   type SupportedDomainEventID,
 } from "./index";
@@ -213,6 +216,86 @@ describe("events", () => {
     await daemon.done();
   });
 
+  it("deliver node device events and share a registration filtered by device name", async () => {
+    const daemon = ReplayDaemon.fromFixture("node-device-events");
+    const client = await openRecorded(daemon);
+
+    const dev = { name: "pci_0000_00_1f_2" };
+    const first = await client.nodeDeviceEvents(NodeDeviceEventID.LIFECYCLE, {
+      dev,
+    });
+    const second = await client.nodeDeviceEvents(NodeDeviceEventID.LIFECYCLE, {
+      dev: { ...dev },
+    });
+    const updates = await client.nodeDeviceEvents(NodeDeviceEventID.UPDATE);
+    await daemon.reached("registered");
+    daemon.resume();
+
+    const deleted = {
+      value: { dev, event: NodeDeviceEventLifecycleType.DELETED, detail: 0 },
+      done: false,
+    };
+    const created = {
+      value: { dev, event: NodeDeviceEventLifecycleType.CREATED, detail: 0 },
+      done: false,
+    };
+    assert.deepEqual(await first.next(), deleted);
+    assert.deepEqual(await first.next(), created);
+    assert.deepEqual(await second.next(), deleted);
+    assert.deepEqual(await updates.next(), {
+      value: { dev: { name: "net_eth0" } },
+      done: false,
+    });
+    await first.return();
+    await second.return();
+    await updates.return();
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("deliver health events, with the reason of a power management event beside its domain", async () => {
+    const daemon = ReplayDaemon.fromFixture("domain-health-events");
+    const client = await openRecorded(daemon);
+
+    const suspended = await client.domainEvents(DomainEventID.PMSUSPEND);
+    const ioErrors = await client.domainEvents(DomainEventID.IO_ERROR_REASON);
+    const thresholds = await client.domainEvents(DomainEventID.BLOCK_THRESHOLD);
+    await daemon.reached("registered");
+    daemon.resume();
+
+    assert.deepEqual(await suspended.next(), {
+      value: { dom: testDomain, reason: 0 },
+      done: false,
+    });
+    assert.deepEqual(await ioErrors.next(), {
+      value: {
+        dom: testDomain,
+        srcPath: "/var/lib/libvirt/images/test.qcow2",
+        devAlias: "virtio-disk0",
+        action: DomainEventIOErrorAction.PAUSE,
+        reason: "enospc",
+      },
+      done: false,
+    });
+    assert.deepEqual(await thresholds.next(), {
+      value: {
+        dom: testDomain,
+        dev: "vda",
+        path: null,
+        threshold: 8n * 1024n ** 3n,
+        excess: 4096n,
+      },
+      done: false,
+    });
+    await suspended.return();
+    await ioErrors.return();
+    await thresholds.return();
+
+    await client.close();
+    await daemon.done();
+  });
+
   it("stamp every event with its arrival position on the connection, across subscriptions", async () => {
     const daemon = ReplayDaemon.fromFixture("network-and-pool-events");
     const client = await openRecorded(daemon);
@@ -324,7 +407,11 @@ describe("events", () => {
     const client = await openRecorded(daemon);
 
     await assert.rejects(
-      client.domainEvents(DomainEventID.WATCHDOG as SupportedDomainEventID),
+      client.domainEvents(DomainEventID.GRAPHICS as SupportedDomainEventID),
+      RangeError,
+    );
+    await assert.rejects(
+      client.nodeDeviceEvents(2 as typeof NodeDeviceEventID.UPDATE),
       RangeError,
     );
     await assert.rejects(

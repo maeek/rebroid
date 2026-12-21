@@ -10,6 +10,7 @@ describe('reading machine XML', () => {
       vcpus: 4,
       memoryBytes: 8 * 1024 ** 3,
       firmware: { type: 'uefi', secureBoot: true },
+      osId: 'http://fedoraproject.org/fedora/41',
     });
     expect(facts.disks).toEqual([
       {
@@ -122,6 +123,7 @@ describe('reading machine XML', () => {
       vcpus: null,
       memoryBytes: null,
       firmware: { type: 'bios', secureBoot: false },
+      osId: null,
       disks: [],
       interfaces: [],
       graphics: [],

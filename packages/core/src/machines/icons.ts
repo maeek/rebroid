@@ -8,6 +8,7 @@ export const machineIconKeys = [
   "ubuntu",
   "debian",
   "fedora",
+  "redhat",
   "arch",
   "opensuse",
   "windows",

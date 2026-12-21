@@ -1,8 +1,25 @@
 import type { LibvirtClient } from '@rebroid/libvirt-rpc';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 
-/** libvirtd allows 5 concurrent calls per client by default; stay one under. */
+/**
+ * libvirtd runs 5 calls per client at once by default (`max_client_requests`)
+ * and stops reading from a client that has reached it, keepalive included. So
+ * calls that can take long stay one under on every connection.
+ */
 const MAX_IN_FLIGHT_PER_CONNECTION = 4;
+
+/**
+ * Reads the daemon answers at once may queue this deep on a connection. The
+ * daemon still runs 5 at a time, but the next ones are already in its socket,
+ * so a burst costs one round trip instead of one per 4 calls.
+ */
+const MAX_READS_IN_FLIGHT_PER_CONNECTION = 32;
+
+/**
+ * `read` is a call the daemon answers from its own state; `lifecycle` is
+ * everything that can take long, such as a call that waits for QEMU.
+ */
+export type PoolTaskKind = 'read' | 'lifecycle';
 
 /**
  * How long an aborted call keeps its slot. The protocol cannot cancel a call
@@ -20,11 +37,15 @@ export type PoolTask<T> = (
 interface Slot {
   client: LibvirtClient | null;
   opening: Promise<LibvirtClient> | null;
+  /** Lifecycle tasks running. */
   inFlight: number;
+  /** Read tasks running. */
+  reads: number;
 }
 
 interface Entry {
   task: PoolTask<unknown>;
+  kind: PoolTaskKind;
   signal: AbortSignal;
   resolve: (value: unknown) => void;
   reject: (error: unknown) => void;
@@ -38,7 +59,10 @@ interface Entry {
 export interface CallPoolOptions {
   /** Connections in the pool. Opened on first use unless `initial` holds them. */
   size: number;
+  /** Lifecycle tasks one connection carries at once. */
   maxInFlight?: number;
+  /** Read tasks one connection carries at once. */
+  maxReadsInFlight?: number;
   /** How long a call that was aborted while running keeps its slot. */
   abortedHoldMs?: number;
   /** Opens one more connection. May reject; the next call tries again. */
@@ -56,8 +80,10 @@ export interface PoolStats {
 
 /**
  * Runs tasks on a fixed set of connections. Each connection carries at most
- * `maxInFlight` tasks at once; a task goes to the least busy one, and the
- * rest wait in one FIFO queue. A task's `signal` covers its whole life,
+ * `maxInFlight` lifecycle tasks and `maxReadsInFlight` read tasks at once; a
+ * task goes to the least busy connection, and the rest wait in one FIFO queue,
+ * where a kind that has no room does not hold back the other. A task's
+ * `signal` covers its whole life,
  * queue time included: aborting it removes it from the queue or, once
  * running, stops waiting for it at once. A slot stays taken while a call may
  * still run in the daemon, because libvirt cannot cancel a call: until the
@@ -68,6 +94,7 @@ export interface PoolStats {
 export class CallPool {
   readonly #slots: Slot[];
   readonly #maxInFlight: number;
+  readonly #maxReads: number;
   readonly #abortedHoldMs: number;
   readonly #holds = new Set<() => void>();
   #idleWaiters: (() => void)[] = [];
@@ -78,11 +105,13 @@ export class CallPool {
 
   constructor(options: CallPoolOptions) {
     this.#maxInFlight = options.maxInFlight ?? MAX_IN_FLIGHT_PER_CONNECTION;
+    this.#maxReads =
+      options.maxReadsInFlight ?? MAX_READS_IN_FLIGHT_PER_CONNECTION;
     this.#abortedHoldMs = options.abortedHoldMs ?? ABORTED_CALL_HOLD_MS;
     this.#open = options.open;
     this.#onChange = options.onChange;
     this.#slots = Array.from({ length: options.size }, (_, index) => {
-      const slot: Slot = { client: null, opening: null, inFlight: 0 };
+      const slot: Slot = { client: null, opening: null, inFlight: 0, reads: 0 };
       const initial = options.initial?.[index];
       if (initial) this.#attach(slot, initial);
       return slot;
@@ -91,7 +120,10 @@ export class CallPool {
 
   stats(): PoolStats {
     return {
-      inFlight: this.#slots.reduce((sum, slot) => sum + slot.inFlight, 0),
+      inFlight: this.#slots.reduce(
+        (sum, slot) => sum + slot.inFlight + slot.reads,
+        0,
+      ),
       queued: this.#queue.length,
     };
   }
@@ -103,7 +135,11 @@ export class CallPool {
     }
   }
 
-  run<T>(task: PoolTask<T>, signal: AbortSignal): Promise<T> {
+  run<T>(
+    task: PoolTask<T>,
+    signal: AbortSignal,
+    kind: PoolTaskKind = 'lifecycle',
+  ): Promise<T> {
     if (this.#closed) {
       return Promise.reject(new LibvirtAdapterError('HostUnavailable'));
     }
@@ -111,6 +147,7 @@ export class CallPool {
     return new Promise<T>((resolve, reject) => {
       const entry: Entry = {
         task: task as PoolTask<unknown>,
+        kind,
         signal,
         resolve: resolve as (value: unknown) => void,
         reject,
@@ -203,14 +240,24 @@ export class CallPool {
     });
   }
 
-  #pick(): Slot | undefined {
+  /** The least busy connection with room for a task of `kind`; an open one wins a tie. */
+  #pick(kind: PoolTaskKind): Slot | undefined {
     let best: Slot | undefined;
     for (const slot of this.#slots) {
-      if (slot.inFlight >= this.#maxInFlight) continue;
+      const full =
+        kind === 'read'
+          ? slot.reads >= this.#maxReads
+          : slot.inFlight >= this.#maxInFlight;
+      if (full) continue;
+      if (!best) {
+        best = slot;
+        continue;
+      }
+      const load = slot.inFlight + slot.reads;
+      const bestLoad = best.inFlight + best.reads;
       if (
-        !best ||
-        slot.inFlight < best.inFlight ||
-        (slot.inFlight === best.inFlight && slot.client && !best.client)
+        load < bestLoad ||
+        (load === bestLoad && slot.client && !best.client)
       ) {
         best = slot;
       }
@@ -219,19 +266,25 @@ export class CallPool {
   }
 
   #drain() {
-    for (
-      let slot = this.#pick();
-      slot && this.#queue.length > 0;
-      slot = this.#pick()
-    ) {
-      const entry = this.#queue.shift();
-      if (entry) this.#dispatch(slot, entry);
+    const full = new Set<PoolTaskKind>();
+    let index = 0;
+    while (index < this.#queue.length && full.size < 2) {
+      const entry = this.#queue[index];
+      const slot = full.has(entry.kind) ? undefined : this.#pick(entry.kind);
+      if (!slot) {
+        full.add(entry.kind);
+        index += 1;
+        continue;
+      }
+      this.#queue.splice(index, 1);
+      this.#dispatch(slot, entry);
     }
   }
 
   #dispatch(slot: Slot, entry: Entry) {
     entry.running = true;
-    slot.inFlight += 1;
+    const count = entry.kind === 'read' ? 'reads' : 'inFlight';
+    slot[count] += 1;
     const run = async () => {
       const client = slot.client ?? (await this.#openSlot(slot));
       if (entry.signal.aborted) throw entry.signal.reason;
@@ -250,7 +303,7 @@ export class CallPool {
         },
       )
       .finally(() => {
-        slot.inFlight -= 1;
+        slot[count] -= 1;
         this.#drain();
         this.#changed();
         if (this.stats().inFlight === 0) {

@@ -113,6 +113,8 @@ export interface MachineSummary {
   /** The configured maximum memory in bytes; null when the XML could not be read. */
   memoryBytes: number | null;
   firmware: MachineFirmware | null;
+  /** The libosinfo id from the XML's metadata; null when none is recorded. */
+  osId: string | null;
   autostart: boolean;
   /** False for a transient machine, which disappears when it stops. */
   persistent: boolean;
@@ -131,7 +133,7 @@ export const summaryOf = (
 ): MachineSummary => {
   const { hostId, uuid, name, state, stateReason, vcpus, memoryBytes } =
     machine;
-  const { firmware, autostart, persistent, warning } = machine;
+  const { firmware, osId, autostart, persistent, warning } = machine;
   return {
     hostId,
     uuid,
@@ -141,6 +143,7 @@ export const summaryOf = (
     vcpus,
     memoryBytes,
     firmware,
+    osId,
     autostart,
     persistent,
     ...(warning ? { warning } : {}),

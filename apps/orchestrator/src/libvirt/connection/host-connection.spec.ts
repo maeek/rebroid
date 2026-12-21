@@ -55,6 +55,7 @@ const reasonOf = (state: HostState) =>
     : state.reason;
 
 const read = { procedure: 'testCall', kind: 'read' } as const;
+const slow = { procedure: 'slowCall', kind: 'lifecycle' } as const;
 
 beforeEach(() => {
   Logger.overrideLogger(false);
@@ -527,14 +528,14 @@ describe('calls', () => {
     await connection.stop();
   });
 
-  it('spreads calls over the least busy connections and holds at 4 in flight each', async () => {
+  it('spreads slow calls over the least busy connections and holds at 4 in flight each', async () => {
     const { connection, transport } = setup();
     connection.start();
     await settle();
     const clients: unknown[] = [];
     const gates = Array.from({ length: 13 }, () => deferred());
     const results = gates.map((gate) =>
-      connection.call({ ...read, deadlineMs: 600_000 }, async (client) => {
+      connection.call({ ...slow, deadlineMs: 600_000 }, async (client) => {
         clients.push(client);
         await gate.promise;
         return clients.indexOf(client);
@@ -569,12 +570,15 @@ describe('calls', () => {
     // Fill all 12 slots with calls that never finish within the test.
     const busy = Array.from({ length: 12 }, () =>
       connection
-        .call({ ...read, deadlineMs: 600_000 }, () => hold.promise)
+        .call({ ...slow, deadlineMs: 600_000 }, () => hold.promise)
         .catch(() => undefined),
     );
     await settle();
 
-    const queued = connection.call(read, async () => 'late');
+    const queued = connection.call(
+      { ...slow, deadlineMs: 10_000 },
+      async () => 'late',
+    );
     const outcome = queued.then(
       () => 'resolved',
       (error: unknown) => error,
@@ -598,14 +602,14 @@ describe('calls', () => {
     await settle();
     const hold = deferred();
     const busy = Array.from({ length: 12 }, () =>
-      connection.call({ ...read, deadlineMs: 600_000 }, () => hold.promise),
+      connection.call({ ...slow, deadlineMs: 600_000 }, () => hold.promise),
     );
     await settle();
 
     const controller = new AbortController();
     let ran = false;
     const queued = connection.call(
-      { ...read, signal: controller.signal },
+      { ...slow, signal: controller.signal },
       async () => {
         ran = true;
       },
@@ -621,6 +625,41 @@ describe('calls', () => {
     await Promise.all(busy);
     await settle();
     expect(ran).toBe(false);
+    await connection.stop();
+  });
+
+  it('runs reads 32 deep on each connection, past slow calls that fill theirs', async () => {
+    const { connection } = setup();
+    connection.start();
+    await settle();
+    const hold = deferred();
+    const busy = Array.from({ length: 12 }, () =>
+      connection.call({ ...slow, deadlineMs: 600_000 }, () => hold.promise),
+    );
+    await settle();
+
+    const clients: unknown[] = [];
+    const gate = deferred();
+    const reads = Array.from({ length: 97 }, () =>
+      connection.call({ ...read, deadlineMs: 600_000 }, async (client) => {
+        clients.push(client);
+        await gate.promise;
+      }),
+    );
+    await settle();
+
+    // 96 run (3 connections x 32) although every slow slot is taken; the 97th waits.
+    expect(clients).toHaveLength(96);
+    const perClient = new Map<unknown, number>();
+    for (const client of clients) {
+      perClient.set(client, (perClient.get(client) ?? 0) + 1);
+    }
+    expect([...perClient.values()]).toEqual([32, 32, 32]);
+
+    gate.resolve();
+    hold.resolve();
+    await Promise.all([...reads, ...busy]);
+    expect(clients).toHaveLength(97);
     await connection.stop();
   });
 

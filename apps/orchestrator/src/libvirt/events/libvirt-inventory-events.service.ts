@@ -7,6 +7,7 @@ import {
   StoragePoolEventID,
   type LibvirtClient,
 } from '@rebroid/libvirt-rpc';
+import { mapWithConcurrency } from '../../common/map-with-concurrency';
 import { rawErrorDetail } from '../connection/error-mapping';
 import {
   HostConnectionHooks,
@@ -28,6 +29,9 @@ import {
 import { formatUuid } from '../inventory/uuid';
 
 type ObjectKind = 'machine' | 'network' | 'storage-pool';
+
+/** Event registrations sent at once when a host connects. */
+const SUBSCRIBE_CONCURRENCY = 4;
 
 interface MappedEvent {
   kind: ObjectKind;
@@ -233,14 +237,15 @@ export class LibvirtInventoryEvents implements LibvirtInventoryEventsPort {
 
   async #subscribeHost(session: EventConnectionSession): Promise<void> {
     const { hostId, client, signal } = session;
-    // One at a time: the event connection allows few concurrent calls.
-    const streams: { name: string; events: AsyncIterable<MappedEvent> }[] = [];
-    for (const source of sources) {
-      streams.push({
+    // A few at a time: the daemon runs 5 calls of one connection at once.
+    const streams = await mapWithConcurrency(
+      sources,
+      SUBSCRIBE_CONCURRENCY,
+      async (source) => ({
         name: source.name,
         events: await source.subscribe(client, signal, this.bufferSize),
-      });
-    }
+      }),
+    );
     this.#live.set(hostId, signal);
     const order = new ArrivalOrder((events) => {
       if (signal.aborted) return;

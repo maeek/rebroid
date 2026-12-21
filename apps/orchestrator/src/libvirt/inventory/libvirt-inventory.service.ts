@@ -1,8 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
-  ConnectGetAllDomainStatsFlags,
   ConnectListAllDomainsFlags,
-  DomainStatsTypes,
   type LibvirtClient,
   type NonnullDomain,
   type NonnullNetwork,
@@ -32,15 +30,27 @@ import type {
   VolumeSummary,
 } from '../contracts/libvirt-storage';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
-import { readMachineStats } from './machine-stats';
+import { domainHandle, networkHandle, storagePoolHandle } from './handles';
+import { MachineStatsSampler } from './machine-stats-sampler';
+import { SharedRead } from './shared-read';
 import { readMachineXml, type MachineXmlFacts } from './machine-xml';
 import { machineStateOf } from './machine-state';
 import { readNetworkXml } from './network-xml';
 import { readPoolXml, readVolumeXml } from './storage-xml';
 import { formatUuid, uuidBytes } from './uuid';
 
-/** Machines, volumes and the like read at once on one host, so a long list does not queue behind itself. */
-const READ_CONCURRENCY = 6;
+/**
+ * Objects of one list read at once. Their calls go out together, so a list
+ * costs a few round trips instead of one per object; the pool spreads them
+ * over its connections.
+ */
+const READ_CONCURRENCY = 32;
+
+/**
+ * How long a host's resources answer further reads. Shorter than the console's
+ * 5 s poll, so every poll of one viewer gets a new sample.
+ */
+const HOST_RESOURCES_TTL_MS = 2_000;
 
 /**
  * Flag 0 is the only value this adapter passes for XML: libvirt's `SECURE`
@@ -73,6 +83,13 @@ const fieldOf =
   (name: string): number =>
     Number(params.find((param) => param.field === name)?.value ?? 0n);
 
+/** What a machine read takes from the list or the lookup instead of the handle. */
+interface MachineFacts {
+  name: string;
+  persistent: boolean;
+  autostart: boolean;
+}
+
 /** The connection a read runs on: a full snapshot uses the one kept for quick reads. */
 type ReadLane = 'event' | 'pool';
 
@@ -97,15 +114,41 @@ const readOrNull = <T>(
 /** True for a raw libvirt error or an adapter error that says the object is gone. */
 const isNotFound = (error: unknown) => libvirtErrorKind(error) === 'NotFound';
 
+/** How many fields a host's node statistics have; libvirt wants the exact number. */
+interface NodeStatCounts {
+  cpu: number;
+  memory: number;
+}
+
 /**
  * `LibvirtInventoryPort` on the host registry's call pool. Every read is one
  * pooled call (so a host that is down fails with `HostUnavailable` and a
  * deadline covers the whole read); the libvirt objects are translated into the
  * contract types here, so nothing outside `libvirt/` handles XML.
+ *
+ * A read costs one round trip to the host where libvirt allows it: objects are
+ * addressed by UUID without a lookup first (see `handles.ts`), and the calls
+ * of one read go out together. Machine statistics and host resources are
+ * samples many readers share (`MachineStatsSampler`, `SharedRead`).
  */
 @Injectable()
 export class LibvirtInventoryService implements LibvirtInventoryPort {
-  constructor(private readonly registry: LibvirtHostRegistry) {}
+  private readonly stats: MachineStatsSampler;
+  private readonly resources: SharedRead<HostId, HostResources>;
+  private readonly nodeStatCounts = new Map<HostId, NodeStatCounts>();
+
+  constructor(private readonly registry: LibvirtHostRegistry) {
+    this.stats = new MachineStatsSampler((hostId, read) =>
+      this.registry.call(
+        hostId,
+        { procedure: 'connectGetAllDomainStats', ...READ },
+        read,
+      ),
+    );
+    this.resources = new SharedRead(HOST_RESOURCES_TTL_MS, (hostId) =>
+      this.sampleHostResources(hostId),
+    );
+  }
 
   async readHostSnapshot(
     hostId: HostId,
@@ -145,8 +188,8 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
             { needResults: 1, flags },
             { signal: callSignal },
           );
-        const all = await list(0);
-        const [persistentOnly, autostarted] = await Promise.all([
+        const [all, persistentOnly, autostarted] = await Promise.all([
+          list(0),
           list(ConnectListAllDomainsFlags.PERSISTENT),
           list(ConnectListAllDomainsFlags.AUTOSTART),
         ]);
@@ -177,6 +220,7 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
             },
             (client, callSignal) =>
               this.readMachine(client, callSignal, hostId, dom, {
+                name: dom.name,
                 persistent: persistent.has(uuid),
                 autostart: autostart.has(uuid),
               }),
@@ -191,35 +235,66 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
     return machines.flatMap((machine) => (machine ? [summaryOf(machine)] : []));
   }
 
-  async readHostResources(
+  readHostResources(
     hostId: HostId,
     signal?: AbortSignal,
   ): Promise<HostResources> {
+    return this.resources.get(hostId, signal);
+  }
+
+  private async sampleHostResources(hostId: HostId): Promise<HostResources> {
+    const counted = this.nodeStatCounts.get(hostId);
+    try {
+      return await this.readNodeStats(hostId, counted);
+    } catch (error) {
+      if (!counted) throw error;
+      // The remembered field counts may be those of another daemon: count again.
+      this.nodeStatCounts.delete(hostId);
+      return this.readNodeStats(hostId, undefined);
+    }
+  }
+
+  /** libvirt wants the exact number of fields, which a call asking for none returns. */
+  private async countNodeStats(
+    client: LibvirtClient,
+    signal: AbortSignal,
+  ): Promise<NodeStatCounts> {
+    const [cpu, memory] = await Promise.all([
+      client.nodeGetCpuStats(
+        { cpuNum: ALL_CPUS, nparams: 0, flags: 0 },
+        { signal },
+      ),
+      client.nodeGetMemoryStats(
+        { nparams: 0, cellNum: ALL_CELLS, flags: 0 },
+        { signal },
+      ),
+    ]);
+    return { cpu: cpu.nparams, memory: memory.nparams };
+  }
+
+  private async readNodeStats(
+    hostId: HostId,
+    counted: NodeStatCounts | undefined,
+  ): Promise<HostResources> {
     return await this.registry.call(
       hostId,
-      { procedure: 'nodeGetCpuStats', ...READ, signal },
+      { procedure: 'nodeGetCpuStats', ...READ },
       async (client, callSignal) => {
         const options = { signal: callSignal };
-        // Each statistics call first asks how many fields there are, then reads them.
-        const cpuCount = await client.nodeGetCpuStats(
-          { cpuNum: ALL_CPUS, nparams: 0, flags: 0 },
-          options,
-        );
-        const memoryCount = await client.nodeGetMemoryStats(
-          { nparams: 0, cellNum: ALL_CELLS, flags: 0 },
-          options,
-        );
+        const counts: NodeStatCounts =
+          counted ?? (await this.countNodeStats(client, callSignal));
         const [info, cpu, memory] = await Promise.all([
           client.nodeGetInfo(options),
           client.nodeGetCpuStats(
-            { cpuNum: ALL_CPUS, nparams: cpuCount.nparams, flags: 0 },
+            { cpuNum: ALL_CPUS, nparams: counts.cpu, flags: 0 },
             options,
           ),
           client.nodeGetMemoryStats(
-            { nparams: memoryCount.nparams, cellNum: ALL_CELLS, flags: 0 },
+            { nparams: counts.memory, cellNum: ALL_CELLS, flags: 0 },
             options,
           ),
         ]);
+        this.nodeStatCounts.set(hostId, counts);
         const cpuField = fieldOf(cpu.params);
         const memoryField = fieldOf(memory.params);
         return {
@@ -250,34 +325,30 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
     return await this.registry.call(
       ref.hostId,
       { procedure: 'domainLookupByUuid', ...READ, signal },
-      async (client, callSignal) => {
-        const { dom } = await client.domainLookupByUuid(
-          { uuid },
-          { signal: callSignal },
-        );
-        // The flag reads join the state and XML reads in one round trip.
-        const flags = Promise.all([
-          client.domainIsPersistent({ dom }, { signal: callSignal }),
-          client.domainGetAutostart({ dom }, { signal: callSignal }),
-        ]).then(([persistent, autostart]) => ({
+      (client, callSignal) => {
+        const options = { signal: callSignal };
+        const dom = domainHandle(uuid);
+        // The lookup gives the name; it goes out with the reads, in one round trip.
+        const facts = Promise.all([
+          client.domainLookupByUuid({ uuid }, options),
+          client.domainIsPersistent({ dom }, options),
+          client.domainGetAutostart({ dom }, options),
+        ]).then(([found, persistent, autostart]) => ({
+          name: found.dom.name,
           persistent: persistent.persistent !== 0,
           autostart: autostart.autostart !== 0,
         }));
-        return this.readMachine(client, callSignal, ref.hostId, dom, flags);
+        return this.readMachine(client, callSignal, ref.hostId, dom, facts);
       },
     );
   }
 
   async getMachineXml(ref: MachineRef, signal?: AbortSignal): Promise<string> {
-    const uuid = uuidBytes(ref.uuid);
+    const dom = domainHandle(uuidBytes(ref.uuid));
     return await this.registry.call(
       ref.hostId,
       { procedure: 'domainGetXmlDesc', ...READ, signal },
       async (client, callSignal) => {
-        const { dom } = await client.domainLookupByUuid(
-          { uuid },
-          { signal: callSignal },
-        );
         const { xml } = await client.domainGetXmlDesc(
           { dom, flags: NO_XML_FLAGS },
           { signal: callSignal },
@@ -291,44 +362,15 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
     ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<MachineStats | null> {
-    const uuid = uuidBytes(ref.uuid);
-    return await this.registry.call(
-      ref.hostId,
-      { procedure: 'connectGetAllDomainStats', ...READ, signal },
-      async (client, callSignal) => {
-        const { dom } = await client.domainLookupByUuid(
-          { uuid },
-          { signal: callSignal },
-        );
-        const { retStats } = await client.connectGetAllDomainStats(
-          {
-            doms: [dom],
-            stats:
-              DomainStatsTypes.CPU_TOTAL |
-              DomainStatsTypes.BALLOON |
-              DomainStatsTypes.VCPU |
-              DomainStatsTypes.INTERFACE |
-              DomainStatsTypes.BLOCK,
-            flags: ConnectGetAllDomainStatsFlags.NOWAIT,
-          },
-          { signal: callSignal },
-        );
-        const record = retStats[0];
-        return record ? readMachineStats(record.params, Date.now()) : null;
-      },
-    );
+    return await this.stats.read(ref.hostId, uuidBytes(ref.uuid), signal);
   }
 
   async getNetworkXml(ref: NetworkRef, signal?: AbortSignal): Promise<string> {
-    const uuid = uuidBytes(ref.uuid);
+    const net = networkHandle(uuidBytes(ref.uuid));
     return await this.registry.call(
       ref.hostId,
       { procedure: 'networkGetXmlDesc', ...READ, signal },
       async (client, callSignal) => {
-        const { net } = await client.networkLookupByUuid(
-          { uuid },
-          { signal: callSignal },
-        );
         const { xml } = await client.networkGetXmlDesc(
           { net, flags: NO_XML_FLAGS },
           { signal: callSignal },
@@ -363,12 +405,9 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
           { needResults: 1, flags: 0 },
           { signal: callSignal },
         );
-        // Networks are few; one slot reads them one after the other.
-        const read: (NetworkSummary | null)[] = [];
-        for (const net of nets) {
-          read.push(await this.readNetwork(client, callSignal, hostId, net));
-        }
-        return read;
+        return mapWithConcurrency(nets, READ_CONCURRENCY, (net) =>
+          this.readNetwork(client, callSignal, hostId, net),
+        );
       },
     );
     return networks.flatMap((network) => (network ? [network] : []));
@@ -399,11 +438,9 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
           { needResults: 1, flags: 0 },
           { signal: callSignal },
         );
-        const read: (StoragePoolSummary | null)[] = [];
-        for (const pool of listed) {
-          read.push(await this.readPool(client, callSignal, hostId, pool));
-        }
-        return read;
+        return mapWithConcurrency(listed, READ_CONCURRENCY, (pool) =>
+          this.readPool(client, callSignal, hostId, pool),
+        );
       },
     );
     return pools.flatMap((pool) => (pool ? [pool] : []));
@@ -420,27 +457,13 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
       hostId,
       { procedure: 'storagePoolListAllVolumes', ...READ, signal },
       async (client, callSignal) => {
-        const { pool } = await client.storagePoolLookupByUuid(
-          { uuid },
-          { signal: callSignal },
-        );
         const { vols } = await client.storagePoolListAllVolumes(
-          { pool, needResults: 1, flags: 0 },
+          { pool: storagePoolHandle(uuid), needResults: 1, flags: 0 },
           { signal: callSignal },
         );
-        const read: (VolumeSummary | null)[] = [];
-        for (const vol of vols) {
-          read.push(
-            await this.readVolume(
-              client,
-              callSignal,
-              hostId,
-              normalizedPoolUuid,
-              vol,
-            ),
-          );
-        }
-        return read;
+        return mapWithConcurrency(vols, READ_CONCURRENCY, (vol) =>
+          this.readVolume(client, callSignal, hostId, normalizedPoolUuid, vol),
+        );
       },
     );
     return volumes.flatMap((volume) => (volume ? [volume] : []));
@@ -451,15 +474,13 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
     signal: AbortSignal,
     hostId: HostId,
     dom: NonnullDomain,
-    pendingFlags:
-      | { persistent: boolean; autostart: boolean }
-      | Promise<{ persistent: boolean; autostart: boolean }>,
+    pendingFacts: MachineFacts | Promise<MachineFacts>,
   ): Promise<MachineDetail> {
     const uuid = formatUuid(dom.uuid);
     const [state, { xml }, flags] = await Promise.all([
       client.domainGetState({ dom, flags: 0 }, { signal }),
       client.domainGetXmlDesc({ dom, flags: NO_XML_FLAGS }, { signal }),
-      pendingFlags,
+      pendingFacts,
     ]);
     const facts: MachineXmlFacts | null = readOrNull(
       `machine ${uuid}`,
@@ -469,11 +490,12 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
     return {
       hostId,
       uuid,
-      name: dom.name,
+      name: flags.name,
       ...machineStateOf(state.state, state.reason),
       vcpus: facts?.vcpus ?? null,
       memoryBytes: facts?.memoryBytes ?? null,
       firmware: facts?.firmware ?? null,
+      osId: facts?.osId ?? null,
       autostart: flags.autostart,
       persistent: flags.persistent,
       disks: facts?.disks ?? [],

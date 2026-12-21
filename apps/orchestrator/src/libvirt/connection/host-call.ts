@@ -17,7 +17,11 @@ export type HostCallKind = 'read' | 'lifecycle';
 export interface HostCallOptions {
   /** The libvirt procedure, for example `connectListAllDomains`. A metrics label: keep it a constant. */
   procedure: string;
-  /** Picks the deadline: 10 s for reads, 30 s for lifecycle calls. */
+  /**
+   * Picks the deadline, 10 s for reads and 30 s for lifecycle calls, and the
+   * pool's limit: many reads share a connection, lifecycle calls only a few.
+   * `read` is only for calls the daemon answers from its own state.
+   */
   kind: HostCallKind;
   /** Aborting stops the wait; the daemon still finishes the call. */
   signal?: AbortSignal;
@@ -84,7 +88,7 @@ export const runHostCall = async <T>(
   const startedAt = performance.now();
   const seconds = () => (performance.now() - startedAt) / 1000;
   try {
-    const value = await pool.run(fn, call.signal);
+    const value = await pool.run(fn, call.signal, options.kind);
     observer.call(hostId, options.procedure, 'ok', seconds());
     return value;
   } catch (error) {

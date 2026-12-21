@@ -3,6 +3,8 @@ import { isIP } from 'node:net';
 import type { Element } from '@xmldom/xmldom';
 import {
   definitionDeviceKinds,
+  supportsDeviceFields,
+  type FieldDeviceKind,
   type DefinitionDevice,
   type DefinitionDeviceKind,
   type DefinitionDeviceOperation,
@@ -63,7 +65,7 @@ const nameText: Rule = {
   nullable: true,
 };
 
-const schemas: Readonly<Record<DefinitionDeviceKind, Schema>> = {
+const schemas: Readonly<Record<FieldDeviceKind, Schema>> = {
   disk: {
     device: { type: 'enum', values: ['disk', 'cdrom'], nullable: false },
     target: {
@@ -129,39 +131,38 @@ const schemas: Readonly<Record<DefinitionDeviceKind, Schema>> = {
 };
 
 /** The field that names a device; it is set when the device is added and never changed. */
-const identityField: Readonly<Record<DefinitionDeviceKind, string | null>> = {
+const identityField: Readonly<Record<FieldDeviceKind, string | null>> = {
   disk: 'target',
   interface: 'mac',
   graphics: null,
 };
 
-const defaults: Readonly<Record<DefinitionDeviceKind, () => DefinitionFields>> =
-  {
-    disk: () => ({
-      device: 'disk',
-      target: null,
-      bus: 'virtio',
-      format: 'qcow2',
-      sourceType: 'file',
-      file: null,
-      pool: null,
-      volume: null,
-      readOnly: false,
-    }),
-    interface: () => ({
-      mac: null,
-      sourceType: 'network',
-      network: 'default',
-      bridge: null,
-      model: 'virtio',
-    }),
-    graphics: () => ({
-      type: 'vnc',
-      listen: 'address',
-      address: '127.0.0.1',
-      port: null,
-    }),
-  };
+const defaults: Readonly<Record<FieldDeviceKind, () => DefinitionFields>> = {
+  disk: () => ({
+    device: 'disk',
+    target: null,
+    bus: 'virtio',
+    format: 'qcow2',
+    sourceType: 'file',
+    file: null,
+    pool: null,
+    volume: null,
+    readOnly: false,
+  }),
+  interface: () => ({
+    mac: null,
+    sourceType: 'network',
+    network: 'default',
+    bridge: null,
+    model: 'virtio',
+  }),
+  graphics: () => ({
+    type: 'vnc',
+    listen: 'address',
+    address: '127.0.0.1',
+    port: null,
+  }),
+};
 
 interface FieldProblem {
   field: string;
@@ -210,7 +211,7 @@ const problemOf = (
 
 /** Applies the given fields over `base`; unknown fields and bad values are problems. */
 const mergeFields = (
-  kind: DefinitionDeviceKind,
+  kind: FieldDeviceKind,
   raw: Record<string, unknown>,
   base: DefinitionFields,
 ): { fields: DefinitionFields; problems: FieldProblem[] } => {
@@ -280,9 +281,7 @@ const settle = (
     return { fields: settled, problems };
   }
   const problems: FieldProblem[] = [];
-  if (fields.listen === 'address') {
-    problems.push(...requiredWhen(fields, ['address']));
-  } else {
+  if (fields.listen !== 'address') {
     settled.address = null;
     if (fields.listen === 'socket' || fields.listen === 'none') {
       settled.port = null;
@@ -368,12 +367,12 @@ const graphicsFields = (graphics: Element): DefinitionFields => {
     type: attribute(graphics, 'type') ?? 'other',
     listen,
     address,
-    port: listen === 'address' && !auto && port ? port : null,
+    port: listen === 'address' && !auto && port && port > 0 ? port : null,
   };
 };
 
 const readers: Readonly<
-  Record<DefinitionDeviceKind, (element: Element) => DefinitionFields>
+  Record<FieldDeviceKind, (element: Element) => DefinitionFields>
 > = { disk: diskFields, interface: interfaceFields, graphics: graphicsFields };
 
 const diskSourceText = (fields: DefinitionFields): string => {
@@ -409,6 +408,8 @@ const summaryOf = (
   if (kind === 'interface') {
     return `${String(fields.mac)} on ${interfaceAttachmentText(fields)}`;
   }
+  if (!supportsDeviceFields(kind))
+    return [kind, fields.type, fields.model].filter(Boolean).join(' ');
   return `${String(fields.type).toUpperCase()} on ${graphicsWhereText(fields)}`;
 };
 
@@ -437,7 +438,12 @@ const listEntries = (devices: Element | null): Entry[] => {
   const used = new Set<string>();
   for (const kind of definitionDeviceKinds) {
     childElements(devices, kind).forEach((element, index) => {
-      const fields = readers[kind](element);
+      const fields = supportsDeviceFields(kind)
+        ? readers[kind](element)
+        : {
+            type: attribute(element, 'type'),
+            model: attribute(element, 'model'),
+          };
       let id = idOf(kind, fields, index);
       while (used.has(id)) id = `${id}#`;
       used.add(id);
@@ -447,12 +453,19 @@ const listEntries = (devices: Element | null): Entry[] => {
   return entries;
 };
 
-/** The element as the editor shows it: a console password never leaves. */
+// SECURE domain XML includes graphics passwords and HTTP cookies on network disks.
+// Never send them to the editor. Replacing a cookie-bearing fragment would either
+// discard credentials or forward them to a different source.
+const hasCookies = (element: Element) =>
+  element.getElementsByTagName('cookies').length > 0;
 const fragmentOf = (element: Element): string => {
-  if (element.nodeName !== 'graphics' || !element.hasAttribute('passwd')) {
+  if (!element.hasAttribute('passwd') && !hasCookies(element))
     return serializeElement(element);
-  }
-  return serializeElement(element).replace(/ passwd=(?:"[^"]*"|'[^']*')/, '');
+  const copy = element.cloneNode(true) as Element;
+  removeAttribute(copy, 'passwd');
+  for (const cookies of Array.from(copy.getElementsByTagName('cookies')))
+    removeElement(cookies);
+  return serializeElement(copy);
 };
 
 /** The definition's hash: it changes with anything the XML says. */
@@ -460,6 +473,7 @@ export const definitionRevision = (xml: string): string =>
   createHash('sha256').update(xml).digest('hex');
 
 export interface DefinitionFacts {
+  tuning?: Record<string, string>;
   vcpus: number | null;
   memoryMiB: number | null;
   devices: DefinitionDevice[];
@@ -473,6 +487,7 @@ export const readDefinitionXml = (xml: string): DefinitionFacts => {
   return {
     vcpus: vcpu ? integerOf(textOf(vcpu)) : null,
     memoryMiB: bytes === null ? null : Math.round(bytes / MIB),
+    tuning: readTuning(root),
     devices: listEntries(firstChild(root, 'devices')).map((entry) => ({
       id: entry.id,
       kind: entry.kind,
@@ -630,12 +645,15 @@ const writeGraphics = (
   const element = document.createElement(
     'listen',
     listen === 'address'
-      ? { type: 'address', address: String(fields.address) }
+      ? {
+          type: 'address',
+          ...(fields.address ? { address: String(fields.address) } : {}),
+        }
       : { type: listen },
   );
   insertElementAfter(graphics, element, null);
   if (listen === 'address') {
-    graphics.setAttribute('listen', String(fields.address));
+    if (fields.address) graphics.setAttribute('listen', String(fields.address));
     if (fields.port === null) {
       graphics.setAttribute('port', '-1');
       graphics.setAttribute('autoport', 'yes');
@@ -651,7 +669,7 @@ const writeGraphics = (
 
 const writers: Readonly<
   Record<
-    DefinitionDeviceKind,
+    FieldDeviceKind,
     (
       document: XmlDocument,
       element: Element,
@@ -753,7 +771,11 @@ const importFragment = (
   kind: DefinitionDeviceKind,
   xml: string,
 ): { element: Element } | { code: DefinitionErrorCode } => {
-  if (xml.length === 0 || xml.length > MAX_FRAGMENT_LENGTH) {
+  if (
+    typeof xml !== 'string' ||
+    xml.length === 0 ||
+    Buffer.byteLength(xml) > MAX_FRAGMENT_LENGTH
+  ) {
     return { code: 'xml_invalid' };
   }
   let root: Element;
@@ -763,7 +785,8 @@ const importFragment = (
     if (error instanceof XmlParseError) return { code: 'xml_invalid' };
     throw error;
   }
-  if (root.nodeName !== kind) return { code: 'kind_changed' };
+  if (root.namespaceURI || root.nodeName !== kind)
+    return { code: 'kind_changed' };
   return { element: document.importElement(root) };
 };
 
@@ -789,7 +812,7 @@ const addDevicesElement = (document: XmlDocument): Element => {
  */
 export const editDefinitionXml = (
   xml: string,
-  change: Pick<MachineDefinitionChange, 'resources' | 'devices'>,
+  change: Pick<MachineDefinitionChange, 'resources' | 'devices' | 'tuning'>,
 ): DefinitionEdit => {
   const errors: DefinitionError[] = [];
   const document = parseXml(xml, 'domain');
@@ -802,10 +825,27 @@ export const editDefinitionXml = (
       errors: [{ deviceId: null, field: 'devices', code: 'limit' }],
     };
   }
+  const cpu = firstChild(root, 'cpu');
+  const resizeTopology =
+    change.resources &&
+    cpu &&
+    firstChild(cpu, 'topology') &&
+    readDefinitionXmlOf(root).vcpus !== change.resources.vcpus;
   let changed = change.resources
     ? applyResources(document, root, change.resources, errors)
     : false;
 
+  const tuning = resizeTopology
+    ? { sockets: readTuning(root).sockets, ...change.tuning }
+    : change.tuning;
+  if (tuning && Object.keys(tuning).length) {
+    if (!applyTuning(document, tuning))
+      return {
+        xml: null,
+        errors: [{ deviceId: null, field: null, code: 'invalid' }],
+      };
+    changed = true;
+  }
   const entries = new Map(
     listEntries(devices).map((entry) => [entry.id, entry]),
   );
@@ -860,7 +900,7 @@ export const editDefinitionXml = (
       label,
       operation.fields,
       operation.xml,
-      defaults[kind](),
+      supportsDeviceFields(kind) ? defaults[kind]() : {},
       null,
     );
     if (!created) return;
@@ -920,6 +960,7 @@ export const editDefinitionXml = (
         fail(label, 'fields', 'required');
         return null;
       }
+      if (!supportsDeviceFields(kind)) return fail(label, 'xml', 'required');
       return fromFields(doc, kind, label, raw, base, entry);
     }
     return fromXml(doc, kind, label, fragment, entry);
@@ -927,7 +968,7 @@ export const editDefinitionXml = (
 
   function fromFields(
     doc: XmlDocument,
-    kind: DefinitionDeviceKind,
+    kind: FieldDeviceKind,
     label: string,
     raw: Record<string, unknown>,
     base: DefinitionFields,
@@ -982,12 +1023,15 @@ export const editDefinitionXml = (
     fragment: string,
     entry: Entry | null,
   ): Element | null {
+    if (entry && hasCookies(entry.element))
+      return fail(label, 'xml', 'unsupported');
     const imported = importFragment(doc, kind, fragment);
     if ('code' in imported) {
       fail(label, 'xml', imported.code);
       return null;
     }
     const { element } = imported;
+    if (!supportsDeviceFields(kind)) return element;
     const fields = readers[kind](element);
     const identity = identityField[kind];
     if (identity) {
@@ -1016,6 +1060,43 @@ export const editDefinitionXml = (
 
   for (const element of removed) removeElement(element);
 
+  if (change.tuning?.bootOrder !== undefined) {
+    const ids = change.tuning.bootOrder.split(',').filter(Boolean);
+    const candidates = new Map(
+      [...entries.values()]
+        .filter((entry) => !removed.has(entry.element))
+        .map((entry) => [entry.id, entry.element]),
+    );
+    for (const draft of drafts) candidates.set(draft.label, draft.element);
+    const ordered = ids.map((id) => candidates.get(id));
+    const os = firstChild(root, 'os');
+    if (
+      !os ||
+      !ids.length ||
+      new Set(ids).size !== ids.length ||
+      ordered.some(
+        (element) =>
+          !element ||
+          (!['disk', 'interface', 'hostdev'].includes(element.tagName) &&
+            !firstChild(element, 'boot')),
+      )
+    ) {
+      errors.push({ deviceId: null, field: 'bootOrder', code: 'invalid' });
+    } else {
+      for (const boot of childElements(os, 'boot')) removeElement(boot);
+      for (const element of childElements(devices)) {
+        const boot = firstChild(element, 'boot');
+        if (boot) removeElement(boot);
+      }
+      ordered.forEach((element, index) =>
+        ensureChild(document, element!, 'boot').setAttribute(
+          'order',
+          String(index + 1),
+        ),
+      );
+    }
+  }
+
   // Identities stay unique across the final devices.
   for (const kind of ['disk', 'interface'] as const) {
     const field = identityField[kind];
@@ -1036,3 +1117,167 @@ export const editDefinitionXml = (
   if (errors.length > 0) return { xml: null, errors };
   return { xml: changed ? document.serialize() : null, errors };
 };
+
+function bootDeviceIds(root: Element): string {
+  const entries = listEntries(firstChild(root, 'devices'));
+  const explicit = entries
+    .filter((entry) => firstChild(entry.element, 'boot'))
+    .sort(
+      (a, b) =>
+        Number(textAttribute(firstChild(a.element, 'boot'), 'order')) -
+        Number(textAttribute(firstChild(b.element, 'boot'), 'order')),
+    );
+  if (explicit.length) return explicit.map((entry) => entry.id).join(',');
+  const os = firstChild(root, 'os');
+  const categories = os
+    ? childElements(os, 'boot').map((element) => attribute(element, 'dev'))
+    : [];
+  const order = categories.length ? categories : ['hd'];
+  return order
+    .flatMap((category) =>
+      entries
+        .filter((entry) => {
+          if (category === 'network') return entry.kind === 'interface';
+          if (entry.kind !== 'disk') return false;
+          const type = entry.fields.device;
+          return category === 'cdrom'
+            ? type === 'cdrom'
+            : category === 'fd'
+              ? type === 'floppy'
+              : type === 'disk' || type === 'lun';
+        })
+        .map((entry) => entry.id),
+    )
+    .join(',');
+}
+
+function readTuning(root: Element) {
+  const cpu = firstChild(root, 'cpu'),
+    os = firstChild(root, 'os'),
+    vcpu = firstChild(root, 'vcpu'),
+    back = firstChild(root, 'memoryBacking'),
+    tune = firstChild(root, 'cputune');
+  const top = cpu && firstChild(cpu, 'topology');
+  const boot = os && firstChild(os, 'boot');
+  const devices = firstChild(root, 'devices');
+  return {
+    model: textAttribute(cpu, 'mode') ?? 'default',
+    sockets: textAttribute(top, 'sockets') ?? '1',
+    threads: textAttribute(top, 'threads') ?? '1',
+    cpuset: textAttribute(vcpu, 'cpuset') ?? '',
+    shares: (tune && textOf(firstChild(tune, 'shares'))) ?? '',
+    boot:
+      devices && devices.getElementsByTagName('boot').length
+        ? 'per-device'
+        : (textAttribute(boot, 'dev') ?? 'hd'),
+    bootOrder: bootDeviceIds(root),
+    menu:
+      os && textAttribute(firstChild(os, 'bootmenu'), 'enable') === 'yes'
+        ? 'yes'
+        : 'no',
+    pages: back && firstChild(back, 'hugepages') ? 'huge' : 'standard',
+  };
+}
+
+function applyTuning(doc: XmlDocument, patch: Record<string, string>) {
+  const root = doc.root,
+    base = readTuning(root);
+  for (const [key, value] of Object.entries(patch)) {
+    if (
+      !Object.hasOwn(base, key) ||
+      typeof value !== 'string' ||
+      value.length > (key === 'bootOrder' ? 16384 : 512)
+    )
+      return false;
+  }
+  const next = { ...base, ...patch };
+  if ('sockets' in patch || 'threads' in patch) {
+    const cpu = ensureChild(doc, root, 'cpu'),
+      top = ensureChild(doc, cpu, 'topology');
+    const n = readDefinitionXmlOf(root).vcpus;
+    if (
+      !n ||
+      ![next.sockets, next.threads].every((x) => /^[1-9]\d{0,2}$/.test(x))
+    )
+      return false;
+    const cores =
+      n /
+      (Number(next.sockets) *
+        Number(next.threads) *
+        Number(attribute(top, 'dies') ?? 1) *
+        Number(attribute(top, 'clusters') ?? 1));
+    if (!Number.isInteger(cores) || cores < 1) return false;
+    top.setAttribute('sockets', next.sockets);
+    top.setAttribute('threads', next.threads);
+    top.setAttribute('cores', String(cores));
+  }
+  if ('model' in patch) {
+    if (!['host-model', 'host-passthrough'].includes(next.model)) return false;
+    const cpu = ensureChild(doc, root, 'cpu');
+    if (firstChild(cpu, 'model') || firstChild(cpu, 'vendor')) return false;
+    cpu.setAttribute('mode', next.model);
+  }
+  if ('cpuset' in patch) {
+    const vcpu = firstChild(root, 'vcpu');
+    if (
+      !vcpu ||
+      attribute(vcpu, 'placement') === 'auto' ||
+      (next.cpuset &&
+        !/^\d{1,5}(-\d{1,5})?(,\d{1,5}(-\d{1,5})?)*$/.test(next.cpuset))
+    )
+      return false;
+    setOrRemove(vcpu, 'cpuset', next.cpuset || null);
+  }
+  if ('shares' in patch) {
+    if (
+      next.shares &&
+      (!/^\d{1,6}$/.test(next.shares) ||
+        Number(next.shares) < 2 ||
+        Number(next.shares) > 262144)
+    )
+      return false;
+    const shares = ensureChild(
+      doc,
+      ensureChild(doc, root, 'cputune'),
+      'shares',
+    );
+    if (next.shares) setText(shares, next.shares);
+    else removeElement(shares);
+  }
+  if ('boot' in patch || 'menu' in patch) {
+    const os = firstChild(root, 'os');
+    if (!os) return false;
+    if ('menu' in patch) {
+      if (!['yes', 'no'].includes(next.menu)) return false;
+      ensureChild(doc, os, 'bootmenu').setAttribute('enable', next.menu);
+    }
+    if ('boot' in patch) {
+      if (
+        base.boot === 'per-device' ||
+        !['hd', 'network', 'cdrom', 'fd'].includes(next.boot)
+      )
+        return false;
+      const boots = childElements(os, 'boot'),
+        existing = boots.find((b) => attribute(b, 'dev') === next.boot);
+      if (existing && boots[0] !== existing)
+        os.insertBefore(existing, boots[0]);
+      if (!existing)
+        insertElementAfter(
+          os,
+          doc.createElement('boot', { dev: next.boot }),
+          firstChild(os, 'type'),
+        );
+    }
+  }
+  if ('pages' in patch) {
+    if (!['huge', 'standard'].includes(next.pages)) return false;
+    const back = ensureChild(doc, root, 'memoryBacking'),
+      pages = firstChild(back, 'hugepages');
+    if (next.pages === 'huge') ensureChild(doc, back, 'hugepages');
+    else if (pages) {
+      if (firstChild(pages, 'page')) return false;
+      removeElement(pages);
+    }
+  }
+  return true;
+}

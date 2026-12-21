@@ -5,21 +5,26 @@ import { EventOverflowError } from "./errors";
 import {
   DomainEventID,
   NetworkEventID,
+  NodeDeviceEventID,
   StoragePoolEventID,
 } from "./generated/constants";
 import {
   decodeConnectDomainEventCallbackRegisterAnyRet,
   decodeConnectNetworkEventRegisterAnyRet,
+  decodeConnectNodeDeviceEventRegisterAnyRet,
   decodeConnectStoragePoolEventRegisterAnyRet,
   encodeConnectDomainEventCallbackDeregisterAnyArgs,
   encodeConnectDomainEventCallbackRegisterAnyArgs,
   encodeConnectNetworkEventDeregisterAnyArgs,
   encodeConnectNetworkEventRegisterAnyArgs,
+  encodeConnectNodeDeviceEventDeregisterAnyArgs,
+  encodeConnectNodeDeviceEventRegisterAnyArgs,
   encodeConnectStoragePoolEventDeregisterAnyArgs,
   encodeConnectStoragePoolEventRegisterAnyArgs,
   type EventInfo,
   type NonnullDomain,
   type NonnullNetwork,
+  type NonnullNodeDevice,
   type NonnullStoragePool,
   type ProcedureInfo,
   remoteEvents,
@@ -79,21 +84,61 @@ const flat = <M extends { callbackID: number }>(
   },
 });
 
+/**
+ * The power management messages carry `reason` next to the wrapped legacy
+ * message; the event is that message with `reason` added.
+ */
+const wrappedWithReason = <P extends object>(
+  info: EventInfo<{ callbackID: number; reason: number; msg: P }>,
+): EventDefinition<P & { reason: number }> => ({
+  number: info.number,
+  decode: (reader) => {
+    const { callbackID, reason, msg } = info.decode(reader);
+    return { callbackID, event: { ...msg, reason } };
+  },
+});
+
 const domainEventDefinitions = {
   [DomainEventID.LIFECYCLE]: wrapped(remoteEvents.domainEventCallbackLifecycle),
   [DomainEventID.REBOOT]: wrapped(remoteEvents.domainEventCallbackReboot),
+  [DomainEventID.WATCHDOG]: wrapped(remoteEvents.domainEventCallbackWatchdog),
+  [DomainEventID.IO_ERROR_REASON]: wrapped(
+    remoteEvents.domainEventCallbackIoErrorReason,
+  ),
+  [DomainEventID.CONTROL_ERROR]: wrapped(
+    remoteEvents.domainEventCallbackControlError,
+  ),
+  [DomainEventID.DISK_CHANGE]: wrapped(
+    remoteEvents.domainEventCallbackDiskChange,
+  ),
   [DomainEventID.TRAY_CHANGE]: wrapped(
     remoteEvents.domainEventCallbackTrayChange,
+  ),
+  [DomainEventID.PMWAKEUP]: wrappedWithReason(
+    remoteEvents.domainEventCallbackPmwakeup,
+  ),
+  [DomainEventID.PMSUSPEND]: wrappedWithReason(
+    remoteEvents.domainEventCallbackPmsuspend,
+  ),
+  [DomainEventID.BALLOON_CHANGE]: wrapped(
+    remoteEvents.domainEventCallbackBalloonChange,
+  ),
+  [DomainEventID.PMSUSPEND_DISK]: wrappedWithReason(
+    remoteEvents.domainEventCallbackPmsuspendDisk,
   ),
   [DomainEventID.DEVICE_REMOVED]: wrapped(
     remoteEvents.domainEventCallbackDeviceRemoved,
   ),
   [DomainEventID.BLOCK_JOB_2]: flat(remoteEvents.domainEventBlockJob2),
+  [DomainEventID.TUNABLE]: flat(remoteEvents.domainEventCallbackTunable),
   [DomainEventID.AGENT_LIFECYCLE]: flat(
     remoteEvents.domainEventCallbackAgentLifecycle,
   ),
   [DomainEventID.DEVICE_ADDED]: flat(
     remoteEvents.domainEventCallbackDeviceAdded,
+  ),
+  [DomainEventID.MIGRATION_ITERATION]: flat(
+    remoteEvents.domainEventCallbackMigrationIteration,
   ),
   [DomainEventID.JOB_COMPLETED]: flat(
     remoteEvents.domainEventCallbackJobCompleted,
@@ -104,6 +149,12 @@ const domainEventDefinitions = {
   [DomainEventID.METADATA_CHANGE]: flat(
     remoteEvents.domainEventCallbackMetadataChange,
   ),
+  [DomainEventID.BLOCK_THRESHOLD]: flat(remoteEvents.domainEventBlockThreshold),
+  [DomainEventID.MEMORY_FAILURE]: flat(remoteEvents.domainEventMemoryFailure),
+  [DomainEventID.MEMORY_DEVICE_SIZE_CHANGE]: flat(
+    remoteEvents.domainEventMemoryDeviceSizeChange,
+  ),
+  [DomainEventID.NIC_MAC_CHANGE]: flat(remoteEvents.domainEventNicMacChange),
 };
 
 const networkEventDefinitions = {
@@ -115,6 +166,11 @@ const storagePoolEventDefinitions = {
   [StoragePoolEventID.REFRESH]: flat(remoteEvents.storagePoolEventRefresh),
 };
 
+const nodeDeviceEventDefinitions = {
+  [NodeDeviceEventID.LIFECYCLE]: flat(remoteEvents.nodeDeviceEventLifecycle),
+  [NodeDeviceEventID.UPDATE]: flat(remoteEvents.nodeDeviceEventUpdate),
+};
+
 type PayloadOf<D> = D extends EventDefinition<infer P> ? P : never;
 
 /** The `DomainEventID` values this client can subscribe to. */
@@ -124,6 +180,9 @@ export type SupportedNetworkEventID = keyof typeof networkEventDefinitions;
 /** The `StoragePoolEventID` values this client can subscribe to. */
 export type SupportedStoragePoolEventID =
   keyof typeof storagePoolEventDefinitions;
+/** The `NodeDeviceEventID` values this client can subscribe to. */
+export type SupportedNodeDeviceEventID =
+  keyof typeof nodeDeviceEventDefinitions;
 
 /** What a domain subscription yields, by event ID. */
 export type DomainEventPayloads = {
@@ -139,6 +198,13 @@ export type NetworkEventPayloads = {
 export type StoragePoolEventPayloads = {
   [K in SupportedStoragePoolEventID]: PayloadOf<
     (typeof storagePoolEventDefinitions)[K]
+  >;
+};
+
+/** What a node device subscription yields, by event ID. */
+export type NodeDeviceEventPayloads = {
+  [K in SupportedNodeDeviceEventID]: PayloadOf<
+    (typeof nodeDeviceEventDefinitions)[K]
   >;
 };
 
@@ -167,13 +233,20 @@ export interface StoragePoolEventOptions extends EventOptions {
   pool?: NonnullStoragePool;
 }
 
-interface EventFamily<F extends { uuid: Uint8Array }> {
+export interface NodeDeviceEventOptions extends EventOptions {
+  /** Only events for this node device. */
+  dev?: NonnullNodeDevice;
+}
+
+interface EventFamily<F> {
   readonly name: string;
   readonly definitions: Readonly<Record<number, EventDefinition<unknown>>>;
   readonly register: ProcedureInfo & { readonly stream: "none" };
   readonly deregister: ProcedureInfo & { readonly stream: "none" };
   // Method syntax keeps the filter parameter bivariant, so every family
-  // fits `EventFamily<Filter>`.
+  // fits `EventFamily<unknown>`.
+  /** Names the filtered object within the family, for sharing registrations. */
+  filterKey(filter: F): string;
   encodeRegister(writer: XdrWriter, eventID: number, filter: F | null): void;
   readonly decodeRegister: (reader: XdrReader) => { callbackID: number };
   readonly encodeDeregister: (
@@ -182,9 +255,14 @@ interface EventFamily<F extends { uuid: Uint8Array }> {
   ) => void;
 }
 
+/** Domains, networks and storage pools are identified by UUID. */
+const uuidKey = (filter: { uuid: Uint8Array }): string =>
+  Buffer.from(filter.uuid).toString("hex");
+
 const domainFamily: EventFamily<NonnullDomain> = {
   name: "domain",
   definitions: domainEventDefinitions,
+  filterKey: uuidKey,
   register: remoteProcedures.connectDomainEventCallbackRegisterAny,
   deregister: remoteProcedures.connectDomainEventCallbackDeregisterAny,
   encodeRegister: (writer, eventID, dom) =>
@@ -196,6 +274,7 @@ const domainFamily: EventFamily<NonnullDomain> = {
 const networkFamily: EventFamily<NonnullNetwork> = {
   name: "network",
   definitions: networkEventDefinitions,
+  filterKey: uuidKey,
   register: remoteProcedures.connectNetworkEventRegisterAny,
   deregister: remoteProcedures.connectNetworkEventDeregisterAny,
   encodeRegister: (writer, eventID, net) =>
@@ -207,6 +286,7 @@ const networkFamily: EventFamily<NonnullNetwork> = {
 const storagePoolFamily: EventFamily<NonnullStoragePool> = {
   name: "storage pool",
   definitions: storagePoolEventDefinitions,
+  filterKey: uuidKey,
   register: remoteProcedures.connectStoragePoolEventRegisterAny,
   deregister: remoteProcedures.connectStoragePoolEventDeregisterAny,
   encodeRegister: (writer, eventID, pool) =>
@@ -215,10 +295,24 @@ const storagePoolFamily: EventFamily<NonnullStoragePool> = {
   encodeDeregister: encodeConnectStoragePoolEventDeregisterAnyArgs,
 };
 
-const families: readonly EventFamily<{ uuid: Uint8Array }>[] = [
+/** A node device has no UUID: its name identifies it. */
+const nodeDeviceFamily: EventFamily<NonnullNodeDevice> = {
+  name: "node device",
+  definitions: nodeDeviceEventDefinitions,
+  filterKey: (dev) => `name=${dev.name}`,
+  register: remoteProcedures.connectNodeDeviceEventRegisterAny,
+  deregister: remoteProcedures.connectNodeDeviceEventDeregisterAny,
+  encodeRegister: (writer, eventID, dev) =>
+    encodeConnectNodeDeviceEventRegisterAnyArgs(writer, { eventID, dev }),
+  decodeRegister: decodeConnectNodeDeviceEventRegisterAnyRet,
+  encodeDeregister: encodeConnectNodeDeviceEventDeregisterAnyArgs,
+};
+
+const families: readonly EventFamily<unknown>[] = [
   domainFamily,
   networkFamily,
   storagePoolFamily,
+  nodeDeviceFamily,
 ];
 
 /**
@@ -320,7 +414,7 @@ interface Subscriber {
 }
 
 interface Registration {
-  readonly family: EventFamily<{ uuid: Uint8Array }>;
+  readonly family: EventFamily<unknown>;
   readonly key: string;
   /** The MESSAGE procedure that carries this registration's events. */
   readonly procedure: number;
@@ -342,7 +436,7 @@ export class EventHub {
   readonly #byProcedure = new Map<
     number,
     {
-      family: EventFamily<{ uuid: Uint8Array }>;
+      family: EventFamily<unknown>;
       definition: EventDefinition<unknown>;
     }
   >();
@@ -406,7 +500,19 @@ export class EventHub {
     );
   }
 
-  async #subscribe<F extends { uuid: Uint8Array }, T>(
+  nodeDevice<K extends SupportedNodeDeviceEventID>(
+    eventID: K,
+    options: NodeDeviceEventOptions = {},
+  ): Promise<EventSubscription<NodeDeviceEventPayloads[K]>> {
+    return this.#subscribe(
+      nodeDeviceFamily,
+      eventID,
+      options.dev ?? null,
+      options,
+    );
+  }
+
+  async #subscribe<F, T>(
     family: EventFamily<F>,
     eventID: number,
     filter: F | null,
@@ -425,7 +531,7 @@ export class EventHub {
     signal?.throwIfAborted();
 
     const key = `${family.name}:${eventID}:${
-      filter === null ? "*" : Buffer.from(filter.uuid).toString("hex")
+      filter === null ? "*" : family.filterKey(filter)
     }`;
     const registration =
       this.#byKey.get(key) ?? this.#register(family, key, eventID, filter);
@@ -448,10 +554,10 @@ export class EventHub {
   }
 
   #register(
-    family: EventFamily<{ uuid: Uint8Array }>,
+    family: EventFamily<unknown>,
     key: string,
     eventID: number,
-    filter: { uuid: Uint8Array } | null,
+    filter: unknown,
   ): Registration {
     const registration: Registration = {
       family,

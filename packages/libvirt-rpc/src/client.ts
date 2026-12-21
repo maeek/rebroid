@@ -7,10 +7,13 @@ import {
   type EventSubscription,
   type NetworkEventOptions,
   type NetworkEventPayloads,
+  type NodeDeviceEventOptions,
+  type NodeDeviceEventPayloads,
   type StoragePoolEventOptions,
   type StoragePoolEventPayloads,
   type SupportedDomainEventID,
   type SupportedNetworkEventID,
+  type SupportedNodeDeviceEventID,
   type SupportedStoragePoolEventID,
 } from "./events";
 import {
@@ -77,6 +80,8 @@ type HandshakeCalls =
   | "connectDomainEventCallbackDeregisterAny"
   | "connectNetworkEventRegisterAny"
   | "connectNetworkEventDeregisterAny"
+  | "connectNodeDeviceEventRegisterAny"
+  | "connectNodeDeviceEventDeregisterAny"
   | "connectStoragePoolEventRegisterAny"
   | "connectStoragePoolEventDeregisterAny";
 
@@ -143,6 +148,17 @@ export class LibvirtClient extends ClientCalls {
     options?: StoragePoolEventOptions,
   ): Promise<EventSubscription<StoragePoolEventPayloads[K]>> {
     return this.#events.storagePool(eventID, options);
+  }
+
+  /**
+   * Subscribes to one node device event ID, optionally for one device by
+   * name; see `domainEvents`.
+   */
+  nodeDeviceEvents<K extends SupportedNodeDeviceEventID>(
+    eventID: K,
+    options?: NodeDeviceEventOptions,
+  ): Promise<EventSubscription<NodeDeviceEventPayloads[K]>> {
+    return this.#events.nodeDevice(eventID, options);
   }
 
   /**

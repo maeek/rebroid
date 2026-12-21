@@ -62,6 +62,55 @@ describe('CallPool', () => {
     await Promise.all(runs);
   });
 
+  it('gives reads their own room on a connection, apart from slow calls', async () => {
+    const a = fakeClient();
+    const pool = new CallPool({
+      size: 1,
+      maxInFlight: 1,
+      maxReadsInFlight: 2,
+      initial: [a.client],
+      open: () => Promise.reject(new Error('unused')),
+    });
+    const slow = [hung(), hung()];
+    const reads = [hung(), hung(), hung()];
+    const started: string[] = [];
+    const signal = new AbortController().signal;
+    const runs = [
+      ...slow.map((gate, index) =>
+        pool.run(async () => {
+          started.push(`slow${index}`);
+          await gate.promise;
+        }, signal),
+      ),
+      ...reads.map((gate, index) =>
+        pool.run(
+          async () => {
+            started.push(`read${index}`);
+            await gate.promise;
+          },
+          signal,
+          'read',
+        ),
+      ),
+    ];
+    await settle();
+
+    // The second slow call waits, and does not hold back the reads queued behind it.
+    expect(started).toEqual(['slow0', 'read0', 'read1']);
+    expect(pool.stats()).toEqual({ inFlight: 3, queued: 2 });
+
+    reads[0].resolve();
+    await settle();
+    expect(started).toEqual(['slow0', 'read0', 'read1', 'read2']);
+    slow[0].resolve();
+    await settle();
+    expect(started).toContain('slow1');
+
+    [...slow, ...reads].forEach((gate) => gate.resolve());
+    await Promise.all(runs);
+    await pool.close();
+  });
+
   it('rejects an aborted caller at once but keeps the slot until the hold ends', async () => {
     const a = fakeClient();
     const pool = new CallPool({

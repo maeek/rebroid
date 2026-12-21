@@ -366,6 +366,70 @@ export function decodeNonnullNetwork(reader: XdrReader): NonnullNetwork {
   };
 }
 
+export interface NonnullNetworkPort {
+  net: NonnullNetwork;
+  uuid: Uuid;
+}
+
+export function encodeNonnullNetworkPort(
+  writer: XdrWriter,
+  value: NonnullNetworkPort,
+): void {
+  encodeNonnullNetwork(writer, value.net);
+  encodeUuid(writer, value.uuid);
+}
+
+export function decodeNonnullNetworkPort(
+  reader: XdrReader,
+): NonnullNetworkPort {
+  return {
+    net: decodeNonnullNetwork(reader),
+    uuid: decodeUuid(reader),
+  };
+}
+
+export interface NonnullNwfilter {
+  name: NonnullString;
+  uuid: Uuid;
+}
+
+export function encodeNonnullNwfilter(
+  writer: XdrWriter,
+  value: NonnullNwfilter,
+): void {
+  encodeNonnullString(writer, value.name);
+  encodeUuid(writer, value.uuid);
+}
+
+export function decodeNonnullNwfilter(reader: XdrReader): NonnullNwfilter {
+  return {
+    name: decodeNonnullString(reader),
+    uuid: decodeUuid(reader),
+  };
+}
+
+export interface NonnullNwfilterBinding {
+  portdev: NonnullString;
+  filtername: NonnullString;
+}
+
+export function encodeNonnullNwfilterBinding(
+  writer: XdrWriter,
+  value: NonnullNwfilterBinding,
+): void {
+  encodeNonnullString(writer, value.portdev);
+  encodeNonnullString(writer, value.filtername);
+}
+
+export function decodeNonnullNwfilterBinding(
+  reader: XdrReader,
+): NonnullNwfilterBinding {
+  return {
+    portdev: decodeNonnullString(reader),
+    filtername: decodeNonnullString(reader),
+  };
+}
+
 export interface NonnullStoragePool {
   name: NonnullString;
   uuid: Uuid;
@@ -408,6 +472,45 @@ export function decodeNonnullStorageVol(reader: XdrReader): NonnullStorageVol {
     pool: decodeNonnullString(reader),
     name: decodeNonnullString(reader),
     key: decodeNonnullString(reader),
+  };
+}
+
+export interface NonnullNodeDevice {
+  name: NonnullString;
+}
+
+export function encodeNonnullNodeDevice(
+  writer: XdrWriter,
+  value: NonnullNodeDevice,
+): void {
+  encodeNonnullString(writer, value.name);
+}
+
+export function decodeNonnullNodeDevice(reader: XdrReader): NonnullNodeDevice {
+  return {
+    name: decodeNonnullString(reader),
+  };
+}
+
+export interface NonnullDomainCheckpoint {
+  name: NonnullString;
+  dom: NonnullDomain;
+}
+
+export function encodeNonnullDomainCheckpoint(
+  writer: XdrWriter,
+  value: NonnullDomainCheckpoint,
+): void {
+  encodeNonnullString(writer, value.name);
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeNonnullDomainCheckpoint(
+  reader: XdrReader,
+): NonnullDomainCheckpoint {
+  return {
+    name: decodeNonnullString(reader),
+    dom: decodeNonnullDomain(reader),
   };
 }
 
@@ -456,11 +559,49 @@ export function decodeStoragePool(reader: XdrReader): StoragePool {
   return reader.bool() ? decodeNonnullStoragePool(reader) : null;
 }
 
+export type NodeDevice = NonnullNodeDevice | null;
+
+export function encodeNodeDevice(writer: XdrWriter, value: NodeDevice): void {
+  if (value === null) {
+    writer.bool(false);
+  } else {
+    writer.bool(true);
+    encodeNonnullNodeDevice(writer, value);
+  }
+}
+
+export function decodeNodeDevice(reader: XdrReader): NodeDevice {
+  return reader.bool() ? decodeNonnullNodeDevice(reader) : null;
+}
+
 export const AuthType = {
   NONE: 0,
   SASL: 1,
   POLKIT: 2,
 } as const;
+
+export interface VcpuInfo {
+  number: number;
+  state: number;
+  cpuTime: bigint;
+  cpu: number;
+}
+
+export function encodeVcpuInfo(writer: XdrWriter, value: VcpuInfo): void {
+  writer.uint(value.number);
+  writer.int(value.state);
+  writer.uhyper(value.cpuTime);
+  writer.int(value.cpu);
+}
+
+export function decodeVcpuInfo(reader: XdrReader): VcpuInfo {
+  return {
+    number: reader.uint(),
+    state: reader.int(),
+    cpuTime: reader.uhyper(),
+    cpu: reader.int(),
+  };
+}
 
 export type TypedParamValue =
   | { type: 1; value: number }
@@ -585,6 +726,26 @@ export function decodeNodeGetMemoryStats(
   return {
     field: decodeNonnullString(reader),
     value: reader.uhyper(),
+  };
+}
+
+export interface DomainDiskError {
+  disk: NonnullString;
+  error: number;
+}
+
+export function encodeDomainDiskError(
+  writer: XdrWriter,
+  value: DomainDiskError,
+): void {
+  encodeNonnullString(writer, value.disk);
+  writer.int(value.error);
+}
+
+export function decodeDomainDiskError(reader: XdrReader): DomainDiskError {
+  return {
+    disk: decodeNonnullString(reader),
+    error: reader.int(),
   };
 }
 
@@ -717,6 +878,82 @@ export function decodeConnectGetHostnameRet(
 ): ConnectGetHostnameRet {
   return {
     hostname: decodeNonnullString(reader),
+  };
+}
+
+export interface ConnectGetSysinfoArgs {
+  flags: number;
+}
+
+export function encodeConnectGetSysinfoArgs(
+  writer: XdrWriter,
+  value: ConnectGetSysinfoArgs,
+): void {
+  writer.uint(value.flags);
+}
+
+export function decodeConnectGetSysinfoArgs(
+  reader: XdrReader,
+): ConnectGetSysinfoArgs {
+  return {
+    flags: reader.uint(),
+  };
+}
+
+export interface ConnectGetSysinfoRet {
+  sysinfo: NonnullString;
+}
+
+export function encodeConnectGetSysinfoRet(
+  writer: XdrWriter,
+  value: ConnectGetSysinfoRet,
+): void {
+  encodeNonnullString(writer, value.sysinfo);
+}
+
+export function decodeConnectGetSysinfoRet(
+  reader: XdrReader,
+): ConnectGetSysinfoRet {
+  return {
+    sysinfo: decodeNonnullString(reader),
+  };
+}
+
+export interface ConnectGetMaxVcpusArgs {
+  type: RemoteString;
+}
+
+export function encodeConnectGetMaxVcpusArgs(
+  writer: XdrWriter,
+  value: ConnectGetMaxVcpusArgs,
+): void {
+  encodeRemoteString(writer, value.type);
+}
+
+export function decodeConnectGetMaxVcpusArgs(
+  reader: XdrReader,
+): ConnectGetMaxVcpusArgs {
+  return {
+    type: decodeRemoteString(reader),
+  };
+}
+
+export interface ConnectGetMaxVcpusRet {
+  maxVcpus: number;
+}
+
+export function encodeConnectGetMaxVcpusRet(
+  writer: XdrWriter,
+  value: ConnectGetMaxVcpusRet,
+): void {
+  writer.int(value.maxVcpus);
+}
+
+export function decodeConnectGetMaxVcpusRet(
+  reader: XdrReader,
+): ConnectGetMaxVcpusRet {
+  return {
+    maxVcpus: reader.int(),
   };
 }
 
@@ -927,6 +1164,570 @@ export function decodeNodeGetMemoryStatsRet(
   };
 }
 
+export interface NodeGetCellsFreeMemoryArgs {
+  startCell: number;
+  maxcells: number;
+}
+
+export function encodeNodeGetCellsFreeMemoryArgs(
+  writer: XdrWriter,
+  value: NodeGetCellsFreeMemoryArgs,
+): void {
+  writer.int(value.startCell);
+  writer.int(value.maxcells);
+}
+
+export function decodeNodeGetCellsFreeMemoryArgs(
+  reader: XdrReader,
+): NodeGetCellsFreeMemoryArgs {
+  return {
+    startCell: reader.int(),
+    maxcells: reader.int(),
+  };
+}
+
+export interface NodeGetCellsFreeMemoryRet {
+  cells: bigint[];
+}
+
+export function encodeNodeGetCellsFreeMemoryRet(
+  writer: XdrWriter,
+  value: NodeGetCellsFreeMemoryRet,
+): void {
+  writer.arrayLength(value.cells.length, 1024);
+  for (const item of value.cells) writer.uhyper(item);
+}
+
+export function decodeNodeGetCellsFreeMemoryRet(
+  reader: XdrReader,
+): NodeGetCellsFreeMemoryRet {
+  return {
+    cells: Array.from({ length: reader.arrayLength(1024) }, () =>
+      reader.uhyper(),
+    ),
+  };
+}
+
+export interface NodeGetFreeMemoryRet {
+  freeMem: bigint;
+}
+
+export function encodeNodeGetFreeMemoryRet(
+  writer: XdrWriter,
+  value: NodeGetFreeMemoryRet,
+): void {
+  writer.uhyper(value.freeMem);
+}
+
+export function decodeNodeGetFreeMemoryRet(
+  reader: XdrReader,
+): NodeGetFreeMemoryRet {
+  return {
+    freeMem: reader.uhyper(),
+  };
+}
+
+export interface DomainGetSchedulerTypeArgs {
+  dom: NonnullDomain;
+}
+
+export function encodeDomainGetSchedulerTypeArgs(
+  writer: XdrWriter,
+  value: DomainGetSchedulerTypeArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeDomainGetSchedulerTypeArgs(
+  reader: XdrReader,
+): DomainGetSchedulerTypeArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
+export interface DomainGetSchedulerTypeRet {
+  type: NonnullString;
+  nparams: number;
+}
+
+export function encodeDomainGetSchedulerTypeRet(
+  writer: XdrWriter,
+  value: DomainGetSchedulerTypeRet,
+): void {
+  encodeNonnullString(writer, value.type);
+  writer.int(value.nparams);
+}
+
+export function decodeDomainGetSchedulerTypeRet(
+  reader: XdrReader,
+): DomainGetSchedulerTypeRet {
+  return {
+    type: decodeNonnullString(reader),
+    nparams: reader.int(),
+  };
+}
+
+export interface DomainGetSchedulerParametersFlagsArgs {
+  dom: NonnullDomain;
+  nparams: number;
+  flags: number;
+}
+
+export function encodeDomainGetSchedulerParametersFlagsArgs(
+  writer: XdrWriter,
+  value: DomainGetSchedulerParametersFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.nparams);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetSchedulerParametersFlagsArgs(
+  reader: XdrReader,
+): DomainGetSchedulerParametersFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    nparams: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetSchedulerParametersFlagsRet {
+  params: TypedParam[];
+}
+
+export function encodeDomainGetSchedulerParametersFlagsRet(
+  writer: XdrWriter,
+  value: DomainGetSchedulerParametersFlagsRet,
+): void {
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeTypedParam(writer, item);
+}
+
+export function decodeDomainGetSchedulerParametersFlagsRet(
+  reader: XdrReader,
+): DomainGetSchedulerParametersFlagsRet {
+  return {
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeTypedParam(reader),
+    ),
+  };
+}
+
+export interface DomainSetSchedulerParametersFlagsArgs {
+  dom: NonnullDomain;
+  params: TypedParam[];
+  flags: number;
+}
+
+export function encodeDomainSetSchedulerParametersFlagsArgs(
+  writer: XdrWriter,
+  value: DomainSetSchedulerParametersFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetSchedulerParametersFlagsArgs(
+  reader: XdrReader,
+): DomainSetSchedulerParametersFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeTypedParam(reader),
+    ),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSetMemoryParametersArgs {
+  dom: NonnullDomain;
+  params: TypedParam[];
+  flags: number;
+}
+
+export function encodeDomainSetMemoryParametersArgs(
+  writer: XdrWriter,
+  value: DomainSetMemoryParametersArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetMemoryParametersArgs(
+  reader: XdrReader,
+): DomainSetMemoryParametersArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeTypedParam(reader),
+    ),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetMemoryParametersArgs {
+  dom: NonnullDomain;
+  nparams: number;
+  flags: number;
+}
+
+export function encodeDomainGetMemoryParametersArgs(
+  writer: XdrWriter,
+  value: DomainGetMemoryParametersArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.nparams);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetMemoryParametersArgs(
+  reader: XdrReader,
+): DomainGetMemoryParametersArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    nparams: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetMemoryParametersRet {
+  params: TypedParam[];
+  nparams: number;
+}
+
+export function encodeDomainGetMemoryParametersRet(
+  writer: XdrWriter,
+  value: DomainGetMemoryParametersRet,
+): void {
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.int(value.nparams);
+}
+
+export function decodeDomainGetMemoryParametersRet(
+  reader: XdrReader,
+): DomainGetMemoryParametersRet {
+  return {
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeTypedParam(reader),
+    ),
+    nparams: reader.int(),
+  };
+}
+
+export interface DomainBlockResizeArgs {
+  dom: NonnullDomain;
+  disk: NonnullString;
+  size: bigint;
+  flags: number;
+}
+
+export function encodeDomainBlockResizeArgs(
+  writer: XdrWriter,
+  value: DomainBlockResizeArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.disk);
+  writer.uhyper(value.size);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainBlockResizeArgs(
+  reader: XdrReader,
+): DomainBlockResizeArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    disk: decodeNonnullString(reader),
+    size: reader.uhyper(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSetNumaParametersArgs {
+  dom: NonnullDomain;
+  params: TypedParam[];
+  flags: number;
+}
+
+export function encodeDomainSetNumaParametersArgs(
+  writer: XdrWriter,
+  value: DomainSetNumaParametersArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetNumaParametersArgs(
+  reader: XdrReader,
+): DomainSetNumaParametersArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeTypedParam(reader),
+    ),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetNumaParametersArgs {
+  dom: NonnullDomain;
+  nparams: number;
+  flags: number;
+}
+
+export function encodeDomainGetNumaParametersArgs(
+  writer: XdrWriter,
+  value: DomainGetNumaParametersArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.nparams);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetNumaParametersArgs(
+  reader: XdrReader,
+): DomainGetNumaParametersArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    nparams: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetNumaParametersRet {
+  params: TypedParam[];
+  nparams: number;
+}
+
+export function encodeDomainGetNumaParametersRet(
+  writer: XdrWriter,
+  value: DomainGetNumaParametersRet,
+): void {
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.int(value.nparams);
+}
+
+export function decodeDomainGetNumaParametersRet(
+  reader: XdrReader,
+): DomainGetNumaParametersRet {
+  return {
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeTypedParam(reader),
+    ),
+    nparams: reader.int(),
+  };
+}
+
+export interface DomainSetInterfaceParametersArgs {
+  dom: NonnullDomain;
+  device: NonnullString;
+  params: TypedParam[];
+  flags: number;
+}
+
+export function encodeDomainSetInterfaceParametersArgs(
+  writer: XdrWriter,
+  value: DomainSetInterfaceParametersArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.device);
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetInterfaceParametersArgs(
+  reader: XdrReader,
+): DomainSetInterfaceParametersArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    device: decodeNonnullString(reader),
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeTypedParam(reader),
+    ),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetInterfaceParametersArgs {
+  dom: NonnullDomain;
+  device: NonnullString;
+  nparams: number;
+  flags: number;
+}
+
+export function encodeDomainGetInterfaceParametersArgs(
+  writer: XdrWriter,
+  value: DomainGetInterfaceParametersArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.device);
+  writer.int(value.nparams);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetInterfaceParametersArgs(
+  reader: XdrReader,
+): DomainGetInterfaceParametersArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    device: decodeNonnullString(reader),
+    nparams: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetInterfaceParametersRet {
+  params: TypedParam[];
+  nparams: number;
+}
+
+export function encodeDomainGetInterfaceParametersRet(
+  writer: XdrWriter,
+  value: DomainGetInterfaceParametersRet,
+): void {
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.int(value.nparams);
+}
+
+export function decodeDomainGetInterfaceParametersRet(
+  reader: XdrReader,
+): DomainGetInterfaceParametersRet {
+  return {
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeTypedParam(reader),
+    ),
+    nparams: reader.int(),
+  };
+}
+
+export interface DomainMemoryStatsArgs {
+  dom: NonnullDomain;
+  maxStats: number;
+  flags: number;
+}
+
+export function encodeDomainMemoryStatsArgs(
+  writer: XdrWriter,
+  value: DomainMemoryStatsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.maxStats);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainMemoryStatsArgs(
+  reader: XdrReader,
+): DomainMemoryStatsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    maxStats: reader.uint(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainMemoryStat {
+  tag: number;
+  val: bigint;
+}
+
+export function encodeDomainMemoryStat(
+  writer: XdrWriter,
+  value: DomainMemoryStat,
+): void {
+  writer.int(value.tag);
+  writer.uhyper(value.val);
+}
+
+export function decodeDomainMemoryStat(reader: XdrReader): DomainMemoryStat {
+  return {
+    tag: reader.int(),
+    val: reader.uhyper(),
+  };
+}
+
+export interface DomainMemoryStatsRet {
+  stats: DomainMemoryStat[];
+}
+
+export function encodeDomainMemoryStatsRet(
+  writer: XdrWriter,
+  value: DomainMemoryStatsRet,
+): void {
+  writer.arrayLength(value.stats.length, 1024);
+  for (const item of value.stats) encodeDomainMemoryStat(writer, item);
+}
+
+export function decodeDomainMemoryStatsRet(
+  reader: XdrReader,
+): DomainMemoryStatsRet {
+  return {
+    stats: Array.from({ length: reader.arrayLength(1024) }, () =>
+      decodeDomainMemoryStat(reader),
+    ),
+  };
+}
+
+export interface DomainGetBlockInfoArgs {
+  dom: NonnullDomain;
+  path: NonnullString;
+  flags: number;
+}
+
+export function encodeDomainGetBlockInfoArgs(
+  writer: XdrWriter,
+  value: DomainGetBlockInfoArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.path);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetBlockInfoArgs(
+  reader: XdrReader,
+): DomainGetBlockInfoArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    path: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetBlockInfoRet {
+  allocation: bigint;
+  capacity: bigint;
+  physical: bigint;
+}
+
+export function encodeDomainGetBlockInfoRet(
+  writer: XdrWriter,
+  value: DomainGetBlockInfoRet,
+): void {
+  writer.uhyper(value.allocation);
+  writer.uhyper(value.capacity);
+  writer.uhyper(value.physical);
+}
+
+export function decodeDomainGetBlockInfoRet(
+  reader: XdrReader,
+): DomainGetBlockInfoRet {
+  return {
+    allocation: reader.uhyper(),
+    capacity: reader.uhyper(),
+    physical: reader.uhyper(),
+  };
+}
+
 export interface DomainLookupByUuidArgs {
   uuid: Uuid;
 }
@@ -1095,6 +1896,56 @@ export function decodeDomainDestroyFlagsArgs(
 ): DomainDestroyFlagsArgs {
   return {
     dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSetMemoryFlagsArgs {
+  dom: NonnullDomain;
+  memory: bigint;
+  flags: number;
+}
+
+export function encodeDomainSetMemoryFlagsArgs(
+  writer: XdrWriter,
+  value: DomainSetMemoryFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uhyper(value.memory);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetMemoryFlagsArgs(
+  reader: XdrReader,
+): DomainSetMemoryFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    memory: reader.uhyper(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSetMemoryStatsPeriodArgs {
+  dom: NonnullDomain;
+  period: number;
+  flags: number;
+}
+
+export function encodeDomainSetMemoryStatsPeriodArgs(
+  writer: XdrWriter,
+  value: DomainSetMemoryStatsPeriodArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.period);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetMemoryStatsPeriodArgs(
+  reader: XdrReader,
+): DomainSetMemoryStatsPeriodArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    period: reader.int(),
     flags: reader.uint(),
   };
 }
@@ -1268,6 +2119,548 @@ export function decodeDomainDefineXmlFlagsRet(
   };
 }
 
+export interface DomainSetVcpusFlagsArgs {
+  dom: NonnullDomain;
+  nvcpus: number;
+  flags: number;
+}
+
+export function encodeDomainSetVcpusFlagsArgs(
+  writer: XdrWriter,
+  value: DomainSetVcpusFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.nvcpus);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetVcpusFlagsArgs(
+  reader: XdrReader,
+): DomainSetVcpusFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    nvcpus: reader.uint(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetVcpusFlagsArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainGetVcpusFlagsArgs(
+  writer: XdrWriter,
+  value: DomainGetVcpusFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetVcpusFlagsArgs(
+  reader: XdrReader,
+): DomainGetVcpusFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetVcpusFlagsRet {
+  num: number;
+}
+
+export function encodeDomainGetVcpusFlagsRet(
+  writer: XdrWriter,
+  value: DomainGetVcpusFlagsRet,
+): void {
+  writer.int(value.num);
+}
+
+export function decodeDomainGetVcpusFlagsRet(
+  reader: XdrReader,
+): DomainGetVcpusFlagsRet {
+  return {
+    num: reader.int(),
+  };
+}
+
+export interface DomainPinVcpuFlagsArgs {
+  dom: NonnullDomain;
+  vcpu: number;
+  cpumap: Uint8Array;
+  flags: number;
+}
+
+export function encodeDomainPinVcpuFlagsArgs(
+  writer: XdrWriter,
+  value: DomainPinVcpuFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.vcpu);
+  writer.opaque(value.cpumap, 2048);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainPinVcpuFlagsArgs(
+  reader: XdrReader,
+): DomainPinVcpuFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    vcpu: reader.uint(),
+    cpumap: reader.opaque(2048),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetVcpuPinInfoArgs {
+  dom: NonnullDomain;
+  ncpumaps: number;
+  maplen: number;
+  flags: number;
+}
+
+export function encodeDomainGetVcpuPinInfoArgs(
+  writer: XdrWriter,
+  value: DomainGetVcpuPinInfoArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.ncpumaps);
+  writer.int(value.maplen);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetVcpuPinInfoArgs(
+  reader: XdrReader,
+): DomainGetVcpuPinInfoArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    ncpumaps: reader.int(),
+    maplen: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetVcpuPinInfoRet {
+  cpumaps: Uint8Array;
+  num: number;
+}
+
+export function encodeDomainGetVcpuPinInfoRet(
+  writer: XdrWriter,
+  value: DomainGetVcpuPinInfoRet,
+): void {
+  writer.opaque(value.cpumaps, 8388608);
+  writer.int(value.num);
+}
+
+export function decodeDomainGetVcpuPinInfoRet(
+  reader: XdrReader,
+): DomainGetVcpuPinInfoRet {
+  return {
+    cpumaps: reader.opaque(8388608),
+    num: reader.int(),
+  };
+}
+
+export interface DomainPinEmulatorArgs {
+  dom: NonnullDomain;
+  cpumap: Uint8Array;
+  flags: number;
+}
+
+export function encodeDomainPinEmulatorArgs(
+  writer: XdrWriter,
+  value: DomainPinEmulatorArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.opaque(value.cpumap, 2048);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainPinEmulatorArgs(
+  reader: XdrReader,
+): DomainPinEmulatorArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    cpumap: reader.opaque(2048),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetEmulatorPinInfoArgs {
+  dom: NonnullDomain;
+  maplen: number;
+  flags: number;
+}
+
+export function encodeDomainGetEmulatorPinInfoArgs(
+  writer: XdrWriter,
+  value: DomainGetEmulatorPinInfoArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.maplen);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetEmulatorPinInfoArgs(
+  reader: XdrReader,
+): DomainGetEmulatorPinInfoArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    maplen: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetEmulatorPinInfoRet {
+  cpumaps: Uint8Array;
+  ret: number;
+}
+
+export function encodeDomainGetEmulatorPinInfoRet(
+  writer: XdrWriter,
+  value: DomainGetEmulatorPinInfoRet,
+): void {
+  writer.opaque(value.cpumaps, 8388608);
+  writer.int(value.ret);
+}
+
+export function decodeDomainGetEmulatorPinInfoRet(
+  reader: XdrReader,
+): DomainGetEmulatorPinInfoRet {
+  return {
+    cpumaps: reader.opaque(8388608),
+    ret: reader.int(),
+  };
+}
+
+export interface DomainGetVcpusArgs {
+  dom: NonnullDomain;
+  maxinfo: number;
+  maplen: number;
+}
+
+export function encodeDomainGetVcpusArgs(
+  writer: XdrWriter,
+  value: DomainGetVcpusArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.maxinfo);
+  writer.int(value.maplen);
+}
+
+export function decodeDomainGetVcpusArgs(
+  reader: XdrReader,
+): DomainGetVcpusArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    maxinfo: reader.int(),
+    maplen: reader.int(),
+  };
+}
+
+export interface DomainGetVcpusRet {
+  info: VcpuInfo[];
+  cpumaps: Uint8Array;
+}
+
+export function encodeDomainGetVcpusRet(
+  writer: XdrWriter,
+  value: DomainGetVcpusRet,
+): void {
+  writer.arrayLength(value.info.length, 16384);
+  for (const item of value.info) encodeVcpuInfo(writer, item);
+  writer.opaque(value.cpumaps, 8388608);
+}
+
+export function decodeDomainGetVcpusRet(reader: XdrReader): DomainGetVcpusRet {
+  return {
+    info: Array.from({ length: reader.arrayLength(16384) }, () =>
+      decodeVcpuInfo(reader),
+    ),
+    cpumaps: reader.opaque(8388608),
+  };
+}
+
+export interface DomainIothreadInfo {
+  iothreadId: number;
+  cpumap: Uint8Array;
+}
+
+export function encodeDomainIothreadInfo(
+  writer: XdrWriter,
+  value: DomainIothreadInfo,
+): void {
+  writer.uint(value.iothreadId);
+  writer.opaque(value.cpumap, 2048);
+}
+
+export function decodeDomainIothreadInfo(
+  reader: XdrReader,
+): DomainIothreadInfo {
+  return {
+    iothreadId: reader.uint(),
+    cpumap: reader.opaque(2048),
+  };
+}
+
+export interface DomainGetIothreadInfoArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainGetIothreadInfoArgs(
+  writer: XdrWriter,
+  value: DomainGetIothreadInfoArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetIothreadInfoArgs(
+  reader: XdrReader,
+): DomainGetIothreadInfoArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetIothreadInfoRet {
+  info: DomainIothreadInfo[];
+  ret: number;
+}
+
+export function encodeDomainGetIothreadInfoRet(
+  writer: XdrWriter,
+  value: DomainGetIothreadInfoRet,
+): void {
+  writer.arrayLength(value.info.length, 16384);
+  for (const item of value.info) encodeDomainIothreadInfo(writer, item);
+  writer.uint(value.ret);
+}
+
+export function decodeDomainGetIothreadInfoRet(
+  reader: XdrReader,
+): DomainGetIothreadInfoRet {
+  return {
+    info: Array.from({ length: reader.arrayLength(16384) }, () =>
+      decodeDomainIothreadInfo(reader),
+    ),
+    ret: reader.uint(),
+  };
+}
+
+export interface DomainPinIothreadArgs {
+  dom: NonnullDomain;
+  iothreadsId: number;
+  cpumap: Uint8Array;
+  flags: number;
+}
+
+export function encodeDomainPinIothreadArgs(
+  writer: XdrWriter,
+  value: DomainPinIothreadArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.iothreadsId);
+  writer.opaque(value.cpumap, 2048);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainPinIothreadArgs(
+  reader: XdrReader,
+): DomainPinIothreadArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    iothreadsId: reader.uint(),
+    cpumap: reader.opaque(2048),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainAddIothreadArgs {
+  dom: NonnullDomain;
+  iothreadId: number;
+  flags: number;
+}
+
+export function encodeDomainAddIothreadArgs(
+  writer: XdrWriter,
+  value: DomainAddIothreadArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.iothreadId);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainAddIothreadArgs(
+  reader: XdrReader,
+): DomainAddIothreadArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    iothreadId: reader.uint(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainDelIothreadArgs {
+  dom: NonnullDomain;
+  iothreadId: number;
+  flags: number;
+}
+
+export function encodeDomainDelIothreadArgs(
+  writer: XdrWriter,
+  value: DomainDelIothreadArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.iothreadId);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainDelIothreadArgs(
+  reader: XdrReader,
+): DomainDelIothreadArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    iothreadId: reader.uint(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSetIothreadParamsArgs {
+  dom: NonnullDomain;
+  iothreadId: number;
+  params: TypedParam[];
+  flags: number;
+}
+
+export function encodeDomainSetIothreadParamsArgs(
+  writer: XdrWriter,
+  value: DomainSetIothreadParamsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.iothreadId);
+  writer.arrayLength(value.params.length, 64);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetIothreadParamsArgs(
+  reader: XdrReader,
+): DomainSetIothreadParamsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    iothreadId: reader.uint(),
+    params: Array.from({ length: reader.arrayLength(64) }, () =>
+      decodeTypedParam(reader),
+    ),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainAttachDeviceFlagsArgs {
+  dom: NonnullDomain;
+  xml: NonnullString;
+  flags: number;
+}
+
+export function encodeDomainAttachDeviceFlagsArgs(
+  writer: XdrWriter,
+  value: DomainAttachDeviceFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.xml);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainAttachDeviceFlagsArgs(
+  reader: XdrReader,
+): DomainAttachDeviceFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    xml: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainDetachDeviceFlagsArgs {
+  dom: NonnullDomain;
+  xml: NonnullString;
+  flags: number;
+}
+
+export function encodeDomainDetachDeviceFlagsArgs(
+  writer: XdrWriter,
+  value: DomainDetachDeviceFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.xml);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainDetachDeviceFlagsArgs(
+  reader: XdrReader,
+): DomainDetachDeviceFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    xml: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainUpdateDeviceFlagsArgs {
+  dom: NonnullDomain;
+  xml: NonnullString;
+  flags: number;
+}
+
+export function encodeDomainUpdateDeviceFlagsArgs(
+  writer: XdrWriter,
+  value: DomainUpdateDeviceFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.xml);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainUpdateDeviceFlagsArgs(
+  reader: XdrReader,
+): DomainUpdateDeviceFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    xml: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainDetachDeviceAliasArgs {
+  dom: NonnullDomain;
+  alias: NonnullString;
+  flags: number;
+}
+
+export function encodeDomainDetachDeviceAliasArgs(
+  writer: XdrWriter,
+  value: DomainDetachDeviceAliasArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.alias);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainDetachDeviceAliasArgs(
+  reader: XdrReader,
+): DomainDetachDeviceAliasArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    alias: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
 export interface DomainGetAutostartArgs {
   dom: NonnullDomain;
 }
@@ -1328,6 +2721,40 @@ export function decodeDomainSetAutostartArgs(
   };
 }
 
+export interface DomainSetMetadataArgs {
+  dom: NonnullDomain;
+  type: number;
+  metadata: RemoteString;
+  key: RemoteString;
+  uri: RemoteString;
+  flags: number;
+}
+
+export function encodeDomainSetMetadataArgs(
+  writer: XdrWriter,
+  value: DomainSetMetadataArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.type);
+  encodeRemoteString(writer, value.metadata);
+  encodeRemoteString(writer, value.key);
+  encodeRemoteString(writer, value.uri);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetMetadataArgs(
+  reader: XdrReader,
+): DomainSetMetadataArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    type: reader.int(),
+    metadata: decodeRemoteString(reader),
+    key: decodeRemoteString(reader),
+    uri: decodeRemoteString(reader),
+    flags: reader.uint(),
+  };
+}
+
 export interface DomainGetMetadataArgs {
   dom: NonnullDomain;
   type: number;
@@ -1372,6 +2799,367 @@ export function decodeDomainGetMetadataRet(
 ): DomainGetMetadataRet {
   return {
     metadata: decodeNonnullString(reader),
+  };
+}
+
+export interface DomainBlockJobAbortArgs {
+  dom: NonnullDomain;
+  path: NonnullString;
+  flags: number;
+}
+
+export function encodeDomainBlockJobAbortArgs(
+  writer: XdrWriter,
+  value: DomainBlockJobAbortArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.path);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainBlockJobAbortArgs(
+  reader: XdrReader,
+): DomainBlockJobAbortArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    path: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetBlockJobInfoArgs {
+  dom: NonnullDomain;
+  path: NonnullString;
+  flags: number;
+}
+
+export function encodeDomainGetBlockJobInfoArgs(
+  writer: XdrWriter,
+  value: DomainGetBlockJobInfoArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.path);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetBlockJobInfoArgs(
+  reader: XdrReader,
+): DomainGetBlockJobInfoArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    path: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetBlockJobInfoRet {
+  found: number;
+  type: number;
+  bandwidth: bigint;
+  cur: bigint;
+  end: bigint;
+}
+
+export function encodeDomainGetBlockJobInfoRet(
+  writer: XdrWriter,
+  value: DomainGetBlockJobInfoRet,
+): void {
+  writer.int(value.found);
+  writer.int(value.type);
+  writer.uhyper(value.bandwidth);
+  writer.uhyper(value.cur);
+  writer.uhyper(value.end);
+}
+
+export function decodeDomainGetBlockJobInfoRet(
+  reader: XdrReader,
+): DomainGetBlockJobInfoRet {
+  return {
+    found: reader.int(),
+    type: reader.int(),
+    bandwidth: reader.uhyper(),
+    cur: reader.uhyper(),
+    end: reader.uhyper(),
+  };
+}
+
+export interface DomainBlockJobSetSpeedArgs {
+  dom: NonnullDomain;
+  path: NonnullString;
+  bandwidth: bigint;
+  flags: number;
+}
+
+export function encodeDomainBlockJobSetSpeedArgs(
+  writer: XdrWriter,
+  value: DomainBlockJobSetSpeedArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.path);
+  writer.uhyper(value.bandwidth);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainBlockJobSetSpeedArgs(
+  reader: XdrReader,
+): DomainBlockJobSetSpeedArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    path: decodeNonnullString(reader),
+    bandwidth: reader.uhyper(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainBlockPullArgs {
+  dom: NonnullDomain;
+  path: NonnullString;
+  bandwidth: bigint;
+  flags: number;
+}
+
+export function encodeDomainBlockPullArgs(
+  writer: XdrWriter,
+  value: DomainBlockPullArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.path);
+  writer.uhyper(value.bandwidth);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainBlockPullArgs(
+  reader: XdrReader,
+): DomainBlockPullArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    path: decodeNonnullString(reader),
+    bandwidth: reader.uhyper(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainBlockRebaseArgs {
+  dom: NonnullDomain;
+  path: NonnullString;
+  base: RemoteString;
+  bandwidth: bigint;
+  flags: number;
+}
+
+export function encodeDomainBlockRebaseArgs(
+  writer: XdrWriter,
+  value: DomainBlockRebaseArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.path);
+  encodeRemoteString(writer, value.base);
+  writer.uhyper(value.bandwidth);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainBlockRebaseArgs(
+  reader: XdrReader,
+): DomainBlockRebaseArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    path: decodeNonnullString(reader),
+    base: decodeRemoteString(reader),
+    bandwidth: reader.uhyper(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainBlockCopyArgs {
+  dom: NonnullDomain;
+  path: NonnullString;
+  destxml: NonnullString;
+  params: TypedParam[];
+  flags: number;
+}
+
+export function encodeDomainBlockCopyArgs(
+  writer: XdrWriter,
+  value: DomainBlockCopyArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.path);
+  encodeNonnullString(writer, value.destxml);
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainBlockCopyArgs(
+  reader: XdrReader,
+): DomainBlockCopyArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    path: decodeNonnullString(reader),
+    destxml: decodeNonnullString(reader),
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeTypedParam(reader),
+    ),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainBlockCommitArgs {
+  dom: NonnullDomain;
+  disk: NonnullString;
+  base: RemoteString;
+  top: RemoteString;
+  bandwidth: bigint;
+  flags: number;
+}
+
+export function encodeDomainBlockCommitArgs(
+  writer: XdrWriter,
+  value: DomainBlockCommitArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.disk);
+  encodeRemoteString(writer, value.base);
+  encodeRemoteString(writer, value.top);
+  writer.uhyper(value.bandwidth);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainBlockCommitArgs(
+  reader: XdrReader,
+): DomainBlockCommitArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    disk: decodeNonnullString(reader),
+    base: decodeRemoteString(reader),
+    top: decodeRemoteString(reader),
+    bandwidth: reader.uhyper(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSetBlockIoTuneArgs {
+  dom: NonnullDomain;
+  disk: NonnullString;
+  params: TypedParam[];
+  flags: number;
+}
+
+export function encodeDomainSetBlockIoTuneArgs(
+  writer: XdrWriter,
+  value: DomainSetBlockIoTuneArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.disk);
+  writer.arrayLength(value.params.length, 32);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetBlockIoTuneArgs(
+  reader: XdrReader,
+): DomainSetBlockIoTuneArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    disk: decodeNonnullString(reader),
+    params: Array.from({ length: reader.arrayLength(32) }, () =>
+      decodeTypedParam(reader),
+    ),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetBlockIoTuneArgs {
+  dom: NonnullDomain;
+  disk: RemoteString;
+  nparams: number;
+  flags: number;
+}
+
+export function encodeDomainGetBlockIoTuneArgs(
+  writer: XdrWriter,
+  value: DomainGetBlockIoTuneArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeRemoteString(writer, value.disk);
+  writer.int(value.nparams);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetBlockIoTuneArgs(
+  reader: XdrReader,
+): DomainGetBlockIoTuneArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    disk: decodeRemoteString(reader),
+    nparams: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetBlockIoTuneRet {
+  params: TypedParam[];
+  nparams: number;
+}
+
+export function encodeDomainGetBlockIoTuneRet(
+  writer: XdrWriter,
+  value: DomainGetBlockIoTuneRet,
+): void {
+  writer.arrayLength(value.params.length, 32);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.int(value.nparams);
+}
+
+export function decodeDomainGetBlockIoTuneRet(
+  reader: XdrReader,
+): DomainGetBlockIoTuneRet {
+  return {
+    params: Array.from({ length: reader.arrayLength(32) }, () =>
+      decodeTypedParam(reader),
+    ),
+    nparams: reader.int(),
+  };
+}
+
+export interface DomainGetHostnameArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainGetHostnameArgs(
+  writer: XdrWriter,
+  value: DomainGetHostnameArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetHostnameArgs(
+  reader: XdrReader,
+): DomainGetHostnameArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetHostnameRet {
+  hostname: NonnullString;
+}
+
+export function encodeDomainGetHostnameRet(
+  writer: XdrWriter,
+  value: DomainGetHostnameRet,
+): void {
+  encodeNonnullString(writer, value.hostname);
+}
+
+export function decodeDomainGetHostnameRet(
+  reader: XdrReader,
+): DomainGetHostnameRet {
+  return {
+    hostname: decodeNonnullString(reader),
   };
 }
 
@@ -1467,6 +3255,38 @@ export function decodeNetworkUndefineArgs(
 ): NetworkUndefineArgs {
   return {
     net: decodeNonnullNetwork(reader),
+  };
+}
+
+export interface NetworkUpdateArgs {
+  net: NonnullNetwork;
+  command: number;
+  section: number;
+  parentIndex: number;
+  xml: NonnullString;
+  flags: number;
+}
+
+export function encodeNetworkUpdateArgs(
+  writer: XdrWriter,
+  value: NetworkUpdateArgs,
+): void {
+  encodeNonnullNetwork(writer, value.net);
+  writer.uint(value.command);
+  writer.uint(value.section);
+  writer.int(value.parentIndex);
+  encodeNonnullString(writer, value.xml);
+  writer.uint(value.flags);
+}
+
+export function decodeNetworkUpdateArgs(reader: XdrReader): NetworkUpdateArgs {
+  return {
+    net: decodeNonnullNetwork(reader),
+    command: reader.uint(),
+    section: reader.uint(),
+    parentIndex: reader.int(),
+    xml: decodeNonnullString(reader),
+    flags: reader.uint(),
   };
 }
 
@@ -1604,6 +3424,183 @@ export function decodeNetworkSetAutostartArgs(
   return {
     net: decodeNonnullNetwork(reader),
     autostart: reader.int(),
+  };
+}
+
+export interface NwfilterLookupByNameArgs {
+  name: NonnullString;
+}
+
+export function encodeNwfilterLookupByNameArgs(
+  writer: XdrWriter,
+  value: NwfilterLookupByNameArgs,
+): void {
+  encodeNonnullString(writer, value.name);
+}
+
+export function decodeNwfilterLookupByNameArgs(
+  reader: XdrReader,
+): NwfilterLookupByNameArgs {
+  return {
+    name: decodeNonnullString(reader),
+  };
+}
+
+export interface NwfilterLookupByNameRet {
+  nwfilter: NonnullNwfilter;
+}
+
+export function encodeNwfilterLookupByNameRet(
+  writer: XdrWriter,
+  value: NwfilterLookupByNameRet,
+): void {
+  encodeNonnullNwfilter(writer, value.nwfilter);
+}
+
+export function decodeNwfilterLookupByNameRet(
+  reader: XdrReader,
+): NwfilterLookupByNameRet {
+  return {
+    nwfilter: decodeNonnullNwfilter(reader),
+  };
+}
+
+export interface NwfilterDefineXmlArgs {
+  xml: NonnullString;
+}
+
+export function encodeNwfilterDefineXmlArgs(
+  writer: XdrWriter,
+  value: NwfilterDefineXmlArgs,
+): void {
+  encodeNonnullString(writer, value.xml);
+}
+
+export function decodeNwfilterDefineXmlArgs(
+  reader: XdrReader,
+): NwfilterDefineXmlArgs {
+  return {
+    xml: decodeNonnullString(reader),
+  };
+}
+
+export interface NwfilterDefineXmlRet {
+  nwfilter: NonnullNwfilter;
+}
+
+export function encodeNwfilterDefineXmlRet(
+  writer: XdrWriter,
+  value: NwfilterDefineXmlRet,
+): void {
+  encodeNonnullNwfilter(writer, value.nwfilter);
+}
+
+export function decodeNwfilterDefineXmlRet(
+  reader: XdrReader,
+): NwfilterDefineXmlRet {
+  return {
+    nwfilter: decodeNonnullNwfilter(reader),
+  };
+}
+
+export interface NwfilterDefineXmlFlagsArgs {
+  xml: NonnullString;
+  flags: number;
+}
+
+export function encodeNwfilterDefineXmlFlagsArgs(
+  writer: XdrWriter,
+  value: NwfilterDefineXmlFlagsArgs,
+): void {
+  encodeNonnullString(writer, value.xml);
+  writer.uint(value.flags);
+}
+
+export function decodeNwfilterDefineXmlFlagsArgs(
+  reader: XdrReader,
+): NwfilterDefineXmlFlagsArgs {
+  return {
+    xml: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface NwfilterDefineXmlFlagsRet {
+  nwfilter: NonnullNwfilter;
+}
+
+export function encodeNwfilterDefineXmlFlagsRet(
+  writer: XdrWriter,
+  value: NwfilterDefineXmlFlagsRet,
+): void {
+  encodeNonnullNwfilter(writer, value.nwfilter);
+}
+
+export function decodeNwfilterDefineXmlFlagsRet(
+  reader: XdrReader,
+): NwfilterDefineXmlFlagsRet {
+  return {
+    nwfilter: decodeNonnullNwfilter(reader),
+  };
+}
+
+export interface NwfilterUndefineArgs {
+  nwfilter: NonnullNwfilter;
+}
+
+export function encodeNwfilterUndefineArgs(
+  writer: XdrWriter,
+  value: NwfilterUndefineArgs,
+): void {
+  encodeNonnullNwfilter(writer, value.nwfilter);
+}
+
+export function decodeNwfilterUndefineArgs(
+  reader: XdrReader,
+): NwfilterUndefineArgs {
+  return {
+    nwfilter: decodeNonnullNwfilter(reader),
+  };
+}
+
+export interface NwfilterGetXmlDescArgs {
+  nwfilter: NonnullNwfilter;
+  flags: number;
+}
+
+export function encodeNwfilterGetXmlDescArgs(
+  writer: XdrWriter,
+  value: NwfilterGetXmlDescArgs,
+): void {
+  encodeNonnullNwfilter(writer, value.nwfilter);
+  writer.uint(value.flags);
+}
+
+export function decodeNwfilterGetXmlDescArgs(
+  reader: XdrReader,
+): NwfilterGetXmlDescArgs {
+  return {
+    nwfilter: decodeNonnullNwfilter(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface NwfilterGetXmlDescRet {
+  xml: NonnullString;
+}
+
+export function encodeNwfilterGetXmlDescRet(
+  writer: XdrWriter,
+  value: NwfilterGetXmlDescRet,
+): void {
+  encodeNonnullString(writer, value.xml);
+}
+
+export function decodeNwfilterGetXmlDescRet(
+  reader: XdrReader,
+): NwfilterGetXmlDescRet {
+  return {
+    xml: decodeNonnullString(reader),
   };
 }
 
@@ -2241,6 +4238,205 @@ export function decodeStorageVolGetInfoFlagsRet(
   };
 }
 
+export interface NodeDeviceLookupByNameArgs {
+  name: NonnullString;
+}
+
+export function encodeNodeDeviceLookupByNameArgs(
+  writer: XdrWriter,
+  value: NodeDeviceLookupByNameArgs,
+): void {
+  encodeNonnullString(writer, value.name);
+}
+
+export function decodeNodeDeviceLookupByNameArgs(
+  reader: XdrReader,
+): NodeDeviceLookupByNameArgs {
+  return {
+    name: decodeNonnullString(reader),
+  };
+}
+
+export interface NodeDeviceLookupByNameRet {
+  dev: NonnullNodeDevice;
+}
+
+export function encodeNodeDeviceLookupByNameRet(
+  writer: XdrWriter,
+  value: NodeDeviceLookupByNameRet,
+): void {
+  encodeNonnullNodeDevice(writer, value.dev);
+}
+
+export function decodeNodeDeviceLookupByNameRet(
+  reader: XdrReader,
+): NodeDeviceLookupByNameRet {
+  return {
+    dev: decodeNonnullNodeDevice(reader),
+  };
+}
+
+export interface NodeDeviceGetXmlDescArgs {
+  name: NonnullString;
+  flags: number;
+}
+
+export function encodeNodeDeviceGetXmlDescArgs(
+  writer: XdrWriter,
+  value: NodeDeviceGetXmlDescArgs,
+): void {
+  encodeNonnullString(writer, value.name);
+  writer.uint(value.flags);
+}
+
+export function decodeNodeDeviceGetXmlDescArgs(
+  reader: XdrReader,
+): NodeDeviceGetXmlDescArgs {
+  return {
+    name: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface NodeDeviceGetXmlDescRet {
+  xml: NonnullString;
+}
+
+export function encodeNodeDeviceGetXmlDescRet(
+  writer: XdrWriter,
+  value: NodeDeviceGetXmlDescRet,
+): void {
+  encodeNonnullString(writer, value.xml);
+}
+
+export function decodeNodeDeviceGetXmlDescRet(
+  reader: XdrReader,
+): NodeDeviceGetXmlDescRet {
+  return {
+    xml: decodeNonnullString(reader),
+  };
+}
+
+export interface NodeDeviceGetParentArgs {
+  name: NonnullString;
+}
+
+export function encodeNodeDeviceGetParentArgs(
+  writer: XdrWriter,
+  value: NodeDeviceGetParentArgs,
+): void {
+  encodeNonnullString(writer, value.name);
+}
+
+export function decodeNodeDeviceGetParentArgs(
+  reader: XdrReader,
+): NodeDeviceGetParentArgs {
+  return {
+    name: decodeNonnullString(reader),
+  };
+}
+
+export interface NodeDeviceGetParentRet {
+  parentName: RemoteString;
+}
+
+export function encodeNodeDeviceGetParentRet(
+  writer: XdrWriter,
+  value: NodeDeviceGetParentRet,
+): void {
+  encodeRemoteString(writer, value.parentName);
+}
+
+export function decodeNodeDeviceGetParentRet(
+  reader: XdrReader,
+): NodeDeviceGetParentRet {
+  return {
+    parentName: decodeRemoteString(reader),
+  };
+}
+
+export interface NodeDeviceNumOfCapsArgs {
+  name: NonnullString;
+}
+
+export function encodeNodeDeviceNumOfCapsArgs(
+  writer: XdrWriter,
+  value: NodeDeviceNumOfCapsArgs,
+): void {
+  encodeNonnullString(writer, value.name);
+}
+
+export function decodeNodeDeviceNumOfCapsArgs(
+  reader: XdrReader,
+): NodeDeviceNumOfCapsArgs {
+  return {
+    name: decodeNonnullString(reader),
+  };
+}
+
+export interface NodeDeviceNumOfCapsRet {
+  num: number;
+}
+
+export function encodeNodeDeviceNumOfCapsRet(
+  writer: XdrWriter,
+  value: NodeDeviceNumOfCapsRet,
+): void {
+  writer.int(value.num);
+}
+
+export function decodeNodeDeviceNumOfCapsRet(
+  reader: XdrReader,
+): NodeDeviceNumOfCapsRet {
+  return {
+    num: reader.int(),
+  };
+}
+
+export interface NodeDeviceListCapsArgs {
+  name: NonnullString;
+  maxnames: number;
+}
+
+export function encodeNodeDeviceListCapsArgs(
+  writer: XdrWriter,
+  value: NodeDeviceListCapsArgs,
+): void {
+  encodeNonnullString(writer, value.name);
+  writer.int(value.maxnames);
+}
+
+export function decodeNodeDeviceListCapsArgs(
+  reader: XdrReader,
+): NodeDeviceListCapsArgs {
+  return {
+    name: decodeNonnullString(reader),
+    maxnames: reader.int(),
+  };
+}
+
+export interface NodeDeviceListCapsRet {
+  names: NonnullString[];
+}
+
+export function encodeNodeDeviceListCapsRet(
+  writer: XdrWriter,
+  value: NodeDeviceListCapsRet,
+): void {
+  writer.arrayLength(value.names.length, 65536);
+  for (const item of value.names) encodeNonnullString(writer, item);
+}
+
+export function decodeNodeDeviceListCapsRet(
+  reader: XdrReader,
+): NodeDeviceListCapsRet {
+  return {
+    names: Array.from({ length: reader.arrayLength(65536) }, () =>
+      decodeNonnullString(reader),
+    ),
+  };
+}
+
 export interface DomainEventLifecycleMsg {
   dom: NonnullDomain;
   event: number;
@@ -2288,6 +4484,42 @@ export function decodeDomainEventCallbackLifecycleMsg(
   };
 }
 
+export interface DomainIsActiveArgs {
+  dom: NonnullDomain;
+}
+
+export function encodeDomainIsActiveArgs(
+  writer: XdrWriter,
+  value: DomainIsActiveArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeDomainIsActiveArgs(
+  reader: XdrReader,
+): DomainIsActiveArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
+export interface DomainIsActiveRet {
+  active: number;
+}
+
+export function encodeDomainIsActiveRet(
+  writer: XdrWriter,
+  value: DomainIsActiveRet,
+): void {
+  writer.int(value.active);
+}
+
+export function decodeDomainIsActiveRet(reader: XdrReader): DomainIsActiveRet {
+  return {
+    active: reader.int(),
+  };
+}
+
 export interface DomainIsPersistentArgs {
   dom: NonnullDomain;
 }
@@ -2326,6 +4558,44 @@ export function decodeDomainIsPersistentRet(
   };
 }
 
+export interface DomainIsUpdatedArgs {
+  dom: NonnullDomain;
+}
+
+export function encodeDomainIsUpdatedArgs(
+  writer: XdrWriter,
+  value: DomainIsUpdatedArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeDomainIsUpdatedArgs(
+  reader: XdrReader,
+): DomainIsUpdatedArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
+export interface DomainIsUpdatedRet {
+  updated: number;
+}
+
+export function encodeDomainIsUpdatedRet(
+  writer: XdrWriter,
+  value: DomainIsUpdatedRet,
+): void {
+  writer.int(value.updated);
+}
+
+export function decodeDomainIsUpdatedRet(
+  reader: XdrReader,
+): DomainIsUpdatedRet {
+  return {
+    updated: reader.int(),
+  };
+}
+
 export interface NetworkIsActiveArgs {
   net: NonnullNetwork;
 }
@@ -2361,6 +4631,226 @@ export function decodeNetworkIsActiveRet(
 ): NetworkIsActiveRet {
   return {
     active: reader.int(),
+  };
+}
+
+export interface DomainGetJobStatsArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainGetJobStatsArgs(
+  writer: XdrWriter,
+  value: DomainGetJobStatsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetJobStatsArgs(
+  reader: XdrReader,
+): DomainGetJobStatsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetJobStatsRet {
+  type: number;
+  params: TypedParam[];
+}
+
+export function encodeDomainGetJobStatsRet(
+  writer: XdrWriter,
+  value: DomainGetJobStatsRet,
+): void {
+  writer.int(value.type);
+  writer.arrayLength(value.params.length, 64);
+  for (const item of value.params) encodeTypedParam(writer, item);
+}
+
+export function decodeDomainGetJobStatsRet(
+  reader: XdrReader,
+): DomainGetJobStatsRet {
+  return {
+    type: reader.int(),
+    params: Array.from({ length: reader.arrayLength(64) }, () =>
+      decodeTypedParam(reader),
+    ),
+  };
+}
+
+export interface DomainAbortJobArgs {
+  dom: NonnullDomain;
+}
+
+export function encodeDomainAbortJobArgs(
+  writer: XdrWriter,
+  value: DomainAbortJobArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeDomainAbortJobArgs(
+  reader: XdrReader,
+): DomainAbortJobArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
+export interface DomainAbortJobFlagsArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainAbortJobFlagsArgs(
+  writer: XdrWriter,
+  value: DomainAbortJobFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainAbortJobFlagsArgs(
+  reader: XdrReader,
+): DomainAbortJobFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainMigrateGetMaxDowntimeArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainMigrateGetMaxDowntimeArgs(
+  writer: XdrWriter,
+  value: DomainMigrateGetMaxDowntimeArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainMigrateGetMaxDowntimeArgs(
+  reader: XdrReader,
+): DomainMigrateGetMaxDowntimeArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainMigrateGetMaxDowntimeRet {
+  downtime: bigint;
+}
+
+export function encodeDomainMigrateGetMaxDowntimeRet(
+  writer: XdrWriter,
+  value: DomainMigrateGetMaxDowntimeRet,
+): void {
+  writer.uhyper(value.downtime);
+}
+
+export function decodeDomainMigrateGetMaxDowntimeRet(
+  reader: XdrReader,
+): DomainMigrateGetMaxDowntimeRet {
+  return {
+    downtime: reader.uhyper(),
+  };
+}
+
+export interface DomainMigrateSetMaxDowntimeArgs {
+  dom: NonnullDomain;
+  downtime: bigint;
+  flags: number;
+}
+
+export function encodeDomainMigrateSetMaxDowntimeArgs(
+  writer: XdrWriter,
+  value: DomainMigrateSetMaxDowntimeArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uhyper(value.downtime);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainMigrateSetMaxDowntimeArgs(
+  reader: XdrReader,
+): DomainMigrateSetMaxDowntimeArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    downtime: reader.uhyper(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainMigrateSetMaxSpeedArgs {
+  dom: NonnullDomain;
+  bandwidth: bigint;
+  flags: number;
+}
+
+export function encodeDomainMigrateSetMaxSpeedArgs(
+  writer: XdrWriter,
+  value: DomainMigrateSetMaxSpeedArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uhyper(value.bandwidth);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainMigrateSetMaxSpeedArgs(
+  reader: XdrReader,
+): DomainMigrateSetMaxSpeedArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    bandwidth: reader.uhyper(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainMigrateGetMaxSpeedArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainMigrateGetMaxSpeedArgs(
+  writer: XdrWriter,
+  value: DomainMigrateGetMaxSpeedArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainMigrateGetMaxSpeedArgs(
+  reader: XdrReader,
+): DomainMigrateGetMaxSpeedArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainMigrateGetMaxSpeedRet {
+  bandwidth: bigint;
+}
+
+export function encodeDomainMigrateGetMaxSpeedRet(
+  writer: XdrWriter,
+  value: DomainMigrateGetMaxSpeedRet,
+): void {
+  writer.uhyper(value.bandwidth);
+}
+
+export function decodeDomainMigrateGetMaxSpeedRet(
+  reader: XdrReader,
+): DomainMigrateGetMaxSpeedRet {
+  return {
+    bandwidth: reader.uhyper(),
   };
 }
 
@@ -2465,6 +4955,156 @@ export function decodeDomainEventCallbackRebootMsg(
   };
 }
 
+export interface DomainEventWatchdogMsg {
+  dom: NonnullDomain;
+  action: number;
+}
+
+export function encodeDomainEventWatchdogMsg(
+  writer: XdrWriter,
+  value: DomainEventWatchdogMsg,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.action);
+}
+
+export function decodeDomainEventWatchdogMsg(
+  reader: XdrReader,
+): DomainEventWatchdogMsg {
+  return {
+    dom: decodeNonnullDomain(reader),
+    action: reader.int(),
+  };
+}
+
+export interface DomainEventCallbackWatchdogMsg {
+  callbackID: number;
+  msg: DomainEventWatchdogMsg;
+}
+
+export function encodeDomainEventCallbackWatchdogMsg(
+  writer: XdrWriter,
+  value: DomainEventCallbackWatchdogMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeDomainEventWatchdogMsg(writer, value.msg);
+}
+
+export function decodeDomainEventCallbackWatchdogMsg(
+  reader: XdrReader,
+): DomainEventCallbackWatchdogMsg {
+  return {
+    callbackID: reader.int(),
+    msg: decodeDomainEventWatchdogMsg(reader),
+  };
+}
+
+export interface DomainEventIoErrorReasonMsg {
+  dom: NonnullDomain;
+  srcPath: NonnullString;
+  devAlias: NonnullString;
+  action: number;
+  reason: NonnullString;
+}
+
+export function encodeDomainEventIoErrorReasonMsg(
+  writer: XdrWriter,
+  value: DomainEventIoErrorReasonMsg,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.srcPath);
+  encodeNonnullString(writer, value.devAlias);
+  writer.int(value.action);
+  encodeNonnullString(writer, value.reason);
+}
+
+export function decodeDomainEventIoErrorReasonMsg(
+  reader: XdrReader,
+): DomainEventIoErrorReasonMsg {
+  return {
+    dom: decodeNonnullDomain(reader),
+    srcPath: decodeNonnullString(reader),
+    devAlias: decodeNonnullString(reader),
+    action: reader.int(),
+    reason: decodeNonnullString(reader),
+  };
+}
+
+export interface DomainEventCallbackIoErrorReasonMsg {
+  callbackID: number;
+  msg: DomainEventIoErrorReasonMsg;
+}
+
+export function encodeDomainEventCallbackIoErrorReasonMsg(
+  writer: XdrWriter,
+  value: DomainEventCallbackIoErrorReasonMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeDomainEventIoErrorReasonMsg(writer, value.msg);
+}
+
+export function decodeDomainEventCallbackIoErrorReasonMsg(
+  reader: XdrReader,
+): DomainEventCallbackIoErrorReasonMsg {
+  return {
+    callbackID: reader.int(),
+    msg: decodeDomainEventIoErrorReasonMsg(reader),
+  };
+}
+
+export interface DomainEventDiskChangeMsg {
+  dom: NonnullDomain;
+  oldSrcPath: RemoteString;
+  newSrcPath: RemoteString;
+  devAlias: NonnullString;
+  reason: number;
+}
+
+export function encodeDomainEventDiskChangeMsg(
+  writer: XdrWriter,
+  value: DomainEventDiskChangeMsg,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeRemoteString(writer, value.oldSrcPath);
+  encodeRemoteString(writer, value.newSrcPath);
+  encodeNonnullString(writer, value.devAlias);
+  writer.int(value.reason);
+}
+
+export function decodeDomainEventDiskChangeMsg(
+  reader: XdrReader,
+): DomainEventDiskChangeMsg {
+  return {
+    dom: decodeNonnullDomain(reader),
+    oldSrcPath: decodeRemoteString(reader),
+    newSrcPath: decodeRemoteString(reader),
+    devAlias: decodeNonnullString(reader),
+    reason: reader.int(),
+  };
+}
+
+export interface DomainEventCallbackDiskChangeMsg {
+  callbackID: number;
+  msg: DomainEventDiskChangeMsg;
+}
+
+export function encodeDomainEventCallbackDiskChangeMsg(
+  writer: XdrWriter,
+  value: DomainEventCallbackDiskChangeMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeDomainEventDiskChangeMsg(writer, value.msg);
+}
+
+export function decodeDomainEventCallbackDiskChangeMsg(
+  reader: XdrReader,
+): DomainEventCallbackDiskChangeMsg {
+  return {
+    callbackID: reader.int(),
+    msg: decodeDomainEventDiskChangeMsg(reader),
+  };
+}
+
 export interface DomainEventTrayChangeMsg {
   dom: NonnullDomain;
   devAlias: NonnullString;
@@ -2509,6 +5149,182 @@ export function decodeDomainEventCallbackTrayChangeMsg(
   return {
     callbackID: reader.int(),
     msg: decodeDomainEventTrayChangeMsg(reader),
+  };
+}
+
+export interface DomainEventPmwakeupMsg {
+  dom: NonnullDomain;
+}
+
+export function encodeDomainEventPmwakeupMsg(
+  writer: XdrWriter,
+  value: DomainEventPmwakeupMsg,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeDomainEventPmwakeupMsg(
+  reader: XdrReader,
+): DomainEventPmwakeupMsg {
+  return {
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
+export interface DomainEventCallbackPmwakeupMsg {
+  callbackID: number;
+  reason: number;
+  msg: DomainEventPmwakeupMsg;
+}
+
+export function encodeDomainEventCallbackPmwakeupMsg(
+  writer: XdrWriter,
+  value: DomainEventCallbackPmwakeupMsg,
+): void {
+  writer.int(value.callbackID);
+  writer.int(value.reason);
+  encodeDomainEventPmwakeupMsg(writer, value.msg);
+}
+
+export function decodeDomainEventCallbackPmwakeupMsg(
+  reader: XdrReader,
+): DomainEventCallbackPmwakeupMsg {
+  return {
+    callbackID: reader.int(),
+    reason: reader.int(),
+    msg: decodeDomainEventPmwakeupMsg(reader),
+  };
+}
+
+export interface DomainEventPmsuspendMsg {
+  dom: NonnullDomain;
+}
+
+export function encodeDomainEventPmsuspendMsg(
+  writer: XdrWriter,
+  value: DomainEventPmsuspendMsg,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeDomainEventPmsuspendMsg(
+  reader: XdrReader,
+): DomainEventPmsuspendMsg {
+  return {
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
+export interface DomainEventCallbackPmsuspendMsg {
+  callbackID: number;
+  reason: number;
+  msg: DomainEventPmsuspendMsg;
+}
+
+export function encodeDomainEventCallbackPmsuspendMsg(
+  writer: XdrWriter,
+  value: DomainEventCallbackPmsuspendMsg,
+): void {
+  writer.int(value.callbackID);
+  writer.int(value.reason);
+  encodeDomainEventPmsuspendMsg(writer, value.msg);
+}
+
+export function decodeDomainEventCallbackPmsuspendMsg(
+  reader: XdrReader,
+): DomainEventCallbackPmsuspendMsg {
+  return {
+    callbackID: reader.int(),
+    reason: reader.int(),
+    msg: decodeDomainEventPmsuspendMsg(reader),
+  };
+}
+
+export interface DomainEventBalloonChangeMsg {
+  dom: NonnullDomain;
+  actual: bigint;
+}
+
+export function encodeDomainEventBalloonChangeMsg(
+  writer: XdrWriter,
+  value: DomainEventBalloonChangeMsg,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uhyper(value.actual);
+}
+
+export function decodeDomainEventBalloonChangeMsg(
+  reader: XdrReader,
+): DomainEventBalloonChangeMsg {
+  return {
+    dom: decodeNonnullDomain(reader),
+    actual: reader.uhyper(),
+  };
+}
+
+export interface DomainEventCallbackBalloonChangeMsg {
+  callbackID: number;
+  msg: DomainEventBalloonChangeMsg;
+}
+
+export function encodeDomainEventCallbackBalloonChangeMsg(
+  writer: XdrWriter,
+  value: DomainEventCallbackBalloonChangeMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeDomainEventBalloonChangeMsg(writer, value.msg);
+}
+
+export function decodeDomainEventCallbackBalloonChangeMsg(
+  reader: XdrReader,
+): DomainEventCallbackBalloonChangeMsg {
+  return {
+    callbackID: reader.int(),
+    msg: decodeDomainEventBalloonChangeMsg(reader),
+  };
+}
+
+export interface DomainEventPmsuspendDiskMsg {
+  dom: NonnullDomain;
+}
+
+export function encodeDomainEventPmsuspendDiskMsg(
+  writer: XdrWriter,
+  value: DomainEventPmsuspendDiskMsg,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeDomainEventPmsuspendDiskMsg(
+  reader: XdrReader,
+): DomainEventPmsuspendDiskMsg {
+  return {
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
+export interface DomainEventCallbackPmsuspendDiskMsg {
+  callbackID: number;
+  reason: number;
+  msg: DomainEventPmsuspendDiskMsg;
+}
+
+export function encodeDomainEventCallbackPmsuspendDiskMsg(
+  writer: XdrWriter,
+  value: DomainEventCallbackPmsuspendDiskMsg,
+): void {
+  writer.int(value.callbackID);
+  writer.int(value.reason);
+  encodeDomainEventPmsuspendDiskMsg(writer, value.msg);
+}
+
+export function decodeDomainEventCallbackPmsuspendDiskMsg(
+  reader: XdrReader,
+): DomainEventCallbackPmsuspendDiskMsg {
+  return {
+    callbackID: reader.int(),
+    reason: reader.int(),
+    msg: decodeDomainEventPmsuspendDiskMsg(reader),
   };
 }
 
@@ -2635,6 +5451,94 @@ export function decodeDomainGetStateRet(reader: XdrReader): DomainGetStateRet {
   };
 }
 
+export interface DomainEventControlErrorMsg {
+  dom: NonnullDomain;
+}
+
+export function encodeDomainEventControlErrorMsg(
+  writer: XdrWriter,
+  value: DomainEventControlErrorMsg,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeDomainEventControlErrorMsg(
+  reader: XdrReader,
+): DomainEventControlErrorMsg {
+  return {
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
+export interface DomainEventCallbackControlErrorMsg {
+  callbackID: number;
+  msg: DomainEventControlErrorMsg;
+}
+
+export function encodeDomainEventCallbackControlErrorMsg(
+  writer: XdrWriter,
+  value: DomainEventCallbackControlErrorMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeDomainEventControlErrorMsg(writer, value.msg);
+}
+
+export function decodeDomainEventCallbackControlErrorMsg(
+  reader: XdrReader,
+): DomainEventCallbackControlErrorMsg {
+  return {
+    callbackID: reader.int(),
+    msg: decodeDomainEventControlErrorMsg(reader),
+  };
+}
+
+export interface DomainGetControlInfoArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainGetControlInfoArgs(
+  writer: XdrWriter,
+  value: DomainGetControlInfoArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetControlInfoArgs(
+  reader: XdrReader,
+): DomainGetControlInfoArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetControlInfoRet {
+  state: number;
+  details: number;
+  stateTime: bigint;
+}
+
+export function encodeDomainGetControlInfoRet(
+  writer: XdrWriter,
+  value: DomainGetControlInfoRet,
+): void {
+  writer.uint(value.state);
+  writer.uint(value.details);
+  writer.uhyper(value.stateTime);
+}
+
+export function decodeDomainGetControlInfoRet(
+  reader: XdrReader,
+): DomainGetControlInfoRet {
+  return {
+    state: reader.uint(),
+    details: reader.uint(),
+    stateTime: reader.uhyper(),
+  };
+}
+
 export interface DomainShutdownFlagsArgs {
   dom: NonnullDomain;
   flags: number;
@@ -2654,6 +5558,56 @@ export function decodeDomainShutdownFlagsArgs(
   return {
     dom: decodeNonnullDomain(reader),
     flags: reader.uint(),
+  };
+}
+
+export interface DomainGetDiskErrorsArgs {
+  dom: NonnullDomain;
+  maxerrors: number;
+  flags: number;
+}
+
+export function encodeDomainGetDiskErrorsArgs(
+  writer: XdrWriter,
+  value: DomainGetDiskErrorsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.maxerrors);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetDiskErrorsArgs(
+  reader: XdrReader,
+): DomainGetDiskErrorsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    maxerrors: reader.uint(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetDiskErrorsRet {
+  errors: DomainDiskError[];
+  nerrors: number;
+}
+
+export function encodeDomainGetDiskErrorsRet(
+  writer: XdrWriter,
+  value: DomainGetDiskErrorsRet,
+): void {
+  writer.arrayLength(value.errors.length, 256);
+  for (const item of value.errors) encodeDomainDiskError(writer, item);
+  writer.int(value.nerrors);
+}
+
+export function decodeDomainGetDiskErrorsRet(
+  reader: XdrReader,
+): DomainGetDiskErrorsRet {
+  return {
+    errors: Array.from({ length: reader.arrayLength(256) }, () =>
+      decodeDomainDiskError(reader),
+    ),
+    nerrors: reader.int(),
   };
 }
 
@@ -2848,6 +5802,239 @@ export function decodeConnectListAllNetworksRet(
   };
 }
 
+export interface ConnectListAllNodeDevicesArgs {
+  needResults: number;
+  flags: number;
+}
+
+export function encodeConnectListAllNodeDevicesArgs(
+  writer: XdrWriter,
+  value: ConnectListAllNodeDevicesArgs,
+): void {
+  writer.int(value.needResults);
+  writer.uint(value.flags);
+}
+
+export function decodeConnectListAllNodeDevicesArgs(
+  reader: XdrReader,
+): ConnectListAllNodeDevicesArgs {
+  return {
+    needResults: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface ConnectListAllNodeDevicesRet {
+  devices: NonnullNodeDevice[];
+  ret: number;
+}
+
+export function encodeConnectListAllNodeDevicesRet(
+  writer: XdrWriter,
+  value: ConnectListAllNodeDevicesRet,
+): void {
+  writer.arrayLength(value.devices.length, 65536);
+  for (const item of value.devices) encodeNonnullNodeDevice(writer, item);
+  writer.uint(value.ret);
+}
+
+export function decodeConnectListAllNodeDevicesRet(
+  reader: XdrReader,
+): ConnectListAllNodeDevicesRet {
+  return {
+    devices: Array.from({ length: reader.arrayLength(65536) }, () =>
+      decodeNonnullNodeDevice(reader),
+    ),
+    ret: reader.uint(),
+  };
+}
+
+export interface ConnectListAllNwfiltersArgs {
+  needResults: number;
+  flags: number;
+}
+
+export function encodeConnectListAllNwfiltersArgs(
+  writer: XdrWriter,
+  value: ConnectListAllNwfiltersArgs,
+): void {
+  writer.int(value.needResults);
+  writer.uint(value.flags);
+}
+
+export function decodeConnectListAllNwfiltersArgs(
+  reader: XdrReader,
+): ConnectListAllNwfiltersArgs {
+  return {
+    needResults: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface ConnectListAllNwfiltersRet {
+  filters: NonnullNwfilter[];
+  ret: number;
+}
+
+export function encodeConnectListAllNwfiltersRet(
+  writer: XdrWriter,
+  value: ConnectListAllNwfiltersRet,
+): void {
+  writer.arrayLength(value.filters.length, 16384);
+  for (const item of value.filters) encodeNonnullNwfilter(writer, item);
+  writer.uint(value.ret);
+}
+
+export function decodeConnectListAllNwfiltersRet(
+  reader: XdrReader,
+): ConnectListAllNwfiltersRet {
+  return {
+    filters: Array.from({ length: reader.arrayLength(16384) }, () =>
+      decodeNonnullNwfilter(reader),
+    ),
+    ret: reader.uint(),
+  };
+}
+
+export interface NodeGetCpuMapArgs {
+  needMap: number;
+  needOnline: number;
+  flags: number;
+}
+
+export function encodeNodeGetCpuMapArgs(
+  writer: XdrWriter,
+  value: NodeGetCpuMapArgs,
+): void {
+  writer.int(value.needMap);
+  writer.int(value.needOnline);
+  writer.uint(value.flags);
+}
+
+export function decodeNodeGetCpuMapArgs(reader: XdrReader): NodeGetCpuMapArgs {
+  return {
+    needMap: reader.int(),
+    needOnline: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface NodeGetCpuMapRet {
+  cpumap: Uint8Array;
+  online: number;
+  ret: number;
+}
+
+export function encodeNodeGetCpuMapRet(
+  writer: XdrWriter,
+  value: NodeGetCpuMapRet,
+): void {
+  writer.opaque(value.cpumap, 2048);
+  writer.uint(value.online);
+  writer.int(value.ret);
+}
+
+export function decodeNodeGetCpuMapRet(reader: XdrReader): NodeGetCpuMapRet {
+  return {
+    cpumap: reader.opaque(2048),
+    online: reader.uint(),
+    ret: reader.int(),
+  };
+}
+
+export interface DomainGetTimeArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainGetTimeArgs(
+  writer: XdrWriter,
+  value: DomainGetTimeArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetTimeArgs(reader: XdrReader): DomainGetTimeArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetTimeRet {
+  seconds: bigint;
+  nseconds: number;
+}
+
+export function encodeDomainGetTimeRet(
+  writer: XdrWriter,
+  value: DomainGetTimeRet,
+): void {
+  writer.hyper(value.seconds);
+  writer.uint(value.nseconds);
+}
+
+export function decodeDomainGetTimeRet(reader: XdrReader): DomainGetTimeRet {
+  return {
+    seconds: reader.hyper(),
+    nseconds: reader.uint(),
+  };
+}
+
+export interface DomainMigratePerform3ParamsArgs {
+  dom: NonnullDomain;
+  dconnuri: RemoteString;
+  params: TypedParam[];
+  cookieIn: Uint8Array;
+  flags: number;
+}
+
+export function encodeDomainMigratePerform3ParamsArgs(
+  writer: XdrWriter,
+  value: DomainMigratePerform3ParamsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeRemoteString(writer, value.dconnuri);
+  writer.arrayLength(value.params.length, 64);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.opaque(value.cookieIn, 4194304);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainMigratePerform3ParamsArgs(
+  reader: XdrReader,
+): DomainMigratePerform3ParamsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    dconnuri: decodeRemoteString(reader),
+    params: Array.from({ length: reader.arrayLength(64) }, () =>
+      decodeTypedParam(reader),
+    ),
+    cookieIn: reader.opaque(4194304),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainMigratePerform3ParamsRet {
+  cookieOut: Uint8Array;
+}
+
+export function encodeDomainMigratePerform3ParamsRet(
+  writer: XdrWriter,
+  value: DomainMigratePerform3ParamsRet,
+): void {
+  writer.opaque(value.cookieOut, 4194304);
+}
+
+export function decodeDomainMigratePerform3ParamsRet(
+  reader: XdrReader,
+): DomainMigratePerform3ParamsRet {
+  return {
+    cookieOut: reader.opaque(4194304),
+  };
+}
+
 export interface DomainEventDeviceRemovedMsg {
   dom: NonnullDomain;
   devAlias: NonnullString;
@@ -2923,6 +6110,68 @@ export function decodeDomainEventBlockJob2Msg(
   };
 }
 
+export interface DomainEventBlockThresholdMsg {
+  callbackID: number;
+  dom: NonnullDomain;
+  dev: NonnullString;
+  path: RemoteString;
+  threshold: bigint;
+  excess: bigint;
+}
+
+export function encodeDomainEventBlockThresholdMsg(
+  writer: XdrWriter,
+  value: DomainEventBlockThresholdMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.dev);
+  encodeRemoteString(writer, value.path);
+  writer.uhyper(value.threshold);
+  writer.uhyper(value.excess);
+}
+
+export function decodeDomainEventBlockThresholdMsg(
+  reader: XdrReader,
+): DomainEventBlockThresholdMsg {
+  return {
+    callbackID: reader.int(),
+    dom: decodeNonnullDomain(reader),
+    dev: decodeNonnullString(reader),
+    path: decodeRemoteString(reader),
+    threshold: reader.uhyper(),
+    excess: reader.uhyper(),
+  };
+}
+
+export interface DomainEventCallbackTunableMsg {
+  callbackID: number;
+  dom: NonnullDomain;
+  params: TypedParam[];
+}
+
+export function encodeDomainEventCallbackTunableMsg(
+  writer: XdrWriter,
+  value: DomainEventCallbackTunableMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeNonnullDomain(writer, value.dom);
+  writer.arrayLength(value.params.length, 2048);
+  for (const item of value.params) encodeTypedParam(writer, item);
+}
+
+export function decodeDomainEventCallbackTunableMsg(
+  reader: XdrReader,
+): DomainEventCallbackTunableMsg {
+  return {
+    callbackID: reader.int(),
+    dom: decodeNonnullDomain(reader),
+    params: Array.from({ length: reader.arrayLength(2048) }, () =>
+      decodeTypedParam(reader),
+    ),
+  };
+}
+
 export interface DomainEventCallbackDeviceAddedMsg {
   callbackID: number;
   dom: NonnullDomain;
@@ -2945,6 +6194,56 @@ export function decodeDomainEventCallbackDeviceAddedMsg(
     callbackID: reader.int(),
     dom: decodeNonnullDomain(reader),
     devAlias: decodeNonnullString(reader),
+  };
+}
+
+export interface ConnectGetCpuModelNamesArgs {
+  arch: NonnullString;
+  needResults: number;
+  flags: number;
+}
+
+export function encodeConnectGetCpuModelNamesArgs(
+  writer: XdrWriter,
+  value: ConnectGetCpuModelNamesArgs,
+): void {
+  encodeNonnullString(writer, value.arch);
+  writer.int(value.needResults);
+  writer.uint(value.flags);
+}
+
+export function decodeConnectGetCpuModelNamesArgs(
+  reader: XdrReader,
+): ConnectGetCpuModelNamesArgs {
+  return {
+    arch: decodeNonnullString(reader),
+    needResults: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface ConnectGetCpuModelNamesRet {
+  models: NonnullString[];
+  ret: number;
+}
+
+export function encodeConnectGetCpuModelNamesRet(
+  writer: XdrWriter,
+  value: ConnectGetCpuModelNamesRet,
+): void {
+  writer.arrayLength(value.models.length, 8192);
+  for (const item of value.models) encodeNonnullString(writer, item);
+  writer.int(value.ret);
+}
+
+export function decodeConnectGetCpuModelNamesRet(
+  reader: XdrReader,
+): ConnectGetCpuModelNamesRet {
+  return {
+    models: Array.from({ length: reader.arrayLength(8192) }, () =>
+      decodeNonnullString(reader),
+    ),
+    ret: reader.int(),
   };
 }
 
@@ -3146,6 +6445,351 @@ export function decodeStoragePoolEventRefreshMsg(
   };
 }
 
+export interface ConnectNodeDeviceEventRegisterAnyArgs {
+  eventID: number;
+  dev: NodeDevice;
+}
+
+export function encodeConnectNodeDeviceEventRegisterAnyArgs(
+  writer: XdrWriter,
+  value: ConnectNodeDeviceEventRegisterAnyArgs,
+): void {
+  writer.int(value.eventID);
+  encodeNodeDevice(writer, value.dev);
+}
+
+export function decodeConnectNodeDeviceEventRegisterAnyArgs(
+  reader: XdrReader,
+): ConnectNodeDeviceEventRegisterAnyArgs {
+  return {
+    eventID: reader.int(),
+    dev: decodeNodeDevice(reader),
+  };
+}
+
+export interface ConnectNodeDeviceEventRegisterAnyRet {
+  callbackID: number;
+}
+
+export function encodeConnectNodeDeviceEventRegisterAnyRet(
+  writer: XdrWriter,
+  value: ConnectNodeDeviceEventRegisterAnyRet,
+): void {
+  writer.int(value.callbackID);
+}
+
+export function decodeConnectNodeDeviceEventRegisterAnyRet(
+  reader: XdrReader,
+): ConnectNodeDeviceEventRegisterAnyRet {
+  return {
+    callbackID: reader.int(),
+  };
+}
+
+export interface ConnectNodeDeviceEventDeregisterAnyArgs {
+  callbackID: number;
+}
+
+export function encodeConnectNodeDeviceEventDeregisterAnyArgs(
+  writer: XdrWriter,
+  value: ConnectNodeDeviceEventDeregisterAnyArgs,
+): void {
+  writer.int(value.callbackID);
+}
+
+export function decodeConnectNodeDeviceEventDeregisterAnyArgs(
+  reader: XdrReader,
+): ConnectNodeDeviceEventDeregisterAnyArgs {
+  return {
+    callbackID: reader.int(),
+  };
+}
+
+export interface NodeDeviceEventLifecycleMsg {
+  callbackID: number;
+  dev: NonnullNodeDevice;
+  event: number;
+  detail: number;
+}
+
+export function encodeNodeDeviceEventLifecycleMsg(
+  writer: XdrWriter,
+  value: NodeDeviceEventLifecycleMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeNonnullNodeDevice(writer, value.dev);
+  writer.int(value.event);
+  writer.int(value.detail);
+}
+
+export function decodeNodeDeviceEventLifecycleMsg(
+  reader: XdrReader,
+): NodeDeviceEventLifecycleMsg {
+  return {
+    callbackID: reader.int(),
+    dev: decodeNonnullNodeDevice(reader),
+    event: reader.int(),
+    detail: reader.int(),
+  };
+}
+
+export interface NodeDeviceEventUpdateMsg {
+  callbackID: number;
+  dev: NonnullNodeDevice;
+}
+
+export function encodeNodeDeviceEventUpdateMsg(
+  writer: XdrWriter,
+  value: NodeDeviceEventUpdateMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeNonnullNodeDevice(writer, value.dev);
+}
+
+export function decodeNodeDeviceEventUpdateMsg(
+  reader: XdrReader,
+): NodeDeviceEventUpdateMsg {
+  return {
+    callbackID: reader.int(),
+    dev: decodeNonnullNodeDevice(reader),
+  };
+}
+
+export interface DomainFsfreezeArgs {
+  dom: NonnullDomain;
+  mountpoints: NonnullString[];
+  flags: number;
+}
+
+export function encodeDomainFsfreezeArgs(
+  writer: XdrWriter,
+  value: DomainFsfreezeArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.arrayLength(value.mountpoints.length, 256);
+  for (const item of value.mountpoints) encodeNonnullString(writer, item);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainFsfreezeArgs(
+  reader: XdrReader,
+): DomainFsfreezeArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    mountpoints: Array.from({ length: reader.arrayLength(256) }, () =>
+      decodeNonnullString(reader),
+    ),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainFsfreezeRet {
+  filesystems: number;
+}
+
+export function encodeDomainFsfreezeRet(
+  writer: XdrWriter,
+  value: DomainFsfreezeRet,
+): void {
+  writer.int(value.filesystems);
+}
+
+export function decodeDomainFsfreezeRet(reader: XdrReader): DomainFsfreezeRet {
+  return {
+    filesystems: reader.int(),
+  };
+}
+
+export interface DomainFsthawArgs {
+  dom: NonnullDomain;
+  mountpoints: NonnullString[];
+  flags: number;
+}
+
+export function encodeDomainFsthawArgs(
+  writer: XdrWriter,
+  value: DomainFsthawArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.arrayLength(value.mountpoints.length, 256);
+  for (const item of value.mountpoints) encodeNonnullString(writer, item);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainFsthawArgs(reader: XdrReader): DomainFsthawArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    mountpoints: Array.from({ length: reader.arrayLength(256) }, () =>
+      decodeNonnullString(reader),
+    ),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainFsthawRet {
+  filesystems: number;
+}
+
+export function encodeDomainFsthawRet(
+  writer: XdrWriter,
+  value: DomainFsthawRet,
+): void {
+  writer.int(value.filesystems);
+}
+
+export function decodeDomainFsthawRet(reader: XdrReader): DomainFsthawRet {
+  return {
+    filesystems: reader.int(),
+  };
+}
+
+export interface NodeGetFreePagesArgs {
+  pages: number[];
+  startCell: number;
+  cellCount: number;
+  flags: number;
+}
+
+export function encodeNodeGetFreePagesArgs(
+  writer: XdrWriter,
+  value: NodeGetFreePagesArgs,
+): void {
+  writer.arrayLength(value.pages.length, 1024);
+  for (const item of value.pages) writer.uint(item);
+  writer.int(value.startCell);
+  writer.uint(value.cellCount);
+  writer.uint(value.flags);
+}
+
+export function decodeNodeGetFreePagesArgs(
+  reader: XdrReader,
+): NodeGetFreePagesArgs {
+  return {
+    pages: Array.from({ length: reader.arrayLength(1024) }, () =>
+      reader.uint(),
+    ),
+    startCell: reader.int(),
+    cellCount: reader.uint(),
+    flags: reader.uint(),
+  };
+}
+
+export interface NodeGetFreePagesRet {
+  counts: bigint[];
+}
+
+export function encodeNodeGetFreePagesRet(
+  writer: XdrWriter,
+  value: NodeGetFreePagesRet,
+): void {
+  writer.arrayLength(value.counts.length, 1024);
+  for (const item of value.counts) writer.uhyper(item);
+}
+
+export function decodeNodeGetFreePagesRet(
+  reader: XdrReader,
+): NodeGetFreePagesRet {
+  return {
+    counts: Array.from({ length: reader.arrayLength(1024) }, () =>
+      reader.uhyper(),
+    ),
+  };
+}
+
+export interface NetworkDhcpLease {
+  iface: NonnullString;
+  expirytime: bigint;
+  type: number;
+  mac: RemoteString;
+  iaid: RemoteString;
+  ipaddr: NonnullString;
+  prefix: number;
+  hostname: RemoteString;
+  clientid: RemoteString;
+}
+
+export function encodeNetworkDhcpLease(
+  writer: XdrWriter,
+  value: NetworkDhcpLease,
+): void {
+  encodeNonnullString(writer, value.iface);
+  writer.hyper(value.expirytime);
+  writer.int(value.type);
+  encodeRemoteString(writer, value.mac);
+  encodeRemoteString(writer, value.iaid);
+  encodeNonnullString(writer, value.ipaddr);
+  writer.uint(value.prefix);
+  encodeRemoteString(writer, value.hostname);
+  encodeRemoteString(writer, value.clientid);
+}
+
+export function decodeNetworkDhcpLease(reader: XdrReader): NetworkDhcpLease {
+  return {
+    iface: decodeNonnullString(reader),
+    expirytime: reader.hyper(),
+    type: reader.int(),
+    mac: decodeRemoteString(reader),
+    iaid: decodeRemoteString(reader),
+    ipaddr: decodeNonnullString(reader),
+    prefix: reader.uint(),
+    hostname: decodeRemoteString(reader),
+    clientid: decodeRemoteString(reader),
+  };
+}
+
+export interface NetworkGetDhcpLeasesArgs {
+  net: NonnullNetwork;
+  mac: RemoteString;
+  needResults: number;
+  flags: number;
+}
+
+export function encodeNetworkGetDhcpLeasesArgs(
+  writer: XdrWriter,
+  value: NetworkGetDhcpLeasesArgs,
+): void {
+  encodeNonnullNetwork(writer, value.net);
+  encodeRemoteString(writer, value.mac);
+  writer.int(value.needResults);
+  writer.uint(value.flags);
+}
+
+export function decodeNetworkGetDhcpLeasesArgs(
+  reader: XdrReader,
+): NetworkGetDhcpLeasesArgs {
+  return {
+    net: decodeNonnullNetwork(reader),
+    mac: decodeRemoteString(reader),
+    needResults: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface NetworkGetDhcpLeasesRet {
+  leases: NetworkDhcpLease[];
+  ret: number;
+}
+
+export function encodeNetworkGetDhcpLeasesRet(
+  writer: XdrWriter,
+  value: NetworkGetDhcpLeasesRet,
+): void {
+  writer.arrayLength(value.leases.length, 65536);
+  for (const item of value.leases) encodeNetworkDhcpLease(writer, item);
+  writer.uint(value.ret);
+}
+
+export function decodeNetworkGetDhcpLeasesRet(
+  reader: XdrReader,
+): NetworkGetDhcpLeasesRet {
+  return {
+    leases: Array.from({ length: reader.arrayLength(65536) }, () =>
+      decodeNetworkDhcpLease(reader),
+    ),
+    ret: reader.uint(),
+  };
+}
+
 export interface DomainStatsRecord {
   dom: NonnullDomain;
   params: TypedParam[];
@@ -3247,6 +6891,203 @@ export function decodeConnectGetAllDomainStatsRet(
   };
 }
 
+export interface DomainFsinfo {
+  mountpoint: NonnullString;
+  name: NonnullString;
+  fstype: NonnullString;
+  devAliases: NonnullString[];
+}
+
+export function encodeDomainFsinfo(
+  writer: XdrWriter,
+  value: DomainFsinfo,
+): void {
+  encodeNonnullString(writer, value.mountpoint);
+  encodeNonnullString(writer, value.name);
+  encodeNonnullString(writer, value.fstype);
+  writer.arrayLength(value.devAliases.length, 256);
+  for (const item of value.devAliases) encodeNonnullString(writer, item);
+}
+
+export function decodeDomainFsinfo(reader: XdrReader): DomainFsinfo {
+  return {
+    mountpoint: decodeNonnullString(reader),
+    name: decodeNonnullString(reader),
+    fstype: decodeNonnullString(reader),
+    devAliases: Array.from({ length: reader.arrayLength(256) }, () =>
+      decodeNonnullString(reader),
+    ),
+  };
+}
+
+export interface DomainGetFsinfoArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainGetFsinfoArgs(
+  writer: XdrWriter,
+  value: DomainGetFsinfoArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetFsinfoArgs(
+  reader: XdrReader,
+): DomainGetFsinfoArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetFsinfoRet {
+  info: DomainFsinfo[];
+  ret: number;
+}
+
+export function encodeDomainGetFsinfoRet(
+  writer: XdrWriter,
+  value: DomainGetFsinfoRet,
+): void {
+  writer.arrayLength(value.info.length, 256);
+  for (const item of value.info) encodeDomainFsinfo(writer, item);
+  writer.uint(value.ret);
+}
+
+export function decodeDomainGetFsinfoRet(
+  reader: XdrReader,
+): DomainGetFsinfoRet {
+  return {
+    info: Array.from({ length: reader.arrayLength(256) }, () =>
+      decodeDomainFsinfo(reader),
+    ),
+    ret: reader.uint(),
+  };
+}
+
+export interface DomainIpAddr {
+  type: number;
+  addr: NonnullString;
+  prefix: number;
+}
+
+export function encodeDomainIpAddr(
+  writer: XdrWriter,
+  value: DomainIpAddr,
+): void {
+  writer.int(value.type);
+  encodeNonnullString(writer, value.addr);
+  writer.uint(value.prefix);
+}
+
+export function decodeDomainIpAddr(reader: XdrReader): DomainIpAddr {
+  return {
+    type: reader.int(),
+    addr: decodeNonnullString(reader),
+    prefix: reader.uint(),
+  };
+}
+
+export interface DomainInterface {
+  name: NonnullString;
+  hwaddr: RemoteString;
+  addrs: DomainIpAddr[];
+}
+
+export function encodeDomainInterface(
+  writer: XdrWriter,
+  value: DomainInterface,
+): void {
+  encodeNonnullString(writer, value.name);
+  encodeRemoteString(writer, value.hwaddr);
+  writer.arrayLength(value.addrs.length, 2048);
+  for (const item of value.addrs) encodeDomainIpAddr(writer, item);
+}
+
+export function decodeDomainInterface(reader: XdrReader): DomainInterface {
+  return {
+    name: decodeNonnullString(reader),
+    hwaddr: decodeRemoteString(reader),
+    addrs: Array.from({ length: reader.arrayLength(2048) }, () =>
+      decodeDomainIpAddr(reader),
+    ),
+  };
+}
+
+export interface DomainInterfaceAddressesArgs {
+  dom: NonnullDomain;
+  source: number;
+  flags: number;
+}
+
+export function encodeDomainInterfaceAddressesArgs(
+  writer: XdrWriter,
+  value: DomainInterfaceAddressesArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.source);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainInterfaceAddressesArgs(
+  reader: XdrReader,
+): DomainInterfaceAddressesArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    source: reader.uint(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainInterfaceAddressesRet {
+  ifaces: DomainInterface[];
+}
+
+export function encodeDomainInterfaceAddressesRet(
+  writer: XdrWriter,
+  value: DomainInterfaceAddressesRet,
+): void {
+  writer.arrayLength(value.ifaces.length, 2048);
+  for (const item of value.ifaces) encodeDomainInterface(writer, item);
+}
+
+export function decodeDomainInterfaceAddressesRet(
+  reader: XdrReader,
+): DomainInterfaceAddressesRet {
+  return {
+    ifaces: Array.from({ length: reader.arrayLength(2048) }, () =>
+      decodeDomainInterface(reader),
+    ),
+  };
+}
+
+export interface DomainEventCallbackMigrationIterationMsg {
+  callbackID: number;
+  dom: NonnullDomain;
+  iteration: number;
+}
+
+export function encodeDomainEventCallbackMigrationIterationMsg(
+  writer: XdrWriter,
+  value: DomainEventCallbackMigrationIterationMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.iteration);
+}
+
+export function decodeDomainEventCallbackMigrationIterationMsg(
+  reader: XdrReader,
+): DomainEventCallbackMigrationIterationMsg {
+  return {
+    callbackID: reader.int(),
+    dom: decodeNonnullDomain(reader),
+    iteration: reader.int(),
+  };
+}
+
 export interface DomainEventCallbackJobCompletedMsg {
   callbackID: number;
   dom: NonnullDomain;
@@ -3325,6 +7166,1222 @@ export function decodeDomainEventCallbackMetadataChangeMsg(
     dom: decodeNonnullDomain(reader),
     type: reader.int(),
     nsuri: decodeRemoteString(reader),
+  };
+}
+
+export interface DomainEventMemoryFailureMsg {
+  callbackID: number;
+  dom: NonnullDomain;
+  recipient: number;
+  action: number;
+  flags: number;
+}
+
+export function encodeDomainEventMemoryFailureMsg(
+  writer: XdrWriter,
+  value: DomainEventMemoryFailureMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.recipient);
+  writer.int(value.action);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainEventMemoryFailureMsg(
+  reader: XdrReader,
+): DomainEventMemoryFailureMsg {
+  return {
+    callbackID: reader.int(),
+    dom: decodeNonnullDomain(reader),
+    recipient: reader.int(),
+    action: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSetBlockThresholdArgs {
+  dom: NonnullDomain;
+  dev: NonnullString;
+  threshold: bigint;
+  flags: number;
+}
+
+export function encodeDomainSetBlockThresholdArgs(
+  writer: XdrWriter,
+  value: DomainSetBlockThresholdArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.dev);
+  writer.uhyper(value.threshold);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetBlockThresholdArgs(
+  reader: XdrReader,
+): DomainSetBlockThresholdArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    dev: decodeNonnullString(reader),
+    threshold: reader.uhyper(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSetLifecycleActionArgs {
+  dom: NonnullDomain;
+  type: number;
+  action: number;
+  flags: number;
+}
+
+export function encodeDomainSetLifecycleActionArgs(
+  writer: XdrWriter,
+  value: DomainSetLifecycleActionArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.type);
+  writer.uint(value.action);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSetLifecycleActionArgs(
+  reader: XdrReader,
+): DomainSetLifecycleActionArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    type: reader.uint(),
+    action: reader.uint(),
+    flags: reader.uint(),
+  };
+}
+
+export interface ConnectCompareHypervisorCpuArgs {
+  emulator: RemoteString;
+  arch: RemoteString;
+  machine: RemoteString;
+  virttype: RemoteString;
+  xmlCPU: NonnullString;
+  flags: number;
+}
+
+export function encodeConnectCompareHypervisorCpuArgs(
+  writer: XdrWriter,
+  value: ConnectCompareHypervisorCpuArgs,
+): void {
+  encodeRemoteString(writer, value.emulator);
+  encodeRemoteString(writer, value.arch);
+  encodeRemoteString(writer, value.machine);
+  encodeRemoteString(writer, value.virttype);
+  encodeNonnullString(writer, value.xmlCPU);
+  writer.uint(value.flags);
+}
+
+export function decodeConnectCompareHypervisorCpuArgs(
+  reader: XdrReader,
+): ConnectCompareHypervisorCpuArgs {
+  return {
+    emulator: decodeRemoteString(reader),
+    arch: decodeRemoteString(reader),
+    machine: decodeRemoteString(reader),
+    virttype: decodeRemoteString(reader),
+    xmlCPU: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface ConnectCompareHypervisorCpuRet {
+  result: number;
+}
+
+export function encodeConnectCompareHypervisorCpuRet(
+  writer: XdrWriter,
+  value: ConnectCompareHypervisorCpuRet,
+): void {
+  writer.int(value.result);
+}
+
+export function decodeConnectCompareHypervisorCpuRet(
+  reader: XdrReader,
+): ConnectCompareHypervisorCpuRet {
+  return {
+    result: reader.int(),
+  };
+}
+
+export interface ConnectBaselineHypervisorCpuArgs {
+  emulator: RemoteString;
+  arch: RemoteString;
+  machine: RemoteString;
+  virttype: RemoteString;
+  xmlCPUs: NonnullString[];
+  flags: number;
+}
+
+export function encodeConnectBaselineHypervisorCpuArgs(
+  writer: XdrWriter,
+  value: ConnectBaselineHypervisorCpuArgs,
+): void {
+  encodeRemoteString(writer, value.emulator);
+  encodeRemoteString(writer, value.arch);
+  encodeRemoteString(writer, value.machine);
+  encodeRemoteString(writer, value.virttype);
+  writer.arrayLength(value.xmlCPUs.length, 256);
+  for (const item of value.xmlCPUs) encodeNonnullString(writer, item);
+  writer.uint(value.flags);
+}
+
+export function decodeConnectBaselineHypervisorCpuArgs(
+  reader: XdrReader,
+): ConnectBaselineHypervisorCpuArgs {
+  return {
+    emulator: decodeRemoteString(reader),
+    arch: decodeRemoteString(reader),
+    machine: decodeRemoteString(reader),
+    virttype: decodeRemoteString(reader),
+    xmlCPUs: Array.from({ length: reader.arrayLength(256) }, () =>
+      decodeNonnullString(reader),
+    ),
+    flags: reader.uint(),
+  };
+}
+
+export interface ConnectBaselineHypervisorCpuRet {
+  cpu: NonnullString;
+}
+
+export function encodeConnectBaselineHypervisorCpuRet(
+  writer: XdrWriter,
+  value: ConnectBaselineHypervisorCpuRet,
+): void {
+  encodeNonnullString(writer, value.cpu);
+}
+
+export function decodeConnectBaselineHypervisorCpuRet(
+  reader: XdrReader,
+): ConnectBaselineHypervisorCpuRet {
+  return {
+    cpu: decodeNonnullString(reader),
+  };
+}
+
+export interface NodeGetSevInfoArgs {
+  nparams: number;
+  flags: number;
+}
+
+export function encodeNodeGetSevInfoArgs(
+  writer: XdrWriter,
+  value: NodeGetSevInfoArgs,
+): void {
+  writer.int(value.nparams);
+  writer.uint(value.flags);
+}
+
+export function decodeNodeGetSevInfoArgs(
+  reader: XdrReader,
+): NodeGetSevInfoArgs {
+  return {
+    nparams: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface NodeGetSevInfoRet {
+  params: TypedParam[];
+  nparams: number;
+}
+
+export function encodeNodeGetSevInfoRet(
+  writer: XdrWriter,
+  value: NodeGetSevInfoRet,
+): void {
+  writer.arrayLength(value.params.length, 64);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.int(value.nparams);
+}
+
+export function decodeNodeGetSevInfoRet(reader: XdrReader): NodeGetSevInfoRet {
+  return {
+    params: Array.from({ length: reader.arrayLength(64) }, () =>
+      decodeTypedParam(reader),
+    ),
+    nparams: reader.int(),
+  };
+}
+
+export interface DomainGetLaunchSecurityInfoArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainGetLaunchSecurityInfoArgs(
+  writer: XdrWriter,
+  value: DomainGetLaunchSecurityInfoArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetLaunchSecurityInfoArgs(
+  reader: XdrReader,
+): DomainGetLaunchSecurityInfoArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetLaunchSecurityInfoRet {
+  params: TypedParam[];
+}
+
+export function encodeDomainGetLaunchSecurityInfoRet(
+  writer: XdrWriter,
+  value: DomainGetLaunchSecurityInfoRet,
+): void {
+  writer.arrayLength(value.params.length, 64);
+  for (const item of value.params) encodeTypedParam(writer, item);
+}
+
+export function decodeDomainGetLaunchSecurityInfoRet(
+  reader: XdrReader,
+): DomainGetLaunchSecurityInfoRet {
+  return {
+    params: Array.from({ length: reader.arrayLength(64) }, () =>
+      decodeTypedParam(reader),
+    ),
+  };
+}
+
+export interface NwfilterBindingLookupByPortDevArgs {
+  name: NonnullString;
+}
+
+export function encodeNwfilterBindingLookupByPortDevArgs(
+  writer: XdrWriter,
+  value: NwfilterBindingLookupByPortDevArgs,
+): void {
+  encodeNonnullString(writer, value.name);
+}
+
+export function decodeNwfilterBindingLookupByPortDevArgs(
+  reader: XdrReader,
+): NwfilterBindingLookupByPortDevArgs {
+  return {
+    name: decodeNonnullString(reader),
+  };
+}
+
+export interface NwfilterBindingLookupByPortDevRet {
+  nwfilter: NonnullNwfilterBinding;
+}
+
+export function encodeNwfilterBindingLookupByPortDevRet(
+  writer: XdrWriter,
+  value: NwfilterBindingLookupByPortDevRet,
+): void {
+  encodeNonnullNwfilterBinding(writer, value.nwfilter);
+}
+
+export function decodeNwfilterBindingLookupByPortDevRet(
+  reader: XdrReader,
+): NwfilterBindingLookupByPortDevRet {
+  return {
+    nwfilter: decodeNonnullNwfilterBinding(reader),
+  };
+}
+
+export interface NwfilterBindingGetXmlDescArgs {
+  nwfilter: NonnullNwfilterBinding;
+  flags: number;
+}
+
+export function encodeNwfilterBindingGetXmlDescArgs(
+  writer: XdrWriter,
+  value: NwfilterBindingGetXmlDescArgs,
+): void {
+  encodeNonnullNwfilterBinding(writer, value.nwfilter);
+  writer.uint(value.flags);
+}
+
+export function decodeNwfilterBindingGetXmlDescArgs(
+  reader: XdrReader,
+): NwfilterBindingGetXmlDescArgs {
+  return {
+    nwfilter: decodeNonnullNwfilterBinding(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface NwfilterBindingGetXmlDescRet {
+  xml: NonnullString;
+}
+
+export function encodeNwfilterBindingGetXmlDescRet(
+  writer: XdrWriter,
+  value: NwfilterBindingGetXmlDescRet,
+): void {
+  encodeNonnullString(writer, value.xml);
+}
+
+export function decodeNwfilterBindingGetXmlDescRet(
+  reader: XdrReader,
+): NwfilterBindingGetXmlDescRet {
+  return {
+    xml: decodeNonnullString(reader),
+  };
+}
+
+export interface ConnectListAllNwfilterBindingsArgs {
+  needResults: number;
+  flags: number;
+}
+
+export function encodeConnectListAllNwfilterBindingsArgs(
+  writer: XdrWriter,
+  value: ConnectListAllNwfilterBindingsArgs,
+): void {
+  writer.int(value.needResults);
+  writer.uint(value.flags);
+}
+
+export function decodeConnectListAllNwfilterBindingsArgs(
+  reader: XdrReader,
+): ConnectListAllNwfilterBindingsArgs {
+  return {
+    needResults: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface ConnectListAllNwfilterBindingsRet {
+  bindings: NonnullNwfilterBinding[];
+  ret: number;
+}
+
+export function encodeConnectListAllNwfilterBindingsRet(
+  writer: XdrWriter,
+  value: ConnectListAllNwfilterBindingsRet,
+): void {
+  writer.arrayLength(value.bindings.length, 16384);
+  for (const item of value.bindings) encodeNonnullNwfilterBinding(writer, item);
+  writer.uint(value.ret);
+}
+
+export function decodeConnectListAllNwfilterBindingsRet(
+  reader: XdrReader,
+): ConnectListAllNwfilterBindingsRet {
+  return {
+    bindings: Array.from({ length: reader.arrayLength(16384) }, () =>
+      decodeNonnullNwfilterBinding(reader),
+    ),
+    ret: reader.uint(),
+  };
+}
+
+export interface ConnectGetStoragePoolCapabilitiesArgs {
+  flags: number;
+}
+
+export function encodeConnectGetStoragePoolCapabilitiesArgs(
+  writer: XdrWriter,
+  value: ConnectGetStoragePoolCapabilitiesArgs,
+): void {
+  writer.uint(value.flags);
+}
+
+export function decodeConnectGetStoragePoolCapabilitiesArgs(
+  reader: XdrReader,
+): ConnectGetStoragePoolCapabilitiesArgs {
+  return {
+    flags: reader.uint(),
+  };
+}
+
+export interface ConnectGetStoragePoolCapabilitiesRet {
+  capabilities: NonnullString;
+}
+
+export function encodeConnectGetStoragePoolCapabilitiesRet(
+  writer: XdrWriter,
+  value: ConnectGetStoragePoolCapabilitiesRet,
+): void {
+  encodeNonnullString(writer, value.capabilities);
+}
+
+export function decodeConnectGetStoragePoolCapabilitiesRet(
+  reader: XdrReader,
+): ConnectGetStoragePoolCapabilitiesRet {
+  return {
+    capabilities: decodeNonnullString(reader),
+  };
+}
+
+export interface NetworkListAllPortsArgs {
+  network: NonnullNetwork;
+  needResults: number;
+  flags: number;
+}
+
+export function encodeNetworkListAllPortsArgs(
+  writer: XdrWriter,
+  value: NetworkListAllPortsArgs,
+): void {
+  encodeNonnullNetwork(writer, value.network);
+  writer.int(value.needResults);
+  writer.uint(value.flags);
+}
+
+export function decodeNetworkListAllPortsArgs(
+  reader: XdrReader,
+): NetworkListAllPortsArgs {
+  return {
+    network: decodeNonnullNetwork(reader),
+    needResults: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface NetworkListAllPortsRet {
+  ports: NonnullNetworkPort[];
+  ret: number;
+}
+
+export function encodeNetworkListAllPortsRet(
+  writer: XdrWriter,
+  value: NetworkListAllPortsRet,
+): void {
+  writer.arrayLength(value.ports.length, 16384);
+  for (const item of value.ports) encodeNonnullNetworkPort(writer, item);
+  writer.uint(value.ret);
+}
+
+export function decodeNetworkListAllPortsRet(
+  reader: XdrReader,
+): NetworkListAllPortsRet {
+  return {
+    ports: Array.from({ length: reader.arrayLength(16384) }, () =>
+      decodeNonnullNetworkPort(reader),
+    ),
+    ret: reader.uint(),
+  };
+}
+
+export interface NetworkPortLookupByUuidArgs {
+  network: NonnullNetwork;
+  uuid: Uuid;
+}
+
+export function encodeNetworkPortLookupByUuidArgs(
+  writer: XdrWriter,
+  value: NetworkPortLookupByUuidArgs,
+): void {
+  encodeNonnullNetwork(writer, value.network);
+  encodeUuid(writer, value.uuid);
+}
+
+export function decodeNetworkPortLookupByUuidArgs(
+  reader: XdrReader,
+): NetworkPortLookupByUuidArgs {
+  return {
+    network: decodeNonnullNetwork(reader),
+    uuid: decodeUuid(reader),
+  };
+}
+
+export interface NetworkPortLookupByUuidRet {
+  port: NonnullNetworkPort;
+}
+
+export function encodeNetworkPortLookupByUuidRet(
+  writer: XdrWriter,
+  value: NetworkPortLookupByUuidRet,
+): void {
+  encodeNonnullNetworkPort(writer, value.port);
+}
+
+export function decodeNetworkPortLookupByUuidRet(
+  reader: XdrReader,
+): NetworkPortLookupByUuidRet {
+  return {
+    port: decodeNonnullNetworkPort(reader),
+  };
+}
+
+export interface NetworkPortSetParametersArgs {
+  port: NonnullNetworkPort;
+  params: TypedParam[];
+  flags: number;
+}
+
+export function encodeNetworkPortSetParametersArgs(
+  writer: XdrWriter,
+  value: NetworkPortSetParametersArgs,
+): void {
+  encodeNonnullNetworkPort(writer, value.port);
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.uint(value.flags);
+}
+
+export function decodeNetworkPortSetParametersArgs(
+  reader: XdrReader,
+): NetworkPortSetParametersArgs {
+  return {
+    port: decodeNonnullNetworkPort(reader),
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeTypedParam(reader),
+    ),
+    flags: reader.uint(),
+  };
+}
+
+export interface NetworkPortGetParametersArgs {
+  port: NonnullNetworkPort;
+  nparams: number;
+  flags: number;
+}
+
+export function encodeNetworkPortGetParametersArgs(
+  writer: XdrWriter,
+  value: NetworkPortGetParametersArgs,
+): void {
+  encodeNonnullNetworkPort(writer, value.port);
+  writer.int(value.nparams);
+  writer.uint(value.flags);
+}
+
+export function decodeNetworkPortGetParametersArgs(
+  reader: XdrReader,
+): NetworkPortGetParametersArgs {
+  return {
+    port: decodeNonnullNetworkPort(reader),
+    nparams: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface NetworkPortGetParametersRet {
+  params: TypedParam[];
+  nparams: number;
+}
+
+export function encodeNetworkPortGetParametersRet(
+  writer: XdrWriter,
+  value: NetworkPortGetParametersRet,
+): void {
+  writer.arrayLength(value.params.length, 16);
+  for (const item of value.params) encodeTypedParam(writer, item);
+  writer.int(value.nparams);
+}
+
+export function decodeNetworkPortGetParametersRet(
+  reader: XdrReader,
+): NetworkPortGetParametersRet {
+  return {
+    params: Array.from({ length: reader.arrayLength(16) }, () =>
+      decodeTypedParam(reader),
+    ),
+    nparams: reader.int(),
+  };
+}
+
+export interface NetworkPortGetXmlDescArgs {
+  port: NonnullNetworkPort;
+  flags: number;
+}
+
+export function encodeNetworkPortGetXmlDescArgs(
+  writer: XdrWriter,
+  value: NetworkPortGetXmlDescArgs,
+): void {
+  encodeNonnullNetworkPort(writer, value.port);
+  writer.uint(value.flags);
+}
+
+export function decodeNetworkPortGetXmlDescArgs(
+  reader: XdrReader,
+): NetworkPortGetXmlDescArgs {
+  return {
+    port: decodeNonnullNetworkPort(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface NetworkPortGetXmlDescRet {
+  xml: NonnullString;
+}
+
+export function encodeNetworkPortGetXmlDescRet(
+  writer: XdrWriter,
+  value: NetworkPortGetXmlDescRet,
+): void {
+  encodeNonnullString(writer, value.xml);
+}
+
+export function decodeNetworkPortGetXmlDescRet(
+  reader: XdrReader,
+): NetworkPortGetXmlDescRet {
+  return {
+    xml: decodeNonnullString(reader),
+  };
+}
+
+export interface DomainCheckpointCreateXmlArgs {
+  dom: NonnullDomain;
+  xmlDesc: NonnullString;
+  flags: number;
+}
+
+export function encodeDomainCheckpointCreateXmlArgs(
+  writer: XdrWriter,
+  value: DomainCheckpointCreateXmlArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.xmlDesc);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainCheckpointCreateXmlArgs(
+  reader: XdrReader,
+): DomainCheckpointCreateXmlArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    xmlDesc: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainCheckpointCreateXmlRet {
+  checkpoint: NonnullDomainCheckpoint;
+}
+
+export function encodeDomainCheckpointCreateXmlRet(
+  writer: XdrWriter,
+  value: DomainCheckpointCreateXmlRet,
+): void {
+  encodeNonnullDomainCheckpoint(writer, value.checkpoint);
+}
+
+export function decodeDomainCheckpointCreateXmlRet(
+  reader: XdrReader,
+): DomainCheckpointCreateXmlRet {
+  return {
+    checkpoint: decodeNonnullDomainCheckpoint(reader),
+  };
+}
+
+export interface DomainCheckpointGetXmlDescArgs {
+  checkpoint: NonnullDomainCheckpoint;
+  flags: number;
+}
+
+export function encodeDomainCheckpointGetXmlDescArgs(
+  writer: XdrWriter,
+  value: DomainCheckpointGetXmlDescArgs,
+): void {
+  encodeNonnullDomainCheckpoint(writer, value.checkpoint);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainCheckpointGetXmlDescArgs(
+  reader: XdrReader,
+): DomainCheckpointGetXmlDescArgs {
+  return {
+    checkpoint: decodeNonnullDomainCheckpoint(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainCheckpointGetXmlDescRet {
+  xml: NonnullString;
+}
+
+export function encodeDomainCheckpointGetXmlDescRet(
+  writer: XdrWriter,
+  value: DomainCheckpointGetXmlDescRet,
+): void {
+  encodeNonnullString(writer, value.xml);
+}
+
+export function decodeDomainCheckpointGetXmlDescRet(
+  reader: XdrReader,
+): DomainCheckpointGetXmlDescRet {
+  return {
+    xml: decodeNonnullString(reader),
+  };
+}
+
+export interface DomainListAllCheckpointsArgs {
+  dom: NonnullDomain;
+  needResults: number;
+  flags: number;
+}
+
+export function encodeDomainListAllCheckpointsArgs(
+  writer: XdrWriter,
+  value: DomainListAllCheckpointsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.needResults);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainListAllCheckpointsArgs(
+  reader: XdrReader,
+): DomainListAllCheckpointsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    needResults: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainListAllCheckpointsRet {
+  checkpoints: NonnullDomainCheckpoint[];
+  ret: number;
+}
+
+export function encodeDomainListAllCheckpointsRet(
+  writer: XdrWriter,
+  value: DomainListAllCheckpointsRet,
+): void {
+  writer.arrayLength(value.checkpoints.length, 16384);
+  for (const item of value.checkpoints)
+    encodeNonnullDomainCheckpoint(writer, item);
+  writer.int(value.ret);
+}
+
+export function decodeDomainListAllCheckpointsRet(
+  reader: XdrReader,
+): DomainListAllCheckpointsRet {
+  return {
+    checkpoints: Array.from({ length: reader.arrayLength(16384) }, () =>
+      decodeNonnullDomainCheckpoint(reader),
+    ),
+    ret: reader.int(),
+  };
+}
+
+export interface DomainCheckpointListAllChildrenArgs {
+  checkpoint: NonnullDomainCheckpoint;
+  needResults: number;
+  flags: number;
+}
+
+export function encodeDomainCheckpointListAllChildrenArgs(
+  writer: XdrWriter,
+  value: DomainCheckpointListAllChildrenArgs,
+): void {
+  encodeNonnullDomainCheckpoint(writer, value.checkpoint);
+  writer.int(value.needResults);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainCheckpointListAllChildrenArgs(
+  reader: XdrReader,
+): DomainCheckpointListAllChildrenArgs {
+  return {
+    checkpoint: decodeNonnullDomainCheckpoint(reader),
+    needResults: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainCheckpointListAllChildrenRet {
+  checkpoints: NonnullDomainCheckpoint[];
+  ret: number;
+}
+
+export function encodeDomainCheckpointListAllChildrenRet(
+  writer: XdrWriter,
+  value: DomainCheckpointListAllChildrenRet,
+): void {
+  writer.arrayLength(value.checkpoints.length, 16384);
+  for (const item of value.checkpoints)
+    encodeNonnullDomainCheckpoint(writer, item);
+  writer.int(value.ret);
+}
+
+export function decodeDomainCheckpointListAllChildrenRet(
+  reader: XdrReader,
+): DomainCheckpointListAllChildrenRet {
+  return {
+    checkpoints: Array.from({ length: reader.arrayLength(16384) }, () =>
+      decodeNonnullDomainCheckpoint(reader),
+    ),
+    ret: reader.int(),
+  };
+}
+
+export interface DomainCheckpointLookupByNameArgs {
+  dom: NonnullDomain;
+  name: NonnullString;
+  flags: number;
+}
+
+export function encodeDomainCheckpointLookupByNameArgs(
+  writer: XdrWriter,
+  value: DomainCheckpointLookupByNameArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.name);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainCheckpointLookupByNameArgs(
+  reader: XdrReader,
+): DomainCheckpointLookupByNameArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    name: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainCheckpointLookupByNameRet {
+  checkpoint: NonnullDomainCheckpoint;
+}
+
+export function encodeDomainCheckpointLookupByNameRet(
+  writer: XdrWriter,
+  value: DomainCheckpointLookupByNameRet,
+): void {
+  encodeNonnullDomainCheckpoint(writer, value.checkpoint);
+}
+
+export function decodeDomainCheckpointLookupByNameRet(
+  reader: XdrReader,
+): DomainCheckpointLookupByNameRet {
+  return {
+    checkpoint: decodeNonnullDomainCheckpoint(reader),
+  };
+}
+
+export interface DomainCheckpointGetParentArgs {
+  checkpoint: NonnullDomainCheckpoint;
+  flags: number;
+}
+
+export function encodeDomainCheckpointGetParentArgs(
+  writer: XdrWriter,
+  value: DomainCheckpointGetParentArgs,
+): void {
+  encodeNonnullDomainCheckpoint(writer, value.checkpoint);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainCheckpointGetParentArgs(
+  reader: XdrReader,
+): DomainCheckpointGetParentArgs {
+  return {
+    checkpoint: decodeNonnullDomainCheckpoint(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainCheckpointGetParentRet {
+  parent: NonnullDomainCheckpoint;
+}
+
+export function encodeDomainCheckpointGetParentRet(
+  writer: XdrWriter,
+  value: DomainCheckpointGetParentRet,
+): void {
+  encodeNonnullDomainCheckpoint(writer, value.parent);
+}
+
+export function decodeDomainCheckpointGetParentRet(
+  reader: XdrReader,
+): DomainCheckpointGetParentRet {
+  return {
+    parent: decodeNonnullDomainCheckpoint(reader),
+  };
+}
+
+export interface DomainCheckpointDeleteArgs {
+  checkpoint: NonnullDomainCheckpoint;
+  flags: number;
+}
+
+export function encodeDomainCheckpointDeleteArgs(
+  writer: XdrWriter,
+  value: DomainCheckpointDeleteArgs,
+): void {
+  encodeNonnullDomainCheckpoint(writer, value.checkpoint);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainCheckpointDeleteArgs(
+  reader: XdrReader,
+): DomainCheckpointDeleteArgs {
+  return {
+    checkpoint: decodeNonnullDomainCheckpoint(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetGuestInfoArgs {
+  dom: NonnullDomain;
+  types: number;
+  flags: number;
+}
+
+export function encodeDomainGetGuestInfoArgs(
+  writer: XdrWriter,
+  value: DomainGetGuestInfoArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.types);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetGuestInfoArgs(
+  reader: XdrReader,
+): DomainGetGuestInfoArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    types: reader.uint(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetGuestInfoRet {
+  params: TypedParam[];
+}
+
+export function encodeDomainGetGuestInfoRet(
+  writer: XdrWriter,
+  value: DomainGetGuestInfoRet,
+): void {
+  writer.arrayLength(value.params.length, 2048);
+  for (const item of value.params) encodeTypedParam(writer, item);
+}
+
+export function decodeDomainGetGuestInfoRet(
+  reader: XdrReader,
+): DomainGetGuestInfoRet {
+  return {
+    params: Array.from({ length: reader.arrayLength(2048) }, () =>
+      decodeTypedParam(reader),
+    ),
+  };
+}
+
+export interface DomainAgentSetResponseTimeoutArgs {
+  dom: NonnullDomain;
+  timeout: number;
+  flags: number;
+}
+
+export function encodeDomainAgentSetResponseTimeoutArgs(
+  writer: XdrWriter,
+  value: DomainAgentSetResponseTimeoutArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.timeout);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainAgentSetResponseTimeoutArgs(
+  reader: XdrReader,
+): DomainAgentSetResponseTimeoutArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    timeout: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainAgentSetResponseTimeoutRet {
+  result: number;
+}
+
+export function encodeDomainAgentSetResponseTimeoutRet(
+  writer: XdrWriter,
+  value: DomainAgentSetResponseTimeoutRet,
+): void {
+  writer.int(value.result);
+}
+
+export function decodeDomainAgentSetResponseTimeoutRet(
+  reader: XdrReader,
+): DomainAgentSetResponseTimeoutRet {
+  return {
+    result: reader.int(),
+  };
+}
+
+export interface DomainBackupBeginArgs {
+  dom: NonnullDomain;
+  backupXml: NonnullString;
+  checkpointXml: RemoteString;
+  flags: number;
+}
+
+export function encodeDomainBackupBeginArgs(
+  writer: XdrWriter,
+  value: DomainBackupBeginArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.backupXml);
+  encodeRemoteString(writer, value.checkpointXml);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainBackupBeginArgs(
+  reader: XdrReader,
+): DomainBackupBeginArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    backupXml: decodeNonnullString(reader),
+    checkpointXml: decodeRemoteString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainBackupGetXmlDescArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainBackupGetXmlDescArgs(
+  writer: XdrWriter,
+  value: DomainBackupGetXmlDescArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainBackupGetXmlDescArgs(
+  reader: XdrReader,
+): DomainBackupGetXmlDescArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainBackupGetXmlDescRet {
+  xml: NonnullString;
+}
+
+export function encodeDomainBackupGetXmlDescRet(
+  writer: XdrWriter,
+  value: DomainBackupGetXmlDescRet,
+): void {
+  encodeNonnullString(writer, value.xml);
+}
+
+export function decodeDomainBackupGetXmlDescRet(
+  reader: XdrReader,
+): DomainBackupGetXmlDescRet {
+  return {
+    xml: decodeNonnullString(reader),
+  };
+}
+
+export interface DomainGetMessagesArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainGetMessagesArgs(
+  writer: XdrWriter,
+  value: DomainGetMessagesArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainGetMessagesArgs(
+  reader: XdrReader,
+): DomainGetMessagesArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainGetMessagesRet {
+  msgs: NonnullString[];
+}
+
+export function encodeDomainGetMessagesRet(
+  writer: XdrWriter,
+  value: DomainGetMessagesRet,
+): void {
+  writer.arrayLength(value.msgs.length, 2048);
+  for (const item of value.msgs) encodeNonnullString(writer, item);
+}
+
+export function decodeDomainGetMessagesRet(
+  reader: XdrReader,
+): DomainGetMessagesRet {
+  return {
+    msgs: Array.from({ length: reader.arrayLength(2048) }, () =>
+      decodeNonnullString(reader),
+    ),
+  };
+}
+
+export interface DomainEventMemoryDeviceSizeChangeMsg {
+  callbackID: number;
+  dom: NonnullDomain;
+  alias: NonnullString;
+  size: bigint;
+}
+
+export function encodeDomainEventMemoryDeviceSizeChangeMsg(
+  writer: XdrWriter,
+  value: DomainEventMemoryDeviceSizeChangeMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.alias);
+  writer.uhyper(value.size);
+}
+
+export function decodeDomainEventMemoryDeviceSizeChangeMsg(
+  reader: XdrReader,
+): DomainEventMemoryDeviceSizeChangeMsg {
+  return {
+    callbackID: reader.int(),
+    dom: decodeNonnullDomain(reader),
+    alias: decodeNonnullString(reader),
+    size: reader.uhyper(),
+  };
+}
+
+export interface DomainEventNicMacChangeMsg {
+  callbackID: number;
+  dom: NonnullDomain;
+  alias: NonnullString;
+  oldMAC: NonnullString;
+  newMAC: NonnullString;
+}
+
+export function encodeDomainEventNicMacChangeMsg(
+  writer: XdrWriter,
+  value: DomainEventNicMacChangeMsg,
+): void {
+  writer.int(value.callbackID);
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.alias);
+  encodeNonnullString(writer, value.oldMAC);
+  encodeNonnullString(writer, value.newMAC);
+}
+
+export function decodeDomainEventNicMacChangeMsg(
+  reader: XdrReader,
+): DomainEventNicMacChangeMsg {
+  return {
+    callbackID: reader.int(),
+    dom: decodeNonnullDomain(reader),
+    alias: decodeNonnullString(reader),
+    oldMAC: decodeNonnullString(reader),
+    newMAC: decodeNonnullString(reader),
   };
 }
 
@@ -3421,6 +8478,14 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.0.3",
   },
+  connectGetMaxVcpus: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 5,
+    name: "REMOTE_PROC_CONNECT_GET_MAX_VCPUS",
+    stream: "none",
+    since: "0.2.1",
+  },
   nodeGetInfo: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3460,6 +8525,14 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_DOMAIN_GET_INFO",
     stream: "none",
     since: "0.0.3",
+  },
+  domainGetVcpus: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 20,
+    name: "REMOTE_PROC_DOMAIN_GET_VCPUS",
+    stream: "none",
+    since: "0.1.4",
   },
   domainLookupByName: {
     program: REMOTE_PROGRAM,
@@ -3572,6 +8645,14 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_NETWORK_UNDEFINE",
     stream: "none",
     since: "0.2.0",
+  },
+  domainGetSchedulerType: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 56,
+    name: "REMOTE_PROC_DOMAIN_GET_SCHEDULER_TYPE",
+    stream: "none",
+    since: "0.2.3",
   },
   connectGetHostname: {
     program: REMOTE_PROGRAM,
@@ -3741,6 +8822,70 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.4.1",
   },
+  nodeGetCellsFreeMemory: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 101,
+    name: "REMOTE_PROC_NODE_GET_CELLS_FREE_MEMORY",
+    stream: "none",
+    since: "0.3.3",
+  },
+  nodeGetFreeMemory: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 102,
+    name: "REMOTE_PROC_NODE_GET_FREE_MEMORY",
+    stream: "none",
+    since: "0.3.3",
+  },
+  nodeDeviceLookupByName: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 113,
+    name: "REMOTE_PROC_NODE_DEVICE_LOOKUP_BY_NAME",
+    stream: "none",
+    since: "0.5.0",
+  },
+  nodeDeviceGetXmlDesc: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 114,
+    name: "REMOTE_PROC_NODE_DEVICE_GET_XML_DESC",
+    stream: "none",
+    since: "0.5.0",
+  },
+  nodeDeviceGetParent: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 115,
+    name: "REMOTE_PROC_NODE_DEVICE_GET_PARENT",
+    stream: "none",
+    since: "0.5.0",
+  },
+  nodeDeviceNumOfCaps: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 116,
+    name: "REMOTE_PROC_NODE_DEVICE_NUM_OF_CAPS",
+    stream: "none",
+    since: "0.5.0",
+  },
+  nodeDeviceListCaps: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 117,
+    name: "REMOTE_PROC_NODE_DEVICE_LIST_CAPS",
+    stream: "none",
+    since: "0.5.0",
+  },
+  domainIsActive: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 150,
+    name: "REMOTE_PROC_DOMAIN_IS_ACTIVE",
+    stream: "none",
+    since: "0.7.3",
+  },
   domainIsPersistent: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3765,6 +8910,94 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.7.3",
   },
+  domainMemoryStats: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 159,
+    name: "REMOTE_PROC_DOMAIN_MEMORY_STATS",
+    stream: "none",
+    since: "0.7.5",
+  },
+  domainAttachDeviceFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 160,
+    name: "REMOTE_PROC_DOMAIN_ATTACH_DEVICE_FLAGS",
+    stream: "none",
+    since: "0.7.7",
+  },
+  domainDetachDeviceFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 161,
+    name: "REMOTE_PROC_DOMAIN_DETACH_DEVICE_FLAGS",
+    stream: "none",
+    since: "0.7.7",
+  },
+  domainAbortJob: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 164,
+    name: "REMOTE_PROC_DOMAIN_ABORT_JOB",
+    stream: "none",
+    since: "0.7.7",
+  },
+  domainMigrateSetMaxDowntime: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 166,
+    name: "REMOTE_PROC_DOMAIN_MIGRATE_SET_MAX_DOWNTIME",
+    stream: "none",
+    since: "0.8.0",
+  },
+  domainUpdateDeviceFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 174,
+    name: "REMOTE_PROC_DOMAIN_UPDATE_DEVICE_FLAGS",
+    stream: "none",
+    since: "0.8.0",
+  },
+  nwfilterLookupByName: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 175,
+    name: "REMOTE_PROC_NWFILTER_LOOKUP_BY_NAME",
+    stream: "none",
+    since: "0.8.0",
+  },
+  nwfilterGetXmlDesc: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 177,
+    name: "REMOTE_PROC_NWFILTER_GET_XML_DESC",
+    stream: "none",
+    since: "0.8.0",
+  },
+  nwfilterDefineXml: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 180,
+    name: "REMOTE_PROC_NWFILTER_DEFINE_XML",
+    stream: "none",
+    since: "0.8.0",
+  },
+  nwfilterUndefine: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 181,
+    name: "REMOTE_PROC_NWFILTER_UNDEFINE",
+    stream: "none",
+    since: "0.8.0",
+  },
+  domainGetBlockInfo: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 194,
+    name: "REMOTE_PROC_DOMAIN_GET_BLOCK_INFO",
+    stream: "none",
+    since: "0.8.1",
+  },
   domainCreateWithFlags: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3773,6 +9006,38 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.8.2",
   },
+  domainSetMemoryParameters: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 197,
+    name: "REMOTE_PROC_DOMAIN_SET_MEMORY_PARAMETERS",
+    stream: "none",
+    since: "0.8.5",
+  },
+  domainGetMemoryParameters: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 198,
+    name: "REMOTE_PROC_DOMAIN_GET_MEMORY_PARAMETERS",
+    stream: "none",
+    since: "0.8.5",
+  },
+  domainSetVcpusFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 199,
+    name: "REMOTE_PROC_DOMAIN_SET_VCPUS_FLAGS",
+    stream: "none",
+    since: "0.8.5",
+  },
+  domainGetVcpusFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 200,
+    name: "REMOTE_PROC_DOMAIN_GET_VCPUS_FLAGS",
+    stream: "none",
+    since: "0.8.5",
+  },
   domainOpenConsole: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3780,6 +9045,38 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_DOMAIN_OPEN_CONSOLE",
     stream: "duplex",
     since: "0.8.6",
+  },
+  domainIsUpdated: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 202,
+    name: "REMOTE_PROC_DOMAIN_IS_UPDATED",
+    stream: "none",
+    since: "0.8.6",
+  },
+  connectGetSysinfo: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 203,
+    name: "REMOTE_PROC_CONNECT_GET_SYSINFO",
+    stream: "none",
+    since: "0.8.8",
+  },
+  domainSetMemoryFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 204,
+    name: "REMOTE_PROC_DOMAIN_SET_MEMORY_FLAGS",
+    stream: "none",
+    since: "0.9.0",
+  },
+  domainMigrateSetMaxSpeed: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 207,
+    name: "REMOTE_PROC_DOMAIN_MIGRATE_SET_MAX_SPEED",
+    stream: "none",
+    since: "0.9.0",
   },
   storageVolUpload: {
     program: REMOTE_PROGRAM,
@@ -3805,6 +9102,30 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.9.2",
   },
+  domainSetSchedulerParametersFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 219,
+    name: "REMOTE_PROC_DOMAIN_SET_SCHEDULER_PARAMETERS_FLAGS",
+    stream: "none",
+    since: "0.9.2",
+  },
+  domainGetSchedulerParametersFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 223,
+    name: "REMOTE_PROC_DOMAIN_GET_SCHEDULER_PARAMETERS_FLAGS",
+    stream: "none",
+    since: "0.9.2",
+  },
+  domainPinVcpuFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 225,
+    name: "REMOTE_PROC_DOMAIN_PIN_VCPU_FLAGS",
+    stream: "none",
+    since: "0.9.3",
+  },
   nodeGetCpuStats: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3821,6 +9142,22 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.9.3",
   },
+  domainGetControlInfo: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 229,
+    name: "REMOTE_PROC_DOMAIN_GET_CONTROL_INFO",
+    stream: "none",
+    since: "0.9.3",
+  },
+  domainGetVcpuPinInfo: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 230,
+    name: "REMOTE_PROC_DOMAIN_GET_VCPU_PIN_INFO",
+    stream: "none",
+    since: "0.9.3",
+  },
   domainDestroyFlags: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3828,6 +9165,46 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_DOMAIN_DESTROY_FLAGS",
     stream: "none",
     since: "0.9.4",
+  },
+  domainBlockJobAbort: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 237,
+    name: "REMOTE_PROC_DOMAIN_BLOCK_JOB_ABORT",
+    stream: "none",
+    since: "0.9.4",
+  },
+  domainGetBlockJobInfo: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 238,
+    name: "REMOTE_PROC_DOMAIN_GET_BLOCK_JOB_INFO",
+    stream: "none",
+    since: "0.9.4",
+  },
+  domainBlockJobSetSpeed: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 239,
+    name: "REMOTE_PROC_DOMAIN_BLOCK_JOB_SET_SPEED",
+    stream: "none",
+    since: "0.9.4",
+  },
+  domainBlockPull: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 240,
+    name: "REMOTE_PROC_DOMAIN_BLOCK_PULL",
+    stream: "none",
+    since: "0.9.4",
+  },
+  domainMigrateGetMaxSpeed: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 242,
+    name: "REMOTE_PROC_DOMAIN_MIGRATE_GET_MAX_SPEED",
+    stream: "none",
+    since: "0.9.5",
   },
   domainReset: {
     program: REMOTE_PROGRAM,
@@ -3837,11 +9214,83 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.9.7",
   },
+  domainBlockResize: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 251,
+    name: "REMOTE_PROC_DOMAIN_BLOCK_RESIZE",
+    stream: "none",
+    since: "0.9.8",
+  },
+  domainSetBlockIoTune: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 252,
+    name: "REMOTE_PROC_DOMAIN_SET_BLOCK_IO_TUNE",
+    stream: "none",
+    since: "0.9.8",
+  },
+  domainGetBlockIoTune: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 253,
+    name: "REMOTE_PROC_DOMAIN_GET_BLOCK_IO_TUNE",
+    stream: "none",
+    since: "0.9.8",
+  },
+  domainSetNumaParameters: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 254,
+    name: "REMOTE_PROC_DOMAIN_SET_NUMA_PARAMETERS",
+    stream: "none",
+    since: "0.9.9",
+  },
+  domainGetNumaParameters: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 255,
+    name: "REMOTE_PROC_DOMAIN_GET_NUMA_PARAMETERS",
+    stream: "none",
+    since: "0.9.9",
+  },
+  domainSetInterfaceParameters: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 256,
+    name: "REMOTE_PROC_DOMAIN_SET_INTERFACE_PARAMETERS",
+    stream: "none",
+    since: "0.9.9",
+  },
+  domainGetInterfaceParameters: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 257,
+    name: "REMOTE_PROC_DOMAIN_GET_INTERFACE_PARAMETERS",
+    stream: "none",
+    since: "0.9.9",
+  },
   domainShutdownFlags: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
     number: 258,
     name: "REMOTE_PROC_DOMAIN_SHUTDOWN_FLAGS",
+    stream: "none",
+    since: "0.9.10",
+  },
+  domainGetDiskErrors: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 263,
+    name: "REMOTE_PROC_DOMAIN_GET_DISK_ERRORS",
+    stream: "none",
+    since: "0.9.10",
+  },
+  domainSetMetadata: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 264,
+    name: "REMOTE_PROC_DOMAIN_SET_METADATA",
     stream: "none",
     since: "0.9.10",
   },
@@ -3853,6 +9302,14 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.9.10",
   },
+  domainBlockRebase: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 266,
+    name: "REMOTE_PROC_DOMAIN_BLOCK_REBASE",
+    stream: "none",
+    since: "0.9.10",
+  },
   connectListAllDomains: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3860,6 +9317,30 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_CONNECT_LIST_ALL_DOMAINS",
     stream: "none",
     since: "0.9.13",
+  },
+  domainGetHostname: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 277,
+    name: "REMOTE_PROC_DOMAIN_GET_HOSTNAME",
+    stream: "none",
+    since: "0.10.0",
+  },
+  domainPinEmulator: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 279,
+    name: "REMOTE_PROC_DOMAIN_PIN_EMULATOR",
+    stream: "none",
+    since: "0.10.0",
+  },
+  domainGetEmulatorPinInfo: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 280,
+    name: "REMOTE_PROC_DOMAIN_GET_EMULATOR_PIN_INFO",
+    stream: "none",
+    since: "0.10.0",
   },
   connectListAllStoragePools: {
     program: REMOTE_PROGRAM,
@@ -3884,6 +9365,78 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_CONNECT_LIST_ALL_NETWORKS",
     stream: "none",
     since: "0.10.2",
+  },
+  connectListAllNodeDevices: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 285,
+    name: "REMOTE_PROC_CONNECT_LIST_ALL_NODE_DEVICES",
+    stream: "none",
+    since: "0.10.2",
+  },
+  connectListAllNwfilters: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 286,
+    name: "REMOTE_PROC_CONNECT_LIST_ALL_NWFILTERS",
+    stream: "none",
+    since: "0.10.2",
+  },
+  domainBlockCommit: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 290,
+    name: "REMOTE_PROC_DOMAIN_BLOCK_COMMIT",
+    stream: "none",
+    since: "0.10.2",
+  },
+  networkUpdate: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 291,
+    name: "REMOTE_PROC_NETWORK_UPDATE",
+    stream: "none",
+    since: "0.10.2",
+  },
+  nodeGetCpuMap: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 293,
+    name: "REMOTE_PROC_NODE_GET_CPU_MAP",
+    stream: "none",
+    since: "1.0.0",
+  },
+  domainGetJobStats: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 298,
+    name: "REMOTE_PROC_DOMAIN_GET_JOB_STATS",
+    stream: "none",
+    since: "1.0.3",
+  },
+  domainMigratePerform3Params: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 305,
+    name: "REMOTE_PROC_DOMAIN_MIGRATE_PERFORM3_PARAMS",
+    stream: "none",
+    since: "1.1.0",
+  },
+  domainSetMemoryStatsPeriod: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 308,
+    name: "REMOTE_PROC_DOMAIN_SET_MEMORY_STATS_PERIOD",
+    stream: "none",
+    since: "1.1.1",
+  },
+  connectGetCpuModelNames: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 312,
+    name: "REMOTE_PROC_CONNECT_GET_CPU_MODEL_NAMES",
+    stream: "none",
+    since: "1.1.3",
   },
   connectNetworkEventRegisterAny: {
     program: REMOTE_PROGRAM,
@@ -3917,6 +9470,46 @@ export const remoteProcedures = {
     stream: "none",
     since: "1.2.1",
   },
+  domainFsfreeze: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 335,
+    name: "REMOTE_PROC_DOMAIN_FSFREEZE",
+    stream: "none",
+    since: "1.2.5",
+  },
+  domainFsthaw: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 336,
+    name: "REMOTE_PROC_DOMAIN_FSTHAW",
+    stream: "none",
+    since: "1.2.5",
+  },
+  domainGetTime: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 337,
+    name: "REMOTE_PROC_DOMAIN_GET_TIME",
+    stream: "none",
+    since: "1.2.5",
+  },
+  nodeGetFreePages: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 340,
+    name: "REMOTE_PROC_NODE_GET_FREE_PAGES",
+    stream: "none",
+    since: "1.2.6",
+  },
+  networkGetDhcpLeases: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 341,
+    name: "REMOTE_PROC_NETWORK_GET_DHCP_LEASES",
+    stream: "none",
+    since: "1.2.6",
+  },
   connectGetDomainCapabilities: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3933,6 +9526,22 @@ export const remoteProcedures = {
     stream: "none",
     since: "1.2.8",
   },
+  domainBlockCopy: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 345,
+    name: "REMOTE_PROC_DOMAIN_BLOCK_COPY",
+    stream: "none",
+    since: "1.2.8",
+  },
+  domainGetFsinfo: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 349,
+    name: "REMOTE_PROC_DOMAIN_GET_FSINFO",
+    stream: "none",
+    since: "1.2.11",
+  },
   domainDefineXmlFlags: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3940,6 +9549,46 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_DOMAIN_DEFINE_XML_FLAGS",
     stream: "none",
     since: "1.2.12",
+  },
+  domainGetIothreadInfo: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 351,
+    name: "REMOTE_PROC_DOMAIN_GET_IOTHREAD_INFO",
+    stream: "none",
+    since: "1.2.14",
+  },
+  domainPinIothread: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 352,
+    name: "REMOTE_PROC_DOMAIN_PIN_IOTHREAD",
+    stream: "none",
+    since: "1.2.14",
+  },
+  domainInterfaceAddresses: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 353,
+    name: "REMOTE_PROC_DOMAIN_INTERFACE_ADDRESSES",
+    stream: "none",
+    since: "1.2.14",
+  },
+  domainAddIothread: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 355,
+    name: "REMOTE_PROC_DOMAIN_ADD_IOTHREAD",
+    stream: "none",
+    since: "1.2.15",
+  },
+  domainDelIothread: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 356,
+    name: "REMOTE_PROC_DOMAIN_DEL_IOTHREAD",
+    stream: "none",
+    since: "1.2.15",
   },
   connectStoragePoolEventRegisterAny: {
     program: REMOTE_PROGRAM,
@@ -3957,6 +9606,22 @@ export const remoteProcedures = {
     stream: "none",
     since: "2.0.0",
   },
+  connectNodeDeviceEventRegisterAny: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 374,
+    name: "REMOTE_PROC_CONNECT_NODE_DEVICE_EVENT_REGISTER_ANY",
+    stream: "none",
+    since: "2.2.0",
+  },
+  connectNodeDeviceEventDeregisterAny: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 375,
+    name: "REMOTE_PROC_CONNECT_NODE_DEVICE_EVENT_DEREGISTER_ANY",
+    stream: "none",
+    since: "2.2.0",
+  },
   storageVolGetInfoFlags: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3964,6 +9629,262 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_STORAGE_VOL_GET_INFO_FLAGS",
     stream: "none",
     since: "3.0.0",
+  },
+  domainSetBlockThreshold: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 386,
+    name: "REMOTE_PROC_DOMAIN_SET_BLOCK_THRESHOLD",
+    stream: "none",
+    since: "3.1.0",
+  },
+  domainMigrateGetMaxDowntime: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 387,
+    name: "REMOTE_PROC_DOMAIN_MIGRATE_GET_MAX_DOWNTIME",
+    stream: "none",
+    since: "3.7.0",
+  },
+  domainSetLifecycleAction: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 390,
+    name: "REMOTE_PROC_DOMAIN_SET_LIFECYCLE_ACTION",
+    stream: "none",
+    since: "3.9.0",
+  },
+  domainDetachDeviceAlias: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 392,
+    name: "REMOTE_PROC_DOMAIN_DETACH_DEVICE_ALIAS",
+    stream: "none",
+    since: "4.4.0",
+  },
+  connectCompareHypervisorCpu: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 393,
+    name: "REMOTE_PROC_CONNECT_COMPARE_HYPERVISOR_CPU",
+    stream: "none",
+    since: "4.4.0",
+  },
+  connectBaselineHypervisorCpu: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 394,
+    name: "REMOTE_PROC_CONNECT_BASELINE_HYPERVISOR_CPU",
+    stream: "none",
+    since: "4.4.0",
+  },
+  nodeGetSevInfo: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 395,
+    name: "REMOTE_PROC_NODE_GET_SEV_INFO",
+    stream: "none",
+    since: "4.5.0",
+  },
+  domainGetLaunchSecurityInfo: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 396,
+    name: "REMOTE_PROC_DOMAIN_GET_LAUNCH_SECURITY_INFO",
+    stream: "none",
+    since: "4.5.0",
+  },
+  nwfilterBindingLookupByPortDev: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 397,
+    name: "REMOTE_PROC_NWFILTER_BINDING_LOOKUP_BY_PORT_DEV",
+    stream: "none",
+    since: "4.5.0",
+  },
+  nwfilterBindingGetXmlDesc: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 398,
+    name: "REMOTE_PROC_NWFILTER_BINDING_GET_XML_DESC",
+    stream: "none",
+    since: "4.5.0",
+  },
+  connectListAllNwfilterBindings: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 401,
+    name: "REMOTE_PROC_CONNECT_LIST_ALL_NWFILTER_BINDINGS",
+    stream: "none",
+    since: "4.5.0",
+  },
+  domainSetIothreadParams: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 402,
+    name: "REMOTE_PROC_DOMAIN_SET_IOTHREAD_PARAMS",
+    stream: "none",
+    since: "4.10.0",
+  },
+  connectGetStoragePoolCapabilities: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 403,
+    name: "REMOTE_PROC_CONNECT_GET_STORAGE_POOL_CAPABILITIES",
+    stream: "none",
+    since: "5.2.0",
+  },
+  networkListAllPorts: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 404,
+    name: "REMOTE_PROC_NETWORK_LIST_ALL_PORTS",
+    stream: "none",
+    since: "5.5.0",
+  },
+  networkPortLookupByUuid: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 405,
+    name: "REMOTE_PROC_NETWORK_PORT_LOOKUP_BY_UUID",
+    stream: "none",
+    since: "5.5.0",
+  },
+  networkPortGetParameters: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 407,
+    name: "REMOTE_PROC_NETWORK_PORT_GET_PARAMETERS",
+    stream: "none",
+    since: "5.5.0",
+  },
+  networkPortSetParameters: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 408,
+    name: "REMOTE_PROC_NETWORK_PORT_SET_PARAMETERS",
+    stream: "none",
+    since: "5.5.0",
+  },
+  networkPortGetXmlDesc: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 409,
+    name: "REMOTE_PROC_NETWORK_PORT_GET_XML_DESC",
+    stream: "none",
+    since: "5.5.0",
+  },
+  domainCheckpointCreateXml: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 411,
+    name: "REMOTE_PROC_DOMAIN_CHECKPOINT_CREATE_XML",
+    stream: "none",
+    since: "5.6.0",
+  },
+  domainCheckpointGetXmlDesc: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 412,
+    name: "REMOTE_PROC_DOMAIN_CHECKPOINT_GET_XML_DESC",
+    stream: "none",
+    since: "5.6.0",
+  },
+  domainListAllCheckpoints: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 413,
+    name: "REMOTE_PROC_DOMAIN_LIST_ALL_CHECKPOINTS",
+    stream: "none",
+    since: "5.6.0",
+  },
+  domainCheckpointListAllChildren: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 414,
+    name: "REMOTE_PROC_DOMAIN_CHECKPOINT_LIST_ALL_CHILDREN",
+    stream: "none",
+    since: "5.6.0",
+  },
+  domainCheckpointLookupByName: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 415,
+    name: "REMOTE_PROC_DOMAIN_CHECKPOINT_LOOKUP_BY_NAME",
+    stream: "none",
+    since: "5.6.0",
+  },
+  domainCheckpointGetParent: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 416,
+    name: "REMOTE_PROC_DOMAIN_CHECKPOINT_GET_PARENT",
+    stream: "none",
+    since: "5.6.0",
+  },
+  domainCheckpointDelete: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 417,
+    name: "REMOTE_PROC_DOMAIN_CHECKPOINT_DELETE",
+    stream: "none",
+    since: "5.6.0",
+  },
+  domainGetGuestInfo: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 418,
+    name: "REMOTE_PROC_DOMAIN_GET_GUEST_INFO",
+    stream: "none",
+    since: "5.7.0",
+  },
+  domainAgentSetResponseTimeout: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 420,
+    name: "REMOTE_PROC_DOMAIN_AGENT_SET_RESPONSE_TIMEOUT",
+    stream: "none",
+    since: "5.10.0",
+  },
+  domainBackupBegin: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 421,
+    name: "REMOTE_PROC_DOMAIN_BACKUP_BEGIN",
+    stream: "none",
+    since: "6.0.0",
+  },
+  domainBackupGetXmlDesc: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 422,
+    name: "REMOTE_PROC_DOMAIN_BACKUP_GET_XML_DESC",
+    stream: "none",
+    since: "6.0.0",
+  },
+  domainGetMessages: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 426,
+    name: "REMOTE_PROC_DOMAIN_GET_MESSAGES",
+    stream: "none",
+    since: "7.1.0",
+  },
+  nwfilterDefineXmlFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 431,
+    name: "REMOTE_PROC_NWFILTER_DEFINE_XML_FLAGS",
+    stream: "none",
+    since: "7.7.0",
+  },
+  domainAbortJobFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 442,
+    name: "REMOTE_PROC_DOMAIN_ABORT_JOB_FLAGS",
+    stream: "none",
+    since: "8.5.0",
   },
 } as const satisfies Record<string, ProcedureInfo>;
 
@@ -3992,6 +9913,38 @@ export const remoteEvents = {
     since: "0.8.0",
     decode: decodeDomainEventCallbackRebootMsg,
   },
+  domainEventCallbackWatchdog: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 321,
+    name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_WATCHDOG",
+    since: "0.8.0",
+    decode: decodeDomainEventCallbackWatchdogMsg,
+  },
+  domainEventCallbackIoErrorReason: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 324,
+    name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_IO_ERROR_REASON",
+    since: "0.8.1",
+    decode: decodeDomainEventCallbackIoErrorReasonMsg,
+  },
+  domainEventCallbackControlError: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 325,
+    name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_CONTROL_ERROR",
+    since: "0.9.2",
+    decode: decodeDomainEventCallbackControlErrorMsg,
+  },
+  domainEventCallbackDiskChange: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 327,
+    name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_DISK_CHANGE",
+    since: "0.9.7",
+    decode: decodeDomainEventCallbackDiskChangeMsg,
+  },
   domainEventCallbackTrayChange: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3999,6 +9952,38 @@ export const remoteEvents = {
     name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_TRAY_CHANGE",
     since: "0.9.11",
     decode: decodeDomainEventCallbackTrayChangeMsg,
+  },
+  domainEventCallbackPmwakeup: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 329,
+    name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_PMWAKEUP",
+    since: "0.9.11",
+    decode: decodeDomainEventCallbackPmwakeupMsg,
+  },
+  domainEventCallbackPmsuspend: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 330,
+    name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_PMSUSPEND",
+    since: "0.9.11",
+    decode: decodeDomainEventCallbackPmsuspendMsg,
+  },
+  domainEventCallbackBalloonChange: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 331,
+    name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_BALLOON_CHANGE",
+    since: "0.10.0",
+    decode: decodeDomainEventCallbackBalloonChangeMsg,
+  },
+  domainEventCallbackPmsuspendDisk: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 332,
+    name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_PMSUSPEND_DISK",
+    since: "1.0.0",
+    decode: decodeDomainEventCallbackPmsuspendDiskMsg,
   },
   domainEventCallbackDeviceRemoved: {
     program: REMOTE_PROGRAM,
@@ -4016,6 +10001,14 @@ export const remoteEvents = {
     since: "1.2.6",
     decode: decodeDomainEventBlockJob2Msg,
   },
+  domainEventCallbackTunable: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 346,
+    name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_TUNABLE",
+    since: "1.2.9",
+    decode: decodeDomainEventCallbackTunableMsg,
+  },
   domainEventCallbackAgentLifecycle: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -4031,6 +10024,14 @@ export const remoteEvents = {
     name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_DEVICE_ADDED",
     since: "1.2.15",
     decode: decodeDomainEventCallbackDeviceAddedMsg,
+  },
+  domainEventCallbackMigrationIteration: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 359,
+    name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_MIGRATION_ITERATION",
+    since: "1.3.2",
+    decode: decodeDomainEventCallbackMigrationIterationMsg,
   },
   domainEventCallbackJobCompleted: {
     program: REMOTE_PROGRAM,
@@ -4064,6 +10065,22 @@ export const remoteEvents = {
     since: "2.0.0",
     decode: decodeStoragePoolEventRefreshMsg,
   },
+  nodeDeviceEventLifecycle: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 376,
+    name: "REMOTE_PROC_NODE_DEVICE_EVENT_LIFECYCLE",
+    since: "2.2.0",
+    decode: decodeNodeDeviceEventLifecycleMsg,
+  },
+  nodeDeviceEventUpdate: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 377,
+    name: "REMOTE_PROC_NODE_DEVICE_EVENT_UPDATE",
+    since: "2.2.0",
+    decode: decodeNodeDeviceEventUpdateMsg,
+  },
   domainEventCallbackMetadataChange: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -4071,6 +10088,38 @@ export const remoteEvents = {
     name: "REMOTE_PROC_DOMAIN_EVENT_CALLBACK_METADATA_CHANGE",
     since: "3.0.0",
     decode: decodeDomainEventCallbackMetadataChangeMsg,
+  },
+  domainEventBlockThreshold: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 385,
+    name: "REMOTE_PROC_DOMAIN_EVENT_BLOCK_THRESHOLD",
+    since: "3.2.0",
+    decode: decodeDomainEventBlockThresholdMsg,
+  },
+  domainEventMemoryFailure: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 423,
+    name: "REMOTE_PROC_DOMAIN_EVENT_MEMORY_FAILURE",
+    since: "6.9.0",
+    decode: decodeDomainEventMemoryFailureMsg,
+  },
+  domainEventMemoryDeviceSizeChange: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 438,
+    name: "REMOTE_PROC_DOMAIN_EVENT_MEMORY_DEVICE_SIZE_CHANGE",
+    since: "7.9.0",
+    decode: decodeDomainEventMemoryDeviceSizeChangeMsg,
+  },
+  domainEventNicMacChange: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 453,
+    name: "REMOTE_PROC_DOMAIN_EVENT_NIC_MAC_CHANGE",
+    since: "11.2.0",
+    decode: decodeDomainEventNicMacChangeMsg,
   },
 } as const satisfies Record<string, EventInfo<unknown>>;
 
@@ -4126,6 +10175,21 @@ export class RemoteCalls {
       remoteProcedures.connectGetVersion,
       encodeNothing,
       decodeConnectGetVersionRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_CONNECT_GET_MAX_VCPUS (virConnectGetMaxVcpus), since libvirt 0.2.1.
+   */
+  connectGetMaxVcpus(
+    args: ConnectGetMaxVcpusArgs,
+    options?: CallOptions,
+  ): Promise<ConnectGetMaxVcpusRet> {
+    return this.#transport.call(
+      remoteProcedures.connectGetMaxVcpus,
+      (writer) => encodeConnectGetMaxVcpusArgs(writer, args),
+      decodeConnectGetMaxVcpusRet,
       options,
     );
   }
@@ -4197,6 +10261,23 @@ export class RemoteCalls {
       remoteProcedures.domainGetInfo,
       (writer) => encodeDomainGetInfoArgs(writer, args),
       decodeDomainGetInfoRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_VCPUS (virDomainGetVcpus), since libvirt 0.1.4.
+   *
+   * `maxinfo` is the number of vCPUs to report and must be positive. `cpumaps` holds `maxinfo` affinity bitmaps of `maplen` bytes each, bit N of a bitmap being host CPU N, least significant bit first. `maplen: 0` skips them.
+   */
+  domainGetVcpus(
+    args: DomainGetVcpusArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetVcpusRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetVcpus,
+      (writer) => encodeDomainGetVcpusArgs(writer, args),
+      decodeDomainGetVcpusRet,
       options,
     );
   }
@@ -4395,6 +10476,21 @@ export class RemoteCalls {
       remoteProcedures.networkUndefine,
       (writer) => encodeNetworkUndefineArgs(writer, args),
       decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_SCHEDULER_TYPE (virDomainGetSchedulerType), since libvirt 0.2.3.
+   */
+  domainGetSchedulerType(
+    args: DomainGetSchedulerTypeArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetSchedulerTypeRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetSchedulerType,
+      (writer) => encodeDomainGetSchedulerTypeArgs(writer, args),
+      decodeDomainGetSchedulerTypeRet,
       options,
     );
   }
@@ -4706,6 +10802,123 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_NODE_GET_CELLS_FREE_MEMORY (virNodeGetCellsFreeMemory), since libvirt 0.3.3.
+   */
+  nodeGetCellsFreeMemory(
+    args: NodeGetCellsFreeMemoryArgs,
+    options?: CallOptions,
+  ): Promise<NodeGetCellsFreeMemoryRet> {
+    return this.#transport.call(
+      remoteProcedures.nodeGetCellsFreeMemory,
+      (writer) => encodeNodeGetCellsFreeMemoryArgs(writer, args),
+      decodeNodeGetCellsFreeMemoryRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NODE_GET_FREE_MEMORY (virNodeGetFreeMemory), since libvirt 0.3.3.
+   */
+  nodeGetFreeMemory(options?: CallOptions): Promise<NodeGetFreeMemoryRet> {
+    return this.#transport.call(
+      remoteProcedures.nodeGetFreeMemory,
+      encodeNothing,
+      decodeNodeGetFreeMemoryRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NODE_DEVICE_LOOKUP_BY_NAME (virNodeDeviceLookupByName), since libvirt 0.5.0.
+   */
+  nodeDeviceLookupByName(
+    args: NodeDeviceLookupByNameArgs,
+    options?: CallOptions,
+  ): Promise<NodeDeviceLookupByNameRet> {
+    return this.#transport.call(
+      remoteProcedures.nodeDeviceLookupByName,
+      (writer) => encodeNodeDeviceLookupByNameArgs(writer, args),
+      decodeNodeDeviceLookupByNameRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NODE_DEVICE_GET_XML_DESC (virNodeDeviceGetXMLDesc), since libvirt 0.5.0.
+   */
+  nodeDeviceGetXmlDesc(
+    args: NodeDeviceGetXmlDescArgs,
+    options?: CallOptions,
+  ): Promise<NodeDeviceGetXmlDescRet> {
+    return this.#transport.call(
+      remoteProcedures.nodeDeviceGetXmlDesc,
+      (writer) => encodeNodeDeviceGetXmlDescArgs(writer, args),
+      decodeNodeDeviceGetXmlDescRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NODE_DEVICE_GET_PARENT (virNodeDeviceGetParent), since libvirt 0.5.0.
+   */
+  nodeDeviceGetParent(
+    args: NodeDeviceGetParentArgs,
+    options?: CallOptions,
+  ): Promise<NodeDeviceGetParentRet> {
+    return this.#transport.call(
+      remoteProcedures.nodeDeviceGetParent,
+      (writer) => encodeNodeDeviceGetParentArgs(writer, args),
+      decodeNodeDeviceGetParentRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NODE_DEVICE_NUM_OF_CAPS (virNodeDeviceNumOfCaps), since libvirt 0.5.0.
+   */
+  nodeDeviceNumOfCaps(
+    args: NodeDeviceNumOfCapsArgs,
+    options?: CallOptions,
+  ): Promise<NodeDeviceNumOfCapsRet> {
+    return this.#transport.call(
+      remoteProcedures.nodeDeviceNumOfCaps,
+      (writer) => encodeNodeDeviceNumOfCapsArgs(writer, args),
+      decodeNodeDeviceNumOfCapsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NODE_DEVICE_LIST_CAPS (virNodeDeviceListCaps), since libvirt 0.5.0.
+   */
+  nodeDeviceListCaps(
+    args: NodeDeviceListCapsArgs,
+    options?: CallOptions,
+  ): Promise<NodeDeviceListCapsRet> {
+    return this.#transport.call(
+      remoteProcedures.nodeDeviceListCaps,
+      (writer) => encodeNodeDeviceListCapsArgs(writer, args),
+      decodeNodeDeviceListCapsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_IS_ACTIVE (virDomainIsActive), since libvirt 0.7.3.
+   */
+  domainIsActive(
+    args: DomainIsActiveArgs,
+    options?: CallOptions,
+  ): Promise<DomainIsActiveRet> {
+    return this.#transport.call(
+      remoteProcedures.domainIsActive,
+      (writer) => encodeDomainIsActiveArgs(writer, args),
+      decodeDomainIsActiveRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_DOMAIN_IS_PERSISTENT (virDomainIsPersistent), since libvirt 0.7.3.
    */
   domainIsPersistent(
@@ -4750,6 +10963,171 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_MEMORY_STATS (virDomainMemoryStats), since libvirt 0.7.5.
+   */
+  domainMemoryStats(
+    args: DomainMemoryStatsArgs,
+    options?: CallOptions,
+  ): Promise<DomainMemoryStatsRet> {
+    return this.#transport.call(
+      remoteProcedures.domainMemoryStats,
+      (writer) => encodeDomainMemoryStatsArgs(writer, args),
+      decodeDomainMemoryStatsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_ATTACH_DEVICE_FLAGS (virDomainAttachDeviceFlags), since libvirt 0.7.7.
+   */
+  domainAttachDeviceFlags(
+    args: DomainAttachDeviceFlagsArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainAttachDeviceFlags,
+      (writer) => encodeDomainAttachDeviceFlagsArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_DETACH_DEVICE_FLAGS (virDomainDetachDeviceFlags), since libvirt 0.7.7.
+   */
+  domainDetachDeviceFlags(
+    args: DomainDetachDeviceFlagsArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainDetachDeviceFlags,
+      (writer) => encodeDomainDetachDeviceFlagsArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_ABORT_JOB (virDomainAbortJob), since libvirt 0.7.7.
+   */
+  domainAbortJob(
+    args: DomainAbortJobArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainAbortJob,
+      (writer) => encodeDomainAbortJobArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_MIGRATE_SET_MAX_DOWNTIME (virDomainMigrateSetMaxDowntime), since libvirt 0.8.0.
+   */
+  domainMigrateSetMaxDowntime(
+    args: DomainMigrateSetMaxDowntimeArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainMigrateSetMaxDowntime,
+      (writer) => encodeDomainMigrateSetMaxDowntimeArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_UPDATE_DEVICE_FLAGS (virDomainUpdateDeviceFlags), since libvirt 0.8.0.
+   */
+  domainUpdateDeviceFlags(
+    args: DomainUpdateDeviceFlagsArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainUpdateDeviceFlags,
+      (writer) => encodeDomainUpdateDeviceFlagsArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NWFILTER_LOOKUP_BY_NAME (virNWFilterLookupByName), since libvirt 0.8.0.
+   */
+  nwfilterLookupByName(
+    args: NwfilterLookupByNameArgs,
+    options?: CallOptions,
+  ): Promise<NwfilterLookupByNameRet> {
+    return this.#transport.call(
+      remoteProcedures.nwfilterLookupByName,
+      (writer) => encodeNwfilterLookupByNameArgs(writer, args),
+      decodeNwfilterLookupByNameRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NWFILTER_GET_XML_DESC (virNWFilterGetXMLDesc), since libvirt 0.8.0.
+   */
+  nwfilterGetXmlDesc(
+    args: NwfilterGetXmlDescArgs,
+    options?: CallOptions,
+  ): Promise<NwfilterGetXmlDescRet> {
+    return this.#transport.call(
+      remoteProcedures.nwfilterGetXmlDesc,
+      (writer) => encodeNwfilterGetXmlDescArgs(writer, args),
+      decodeNwfilterGetXmlDescRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NWFILTER_DEFINE_XML (virNWFilterDefineXML), since libvirt 0.8.0.
+   */
+  nwfilterDefineXml(
+    args: NwfilterDefineXmlArgs,
+    options?: CallOptions,
+  ): Promise<NwfilterDefineXmlRet> {
+    return this.#transport.call(
+      remoteProcedures.nwfilterDefineXml,
+      (writer) => encodeNwfilterDefineXmlArgs(writer, args),
+      decodeNwfilterDefineXmlRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NWFILTER_UNDEFINE (virNWFilterUndefine), since libvirt 0.8.0.
+   */
+  nwfilterUndefine(
+    args: NwfilterUndefineArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.nwfilterUndefine,
+      (writer) => encodeNwfilterUndefineArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_BLOCK_INFO (virDomainGetBlockInfo), since libvirt 0.8.1.
+   */
+  domainGetBlockInfo(
+    args: DomainGetBlockInfoArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetBlockInfoRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetBlockInfo,
+      (writer) => encodeDomainGetBlockInfoArgs(writer, args),
+      decodeDomainGetBlockInfoRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_DOMAIN_CREATE_WITH_FLAGS (virDomainCreateWithFlags), since libvirt 0.8.2.
    */
   domainCreateWithFlags(
@@ -4765,6 +11143,68 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_SET_MEMORY_PARAMETERS (virDomainSetMemoryParameters), since libvirt 0.8.5.
+   */
+  domainSetMemoryParameters(
+    args: DomainSetMemoryParametersArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetMemoryParameters,
+      (writer) => encodeDomainSetMemoryParametersArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_MEMORY_PARAMETERS (virDomainGetMemoryParameters), since libvirt 0.8.5.
+   *
+   * Takes two calls: `nparams: 0` returns only the count in `nparams`, and a second call with that count returns `params`.
+   */
+  domainGetMemoryParameters(
+    args: DomainGetMemoryParametersArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetMemoryParametersRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetMemoryParameters,
+      (writer) => encodeDomainGetMemoryParametersArgs(writer, args),
+      decodeDomainGetMemoryParametersRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SET_VCPUS_FLAGS (virDomainSetVcpusFlags), since libvirt 0.8.5.
+   */
+  domainSetVcpusFlags(
+    args: DomainSetVcpusFlagsArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetVcpusFlags,
+      (writer) => encodeDomainSetVcpusFlagsArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_VCPUS_FLAGS (virDomainGetVcpusFlags), since libvirt 0.8.5.
+   */
+  domainGetVcpusFlags(
+    args: DomainGetVcpusFlagsArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetVcpusFlagsRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetVcpusFlags,
+      (writer) => encodeDomainGetVcpusFlagsArgs(writer, args),
+      decodeDomainGetVcpusFlagsRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_DOMAIN_OPEN_CONSOLE (virDomainOpenConsole), since libvirt 0.8.6.
    */
   domainOpenConsole(
@@ -4774,6 +11214,66 @@ export class RemoteCalls {
     return this.#transport.callStream(
       remoteProcedures.domainOpenConsole,
       (writer) => encodeDomainOpenConsoleArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_IS_UPDATED (virDomainIsUpdated), since libvirt 0.8.6.
+   */
+  domainIsUpdated(
+    args: DomainIsUpdatedArgs,
+    options?: CallOptions,
+  ): Promise<DomainIsUpdatedRet> {
+    return this.#transport.call(
+      remoteProcedures.domainIsUpdated,
+      (writer) => encodeDomainIsUpdatedArgs(writer, args),
+      decodeDomainIsUpdatedRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_CONNECT_GET_SYSINFO (virConnectGetSysinfo), since libvirt 0.8.8.
+   */
+  connectGetSysinfo(
+    args: ConnectGetSysinfoArgs,
+    options?: CallOptions,
+  ): Promise<ConnectGetSysinfoRet> {
+    return this.#transport.call(
+      remoteProcedures.connectGetSysinfo,
+      (writer) => encodeConnectGetSysinfoArgs(writer, args),
+      decodeConnectGetSysinfoRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SET_MEMORY_FLAGS (virDomainSetMemoryFlags), since libvirt 0.9.0.
+   */
+  domainSetMemoryFlags(
+    args: DomainSetMemoryFlagsArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetMemoryFlags,
+      (writer) => encodeDomainSetMemoryFlagsArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_MIGRATE_SET_MAX_SPEED (virDomainMigrateSetMaxSpeed), since libvirt 0.9.0.
+   */
+  domainMigrateSetMaxSpeed(
+    args: DomainMigrateSetMaxSpeedArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainMigrateSetMaxSpeed,
+      (writer) => encodeDomainMigrateSetMaxSpeedArgs(writer, args),
       decodeNothing,
       options,
     );
@@ -4825,6 +11325,53 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_SET_SCHEDULER_PARAMETERS_FLAGS (virDomainSetSchedulerParametersFlags), since libvirt 0.9.2.
+   */
+  domainSetSchedulerParametersFlags(
+    args: DomainSetSchedulerParametersFlagsArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetSchedulerParametersFlags,
+      (writer) => encodeDomainSetSchedulerParametersFlagsArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_SCHEDULER_PARAMETERS_FLAGS (virDomainGetSchedulerParametersFlags), since libvirt 0.9.2.
+   *
+   * `nparams` must be positive: pass the count `domainGetSchedulerType` returns.
+   */
+  domainGetSchedulerParametersFlags(
+    args: DomainGetSchedulerParametersFlagsArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetSchedulerParametersFlagsRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetSchedulerParametersFlags,
+      (writer) => encodeDomainGetSchedulerParametersFlagsArgs(writer, args),
+      decodeDomainGetSchedulerParametersFlagsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_PIN_VCPU_FLAGS (virDomainPinVcpuFlags), since libvirt 0.9.3.
+   */
+  domainPinVcpuFlags(
+    args: DomainPinVcpuFlagsArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainPinVcpuFlags,
+      (writer) => encodeDomainPinVcpuFlagsArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_NODE_GET_CPU_STATS (virNodeGetCPUStats), since libvirt 0.9.3.
    */
   nodeGetCpuStats(
@@ -4855,6 +11402,36 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_GET_CONTROL_INFO (virDomainGetControlInfo), since libvirt 0.9.3.
+   */
+  domainGetControlInfo(
+    args: DomainGetControlInfoArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetControlInfoRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetControlInfo,
+      (writer) => encodeDomainGetControlInfoArgs(writer, args),
+      decodeDomainGetControlInfoRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_VCPU_PIN_INFO (virDomainGetVcpuPinInfo), since libvirt 0.9.3.
+   */
+  domainGetVcpuPinInfo(
+    args: DomainGetVcpuPinInfoArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetVcpuPinInfoRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetVcpuPinInfo,
+      (writer) => encodeDomainGetVcpuPinInfoArgs(writer, args),
+      decodeDomainGetVcpuPinInfoRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_DOMAIN_DESTROY_FLAGS (virDomainDestroyFlags), since libvirt 0.9.4.
    */
   domainDestroyFlags(
@@ -4865,6 +11442,83 @@ export class RemoteCalls {
       remoteProcedures.domainDestroyFlags,
       (writer) => encodeDomainDestroyFlagsArgs(writer, args),
       decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_BLOCK_JOB_ABORT (virDomainBlockJobAbort), since libvirt 0.9.4.
+   */
+  domainBlockJobAbort(
+    args: DomainBlockJobAbortArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainBlockJobAbort,
+      (writer) => encodeDomainBlockJobAbortArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_BLOCK_JOB_INFO (virDomainGetBlockJobInfo), since libvirt 0.9.4.
+   *
+   * `found: 0` means the disk has no block job; the other fields are then unset.
+   */
+  domainGetBlockJobInfo(
+    args: DomainGetBlockJobInfoArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetBlockJobInfoRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetBlockJobInfo,
+      (writer) => encodeDomainGetBlockJobInfoArgs(writer, args),
+      decodeDomainGetBlockJobInfoRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_BLOCK_JOB_SET_SPEED (virDomainBlockJobSetSpeed), since libvirt 0.9.4.
+   */
+  domainBlockJobSetSpeed(
+    args: DomainBlockJobSetSpeedArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainBlockJobSetSpeed,
+      (writer) => encodeDomainBlockJobSetSpeedArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_BLOCK_PULL (virDomainBlockPull), since libvirt 0.9.4.
+   */
+  domainBlockPull(
+    args: DomainBlockPullArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainBlockPull,
+      (writer) => encodeDomainBlockPullArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_MIGRATE_GET_MAX_SPEED (virDomainMigrateGetMaxSpeed), since libvirt 0.9.5.
+   */
+  domainMigrateGetMaxSpeed(
+    args: DomainMigrateGetMaxSpeedArgs,
+    options?: CallOptions,
+  ): Promise<DomainMigrateGetMaxSpeedRet> {
+    return this.#transport.call(
+      remoteProcedures.domainMigrateGetMaxSpeed,
+      (writer) => encodeDomainMigrateGetMaxSpeedArgs(writer, args),
+      decodeDomainMigrateGetMaxSpeedRet,
       options,
     );
   }
@@ -4882,6 +11536,117 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_BLOCK_RESIZE (virDomainBlockResize), since libvirt 0.9.8.
+   */
+  domainBlockResize(
+    args: DomainBlockResizeArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainBlockResize,
+      (writer) => encodeDomainBlockResizeArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SET_BLOCK_IO_TUNE (virDomainSetBlockIoTune), since libvirt 0.9.8.
+   */
+  domainSetBlockIoTune(
+    args: DomainSetBlockIoTuneArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetBlockIoTune,
+      (writer) => encodeDomainSetBlockIoTuneArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_BLOCK_IO_TUNE (virDomainGetBlockIoTune), since libvirt 0.9.8.
+   *
+   * Takes two calls: `nparams: 0` returns only the count in `nparams`, and a second call with that count returns `params`.
+   */
+  domainGetBlockIoTune(
+    args: DomainGetBlockIoTuneArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetBlockIoTuneRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetBlockIoTune,
+      (writer) => encodeDomainGetBlockIoTuneArgs(writer, args),
+      decodeDomainGetBlockIoTuneRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SET_NUMA_PARAMETERS (virDomainSetNumaParameters), since libvirt 0.9.9.
+   */
+  domainSetNumaParameters(
+    args: DomainSetNumaParametersArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetNumaParameters,
+      (writer) => encodeDomainSetNumaParametersArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_NUMA_PARAMETERS (virDomainGetNumaParameters), since libvirt 0.9.9.
+   *
+   * Takes two calls: `nparams: 0` returns only the count in `nparams`, and a second call with that count returns `params`.
+   */
+  domainGetNumaParameters(
+    args: DomainGetNumaParametersArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetNumaParametersRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetNumaParameters,
+      (writer) => encodeDomainGetNumaParametersArgs(writer, args),
+      decodeDomainGetNumaParametersRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SET_INTERFACE_PARAMETERS (virDomainSetInterfaceParameters), since libvirt 0.9.9.
+   */
+  domainSetInterfaceParameters(
+    args: DomainSetInterfaceParametersArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetInterfaceParameters,
+      (writer) => encodeDomainSetInterfaceParametersArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_INTERFACE_PARAMETERS (virDomainGetInterfaceParameters), since libvirt 0.9.9.
+   *
+   * Takes two calls: `nparams: 0` returns only the count in `nparams`, and a second call with that count returns `params`.
+   */
+  domainGetInterfaceParameters(
+    args: DomainGetInterfaceParametersArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetInterfaceParametersRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetInterfaceParameters,
+      (writer) => encodeDomainGetInterfaceParametersArgs(writer, args),
+      decodeDomainGetInterfaceParametersRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_DOMAIN_SHUTDOWN_FLAGS (virDomainShutdownFlags), since libvirt 0.9.10.
    */
   domainShutdownFlags(
@@ -4891,6 +11656,36 @@ export class RemoteCalls {
     return this.#transport.call(
       remoteProcedures.domainShutdownFlags,
       (writer) => encodeDomainShutdownFlagsArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_DISK_ERRORS (virDomainGetDiskErrors), since libvirt 0.9.10.
+   */
+  domainGetDiskErrors(
+    args: DomainGetDiskErrorsArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetDiskErrorsRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetDiskErrors,
+      (writer) => encodeDomainGetDiskErrorsArgs(writer, args),
+      decodeDomainGetDiskErrorsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SET_METADATA (virDomainSetMetadata), since libvirt 0.9.10.
+   */
+  domainSetMetadata(
+    args: DomainSetMetadataArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetMetadata,
+      (writer) => encodeDomainSetMetadataArgs(writer, args),
       decodeNothing,
       options,
     );
@@ -4912,6 +11707,21 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_BLOCK_REBASE (virDomainBlockRebase), since libvirt 0.9.10.
+   */
+  domainBlockRebase(
+    args: DomainBlockRebaseArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainBlockRebase,
+      (writer) => encodeDomainBlockRebaseArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_CONNECT_LIST_ALL_DOMAINS (virConnectListAllDomains), since libvirt 0.9.13.
    */
   connectListAllDomains(
@@ -4922,6 +11732,51 @@ export class RemoteCalls {
       remoteProcedures.connectListAllDomains,
       (writer) => encodeConnectListAllDomainsArgs(writer, args),
       decodeConnectListAllDomainsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_HOSTNAME (virDomainGetHostname), since libvirt 0.10.0.
+   */
+  domainGetHostname(
+    args: DomainGetHostnameArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetHostnameRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetHostname,
+      (writer) => encodeDomainGetHostnameArgs(writer, args),
+      decodeDomainGetHostnameRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_PIN_EMULATOR (virDomainPinEmulator), since libvirt 0.10.0.
+   */
+  domainPinEmulator(
+    args: DomainPinEmulatorArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainPinEmulator,
+      (writer) => encodeDomainPinEmulatorArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_EMULATOR_PIN_INFO (virDomainGetEmulatorPinInfo), since libvirt 0.10.0.
+   */
+  domainGetEmulatorPinInfo(
+    args: DomainGetEmulatorPinInfoArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetEmulatorPinInfoRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetEmulatorPinInfo,
+      (writer) => encodeDomainGetEmulatorPinInfoArgs(writer, args),
+      decodeDomainGetEmulatorPinInfoRet,
       options,
     );
   }
@@ -4967,6 +11822,146 @@ export class RemoteCalls {
       remoteProcedures.connectListAllNetworks,
       (writer) => encodeConnectListAllNetworksArgs(writer, args),
       decodeConnectListAllNetworksRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_CONNECT_LIST_ALL_NODE_DEVICES (virConnectListAllNodeDevices), since libvirt 0.10.2.
+   */
+  connectListAllNodeDevices(
+    args: ConnectListAllNodeDevicesArgs,
+    options?: CallOptions,
+  ): Promise<ConnectListAllNodeDevicesRet> {
+    return this.#transport.call(
+      remoteProcedures.connectListAllNodeDevices,
+      (writer) => encodeConnectListAllNodeDevicesArgs(writer, args),
+      decodeConnectListAllNodeDevicesRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_CONNECT_LIST_ALL_NWFILTERS (virConnectListAllNWFilters), since libvirt 0.10.2.
+   *
+   * `needResults: 0` returns only the count in `ret`; any other value also returns the objects.
+   */
+  connectListAllNwfilters(
+    args: ConnectListAllNwfiltersArgs,
+    options?: CallOptions,
+  ): Promise<ConnectListAllNwfiltersRet> {
+    return this.#transport.call(
+      remoteProcedures.connectListAllNwfilters,
+      (writer) => encodeConnectListAllNwfiltersArgs(writer, args),
+      decodeConnectListAllNwfiltersRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_BLOCK_COMMIT (virDomainBlockCommit), since libvirt 0.10.2.
+   */
+  domainBlockCommit(
+    args: DomainBlockCommitArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainBlockCommit,
+      (writer) => encodeDomainBlockCommitArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NETWORK_UPDATE (virNetworkUpdate), since libvirt 0.10.2.
+   *
+   * Daemons before 1.2.6 swap `command` and `section` on the wire. Check `CONNECT_SUPPORTS_FEATURE` for VIR_DRV_FEATURE_NETWORK_UPDATE_HAS_CORRECT_ORDER (16) and swap the two arguments yourself when it is not supported.
+   */
+  networkUpdate(args: NetworkUpdateArgs, options?: CallOptions): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.networkUpdate,
+      (writer) => encodeNetworkUpdateArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NODE_GET_CPU_MAP (virNodeGetCPUMap), since libvirt 1.0.0.
+   *
+   * `ret` is the number of host CPUs. `cpumap` (one bit per CPU, least significant bit first, set when online) is filled only when `needMap` is not 0, and `online` only when `needOnline` is not 0.
+   */
+  nodeGetCpuMap(
+    args: NodeGetCpuMapArgs,
+    options?: CallOptions,
+  ): Promise<NodeGetCpuMapRet> {
+    return this.#transport.call(
+      remoteProcedures.nodeGetCpuMap,
+      (writer) => encodeNodeGetCpuMapArgs(writer, args),
+      decodeNodeGetCpuMapRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_JOB_STATS (virDomainGetJobStats), since libvirt 1.0.3.
+   */
+  domainGetJobStats(
+    args: DomainGetJobStatsArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetJobStatsRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetJobStats,
+      (writer) => encodeDomainGetJobStatsArgs(writer, args),
+      decodeDomainGetJobStatsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_MIGRATE_PERFORM3_PARAMS, since libvirt 1.1.0.
+   *
+   * On its own this drives only a peer-to-peer migration, as `virDomainMigrateToURI3` does: set VIR_MIGRATE_PEER2PEER in `flags`, pass the destination's connection URI as `dconnuri` and an empty `cookieIn`. The source daemon then connects to the destination itself, with its own credentials. Check `CONNECT_SUPPORTS_FEATURE` for VIR_DRV_FEATURE_MIGRATION_PARAMS (13) first. The call returns when the migration ends, so keep it off a connection that carries events and follow it with `domainGetJobStats`.
+   */
+  domainMigratePerform3Params(
+    args: DomainMigratePerform3ParamsArgs,
+    options?: CallOptions,
+  ): Promise<DomainMigratePerform3ParamsRet> {
+    return this.#transport.call(
+      remoteProcedures.domainMigratePerform3Params,
+      (writer) => encodeDomainMigratePerform3ParamsArgs(writer, args),
+      decodeDomainMigratePerform3ParamsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SET_MEMORY_STATS_PERIOD (virDomainSetMemoryStatsPeriod), since libvirt 1.1.1.
+   */
+  domainSetMemoryStatsPeriod(
+    args: DomainSetMemoryStatsPeriodArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetMemoryStatsPeriod,
+      (writer) => encodeDomainSetMemoryStatsPeriodArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_CONNECT_GET_CPU_MODEL_NAMES (virConnectGetCPUModelNames), since libvirt 1.1.3.
+   */
+  connectGetCpuModelNames(
+    args: ConnectGetCpuModelNamesArgs,
+    options?: CallOptions,
+  ): Promise<ConnectGetCpuModelNamesRet> {
+    return this.#transport.call(
+      remoteProcedures.connectGetCpuModelNames,
+      (writer) => encodeConnectGetCpuModelNamesArgs(writer, args),
+      decodeConnectGetCpuModelNamesRet,
       options,
     );
   }
@@ -5033,6 +12028,85 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_FSFREEZE (virDomainFSFreeze), since libvirt 1.2.5.
+   */
+  domainFsfreeze(
+    args: DomainFsfreezeArgs,
+    options?: CallOptions,
+  ): Promise<DomainFsfreezeRet> {
+    return this.#transport.call(
+      remoteProcedures.domainFsfreeze,
+      (writer) => encodeDomainFsfreezeArgs(writer, args),
+      decodeDomainFsfreezeRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_FSTHAW (virDomainFSThaw), since libvirt 1.2.5.
+   */
+  domainFsthaw(
+    args: DomainFsthawArgs,
+    options?: CallOptions,
+  ): Promise<DomainFsthawRet> {
+    return this.#transport.call(
+      remoteProcedures.domainFsthaw,
+      (writer) => encodeDomainFsthawArgs(writer, args),
+      decodeDomainFsthawRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_TIME (virDomainGetTime), since libvirt 1.2.5.
+   */
+  domainGetTime(
+    args: DomainGetTimeArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetTimeRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetTime,
+      (writer) => encodeDomainGetTimeArgs(writer, args),
+      decodeDomainGetTimeRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NODE_GET_FREE_PAGES (virNodeGetFreePages), since libvirt 1.2.6.
+   *
+   * `pages` lists page sizes in KiB. `counts` holds one entry per page size for each cell from `startCell`, cell by cell. `pages.length * cellCount` may not exceed 1024.
+   */
+  nodeGetFreePages(
+    args: NodeGetFreePagesArgs,
+    options?: CallOptions,
+  ): Promise<NodeGetFreePagesRet> {
+    return this.#transport.call(
+      remoteProcedures.nodeGetFreePages,
+      (writer) => encodeNodeGetFreePagesArgs(writer, args),
+      decodeNodeGetFreePagesRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NETWORK_GET_DHCP_LEASES (virNetworkGetDHCPLeases), since libvirt 1.2.6.
+   *
+   * `needResults: 0` returns only the count in `ret`; any other value also returns the objects.
+   */
+  networkGetDhcpLeases(
+    args: NetworkGetDhcpLeasesArgs,
+    options?: CallOptions,
+  ): Promise<NetworkGetDhcpLeasesRet> {
+    return this.#transport.call(
+      remoteProcedures.networkGetDhcpLeases,
+      (writer) => encodeNetworkGetDhcpLeasesArgs(writer, args),
+      decodeNetworkGetDhcpLeasesRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_CONNECT_GET_DOMAIN_CAPABILITIES (virConnectGetDomainCapabilities), since libvirt 1.2.7.
    */
   connectGetDomainCapabilities(
@@ -5063,6 +12137,36 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_BLOCK_COPY (virDomainBlockCopy), since libvirt 1.2.8.
+   */
+  domainBlockCopy(
+    args: DomainBlockCopyArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainBlockCopy,
+      (writer) => encodeDomainBlockCopyArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_FSINFO (virDomainGetFSInfo), since libvirt 1.2.11.
+   */
+  domainGetFsinfo(
+    args: DomainGetFsinfoArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetFsinfoRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetFsinfo,
+      (writer) => encodeDomainGetFsinfoArgs(writer, args),
+      decodeDomainGetFsinfoRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_DOMAIN_DEFINE_XML_FLAGS (virDomainDefineXMLFlags), since libvirt 1.2.12.
    */
   domainDefineXmlFlags(
@@ -5073,6 +12177,81 @@ export class RemoteCalls {
       remoteProcedures.domainDefineXmlFlags,
       (writer) => encodeDomainDefineXmlFlagsArgs(writer, args),
       decodeDomainDefineXmlFlagsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_IOTHREAD_INFO (virDomainGetIOThreadInfo), since libvirt 1.2.14.
+   */
+  domainGetIothreadInfo(
+    args: DomainGetIothreadInfoArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetIothreadInfoRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetIothreadInfo,
+      (writer) => encodeDomainGetIothreadInfoArgs(writer, args),
+      decodeDomainGetIothreadInfoRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_PIN_IOTHREAD (virDomainPinIOThread), since libvirt 1.2.14.
+   */
+  domainPinIothread(
+    args: DomainPinIothreadArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainPinIothread,
+      (writer) => encodeDomainPinIothreadArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_INTERFACE_ADDRESSES (virDomainInterfaceAddresses), since libvirt 1.2.14.
+   */
+  domainInterfaceAddresses(
+    args: DomainInterfaceAddressesArgs,
+    options?: CallOptions,
+  ): Promise<DomainInterfaceAddressesRet> {
+    return this.#transport.call(
+      remoteProcedures.domainInterfaceAddresses,
+      (writer) => encodeDomainInterfaceAddressesArgs(writer, args),
+      decodeDomainInterfaceAddressesRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_ADD_IOTHREAD (virDomainAddIOThread), since libvirt 1.2.15.
+   */
+  domainAddIothread(
+    args: DomainAddIothreadArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainAddIothread,
+      (writer) => encodeDomainAddIothreadArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_DEL_IOTHREAD (virDomainDelIOThread), since libvirt 1.2.15.
+   */
+  domainDelIothread(
+    args: DomainDelIothreadArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainDelIothread,
+      (writer) => encodeDomainDelIothreadArgs(writer, args),
+      decodeNothing,
       options,
     );
   }
@@ -5108,6 +12287,36 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_CONNECT_NODE_DEVICE_EVENT_REGISTER_ANY (virConnectNodeDeviceEventRegisterAny), since libvirt 2.2.0.
+   */
+  connectNodeDeviceEventRegisterAny(
+    args: ConnectNodeDeviceEventRegisterAnyArgs,
+    options?: CallOptions,
+  ): Promise<ConnectNodeDeviceEventRegisterAnyRet> {
+    return this.#transport.call(
+      remoteProcedures.connectNodeDeviceEventRegisterAny,
+      (writer) => encodeConnectNodeDeviceEventRegisterAnyArgs(writer, args),
+      decodeConnectNodeDeviceEventRegisterAnyRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_CONNECT_NODE_DEVICE_EVENT_DEREGISTER_ANY (virConnectNodeDeviceEventDeregisterAny), since libvirt 2.2.0.
+   */
+  connectNodeDeviceEventDeregisterAny(
+    args: ConnectNodeDeviceEventDeregisterAnyArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.connectNodeDeviceEventDeregisterAny,
+      (writer) => encodeConnectNodeDeviceEventDeregisterAnyArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_STORAGE_VOL_GET_INFO_FLAGS (virStorageVolGetInfoFlags), since libvirt 3.0.0.
    */
   storageVolGetInfoFlags(
@@ -5118,6 +12327,494 @@ export class RemoteCalls {
       remoteProcedures.storageVolGetInfoFlags,
       (writer) => encodeStorageVolGetInfoFlagsArgs(writer, args),
       decodeStorageVolGetInfoFlagsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SET_BLOCK_THRESHOLD (virDomainSetBlockThreshold), since libvirt 3.1.0.
+   */
+  domainSetBlockThreshold(
+    args: DomainSetBlockThresholdArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetBlockThreshold,
+      (writer) => encodeDomainSetBlockThresholdArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_MIGRATE_GET_MAX_DOWNTIME (virDomainMigrateGetMaxDowntime), since libvirt 3.7.0.
+   */
+  domainMigrateGetMaxDowntime(
+    args: DomainMigrateGetMaxDowntimeArgs,
+    options?: CallOptions,
+  ): Promise<DomainMigrateGetMaxDowntimeRet> {
+    return this.#transport.call(
+      remoteProcedures.domainMigrateGetMaxDowntime,
+      (writer) => encodeDomainMigrateGetMaxDowntimeArgs(writer, args),
+      decodeDomainMigrateGetMaxDowntimeRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SET_LIFECYCLE_ACTION (virDomainSetLifecycleAction), since libvirt 3.9.0.
+   */
+  domainSetLifecycleAction(
+    args: DomainSetLifecycleActionArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetLifecycleAction,
+      (writer) => encodeDomainSetLifecycleActionArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_DETACH_DEVICE_ALIAS (virDomainDetachDeviceAlias), since libvirt 4.4.0.
+   */
+  domainDetachDeviceAlias(
+    args: DomainDetachDeviceAliasArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainDetachDeviceAlias,
+      (writer) => encodeDomainDetachDeviceAliasArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_CONNECT_COMPARE_HYPERVISOR_CPU (virConnectCompareHypervisorCPU), since libvirt 4.4.0.
+   */
+  connectCompareHypervisorCpu(
+    args: ConnectCompareHypervisorCpuArgs,
+    options?: CallOptions,
+  ): Promise<ConnectCompareHypervisorCpuRet> {
+    return this.#transport.call(
+      remoteProcedures.connectCompareHypervisorCpu,
+      (writer) => encodeConnectCompareHypervisorCpuArgs(writer, args),
+      decodeConnectCompareHypervisorCpuRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_CONNECT_BASELINE_HYPERVISOR_CPU (virConnectBaselineHypervisorCPU), since libvirt 4.4.0.
+   */
+  connectBaselineHypervisorCpu(
+    args: ConnectBaselineHypervisorCpuArgs,
+    options?: CallOptions,
+  ): Promise<ConnectBaselineHypervisorCpuRet> {
+    return this.#transport.call(
+      remoteProcedures.connectBaselineHypervisorCpu,
+      (writer) => encodeConnectBaselineHypervisorCpuArgs(writer, args),
+      decodeConnectBaselineHypervisorCpuRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NODE_GET_SEV_INFO (virNodeGetSEVInfo), since libvirt 4.5.0.
+   */
+  nodeGetSevInfo(
+    args: NodeGetSevInfoArgs,
+    options?: CallOptions,
+  ): Promise<NodeGetSevInfoRet> {
+    return this.#transport.call(
+      remoteProcedures.nodeGetSevInfo,
+      (writer) => encodeNodeGetSevInfoArgs(writer, args),
+      decodeNodeGetSevInfoRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_LAUNCH_SECURITY_INFO (virDomainGetLaunchSecurityInfo), since libvirt 4.5.0.
+   */
+  domainGetLaunchSecurityInfo(
+    args: DomainGetLaunchSecurityInfoArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetLaunchSecurityInfoRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetLaunchSecurityInfo,
+      (writer) => encodeDomainGetLaunchSecurityInfoArgs(writer, args),
+      decodeDomainGetLaunchSecurityInfoRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NWFILTER_BINDING_LOOKUP_BY_PORT_DEV (virNWFilterBindingLookupByPortDev), since libvirt 4.5.0.
+   */
+  nwfilterBindingLookupByPortDev(
+    args: NwfilterBindingLookupByPortDevArgs,
+    options?: CallOptions,
+  ): Promise<NwfilterBindingLookupByPortDevRet> {
+    return this.#transport.call(
+      remoteProcedures.nwfilterBindingLookupByPortDev,
+      (writer) => encodeNwfilterBindingLookupByPortDevArgs(writer, args),
+      decodeNwfilterBindingLookupByPortDevRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NWFILTER_BINDING_GET_XML_DESC (virNWFilterBindingGetXMLDesc), since libvirt 4.5.0.
+   */
+  nwfilterBindingGetXmlDesc(
+    args: NwfilterBindingGetXmlDescArgs,
+    options?: CallOptions,
+  ): Promise<NwfilterBindingGetXmlDescRet> {
+    return this.#transport.call(
+      remoteProcedures.nwfilterBindingGetXmlDesc,
+      (writer) => encodeNwfilterBindingGetXmlDescArgs(writer, args),
+      decodeNwfilterBindingGetXmlDescRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_CONNECT_LIST_ALL_NWFILTER_BINDINGS (virConnectListAllNWFilterBindings), since libvirt 4.5.0.
+   *
+   * `needResults: 0` returns only the count in `ret`; any other value also returns the objects.
+   */
+  connectListAllNwfilterBindings(
+    args: ConnectListAllNwfilterBindingsArgs,
+    options?: CallOptions,
+  ): Promise<ConnectListAllNwfilterBindingsRet> {
+    return this.#transport.call(
+      remoteProcedures.connectListAllNwfilterBindings,
+      (writer) => encodeConnectListAllNwfilterBindingsArgs(writer, args),
+      decodeConnectListAllNwfilterBindingsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SET_IOTHREAD_PARAMS (virDomainSetIOThreadParams), since libvirt 4.10.0.
+   */
+  domainSetIothreadParams(
+    args: DomainSetIothreadParamsArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetIothreadParams,
+      (writer) => encodeDomainSetIothreadParamsArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_CONNECT_GET_STORAGE_POOL_CAPABILITIES (virConnectGetStoragePoolCapabilities), since libvirt 5.2.0.
+   */
+  connectGetStoragePoolCapabilities(
+    args: ConnectGetStoragePoolCapabilitiesArgs,
+    options?: CallOptions,
+  ): Promise<ConnectGetStoragePoolCapabilitiesRet> {
+    return this.#transport.call(
+      remoteProcedures.connectGetStoragePoolCapabilities,
+      (writer) => encodeConnectGetStoragePoolCapabilitiesArgs(writer, args),
+      decodeConnectGetStoragePoolCapabilitiesRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NETWORK_LIST_ALL_PORTS (virNetworkListAllPorts), since libvirt 5.5.0.
+   *
+   * `needResults: 0` returns only the count in `ret`; any other value also returns the objects.
+   */
+  networkListAllPorts(
+    args: NetworkListAllPortsArgs,
+    options?: CallOptions,
+  ): Promise<NetworkListAllPortsRet> {
+    return this.#transport.call(
+      remoteProcedures.networkListAllPorts,
+      (writer) => encodeNetworkListAllPortsArgs(writer, args),
+      decodeNetworkListAllPortsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NETWORK_PORT_LOOKUP_BY_UUID (virNetworkPortLookupByUUID), since libvirt 5.5.0.
+   */
+  networkPortLookupByUuid(
+    args: NetworkPortLookupByUuidArgs,
+    options?: CallOptions,
+  ): Promise<NetworkPortLookupByUuidRet> {
+    return this.#transport.call(
+      remoteProcedures.networkPortLookupByUuid,
+      (writer) => encodeNetworkPortLookupByUuidArgs(writer, args),
+      decodeNetworkPortLookupByUuidRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NETWORK_PORT_GET_PARAMETERS (virNetworkPortGetParameters), since libvirt 5.5.0.
+   */
+  networkPortGetParameters(
+    args: NetworkPortGetParametersArgs,
+    options?: CallOptions,
+  ): Promise<NetworkPortGetParametersRet> {
+    return this.#transport.call(
+      remoteProcedures.networkPortGetParameters,
+      (writer) => encodeNetworkPortGetParametersArgs(writer, args),
+      decodeNetworkPortGetParametersRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NETWORK_PORT_SET_PARAMETERS (virNetworkPortSetParameters), since libvirt 5.5.0.
+   */
+  networkPortSetParameters(
+    args: NetworkPortSetParametersArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.networkPortSetParameters,
+      (writer) => encodeNetworkPortSetParametersArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NETWORK_PORT_GET_XML_DESC (virNetworkPortGetXMLDesc), since libvirt 5.5.0.
+   */
+  networkPortGetXmlDesc(
+    args: NetworkPortGetXmlDescArgs,
+    options?: CallOptions,
+  ): Promise<NetworkPortGetXmlDescRet> {
+    return this.#transport.call(
+      remoteProcedures.networkPortGetXmlDesc,
+      (writer) => encodeNetworkPortGetXmlDescArgs(writer, args),
+      decodeNetworkPortGetXmlDescRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_CHECKPOINT_CREATE_XML (virDomainCheckpointCreateXML), since libvirt 5.6.0.
+   */
+  domainCheckpointCreateXml(
+    args: DomainCheckpointCreateXmlArgs,
+    options?: CallOptions,
+  ): Promise<DomainCheckpointCreateXmlRet> {
+    return this.#transport.call(
+      remoteProcedures.domainCheckpointCreateXml,
+      (writer) => encodeDomainCheckpointCreateXmlArgs(writer, args),
+      decodeDomainCheckpointCreateXmlRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_CHECKPOINT_GET_XML_DESC (virDomainCheckpointGetXMLDesc), since libvirt 5.6.0.
+   */
+  domainCheckpointGetXmlDesc(
+    args: DomainCheckpointGetXmlDescArgs,
+    options?: CallOptions,
+  ): Promise<DomainCheckpointGetXmlDescRet> {
+    return this.#transport.call(
+      remoteProcedures.domainCheckpointGetXmlDesc,
+      (writer) => encodeDomainCheckpointGetXmlDescArgs(writer, args),
+      decodeDomainCheckpointGetXmlDescRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_LIST_ALL_CHECKPOINTS (virDomainListAllCheckpoints), since libvirt 5.6.0.
+   *
+   * `needResults: 0` returns only the count in `ret`; any other value also returns the objects.
+   */
+  domainListAllCheckpoints(
+    args: DomainListAllCheckpointsArgs,
+    options?: CallOptions,
+  ): Promise<DomainListAllCheckpointsRet> {
+    return this.#transport.call(
+      remoteProcedures.domainListAllCheckpoints,
+      (writer) => encodeDomainListAllCheckpointsArgs(writer, args),
+      decodeDomainListAllCheckpointsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_CHECKPOINT_LIST_ALL_CHILDREN (virDomainCheckpointListAllChildren), since libvirt 5.6.0.
+   *
+   * `needResults: 0` returns only the count in `ret`; any other value also returns the objects.
+   */
+  domainCheckpointListAllChildren(
+    args: DomainCheckpointListAllChildrenArgs,
+    options?: CallOptions,
+  ): Promise<DomainCheckpointListAllChildrenRet> {
+    return this.#transport.call(
+      remoteProcedures.domainCheckpointListAllChildren,
+      (writer) => encodeDomainCheckpointListAllChildrenArgs(writer, args),
+      decodeDomainCheckpointListAllChildrenRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_CHECKPOINT_LOOKUP_BY_NAME (virDomainCheckpointLookupByName), since libvirt 5.6.0.
+   */
+  domainCheckpointLookupByName(
+    args: DomainCheckpointLookupByNameArgs,
+    options?: CallOptions,
+  ): Promise<DomainCheckpointLookupByNameRet> {
+    return this.#transport.call(
+      remoteProcedures.domainCheckpointLookupByName,
+      (writer) => encodeDomainCheckpointLookupByNameArgs(writer, args),
+      decodeDomainCheckpointLookupByNameRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_CHECKPOINT_GET_PARENT (virDomainCheckpointGetParent), since libvirt 5.6.0.
+   */
+  domainCheckpointGetParent(
+    args: DomainCheckpointGetParentArgs,
+    options?: CallOptions,
+  ): Promise<DomainCheckpointGetParentRet> {
+    return this.#transport.call(
+      remoteProcedures.domainCheckpointGetParent,
+      (writer) => encodeDomainCheckpointGetParentArgs(writer, args),
+      decodeDomainCheckpointGetParentRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_CHECKPOINT_DELETE (virDomainCheckpointDelete), since libvirt 5.6.0.
+   */
+  domainCheckpointDelete(
+    args: DomainCheckpointDeleteArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainCheckpointDelete,
+      (writer) => encodeDomainCheckpointDeleteArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_GUEST_INFO (virDomainGetGuestInfo), since libvirt 5.7.0.
+   */
+  domainGetGuestInfo(
+    args: DomainGetGuestInfoArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetGuestInfoRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetGuestInfo,
+      (writer) => encodeDomainGetGuestInfoArgs(writer, args),
+      decodeDomainGetGuestInfoRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_AGENT_SET_RESPONSE_TIMEOUT (virDomainAgentSetResponseTimeout), since libvirt 5.10.0.
+   */
+  domainAgentSetResponseTimeout(
+    args: DomainAgentSetResponseTimeoutArgs,
+    options?: CallOptions,
+  ): Promise<DomainAgentSetResponseTimeoutRet> {
+    return this.#transport.call(
+      remoteProcedures.domainAgentSetResponseTimeout,
+      (writer) => encodeDomainAgentSetResponseTimeoutArgs(writer, args),
+      decodeDomainAgentSetResponseTimeoutRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_BACKUP_BEGIN (virDomainBackupBegin), since libvirt 6.0.0.
+   */
+  domainBackupBegin(
+    args: DomainBackupBeginArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainBackupBegin,
+      (writer) => encodeDomainBackupBeginArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_BACKUP_GET_XML_DESC (virDomainBackupGetXMLDesc), since libvirt 6.0.0.
+   */
+  domainBackupGetXmlDesc(
+    args: DomainBackupGetXmlDescArgs,
+    options?: CallOptions,
+  ): Promise<DomainBackupGetXmlDescRet> {
+    return this.#transport.call(
+      remoteProcedures.domainBackupGetXmlDesc,
+      (writer) => encodeDomainBackupGetXmlDescArgs(writer, args),
+      decodeDomainBackupGetXmlDescRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_GET_MESSAGES (virDomainGetMessages), since libvirt 7.1.0.
+   */
+  domainGetMessages(
+    args: DomainGetMessagesArgs,
+    options?: CallOptions,
+  ): Promise<DomainGetMessagesRet> {
+    return this.#transport.call(
+      remoteProcedures.domainGetMessages,
+      (writer) => encodeDomainGetMessagesArgs(writer, args),
+      decodeDomainGetMessagesRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NWFILTER_DEFINE_XML_FLAGS (virNWFilterDefineXMLFlags), since libvirt 7.7.0.
+   */
+  nwfilterDefineXmlFlags(
+    args: NwfilterDefineXmlFlagsArgs,
+    options?: CallOptions,
+  ): Promise<NwfilterDefineXmlFlagsRet> {
+    return this.#transport.call(
+      remoteProcedures.nwfilterDefineXmlFlags,
+      (writer) => encodeNwfilterDefineXmlFlagsArgs(writer, args),
+      decodeNwfilterDefineXmlFlagsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_ABORT_JOB_FLAGS (virDomainAbortJobFlags), since libvirt 8.5.0.
+   */
+  domainAbortJobFlags(
+    args: DomainAbortJobFlagsArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainAbortJobFlags,
+      (writer) => encodeDomainAbortJobFlagsArgs(writer, args),
+      decodeNothing,
       options,
     );
   }

@@ -1,7 +1,42 @@
 import type { MachineRef } from './libvirt-host';
 
 /** The device kinds a machine's definition can be edited for. */
-export const definitionDeviceKinds = ['disk', 'interface', 'graphics'] as const;
+const fieldKinds = ['disk', 'interface', 'graphics'] as const;
+export type FieldDeviceKind = (typeof fieldKinds)[number];
+export const definitionDeviceKinds = [
+  ...fieldKinds,
+  'controller',
+  'filesystem',
+  'input',
+  'sound',
+  'serial',
+  'parallel',
+  'console',
+  'channel',
+  'hostdev',
+  'video',
+  'watchdog',
+  'smartcard',
+  'redirdev',
+  'tpm',
+  'rng',
+  'panic',
+  'vsock',
+  'audio',
+  'hub',
+  'redirfilter',
+  'shmem',
+  'memory',
+  'crypto',
+  'memballoon',
+  'nvram',
+  'iommu',
+  'pstore',
+  'lease',
+] as const;
+export const supportsDeviceFields = (
+  kind: DefinitionDeviceKind,
+): kind is FieldDeviceKind => fieldKinds.some((value) => value === kind);
 
 export type DefinitionDeviceKind = (typeof definitionDeviceKinds)[number];
 
@@ -12,7 +47,7 @@ export type DefinitionFields = Record<string, DefinitionFieldValue>;
 
 /** A device of the stored definition, without secrets. */
 export interface DefinitionDevice {
-  /** Stable while the device keeps its identity: `disk:<target>`, `interface:<mac>` or `graphics:<index>`. */
+  /** Stable while the device keeps its identity: `disk:<target>`, `interface:<mac>` or `<kind>:<index>`. */
   id: string;
   kind: DefinitionDeviceKind;
   /** One line that names the device. */
@@ -24,6 +59,7 @@ export interface DefinitionDevice {
 
 /** A machine's stored definition as the editor sees it. */
 export interface MachineDefinition {
+  tuning?: Record<string, string>;
   /** A hash of the stored definition: changes when anything in it changes. */
   revision: string;
   vcpus: number | null;
@@ -53,7 +89,9 @@ export type DefinitionDeviceOperation =
   | { op: 'remove'; id: string };
 
 export interface MachineDefinitionChange {
+  tuning?: Record<string, string>;
   expectedRevision: string;
+  domainXml?: string;
   resources?: { vcpus: number; memoryMiB: number };
   devices: DefinitionDeviceOperation[];
 }
@@ -111,7 +149,21 @@ export const LIBVIRT_MACHINE_DEFINITION = Symbol('LIBVIRT_MACHINE_DEFINITION');
  * raw error.
  */
 export interface LibvirtMachineDefinitionPort {
+  hostDevices(ref: MachineRef, signal?: AbortSignal): Promise<HostDevice[]>;
+  deviceOptions(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<Record<string, string[]>>;
   read(ref: MachineRef, signal?: AbortSignal): Promise<MachineDefinition>;
+  preview(
+    ref: MachineRef,
+    change: MachineDefinitionChange,
+    signal?: AbortSignal,
+  ): Promise<
+    | { xml: string; definition: MachineDefinition }
+    | { status: 'stale' }
+    | { status: 'invalid'; errors: DefinitionError[] }
+  >;
   /**
    * Validates the whole change against the current definition and redefines
    * the machine once, or changes nothing. `stale` when `expectedRevision` is
@@ -122,4 +174,10 @@ export interface LibvirtMachineDefinitionPort {
     change: MachineDefinitionChange,
     signal?: AbortSignal,
   ): Promise<MachineDefinitionOutcome>;
+}
+
+export interface HostDevice {
+  name: string;
+  type: 'pci' | 'usb' | 'mdev';
+  source: string;
 }

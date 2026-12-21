@@ -127,6 +127,11 @@ export interface LibvirtStoragePoolLifecyclePort {
    * volume is deleted again (best effort). Has no deadline of its own: the
    * caller's signal ends it.
    */
+  createVolume(
+    ref: StoragePoolRef,
+    spec: VolumeUploadSpec,
+    signal?: AbortSignal,
+  ): Promise<void>;
   uploadVolume(
     ref: StoragePoolRef,
     spec: VolumeUploadSpec,

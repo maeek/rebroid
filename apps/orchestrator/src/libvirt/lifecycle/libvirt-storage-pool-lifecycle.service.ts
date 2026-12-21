@@ -195,10 +195,27 @@ export class LibvirtStoragePoolLifecycleService implements LibvirtStoragePoolLif
     );
   }
 
-  async uploadVolume(
+  createVolume(
+    ref: StoragePoolRef,
+    spec: VolumeUploadSpec,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    return this.writeVolume(ref, spec, undefined, signal);
+  }
+
+  uploadVolume(
     ref: StoragePoolRef,
     spec: VolumeUploadSpec,
     body: Readable,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    return this.writeVolume(ref, spec, body, signal);
+  }
+
+  private async writeVolume(
+    ref: StoragePoolRef,
+    spec: VolumeUploadSpec,
+    body: Readable | undefined,
     signal?: AbortSignal,
   ): Promise<void> {
     const uuid = parseUuid(ref.uuid);
@@ -237,11 +254,13 @@ export class LibvirtStoragePoolLifecycleService implements LibvirtStoragePoolLif
         { pool, xml, flags: NO_FLAGS },
         options,
       ));
-      const { stream } = await client.storageVolUpload(
-        { vol: created, offset: 0n, length: 0n, flags: NO_FLAGS },
-        options,
-      );
-      await pipeline(body, stream, { signal });
+      if (body) {
+        const { stream } = await client.storageVolUpload(
+          { vol: created, offset: 0n, length: 0n, flags: NO_FLAGS },
+          options,
+        );
+        await pipeline(body, stream, { signal });
+      }
       created = undefined;
       await client
         .storagePoolRefresh({ pool, flags: NO_FLAGS }, options)

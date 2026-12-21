@@ -163,8 +163,11 @@ export interface SshSession {
   close(): Promise<void>;
 }
 
-/** Validates the target before connecting. */
-function checkTarget(target: SshTarget, strictVendor: boolean) {
+/**
+ * Validates the target before connecting. `command` says the connection
+ * runs the libvirt command and carries RPC, not a session's channels.
+ */
+function checkTarget(target: SshTarget, command: boolean) {
   const { host } = target;
   const port = checkAddress("ssh", host, target.port, DEFAULT_SSH_PORT);
   const pin = parseHostKey(target.hostKey);
@@ -178,7 +181,8 @@ function checkTarget(target: SshTarget, strictVendor: boolean) {
     username: target.username,
     privateKey: target.privateKey,
     passphrase: target.passphrase,
-    strictVendor,
+    strictVendor: command,
+    compress: command,
   };
   return { host, port, pin, request };
 }
@@ -197,6 +201,13 @@ interface ConnectRequest {
    * refusal from the server says more than the check does.
    */
   strictVendor: boolean;
+  /**
+   * Whether to offer zlib compression. Libvirt replies are XML and typed
+   * parameter lists, which shrink several times over and are otherwise the
+   * bulk of what a slow link carries. A session's channels carry console
+   * data, which is binary or already compressed, so it keeps compression off.
+   */
+  compress: boolean;
 }
 
 /**
@@ -381,6 +392,7 @@ function connectReady<T>(
       keepaliveCountMax: KEEPALIVE_COUNT_MAX,
       algorithms: {
         serverHostKey: request.algorithms as ServerHostKeyAlgorithm[],
+        compress: request.compress ? ["zlib@openssh.com", "none"] : ["none"],
       },
       hostVerifier: (key: Buffer) => {
         if (request.hostVerifier(key)) return true;
@@ -388,6 +400,11 @@ function connectReady<T>(
         return false;
       },
     });
+    // ssh2 writes one SSH packet as several socket writes (length, payload,
+    // MAC). With Nagle's algorithm the later ones wait for the server to
+    // acknowledge the first, which it delays because the packet is not
+    // complete, so every call would wait out the server's delayed ACK.
+    ssh.setNoDelay(true);
   });
 }
 
@@ -485,11 +502,21 @@ class SshChannelDuplex extends Duplex {
     _encoding: BufferEncoding,
     callback: (error?: Error | null) => void,
   ): void {
-    this.#channel.write(chunk, () => callback());
+    // ssh2 throws from a write to a connection whose peer has just ended
+    // it: the channel still counts as open until the socket closes.
+    try {
+      this.#channel.write(chunk, () => callback());
+    } catch (error) {
+      callback(asError(error));
+    }
   }
 
   override _final(callback: (error?: Error | null) => void): void {
-    this.#channel.end(() => callback());
+    try {
+      this.#channel.end(() => callback());
+    } catch (error) {
+      callback(asError(error));
+    }
   }
 
   override _destroy(
@@ -509,6 +536,9 @@ class SshChannelDuplex extends Duplex {
     callback(error);
   }
 }
+
+const asError = (error: unknown): Error =>
+  error instanceof Error ? error : new Error(String(error));
 
 /** The SSH session behind `openSshSession`. */
 class OpenSshSession implements SshSession {

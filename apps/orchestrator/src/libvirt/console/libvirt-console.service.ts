@@ -326,14 +326,13 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
   ): Promise<ConsoleRead> {
     const options = { signal };
     const { dom } = await client.domainLookupByUuid({ uuid }, options);
-    const { xml } = await client.domainGetXmlDesc(
-      { dom, flags: DomainXMLFlags.SECURE },
-      options,
-    );
-    const inactiveXml =
+    // Both reads go out together: they are one round trip to the host.
+    const [{ xml }, inactiveXml] = await Promise.all([
+      client.domainGetXmlDesc({ dom, flags: DomainXMLFlags.SECURE }, options),
       reading.withInactive && dom.id >= 0
-        ? await this.readInactive(client, dom, signal)
-        : null;
+        ? this.readInactive(client, dom, signal)
+        : null,
+    ]);
     if (reading.bracket) {
       const again = await client.domainLookupByUuid({ uuid }, options);
       if (again.dom.id !== dom.id) {

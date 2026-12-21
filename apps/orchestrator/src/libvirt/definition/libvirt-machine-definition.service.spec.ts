@@ -27,6 +27,24 @@ describe('LibvirtMachineDefinitionService', () => {
   let persistent: number;
   let stored: string;
   const client = {
+    connectListAllNodeDevices: jest.fn(async () => ({
+      devices: [{ name: 'pci_0' }, { name: 'usb_0' }, { name: 'mdev_0' }],
+    })),
+    nodeDeviceGetXmlDesc: jest.fn(async ({ name }: { name: string }) => {
+      const caps: Record<string, string> = {
+        pci_0:
+          '<capability type="pci"><domain>0</domain><bus>16</bus><slot>1</slot><function>0</function></capability>',
+        usb_0:
+          '<capability type="usb_device"><bus>1</bus><device>4</device><vendor id="0x1234"/><product id="0x5678">Keyboard</product></capability>',
+        mdev_0:
+          '<capability type="mdev"><uuid>' + UUID + '</uuid></capability>',
+      };
+      return { xml: '<device><path>private</path>' + caps[name] + '</device>' };
+    }),
+    connectGetDomainCapabilities: jest.fn(async () => ({
+      capabilities:
+        '<domainCapabilities><devices><video supported="yes"><enum name="modelType"><value>qxl</value><value>virtio</value></enum></video><tpm supported="no"/></devices></domainCapabilities>',
+    })),
     domainLookupByUuid: jest.fn(async () => ({ dom })),
     domainIsPersistent: jest.fn(async () => ({ persistent })),
     domainGetXmlDesc: jest.fn(async () => ({ xml: stored })),
@@ -55,11 +73,44 @@ describe('LibvirtMachineDefinitionService', () => {
   };
   const service = new LibvirtMachineDefinitionService(registry as never);
 
+  it('projects only usable passthrough addresses', async () => {
+    const devices = await service.hostDevices(ref);
+    expect(devices.map((item) => item.type)).toEqual(['pci', 'usb', 'mdev']);
+    expect(devices[0].source).toContain('bus="0x10"');
+    expect(devices[1].source).toContain('device="4"');
+    expect(devices[2].source).toContain(UUID);
+    expect(JSON.stringify(devices)).not.toContain('private');
+  });
+
   beforeEach(() => {
     dom = { name: 'vm', uuid: parseUuid(UUID) as Uint8Array, id: -1 };
     persistent = 1;
     stored = xml;
     jest.clearAllMocks();
+  });
+
+  it('queries the stored machine’s exact emulator, architecture and machine type', async () => {
+    stored = xml.replace(
+      '<devices>',
+      '<os><type arch="x86_64" machine="pc-q35-6.2">hvm</type></os><devices><emulator>/usr/bin/qemu-system-x86_64</emulator>',
+    );
+    const options = await service.deviceOptions(ref);
+    expect(client.connectGetDomainCapabilities).toHaveBeenCalledWith(
+      {
+        emulatorbin: '/usr/bin/qemu-system-x86_64',
+        arch: 'x86_64',
+        machine: 'pc-q35-6.2',
+        virttype: 'kvm',
+        flags: 0,
+      },
+      expect.anything(),
+    );
+    expect(options).toMatchObject({
+      'video.model.type': ['qxl', 'virtio'],
+      'tpm.model': [],
+    });
+    expect(options['input.type']).toBeUndefined();
+    expect(client.domainDefineXmlFlags).not.toHaveBeenCalled();
   });
 
   it('reads the stored definition with secrets for the hash only', async () => {

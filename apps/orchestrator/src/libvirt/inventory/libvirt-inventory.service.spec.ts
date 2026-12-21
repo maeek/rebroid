@@ -29,6 +29,18 @@ const domains = [
   domain('gone', GONE),
 ];
 
+const volumes = {
+  vols: [
+    { pool: 'images', name: 'disk.qcow2', key: '/images/disk.qcow2' },
+    { pool: 'images', name: 'broken.img', key: '/images/broken.img' },
+  ],
+  ret: 2,
+};
+
+/** The name libvirt knows a handle by: like the daemon, it reads the UUID only. */
+const nameOf = (dom: NonnullDomain) =>
+  domains.find((known) => Buffer.compare(known.uuid, dom.uuid) === 0)?.name;
+
 describe('LibvirtInventoryService', () => {
   const xmlFlags: number[] = [];
   const client = {
@@ -42,8 +54,8 @@ describe('LibvirtInventoryService', () => {
       return { domains, ret: domains.length };
     }),
     domainGetState: jest.fn(async ({ dom }: { dom: NonnullDomain }) => {
-      if (dom.name === 'gone') throw libvirtError(ErrorNumber.ERR_NO_DOMAIN);
-      return dom.name === 'broken'
+      if (nameOf(dom) === 'gone') throw libvirtError(ErrorNumber.ERR_NO_DOMAIN);
+      return nameOf(dom) === 'broken'
         ? { state: DomainState.PAUSED, reason: 5 }
         : { state: DomainState.RUNNING, reason: 1 };
     }),
@@ -52,7 +64,7 @@ describe('LibvirtInventoryService', () => {
         xmlFlags.push(flags);
         return {
           xml: readFixture(
-            dom.name === 'broken'
+            nameOf(dom) === 'broken'
               ? 'machines/malformed.xml'
               : 'machines/windows-11-tpm-secure-boot.xml',
           ),
@@ -66,19 +78,14 @@ describe('LibvirtInventoryService', () => {
     }),
     domainIsPersistent: jest.fn(async () => ({ persistent: 1 })),
     domainGetAutostart: jest.fn(async () => ({ autostart: 0 })),
-    storagePoolLookupByUuid: jest.fn(async ({ uuid }: { uuid: Uint8Array }) => {
-      if (Buffer.compare(uuid, parseUuid(POOL) as Uint8Array) !== 0) {
-        throw libvirtError(ErrorNumber.ERR_NO_STORAGE_POOL);
-      }
-      return { pool: { name: 'images', uuid } };
-    }),
-    storagePoolListAllVolumes: jest.fn(async () => ({
-      vols: [
-        { pool: 'images', name: 'disk.qcow2', key: '/images/disk.qcow2' },
-        { pool: 'images', name: 'broken.img', key: '/images/broken.img' },
-      ],
-      ret: 2,
-    })),
+    storagePoolListAllVolumes: jest.fn(
+      async ({ pool }: { pool: { uuid: Uint8Array } }) => {
+        if (Buffer.compare(pool.uuid, parseUuid(POOL) as Uint8Array) !== 0) {
+          throw libvirtError(ErrorNumber.ERR_NO_STORAGE_POOL);
+        }
+        return volumes;
+      },
+    ),
     storageVolGetXmlDesc: jest.fn(
       async ({ vol }: { vol: { name: string } }) => ({
         xml:
@@ -174,6 +181,7 @@ describe('LibvirtInventoryService', () => {
       vcpus: 8,
       memoryBytes: 16 * 1024 ** 3,
       firmware: { type: 'uefi', secureBoot: true },
+      osId: 'http://microsoft.com/win/11',
       autostart: false,
       persistent: true,
     });
@@ -223,6 +231,7 @@ describe('LibvirtInventoryService', () => {
       vcpus: null,
       memoryBytes: null,
       firmware: null,
+      osId: null,
       autostart: true,
       persistent: true,
       warning: { code: 'xml-unreadable', message: expect.any(String) },

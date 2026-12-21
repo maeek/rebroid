@@ -187,8 +187,14 @@ describe("connectSsh", () => {
               channel.pipe(child.stdin);
               child.stdin.on("error", () => undefined);
               child.on("close", (code) => {
-                channel.exit(code ?? 255);
-                channel.end();
+                // The client may be gone by now, and ssh2 throws on a
+                // compressed write to a connection it has cleaned up.
+                try {
+                  channel.exit(code ?? 255);
+                  channel.end();
+                } catch {
+                  // Nobody is left to tell.
+                }
               });
             });
           });
@@ -352,6 +358,57 @@ process.exit(1);
     } finally {
       connectSpy.mock.restore();
     }
+  });
+
+  describe("the transport", () => {
+    const transportOf = async (open: () => Promise<unknown>) => {
+      const compress: unknown[] = [];
+      const noDelay = mock.method(Socket.prototype, "setNoDelay");
+      const connect = Client.prototype.connect;
+      const spy = mock.method(
+        Client.prototype,
+        "connect",
+        function (
+          this: Client,
+          config: { algorithms?: { compress?: unknown } },
+        ) {
+          compress.push(config.algorithms?.compress);
+          return connect.call(this, config as never);
+        },
+      );
+      try {
+        const opened = await open();
+        await (opened as { close(): Promise<void> }).close();
+        return {
+          compress,
+          noDelay: noDelay.mock.calls.map((call) => call.arguments),
+        };
+      } finally {
+        spy.mock.restore();
+        noDelay.mock.restore();
+      }
+    };
+
+    it("turns Nagle off and compresses the libvirt connection", async () => {
+      writeExecutable(
+        join(remoteBin, "virt-ssh-helper"),
+        stubRelay(join(directory, "helper.json"), socketPath),
+      );
+      const { compress, noDelay } = await transportOf(() =>
+        connectSsh(target(), { uri: "test:///default" }),
+      );
+      await daemon.done();
+      assert.deepEqual(noDelay, [[true]]);
+      assert.deepEqual(compress, [["zlib@openssh.com", "none"]]);
+    });
+
+    it("leaves a session's channels uncompressed", async () => {
+      const { compress, noDelay } = await transportOf(() =>
+        openSshSession(target()),
+      );
+      assert.deepEqual(noDelay, [[true]]);
+      assert.deepEqual(compress, [["none"]]);
+    });
   });
 
   it("drops the TCP connection when the peer stops answering after a failed attempt", async () => {

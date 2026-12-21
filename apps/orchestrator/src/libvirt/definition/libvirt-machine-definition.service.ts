@@ -1,12 +1,16 @@
+import { mapWithConcurrency } from '../../common/map-with-concurrency';
+import { hostDevice } from '../xml/host-device';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   DomainXMLFlags,
+  ConnectListAllNodeDeviceFlags,
+  DomainDefineFlags,
   ErrorNumber,
   LibvirtError,
   type LibvirtClient,
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
-import { rawErrorDetail } from '../connection/error-mapping';
+
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { MachineRef } from '../contracts/libvirt-host';
 import type {
@@ -16,12 +20,18 @@ import type {
   MachineDefinitionOutcome,
 } from '../contracts/libvirt-machine-definition';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
+import { domainHandle } from '../inventory/handles';
 import { uuidBytes } from '../inventory/uuid';
 import {
   definitionRevision,
   editDefinitionXml,
   readDefinitionXml,
 } from '../xml/machine-definition-xml';
+import {
+  domainCapabilityArgs,
+  readDomainDeviceOptions,
+} from '../xml/domain-capabilities';
+import { restoreDomainSecrets } from '../xml/full-domain-xml';
 import { XmlParseError } from '../xml/xml-document';
 
 const logger = new Logger('LibvirtMachineDefinition');
@@ -33,6 +43,7 @@ const STORED_WITH_SECRETS = DomainXMLFlags.INACTIVE | DomainXMLFlags.SECURE;
 const rejectionCodes: ReadonlySet<number> = new Set([
   ErrorNumber.ERR_XML_ERROR,
   ErrorNumber.ERR_XML_DETAIL,
+  ErrorNumber.ERR_XML_INVALID_SCHEMA,
   ErrorNumber.ERR_INVALID_ARG,
   ErrorNumber.ERR_CONFIG_UNSUPPORTED,
 ]);
@@ -70,6 +81,65 @@ const definitionOf = (
 export class LibvirtMachineDefinitionService implements LibvirtMachineDefinitionPort {
   constructor(private readonly registry: LibvirtHostRegistry) {}
 
+  async deviceOptions(ref: MachineRef, signal?: AbortSignal) {
+    return this.registry.call(
+      ref.hostId,
+      { procedure: 'connectGetDomainCapabilities', kind: 'read', signal },
+      async (client, callSignal) => {
+        const { xml } = await this.load(
+          client,
+          uuidBytes(ref.uuid),
+          callSignal,
+        );
+        try {
+          const { capabilities } = await client.connectGetDomainCapabilities(
+            domainCapabilityArgs(xml),
+            { signal: callSignal },
+          );
+          return readDomainDeviceOptions(capabilities);
+        } catch (error) {
+          if (error instanceof XmlParseError)
+            throw new LibvirtAdapterError('Failed');
+          throw error;
+        }
+      },
+    );
+  }
+
+  async hostDevices(ref: MachineRef, signal?: AbortSignal) {
+    return this.registry.call(
+      ref.hostId,
+      { procedure: 'connectListAllNodeDevices', kind: 'read', signal },
+      async (client, callSignal) => {
+        const flags = ConnectListAllNodeDeviceFlags;
+        const { devices } = await client.connectListAllNodeDevices(
+          {
+            needResults: 1,
+            flags: flags.CAP_PCI_DEV | flags.CAP_USB_DEV | flags.CAP_MDEV,
+          },
+          { signal: callSignal },
+        );
+        const items = await mapWithConcurrency(devices, 8, async ({ name }) => {
+          try {
+            const { xml } = await client.nodeDeviceGetXmlDesc(
+              { name, flags: 0 },
+              { signal: callSignal },
+            );
+            return hostDevice(name, xml);
+          } catch (error) {
+            if (
+              error instanceof LibvirtError &&
+              error.code === ErrorNumber.ERR_NO_NODE_DEVICE
+            )
+              return null;
+            throw error;
+          }
+        });
+        return items.filter((item) => item !== null);
+      },
+    );
+  }
+
   async read(
     ref: MachineRef,
     signal?: AbortSignal,
@@ -85,6 +155,55 @@ export class LibvirtMachineDefinitionService implements LibvirtMachineDefinition
           callSignal,
         );
         return definitionOf(xml, persistent, dom.id >= 0);
+      },
+    );
+  }
+
+  async preview(
+    ref: MachineRef,
+    change: MachineDefinitionChange,
+    signal?: AbortSignal,
+  ): ReturnType<LibvirtMachineDefinitionPort['preview']> {
+    return this.registry.call(
+      ref.hostId,
+      { procedure: 'domainGetXmlDesc', kind: 'read', signal },
+      async (client, callSignal) => {
+        const { dom, persistent, xml } = await this.load(
+          client,
+          uuidBytes(ref.uuid),
+          callSignal,
+        );
+        if (!persistent) throw new LibvirtAdapterError('Unsupported');
+        if (definitionRevision(xml) !== change.expectedRevision)
+          return { status: 'stale' };
+        const { xml: publicXml } = await client.domainGetXmlDesc(
+          { dom, flags: DomainXMLFlags.INACTIVE },
+          { signal: callSignal },
+        );
+        try {
+          if (change.domainXml !== undefined)
+            restoreDomainSecrets(xml, publicXml, change.domainXml);
+          const base = change.domainXml ?? publicXml;
+          const edit = editDefinitionXml(base, change);
+          if (edit.errors.length)
+            return { status: 'invalid', errors: edit.errors };
+          const output = edit.xml ?? base;
+          return {
+            xml: output,
+            definition: {
+              ...definitionOf(output, persistent, dom.id >= 0),
+              revision: change.expectedRevision,
+            },
+          };
+        } catch (error) {
+          if (!(error instanceof XmlParseError)) throw error;
+          return {
+            status: 'invalid',
+            errors: [
+              { deviceId: null, field: 'domainXml', code: 'xml_invalid' },
+            ],
+          };
+        }
       },
     );
   }
@@ -113,9 +232,35 @@ export class LibvirtMachineDefinitionService implements LibvirtMachineDefinition
         const running = dom.id >= 0;
         let edit;
         try {
-          edit = editDefinitionXml(xml, change);
+          const base =
+            change.domainXml === undefined
+              ? xml
+              : restoreDomainSecrets(
+                  xml,
+                  (
+                    await client.domainGetXmlDesc(
+                      { dom, flags: DomainXMLFlags.INACTIVE },
+                      options,
+                    )
+                  ).xml,
+                  change.domainXml,
+                );
+          edit = editDefinitionXml(base, change);
+          if (
+            change.domainXml !== undefined &&
+            edit.xml === null &&
+            !edit.errors.length
+          )
+            edit.xml = base;
         } catch (error) {
           if (!(error instanceof XmlParseError)) throw error;
+          if (change.domainXml !== undefined)
+            return {
+              status: 'invalid',
+              errors: [
+                { deviceId: null, field: 'domainXml', code: 'xml_invalid' },
+              ],
+            };
           logger.warn("A machine's XML could not be edited.");
           throw new LibvirtAdapterError('Failed');
         }
@@ -131,13 +276,13 @@ export class LibvirtMachineDefinitionService implements LibvirtMachineDefinition
         }
         try {
           await client.domainDefineXmlFlags(
-            { xml: edit.xml, flags: 0 },
+            { xml: edit.xml, flags: DomainDefineFlags.VALIDATE },
             options,
           );
         } catch (error) {
           if (!isRejection(error)) throw error;
           logger.warn(
-            `Host ${ref.hostId} refused a definition: ${rawErrorDetail(error)}`,
+            `Host ${ref.hostId} refused a definition: ${error instanceof LibvirtError ? error.code : 'invalid'}`,
           );
           return {
             status: 'invalid',
@@ -164,8 +309,16 @@ export class LibvirtMachineDefinitionService implements LibvirtMachineDefinition
     signal: AbortSignal,
   ): Promise<{ dom: NonnullDomain; persistent: boolean; xml: string }> {
     const options = { signal };
+    // libvirt finds a domain by its UUID alone, so this read does not wait
+    // for the lookup: both are one round trip to the host. For a machine
+    // that is gone both fail, and the lookup's error is the one reported.
+    const persistence = client.domainIsPersistent(
+      { dom: domainHandle(uuid) },
+      options,
+    );
+    persistence.catch(() => undefined);
     const { dom } = await client.domainLookupByUuid({ uuid }, options);
-    const { persistent } = await client.domainIsPersistent({ dom }, options);
+    const { persistent } = await persistence;
     const { xml } = await client.domainGetXmlDesc(
       {
         dom,

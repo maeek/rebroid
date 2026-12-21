@@ -302,3 +302,163 @@ describe('machine definition XML', () => {
     ).toEqual([{ deviceId: null, field: 'devices', code: 'limit' }]);
   });
 });
+
+describe('additional hardware', () => {
+  it('edits the intended device when removing a sibling in the same revision', () => {
+    const added = edit({
+      devices: [
+        { op: 'add', kind: 'input', xml: '<input type="mouse" bus="usb"/>' },
+        { op: 'add', kind: 'input', xml: '<input type="tablet" bus="usb"/>' },
+        {
+          op: 'add',
+          kind: 'hostdev',
+          xml: '<hostdev type="usb"><source><vendor id="0x1234"/></source></hostdev>',
+        },
+      ],
+    });
+    expect(added.errors).toEqual([]);
+    const changed = editDefinitionXml(added.xml!, {
+      devices: [
+        { op: 'remove', id: 'input:0' },
+        {
+          op: 'update',
+          id: 'input:1',
+          xml: '<input type="keyboard" bus="usb"/>',
+        },
+      ],
+    });
+    expect(changed.errors).toEqual([]);
+    expect(
+      readDefinitionXml(changed.xml!)
+        .devices.slice(3)
+        .map((d) => d.id),
+    ).toEqual(['input:0', 'hostdev:0']);
+    expect(changed.xml).toContain('type="keyboard"');
+    expect(changed.xml).toContain('passwd="secret"');
+  });
+  it('rejects invalid fragments and field-only requests atomically', () => {
+    const result = edit({
+      devices: [
+        { op: 'add', kind: 'tpm', xml: '<tpm/>' },
+        { op: 'add', kind: 'rng', xml: '<disk/>' },
+        { op: 'add', kind: 'hostdev', fields: {} },
+      ],
+    });
+    expect(result.xml).toBeNull();
+    expect(result.errors.map((e) => e.code)).toEqual([
+      'kind_changed',
+      'required',
+    ]);
+  });
+  it('keeps network disk cookies private and preserves them on other edits', () => {
+    const source = domain.replace(
+      "<source file='/var/lib/libvirt/images/web.qcow2'/>",
+      '<source><cookies><cookie name="session">private</cookie></cookies></source>',
+    );
+    expect(JSON.stringify(readDefinitionXml(source))).not.toContain('private');
+    expect(
+      editDefinitionXml(source, {
+        devices: [{ op: 'add', kind: 'rng', xml: '<rng/>' }],
+      }).xml,
+    ).toContain('private');
+    expect(
+      editDefinitionXml(source, {
+        devices: [
+          {
+            op: 'update',
+            id: 'disk:vda',
+            xml: '<disk><target dev="vda"/></disk>',
+          },
+        ],
+      }).xml,
+    ).toBeNull();
+  });
+});
+
+it('applies topology, boot priority and tuning together without replacing other XML', () => {
+  const source = domain.replace(
+    '<devices>',
+    '<os><type>hvm</type><boot dev="hd"/></os><devices>',
+  );
+  const result = editDefinitionXml(source, {
+    devices: [],
+    tuning: {
+      threads: '2',
+      cpuset: '0-3',
+      shares: '512',
+      boot: 'network',
+      menu: 'yes',
+      pages: 'huge',
+      model: 'host-model',
+    },
+  });
+  expect(result.errors).toEqual([]);
+  expect(result.xml).toContain('cores="1"');
+  expect(readDefinitionXml(result.xml!).tuning).toMatchObject({
+    boot: 'network',
+    cpuset: '0-3',
+    threads: '2',
+    pages: 'huge',
+  });
+  expect(result.xml).toContain('passwd="secret"');
+  expect(
+    editDefinitionXml(source, { devices: [], tuning: { threads: '3' } }).xml,
+  ).toBeNull();
+});
+
+it('keeps existing CPU topology consistent when only vCPU count changes', () => {
+  const source = domain.replace(
+    '<devices>',
+    '<cpu><topology sockets="1" cores="1" threads="2"/></cpu><devices>',
+  );
+  const resize = (vcpus: number) =>
+    editDefinitionXml(source, {
+      devices: [],
+      resources: { vcpus, memoryMiB: 4096 },
+    });
+  expect(resize(8).xml).toContain('cores="4"');
+  expect(resize(3).xml).toBeNull();
+});
+
+it('reorders individual devices and replaces global boot order', () => {
+  const source = domain.replace(
+    '<devices>',
+    '<os><type>hvm</type><boot dev="hd"/><boot dev="network"/></os><devices>',
+  );
+  expect(readDefinitionXml(source).tuning?.bootOrder).toBe(
+    'disk:vda,interface:52:54:00:aa:bb:cc',
+  );
+  const result = editDefinitionXml(source, {
+    devices: [],
+    tuning: { bootOrder: 'interface:52:54:00:aa:bb:cc,disk:vda' },
+  });
+  expect(result.errors).toEqual([]);
+  expect(result.xml).not.toContain('boot dev=');
+  expect(readDefinitionXml(result.xml!).tuning?.bootOrder).toBe(
+    'interface:52:54:00:aa:bb:cc,disk:vda',
+  );
+  expect(
+    editDefinitionXml(source, {
+      devices: [],
+      tuning: { bootOrder: 'graphics:0' },
+    }).xml,
+  ).toBeNull();
+});
+it('allows a graphics address to be omitted for automatic host listen settings', () => {
+  const result = edit({
+    devices: [
+      {
+        op: 'update',
+        id: 'graphics:0',
+        fields: { type: 'spice', address: null, port: null },
+      },
+    ],
+  });
+  expect(result.errors).toEqual([]);
+  expect(readDefinitionXml(result.xml!).devices[2].fields).toMatchObject({
+    type: 'spice',
+    address: null,
+    port: null,
+  });
+  expect(result.xml).not.toContain('address="null"');
+});

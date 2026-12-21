@@ -10,6 +10,8 @@ import {
   type LibvirtClient,
   NetworkEventID,
   NetworkEventLifecycleType,
+  NodeDeviceEventID,
+  NodeDeviceEventLifecycleType,
   StoragePoolEventID,
 } from "../index";
 import { startDaemon, type TestDaemon } from "./daemon";
@@ -103,5 +105,108 @@ describe("test:///default through libvirtd", () => {
     const { value } = await refresh.next();
     assert.equal(value?.pool.name, "default-pool");
     await refresh.return();
+  });
+
+  it("delivers node device events for the one device a subscription names", async () => {
+    const events = await client.nodeDeviceEvents(NodeDeviceEventID.LIFECYCLE, {
+      dev: { name: "scsi_host11" },
+    });
+    await virsh("nodedev-destroy", "scsi_host2");
+    await virsh("nodedev-destroy", "scsi_host11");
+    const { value } = await events.next();
+    assert.deepEqual(value, {
+      dev: { name: "scsi_host11" },
+      event: NodeDeviceEventLifecycleType.DELETED,
+      detail: 0,
+    });
+    await events.return();
+  });
+
+  it("reads the host CPU map and free pages per cell", async () => {
+    const map = await client.nodeGetCpuMap({
+      needMap: 1,
+      needOnline: 1,
+      flags: 0,
+    });
+    // The test driver reports eight CPUs with 0, 2 and 4 online.
+    assert.deepEqual(
+      { cpumap: [...map.cpumap], online: map.online, ret: map.ret },
+      { cpumap: [0b10101], online: 3, ret: 8 },
+    );
+    const counted = await client.nodeGetCpuMap({
+      needMap: 0,
+      needOnline: 0,
+      flags: 0,
+    });
+    assert.deepEqual(
+      { cpumap: [...counted.cpumap], online: counted.online, ret: counted.ret },
+      { cpumap: [], online: 0, ret: 8 },
+    );
+    const { counts } = await client.nodeGetFreePages({
+      pages: [4, 2048],
+      startCell: 0,
+      cellCount: 2,
+      flags: 0,
+    });
+    // One count per page size, cell by cell.
+    assert.deepEqual(counts, [7n, 21n, 19n, 45n]);
+  });
+
+  it("counts typed parameters before reading them", async () => {
+    const { dom } = await client.domainLookupByName({ name: "test" });
+    const { active } = await client.domainIsActive({ dom });
+    assert.equal(active, 1);
+    assert.deepEqual(
+      await client.domainGetBlockIoTune({
+        dom,
+        disk: null,
+        nparams: 0,
+        flags: 0,
+      }),
+      { params: [], nparams: 20 },
+    );
+    const { nparams } = await client.domainGetMemoryParameters({
+      dom,
+      nparams: 0,
+      flags: 0,
+    });
+    assert.ok(nparams > 0);
+    const { params } = await client.domainGetMemoryParameters({
+      dom,
+      nparams,
+      flags: 0,
+    });
+    assert.equal(params.length, nparams);
+  });
+
+  it("lists a checkpoint it created and reads it back by name", async () => {
+    const { dom } = await client.domainLookupByName({ name: "test" });
+    const { checkpoint } = await client.domainCheckpointCreateXml({
+      dom,
+      xmlDesc: "<domaincheckpoint><name>rpc</name></domaincheckpoint>",
+      flags: 0,
+    });
+    assert.equal(checkpoint.name, "rpc");
+    const counted = await client.domainListAllCheckpoints({
+      dom,
+      needResults: 0,
+      flags: 0,
+    });
+    assert.deepEqual(counted, { checkpoints: [], ret: 1 });
+    const listed = await client.domainListAllCheckpoints({
+      dom,
+      needResults: 1,
+      flags: 0,
+    });
+    assert.deepEqual(
+      listed.checkpoints.map(({ name }) => name),
+      ["rpc"],
+    );
+    const { xml } = await client.domainCheckpointGetXmlDesc({
+      checkpoint,
+      flags: 0,
+    });
+    assert.match(xml, /<name>rpc<\/name>/);
+    await client.domainCheckpointDelete({ checkpoint, flags: 0 });
   });
 });

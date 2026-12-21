@@ -23,6 +23,8 @@ export interface MachineXmlFacts {
   vcpus: number | null;
   memoryBytes: number | null;
   firmware: MachineFirmware;
+  /** The libosinfo id virt-manager records, such as `http://ubuntu.com/ubuntu/24.04`. */
+  osId: string | null;
   disks: MachineDisk[];
   interfaces: MachineInterface[];
   graphics: MachineGraphics[];
@@ -44,6 +46,21 @@ const readVcpus = (root: Element): number | null => {
   const vcpu = firstChild(root, 'vcpu');
   if (!vcpu) return null;
   return integerOf(attribute(vcpu, 'current')) ?? integerOf(textOf(vcpu));
+};
+
+/** The libosinfo id under `<metadata>`, whatever prefix the document binds to its namespace. */
+const readOsId = (root: Element): string | null => {
+  const metadata = firstChild(root, 'metadata');
+  if (!metadata) return null;
+  const isNamed = (element: Element, local: string) =>
+    element.name === local || element.name.endsWith(`:${local}`);
+  for (const info of childElements(metadata)) {
+    if (!isNamed(info, 'libosinfo')) continue;
+    const os = childElements(info).find((child) => isNamed(child, 'os'));
+    const id = os && attribute(os, 'id');
+    if (id) return id;
+  }
+  return null;
 };
 
 const readFirmware = (root: Element): MachineFirmware => {
@@ -177,6 +194,7 @@ const readMachineFacts = (root: Element): MachineXmlFacts => {
     vcpus: readVcpus(root),
     memoryBytes: bytesOfElement(firstChild(root, 'memory'), 'KiB'),
     firmware: readFirmware(root),
+    osId: readOsId(root),
     disks: devices ? readDisks(devices) : [],
     interfaces: devices ? readInterfaces(devices) : [],
     graphics: devices ? readGraphics(devices) : [],

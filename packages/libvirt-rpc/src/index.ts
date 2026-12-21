@@ -17,10 +17,13 @@ export type {
   EventSubscription,
   NetworkEventOptions,
   NetworkEventPayloads,
+  NodeDeviceEventOptions,
+  NodeDeviceEventPayloads,
   StoragePoolEventOptions,
   StoragePoolEventPayloads,
   SupportedDomainEventID,
   SupportedNetworkEventID,
+  SupportedNodeDeviceEventID,
   SupportedStoragePoolEventID,
 } from "./events";
 export {

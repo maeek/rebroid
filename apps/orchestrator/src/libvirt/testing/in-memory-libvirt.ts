@@ -1,3 +1,4 @@
+import { restoreDomainSecrets } from '../xml/full-domain-xml';
 import { randomUUID } from 'node:crypto';
 import type { Duplex, Readable } from 'node:stream';
 import { authenticateVnc } from '../console/vnc-security';
@@ -43,6 +44,7 @@ import type { LibvirtMachineLifecyclePort } from '../contracts/libvirt-machine-l
 import {
   type LibvirtStoragePoolLifecyclePort,
   type StoragePoolRef,
+  type VolumeUploadSpec,
   volumeUploadFormat,
 } from '../contracts/libvirt-storage-pool-lifecycle.port';
 import type {
@@ -120,7 +122,8 @@ export type InMemoryLibvirtCall =
   | 'setPoolAutostart'
   | 'removePool'
   | 'deleteVolume'
-  | 'uploadVolume';
+  | 'uploadVolume'
+  | 'createVolume';
 
 /** A machine's console: what the running machine has and what its next start will have. */
 interface StoredConsole {
@@ -225,6 +228,7 @@ const machineOf = (
     vcpus: seed.vcpus,
     memoryBytes: seed.memoryMiB * MIB,
     firmware: { type: 'bios', secureBoot: false },
+    osId: null,
     autostart: seed.autostart,
     persistent: seed.persistent,
     disks: seed.disks.map((disk) => ({
@@ -890,6 +894,71 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       if (!pool) throw new LibvirtAdapterError('NotFound');
       change(host, pool);
     };
+    const createOrUpload = async (
+      ref: StoragePoolRef,
+      spec: VolumeUploadSpec,
+      body: Readable | undefined,
+      signal?: AbortSignal,
+    ) => {
+      const format = volumeUploadFormat(spec.name);
+      if (!format) throw new LibvirtAdapterError('Unsupported');
+      const host = await this.#read(
+        body ? 'uploadVolume' : 'createVolume',
+        ref.hostId,
+        ref.uuid,
+        signal,
+      );
+      const pool = host.pools.get(ref.uuid);
+      if (!pool) throw new LibvirtAdapterError('NotFound');
+      if (pool.summary.state === 'inactive') {
+        throw new LibvirtAdapterError('InvalidState');
+      }
+      if (pool.volumes.some((volume) => volume.name === spec.name)) {
+        throw new LibvirtAdapterError(
+          'InvalidState',
+          undefined,
+          'volume_exists',
+        );
+      }
+      const volume: VolumeSummary = {
+        hostId: ref.hostId,
+        poolUuid: ref.uuid,
+        name: spec.name,
+        format,
+        capacityBytes: spec.sizeBytes,
+        allocationBytes: 0,
+      };
+      pool.volumes.push(volume);
+      if (!body) {
+        this.#emitObject(ref.hostId, 'storage-pool', ref.uuid, 'config');
+        return;
+      }
+      try {
+        let received = 0;
+        for await (const chunk of body as Readable) {
+          signal?.throwIfAborted();
+          received += (chunk as Buffer).length;
+          if (received > spec.sizeBytes) {
+            throw new LibvirtAdapterError('Failed');
+          }
+        }
+        signal?.throwIfAborted();
+        if (received !== spec.sizeBytes) {
+          throw new LibvirtAdapterError('Failed');
+        }
+      } catch (error) {
+        const index = pool.volumes.indexOf(volume);
+        if (index >= 0) pool.volumes.splice(index, 1);
+        throw signal?.aborted ? signal.reason : error;
+      }
+      volume.allocationBytes = spec.sizeBytes;
+      pool.summary.allocationBytes += spec.sizeBytes;
+      pool.summary.availableBytes = Math.max(
+        0,
+        pool.summary.availableBytes - spec.sizeBytes,
+      );
+      this.#emitObject(ref.hostId, 'storage-pool', ref.uuid, 'config');
+    };
     return {
       create: async (hostId, spec, signal) => {
         const host = await this.#read('createPool', hostId, undefined, signal);
@@ -961,62 +1030,10 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
           pool.summary.availableBytes += volume.allocationBytes ?? 0;
           this.#emitObject(ref.hostId, 'storage-pool', ref.uuid, 'config');
         }),
-      uploadVolume: async (ref, spec, body, signal) => {
-        const format = volumeUploadFormat(spec.name);
-        if (!format) throw new LibvirtAdapterError('Unsupported');
-        const host = await this.#read(
-          'uploadVolume',
-          ref.hostId,
-          ref.uuid,
-          signal,
-        );
-        const pool = host.pools.get(ref.uuid);
-        if (!pool) throw new LibvirtAdapterError('NotFound');
-        if (pool.summary.state === 'inactive') {
-          throw new LibvirtAdapterError('InvalidState');
-        }
-        if (pool.volumes.some((volume) => volume.name === spec.name)) {
-          throw new LibvirtAdapterError(
-            'InvalidState',
-            undefined,
-            'volume_exists',
-          );
-        }
-        const volume: VolumeSummary = {
-          hostId: ref.hostId,
-          poolUuid: ref.uuid,
-          name: spec.name,
-          format,
-          capacityBytes: spec.sizeBytes,
-          allocationBytes: 0,
-        };
-        pool.volumes.push(volume);
-        try {
-          let received = 0;
-          for await (const chunk of body as Readable) {
-            signal?.throwIfAborted();
-            received += (chunk as Buffer).length;
-            if (received > spec.sizeBytes) {
-              throw new LibvirtAdapterError('Failed');
-            }
-          }
-          signal?.throwIfAborted();
-          if (received !== spec.sizeBytes) {
-            throw new LibvirtAdapterError('Failed');
-          }
-        } catch (error) {
-          const index = pool.volumes.indexOf(volume);
-          if (index >= 0) pool.volumes.splice(index, 1);
-          throw signal?.aborted ? signal.reason : error;
-        }
-        volume.allocationBytes = spec.sizeBytes;
-        pool.summary.allocationBytes += spec.sizeBytes;
-        pool.summary.availableBytes = Math.max(
-          0,
-          pool.summary.availableBytes - spec.sizeBytes,
-        );
-        this.#emitObject(ref.hostId, 'storage-pool', ref.uuid, 'config');
-      },
+      createVolume: (ref, spec, signal) =>
+        createOrUpload(ref, spec, undefined, signal),
+      uploadVolume: (ref, spec, body, signal) =>
+        createOrUpload(ref, spec, body, signal),
     };
   }
 
@@ -1101,6 +1118,11 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
    */
   get definitionPort(): LibvirtMachineDefinitionPort {
     return {
+      hostDevices: async () => [],
+      deviceOptions: async () => ({
+        'video.model.type': ['virtio', 'qxl'],
+        'disk.target.bus': ['virtio', 'sata'],
+      }),
       read: async (ref, signal) => {
         const host = await this.#read(
           'getDefinition',
@@ -1110,6 +1132,35 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
         );
         const machine = this.#storedMachine(host, ref.uuid);
         return this.#definitionOf(machine, this.#definitionXml(machine));
+      },
+      preview: async (ref, change, signal) => {
+        const host = await this.#read(
+          'getDefinition',
+          ref.hostId,
+          ref.uuid,
+          signal,
+        );
+        const machine = this.#storedMachine(host, ref.uuid);
+        const xml = this.#definitionXml(machine);
+        if (definitionRevision(xml) !== change.expectedRevision)
+          return { status: 'stale' };
+        const publicXml = xml
+          .replace(/\s+passwd=(["']).*?\1/g, '')
+          .replace(/<cookies[\s\S]*?<\/cookies>/g, '');
+        const base = change.domainXml ?? publicXml;
+        if (change.domainXml !== undefined)
+          restoreDomainSecrets(xml, publicXml, base);
+        const edit = editDefinitionXml(base, change);
+        if (edit.errors.length)
+          return { status: 'invalid', errors: edit.errors };
+        const output = edit.xml ?? base;
+        return {
+          xml: output,
+          definition: {
+            ...this.#definitionOf(machine, output),
+            revision: change.expectedRevision,
+          },
+        };
       },
       apply: async (ref, change, signal) => {
         const host = await this.#read(
@@ -1126,7 +1177,20 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
         if (definitionRevision(xml) !== change.expectedRevision) {
           return { status: 'stale' };
         }
-        const edit = editDefinitionXml(xml, change);
+        const publicXml = xml
+          .replace(/\s+passwd=(["']).*?\1/g, '')
+          .replace(/<cookies[\s\S]*?<\/cookies>/g, '');
+        const base =
+          change.domainXml === undefined
+            ? xml
+            : restoreDomainSecrets(xml, publicXml, change.domainXml);
+        const edit = editDefinitionXml(base, change);
+        if (
+          change.domainXml !== undefined &&
+          edit.xml === null &&
+          !edit.errors.length
+        )
+          edit.xml = base;
         if (edit.errors.length > 0) {
           return { status: 'invalid', errors: edit.errors };
         }

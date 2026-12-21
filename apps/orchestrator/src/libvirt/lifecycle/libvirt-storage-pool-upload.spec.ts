@@ -108,6 +108,23 @@ describe('LibvirtStoragePoolLifecycleService.uploadVolume', () => {
     expect(client.close).toHaveBeenCalledTimes(1);
   });
 
+  it('creates a blank volume without opening an upload stream', async () => {
+    await service.createVolume(ref, {
+      name: 'new.qcow2',
+      sizeBytes: 20 * 1024 ** 3,
+    });
+    expect(client.storageVolCreateXml).toHaveBeenCalledWith(
+      expect.objectContaining({
+        xml: expect.stringContaining(
+          '<capacity unit="bytes">21474836480</capacity>',
+        ),
+      }),
+      expect.anything(),
+    );
+    expect(client.storageVolUpload).not.toHaveBeenCalled();
+    expect(client.storagePoolRefresh).toHaveBeenCalled();
+  });
+
   it('is InvalidState for an inactive pool and creates nothing', async () => {
     poolState = 0;
     await expect(

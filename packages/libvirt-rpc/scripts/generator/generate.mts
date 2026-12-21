@@ -49,12 +49,60 @@ const DUPLEX_STREAMS = new Set([
   "REMOTE_PROC_DOMAIN_OPEN_CHANNEL",
 ]);
 
-/** Extra documentation for procedures with historical quirks. */
+/** Parameter reads where `nparams: 0` asks only for the count. */
+const COUNT_FIRST =
+  "Takes two calls: `nparams: 0` returns only the count in `nparams`, and a" +
+  " second call with that count returns `params`.";
+
+/** Listings that return objects only on request. */
+const NEED_RESULTS =
+  "`needResults: 0` returns only the count in `ret`; any other value also" +
+  " returns the objects.";
+
+/**
+ * Extra documentation for procedures whose wire contract differs from the
+ * public API's, or that have historical quirks.
+ */
 const PROCEDURE_NOTES: Record<string, string> = {
   REMOTE_PROC_NETWORK_UPDATE:
     "Daemons before 1.2.6 swap `command` and `section` on the wire. Check" +
     " `CONNECT_SUPPORTS_FEATURE` for VIR_DRV_FEATURE_NETWORK_UPDATE_HAS_CORRECT_ORDER" +
     " (16) and swap the two arguments yourself when it is not supported.",
+  REMOTE_PROC_DOMAIN_GET_BLOCK_IO_TUNE: COUNT_FIRST,
+  REMOTE_PROC_DOMAIN_GET_INTERFACE_PARAMETERS: COUNT_FIRST,
+  REMOTE_PROC_DOMAIN_GET_MEMORY_PARAMETERS: COUNT_FIRST,
+  REMOTE_PROC_DOMAIN_GET_NUMA_PARAMETERS: COUNT_FIRST,
+  REMOTE_PROC_DOMAIN_GET_SCHEDULER_PARAMETERS_FLAGS:
+    "`nparams` must be positive: pass the count `domainGetSchedulerType` returns.",
+  REMOTE_PROC_DOMAIN_GET_VCPUS:
+    "`maxinfo` is the number of vCPUs to report and must be positive. `cpumaps`" +
+    " holds `maxinfo` affinity bitmaps of `maplen` bytes each, bit N of a bitmap" +
+    " being host CPU N, least significant bit first. `maplen: 0` skips them.",
+  REMOTE_PROC_NODE_GET_CPU_MAP:
+    "`ret` is the number of host CPUs. `cpumap` (one bit per CPU, least" +
+    " significant bit first, set when online) is filled only when `needMap` is" +
+    " not 0, and `online` only when `needOnline` is not 0.",
+  REMOTE_PROC_NODE_GET_FREE_PAGES:
+    "`pages` lists page sizes in KiB. `counts` holds one entry per page size for" +
+    " each cell from `startCell`, cell by cell. `pages.length * cellCount` may" +
+    " not exceed 1024.",
+  REMOTE_PROC_DOMAIN_GET_BLOCK_JOB_INFO:
+    "`found: 0` means the disk has no block job; the other fields are then unset.",
+  REMOTE_PROC_DOMAIN_MIGRATE_PERFORM3_PARAMS:
+    "On its own this drives only a peer-to-peer migration, as" +
+    " `virDomainMigrateToURI3` does: set VIR_MIGRATE_PEER2PEER in `flags`, pass" +
+    " the destination's connection URI as `dconnuri` and an empty `cookieIn`." +
+    " The source daemon then connects to the destination itself, with its own" +
+    " credentials. Check `CONNECT_SUPPORTS_FEATURE` for" +
+    " VIR_DRV_FEATURE_MIGRATION_PARAMS (13) first. The call returns when the" +
+    " migration ends, so keep it off a connection that carries events and" +
+    " follow it with `domainGetJobStats`.",
+  REMOTE_PROC_DOMAIN_LIST_ALL_CHECKPOINTS: NEED_RESULTS,
+  REMOTE_PROC_DOMAIN_CHECKPOINT_LIST_ALL_CHILDREN: NEED_RESULTS,
+  REMOTE_PROC_NETWORK_GET_DHCP_LEASES: NEED_RESULTS,
+  REMOTE_PROC_NETWORK_LIST_ALL_PORTS: NEED_RESULTS,
+  REMOTE_PROC_CONNECT_LIST_ALL_NWFILTERS: NEED_RESULTS,
+  REMOTE_PROC_CONNECT_LIST_ALL_NWFILTER_BINDINGS: NEED_RESULTS,
 };
 
 class Generator {

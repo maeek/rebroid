@@ -34,6 +34,7 @@ const machineSummaryOf = (host: SeedHost, machine: SeedMachine) => ({
   vcpus: machine.vcpus,
   memoryBytes: machine.memoryMiB * MIB,
   firmware: { type: 'bios', secureBoot: false },
+  osId: null,
   autostart: machine.autostart,
   persistent: machine.persistent,
 });
@@ -99,6 +100,7 @@ const MACHINE_KEYS = [
   'vcpus',
   'memoryBytes',
   'firmware',
+  'osId',
   'autostart',
   'persistent',
 ];
