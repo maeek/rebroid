@@ -253,10 +253,3 @@ export const domainFacts = (xml: string): DomainFacts | null => {
   }
   return { platform: platformOf(domain), devices: readOnly, addresses }
 }
-
-/** The machine's devices counted by category, for the overview. */
-export const deviceCountsByCategory = (devices: readonly Pick<DomainDevice, 'category'>[]) => {
-  const counts = Object.fromEntries(deviceCategories.map(category => [category, 0])) as Record<DeviceCategory, number>
-  for (const device of devices) counts[device.category] += 1
-  return counts
-}

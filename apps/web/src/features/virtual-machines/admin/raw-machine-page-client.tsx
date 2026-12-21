@@ -4,11 +4,13 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 import { IconUserCheck, IconUserMinus } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
+import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import {
   useVirtualMachineActionRunner,
@@ -25,26 +27,30 @@ import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/us
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { DetailFields, loadingDetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { AppIconSkeleton } from '@/shared/ui/device-page/app-icon-skeleton'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
+import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import {
   ConfirmVirtualMachineActionDialog,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import { VmDockedConsole } from '../console/vm-docked-console'
+import { BreadcrumbSkeleton } from '../loading/vm-skeletons'
 import { MachineDevicesSection } from '../machine/devices/machine-devices-section'
 import { domainFacts } from '../machine/domain-facts'
 import { MachineHealthSection } from '../machine/health/machine-health-section'
 import { MachinePerformanceSection } from '../machine/machine-performance-section'
 import { MachineOverviewFacts, MachinePlatformSection } from '../machine/machine-platform-sections'
 import { MachinePowerMenu } from '../machine/machine-power-menu'
+import { MachineViewSkeleton } from '../machine/machine-section-loading'
 import { MachineConsoleSection, MachineXmlSection, MachineRecoverySection } from '../machine/machine-sections'
 import { MachineViewNavigation } from '../machine/machine-view-navigation'
+import { MachineSnapshotsSection } from '../machine/recovery/machine-snapshots-section'
 import { useRouteMachineView } from '../machine/use-route-machine-view'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
 import { noHardwareLinks, type MachineHardwareLinks } from './hardware-links'
@@ -55,6 +61,7 @@ import { ReleaseMachineDialog } from './release-machine-dialog'
 import { useMachineOwnership } from './use-machine-ownership'
 import type { VirtualMachineDetailRead, VirtualMachineList } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
+import type { DetailField } from '@/shared/ui/detail-fields'
 
 const firmwareText = (
   firmware: VirtualMachineDetailRead['machine']['firmware'],
@@ -400,9 +407,10 @@ export const RawMachineSections = ({
         <MachineRecoverySection
           machine={machine}
           xml={xml}
-          snapshots='manage'
+          backups
         />
       ) : null}
+      {view === 'snapshots' ? <MachineSnapshotsSection machine={machine} /> : null}
       {view === 'health' ? <MachineHealthSection machine={machine} /> : null}
       {view === 'devices' || (view === 'xml' && editable) ? (
         <MachineDevicesSection
@@ -420,15 +428,53 @@ export const RawMachineSections = ({
   )
 }
 
-/** The section's skeleton while its data loads; the frame above it stays. */
+/** The section's skeleton while its data loads, shaped like the section the address opens; the frame above it stays. */
 export const RawMachineSectionLoading = () => (
-  <Section surface='panel'>
-    <DetailFields
-      loading
-      fields={loadingDetailFields(8)}
-    />
-  </Section>
+  <MachineViewSkeleton
+    view={useRouteMachineView(rawMachineViews)}
+    administration
+  />
 )
+
+/** The whole page before the machine is read: its heading, tabs and the skeleton of the section being opened. */
+const RawMachineLoadingFrame = () => {
+  const t = useTranslations('virtualMachines.admin.machine')
+  const navigation = useTranslations('shell.navigation')
+  const params = useParams<{ hostId?: string; uuid?: string }>()
+  const view = useRouteMachineView(rawMachineViews)
+  return (
+    <StandardPage className='gap-2'>
+      <CompactPageHeader
+        section={{ label: navigation('groups.virtualMachines') }}
+        trail={[{ label: t('section'), href: '/virtual-machines/machines' }]}
+        title={<PageTitleSkeleton />}
+        breadcrumbLabel={<BreadcrumbSkeleton />}
+        leading={<AppIconSkeleton className='size-14 shrink-0' />}
+        badges={<Skeleton className='h-5.5 w-16' />}
+        actions={
+          <>
+            <Skeleton className='h-8 w-14' />
+            <Skeleton className='h-8 w-36' />
+          </>
+        }
+      />
+      <PageContent>
+        {params.hostId && params.uuid ? (
+          <MachineViewNavigation
+            views={rawMachineViews}
+            showConsole
+            view={view}
+            hrefFor={item => rawVirtualMachineViewHref(params.hostId ?? '', params.uuid ?? '', item)}
+          />
+        ) : null}
+        <MachineViewSkeleton
+          view={view}
+          administration
+        />
+      </PageContent>
+    </StandardPage>
+  )
+}
 
 /**
  * Administration → Virtual machines → Machines → one machine in one piece, for previews, tests and loading: the frame
@@ -463,6 +509,7 @@ export const RawMachinePageClient = ({
 }) => {
   const t = useTranslations('virtualMachines.admin.machine')
   const navigation = useTranslations('shell.navigation')
+  if (!detail && loading) return <RawMachineLoadingFrame />
   if (!detail) {
     return (
       <StandardPage className='gap-2'>
@@ -472,18 +519,11 @@ export const RawMachinePageClient = ({
           title={t('sections.identity')}
         />
         <PageContent>
-          {loading ? (
-            <DetailFields
-              loading
-              fields={loadingDetailFields(8)}
-            />
-          ) : (
-            <PageLoadFailure
-              requestId={requestId}
-              title={t('loadFailureTitle')}
-              description={t('loadFailureDescription')}
-            />
-          )}
+          <PageLoadFailure
+            requestId={requestId}
+            title={t('loadFailureTitle')}
+            description={t('loadFailureDescription')}
+          />
         </PageContent>
       </StandardPage>
     )

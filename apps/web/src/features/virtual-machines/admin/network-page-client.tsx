@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { IconPencil, IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useParams, usePathname, useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,7 @@ import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { formatBytes } from '@/lib/format-bytes'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { DetailFields, loadingDetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { MachineStateBadge } from '@/shared/ui/machine-state/machine-state-badge'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
@@ -30,6 +30,14 @@ import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { XmlViewer } from '@/shared/ui/xml-viewer'
 import { VmResourceTile, vmResourceIcons } from '../grid/vm-grid-cells'
+import {
+  BadgesSkeleton,
+  BreadcrumbSkeleton,
+  CodePanelSkeleton,
+  FieldsPanelSkeleton,
+  SettingsSkeleton,
+  TableSkeleton
+} from '../loading/vm-skeletons'
 import { DetailTableSection } from './detail-table-section'
 import { hostNameOf } from './inventory-model'
 import { NetworkConfigEditor, NetworkConfigXmlOnly } from './network-config/network-config-editor'
@@ -559,6 +567,65 @@ const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) =
   )
 }
 
+/** The network page before its read: the heading, the tabs and the skeleton of the tab the address opens. */
+const NetworkLoading = ({ view: fallback }: { view: NetworkView }) => {
+  const t = useTranslations('virtualMachines.admin.networks.detail')
+  const navigation = useTranslations('shell.navigation')
+  const params = useParams<{ hostId?: string; networkUuid?: string }>()
+  const last = usePathname().split('/').at(-1)
+  const view = networkViews.find(item => item !== 'overview' && item === last) ?? fallback
+  const target = params.hostId && params.networkUuid ? { hostId: params.hostId, uuid: params.networkUuid } : null
+  return (
+    <StandardPage className='gap-2'>
+      <CompactPageHeader
+        section={{ label: navigation('groups.virtualMachines') }}
+        trail={[{ label: t('section'), href: '/virtual-machines/networks' }]}
+        title={<PageTitleSkeleton />}
+        breadcrumbLabel={<BreadcrumbSkeleton />}
+        leading={
+          <VmResourceTile
+            icon={vmResourceIcons.network}
+            size='page'
+          />
+        }
+        badges={<BadgesSkeleton count={3} />}
+        meta={<Skeleton className='h-4 w-56 max-w-full' />}
+        actions={<Skeleton className='h-8 w-20' />}
+      />
+      <PageContent>
+        {target ? (
+          <ResourceNavigation
+            label={t('sections')}
+            preserveScroll
+            items={networkViews.map(item => ({
+              id: item,
+              label: t(`views.${item}`),
+              href: networkViewHref(target, item),
+              current: view === item
+            }))}
+          />
+        ) : null}
+        {view === 'overview' ? (
+          <>
+            <FieldsPanelSkeleton
+              fields={8}
+              titleWidth='w-24'
+            />
+            <FieldsPanelSkeleton
+              fields={4}
+              titleWidth='w-28'
+              action
+            />
+          </>
+        ) : null}
+        {view === 'configuration' ? <SettingsSkeleton groups={[3, 4]} /> : null}
+        {view === 'leases' || view === 'machines' ? <TableSkeleton rows={4} /> : null}
+        {view === 'xml' ? <CodePanelSkeleton /> : null}
+      </PageContent>
+    </StandardPage>
+  )
+}
+
 /** Administration → Virtual machines → Networks → one network: its state and addressing, attached machines and XML. */
 export const NetworkPageClient = ({
   data,
@@ -581,6 +648,7 @@ export const NetworkPageClient = ({
         view={view}
       />
     )
+  if (loading) return <NetworkLoading view={view} />
   return (
     <StandardPage className='gap-2'>
       <CompactPageHeader
@@ -594,21 +662,13 @@ export const NetworkPageClient = ({
             size='page'
           />
         }
-        badges={loading ? <Skeleton className='h-5 w-16' /> : null}
       />
       <PageContent>
-        {loading ? (
-          <DetailFields
-            loading
-            fields={loadingDetailFields(7)}
-          />
-        ) : (
-          <PageLoadFailure
-            requestId={requestId}
-            title={t('loadFailureTitle')}
-            description={t('loadFailureDescription')}
-          />
-        )}
+        <PageLoadFailure
+          requestId={requestId}
+          title={t('loadFailureTitle')}
+          description={t('loadFailureDescription')}
+        />
       </PageContent>
     </StandardPage>
   )

@@ -137,10 +137,23 @@ export const orchestratorVirtualMachinesClient = {
   },
 
   /** Returns the machine to a snapshot and answers with the machine read again. */
-  revertSnapshot(caller: VirtualMachineCaller, hostId: string, uuid: string, name: string) {
+  /** A revert that brings a stopped machine back running counts against the open-machine limit. */
+  revertSnapshot(
+    caller: VirtualMachineCaller,
+    hostId: string,
+    uuid: string,
+    name: string,
+    maxOpenMachines: number | null
+  ) {
     return request(
       `${machinePath(hostId, uuid)}/snapshots/${encodePathSegment(name)}/revert`,
-      { method: 'POST', headers: virtualMachineCallerHeaders(caller) },
+      {
+        method: 'POST',
+        headers: {
+          ...virtualMachineCallerHeaders(caller),
+          ...runtimeQuotaHeaderValues({ maxOpenApps: maxOpenMachines })
+        }
+      },
       machineActionResponseSchema
     )
   },
@@ -194,6 +207,27 @@ export const orchestratorVirtualMachinesClient = {
       const refused = error instanceof OrchestratorRequestError ? error.details?.definitionErrors : undefined
       if (!refused) throw error
       throw new PublicActionError('Some of the hardware changes were refused.', {
+        code: 'validation',
+        status: 422,
+        fieldErrors: groupDefinitionErrors(refused)
+      })
+    }
+  },
+
+  /** Drops the changes a running machine waits for: the configuration it runs with is stored again. */
+  async discardPendingDefinition(caller: VirtualMachineCaller, hostId: string, uuid: string, expectedRevision: string) {
+    try {
+      return await jsonRequest(
+        `${machinePath(hostId, uuid)}/definition/pending/discard`,
+        'POST',
+        { expectedRevision },
+        machineDefinitionUpdateSchema,
+        { headers: virtualMachineCallerHeaders(caller) }
+      )
+    } catch (error) {
+      const refused = error instanceof OrchestratorRequestError ? error.details?.definitionErrors : undefined
+      if (!refused) throw error
+      throw new PublicActionError('The waiting changes could not be dropped.', {
         code: 'validation',
         status: 422,
         fieldErrors: groupDefinitionErrors(refused)

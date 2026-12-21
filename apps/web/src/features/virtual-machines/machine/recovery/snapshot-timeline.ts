@@ -4,7 +4,7 @@ import type { VirtualMachineSnapshot } from '@/shared/contracts/virtual-machines
 /** What a snapshot brings back: a running machine with its memory, a stopped machine, or disks alone. */
 export type SnapshotKind = 'live' | 'off' | 'disks'
 
-export const snapshotKind = (snapshot: VirtualMachineSnapshot): SnapshotKind => {
+const snapshotKind = (snapshot: VirtualMachineSnapshot): SnapshotKind => {
   if (snapshot.memory !== 'none') return 'live'
   if (snapshot.state === 'disk-snapshot') return 'disks'
   return 'off'

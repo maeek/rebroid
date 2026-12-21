@@ -745,9 +745,10 @@
           "pool": "Pula DHCP {range}",
           "fixed": "Stała dzierżawa {ip} dla {name}",
           "gateway": "Adres hosta {ip}",
-          "legendGateway": "Host",
-          "legendPool": "Pula DHCP ({count, number})",
-          "legendFixed": "Stałe ({count, number})"
+          "legendGateway": "Adres hosta",
+          "legendPool": "Pula DHCP",
+          "legendFixed": "Stałe dzierżawy",
+          "legendFree": "Nieprzydzielone"
         },
         "dns": {
           "title": "DNS",
@@ -1618,7 +1619,8 @@
       "devices": "Sprzęt",
       "activity": "Aktywność",
       "recovery": "Odzyskiwanie",
-      "health": "Kondycja"
+      "health": "Kondycja",
+      "snapshots": "Migawki"
     },
     "recovery": {
       "definition": "Definicja domeny",
@@ -2030,7 +2032,11 @@
         "previewUnavailable": "Nie udało się przygotować porównania XML.",
         "previewPartial": "Pełne porównanie jest niedostępne. Pokazano zmiany z bieżącej sesji XML.",
         "diffUnavailable": "Nie udało się wczytać edytora różnic. Poniżej dostępne są oryginalny i proponowany XML.",
-        "back": "Wróć do edycji"
+        "back": "Wróć do edycji",
+        "nextStart": "Przy następnym uruchomieniu",
+        "definition": "Sprzęt",
+        "now": "Działa od razu",
+        "tuning": "Dostrajanie"
       },
       "editor": {
         "cpu": "Procesor",
@@ -2093,7 +2099,19 @@
           "added": "Dodane",
           "removed": "Usunięte",
           "changed": "Zmienione"
-        }
+        },
+        "listDescription": "Z czym maszyna działa teraz i co dostanie po wyłączeniu i ponownym uruchomieniu.",
+        "running": "Teraz",
+        "next": "Po uruchomieniu",
+        "close": "Zamknij",
+        "xmlOnly": "Zmiana w częściach XML, których edytor nie wyświetla.",
+        "discard": "Odrzuć zmiany",
+        "discarding": "Odrzucanie…",
+        "discardTitle": "{count, plural, one {Odrzucić oczekującą zmianę?} few {Odrzucić # oczekujące zmiany?} many {Odrzucić # oczekujących zmian?} other {Odrzucić # oczekujących zmian?}}",
+        "discardDescription": "Sprzęt, z którym maszyna działa teraz, ponownie staje się jej zapisaną definicją, więc następnym razem uruchomi się dokładnie tak, jak działa dziś.",
+        "discardEdits": "Twoje niezapisane zmiany też zostaną odrzucone.",
+        "discardFailed": "Nie odrzucono oczekujących zmian",
+        "discarded": "Odrzucono oczekujące zmiany"
       },
       "host": {
         "title": "Obsługa przez host",
@@ -2346,11 +2364,20 @@
         "vcpu": "vCPU {number, number}",
         "emulator": "Emulator",
         "iothread": "Wątek I/O {number, number}",
-        "hint": "Wybierz procesory hosta, na których może działać każdy wirtualny procesor i wątek QEMU. Kliknij lub przeciągnij po komórkach; wiersz bez zaznaczeń działa wszędzie.",
-        "hintLive": "Wybierz procesory hosta, na których może działać każdy wirtualny procesor i wątek QEMU. Pierścień oznacza, gdzie każdy vCPU ostatnio działał.",
+        "hint": "Każdy wiersz to wirtualny procesor lub wątek QEMU, każda kolumna to procesor hosta. Zaznacz procesory hosta, na których wiersz może działać; wiersz bez zaznaczeń działa na dowolnym procesorze. Kliknij komórkę lub przeciągnij przez kilka.",
+        "hintLive": "Każdy wiersz to wirtualny procesor lub wątek QEMU, każda kolumna to procesor hosta. Zaznacz procesory hosta, na których wiersz może działać; wiersz bez zaznaczeń działa na dowolnym procesorze. Kliknij komórkę lub przeciągnij przez kilka.",
         "spread": "Po jednym procesorze",
         "release": "Odepnij wszystko",
-        "host": "{cpus, plural, one {# procesor hosta} few {# procesory hosta} many {# procesorów hosta} other {# procesora hosta}}, online: {online, number}"
+        "host": "{cpus, plural, one {# procesor hosta} few {# procesory hosta} many {# procesorów hosta} other {# procesora hosta}}, online: {online, number}",
+        "emulatorHint": "Własne wątki QEMU, które emulują urządzenia i obsługują maszynę.",
+        "iothreadHint": "Wątek obsługujący wejście/wyjście przypisanych do niego dysków.",
+        "legend": {
+          "label": "Legenda",
+          "pinned": "Może działać na tym procesorze",
+          "any": "Nieprzypięty: działa na dowolnym procesorze",
+          "running": "Gdzie vCPU działał ostatnio",
+          "offline": "Procesor hosta wyłączony"
+        }
       },
       "fields": {
         "iothreads": "Wątki I/O",
@@ -2378,7 +2405,8 @@
         "numaNodesHint": "Węzły pamięci hosta, z których pochodzi pamięć maszyny.",
         "numaNode": "Węzeł {number, number}",
         "numaFree": "Wolne: {free}",
-        "weightUnit": "waga"
+        "weightUnit": "waga",
+        "vcpus": "Wirtualne procesory"
       },
       "numaModeLabels": {
         "strict": "Ścisłe",
@@ -2416,7 +2444,8 @@
         "coredump-restart": "Zapisz zrzut pamięci i uruchom ponownie"
       },
       "appliesNow": "Działa od razu",
-      "off": "Wyłączone"
+      "off": "Wyłączone",
+      "appliesNextStart": "Przy następnym uruchomieniu"
     },
     "storage": {
       "disks": {

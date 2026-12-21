@@ -21,7 +21,7 @@ describe('workspace source aliases', () => {
   })
 
   it('points every exact alias at a file that exists', () => {
-    for (const target of Object.values(aliases).filter(target => !target.includes('*'))) {
+    for (const target of Object.values(aliases).filter(alias => !alias.includes('*'))) {
       expect(existsSync(path.resolve(appDir, target))).toBe(true)
     }
   })

@@ -4,6 +4,7 @@ import { useContext, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 import { virtualMachineViewHref, type VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
 import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
 import { AppIconSkeleton } from '@/shared/ui/device-page/app-icon-skeleton'
@@ -95,10 +96,14 @@ const Sections = ({
     return (
       <div
         aria-hidden
-        className='flex min-h-11 items-center gap-3'
+        className='flex min-h-11 items-center gap-5 overflow-hidden px-3'
       >
-        <Skeleton className='h-4 w-16' />
-        <Skeleton className='h-4 w-20' />
+        {['w-16', 'w-16', 'w-12', 'w-20', 'w-16', 'w-14'].map((width, index) => (
+          <Skeleton
+            key={index}
+            className={cn('h-4 shrink-0', width)}
+          />
+        ))}
       </div>
     )
   }

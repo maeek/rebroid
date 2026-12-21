@@ -14,7 +14,10 @@ import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
-import { updateVirtualMachineDefinitionAction } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
+import {
+  discardVirtualMachinePendingChangesAction,
+  updateVirtualMachineDefinitionAction
+} from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
@@ -22,6 +25,7 @@ import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { XmlEditor } from '@/shared/ui/xml-editor'
 import { noHardwareLinks, type MachineHardwareLinks } from '../../admin/hardware-links'
 import { DiskStoragePanel } from '../storage/disk-storage-panel'
+import { tuningReview } from '../tuning/tuning-review'
 import { InterfaceBandwidth } from '../tuning/tuning-sections'
 import { useTuningDraft, type TuningEditor } from '../tuning/use-tuning-draft'
 import { machineInsightsQueryKey, useMachineCompatibility, usePendingChanges } from '../use-machine-insights'
@@ -70,6 +74,7 @@ import type {
   VirtualMachineHostResources,
   HostReadStatus,
   VirtualMachineDefinition,
+  VirtualMachineDefinitionUpdate,
   VirtualMachinePendingChange
 } from '@/shared/contracts/virtual-machines'
 
@@ -224,6 +229,16 @@ const DefinitionEditor = ({
   const definitionChanges = domainEdited ? 1 : countChanges(draft) + (domainBase ? 1 : 0)
   const changeCount = definitionChanges + (tuning?.count ?? 0)
   const disabled = saving || previewing || !hostCurrent
+  const tTuning = useTranslations('virtualMachines.machine.tuning')
+  const tuningItems =
+    review && tuning?.saved && tuning.draft && tuning.count > 0
+      ? tuningReview(
+          tuning.saved,
+          tuning.draft,
+          (key, values) => tTuning(key as never, values as never),
+          tTuning(tuning.live ? 'appliesNow' : 'appliesNextStart')
+        )
+      : []
 
   const labels: HardwareRowLabels = {
     kind: kind => t(`kinds.${kind}` as never),
@@ -340,6 +355,12 @@ const DefinitionEditor = ({
     }
   }
 
+  /** Keeps the saved definition from a write's result, and says when the write takes effect. */
+  const storeDefinition = ({ appliesAt, ...next }: VirtualMachineDefinitionUpdate) => {
+    queryClient.setQueryData(machineDefinitionQueryKey(hostId, uuid), next)
+    return appliesAt
+  }
+
   const apply = async () => {
     saveFeedback.resetSaveFeedback()
     setSaving(true)
@@ -348,8 +369,7 @@ const DefinitionEditor = ({
     try {
       const result = await updateVirtualMachineDefinitionAction(hostId, uuid, pendingChange())
       if (result.ok) {
-        const { appliesAt, ...next } = result.data
-        queryClient.setQueryData(machineDefinitionQueryKey(hostId, uuid), next)
+        const appliesAt = storeDefinition(result.data)
         void queryClient.invalidateQueries({ queryKey: machineInsightsQueryKey(hostId, uuid) })
         void queryClient.invalidateQueries({ queryKey: ['virtual-machines'], exact: false, refetchType: 'inactive' })
         const fresh = emptyDraft()
@@ -388,6 +408,31 @@ const DefinitionEditor = ({
       failureText.toast(t('failed.title'), error)
     } finally {
       setSaving(false)
+    }
+  }
+
+  const [discarding, setDiscarding] = useState(false)
+  /** Stores the hardware the machine runs with again, so nothing waits for its next start. */
+  const discardPending = async () => {
+    setDiscarding(true)
+    try {
+      const result = await discardVirtualMachinePendingChangesAction(hostId, uuid, savedDefinition.revision)
+      if (!result.ok) {
+        if (result.error.code === 'conflict') setConflict(true)
+        failureText.toast(t('pending.discardFailed'), new ActionResultError(result.error))
+        return false
+      }
+      tuning?.reset()
+      storeDefinition(result.data)
+      void queryClient.invalidateQueries({ queryKey: machineInsightsQueryKey(hostId, uuid) })
+      void tuning?.refresh()
+      toast({ title: t('pending.discarded'), variant: 'success' })
+      return true
+    } catch (error) {
+      failureText.toast(t('pending.discardFailed'), error)
+      return false
+    } finally {
+      setDiscarding(false)
     }
   }
 
@@ -707,6 +752,9 @@ const DefinitionEditor = ({
                   pending={pending.data}
                   nameOf={pendingName}
                   onSelect={pendingTarget}
+                  onDiscard={hostCurrent ? discardPending : undefined}
+                  discarding={discarding}
+                  unsavedEdits={changeCount > 0}
                 />
                 {savedDefinition.running && pendingCount(pending.data) === 0 ? (
                   <div className='flex items-center gap-2 text-xs text-foreground-muted'>
@@ -727,7 +775,7 @@ const DefinitionEditor = ({
             saveLabel={e('review')}
             saveDisabled={localInvalid || (!domainEdited && invalid)}
             note={definition.running ? t('note') : undefined}
-            onSave={() => (definitionChanges === 0 ? void applyTuning() : setReview(true))}
+            onSave={() => setReview(true)}
             onDiscard={discardAll}
           />
         </div>
@@ -758,11 +806,12 @@ const DefinitionEditor = ({
         domainEdited={domainEdited}
         localDomainBefore={domainBaseline}
         localDomainAfter={domainText}
+        tuningItems={tuningItems}
         disabled={disabled || (!domainEdited && invalid) || localInvalid}
         onClose={() => setReview(false)}
         onSave={() => {
           setReview(false)
-          void apply()
+          void (definitionChanges === 0 ? applyTuning() : apply())
         }}
       />
       <AddDeviceDialog

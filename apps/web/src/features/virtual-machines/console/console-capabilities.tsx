@@ -20,7 +20,7 @@ export type ConsoleCapability = {
 }
 
 /** What the console can do for the machine, from what the orchestrator reads of it. */
-export const consoleCapabilities = (info: VirtualMachineConsoleInfo): ConsoleCapability[] => {
+const consoleCapabilities = (info: VirtualMachineConsoleInfo): ConsoleCapability[] => {
   let vnc: CapabilityState = 'off'
   if (info.vnc.state === 'ready') vnc = 'on'
   else if (info.vnc.state === 'unreachable') vnc = 'unavailable'

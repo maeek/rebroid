@@ -2,14 +2,11 @@ import type { VirtualMachineNetworkSettings } from '@/shared/contracts/virtual-m
 
 export type NetworkSettings = VirtualMachineNetworkSettings
 export type NetworkIp = NetworkSettings['ips'][number]
-export type NetworkDhcp = NonNullable<NetworkIp['dhcp']>
 export type NetworkRate = NonNullable<NetworkSettings['bandwidth']['inbound']>
-export type NetworkBandwidth = NetworkSettings['bandwidth']
 export type NetworkPortGroup = NetworkSettings['portGroups'][number]
 
 /** How guests reach the world: the choices of the editor, a step above libvirt's forward modes. */
-export const networkKinds = ['nat', 'route', 'open', 'isolated', 'bridge', 'direct'] as const
-export type NetworkKind = (typeof networkKinds)[number]
+export type NetworkKind = 'nat' | 'route' | 'open' | 'isolated' | 'bridge' | 'direct'
 
 /** The macvtap modes of a direct network. `bridge` here is macvtap's bridge mode, not a host bridge. */
 export const directModes = ['bridge', 'private', 'vepa', 'passthrough'] as const
@@ -112,18 +109,6 @@ export const ipv4Subnet = (ip: Pick<NetworkIp, 'address' | 'prefix'>) => {
   const size = 2 ** (32 - ip.prefix)
   const network = Math.floor(address / size) * size
   return { network, broadcast: network + size - 1, first: network + 1, last: network + size - 2, address, size }
-}
-
-/** How many addresses the DHCP ranges of an IPv4 range hand out, counting only those inside the subnet. */
-export const dhcpPoolSize = (ip: NetworkIp) => {
-  const subnet = ipv4Subnet(ip)
-  if (!subnet || !ip.dhcp) return null
-  return ip.dhcp.ranges.reduce((total, range) => {
-    const start = ipv4Value(range.start)
-    const end = ipv4Value(range.end)
-    if (start === null || end === null || end < start) return total
-    return total + Math.max(0, Math.min(end, subnet.last) - Math.max(start, subnet.first) + 1)
-  }, 0)
 }
 
 /** A DHCP range for a subnet: the upper half of its host addresses, after the network's own address. */

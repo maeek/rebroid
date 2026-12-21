@@ -10,6 +10,7 @@ export type VirtualMachineAbilities = {
   editDetails: boolean
   configureConsole: boolean
   viewBackendDetails: boolean
+  manageSnapshots: boolean
   openConsole: boolean
   console: VmConsoleCapabilities
 }
@@ -32,6 +33,7 @@ export const virtualMachineAbilities = (
       editDetails: true,
       configureConsole: true,
       viewBackendDetails: true,
+      manageSnapshots: true,
       openConsole: true,
       console: { control: true, clipboard: true }
     }
@@ -48,6 +50,7 @@ export const virtualMachineAbilities = (
     editDetails: allowed('virtual-machines:edit-details'),
     configureConsole: allowed('virtual-machines:configure-console'),
     viewBackendDetails: allowed('virtual-machines:view-backend-details'),
+    manageSnapshots: allowed('virtual-machines:manage-snapshots'),
     openConsole: allowed('virtual-machines:open-console'),
     console
   }

@@ -27,13 +27,14 @@ type ActivityProps = Awaited<ReturnType<typeof loadApplicationActivity>> & {
   application: { id: string; name: string; href: string; resourceType: string }
 }
 
-/** The sections an account may open. XML, Devices, Health and Recovery need backend details. */
+/** The sections an account may open. XML, Devices, Health and Recovery need backend details; Snapshots its own permission. */
 export const machineViewsFor = (abilities: VirtualMachineAbilities, isAdmin: boolean): VirtualMachineView[] =>
   virtualMachineViews.filter(view => {
     if (view === 'console') return abilities.openConsole || abilities.configureConsole
     if (view === 'devices' || view === 'xml' || view === 'recovery' || view === 'health') {
       return abilities.viewBackendDetails
     }
+    if (view === 'snapshots') return abilities.manageSnapshots
     if (view === 'activity') return isAdmin
     return true
   })

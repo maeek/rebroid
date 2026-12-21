@@ -40,6 +40,7 @@ const metadataInput = target.extend({
     .refine(details => Object.keys(details).length > 0)
 })
 const definitionInput = target.extend({ change: definitionChangeSchema })
+const discardInput = target.extend({ expectedRevision: z.string().regex(/^[0-9a-f]{64}$/) })
 const autostartInput = target.extend({ enabled: z.boolean() })
 const snapshotName = z.string().regex(snapshotNamePattern)
 const snapshotInput = target.extend({
@@ -164,7 +165,22 @@ export const updateVirtualMachineDefinitionAction = async (
     { fallbackMessage: 'Could not save the hardware changes.' }
   )
 
-/** Takes a snapshot of the machine's disks, and of its memory while it runs. For administrators. */
+/** Drops the hardware changes a running machine waits to get at its next start. */
+export const discardVirtualMachinePendingChangesAction = async (
+  hostId: string,
+  uuid: string,
+  expectedRevision: string
+) =>
+  runSafeAction<VirtualMachineDefinitionUpdate>(
+    async () => {
+      const { caller } = await authorizeVirtualMachines('editDetails')
+      const input = parseActionInput(discardInput, { hostId, uuid, expectedRevision })
+      return client.discardPendingDefinition(caller, input.hostId, input.uuid, input.expectedRevision)
+    },
+    { fallbackMessage: 'Could not drop the waiting changes.' }
+  )
+
+/** Takes a snapshot of the machine's disks, and of its memory while it runs. */
 export const createVirtualMachineSnapshotAction = async (
   hostId: string,
   uuid: string,
@@ -172,29 +188,29 @@ export const createVirtualMachineSnapshotAction = async (
 ) =>
   runSafeAction<VirtualMachineSnapshot>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const { caller } = await authorizeVirtualMachines('manageSnapshots')
       const input = parseActionInput(snapshotInput, { hostId, uuid, snapshot })
       return client.createSnapshot(caller, input.hostId, input.uuid, input.snapshot)
     },
     { fallbackMessage: 'Could not take the snapshot.' }
   )
 
-/** Returns the machine to a snapshot. What happened since is lost. For administrators. */
+/** Returns the machine to a snapshot. What happened since is lost. */
 export const revertVirtualMachineSnapshotAction = async (hostId: string, uuid: string, name: string) =>
   runSafeAction<VirtualMachineActionResponse>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const { caller, maxOpenMachines } = await authorizeVirtualMachines('manageSnapshots')
       const input = parseActionInput(snapshotTarget, { hostId, uuid, name })
-      return client.revertSnapshot(caller, input.hostId, input.uuid, input.name)
+      return client.revertSnapshot(caller, input.hostId, input.uuid, input.name, maxOpenMachines)
     },
     { fallbackMessage: 'Could not revert to the snapshot.' }
   )
 
-/** Deletes one snapshot; the ones taken after it are kept. For administrators. */
+/** Deletes one snapshot; the ones taken after it are kept. */
 export const deleteVirtualMachineSnapshotAction = async (hostId: string, uuid: string, name: string) =>
   runSafeAction<void>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const { caller } = await authorizeVirtualMachines('manageSnapshots')
       const input = parseActionInput(snapshotTarget, { hostId, uuid, name })
       await client.deleteSnapshot(caller, input.hostId, input.uuid, input.name)
     },

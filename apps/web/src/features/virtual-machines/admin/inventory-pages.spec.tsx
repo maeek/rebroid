@@ -11,6 +11,7 @@ import { VolumesPageClient } from './volumes-page-client'
 const push = vi.fn()
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
+  useParams: () => ({}),
   usePathname: () => '/virtual-machines/networks',
   useRouter: () => ({ push, refresh, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams()

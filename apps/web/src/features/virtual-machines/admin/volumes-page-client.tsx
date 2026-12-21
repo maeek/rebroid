@@ -2,11 +2,12 @@
 
 import { useState } from 'react'
 import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -16,10 +17,12 @@ import { MachineStateBadge } from '@/shared/ui/machine-state/machine-state-badge
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
+import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { VmResourceTile, vmResourceIcons } from '../grid/vm-grid-cells'
+import { BadgesSkeleton, FieldsPanelSkeleton } from '../loading/vm-skeletons'
 import { CapacityBreakdown } from './capacity-bar'
 import { poolStateTone, poolViewHref, poolViews, type PoolView } from './inventory-model'
 import { DeactivatePoolsDialog, RemovePoolDialog, usePoolActions, type PoolTarget } from './pool-actions'
@@ -197,6 +200,19 @@ export const VolumesPageClient = ({
   const refresh = useInventoryRefresh(data)
   const searchParams = useSearchParams()
   const pool = data?.pool ?? null
+  const params = useParams<{ hostId?: string; poolUuid?: string }>()
+  // While the pool loads its tabs still link from the address.
+  const tabTarget =
+    loading && params.hostId && params.poolUuid ? { hostId: params.hostId, uuid: params.poolUuid } : null
+  const placeholder =
+    loading && !pool
+      ? {
+          title: <PageTitleSkeleton />,
+          badges: <BadgesSkeleton count={3} />,
+          meta: <Skeleton className='h-4 w-56 max-w-full' />,
+          action: <Skeleton className='h-8 w-20' />
+        }
+      : null
   return (
     <StandardPage
       gridToolbar={view === 'volumes'}
@@ -205,7 +221,7 @@ export const VolumesPageClient = ({
       <CompactPageHeader
         section={{ label: navigation('groups.virtualMachines') }}
         trail={[{ label: t('section'), href: '/virtual-machines/storage-pools' }]}
-        title={pool?.name ?? poolUuid ?? t('title')}
+        title={placeholder?.title ?? pool?.name ?? poolUuid ?? t('title')}
         breadcrumbLabel={t(`views.${view}`)}
         leading={
           <VmResourceTile
@@ -224,7 +240,9 @@ export const VolumesPageClient = ({
               {pool.type ? <Badge variant='neutral'>{tPool(`type.${pool.type}`)}</Badge> : null}
               {pool.autostart ? <Badge variant='neutral'>{tPool('columns.autostart')}</Badge> : null}
             </>
-          ) : undefined
+          ) : (
+            placeholder?.badges
+          )
         }
         meta={
           pool && data ? (
@@ -232,9 +250,11 @@ export const VolumesPageClient = ({
               <span>{t('onHost', { host: data.hostName })}</span>
               {pool.path ? <span className='font-mono'>· {pool.path}</span> : null}
             </span>
-          ) : undefined
+          ) : (
+            placeholder?.meta
+          )
         }
-        actions={pool ? <PoolPowerButton pool={pool} /> : undefined}
+        actions={pool ? <PoolPowerButton pool={pool} /> : placeholder?.action}
         breadcrumbRefresh={
           <PlatformPageRefreshButton
             disabled={loading}
@@ -254,17 +274,29 @@ export const VolumesPageClient = ({
         ) : (
           <>
             {data ? <HostReadStatusNotices hosts={[data.volumes.host]} /> : null}
-            {pool ? (
+            {pool || tabTarget ? (
               <ResourceNavigation
                 label={t('sections')}
                 preserveScroll
                 items={poolViews.map(item => ({
                   id: item,
                   label: t(`views.${item}`),
-                  href: poolViewHref(pool, item),
+                  href: poolViewHref(pool ?? tabTarget ?? { hostId: '', uuid: '' }, item),
                   current: view === item
                 }))}
               />
+            ) : null}
+            {view === 'overview' && loading && !pool ? (
+              <>
+                <FieldsPanelSkeleton
+                  fields={8}
+                  titleWidth='w-24'
+                />
+                <FieldsPanelSkeleton
+                  fields={1}
+                  titleWidth='w-28'
+                />
+              </>
             ) : null}
             {view === 'overview' && pool && data ? (
               <>

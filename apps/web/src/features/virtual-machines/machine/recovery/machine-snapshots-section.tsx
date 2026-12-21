@@ -285,7 +285,7 @@ const SnapshotItem = ({
  * The machine's snapshots as a timeline, newest first, with the one it runs from marked. Administrators take, revert
  * and delete them; each change goes through the machine's change queue and shows in its activity.
  */
-export const MachineSnapshotsSection = ({ machine, canManage }: { machine: Machine; canManage: boolean }) => {
+export const MachineSnapshotsSection = ({ machine, canManage = true }: { machine: Machine; canManage?: boolean }) => {
   const t = useTranslations('virtualMachines.machine.recovery.snapshots')
   const queryClient = useQueryClient()
   const failureText = useFailureText()

@@ -74,7 +74,11 @@ const get = (handler: (request: Request, context: { params: Promise<never> }) =>
 const machineParams = { hostId, uuid }
 const hostParams = { hostId }
 
-type Route = { name: string; call: () => Promise<Response>; permission: 'view' | 'view-backend-details' | 'admin' }
+type Route = {
+  name: string
+  call: () => Promise<Response>
+  permission: 'view' | 'view-backend-details' | 'manage-snapshots' | 'admin'
+}
 const routes: Route[] = [
   { name: 'machines', call: () => get(getMachines as never), permission: 'view' },
   { name: 'machine', call: () => get(getMachine as never, machineParams), permission: 'view' },
@@ -104,7 +108,7 @@ const routes: Route[] = [
   {
     name: 'machine snapshots',
     call: () => get(getMachineSnapshots as never, machineParams),
-    permission: 'view-backend-details'
+    permission: 'manage-snapshots'
   },
   { name: 'machine tuning', call: () => get(getMachineTuning as never, machineParams), permission: 'admin' },
   { name: 'machine storage', call: () => get(getMachineStorage as never, machineParams), permission: 'admin' },

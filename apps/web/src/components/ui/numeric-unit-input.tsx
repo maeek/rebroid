@@ -29,7 +29,9 @@ export const InlineUnitInput = ({
         {...props}
         aria-describedby={[props['aria-describedby'], unitId].filter(Boolean).join(' ') || undefined}
         type='number'
-        className='pr-24 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+        // Room for the unit only while it shows, so an empty box has its whole width for the placeholder.
+        style={empty ? undefined : { paddingInlineEnd: `calc(1.5rem + ${unit.length}ch)` }}
+        className='tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
       />
       <span
         id={unitId}

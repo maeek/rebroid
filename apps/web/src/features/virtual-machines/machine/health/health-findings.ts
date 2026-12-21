@@ -3,7 +3,7 @@ import type { VirtualMachineHealth, VirtualMachineSummary } from '@/shared/contr
 export type HealthTone = 'danger' | 'warning' | 'info' | 'success'
 
 /** The kinds of finding the health view explains, each with its own message. */
-export type HealthFindingKind =
+type HealthFindingKind =
   | 'stopped'
   | 'healthy'
   | 'ioPaused'
@@ -25,7 +25,7 @@ export type HealthFinding = {
 }
 
 /** Below this share of the guest's memory left usable, the health view warns. */
-export const lowMemoryShare = 0.1
+const lowMemoryShare = 0.1
 
 const toneOrder: HealthTone[] = ['danger', 'warning', 'info', 'success']
 

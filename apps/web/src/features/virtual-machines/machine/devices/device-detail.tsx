@@ -4,22 +4,12 @@ import { useState, type ReactNode } from 'react'
 import { IconArrowBackUp, IconChevronLeft, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { FormField } from '@/components/ui/form-field'
-import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { cn } from '@/lib/utils'
 import { SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { XmlEditor } from '@/shared/ui/xml-editor'
-import {
-  isXmlManaged,
-  resourceLimits,
-  type AddedDevice,
-  type DeviceKind,
-  type Draft,
-  type FieldValue,
-  type Resources
-} from './definition-draft'
+import { isXmlManaged, type AddedDevice, type DeviceKind, type Draft, type FieldValue } from './definition-draft'
 import { usesFields } from './device-catalog'
 import { DeviceFieldsForm } from './device-fields'
 import { HostDevicePicker } from './host-device-picker'
@@ -72,71 +62,6 @@ const DeviceErrorNotice = ({ codes }: { codes: readonly string[] | undefined }) 
       tone='danger'
       title={codesText(codes, code => t(`errors.${code}` as never))}
     />
-  )
-}
-
-/** CPU and memory. */
-export const ResourcesDetail = ({
-  saved,
-  resources,
-  errors,
-  disabled,
-  onBack,
-  hideTitle = false,
-  onChange
-}: {
-  saved: Resources
-  resources: Resources
-  /** Error codes by `vcpus` and `memoryMiB`. */
-  errors: Record<string, string[]>
-  disabled: boolean
-  onBack?: () => void
-  /** Leaves the title to the panel around it. */
-  hideTitle?: boolean
-  onChange: (key: keyof Resources, value: number) => void
-}) => {
-  const t = useTranslations('virtualMachines.machine.devices')
-  const fields = [
-    { key: 'vcpus', hint: t('resources.vcpusHint') },
-    { key: 'memoryMiB', hint: t('resources.memoryMiBHint') }
-  ] as const
-  return (
-    <div className='grid min-w-0 content-start gap-5'>
-      {hideTitle ? null : (
-        <DetailHeader
-          title={t('resources.title')}
-          onBack={onBack}
-        />
-      )}
-      <div className='grid gap-4 sm:grid-cols-2'>
-        {fields.map(({ key, hint }) => {
-          const codes = errors[key]
-          return (
-            <FormField
-              key={key}
-              layout='vertical'
-              label={t(`resources.${key}`)}
-              hint={hint}
-              modified={saved[key] !== resources[key]}
-              error={codes ? codesText(codes, code => t(`errors.${code}` as never)) : undefined}
-            >
-              <Input
-                name={key}
-                type='number'
-                inputMode='numeric'
-                min={resourceLimits[key].min}
-                max={resourceLimits[key].max}
-                disabled={disabled}
-                value={resources[key] === null || Number.isNaN(resources[key]) ? '' : resources[key]}
-                onChange={event =>
-                  onChange(key, event.target.value.trim() === '' ? Number.NaN : Number(event.target.value))
-                }
-              />
-            </FormField>
-          )
-        })}
-      </div>
-    </div>
   )
 }
 

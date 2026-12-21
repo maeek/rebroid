@@ -150,10 +150,16 @@ export const ProcessorTuning = ({ editor, disabled }: { editor: TuningEditor; di
               cpus: draft.vcpuPins[vcpu] ?? [],
               runningOn: placement.get(vcpu) ?? null
             })),
-            { id: rowId.emulator, label: t('pinning.emulator'), cpus: draft.emulatorPin },
+            {
+              id: rowId.emulator,
+              label: t('pinning.emulator'),
+              hint: t('pinning.emulatorHint'),
+              cpus: draft.emulatorPin
+            },
             ...draft.iothreads.map(id => ({
               id: rowId.iothread(id),
               label: t('pinning.iothread', { number: id }),
+              hint: t('pinning.iothreadHint'),
               cpus: draft.iothreadPins[id] ?? []
             }))
           ]
@@ -488,19 +494,24 @@ const RateInputs = ({
       description={rate ? t('limited') : t('unlimited')}
       wide
     >
-      <div className='flex flex-wrap justify-end gap-2'>
+      <div className='grid w-full grid-cols-3 gap-2 sm:w-[29rem]'>
         {(['average', 'peak', 'burst'] as const).map(key => (
-          <InlineUnitInput
+          <label
             key={key}
-            aria-label={`${label}: ${t(key)}`}
-            unit={key === 'burst' ? 'KiB' : 'KiB/s'}
-            placeholder={key === 'average' ? t('unlimited') : t(key)}
-            min={key === 'average' ? 1 : 0}
-            className='w-36'
-            disabled={disabled || (key !== 'average' && !rate)}
-            value={rate ? rate[key] || '' : ''}
-            onChange={event => set(key, event.target.value)}
-          />
+            className='grid min-w-0 gap-1'
+          >
+            <span className='px-1 text-xs text-foreground-muted'>{t(key)}</span>
+            <InlineUnitInput
+              aria-label={`${label}: ${t(key)}`}
+              unit={key === 'burst' ? 'KiB' : 'KiB/s'}
+              placeholder={key === 'average' ? t('unlimited') : '—'}
+              min={key === 'average' ? 1 : 0}
+              className='w-full'
+              disabled={disabled || (key !== 'average' && !rate)}
+              value={rate ? rate[key] || '' : ''}
+              onChange={event => set(key, event.target.value)}
+            />
+          </label>
         ))}
       </div>
     </SettingsField>

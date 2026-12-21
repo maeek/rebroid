@@ -233,7 +233,7 @@ export const readMachineGuestInfo = async (hostIdParam: string, uuidParam: strin
 }
 
 export const readMachineSnapshots = async (hostIdParam: string, uuidParam: string) => {
-  const { caller } = await authorizeVirtualMachines('viewBackendDetails')
+  const { caller } = await authorizeVirtualMachines('manageSnapshots')
   return client.listSnapshots(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
 }
 

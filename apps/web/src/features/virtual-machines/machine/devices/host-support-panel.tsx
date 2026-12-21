@@ -20,7 +20,7 @@ const statusTones: Record<VirtualMachineSupportStatus, BadgeTone> = {
 const statusOrder: VirtualMachineSupportStatus[] = ['unsupported', 'unknown', 'supported']
 
 /** The machine's checked values, the ones the host does not support first. */
-export const orderedChecks = (checks: readonly Check[]) =>
+const orderedChecks = (checks: readonly Check[]) =>
   [...checks].sort((a, b) => statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status))
 
 const SupportBadge = ({ status }: { status: VirtualMachineSupportStatus }) => {

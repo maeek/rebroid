@@ -162,7 +162,7 @@ describe('raw machine page', () => {
       within(tabs)
         .getAllByRole('link')
         .map(link => link.textContent)
-    ).toEqual(['Overview', 'Hardware', 'Health', 'Recovery', 'Console', 'Activity'])
+    ).toEqual(['Overview', 'Hardware', 'Health', 'Snapshots', 'Recovery', 'Console', 'Activity'])
     expect(within(tabs).getByRole('link', { name: 'Hardware' })).toHaveAttribute(
       'href',
       `/virtual-machines/machines/local/${previewDetail.machine.uuid}/devices`
@@ -268,11 +268,10 @@ describe('raw machine page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Review changes' }))
     const dialog = await screen.findByRole('dialog', { name: 'Review changes' })
     expect(within(dialog).getByRole('region', { name: 'Processor' })).toBeVisible()
-    fireEvent.click(within(dialog).getByRole('button', { name: /Input device/ }))
     const group = within(dialog).getByRole('region', { name: 'Input device' })
     expect(within(group).getByText('Added')).toBeVisible()
-    expect(within(group).getByLabelText('After Keyboard')).toBeVisible()
-    expect(within(group).getByLabelText('After USB')).toBeVisible()
+    expect(within(group).getByLabelText('After: Keyboard')).toBeVisible()
+    expect(within(group).getByLabelText('After: USB')).toBeVisible()
     fireEvent.click(within(dialog).getByRole('radio', { name: 'XML' }))
     const comparison = await within(dialog).findByRole('group', { name: 'XML comparison' })
     expect(comparison).toHaveAttribute('data-after', expect.stringContaining('<input type="keyboard" bus="usb"/>'))

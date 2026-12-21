@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { IconArrowRight, IconChevronRight, IconMinus, IconPlus, IconSettings } from '@tabler/icons-react'
+import { IconClockHour4 } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { cn } from '@/lib/utils'
+import { ChangeList, ChangeTally, type ChangeListItem, type ChangeListLabels } from './change-list'
 import {
   domainReview,
   draftReview,
@@ -57,9 +58,10 @@ const groupTitle = (group: ReviewGroup, t: ReturnType<typeof useTranslations<'vi
   return t(`kinds.${group.kind}`)
 }
 
-const FieldChange = ({ field, group }: { field: ReviewField; group: ReviewGroup }) => {
-  const t = useTranslations('virtualMachines.machine.devices')
-  const r = useTranslations('virtualMachines.machine.devices.review')
+type DevicesT = ReturnType<typeof useTranslations<'virtualMachines.machine.devices'>>
+type ReviewT = ReturnType<typeof useTranslations<'virtualMachines.machine.devices.review'>>
+
+const fieldLabel = (field: ReviewField, group: ReviewGroup, t: DevicesT) => {
   const path = field.path.replace(/\[\d+\]/g, '')
   const xmlLabel = xmlFieldLabel(path)
   let label = words(field.path.split('.').slice(1).join(' · ') || field.path)
@@ -77,210 +79,110 @@ const FieldChange = ({ field, group }: { field: ReviewField; group: ReviewGroup 
   else if (path === 'os.boot.dev') label = t('editor.bootOrder')
   const repeated = field.path.match(/\[\d+\]/g)
   if (repeated && !label.includes('[')) label += ` ${repeated.join(' ')}`
-
-  const value = (raw: FieldValue | undefined) => {
-    if (raw === undefined || raw === null || raw === '') return r('emptyValue')
-    if (typeof raw === 'boolean') return raw ? r('yes') : r('no')
-    if (field.source === 'resource' && path === 'memoryMiB') return `${raw} MiB`
-    if (
-      typeof raw === 'string' &&
-      (field.source === 'typed' || field.source === 'tuning' || deviceFieldOptions(path, raw).length)
-    )
-      return deviceOptionLabel(raw)
-    return String(raw)
-  }
-  const cell = (which: 'before' | 'after') => (
-    <span
-      className={cn(
-        'min-w-0 rounded px-2.5 py-1.5 [overflow-wrap:anywhere]',
-        field[which] === undefined && 'text-foreground-muted',
-        field[which] !== undefined && (which === 'before' ? 'bg-danger/10 text-danger' : 'bg-primary/10 text-primary')
-      )}
-      aria-label={`${r(which)} ${value(field[which])}`}
-    >
-      {value(field[which])}
-    </span>
-  )
-  return (
-    <div className='grid min-w-0 gap-2 px-4 py-2.5 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:items-start'>
-      <dt className='min-w-0 py-1.5 font-medium text-foreground-muted [overflow-wrap:anywhere]'>{label}</dt>
-      {group.status === 'update' ? (
-        <dd className='grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2'>
-          {cell('before')}
-          <IconArrowRight
-            aria-hidden='true'
-            className='mt-2 size-4 shrink-0 text-foreground-muted'
-          />
-          {cell('after')}
-        </dd>
-      ) : (
-        <dd className='min-w-0 grid'>{cell(group.status === 'add' ? 'after' : 'before')}</dd>
-      )}
-    </div>
-  )
+  return label
 }
 
-const changeIcons = { add: IconPlus, remove: IconMinus, update: IconSettings }
-
-const Group = ({ group }: { group: ReviewGroup }) => {
-  const t = useTranslations('virtualMachines.machine.devices')
-  const r = useTranslations('virtualMachines.machine.devices.review')
-  const title = groupTitle(group, t)
-  const Icon = changeIcons[group.status]
-  return (
-    <section
-      className='min-w-0 overflow-hidden rounded-panel border border-surface-border bg-surface-editor'
-      aria-label={title}
-    >
-      <div className='flex items-start justify-between gap-3 px-4 py-3'>
-        <div className='flex min-w-0 items-center gap-3'>
-          <span
-            className={cn(
-              'grid size-9 shrink-0 place-items-center rounded-control bg-control text-foreground-muted',
-              group.status === 'add' && 'bg-primary/15 text-primary',
-              group.status === 'remove' && 'bg-danger/15 text-danger'
-            )}
-          >
-            <Icon className='size-4' />
-          </span>
-          <div className='min-w-0 [overflow-wrap:anywhere]'>
-            <h3 className='text-base font-medium'>{title}</h3>
-            {group.name && group.name.toLowerCase() !== title.toLowerCase() ? (
-              <p className='text-xs text-foreground-muted'>{group.name}</p>
-            ) : null}
-          </div>
-        </div>
-        <span
-          className={cn(
-            'shrink-0 rounded-full bg-control px-2.5 py-1 text-xs font-medium text-foreground-muted',
-            group.status === 'add' && 'bg-primary/10 text-primary',
-            group.status === 'remove' && 'bg-danger/10 text-danger'
-          )}
-        >
-          {r(group.status)}
-        </span>
-      </div>
-      {group.fields.length ? (
-        <>
-          <div className='grid min-w-0 gap-2 border-t border-surface-border px-4 pt-3 text-xs text-foreground-muted sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]'>
-            <div className='hidden sm:block' />
-            {group.status === 'update' ? (
-              <div className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2'>
-                <span className='px-2.5'>{r('before')}</span>
-                <span className='w-4' />
-                <span className='px-2.5'>{r('after')}</span>
-              </div>
-            ) : (
-              <div className='px-2.5'>{r(group.status === 'add' ? 'after' : 'before')}</div>
-            )}
-          </div>
-          <dl className='divide-y divide-surface-border'>
-            {group.fields.map(field => (
-              <FieldChange
-                key={`${field.source}:${field.path}`}
-                field={field}
-                group={group}
-              />
-            ))}
-          </dl>
-        </>
-      ) : (
-        <p className='border-t border-surface-border px-4 py-3 text-xs text-foreground-muted'>{r('xmlOnly')}</p>
-      )}
-    </section>
+const fieldValue = (raw: FieldValue | undefined, field: ReviewField, r: ReviewT): string | null => {
+  const path = field.path.replace(/\[\d+\]/g, '')
+  if (raw === undefined || raw === null || raw === '') return null
+  if (typeof raw === 'boolean') return raw ? r('yes') : r('no')
+  if (field.source === 'resource' && path === 'memoryMiB') return `${raw.toLocaleString()} MiB`
+  if (
+    typeof raw === 'string' &&
+    (field.source === 'typed' || field.source === 'tuning' || deviceFieldOptions(path, raw).length)
   )
+    return deviceOptionLabel(raw)
+  return String(raw)
+}
+
+/** A review group as a change card. */
+const reviewItem = (group: ReviewGroup, t: DevicesT, r: ReviewT, tag?: string): ChangeListItem => ({
+  id: group.id,
+  title: groupTitle(group, t),
+  subtitle: group.name,
+  status: group.status,
+  tag,
+  emptyNote: r('xmlOnly'),
+  fields: group.fields.map(field => ({
+    id: `${field.source}:${field.path}`,
+    label: fieldLabel(field, group, t),
+    before: fieldValue(field.before, field, r),
+    after: fieldValue(field.after, field, r)
+  }))
+})
+
+export const useChangeLabels = (): ChangeListLabels => {
+  const r = useTranslations('virtualMachines.machine.devices.review')
+  return {
+    status: { add: r('add'), remove: r('remove'), update: r('update') },
+    before: r('before'),
+    after: r('after'),
+    empty: r('emptyValue')
+  }
 }
 
 const VisualReview = ({
-  groups,
-  selectedId,
-  onSelect,
+  definitionItems,
+  tuningItems,
+  running,
   filter,
   onFilter
 }: {
-  groups: ReviewGroup[]
-  selectedId: string | null
-  onSelect: (id: string) => void
+  definitionItems: ChangeListItem[]
+  tuningItems: ChangeListItem[]
+  running: boolean
   filter: string
   onFilter: (filter: string) => void
 }) => {
-  const t = useTranslations('virtualMachines.machine.devices')
   const r = useTranslations('virtualMachines.machine.devices.review')
+  const labels = useChangeLabels()
   const needle = filter.trim().toLowerCase()
-  const visible = groups.filter(group =>
-    [groupTitle(group, t), group.name, r(group.status)].some(value => value?.toLowerCase().includes(needle))
-  )
-  const selected = visible.find(group => group.id === selectedId) ?? visible[0]
-  if (!groups.length)
+  const matches = (item: ChangeListItem) =>
+    !needle ||
+    [item.title, item.subtitle, labels.status[item.status], ...item.fields.map(field => field.label)].some(value =>
+      value?.toLowerCase().includes(needle)
+    )
+  const all = [...definitionItems, ...tuningItems]
+  const shownDefinition = definitionItems.filter(matches)
+  const shownTuning = tuningItems.filter(matches)
+  if (!all.length)
     return <p className='rounded-panel bg-surface-editor p-4 text-sm text-foreground-muted'>{r('xmlOnly')}</p>
+  const grouped = definitionItems.length > 0 && tuningItems.length > 0
   return (
-    <div className='grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,11rem)_minmax(0,1fr)] gap-4 md:grid-cols-[16rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]'>
-      <div className='flex min-h-0 min-w-0 flex-col gap-2'>
-        <div className='flex shrink-0 items-center justify-between gap-2 px-1 text-xs font-medium text-foreground-muted'>
-          <span>{r('changeCount', { count: groups.length })}</span>
+    <div className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
+      <div className='flex shrink-0 flex-wrap items-center justify-between gap-2 px-1'>
+        <div className='flex flex-wrap items-center gap-3'>
+          <span className='text-sm font-medium'>{r('changeCount', { count: all.length })}</span>
+          <ChangeTally
+            items={all}
+            labels={labels}
+          />
         </div>
-        {groups.length > 4 ? (
+        {all.length > 5 ? (
           <Input
             type='search'
             aria-label={r('filter')}
             placeholder={r('filter')}
             value={filter}
             onChange={event => onFilter(event.target.value)}
+            className='w-full sm:w-56'
           />
         ) : null}
-        <ul className='scrollbar-thin min-h-0 min-w-0 flex-1 space-y-1 overflow-y-auto pe-2 [scrollbar-gutter:stable]'>
-          {visible.map(group => {
-            const title = groupTitle(group, t)
-            const Icon = changeIcons[group.status]
-            return (
-              <li key={group.id}>
-                <button
-                  type='button'
-                  aria-current={selected?.id === group.id}
-                  onClick={() => onSelect(group.id)}
-                  className={cn(
-                    'flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-control px-3 py-2.5 text-left text-sm hover:bg-control-hover focus-visible:outline-ring focus-visible:outline-2',
-                    selected?.id === group.id ? 'bg-primary/15 text-primary' : 'bg-surface-editor'
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      'size-4 shrink-0 text-foreground-muted',
-                      group.status === 'add' && 'text-primary',
-                      group.status === 'remove' && 'text-danger'
-                    )}
-                  />
-                  <span className='min-w-0 flex-1 [overflow-wrap:anywhere]'>
-                    <span className='block font-medium'>{title}</span>
-                    {group.name && group.name.toLowerCase() !== title.toLowerCase() ? (
-                      <span className='line-clamp-2 block text-xs text-foreground-muted'>{group.name}</span>
-                    ) : null}
-                    <span
-                      className={cn(
-                        'block text-xs text-foreground-muted',
-                        group.status === 'add' && 'text-primary',
-                        group.status === 'remove' && 'text-danger'
-                      )}
-                    >
-                      {r(group.status)}
-                    </span>
-                  </span>
-                  <IconChevronRight className='size-4 shrink-0 text-foreground-muted' />
-                </button>
-              </li>
-            )
-          })}
-        </ul>
       </div>
-      <div className='scrollbar-thin min-h-0 min-w-0 overflow-y-auto pe-1 [scrollbar-gutter:stable]'>
-        {selected ? (
-          <Group
-            key={selected.id}
-            group={selected}
-          />
-        ) : (
+      <div className='scrollbar-thin grid min-h-0 min-w-0 flex-1 content-start gap-5 overflow-y-auto pe-1 [scrollbar-gutter:stable]'>
+        <ChangeList
+          items={shownDefinition}
+          labels={labels}
+          heading={grouped ? r(running ? 'nextStart' : 'definition') : undefined}
+        />
+        <ChangeList
+          items={shownTuning}
+          labels={labels}
+          heading={grouped ? r(running ? 'now' : 'tuning') : undefined}
+        />
+        {shownDefinition.length + shownTuning.length === 0 ? (
           <p className='rounded-panel bg-surface-editor p-4 text-sm text-foreground-muted'>{r('noMatches')}</p>
-        )}
+        ) : null}
       </div>
     </div>
   )
@@ -297,6 +199,8 @@ type ReviewProps = {
   domainEdited: boolean
   localDomainBefore: string
   localDomainAfter: string
+  /** The tuning changes saved with the definition; they apply to a running machine at once. */
+  tuningItems: ChangeListItem[]
   disabled: boolean
   onClose: () => void
   onSave: () => void
@@ -313,6 +217,7 @@ const ReviewBody = ({
   domainEdited,
   localDomainBefore,
   localDomainAfter,
+  tuningItems,
   disabled,
   onClose,
   onSave
@@ -320,11 +225,15 @@ const ReviewBody = ({
   const t = useTranslations('virtualMachines.machine.devices')
   const r = useTranslations('virtualMachines.machine.devices.review')
   const [view, setView] = useState<'settings' | 'xml'>('settings')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [filter, setFilter] = useState('')
+  const definitionChanged =
+    change.devices.length > 0 ||
+    change.domainXml !== undefined ||
+    change.resources !== undefined ||
+    change.tuning !== undefined
   const preview = useQuery({
     queryKey: ['machine-definition-review', hostId, uuid, change],
-    enabled: allowXml,
+    enabled: allowXml && definitionChanged,
     retry: false,
     gcTime: 0,
     queryFn: async () => {
@@ -352,7 +261,7 @@ const ReviewBody = ({
   let content: ReactNode
   if (view === 'settings') {
     content = (
-      <div className='flex h-full min-h-0 min-w-0 flex-col gap-3'>
+      <div className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'>
         {change.domainXml !== undefined && !preview.data && preview.isPending ? (
           <p
             role='status'
@@ -369,9 +278,9 @@ const ReviewBody = ({
           />
         ) : null}
         <VisualReview
-          groups={groups}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
+          definitionItems={groups.map(group => reviewItem(group, t, r))}
+          tuningItems={tuningItems}
+          running={definition.running}
           filter={filter}
           onFilter={setFilter}
         />
@@ -416,7 +325,7 @@ const ReviewBody = ({
       <div className='grid shrink-0 gap-2 px-1 lg:pe-9'>
         <div className='flex flex-wrap items-center justify-between gap-2'>
           <ResponsiveDialogTitle>{t('editor.review')}</ResponsiveDialogTitle>
-          {allowXml ? (
+          {allowXml && definitionChanged ? (
             <SegmentedControl<'settings' | 'xml'>
               size='sm'
               aria-label={r('view')}
@@ -431,9 +340,21 @@ const ReviewBody = ({
         </div>
         <ResponsiveDialogDescription>{r('description')}</ResponsiveDialogDescription>
       </div>
-      <div className='min-h-0 min-w-0 h-[min(62dvh,40rem)] overflow-hidden'>{content}</div>
+      <div
+        className={cn(
+          'flex min-h-0 min-w-0 flex-col overflow-hidden',
+          view === 'xml' ? 'h-[min(62dvh,40rem)]' : 'max-h-[min(62dvh,40rem)]'
+        )}
+      >
+        {content}
+      </div>
       <div className='grid shrink-0 gap-3 border-t border-surface-border pt-3'>
-        {definition.running ? <p className='text-sm text-foreground-muted'>{t('note')}</p> : null}
+        {definition.running && definitionChanged ? (
+          <p className='flex items-center gap-2 text-sm text-foreground-muted'>
+            <IconClockHour4 className='size-4 shrink-0' />
+            {t('note')}
+          </p>
+        ) : null}
         <div className='flex justify-end gap-2'>
           <Button
             variant='secondary'
@@ -461,7 +382,7 @@ export const DefinitionReviewDialog = ({ open, ...props }: ReviewProps & { open:
     }}
   >
     <ResponsiveDialogContent
-      dialogClassName='sm:max-w-6xl'
+      dialogClassName='sm:max-w-5xl'
       drawerClassName='max-h-[90dvh]'
       className='flex max-h-[88dvh] flex-col gap-4 overflow-hidden max-lg:px-5 max-lg:pb-5'
     >

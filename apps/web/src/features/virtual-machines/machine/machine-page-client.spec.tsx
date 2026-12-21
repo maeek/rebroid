@@ -98,6 +98,7 @@ describe('machine views by ability', () => {
       'overview',
       'devices',
       'health',
+      'snapshots',
       'recovery',
       'console',
       'activity',
@@ -143,6 +144,7 @@ describe('machine page frame', () => {
       'Overview',
       'Hardware',
       'Health',
+      'Snapshots',
       'Recovery',
       'Console',
       'Activity'
@@ -150,9 +152,10 @@ describe('machine page frame', () => {
     expect(links[0]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}`)
     expect(links[1]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/devices`)
     expect(links[2]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=health`)
-    expect(links[3]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=recovery`)
-    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/console`)
-    expect(links[5]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=activity`)
+    expect(links[3]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=snapshots`)
+    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=recovery`)
+    expect(links[5]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/console`)
+    expect(links[6]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=activity`)
   })
 
   it('shows a notice instead of the console without the console permission', () => {

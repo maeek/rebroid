@@ -1,23 +1,22 @@
 'use client'
 
-import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
-import { DetailFields, loadingDetailFields } from '@/shared/ui/detail-fields'
+import { virtualMachineViews } from '@/shared/model/machines/virtual-machine-links'
 import { MachineLayout } from './machine-layout'
+import { MachineViewSkeleton } from './machine-section-loading'
+import { useRouteMachineView } from './use-route-machine-view'
 
-/** The machine page's frame with skeletons for the console and the overview. */
-export const MachinePageLoading = () => (
-  <MachineLayout
-    loading
-    views={[]}
-    view='overview'
-    viewer={<Skeleton className='aspect-video max-h-[60vh] w-full rounded-panel' />}
-  >
-    <Section surface='panel'>
-      <DetailFields
-        loading
-        fields={loadingDetailFields(8)}
-      />
-    </Section>
-  </MachineLayout>
-)
+/** The machine page's frame with skeletons for the console and the section the address opens. */
+export const MachinePageLoading = () => {
+  const view = useRouteMachineView(virtualMachineViews)
+  return (
+    <MachineLayout
+      loading
+      views={[]}
+      view={view}
+      viewer={<Skeleton className='aspect-video max-h-[60vh] w-full rounded-panel' />}
+    >
+      <MachineViewSkeleton view={view} />
+    </MachineLayout>
+  )
+}

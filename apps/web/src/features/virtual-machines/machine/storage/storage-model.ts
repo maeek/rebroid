@@ -71,7 +71,7 @@ export const resizeProblem = (bytes: number | null, capacity: number | null): Re
   return null
 }
 
-export const checkpointNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
+const checkpointNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 
 export type CheckpointNameProblem = 'required' | 'invalid' | 'taken'
 

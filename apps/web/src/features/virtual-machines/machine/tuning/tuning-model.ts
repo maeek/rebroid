@@ -13,10 +13,10 @@ export type LifecycleAction = NonNullable<NonNullable<Tuning['lifecycle']['live'
 export type NumaMode = NonNullable<NonNullable<Tuning['numa']['live']>['mode']>
 
 export const memoryLimitKeys = ['hardLimitKib', 'softLimitKib', 'swapHardLimitKib'] as const
-export type MemoryLimitKey = (typeof memoryLimitKeys)[number]
+type MemoryLimitKey = (typeof memoryLimitKeys)[number]
 
 export const lifecycleEvents = ['poweroff', 'reboot', 'crash'] as const
-export type LifecycleEvent = (typeof lifecycleEvents)[number]
+type LifecycleEvent = (typeof lifecycleEvents)[number]
 
 /** Every value the tuning editor changes, as one plain object so a draft can be compared with what was read. */
 export type TuningDraft = {

@@ -261,7 +261,8 @@ export const machinePendingChangesSchema = contractObject<VirtualMachinePendingC
       change: z.enum(['added', 'removed', 'changed']),
       fields: z.array(z.object({ name: z.string(), running: nullableString, next: nullableString }))
     })
-  )
+  ),
+  xml: z.object({ running: z.string(), next: z.string() }).nullable()
 })
 
 export const machineCompatibilitySchema = contractObject<VirtualMachineCompatibility>()({

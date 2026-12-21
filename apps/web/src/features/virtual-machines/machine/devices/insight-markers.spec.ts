@@ -4,6 +4,7 @@ import type { VirtualMachineCompatibility, VirtualMachinePendingChanges } from '
 
 const pending: VirtualMachinePendingChanges = {
   running: true,
+  xml: null,
   changes: [
     {
       scope: 'device',
@@ -63,10 +64,10 @@ describe('insight markers', () => {
   })
 
   it('has nothing pending for a stopped machine', () => {
-    const markers = insightMarkers({ running: false, changes: pending.changes }, undefined)
+    const markers = insightMarkers({ running: false, changes: pending.changes, xml: null }, undefined)
     expect(markers.devices.size).toBe(0)
     expect(markers.platform).toBeNull()
-    expect(pendingCount({ running: false, changes: pending.changes })).toBe(0)
+    expect(pendingCount({ running: false, changes: pending.changes, xml: null })).toBe(0)
   })
 
   it('marks only unsupported values, and keeps settings without a row apart', () => {

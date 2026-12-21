@@ -745,9 +745,10 @@
           "pool": "DHCP pool {range}",
           "fixed": "Fixed lease {ip} for {name}",
           "gateway": "Host address {ip}",
-          "legendGateway": "Host",
-          "legendPool": "DHCP pool ({count, number})",
-          "legendFixed": "Fixed ({count, number})"
+          "legendGateway": "Host address",
+          "legendPool": "DHCP pool",
+          "legendFixed": "Fixed leases",
+          "legendFree": "Unassigned"
         },
         "dns": {
           "title": "DNS",
@@ -1618,7 +1619,8 @@
       "devices": "Hardware",
       "activity": "Activity",
       "recovery": "Recovery",
-      "health": "Health"
+      "health": "Health",
+      "snapshots": "Snapshots"
     },
     "recovery": {
       "definition": "Domain definition",
@@ -2030,7 +2032,11 @@
         "previewUnavailable": "The XML comparison could not be prepared.",
         "previewPartial": "The complete comparison is unavailable. Showing edits from this XML session.",
         "diffUnavailable": "The diff editor could not load. The original and proposed XML are available below.",
-        "back": "Back to editing"
+        "back": "Back to editing",
+        "nextStart": "At the next start",
+        "definition": "Hardware",
+        "now": "Applies now",
+        "tuning": "Tuning"
       },
       "editor": {
         "cpu": "Processor",
@@ -2085,7 +2091,7 @@
       "pending": {
         "title": "{count, plural, one {# change waits for the next start} other {# changes wait for the next start}}",
         "description": "The machine runs with its current hardware until it is shut down and started again. Restarting from inside the guest keeps the current hardware.",
-        "show": "{count, plural, one {Show the change} other {Show the changes}}",
+        "show": "{count, plural, one {Show change} other {Show changes}}",
         "none": "none",
         "becomes": "becomes",
         "platform": "Machine platform",
@@ -2093,7 +2099,19 @@
           "added": "Added",
           "removed": "Removed",
           "changed": "Changed"
-        }
+        },
+        "listDescription": "What the machine runs with now, and what it gets when it is shut down and started again.",
+        "running": "Running",
+        "next": "Next start",
+        "close": "Close",
+        "xmlOnly": "Changed in parts of the XML the editor does not list.",
+        "discard": "Discard changes",
+        "discarding": "Discarding…",
+        "discardTitle": "{count, plural, one {Discard the waiting change?} other {Discard # waiting changes?}}",
+        "discardDescription": "The hardware the machine runs with now becomes its stored definition again, so it starts next time exactly as it runs today.",
+        "discardEdits": "Your unsaved edits are dropped too.",
+        "discardFailed": "The waiting changes were not discarded",
+        "discarded": "Waiting changes discarded"
       },
       "host": {
         "title": "Host support",
@@ -2346,11 +2364,20 @@
         "vcpu": "vCPU {number, number}",
         "emulator": "Emulator",
         "iothread": "I/O thread {number, number}",
-        "hint": "Choose the host CPUs each virtual CPU and QEMU thread may run on. Click or drag across cells; a row with none marked runs anywhere.",
-        "hintLive": "Choose the host CPUs each virtual CPU and QEMU thread may run on. A ring marks where each vCPU last ran.",
+        "hint": "Each row is a virtual CPU or a QEMU thread, each column a host CPU. Mark the host CPUs a row may run on; a row with none marked runs on any CPU. Click a cell, or drag across several.",
+        "hintLive": "Each row is a virtual CPU or a QEMU thread, each column a host CPU. Mark the host CPUs a row may run on; a row with none marked runs on any CPU. Click a cell, or drag across several.",
         "spread": "One CPU each",
         "release": "Unpin all",
-        "host": "{cpus, plural, one {# host CPU} other {# host CPUs}}, {online, number} online"
+        "host": "{cpus, plural, one {# host CPU} other {# host CPUs}}, {online, number} online",
+        "emulatorHint": "QEMU's own threads, which emulate devices and do the machine's housekeeping.",
+        "iothreadHint": "A thread that handles disk I/O for the disks assigned to it.",
+        "legend": {
+          "label": "Legend",
+          "pinned": "May run on this CPU",
+          "any": "Not pinned: runs on any CPU",
+          "running": "Where the vCPU ran last",
+          "offline": "Host CPU offline"
+        }
       },
       "fields": {
         "iothreads": "I/O threads",
@@ -2378,7 +2405,8 @@
         "numaNodesHint": "Host memory nodes the machine's memory comes from.",
         "numaNode": "Node {number, number}",
         "numaFree": "{free} free",
-        "weightUnit": "weight"
+        "weightUnit": "weight",
+        "vcpus": "Virtual CPUs"
       },
       "numaModeLabels": {
         "strict": "Strict",
@@ -2416,7 +2444,8 @@
         "coredump-restart": "Save a memory dump, then restart"
       },
       "appliesNow": "Applies now",
-      "off": "Off"
+      "off": "Off",
+      "appliesNextStart": "At next start"
     },
     "storage": {
       "disks": {

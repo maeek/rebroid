@@ -452,6 +452,10 @@
     "virtual-machines:sync-console-clipboard": {
       "name": "Synchronizacja schowka konsoli maszyny wirtualnej",
       "description": "Kopiowanie tekstu między przeglądarką a otwartą konsolą maszyny wirtualnej. Wymaga uprawnienia Otwieranie konsol maszyn wirtualnych."
+    },
+    "virtual-machines:manage-snapshots": {
+      "name": "Zarządzanie migawkami maszyn wirtualnych",
+      "description": "Przeglądanie, tworzenie, przywracanie i usuwanie migawek posiadanych maszyn wirtualnych. Przywrócenie odrzuca wszystko, co stało się od migawki. Wymaga uprawnienia Podgląd maszyn wirtualnych."
     }
   },
   "permissionEditor": {

@@ -46,23 +46,29 @@ export const resourceState = (
   const advanced = allowTuning && !!definition.tuning
   const settings: Tuning = { ...definition.tuning, ...draft.tuning }
   const memoryInvalid = !!draft.resources?.memoryMiB && Number(values.memoryMiB) > memoryMax
-  const topologyChanged = !!(draft.resources?.vcpus || draft.tuning?.threads || draft.tuning?.sockets)
+  const topologyChanged =
+    !!draft.resources?.vcpus || 'threads' in (draft.tuning ?? {}) || 'sockets' in (draft.tuning ?? {})
   const topologyInvalid =
     advanced &&
     topologyChanged &&
-    !Number.isInteger(Number(values.vcpus) / Number(settings.sockets) / Number(settings.threads))
+    (!isCount(settings.sockets) ||
+      !isCount(settings.threads) ||
+      !Number.isInteger(Number(values.vcpus) / Number(settings.sockets) / Number(settings.threads)))
   return { values, memoryMax, advanced, settings, invalid: memoryInvalid || topologyInvalid }
 }
 
 /** The draft with one tuning value set, or dropped again when it matches the stored definition. */
-export const tuneDraft = (definition: VirtualMachineDefinition, draft: Draft, key: string, value: string): Draft => {
+/** A socket or thread count: a whole number of at least one. */
+const isCount = (value: string | undefined) => /^[1-9]\d*$/.test(value ?? '')
+
+const tuneDraft = (definition: VirtualMachineDefinition, draft: Draft, key: string, value: string): Draft => {
   const tuning = { ...draft.tuning, [key]: value }
   if (definition.tuning?.[key] === value) delete tuning[key]
   return { ...draft, tuning }
 }
 
 /** The devices a machine can boot from, in the stored boot order and then the rest. */
-export const bootEntries = (bootOrder: string | undefined, devices: readonly EditorDevice[]) => {
+const bootEntries = (bootOrder: string | undefined, devices: readonly EditorDevice[]) => {
   const ids = (bootOrder ?? '').split(',').filter(Boolean)
   const candidates = devices.filter(
     device =>
@@ -78,7 +84,7 @@ export const bootEntries = (bootOrder: string | undefined, devices: readonly Edi
 }
 
 /** The order with one entry moved by `delta` places; unchanged when it cannot move. */
-export const moveInOrder = (order: readonly string[], id: string, delta: number) => {
+const moveInOrder = (order: readonly string[], id: string, delta: number) => {
   const ordered = [...order]
   const index = ordered.indexOf(id)
   const target = index + delta
@@ -102,7 +108,7 @@ type PanelProps = {
   tuning: TuningEditor | null
 }
 
-type ChoiceKey = 'model' | 'sockets' | 'threads' | 'boot'
+type ChoiceKey = 'model' | 'boot'
 
 const Choice = ({
   name,
@@ -122,18 +128,16 @@ const Choice = ({
   const e = useTranslations('virtualMachines.machine.devices.editor')
   const available = supported ? options.filter(option => supported.includes(option)) : options
   const label = e(name === 'boot' ? 'bootOrder' : name)
-  const numeric = name === 'sockets' || name === 'threads'
   return (
     <SettingsItem
       title={label}
       description={name === 'model' ? e('modelHint') : undefined}
     >
-      {available.length > 0 && (numeric || available.includes(value ?? '')) ? (
+      {available.length > 0 && available.includes(value ?? '') ? (
         <OptionSegments
           label={label}
           value={value ?? ''}
           options={available.map(option => ({ value: option, label: deviceOptionLabel(option) }))}
-          allowCustom={numeric}
           disabled={disabled}
           onChange={onChange}
         />
@@ -224,6 +228,36 @@ const TextSetting = ({
   )
 }
 
+/** A topology count, typed as a whole number. */
+const CountSetting = ({
+  name,
+  settings,
+  disabled,
+  onChange
+}: {
+  name: 'sockets' | 'threads'
+  settings: Tuning
+  disabled: boolean
+  onChange: (value: string) => void
+}) => {
+  const e = useTranslations('virtualMachines.machine.devices.editor')
+  return (
+    <SettingsField label={e(name)}>
+      <Input
+        className='w-28'
+        type='number'
+        inputMode='numeric'
+        min={1}
+        step={1}
+        disabled={disabled}
+        value={settings[name] ?? ''}
+        aria-invalid={!isCount(settings[name]) || undefined}
+        onChange={event => onChange(event.target.value)}
+      />
+    </SettingsField>
+  )
+}
+
 const ProcessorPanel = ({ definition, state, disabled, capacity, cpuModes, update, tuning }: PanelProps) => {
   const t = useTranslations('virtualMachines.machine.devices')
   const e = useTranslations('virtualMachines.machine.devices.editor')
@@ -275,17 +309,15 @@ const ProcessorPanel = ({ definition, state, disabled, capacity, cpuModes, updat
             title={e('topology')}
             description={e('topologyHint')}
           >
-            <Choice
+            <CountSetting
               name='sockets'
-              options={['1', '2', '4', '8']}
-              value={settings.sockets}
+              settings={settings}
               disabled={disabled}
               onChange={tune('sockets')}
             />
-            <Choice
+            <CountSetting
               name='threads'
-              options={['1', '2', '4']}
-              value={settings.threads}
+              settings={settings}
               disabled={disabled}
               onChange={tune('threads')}
             />

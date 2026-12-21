@@ -276,6 +276,13 @@ export const permissionDefinitions = [
       'See the disks, network interfaces, graphics devices and XML of owned virtual machines. Requires View virtual machines.'
   },
   {
+    id: 'virtual-machines:manage-snapshots',
+    category: 'virtual-machines',
+    name: 'Manage virtual machine snapshots',
+    description:
+      'See, take, revert and delete snapshots of owned virtual machines. Reverting discards what happened since the snapshot. Requires View virtual machines.'
+  },
+  {
     id: 'virtual-machines:open-console',
     category: 'virtual-machines',
     name: 'Open virtual machine consoles',

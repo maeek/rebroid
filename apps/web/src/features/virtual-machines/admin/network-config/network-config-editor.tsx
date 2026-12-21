@@ -123,19 +123,24 @@ const RateFields = ({
       error={error}
       wide
     >
-      <div className='flex flex-wrap justify-end gap-2'>
+      <div className='grid w-full grid-cols-3 gap-2 sm:w-[29rem]'>
         {(['average', 'peak', 'burst'] as const).map(key => (
-          <InlineUnitInput
+          <label
             key={key}
-            aria-label={`${label}: ${t(key)}`}
-            placeholder={t(key)}
-            unit={key === 'burst' ? 'KiB' : 'KiB/s'}
-            min={1}
-            disabled={disabled}
-            className='w-36'
-            value={rate?.[key] ?? ''}
-            onChange={event => set(key, event.target.value)}
-          />
+            className='grid min-w-0 gap-1'
+          >
+            <span className='px-1 text-xs text-foreground-muted'>{t(key)}</span>
+            <InlineUnitInput
+              aria-label={`${label}: ${t(key)}`}
+              placeholder={key === 'average' ? t('unlimited') : '—'}
+              unit={key === 'burst' ? 'KiB' : 'KiB/s'}
+              min={1}
+              disabled={disabled || (key !== 'average' && !rate)}
+              className='w-full'
+              value={rate?.[key] ?? ''}
+              onChange={event => set(key, event.target.value)}
+            />
+          </label>
         ))}
       </div>
     </SettingsField>

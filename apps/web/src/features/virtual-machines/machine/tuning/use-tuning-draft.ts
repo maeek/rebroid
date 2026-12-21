@@ -71,6 +71,7 @@ export const useTuningDraft = (hostId: string, uuid: string, enabled: boolean) =
   return {
     query,
     tuning,
+    saved,
     draft,
     live: tuning?.running ?? false,
     count,

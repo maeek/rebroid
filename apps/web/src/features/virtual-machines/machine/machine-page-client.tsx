@@ -4,7 +4,6 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import {
   useVirtualMachineActionRunner,
@@ -14,6 +13,7 @@ import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import {
   virtualMachineFullPageHref,
   virtualMachineRecentId,
+  virtualMachineViews,
   type VirtualMachineView
 } from '@/shared/model/machines/virtual-machine-links'
 import { isVirtualMachineOn } from '@/shared/model/machines/virtual-machine-power-actions'
@@ -21,7 +21,6 @@ import { virtualMachineState } from '@/shared/model/machines/virtual-machine-sta
 import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { DetailFields, loadingDetailFields } from '@/shared/ui/detail-fields'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -40,12 +39,14 @@ import { MachineDetailsDialog } from './machine-details-dialog'
 import { MachineLayout, type MachineIdentity } from './machine-layout'
 import { MachinePerformanceSection } from './machine-performance-section'
 import { MachinePowerMenu } from './machine-power-menu'
+import { MachineViewSkeleton } from './machine-section-loading'
 import {
   MachineConsoleSection,
   MachineOverviewSection,
   MachineXmlSection,
   MachineRecoverySection
 } from './machine-sections'
+import { MachineSnapshotsSection } from './recovery/machine-snapshots-section'
 import { useLiveMachine } from './use-live-machine'
 import { useRouteMachineView } from './use-route-machine-view'
 import type { MachineHardwareLinks } from '../admin/hardware-links'
@@ -53,12 +54,6 @@ import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
-
-/** Administrators change snapshots; accounts that see backend details list them. */
-const snapshotAccess = (isAdmin: boolean, viewBackendDetails: boolean): 'manage' | 'view' | 'hidden' => {
-  if (isAdmin) return 'manage'
-  return viewBackendDetails ? 'view' : 'hidden'
-}
 
 const RememberMachine = ({ hostId, uuid }: { hostId: string; uuid: string }) => {
   useEffect(() => {
@@ -337,9 +332,10 @@ export const MachineSections = ({
         <MachineRecoverySection
           machine={machine}
           xml={xml}
-          snapshots={snapshotAccess(isAdmin, abilities.viewBackendDetails)}
+          backups={isAdmin}
         />
       ) : null}
+      {view === 'snapshots' && abilities.manageSnapshots ? <MachineSnapshotsSection machine={machine} /> : null}
       {view === 'health' ? <MachineHealthSection machine={machine} /> : null}
       {view === 'devices' || (view === 'xml' && isAdmin && abilities.editDetails) ? (
         <MachineDevicesSection
@@ -357,14 +353,7 @@ export const MachineSections = ({
 }
 
 /** The section's skeleton while its data loads; the frame above it stays. */
-export const MachineSectionLoading = () => (
-  <Section surface='panel'>
-    <DetailFields
-      loading
-      fields={loadingDetailFields(8)}
-    />
-  </Section>
-)
+export const MachineSectionLoading = () => <MachineViewSkeleton view={useRouteMachineView(virtualMachineViews)} />
 
 export type MachinePageProps = Omit<MachineFrameProps, 'children' | 'view'> & MachineSectionsProps
 
