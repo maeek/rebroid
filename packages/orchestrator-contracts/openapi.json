@@ -12691,6 +12691,61 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/pulses": {
+      "post": {
+        "operationId": "MachinesController_pulses",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PulsesRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PulsesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The last two minutes of CPU and memory of up to 60 machines and 20 hosts, from samples Rebroid keeps while they are watched. Reading never calls libvirt itself, except the first read of a host. Leaves out machines the caller may not see, and hosts unless the caller sees every machine.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/metadata": {
       "put": {
         "operationId": "MachinesController_putMetadata",
@@ -29131,6 +29186,206 @@
           "stats"
         ]
       },
+      "PulseMachineRefDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "history": {
+            "type": "boolean",
+            "description": "Also send the stored points, for a chart with nothing drawn yet."
+          },
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "hostId",
+          "uuid"
+        ]
+      },
+      "PulseHostRefDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "history": {
+            "type": "boolean",
+            "description": "Also send the stored points, for a chart with nothing drawn yet."
+          }
+        },
+        "required": [
+          "hostId"
+        ]
+      },
+      "PulsesRequestDto": {
+        "type": "object",
+        "properties": {
+          "machines": {
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PulseMachineRefDto"
+            }
+          },
+          "hosts": {
+            "maxItems": 20,
+            "description": "Hosts, for callers that see every machine; left out for others.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PulseHostRefDto"
+            }
+          }
+        },
+        "required": [
+          "machines"
+        ]
+      },
+      "PulseHistoryDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "description": "When each point was sampled, epoch milliseconds, oldest first.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "cpu": {
+            "description": "Share of CPU busy over each interval, 0 to 1.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "memory": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "nullable": true
+            },
+            "description": "Share of memory in use, 0 to 1; null where unknown."
+          }
+        },
+        "required": [
+          "at",
+          "cpu",
+          "memory"
+        ]
+      },
+      "MachinePulseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "number",
+            "nullable": true,
+            "description": "When the newest point was sampled; null without one in the last two minutes."
+          },
+          "cpu": {
+            "type": "number",
+            "nullable": true,
+            "description": "Share of CPU busy, 0 to 1."
+          },
+          "memory": {
+            "type": "number",
+            "nullable": true,
+            "description": "Share of memory in use, 0 to 1."
+          },
+          "memoryUsedBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "memoryTotalBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "history": {
+            "$ref": "#/components/schemas/PulseHistoryDto"
+          },
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "at",
+          "cpu",
+          "memory",
+          "memoryUsedBytes",
+          "memoryTotalBytes",
+          "hostId",
+          "uuid"
+        ]
+      },
+      "HostPulseDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "number",
+            "nullable": true,
+            "description": "When the newest point was sampled; null without one in the last two minutes."
+          },
+          "cpu": {
+            "type": "number",
+            "nullable": true,
+            "description": "Share of CPU busy, 0 to 1."
+          },
+          "memory": {
+            "type": "number",
+            "nullable": true,
+            "description": "Share of memory in use, 0 to 1."
+          },
+          "memoryUsedBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "memoryTotalBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "history": {
+            "$ref": "#/components/schemas/PulseHistoryDto"
+          },
+          "hostId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "cpu",
+          "memory",
+          "memoryUsedBytes",
+          "memoryTotalBytes",
+          "hostId"
+        ]
+      },
+      "PulsesResponseDto": {
+        "type": "object",
+        "properties": {
+          "machines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachinePulseDto"
+            }
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostPulseDto"
+            }
+          }
+        },
+        "required": [
+          "machines",
+          "hosts"
+        ]
+      },
       "UpdateMachineMetadataDto": {
         "type": "object",
         "properties": {
@@ -34037,6 +34292,16 @@
           },
           "name": {
             "type": "string"
+          },
+          "mac": {
+            "type": "string",
+            "nullable": true,
+            "description": "The card’s MAC address; libvirt picks one when unset."
+          },
+          "fixedIp": {
+            "type": "string",
+            "nullable": true,
+            "description": "An IPv4 address the libvirt network hands to this machine by DHCP. Not in templates."
           }
         },
         "required": [

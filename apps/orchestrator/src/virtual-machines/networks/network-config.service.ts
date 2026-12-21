@@ -121,6 +121,73 @@ export class NetworkConfigService {
     return this.serialized(ref, () => this.apply(caller, ref, change));
   }
 
+  /**
+   * Gives `mac` the fixed IPv4 address `ip` on the network's DHCP range, at
+   * once when the network runs. 422 `definition_invalid` when the network
+   * hands out no IPv4 addresses, or the address is outside it or taken.
+   */
+  reserveAddress(
+    caller: Caller,
+    ref: NetworkRef,
+    host: { mac: string; ip: string },
+  ): Promise<void> {
+    this.model.assertAll(caller);
+    return this.serialized(ref, async () => {
+      const documents = await this.port.read(ref);
+      const settings = this.settingsOf(documents.config);
+      const index =
+        settings?.ips.findIndex(
+          (ip) => ip.family === 'ipv4' && ip.dhcp !== null,
+        ) ?? -1;
+      if (!settings || index < 0) {
+        throw this.invalid([{ field: 'ips', code: 'not_allowed' }]);
+      }
+      const ips = settings.ips.map((ip, position) =>
+        position === index && ip.dhcp
+          ? {
+              ...ip,
+              dhcp: {
+                ...ip.dhcp,
+                hosts: [
+                  ...ip.dhcp.hosts,
+                  { mac: host.mac, name: null, ip: host.ip },
+                ],
+              },
+            }
+          : ip,
+      );
+      await this.apply(caller, ref, {
+        expectedRevision: revisionOf(documents.config),
+        settings: { ...settings, ips },
+      });
+    });
+  }
+
+  /** Drops the fixed addresses of `mac`, as a failed create leaves them. */
+  releaseAddress(caller: Caller, ref: NetworkRef, mac: string): Promise<void> {
+    this.model.assertAll(caller);
+    return this.serialized(ref, async () => {
+      const documents = await this.port.read(ref);
+      const settings = this.settingsOf(documents.config);
+      if (!settings) return;
+      const ips = settings.ips.map((ip) =>
+        ip.dhcp
+          ? {
+              ...ip,
+              dhcp: {
+                ...ip.dhcp,
+                hosts: ip.dhcp.hosts.filter((entry) => entry.mac !== mac),
+              },
+            }
+          : ip,
+      );
+      await this.apply(caller, ref, {
+        expectedRevision: revisionOf(documents.config),
+        settings: { ...settings, ips },
+      });
+    });
+  }
+
   private async apply(
     caller: Caller,
     ref: NetworkRef,

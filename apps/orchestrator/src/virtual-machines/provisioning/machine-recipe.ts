@@ -78,8 +78,17 @@ export interface MachineRecipe {
   hyperv: boolean;
   disk: RecipeDisk | null;
   cdrom: BlueprintVolumeRef | null;
-  network: BlueprintNetwork | null;
+  network: RecipeNetwork | null;
   autostart: boolean;
+}
+
+/**
+ * The machine's network card. On a libvirt network it can keep one IPv4
+ * address: the network then hands that address to the card's MAC by DHCP.
+ */
+interface RecipeNetwork extends BlueprintNetwork {
+  mac: string | null;
+  fixedIp: string | null;
 }
 
 const recipeLimits = {
@@ -105,6 +114,10 @@ const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const volumePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const networkPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+/** A unicast, lowercase MAC address. */
+const macPattern = /^[0-9a-f][02468ace](:[0-9a-f]{2}){5}$/;
+const ipv4Pattern =
+  /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 
 type Reader = (field: string) => unknown;
 
@@ -217,7 +230,23 @@ const parseDisk = (value: unknown): RecipeDisk | null => {
   return { kind, poolUuid, volume: volumeName(read('volume'), 'disk.volume') };
 };
 
-const parseNetwork = (value: unknown): BlueprintNetwork | null => {
+const optionalText = (
+  value: unknown,
+  pattern: RegExp,
+  field: string,
+  message: string,
+): string | null => {
+  if (value === null || value === undefined || value === '') return null;
+  const text = typeof value === 'string' ? value.trim().toLowerCase() : null;
+  if (text === null || !pattern.test(text))
+    throw new RecipeError(field, message);
+  return text;
+};
+
+const parseNetwork = (
+  value: unknown,
+  forTemplate: boolean,
+): RecipeNetwork | null => {
   if (value === null || value === undefined) return null;
   const read = readerOf(objectOf(value, 'network'));
   const kind = oneOf(
@@ -229,7 +258,31 @@ const parseNetwork = (value: unknown): BlueprintNetwork | null => {
   if (typeof name !== 'string' || !networkPattern.test(name)) {
     throw new RecipeError('network.name', 'Expected a network or bridge name.');
   }
-  return { kind, name };
+  const mac = optionalText(
+    read('mac'),
+    macPattern,
+    'network.mac',
+    'Expected a unicast MAC address such as 52:54:00:12:34:56.',
+  );
+  const fixedIp = optionalText(
+    read('fixedIp'),
+    ipv4Pattern,
+    'network.fixedIp',
+    'Expected an IPv4 address.',
+  );
+  if (forTemplate && (mac || fixedIp)) {
+    throw new RecipeError(
+      mac ? 'network.mac' : 'network.fixedIp',
+      'Every machine from a template needs its own address: set it on the machine.',
+    );
+  }
+  if (fixedIp && kind !== 'network') {
+    throw new RecipeError(
+      'network.fixedIp',
+      'Only a libvirt network hands out fixed addresses.',
+    );
+  }
+  return { kind, name, mac, fixedIp };
 };
 
 /**
@@ -268,7 +321,7 @@ export const parseRecipe = (
     hyperv: boolean(read('hyperv'), 'hyperv'),
     disk: parseDisk(read('disk')),
     cdrom: read('cdrom') ? volumeRef(read('cdrom'), 'cdrom') : null,
-    network: parseNetwork(read('network')),
+    network: parseNetwork(read('network'), forTemplate),
     autostart: boolean(read('autostart'), 'autostart'),
   };
   if (forTemplate && recipe.disk?.kind === 'existing') {
@@ -322,7 +375,13 @@ export const blueprintOf = (
     diskBus: recipe.diskBus,
     disks,
     cdrom: recipe.cdrom,
-    network: recipe.network,
+    network: recipe.network
+      ? {
+          kind: recipe.network.kind,
+          name: recipe.network.name,
+          mac: recipe.network.mac,
+        }
+      : null,
     nicModel: recipe.nicModel,
     video: recipe.video,
     sound: recipe.sound,

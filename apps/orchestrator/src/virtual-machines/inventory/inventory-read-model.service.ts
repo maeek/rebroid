@@ -347,6 +347,17 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     return { host: this.statusOfHost(ref.hostId), xml };
   }
 
+  /** The UUIDs of a host's machines that libvirt reports active, from the snapshot. */
+  activeMachines(hostId: HostId): string[] {
+    const active: string[] = [];
+    for (const machine of this.entries.get(hostId)?.machines.values() ?? []) {
+      if (['running', 'blocked', 'paused'].includes(machine.state)) {
+        active.push(machine.uuid);
+      }
+    }
+    return active;
+  }
+
   /** One sample of a visible machine's live statistics; null while it is not running. */
   async getMachineStats(
     caller: Caller,
@@ -354,8 +365,21 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     signal?: AbortSignal,
   ): Promise<{ host: HostReadStatus; stats: MachineStats | null }> {
     this.assertVisible(caller, ref);
-    const stats = await this.inventory.getMachineStats(ref, signal);
+    const stats = this.withVcpus(
+      ref,
+      await this.inventory.getMachineStats(ref, signal),
+    );
     return { host: this.statusOfHost(ref.hostId), stats };
+  }
+
+  /**
+   * Some hosts leave `vcpu.current` out of a sample; the machine's own vCPU
+   * count from the snapshot stands in, so CPU time can still become a share.
+   */
+  withVcpus(ref: MachineRef, stats: MachineStats | null): MachineStats | null {
+    if (!stats || stats.vcpus !== null) return stats;
+    const vcpus = this.entries.get(ref.hostId)?.machines.get(ref.uuid)?.vcpus;
+    return vcpus ? { ...stats, vcpus } : stats;
   }
 
   listNetworks(

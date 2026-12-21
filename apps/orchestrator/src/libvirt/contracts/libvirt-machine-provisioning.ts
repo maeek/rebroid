@@ -46,8 +46,12 @@ type BlueprintDiskSource =
     }
   | { kind: 'existing'; poolUuid: string; volume: string };
 
-export type BlueprintNetwork =
-  { kind: 'network'; name: string } | { kind: 'bridge'; name: string };
+export type BlueprintNetwork = {
+  kind: 'network' | 'bridge';
+  name: string;
+  /** The interface's MAC address; null lets libvirt pick one. */
+  mac?: string | null;
+};
 
 /**
  * Everything a new machine is made of, with every choice already made. The

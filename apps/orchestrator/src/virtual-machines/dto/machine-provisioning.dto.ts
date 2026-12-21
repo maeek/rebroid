@@ -67,6 +67,19 @@ export class RecipeDiskDto {
 export class RecipeNetworkDto {
   @ApiProperty({ enum: ['network', 'bridge'] }) kind!: 'network' | 'bridge';
   @ApiProperty() name!: string;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'The card’s MAC address; libvirt picks one when unset.',
+  })
+  mac?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'An IPv4 address the libvirt network hands to this machine by DHCP. Not in templates.',
+  })
+  fixedIp?: string | null;
 }
 
 /** The shape of a recipe, for the API description; the service reads it with `parseRecipe`. */

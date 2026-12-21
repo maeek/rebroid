@@ -221,6 +221,13 @@ export class ConsoleSessionService
       }),
     );
   }
+  /** The machines with a console open now, so their live charts keep sampling while someone watches. */
+  openMachines(): { hostId: string; uuid: string }[] {
+    return [...this.active.keys()].map(({ hostId, uuid }) => ({
+      hostId,
+      uuid,
+    }));
+  }
 
   onModuleDestroy() {
     for (const stop of this.stops) stop();

@@ -2,7 +2,9 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
+  Post,
   Put,
   UseInterceptors,
 } from '@nestjs/common';
@@ -18,6 +20,8 @@ import {
   MachineStatsResponseDto,
   machineStatsDto,
 } from '../dto/machine-stats.dto';
+import { PulsesRequestDto, PulsesResponseDto } from '../dto/pulses.dto';
+import { PulseHistoryService } from '../pulses/pulse-history.service';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import {
   MachineDetailResponseDto,
@@ -43,6 +47,7 @@ export class MachinesController {
   constructor(
     private readonly model: InventoryReadModel,
     private readonly metadata: MachineMetadataService,
+    private readonly pulseHistory: PulseHistoryService,
   ) {}
 
   @Get('machines')
@@ -124,10 +129,25 @@ export class MachinesController {
       hostId,
       uuid,
     });
+    this.pulseHistory.recordMachine(hostId, uuid, stats);
     return {
       host: hostReadStatusDto(host),
       stats: stats ? machineStatsDto(stats) : null,
     };
+  }
+
+  @Post('pulses')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'The last two minutes of CPU and memory of up to 60 machines and 20 hosts, from samples Rebroid keeps while they are watched. Reading never calls libvirt itself, except the first read of a host. Leaves out machines the caller may not see, and hosts unless the caller sees every machine.',
+  })
+  @ApiOkResponse({ type: PulsesResponseDto })
+  pulses(
+    @CallerParam() caller: Caller,
+    @Body() body: PulsesRequestDto,
+  ): Promise<PulsesResponseDto> {
+    return this.pulseHistory.read(caller, body);
   }
 
   @Put('hosts/:hostId/machines/:uuid/metadata')
