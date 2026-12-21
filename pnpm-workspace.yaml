@@ -3,58 +3,47 @@ packages:
   - packages/*
 
 catalog:
-  "@eslint/js": ^10.0.1
   "@fastify/helmet": ^13.2.1
   "@fastify/static": ^10.1.12
   # Keep the NestJS runtime, adapters and testing package on one release.
   # The root overrides for @nestjs/platform-express and @nestjs/websockets use these entries.
-  "@nestjs/common": 12.7.1
-  "@nestjs/core": 12.7.1
-  "@nestjs/platform-express": 12.7.1
-  "@nestjs/platform-fastify": 12.7.1
-  "@nestjs/platform-ws": 12.7.1
-  "@nestjs/testing": 12.7.1
-  "@nestjs/websockets": 12.7.1
+  "@nestjs/common": 12.7.4
+  "@nestjs/core": 12.7.4
+  "@nestjs/platform-express": 12.7.4
+  "@nestjs/platform-fastify": 12.7.4
+  "@nestjs/platform-ws": 12.7.4
+  "@nestjs/testing": 12.7.4
+  "@nestjs/websockets": 12.7.4
   # noVNC 1.7.0 has a top-level await; this build is past it. Load it client-only.
   "@novnc/novnc": 1.7.0-g20549ae
   "@nestjs/swagger": ^12.1.3
-  "@tanstack/react-virtual": ^3.15.1
+  "@tanstack/react-virtual": ^3.15.4
   "@types/node": ^26.6.12
   "@types/ssh2": 1.15.6
   "@types/swagger-ui-react": 5.18.0
   "@types/ws": ^8.18.2
-  "@typescript-eslint/eslint-plugin": ^8.76.0
-  "@typescript-eslint/parser": ^8.76.0
   "@xmldom/xmldom": ^0.9.12
   "@xyflow/react": ^13.1.0
   anser: 2.4.0
   better-sqlite3: 13.2.0
-  eslint: ^10.17.0
-  eslint-config-prettier: ^10.2.0
   fastify: 5.12.10
-  next-intl: ^4.17.3
+  next-intl: ^4.17.4
+  oxlint: 1.98.0
+  oxlint-tsgolint: 7.1.2000
   prettier: 3.10.3
   qrcode.react: 4.2.0
   reflect-metadata: ^0.2.2
   # Keep in step with the version Vite resolves so the lockfile has one copy.
-  rolldown: 1.5.0
+  rolldown: 1.5.1
   rxjs: ^7.8.2
   saxes: ^6.0.0
-  ssh2: 1.17.0
+  ssh2: 2.0.0
   swagger-ui-react: 5.36.0
   ts-node: ^10.9.2
   typescript: ^6.0.3
-  ws: 8.23.2
+  ws: 8.23.4
   yaml: 2.9.1
   zod: ^4.6.7
-
-catalogs:
-  # The web app's legacy .eslintrc config and its react, import and jsx-a11y
-  # plugins only support ESLint 9. Move it to the default catalog with them.
-  eslint9:
-    "@eslint/js": ^9.39.5
-    eslint: ^9.39.5
-    eslint-config-prettier: ^10.2.0
 
 allowBuilds:
   "@nestjs/core": true

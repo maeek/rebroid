@@ -121,7 +121,7 @@ export const ConsoleToolbar = ({
       </DropdownMenuGroup>
       <DropdownMenuRadioGroup
         value={scaling}
-        onValueChange={value => onScaling(value as ConsoleScalingMode)}
+        onValueChange={onScaling}
       >
         {scalingModes.map(mode => (
           <DropdownMenuRadioItem

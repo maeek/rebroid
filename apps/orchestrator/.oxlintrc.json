@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../oxlint.base.json"],
+  "categories": { "correctness": "off" },
+  "ignorePatterns": ["dist/**", "coverage/**"],
+  "rules": { "typescript/no-explicit-any": "off" }
+}

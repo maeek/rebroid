@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../oxlint.strict.json"],
+  "jsPlugins": [
+    { "name": "rebroid", "specifier": "../../lint/rebroid-plugin.mjs" }
+  ],
+  "categories": { "correctness": "off" },
+  "options": { "typeAware": true },
+  "ignorePatterns": ["dist/**", "coverage/**", "public/**"],
+  "overrides": [
+    {
+      "files": ["src/**/*.spec.ts"],
+      "rules": {
+        "typescript/no-empty-function": "off",
+        "rebroid/no-swallowed-rejection": "off"
+      }
+    }
+  ]
+}

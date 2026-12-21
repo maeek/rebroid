@@ -26,7 +26,6 @@ declare module '@tanstack/react-table' {
   interface ColumnMeta<
     in out TFeatures extends TableFeatures,
     in out TData extends RowData,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     TValue extends CellData = CellData
   > {
     label?: string

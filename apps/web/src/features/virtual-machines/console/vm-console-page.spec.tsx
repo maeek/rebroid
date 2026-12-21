@@ -81,6 +81,6 @@ describe('VmConsolePage', () => {
     signIn({ 'virtual-machines:view': true, 'virtual-machines:open-console': true })
     const elements = collect(await VmConsolePage({ params }))
     const console = elements.find(element => (element.props as { hostId?: string }).hostId === 'lab-1')
-    expect((console?.props as { hostHref?: string }).hostHref).toBeUndefined()
+    expect((console?.props as { hostHref?: string } | undefined)?.hostHref).toBeUndefined()
   })
 })

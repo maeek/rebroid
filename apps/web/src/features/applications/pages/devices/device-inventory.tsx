@@ -28,8 +28,11 @@ import { managedDeviceSearchArtwork, externalDeviceSearchArtwork } from '@/share
 import { addDeviceAction } from '@/shared/model/applications/add-device-action'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import { connectExternalDeviceHref, newMachineHref } from '@/shared/model/machines/machine-kinds'
-import { toVirtualMachineListItems, type VirtualMachineListItem } from '@/shared/model/machines/machine-list-item'
-import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
+import {
+  isVirtualMachineHostCurrent,
+  toVirtualMachineListItems,
+  type VirtualMachineListItem
+} from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineRunning, isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { readVirtualMachines, virtualMachinesQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'

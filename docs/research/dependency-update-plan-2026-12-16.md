@@ -99,7 +99,6 @@ Toolchain 1.27.5 is the latest release.
 | --- | --- |
 | TypeScript 7 | `@nestjs/swagger` 12.1.3 peer range is `typescript ^5.5 \|\| ^6` |
 | `@fastify/static` 11 | `@nestjs/swagger` peer range is `@fastify/static ^8 \|\| ^9 \|\| ^10` |
-| ESLint 10 in web | `eslint-plugin-import`, `eslint-plugin-jsx-a11y` and `eslint-plugin-react` peers stop at ESLint 9 |
 | Paddle 3.3, numpy ≥ 2.4, OpenCV ≥ 4.10.1 | Paddle CPU bug and PaddleX 3.8 pins (already in Dependabot ignores) |
 | Python ≥ 3.14 base image | No Paddle wheels |
 
@@ -108,3 +107,9 @@ Toolchain 1.27.5 is the latest release.
 - Phase 1: committed on `dev` (`a3747bfb`). `pnpm check` passes except three tests in the stale, ignored `apps/display-sidecar/dist/src` output.
 - Phase 3: committed on `dev` (`3218f147`). PR #75 closed.
 - Phase 2: committed on `dev` (`a6681b5b`). The run artifact showed ReDroid 16 never booting on the runner: SurfaceFlinger aborted 48 times with "output buffer not gpu writeable" and gralloc and system processes failed with "Failed to create ashmem". The runner kernel lacks ashmem, so the failure is in the boot step, before scrcpy; adb 37.0.4 collected logcat normally. The image builds locally with adb 37.0.4. Still needed: the manual ReDroid verification, ideally on ReDroid 16, and a CI fix so the smoke test can boot ReDroid 16.
+
+## Status — 2026-12-21
+
+- ssh2 1.17's native crypto binding does not compile on Node 26: V8 removed `Context::GetIsolate()`. ssh2 2.0.0 compiles it again; `docker-modem` is overridden onto the same version.
+- Routine updates: NestJS 12.7.4, Next 16.5.3, Base UI 1.10, TanStack, Playwright 1.66, Vite 8.4.5, turbo, knip and others.
+- Lint moved from ESLint to oxlint, which removes the ESLint 10 blocker. `cron` 5, TypeScript 7 and `@fastify/static` 11 stay blocked as above.

@@ -58,6 +58,7 @@ const clientServerImportViolations = (file: ts.SourceFile, isServerActionModule:
   })
 }
 
+// The scans parse every source file; V8 coverage makes the TypeScript parser several times slower.
 describe('web source boundaries', () => {
   it('allows client runtime imports only from Server Action modules', () => {
     const violations = collectSourceFiles(sourceRoot).flatMap(fileName => {
@@ -69,7 +70,7 @@ describe('web source boundaries', () => {
     })
 
     expect(violations).toEqual([])
-  }, 15_000)
+  }, 60_000)
 
   it('recognizes allowed actions and rejected server-model fixtures', () => {
     const allowed = sourceFile('allowed.tsx', "'use client'\nimport { saveAction } from '@/server/save-action'")
@@ -99,5 +100,5 @@ describe('web source boundaries', () => {
     })
 
     expect(violations).toEqual([])
-  }, 15_000)
+  }, 60_000)
 })

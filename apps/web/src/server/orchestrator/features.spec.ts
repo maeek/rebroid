@@ -21,6 +21,7 @@ describe('feature availability failures', () => {
     const error = new OrchestratorRequestError('offline', 502)
     vi.mocked(orchestratorSettingsClient.getFeatures).mockRejectedValueOnce(error)
     const result = requireFeature('feature.workflows')
+    // oxlint-disable-next-line jest/valid-expect -- awaited below, once the rejection can happen
     const failure = expect(result).rejects.toBe(error)
     try {
       expect(orchestratorSettingsClient.getFeatures).not.toHaveBeenCalled()

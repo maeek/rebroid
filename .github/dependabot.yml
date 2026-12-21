@@ -37,11 +37,6 @@ updates:
       # Coordinate NestJS majors across both apps, their adapters, and tooling.
       - dependency-name: "@nestjs/*"
         update-types: [version-update:semver-major]
-      # The web lint plugins still declare ESLint 9 compatibility.
-      - dependency-name: eslint
-        update-types: [version-update:semver-major]
-      - dependency-name: "@eslint/js"
-        update-types: [version-update:semver-major]
       # NestJS 12's Fastify adapter and Swagger still require @fastify/static 10.
       - dependency-name: "@fastify/static"
         update-types: [version-update:semver-major]

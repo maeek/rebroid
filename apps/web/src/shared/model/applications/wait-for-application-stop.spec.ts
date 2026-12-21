@@ -30,6 +30,7 @@ it('waits until the app leaves the stopping stage', async () => {
 it('reports a stop that failed in the background', async () => {
   vi.mocked(getBff).mockResolvedValueOnce(app('error', 'error', 'Could not stop the app.'))
   const waiting = waitForApplicationStop('app-1', { lifecycleStage: 'stopping' })
+  // oxlint-disable-next-line jest/valid-expect -- awaited below, once the rejection can happen
   const failed = expect(waiting).rejects.toThrow('Could not stop the app.')
   await vi.advanceTimersByTimeAsync(1000)
   await failed
@@ -38,6 +39,7 @@ it('reports a stop that failed in the background', async () => {
 it('stops waiting when aborted', async () => {
   const controller = new AbortController()
   const waiting = waitForApplicationStop('app-1', { lifecycleStage: 'stopping' }, controller.signal)
+  // oxlint-disable-next-line jest/valid-expect -- awaited below, once the rejection can happen
   const aborted = expect(waiting).rejects.toThrow()
   controller.abort(new Error('closed'))
   await aborted

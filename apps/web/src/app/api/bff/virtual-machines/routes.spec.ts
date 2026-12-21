@@ -279,7 +279,7 @@ describe('error mapping', () => {
   })
 })
 
-describe('host public key', () => {
+describe('host public key conflicts', () => {
   it('answers a conflict without any key once the orchestrator withholds it for an authorized host', async () => {
     vi.mocked(client.getHostPublicKey).mockRejectedValue(
       new OrchestratorRequestError('The host is in the wrong state.', 409, 'request-id', { code: 'invalid_state' })

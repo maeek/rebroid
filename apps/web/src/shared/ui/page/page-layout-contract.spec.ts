@@ -64,5 +64,6 @@ describe('page layout contract', () => {
 
       visit(source)
     }
-  })
+    // Parses every source file; V8 coverage makes the TypeScript parser several times slower.
+  }, 60_000)
 })

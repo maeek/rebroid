@@ -208,16 +208,16 @@ To start again with empty local state, use `pnpm reset:orchestrator-state` or `p
 
 ## Checks
 
-While you work, check only what you changed. The full web suite takes over ten minutes and the orchestrator suite about three:
+While you work, check only what you changed. The full web and orchestrator suites take a few minutes each:
 
 ```bash
 pnpm --filter rebroid-web exec vitest related --run src/features/auth/components/login-card.tsx
 pnpm --filter rebroid-web exec vitest run src/features/auth
 pnpm --filter rebroid-orchestrator test src/libvirt/tuning
-pnpm --filter rebroid-web exec eslint src/features/auth/components/login-card.tsx
+pnpm --filter rebroid-web exec oxlint src/features/auth/components/login-card.tsx
 ```
 
-`vitest related` runs the tests that import the files you name. Then run the owning workspace's tests, and the full gate for shared or cross-app changes:
+`vitest related` runs the tests that import the files you name. Lint is [oxlint](https://oxc.rs/docs/guide/usage/linter): each app's `.oxlintrc.json` extends [`oxlint.base.json`](oxlint.base.json) (the ESLint and typescript-eslint recommended rules) or [`oxlint.strict.json`](oxlint.strict.json), and [`lint/rebroid-plugin.mjs`](lint/rebroid-plugin.mjs) holds Rebroid's own rules. Web, the display sidecar and the firewall agent lint with type information. Prettier owns formatting, `pnpm typecheck` owns import resolution and knip owns unused dependencies, so lint does not repeat them. Then run the owning workspace's tests, and the full gate for shared or cross-app changes:
 
 ```bash
 pnpm --filter rebroid-web test
@@ -272,7 +272,6 @@ Manage dependencies from the root workspace with the shared catalog in `pnpm-wor
 | ---------- | ---------------------------------------------------------------------- |
 | Node types | Keep `@types/node` on 26.x until the runtime and images move together. |
 | TypeScript | Upgrade the compiler and all consumers together.                       |
-| Web ESLint | Confirm plugin and config compatibility first.                         |
 | NestJS     | Align runtime, testing and adapter packages and the root overrides.    |
 
 Dependabot does not track scrcpy. The [scrcpy update workflow](.github/workflows/scrcpy-update.yml) looks for a new stable release every week, or on demand for a given version. It builds the display sidecar with that release, runs [`scrcpy-smoke.mjs`](apps/display-sidecar/scripts/scrcpy-smoke.mjs) against ReDroid 13 and 16, and opens a `deps/scrcpy-v<version>` pull request only if both pass. The pull request lists upstream protocol changes and still needs the [manual ReDroid verification](apps/display-sidecar/README.md#manual-verification) before merging. Opening it requires **Allow GitHub Actions to create and approve pull requests** in the repository's Actions settings. To update by hand, run `node apps/display-sidecar/scripts/scrcpy-release.mjs apply <version> <sha256>`.

@@ -1,9 +1,9 @@
 import { CSSProperties } from 'react'
 import localFont from 'next/font/local'
 import { cookies, headers } from 'next/headers'
-// eslint-disable-next-line import/order
+// oxlint-disable-next-line import-order/order
 import Providers from './providers'
-// eslint-disable-next-line import/order
+// oxlint-disable-next-line import-order/order
 import type { Metadata, Viewport } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'

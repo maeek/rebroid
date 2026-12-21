@@ -1,4 +1,4 @@
-/* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- A focusable ARIA separator is a resize widget. */
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- A focusable ARIA separator is a resize widget. */
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { DataGridHeader, DataGridTable } from './data-grid-features'

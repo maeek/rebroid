@@ -66,7 +66,7 @@ describe('RuntimeDataFilesService', () => {
   });
 
   const command = () =>
-    (exec.runWithOutput.mock.calls.at(-1)?.[1] as string[])[2];
+    (exec.runWithOutput.mock.calls.at(-1)?.[1] as string[] | undefined)?.[2];
 
   it('lists one directory level without recursively counting children', async () => {
     exec.runWithOutput.mockResolvedValue({
@@ -289,8 +289,8 @@ describe('RuntimeDataFilesService', () => {
 
     expect(archive.copyFileIntoGuest).toHaveBeenCalledTimes(1);
     const cleanupCommand = (
-      exec.runWithOutput.mock.calls.at(-1)?.[1] as string[]
-    )[2];
+      exec.runWithOutput.mock.calls.at(-1)?.[1] as string[] | undefined
+    )?.[2];
     expect(cleanupCommand).toContain('rm -rf "$staging_dir"');
   });
 

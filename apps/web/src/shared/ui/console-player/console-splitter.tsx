@@ -54,8 +54,6 @@ export const ConsoleSplitter = ({
   }
 
   return (
-    // An ARIA window splitter is a focusable separator: the lint rules do not know it is interactive.
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       role='separator'
       aria-orientation='horizontal'
