@@ -59,7 +59,7 @@ export class MachineDefinitionDeviceDto {
   @ApiProperty({
     ...fieldsSchema,
     description:
-      'The device’s typed fields; all of its kind’s fields are present, null where they do not apply. Disk: `device`, `target`, `bus`, `format`, `sourceType` (`file`, `volume`, `none`, `other`), `file`, `pool`, `volume`, `readOnly`. Interface: `mac`, `sourceType` (`network`, `bridge`, `other`), `network`, `bridge`, `model`. Graphics: `type` (`vnc`, `spice`), `listen` (`address`, `socket`, `none`, `other`), `address`, `port` (null: automatic). `other` is read-only.',
+      'The device’s typed fields; all of its kind’s fields are present, null where they do not apply. Disk: `device`, `target`, `bus`, `format`, `sourceType` (`file`, `volume`, `none`, `other`), `file`, `pool`, `volume`, `readOnly`, and I/O limits per second `totalBytesSec`, `readBytesSec`, `writeBytesSec`, `totalIopsSec`, `readIopsSec`, `writeIopsSec` (null: no limit; a total limit excludes the read and write limits of its measure; administrators only). Interface: `mac`, `sourceType` (`network`, `bridge`, `other`), `network`, `bridge`, `model`. Graphics: `type` (`vnc`, `spice`), `listen` (`address`, `socket`, `none`, `other`), `address`, `port` (null: automatic). `other` is read-only.',
   })
   fields!: DefinitionFields;
 
@@ -254,14 +254,6 @@ export class MachineHostDeviceDto {
   @ApiProperty() name!: string;
   @ApiProperty({ enum: ['pci', 'usb', 'mdev'] }) type!: 'pci' | 'usb' | 'mdev';
   @ApiProperty() source!: string;
-}
-
-export class MachineDeviceOptionsDto {
-  @ApiProperty({
-    type: 'object',
-    additionalProperties: { type: 'array', items: { type: 'string' } },
-  })
-  options!: Record<string, string[]>;
 }
 
 export class MachineDefinitionPreviewDto {

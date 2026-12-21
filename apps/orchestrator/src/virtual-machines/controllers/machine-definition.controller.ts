@@ -14,7 +14,6 @@ import { MachineDefinitionService } from '../definition/machine-definition.servi
 import {
   MachineDefinitionDto,
   MachineDefinitionPreviewDto,
-  MachineDeviceOptionsDto,
   MachineHostDeviceDto,
   machineDefinitionChange,
   machineDefinitionDto,
@@ -53,22 +52,6 @@ export class MachineDefinitionController {
     );
   }
 
-  @Get('device-options')
-  @ApiOperation({
-    summary:
-      'Device option values reported by libvirt for the machine’s current architecture, emulator and machine type.',
-  })
-  @ApiOkResponse({ type: MachineDeviceOptionsDto })
-  async deviceOptions(
-    @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
-  ): Promise<MachineDeviceOptionsDto> {
-    return {
-      options: await this.definitions.deviceOptions(caller, { hostId, uuid }),
-    };
-  }
-
   @Get('host-devices')
   @ApiOkResponse({ type: [MachineHostDeviceDto] })
   async hostDevices(
@@ -102,7 +85,7 @@ export class MachineDefinitionController {
   @Patch()
   @ApiOperation({
     summary:
-      'Changes CPU, memory and devices in one redefinition of the stored definition, or changes nothing. A running machine is never restarted and gets the change at its next start. An owner-scoped caller may change resources and device settings of a machine they own, not what a device connects to (file, pool volume, network, bridge, listen address) nor raw XML: those parts come back as 422 `rejected`; not found outside the caller’s scope; 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` with `errors` (`deviceId`, `field`, `code`) for the refused parts, or `unsupported` for a transient machine.',
+      'Changes CPU, memory and devices in one redefinition of the stored definition, or changes nothing. A running machine is never restarted and gets the change at its next start. An owner-scoped caller may change resources and device settings of a machine they own, not what a device connects to (file, pool volume, network, bridge, listen address), disk I/O limits nor raw XML: those parts come back as 422 `rejected`; not found outside the caller’s scope; 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` with `errors` (`deviceId`, `field`, `code`) for the refused parts, or `unsupported` for a transient machine.',
   })
   @ApiOkResponse({ type: MachineDefinitionUpdateResponseDto })
   async patch(

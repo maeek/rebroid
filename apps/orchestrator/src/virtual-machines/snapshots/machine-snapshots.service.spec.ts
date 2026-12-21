@@ -1,0 +1,127 @@
+import type { LibvirtMachineSnapshotsPort } from '../../libvirt/contracts/libvirt-machine-snapshots';
+import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import type { MachineClaims } from '../lifecycle/machine-claims.service';
+import type { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
+import { userContext } from '../lifecycle/machine-actions';
+import { MachineSnapshotsService } from './machine-snapshots.service';
+
+const ref = { hostId: 'a', uuid: 'a0000000-0000-4000-8000-000000000001' };
+const owner = { userId: 'alice', scope: 'owner' as const };
+const admin = { userId: 'admin', scope: 'all' as const };
+
+const snapshot = {
+  name: 'base',
+  description: null,
+  createdAtMs: 1,
+  state: 'shutoff',
+  parent: null,
+  current: true,
+  memory: 'none' as const,
+  disks: [],
+};
+
+const world = (state = 'running') => {
+  const port = {
+    list: jest.fn(async () => [snapshot]),
+    create: jest.fn(async () => ({ ...snapshot, name: 'next' })),
+    revert: jest.fn(async () => undefined),
+    delete: jest.fn(async () => undefined),
+  } satisfies LibvirtMachineSnapshotsPort;
+  const actions: string[] = [];
+  const lifecycle = {
+    runExclusive: jest.fn(
+      async (
+        _context: unknown,
+        machine: typeof ref,
+        what: { action: string },
+        work: (machine: typeof ref) => Promise<unknown>,
+      ) => {
+        actions.push(what.action);
+        return work(machine);
+      },
+    ),
+    openingMachine: jest.fn(
+      async (_context: unknown, _ref: unknown, call: () => Promise<void>) => {
+        actions.push('claim');
+        await call();
+      },
+    ),
+  } as unknown as VirtualMachineLifecycleService;
+  const fresh = { host: { state: 'connected' }, machine: { ...ref, state } };
+  const model = {
+    isVisible: () => true,
+    readFresh: jest.fn(async () => fresh),
+  } as unknown as InventoryReadModel;
+  const claims = {
+    observe: jest.fn(async () => undefined),
+  } as unknown as MachineClaims;
+  return {
+    port,
+    actions,
+    claims,
+    service: new MachineSnapshotsService(port, lifecycle, model, claims),
+  };
+};
+
+describe('MachineSnapshotsService', () => {
+  it('lists snapshots for anyone who sees the machine', async () => {
+    const { service } = world();
+    await expect(service.list(owner, ref)).resolves.toEqual([snapshot]);
+  });
+
+  it('lets only administrators change snapshots', async () => {
+    const { service, port } = world();
+    await expect(
+      service.create(userContext(owner), ref, { name: 'next' }),
+    ).rejects.toMatchObject({ kind: 'NotFound' });
+    await expect(
+      service.revert(userContext(owner), ref, 'base'),
+    ).rejects.toMatchObject({ kind: 'NotFound' });
+    await expect(
+      service.delete(userContext(owner), ref, 'base'),
+    ).rejects.toMatchObject({ kind: 'NotFound' });
+    expect(port.create).not.toHaveBeenCalled();
+    expect(port.revert).not.toHaveBeenCalled();
+    expect(port.delete).not.toHaveBeenCalled();
+  });
+
+  it('refuses a name the machine already uses', async () => {
+    const { service, port } = world();
+    await expect(
+      service.create(userContext(admin), ref, { name: 'base' }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(port.create).not.toHaveBeenCalled();
+  });
+
+  it('claims a stopped machine that a snapshot with memory brings back running', async () => {
+    const { service, port, actions } = world('shutoff');
+    port.list.mockResolvedValue([
+      { ...snapshot, name: 'live', memory: 'internal', state: 'running' },
+    ] as never);
+    await service.revert(userContext(admin), ref, 'live');
+    expect(actions).toEqual(['snapshot-revert', 'claim']);
+    expect(port.revert).toHaveBeenCalled();
+  });
+
+  it('refuses to revert to a snapshot the machine does not have', async () => {
+    const { service, port } = world();
+    await expect(
+      service.revert(userContext(admin), ref, 'missing'),
+    ).rejects.toMatchObject({ kind: 'NotFound' });
+    expect(port.revert).not.toHaveBeenCalled();
+  });
+
+  it('runs each change as a machine change and lets the claim follow a revert', async () => {
+    const { service, actions, claims } = world();
+    await service.create(userContext(admin), ref, { name: 'next' });
+    const result = await service.revert(userContext(admin), ref, 'base');
+    await service.delete(userContext(admin), ref, 'base');
+    expect(actions).toEqual([
+      'snapshot-create',
+      'snapshot-revert',
+      'snapshot-delete',
+    ]);
+    expect(result.machine).toMatchObject({ state: 'running' });
+    expect(claims.observe).toHaveBeenCalledWith(result.machine);
+  });
+});

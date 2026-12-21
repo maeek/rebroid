@@ -55,6 +55,7 @@ const machineErrorCodes = [
   'console_forwarding_refused',
   'definition_invalid',
   'definition_conflict',
+  'snapshot_exists',
 ] as const;
 
 /** Container engine and platform services. */

@@ -97,6 +97,22 @@ export interface MachineDefinitionChange {
 }
 
 /** Why a part of a change was refused. */
+/**
+ * A disk's I/O limits as device fields: bytes or operations per second, null
+ * for no limit. A total limit excludes the read and write limits of the same
+ * measure.
+ */
+export const diskLimitFields = [
+  'totalBytesSec',
+  'readBytesSec',
+  'writeBytesSec',
+  'totalIopsSec',
+  'readIopsSec',
+  'writeIopsSec',
+] as const;
+
+export type DiskLimitField = (typeof diskLimitFields)[number];
+
 export type DefinitionErrorCode =
   | 'required'
   | 'invalid'
@@ -150,10 +166,6 @@ export const LIBVIRT_MACHINE_DEFINITION = Symbol('LIBVIRT_MACHINE_DEFINITION');
  */
 export interface LibvirtMachineDefinitionPort {
   hostDevices(ref: MachineRef, signal?: AbortSignal): Promise<HostDevice[]>;
-  deviceOptions(
-    ref: MachineRef,
-    signal?: AbortSignal,
-  ): Promise<Record<string, string[]>>;
   read(ref: MachineRef, signal?: AbortSignal): Promise<MachineDefinition>;
   preview(
     ref: MachineRef,

@@ -66,6 +66,8 @@ interface HostEntry {
   live: boolean;
   refreshedAt: Date | null;
   machines: Map<string, MachineSummary>;
+  /** Each machine's disks and interfaces from the same reads, for host-level views; never streamed. */
+  hardware: Map<string, MachineHardware>;
   networks: NetworkSummary[];
   pools: StoragePoolSummary[];
   volumes: Map<string, CachedVolumes>;
@@ -83,6 +85,19 @@ interface HostEntry {
 }
 
 type ObjectChange = Extract<InventoryChange, { uuid: string }>;
+
+/** What attaches a machine to networks and storage. */
+export type MachineHardware = Pick<
+  MachineDetail,
+  'uuid' | 'name' | 'disks' | 'interfaces'
+>;
+
+const hardwareOf = ({
+  uuid,
+  name,
+  disks,
+  interfaces,
+}: MachineDetail): MachineHardware => ({ uuid, name, disks, interfaces });
 
 const beginRead = (entry: HostEntry, uuid: string): (() => boolean) => {
   const state = entry.reads.get(uuid) ?? { started: 0, applied: 0 };
@@ -102,6 +117,7 @@ const newEntry = (): HostEntry => ({
   live: false,
   refreshedAt: null,
   machines: new Map(),
+  hardware: new Map(),
   networks: [],
   pools: [],
   volumes: new Map(),
@@ -289,7 +305,8 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
   ): Promise<{ host: HostReadStatus; machine: MachineSummary }> {
     const startEntry = this.entries.get(ref.hostId);
     const claim = startEntry ? beginRead(startEntry, ref.uuid) : null;
-    const machine = summaryOf(await this.inventory.getMachine(ref, signal));
+    const detail = await this.inventory.getMachine(ref, signal);
+    const machine = summaryOf(detail);
     const entry = this.entries.get(ref.hostId);
     if (
       entry?.live &&
@@ -297,6 +314,7 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
       (entry !== startEntry || (claim ? claim() : true))
     ) {
       entry.machines.set(machine.uuid, machine);
+      entry.hardware.set(machine.uuid, hardwareOf(detail));
       entry.refreshedAt = new Date();
       this.emit({ kind: 'machine', machine });
     }
@@ -331,6 +349,21 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     this.assertAll(caller);
     const host = this.statusOfHost(hostId);
     return { host, networks: this.entries.get(hostId)?.networks ?? [] };
+  }
+
+  /**
+   * The disks and interfaces of every machine on a host, from the snapshot the
+   * stream keeps current, so a network or pool page needs no read per machine.
+   * Only for the `all` scope.
+   */
+  listMachineHardware(
+    caller: Caller,
+    hostId: HostId,
+  ): { host: HostReadStatus; machines: MachineHardware[] } {
+    this.assertAll(caller);
+    const host = this.statusOfHost(hostId);
+    const hardware = this.entries.get(hostId)?.hardware;
+    return { host, machines: hardware ? [...hardware.values()] : [] };
   }
 
   /** The network's XML, read from libvirt. Only for the `all` scope. */
@@ -566,7 +599,10 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
         await this.inventory.readHostSnapshot(hostId, signal);
       if (entry.generation !== generation) return;
       entry.machines = new Map(
-        machines.map((machine) => [machine.uuid, machine]),
+        machines.map((machine) => [machine.uuid, summaryOf(machine)]),
+      );
+      entry.hardware = new Map(
+        machines.map((machine) => [machine.uuid, hardwareOf(machine)]),
       );
       entry.networks = networks;
       entry.pools = pools;
@@ -634,6 +670,7 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
       if (!claim()) return;
       const machine = summaryOf(detail);
       entry.machines.set(uuid, machine);
+      entry.hardware.set(uuid, hardwareOf(detail));
       entry.refreshedAt = new Date();
       this.emit({ kind: 'machine', machine });
     } catch (error) {
@@ -724,6 +761,11 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
   }
 
   private removeMachine(entry: HostEntry, hostId: HostId, uuid: string) {
+    // Each read compares against the record it started with, so a settled record can go: a read still in
+    // flight is older than the applied one and stays dropped. A record with a newer read pending stays.
+    const reads = entry.reads.get(uuid);
+    if (reads && reads.started === reads.applied) entry.reads.delete(uuid);
+    entry.hardware.delete(uuid);
     if (!entry.machines.delete(uuid)) return;
     this.emit({ kind: 'machine-removed', hostId, uuid });
   }

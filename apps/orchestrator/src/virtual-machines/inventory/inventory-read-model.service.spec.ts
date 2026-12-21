@@ -379,6 +379,48 @@ describe('InventoryReadModel', () => {
       });
     });
 
+    it('keeps each machine’s disks and interfaces for administrators, without streaming them', async () => {
+      const { fake, model, events } = await setup();
+      events.length = 0;
+
+      const hardware = model.listMachineHardware(admin, 'a');
+      expect(hardware.host.available).toBe(true);
+      expect(names(hardware.machines)).toEqual(
+        names(
+          model.listMachines(admin).machines.filter((m) => m.hostId === 'a'),
+        ),
+      );
+      const stored = await fake.inventoryPort.getMachine({
+        hostId: 'a',
+        uuid: web.uuid,
+      });
+      expect(hardware.machines.find(({ uuid }) => uuid === web.uuid)).toEqual({
+        uuid: web.uuid,
+        name: stored.name,
+        disks: stored.disks,
+        interfaces: stored.interfaces,
+      });
+      expect(() => model.listMachineHardware(alice, 'a')).toThrow(
+        ForbiddenException,
+      );
+
+      const uuid = fake.defineMachine('a', { name: 'new-one' });
+      await wait(objectDebounceMs);
+      expect(names(model.listMachineHardware(admin, 'a').machines)).toContain(
+        'new-one',
+      );
+      for (const event of events) {
+        if (event.kind === 'machine')
+          expect(event.machine).not.toHaveProperty('disks');
+      }
+
+      fake.undefineMachine('a', uuid);
+      await settle();
+      expect(
+        names(model.listMachineHardware(admin, 'a').machines),
+      ).not.toContain('new-one');
+    });
+
     it('removes a machine that is gone by the time it is read again', async () => {
       const { fake, model } = await setup();
 

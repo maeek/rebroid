@@ -468,6 +468,10 @@ struct remote_test_thing_args { int x; };`,
 <enum name='VIR_ERR_NUMBER_LAST' file='virterror' value='115' type='virErrorNumber' version='5.0.0'/>
 <enum name='VIR_DOMAIN_NONE' file='libvirt-domain' value='0' type='virDomainModificationImpact' version='0.9.2'/>
 <enum name='VIR_DOMAIN_AFFECT_CONFIG' file='libvirt-domain' value='VIR_TYPED_PARAM_INT' type='virDomainModificationImpact' version='0.9.2'/>
+<enum name='VIR_NETWORK_UPDATE_COMMAND_MODIFY' file='libvirt-network' value='1' type='virNetworkUpdateCommand' version='0.10.2'/>
+<enum name='VIR_NETWORK_UPDATE_COMMAND_ADD_LAST' file='libvirt-network' value='3' type='virNetworkUpdateCommand' version='0.10.2'/>
+<enum name='VIR_NETWORK_UPDATE_COMMAND_ADD_FIRST' file='libvirt-network' value='4' type='virNetworkUpdateCommand' version='0.10.2'/>
+<enum name='VIR_NETWORK_UPDATE_COMMAND_LAST' file='libvirt-network' value='5' type='virNetworkUpdateCommand' version='0.10.2'/>
 </symbols>`,
     );
     const files = await run(
@@ -494,6 +498,16 @@ export const ErrorNumber = {
 export const DomainModificationImpact = {
   NONE: 0,
   AFFECT_CONFIG: 1,
+} as const;
+`,
+    );
+    assert.equal(
+      block(constants, "/** virNetworkUpdateCommand */"),
+      `/** virNetworkUpdateCommand */
+export const NetworkUpdateCommand = {
+  MODIFY: 1,
+  ADD_LAST: 3,
+  ADD_FIRST: 4,
 } as const;
 `,
     );

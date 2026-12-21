@@ -212,6 +212,26 @@ export class MachineDetailDto extends MachineSummaryDto {
   graphics!: MachineGraphicsDto[];
 }
 
+export class MachineHardwareDto {
+  @ApiProperty({ format: 'uuid' }) uuid!: string;
+  @ApiProperty({ example: 'build-ubuntu' }) name!: string;
+  @ApiProperty({ type: MachineDiskDto, isArray: true })
+  disks!: MachineDiskDto[];
+  @ApiProperty({ type: MachineInterfaceDto, isArray: true })
+  interfaces!: MachineInterfaceDto[];
+}
+
+export class MachineHardwareListDto {
+  @ApiProperty({ type: HostReadStatusDto }) host!: HostReadStatusDto;
+  @ApiProperty({
+    type: MachineHardwareDto,
+    isArray: true,
+    description:
+      'Every machine on the host with its disks and interfaces, as last read. Empty before the host’s first read.',
+  })
+  machines!: MachineHardwareDto[];
+}
+
 export class MachineListDto {
   @ApiProperty({ type: HostReadStatusDto, isArray: true })
   hosts!: HostReadStatusDto[];
@@ -283,17 +303,28 @@ const graphicsDto = (graphics: MachineGraphics): MachineGraphicsDto => ({
   listen: listenDto(graphics.listen),
 });
 
+const diskDto = (disk: MachineDetail['disks'][number]): MachineDiskDto => ({
+  target: disk.target,
+  bus: disk.bus,
+  device: disk.device,
+  source: diskSourceDto(disk.source),
+});
+
 export const machineDetailDto = (
   machine: MachineDetail,
   annotation: MachineAnnotation,
 ): MachineDetailDto => ({
   ...machineSummaryDto(machine, annotation),
-  disks: machine.disks.map((disk) => ({
-    target: disk.target,
-    bus: disk.bus,
-    device: disk.device,
-    source: diskSourceDto(disk.source),
-  })),
+  disks: machine.disks.map(diskDto),
   interfaces: machine.interfaces.map(interfaceDto),
   graphics: machine.graphics.map(graphicsDto),
+});
+
+export const machineHardwareDto = (
+  machine: Pick<MachineDetail, 'uuid' | 'name' | 'disks' | 'interfaces'>,
+): MachineHardwareDto => ({
+  uuid: machine.uuid,
+  name: machine.name,
+  disks: machine.disks.map(diskDto),
+  interfaces: machine.interfaces.map(interfaceDto),
 });

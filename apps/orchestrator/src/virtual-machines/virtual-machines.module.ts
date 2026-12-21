@@ -17,12 +17,22 @@ import { ConsoleMetrics } from './console/sessions/console-metrics';
 import { ConsoleSessionService } from './console/sessions/console-session.service';
 import { MachineDefinitionController } from './controllers/machine-definition.controller';
 import { MachineDefinitionService } from './definition/machine-definition.service';
+import { MachineInsightsController } from './controllers/machine-insights.controller';
+import { MachineInsightsService } from './insights/machine-insights.service';
+import { MachineSnapshotsController } from './controllers/machine-snapshots.controller';
+import { MachineSnapshotsService } from './snapshots/machine-snapshots.service';
 import { MachineActionsController } from './controllers/machine-actions.controller';
 import { MachineOwnersController } from './controllers/machine-owners.controller';
 import { StoragePoolActionsController } from './controllers/storage-pool-actions.controller';
 import { StoragePoolCreateController } from './controllers/storage-pool-create.controller';
 import { HostInventoryController } from './controllers/host-inventory.controller';
 import { NetworkActionsController } from './controllers/network-actions.controller';
+import { MachineStorageController } from './controllers/machine-storage.controller';
+import { MachineTuningController } from './controllers/machine-tuning.controller';
+import { NetworkConfigController } from './controllers/network-config.controller';
+import { NetworkConfigService } from './networks/network-config.service';
+import { MachineStorageService } from './storage/machine-storage.service';
+import { MachineTuningService } from './tuning/machine-tuning.service';
 import { NetworkActionsService } from './lifecycle/network-actions.service';
 import { HostsController } from './controllers/hosts.controller';
 import { VmConsoleController } from './controllers/vm-console.controller';
@@ -70,10 +80,15 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     MachinesController,
     MachineActionsController,
     MachineDefinitionController,
+    MachineInsightsController,
+    MachineSnapshotsController,
     VmConsoleController,
     MachineOwnersController,
     HostInventoryController,
     NetworkActionsController,
+    NetworkConfigController,
+    MachineTuningController,
+    MachineStorageController,
     VirtualMachineEventsController,
     VmConsoleSessionsController,
     VmConsoleRevocationController,
@@ -98,8 +113,13 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     StoragePoolLifecycleService,
     VolumeUploadAuthorizationService,
     NetworkActionsService,
+    NetworkConfigService,
+    MachineTuningService,
+    MachineStorageService,
     VmConsoleService,
     MachineDefinitionService,
+    MachineInsightsService,
+    MachineSnapshotsService,
     VirtualMachinePowerScheduledTaskActions,
     VirtualMachineEventStreamService,
     ConsoleAuthorizationClient,

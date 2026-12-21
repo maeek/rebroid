@@ -10,6 +10,7 @@ import {
   VolumeListDto,
 } from '../dto/host-inventory.dto';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
+import { machineHardwareDto, MachineHardwareListDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { Caller } from '../scope/caller';
 import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
@@ -36,6 +37,23 @@ export class HostInventoryController {
     return {
       host: hostReadStatusDto(host),
       networks: networks.map(networkDto),
+    };
+  }
+
+  @Get('machine-hardware')
+  @ApiOperation({
+    summary:
+      'The disks and interfaces of every machine on a host, from the kept snapshot, to find what uses a network or volume.',
+  })
+  @ApiOkResponse({ type: MachineHardwareListDto })
+  machineHardware(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+  ): MachineHardwareListDto {
+    const { host, machines } = this.model.listMachineHardware(caller, hostId);
+    return {
+      host: hostReadStatusDto(host),
+      machines: machines.map(machineHardwareDto),
     };
   }
 

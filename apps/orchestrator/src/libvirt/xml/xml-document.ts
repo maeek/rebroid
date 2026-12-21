@@ -41,6 +41,13 @@ export class XmlDocument {
     return element;
   }
 
+  /** A new element holding `text`, not in the tree yet. The text is escaped when written out. */
+  createTextElement(name: string, text: string): Element {
+    const element = this.document.createElement(name);
+    element.appendChild(this.document.createTextNode(text));
+    return element;
+  }
+
   /** A copy of an element of another document, not in this tree yet. */
   importElement(element: Element): Element {
     return this.document.importNode(element, true) as Element;

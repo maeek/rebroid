@@ -27,10 +27,6 @@ import {
   editDefinitionXml,
   readDefinitionXml,
 } from '../xml/machine-definition-xml';
-import {
-  domainCapabilityArgs,
-  readDomainDeviceOptions,
-} from '../xml/domain-capabilities';
 import { restoreDomainSecrets } from '../xml/full-domain-xml';
 import { XmlParseError } from '../xml/xml-document';
 
@@ -80,31 +76,6 @@ const definitionOf = (
 @Injectable()
 export class LibvirtMachineDefinitionService implements LibvirtMachineDefinitionPort {
   constructor(private readonly registry: LibvirtHostRegistry) {}
-
-  async deviceOptions(ref: MachineRef, signal?: AbortSignal) {
-    return this.registry.call(
-      ref.hostId,
-      { procedure: 'connectGetDomainCapabilities', kind: 'read', signal },
-      async (client, callSignal) => {
-        const { xml } = await this.load(
-          client,
-          uuidBytes(ref.uuid),
-          callSignal,
-        );
-        try {
-          const { capabilities } = await client.connectGetDomainCapabilities(
-            domainCapabilityArgs(xml),
-            { signal: callSignal },
-          );
-          return readDomainDeviceOptions(capabilities);
-        } catch (error) {
-          if (error instanceof XmlParseError)
-            throw new LibvirtAdapterError('Failed');
-          throw error;
-        }
-      },
-    );
-  }
 
   async hostDevices(ref: MachineRef, signal?: AbortSignal) {
     return this.registry.call(

@@ -109,6 +109,73 @@ describe('machine definition XML', () => {
     expect(xml).not.toContain('<address type="pci"');
   });
 
+  it('sets and clears disk I/O limits and keeps other iotune settings', () => {
+    const limited = edit({
+      devices: [
+        {
+          op: 'update',
+          id: 'disk:vda',
+          fields: { readBytesSec: 52428800, totalIopsSec: 500 },
+        },
+      ],
+    });
+    expect(limited.errors).toEqual([]);
+    expect(
+      readDefinitionXml(limited.xml as string).devices[0].fields,
+    ).toMatchObject({
+      readBytesSec: 52428800,
+      writeBytesSec: null,
+      totalIopsSec: 500,
+    });
+
+    const withBurst = (limited.xml as string).replace(
+      '</iotune>',
+      '<read_bytes_sec_max>104857600</read_bytes_sec_max></iotune>',
+    );
+    const cleared = editDefinitionXml(withBurst, {
+      devices: [
+        {
+          op: 'update',
+          id: 'disk:vda',
+          fields: { readBytesSec: null, totalIopsSec: null },
+        },
+      ],
+    });
+    expect(cleared.errors).toEqual([]);
+    expect(cleared.xml).toContain(
+      '<read_bytes_sec_max>104857600</read_bytes_sec_max>',
+    );
+    expect(cleared.xml).not.toContain('<read_bytes_sec>');
+
+    const unlimited = editDefinitionXml(limited.xml as string, {
+      devices: [
+        {
+          op: 'update',
+          id: 'disk:vda',
+          fields: { readBytesSec: null, totalIopsSec: null },
+        },
+      ],
+    });
+    expect(unlimited.xml).not.toContain('<iotune');
+  });
+
+  it('refuses a total I/O limit beside a directional one, and a limit that is not a positive count', () => {
+    expect(
+      edit({
+        devices: [
+          {
+            op: 'update',
+            id: 'disk:vda',
+            fields: { totalBytesSec: 100, readBytesSec: 50, writeIopsSec: 0 },
+          },
+        ],
+      }).errors,
+    ).toEqual([
+      { deviceId: 'disk:vda', field: 'writeIopsSec', code: 'invalid' },
+      { deviceId: 'disk:vda', field: 'totalBytesSec', code: 'invalid' },
+    ]);
+  });
+
   it('adds a disk and escapes what it writes', () => {
     const { xml, errors } = edit({
       devices: [

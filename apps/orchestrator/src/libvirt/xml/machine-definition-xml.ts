@@ -3,7 +3,9 @@ import { isIP } from 'node:net';
 import type { Element } from '@xmldom/xmldom';
 import {
   definitionDeviceKinds,
+  diskLimitFields,
   supportsDeviceFields,
+  type DiskLimitField,
   type FieldDeviceKind,
   type DefinitionDevice,
   type DefinitionDeviceKind,
@@ -47,7 +49,8 @@ type Rule =
       check?: (value: string) => boolean;
     }
   | { type: 'boolean' }
-  | { type: 'port' };
+  | { type: 'port' }
+  | { type: 'limit' };
 
 type Schema = Readonly<Record<string, Rule>>;
 
@@ -64,6 +67,29 @@ const nameText: Rule = {
   max: 255,
   nullable: true,
 };
+
+/**
+ * A disk's I/O limits: the `<iotune>` element's fields, each a positive count
+ * per second or null for no limit. A total limit and a directional one of the
+ * same measure cannot both be set.
+ */
+const diskLimits: Readonly<Record<DiskLimitField, string>> = {
+  totalBytesSec: 'total_bytes_sec',
+  readBytesSec: 'read_bytes_sec',
+  writeBytesSec: 'write_bytes_sec',
+  totalIopsSec: 'total_iops_sec',
+  readIopsSec: 'read_iops_sec',
+  writeIopsSec: 'write_iops_sec',
+};
+
+/** Total and directional limits of one measure, which libvirt refuses together. */
+const limitGroups: readonly [DiskLimitField, DiskLimitField, DiskLimitField][] =
+  [
+    ['totalBytesSec', 'readBytesSec', 'writeBytesSec'],
+    ['totalIopsSec', 'readIopsSec', 'writeIopsSec'],
+  ];
+
+const limitRule: Rule = { type: 'limit' };
 
 const schemas: Readonly<Record<FieldDeviceKind, Schema>> = {
   disk: {
@@ -89,6 +115,7 @@ const schemas: Readonly<Record<FieldDeviceKind, Schema>> = {
     pool: nameText,
     volume: nameText,
     readOnly: { type: 'boolean' },
+    ...Object.fromEntries(diskLimitFields.map((field) => [field, limitRule])),
   },
   interface: {
     mac: {
@@ -148,6 +175,7 @@ const defaults: Readonly<Record<FieldDeviceKind, () => DefinitionFields>> = {
     pool: null,
     volume: null,
     readOnly: false,
+    ...Object.fromEntries(diskLimitFields.map((field) => [field, null])),
   }),
   interface: () => ({
     mac: null,
@@ -170,7 +198,7 @@ interface FieldProblem {
 }
 
 const nullProblem = (rule: Rule): DefinitionErrorCode | null => {
-  if (rule.type === 'port') return null;
+  if (rule.type === 'port' || rule.type === 'limit') return null;
   if (rule.type === 'boolean') return 'invalid';
   return rule.nullable ? null : 'required';
 };
@@ -192,6 +220,12 @@ const problemOf = (
         Number.isInteger(value) &&
         value >= 1024 &&
         value <= 65535
+        ? null
+        : 'invalid';
+    case 'limit':
+      return typeof value === 'number' &&
+        Number.isSafeInteger(value) &&
+        value > 0
         ? null
         : 'invalid';
     case 'enum':
@@ -252,6 +286,17 @@ const settle = (
   const settled = { ...fields };
   if (kind === 'disk') {
     const problems = requiredWhen(fields, ['target']);
+    for (const [total, ...directions] of limitGroups) {
+      if (
+        fields[total] !== null &&
+        fields[total] !== undefined &&
+        directions.some(
+          (field) => fields[field] !== null && fields[field] !== undefined,
+        )
+      ) {
+        problems.push({ field: total, code: 'invalid' });
+      }
+    }
     if (fields.sourceType === 'file') {
       problems.push(...requiredWhen(fields, ['file']));
       settled.pool = null;
@@ -323,8 +368,19 @@ const diskFields = (disk: Element): DefinitionFields => {
     pool: sourceType === 'volume' ? textAttribute(source, 'pool') : null,
     volume: sourceType === 'volume' ? textAttribute(source, 'volume') : null,
     readOnly: firstChild(disk, 'readonly') !== null,
+    ...diskLimitValues(firstChild(disk, 'iotune')),
   };
 };
+
+const diskLimitValues = (iotune: Element | null): DefinitionFields =>
+  Object.fromEntries(
+    diskLimitFields.map((field) => {
+      const value = iotune
+        ? integerOf(textOf(firstChild(iotune, diskLimits[field])))
+        : null;
+      return [field, value !== null && value > 0 ? value : null];
+    }),
+  );
 
 const interfaceFields = (nic: Element): DefinitionFields => {
   const type = attribute(nic, 'type');
@@ -573,6 +629,7 @@ const writeDisk = (
       if (before !== null && address) removeElement(address);
     }
   }
+  if (changed(...diskLimitFields)) writeDiskLimits(document, disk, fields);
   if (changed('readOnly')) {
     const existing = firstChild(disk, 'readonly');
     if (fields.readOnly && !existing) {
@@ -581,6 +638,30 @@ const writeDisk = (
       removeElement(existing);
     }
   }
+};
+
+/** Sets the six limits in `<iotune>` and keeps its other settings, such as burst limits. An empty `<iotune>` goes. */
+const writeDiskLimits = (
+  document: XmlDocument,
+  disk: Element,
+  fields: DefinitionFields,
+) => {
+  const iotune = firstChild(disk, 'iotune') ?? document.createElement('iotune');
+  if (!iotune.parentNode) {
+    insertElementAfter(disk, iotune, firstChild(disk, 'target'));
+  }
+  for (const field of diskLimitFields) {
+    const old = firstChild(iotune, diskLimits[field]);
+    if (old) removeElement(old);
+    const value = fields[field];
+    if (typeof value !== 'number') continue;
+    insertElementAfter(
+      iotune,
+      document.createTextElement(diskLimits[field], String(value)),
+      null,
+    );
+  }
+  if (childElements(iotune).length === 0) removeElement(iotune);
 };
 
 const writeInterface = (

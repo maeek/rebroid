@@ -162,18 +162,19 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
     return { machines, networks, pools };
   }
 
-  listMachines(
+  async listMachines(
     hostId: HostId,
     signal?: AbortSignal,
   ): Promise<MachineSummary[]> {
-    return this.listMachinesOn(hostId, signal, 'pool');
+    const machines = await this.listMachinesOn(hostId, signal, 'pool');
+    return machines.map(summaryOf);
   }
 
   private async listMachinesOn(
     hostId: HostId,
     signal: AbortSignal | undefined,
     lane: ReadLane,
-  ): Promise<MachineSummary[]> {
+  ): Promise<MachineDetail[]> {
     const { domains, persistent, autostart } = await this.registry.call(
       hostId,
       {
@@ -232,7 +233,7 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
         }
       },
     );
-    return machines.flatMap((machine) => (machine ? [summaryOf(machine)] : []));
+    return machines.flatMap((machine) => (machine ? [machine] : []));
   }
 
   readHostResources(

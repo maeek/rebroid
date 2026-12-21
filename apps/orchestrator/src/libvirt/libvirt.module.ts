@@ -13,9 +13,14 @@ import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
 import { LIBVIRT_INVENTORY_EVENTS } from './contracts/libvirt-inventory-events.port';
 import { LIBVIRT_INVENTORY } from './contracts/libvirt-inventory.port';
 import { LIBVIRT_MACHINE_DEFINITION } from './contracts/libvirt-machine-definition';
+import { LIBVIRT_MACHINE_INSIGHTS } from './contracts/libvirt-machine-insights';
+import { LIBVIRT_MACHINE_SNAPSHOTS } from './contracts/libvirt-machine-snapshots';
 import { LIBVIRT_MACHINE_LIFECYCLE } from './contracts/libvirt-machine-lifecycle.port';
 import { LIBVIRT_STORAGE_POOL_LIFECYCLE } from './contracts/libvirt-storage-pool-lifecycle.port';
 import { LIBVIRT_NETWORK_LIFECYCLE } from './contracts/libvirt-network-lifecycle.port';
+import { LIBVIRT_MACHINE_STORAGE } from './contracts/libvirt-machine-storage';
+import { LIBVIRT_MACHINE_TUNING } from './contracts/libvirt-machine-tuning';
+import { LIBVIRT_NETWORK_CONFIG } from './contracts/libvirt-network-config';
 import { LibvirtConsoleService } from './console/libvirt-console.service';
 import { SshConsoleSessions } from './console/ssh-console-sessions';
 import { LibvirtInventoryEvents } from './events/libvirt-inventory-events.service';
@@ -24,9 +29,14 @@ import { HostPrivateKeys } from './hosts/host-private-keys';
 import { LibvirtHostRegistry } from './hosts/libvirt-host-registry.service';
 import { LibvirtInventoryService } from './inventory/libvirt-inventory.service';
 import { LibvirtMachineDefinitionService } from './definition/libvirt-machine-definition.service';
+import { LibvirtMachineInsightsService } from './insights/libvirt-machine-insights.service';
+import { LibvirtMachineSnapshotsService } from './snapshots/libvirt-machine-snapshots.service';
 import { LibvirtMachineLifecycleService } from './lifecycle/libvirt-machine-lifecycle.service';
 import { LibvirtStoragePoolLifecycleService } from './lifecycle/libvirt-storage-pool-lifecycle.service';
 import { LibvirtNetworkLifecycleService } from './lifecycle/libvirt-network-lifecycle.service';
+import { LibvirtNetworkConfigService } from './networks/libvirt-network-config.service';
+import { LibvirtMachineStorageService } from './storage/libvirt-machine-storage.service';
+import { LibvirtMachineTuningService } from './tuning/libvirt-machine-tuning.service';
 import { LibvirtHostsRepository } from './persistence/libvirt-hosts.repository';
 import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.module';
 
@@ -65,6 +75,16 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
       provide: LIBVIRT_MACHINE_DEFINITION,
       useExisting: LibvirtMachineDefinitionService,
     },
+    LibvirtMachineInsightsService,
+    LibvirtMachineSnapshotsService,
+    {
+      provide: LIBVIRT_MACHINE_SNAPSHOTS,
+      useExisting: LibvirtMachineSnapshotsService,
+    },
+    {
+      provide: LIBVIRT_MACHINE_INSIGHTS,
+      useExisting: LibvirtMachineInsightsService,
+    },
     LibvirtStoragePoolLifecycleService,
     {
       provide: LIBVIRT_STORAGE_POOL_LIFECYCLE,
@@ -74,6 +94,21 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
     {
       provide: LIBVIRT_NETWORK_LIFECYCLE,
       useExisting: LibvirtNetworkLifecycleService,
+    },
+    LibvirtNetworkConfigService,
+    {
+      provide: LIBVIRT_NETWORK_CONFIG,
+      useExisting: LibvirtNetworkConfigService,
+    },
+    LibvirtMachineTuningService,
+    {
+      provide: LIBVIRT_MACHINE_TUNING,
+      useExisting: LibvirtMachineTuningService,
+    },
+    LibvirtMachineStorageService,
+    {
+      provide: LIBVIRT_MACHINE_STORAGE,
+      useExisting: LibvirtMachineStorageService,
     },
     {
       provide: LIBVIRT_HOST_TRANSPORTS,
@@ -113,9 +148,14 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
     LIBVIRT_INVENTORY,
     LIBVIRT_INVENTORY_EVENTS,
     LIBVIRT_MACHINE_DEFINITION,
+    LIBVIRT_MACHINE_INSIGHTS,
+    LIBVIRT_MACHINE_SNAPSHOTS,
     LIBVIRT_MACHINE_LIFECYCLE,
     LIBVIRT_STORAGE_POOL_LIFECYCLE,
     LIBVIRT_NETWORK_LIFECYCLE,
+    LIBVIRT_NETWORK_CONFIG,
+    LIBVIRT_MACHINE_TUNING,
+    LIBVIRT_MACHINE_STORAGE,
   ],
 })
 export class LibvirtModule {}

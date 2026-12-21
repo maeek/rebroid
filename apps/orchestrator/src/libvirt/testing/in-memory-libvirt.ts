@@ -33,6 +33,10 @@ import {
 } from '../xml/machine-definition-xml';
 import { readMachineXml } from '../inventory/machine-xml';
 import { fakeDefinitionXml } from './fake-definition-xml';
+import { fakeDomainCapabilities } from './fake-domain-capabilities';
+import type { LibvirtMachineInsightsPort } from '../contracts/libvirt-machine-insights';
+import { compatibilityOf } from '../insights/compatibility';
+import { pendingChangesOf } from '../insights/definition-drift';
 import type { HostResources } from '../contracts/libvirt-host-resources';
 import type { MachineStats } from '../contracts/libvirt-machine-stats';
 import type { LibvirtInventoryPort } from '../contracts/libvirt-inventory.port';
@@ -97,6 +101,7 @@ export type InMemoryLibvirtCall =
   | 'getRun'
   | 'setUpConsole'
   | 'getDefinition'
+  | 'getInsights'
   | 'applyDefinition'
   | 'openVnc'
   | 'listNetworks'
@@ -139,6 +144,8 @@ interface StoredMachine {
   title: string;
   /** The stored definition once it was edited; until then it is derived from `detail`. */
   definitionXml?: string;
+  /** The definition the current run started with, once a run started here; until then the seeded one. */
+  runningXml?: string;
   /** A guest that never acts on a shutdown request: the call is accepted and nothing happens. */
   ignoresShutdown: boolean;
 }
@@ -1119,10 +1126,6 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   get definitionPort(): LibvirtMachineDefinitionPort {
     return {
       hostDevices: async () => [],
-      deviceOptions: async () => ({
-        'video.model.type': ['virtio', 'qxl'],
-        'disk.target.bus': ['virtio', 'sata'],
-      }),
       read: async (ref, signal) => {
         const host = await this.#read(
           'getDefinition',
@@ -1215,6 +1218,106 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     };
   }
 
+  /**
+   * The `LIBVIRT_MACHINE_INSIGHTS` view of the fake. Pending changes compare
+   * the definition the run started with and the stored one with the adapter's
+   * own policy; health and guest figures are fixed, plausible values.
+   */
+  get insightsPort(): LibvirtMachineInsightsPort {
+    const load = async (ref: MachineRef, signal?: AbortSignal) => {
+      const host = await this.#read(
+        'getInsights',
+        ref.hostId,
+        ref.uuid,
+        signal,
+      );
+      const machine = this.#storedMachine(host, ref.uuid);
+      const running = machine.runId !== null;
+      const changes =
+        running && machine.detail.persistent
+          ? pendingChangesOf(
+              machine.runningXml ?? fakeDefinitionXml(machine.detail),
+              this.#definitionXml(machine),
+            )
+          : [];
+      return { machine, running, changes };
+    };
+    return {
+      pendingChanges: async (ref, signal) => {
+        const { running, changes } = await load(ref, signal);
+        return { running, changes };
+      },
+      compatibility: async (ref, signal) => {
+        const { machine } = await load(ref, signal);
+        return compatibilityOf(
+          this.#definitionXml(machine),
+          fakeDomainCapabilities,
+        );
+      },
+      health: async (ref, signal) => {
+        const { machine, running, changes } = await load(ref, signal);
+        return {
+          running,
+          disks: machine.detail.disks.map((disk) => ({
+            target: disk.target,
+            device: disk.device,
+            capacityBytes: disk.source ? 20 * 1024 * MIB : null,
+            allocationBytes: disk.source ? 6 * 1024 * MIB : null,
+            physicalBytes: disk.source ? 6 * 1024 * MIB : null,
+            error: 'none' as const,
+          })),
+          memory: running
+            ? {
+                actualBytes: machine.detail.memoryBytes,
+                availableBytes: machine.detail.memoryBytes,
+                unusedBytes: (machine.detail.memoryBytes ?? 0) / 2,
+                usableBytes: (machine.detail.memoryBytes ?? 0) / 2,
+                diskCachesBytes: 64 * MIB,
+                swapInBytes: 0,
+                swapOutBytes: 0,
+                majorFaults: 0,
+                residentBytes: machine.detail.memoryBytes,
+                updatedAtMs: Date.now(),
+              }
+            : null,
+          messages: [],
+          pendingChanges: changes.length,
+        };
+      },
+      guest: async (ref, signal) => {
+        const { machine, running } = await load(ref, signal);
+        return {
+          running,
+          agent: running ? 'connected' : 'unavailable',
+          hostname: running ? machine.detail.name : null,
+          os: null,
+          timezone: null,
+          filesystems: [],
+          addresses: running
+            ? [
+                {
+                  source: 'agent' as const,
+                  status: 'ok' as const,
+                  interfaces: machine.detail.interfaces.map((nic, index) => ({
+                    name: `eth${index}`,
+                    mac: nic.mac,
+                    addresses: [
+                      {
+                        address: `192.0.2.${10 + index}`,
+                        prefix: 24,
+                        family: 'ipv4' as const,
+                      },
+                    ],
+                  })),
+                },
+              ]
+            : [],
+          readAtMs: Date.now(),
+        };
+      },
+    };
+  }
+
   #definitionXml(machine: StoredMachine): string {
     return machine.definitionXml ?? fakeDefinitionXml(machine.detail);
   }
@@ -1242,7 +1345,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
 
   async readHostSnapshot(hostId: HostId, signal?: AbortSignal) {
     const [machines, networks, pools] = await Promise.all([
-      this.listMachines(hostId, signal),
+      this.#listMachineDetails(hostId, signal),
       this.listNetworks(hostId, signal),
       this.listStoragePools(hostId, signal),
     ]);
@@ -1285,8 +1388,15 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   }
 
   async listMachines(hostId: HostId, signal?: AbortSignal) {
+    const machines = await this.#listMachineDetails(hostId, signal);
+    return machines.map(summaryOf);
+  }
+
+  async #listMachineDetails(hostId: HostId, signal?: AbortSignal) {
     const host = await this.#read('listMachines', hostId, undefined, signal);
-    return [...host.machines.values()].map(({ detail }) => summaryOf(detail));
+    return [...host.machines.values()].map(({ detail }) =>
+      structuredClone(detail),
+    );
   }
 
   async getMachine(ref: MachineRef, signal?: AbortSignal) {
@@ -1682,6 +1792,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     machine.detail.stateReason = reason;
     if (state === 'shutoff') {
       machine.runId = null;
+      machine.runningXml = undefined;
     } else if (machine.runId === null) {
       // A start: a new run with a new id, whose console is the stored definition.
       machine.runId = this.#newDomainId();
@@ -1689,6 +1800,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       if (machine.definitionXml !== undefined) {
         this.#adoptDefinition(machine, machine.definitionXml);
       }
+      machine.runningXml = this.#definitionXml(machine);
     }
   }
 

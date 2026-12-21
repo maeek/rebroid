@@ -182,6 +182,19 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
   ): Promise<void> {
     const call = () => powerCalls[action](this.lifecycle, ref, signal);
     if (!(await this.opensMachine(ref, action, signal))) return call();
+    return this.openingMachine(context, ref, call);
+  }
+
+  /**
+   * Runs `call`, which opens a machine that is shut off, under an open-machine
+   * claim taken against the owner's limit. A call that fails settles the claim
+   * by the state the machine is seen in. Run it inside `runExclusive`.
+   */
+  async openingMachine(
+    context: MachineActionContext,
+    ref: MachineRef,
+    call: () => Promise<void>,
+  ): Promise<void> {
     const stopHolding = this.claims.hold(ref);
     let alreadyClaimed: boolean;
     try {

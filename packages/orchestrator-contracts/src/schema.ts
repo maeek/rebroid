@@ -3617,6 +3617,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/machine-hardware": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The disks and interfaces of every machine on a host, from the kept snapshot, to find what uses a network or volume. */
+        get: operations["HostInventoryController_machineHardware"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/hosts/{hostId}/storage-pools": {
         parameters: {
             query?: never;
@@ -3950,7 +3967,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Starts or stops a network and returns it read again. 409 when the network is already in that state. */
+        /** Starts, stops or restarts a network and returns it read again. 409 when the network is already in that state (restart needs a running network). */
         post: operations["NetworkActionsController_act"];
         delete?: never;
         options?: never;
@@ -4006,7 +4023,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Changes CPU, memory and devices in one redefinition of the stored definition, or changes nothing. A running machine is never restarted and gets the change at its next start. An owner-scoped caller may change resources and device settings of a machine they own, not what a device connects to (file, pool volume, network, bridge, listen address) nor raw XML: those parts come back as 422 `rejected`; not found outside the caller’s scope; 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` with `errors` (`deviceId`, `field`, `code`) for the refused parts, or `unsupported` for a transient machine. */
+        /** Changes CPU, memory and devices in one redefinition of the stored definition, or changes nothing. A running machine is never restarted and gets the change at its next start. An owner-scoped caller may change resources and device settings of a machine they own, not what a device connects to (file, pool volume, network, bridge, listen address), disk I/O limits nor raw XML: those parts come back as 422 `rejected`; not found outside the caller’s scope; 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` with `errors` (`deviceId`, `field`, `code`) for the refused parts, or `unsupported` for a transient machine. */
         patch: operations["MachineDefinitionController_patch"];
         trace?: never;
     };
@@ -4026,23 +4043,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/definition/device-options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Device option values reported by libvirt for the machine’s current architecture, emulator and machine type. */
-        get: operations["MachineDefinitionController_deviceOptions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/definition/preview": {
         parameters: {
             query?: never;
@@ -4053,6 +4053,334 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["MachineDefinitionController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/definition/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a running machine gets at its next start: the differences between the configuration it runs with and its stored definition. Empty for a machine that is off. Owners see only the devices and resources their hardware editor shows. */
+        get: operations["MachineInsightsController_pending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/definition/compatibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the host’s hypervisor supports for the machine’s emulator, architecture and machine type, with the machine’s settings checked against it. `unknown` where the host does not report a value. Owners do not see the emulator path. */
+        get: operations["MachineInsightsController_compatibility"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Disk capacity and I/O errors, guest memory figures, hypervisor messages and the number of pending changes. Values the host or guest does not report are null. */
+        get: operations["MachineInsightsController_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the guest agent reports (hostname, operating system, filesystems) and the guest’s addresses by source: the agent, DHCP leases and the host’s neighbor table. Asks the guest, so it is slower than other reads. */
+        get: operations["MachineInsightsController_guest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The machine’s snapshots, newest first. Never includes disk paths or console passwords. Not found when the machine is outside the caller’s scope. */
+        get: operations["MachineSnapshotsController_list"];
+        put?: never;
+        /** Takes a snapshot of the machine’s disks, and of its memory while it runs. Administrators only: not found for other callers. 409 `snapshot_exists` for a name the machine already uses, or while a restore runs; 422 `unsupported` when the host cannot snapshot the machine’s disks or firmware. */
+        post: operations["MachineSnapshotsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/snapshots/{name}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Returns the machine to the snapshot: its disks, and its memory and power state when the snapshot has them. What happened since is lost. Administrators only. Returns the machine read again. */
+        post: operations["MachineSnapshotsController_revert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/snapshots/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deletes one snapshot. Snapshots taken after it are kept. Administrators only. */
+        delete: operations["MachineSnapshotsController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/networks/{uuid}/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A network’s stored definition: its XML, revision and structured settings, and whether the running network differs. */
+        get: operations["NetworkConfigController_read"];
+        /** Stores new settings or XML for a network. A running network takes lease, range, DNS host and port group changes at once and the rest when it restarts. 409 `definition_conflict` for a stale revision; 422 `definition_invalid` with `errors`. */
+        put: operations["NetworkConfigController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/networks/{uuid}/dhcp-leases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The leases the network’s DHCP server handed out. */
+        get: operations["NetworkConfigController_leases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/tuning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everything that can be tuned on the machine, as it runs (`live`) and as it starts next (`config`), with the host’s CPUs and NUMA cells. Administrators only. */
+        get: operations["MachineTuningController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Applies tuning changes in one scope, one libvirt call at a time. 422 `definition_invalid` names a refused part in `errors[0].field`; the parts before it stay applied (`applied`). A scope with `live` needs a running machine. Administrators only. */
+        patch: operations["MachineTuningController_update"];
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The machine’s disks with sizes, backing chains and block jobs, its checkpoints, and its running domain job and backup. Disk sources include host paths. Administrators only. */
+        get: operations["MachineStorageController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/disks/{target}/resize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grows a running machine’s disk. 409 `invalid_state` for a smaller size or a machine that is off. */
+        post: operations["MachineStorageController_resize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/disks/{target}/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts a block job on a running machine’s disk: pull, rebase, commit or copy. Answers with its first progress. */
+        post: operations["MachineStorageController_startJob"];
+        /** Ends a disk’s block job. `pivot=true` switches a ready copy or active commit over to its new image; otherwise the disk stays on its original image. */
+        delete: operations["MachineStorageController_endJob"];
+        options?: never;
+        head?: never;
+        /** Changes a running block job’s speed limit. */
+        patch: operations["MachineStorageController_setJobSpeed"];
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/checkpoints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Creates a checkpoint: libvirt tracks which blocks change from now on, so a later backup can copy only those. Disks must be qcow2. */
+        post: operations["MachineStorageController_createCheckpoint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/checkpoints/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deletes a checkpoint. `children` also deletes the checkpoints taken after it, `children-only` only those. */
+        delete: operations["MachineStorageController_deleteCheckpoint"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts a push-mode backup: libvirt writes each included disk to `<destinationDir>/<target>.qcow2` on the machine’s host. The directory must exist and the files must not. Follow it with the storage read; cancel it by aborting the job. */
+        post: operations["MachineStorageController_backup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancels the machine’s running domain job, such as a backup. */
+        delete: operations["MachineStorageController_abortJob"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/filesystems/freeze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Freezes the guest’s filesystems through the guest agent, so a copy of the disks is consistent. Thaw them soon: a frozen guest blocks every write. */
+        post: operations["MachineStorageController_freeze"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/filesystems/thaw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thaws filesystems frozen through the guest agent. */
+        post: operations["MachineStorageController_thaw"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7327,7 +7655,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable" | "definition_invalid" | "definition_conflict";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable" | "definition_invalid" | "definition_conflict" | "snapshot_exists";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -7399,6 +7727,19 @@ export interface components {
              */
             osIcon: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
             warning?: components["schemas"]["InventoryWarningDto"];
+        };
+        MachineHardwareDto: {
+            /** Format: uuid */
+            uuid: string;
+            /** @example build-ubuntu */
+            name: string;
+            disks: components["schemas"]["MachineDiskDto"][];
+            interfaces: components["schemas"]["MachineInterfaceDto"][];
+        };
+        MachineHardwareListDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description Every machine on the host with its disks and interfaces, as last read. Empty before the host’s first read. */
+            machines: components["schemas"]["MachineHardwareDto"][];
         };
         MachineListDto: {
             hosts: components["schemas"]["HostReadStatusDto"][];
@@ -7912,7 +8253,7 @@ export interface components {
             kind: "disk" | "interface" | "graphics" | "controller" | "filesystem" | "input" | "sound" | "serial" | "parallel" | "console" | "channel" | "hostdev" | "video" | "watchdog" | "smartcard" | "redirdev" | "tpm" | "rng" | "panic" | "vsock" | "audio" | "hub" | "redirfilter" | "shmem" | "memory" | "crypto" | "memballoon" | "nvram" | "iommu" | "pstore" | "lease";
             /** @description One line that names the device. */
             summary: string;
-            /** @description The device’s typed fields; all of its kind’s fields are present, null where they do not apply. Disk: `device`, `target`, `bus`, `format`, `sourceType` (`file`, `volume`, `none`, `other`), `file`, `pool`, `volume`, `readOnly`. Interface: `mac`, `sourceType` (`network`, `bridge`, `other`), `network`, `bridge`, `model`. Graphics: `type` (`vnc`, `spice`), `listen` (`address`, `socket`, `none`, `other`), `address`, `port` (null: automatic). `other` is read-only. */
+            /** @description The device’s typed fields; all of its kind’s fields are present, null where they do not apply. Disk: `device`, `target`, `bus`, `format`, `sourceType` (`file`, `volume`, `none`, `other`), `file`, `pool`, `volume`, `readOnly`, and I/O limits per second `totalBytesSec`, `readBytesSec`, `writeBytesSec`, `totalIopsSec`, `readIopsSec`, `writeIopsSec` (null: no limit; a total limit excludes the read and write limits of its measure; administrators only). Interface: `mac`, `sourceType` (`network`, `bridge`, `other`), `network`, `bridge`, `model`. Graphics: `type` (`vnc`, `spice`), `listen` (`address`, `socket`, `none`, `other`), `address`, `port` (null: automatic). `other` is read-only. */
             fields: {
                 [key: string]: (string | number | boolean) | null;
             };
@@ -7994,14 +8335,739 @@ export interface components {
             name: string;
             sizeGiB: number;
         };
-        MachineDeviceOptionsDto: {
-            options: {
-                [key: string]: string[];
-            };
-        };
         MachineDefinitionPreviewDto: {
             xml: string;
             definition: components["schemas"]["MachineDefinitionDto"];
+        };
+        PendingFieldChangeDto: {
+            /** @description A stable name such as `vcpus` or `model`. */
+            name: string;
+            /** @description The running value. */
+            running: string | null;
+            /** @description The value at the next start. */
+            next: string | null;
+        };
+        PendingChangeDto: {
+            /** @enum {string} */
+            scope: "device" | "setting";
+            /** @description A device’s hardware editor id (`disk:<target>`, `interface:<mac>`, `<kind>:<index>`) or `setting:<area>`. */
+            id: string;
+            /** @enum {string|null} */
+            kind: "disk" | "interface" | "graphics" | "controller" | "filesystem" | "input" | "sound" | "serial" | "parallel" | "console" | "channel" | "hostdev" | "video" | "watchdog" | "smartcard" | "redirdev" | "tpm" | "rng" | "panic" | "vsock" | "audio" | "hub" | "redirfilter" | "shmem" | "memory" | "crypto" | "memballoon" | "nvram" | "iommu" | "pstore" | "lease" | null;
+            /** @description One line that names a device. */
+            summary: string | null;
+            /** @enum {string|null} */
+            area: "processor" | "memory" | "boot" | "platform" | null;
+            /** @enum {string} */
+            change: "added" | "removed" | "changed";
+            fields: components["schemas"]["PendingFieldChangeDto"][];
+        };
+        MachinePendingChangesDto: {
+            /** @description Whether the machine runs. A machine that is off has nothing pending. */
+            running: boolean;
+            changes: components["schemas"]["PendingChangeDto"][];
+        };
+        CompatibilityTargetDto: {
+            emulator: string | null;
+            arch: string | null;
+            machine: string | null;
+            virtType: string | null;
+        };
+        CompatibilityCpuModeDto: {
+            name: string;
+            supported: boolean;
+            /** @description For `host-model`: the CPU model it stands for on this host. */
+            model: string | null;
+        };
+        CompatibilityFeatureDto: {
+            name: string;
+            /** @enum {string} */
+            status: "supported" | "unsupported" | "unknown";
+        };
+        CompatibilityCheckDto: {
+            /** @description A device’s editor id or `setting:<name>`. */
+            subject: string;
+            /** @description The capability path, such as `cpu.mode`. */
+            path: string;
+            value: string;
+            /** @enum {string} */
+            status: "supported" | "unsupported" | "unknown";
+        };
+        MachineCompatibilityDto: {
+            target: components["schemas"]["CompatibilityTargetDto"];
+            maxVcpus: number | null;
+            cpuModes: components["schemas"]["CompatibilityCpuModeDto"][];
+            firmware: string[];
+            secureBoot: boolean | null;
+            features: components["schemas"]["CompatibilityFeatureDto"][];
+            /** @description Device option values by capability path. A path with an empty list is explicitly unsupported; a missing path is unknown. */
+            options: {
+                [key: string]: string[];
+            };
+            checks: components["schemas"]["CompatibilityCheckDto"][];
+        };
+        MachineDiskHealthDto: {
+            target: string;
+            device: string;
+            /** @description The size the guest sees. */
+            capacityBytes: number | null;
+            /** @description Bytes the image holds. */
+            allocationBytes: number | null;
+            /** @description Bytes the image takes on the host’s storage. */
+            physicalBytes: number | null;
+            /** @enum {string} */
+            error: "none" | "unspecified" | "no-space";
+        };
+        MachineMemoryHealthDto: {
+            actualBytes: number | null;
+            availableBytes: number | null;
+            unusedBytes: number | null;
+            usableBytes: number | null;
+            diskCachesBytes: number | null;
+            swapInBytes: number | null;
+            swapOutBytes: number | null;
+            majorFaults: number | null;
+            residentBytes: number | null;
+            /** @description When the guest last updated its figures, in epoch ms. */
+            updatedAtMs: number | null;
+        };
+        MachineHealthMessageDto: {
+            /** @enum {string} */
+            kind: "tainting" | "deprecation" | "io-error";
+            text: string;
+        };
+        MachineHealthDto: {
+            running: boolean;
+            disks: components["schemas"]["MachineDiskHealthDto"][];
+            /** @description Null while the machine is not running. */
+            memory: components["schemas"]["MachineMemoryHealthDto"] | null;
+            /** @description Empty for owner-scoped callers. */
+            messages: components["schemas"]["MachineHealthMessageDto"][];
+            /** @description How many changes the stored definition holds for the next start. */
+            pendingChanges: number;
+        };
+        GuestOsDto: {
+            id: string | null;
+            name: string | null;
+            version: string | null;
+            kernel: string | null;
+            machine: string | null;
+        };
+        GuestFilesystemDto: {
+            mountpoint: string;
+            name: string;
+            type: string;
+            totalBytes: number | null;
+            usedBytes: number | null;
+            /** @description The machine’s disk targets. */
+            disks: string[];
+        };
+        GuestAddressDto: {
+            address: string;
+            prefix: number;
+            /** @enum {string} */
+            family: "ipv4" | "ipv6";
+        };
+        GuestInterfaceDto: {
+            name: string;
+            mac: string | null;
+            addresses: components["schemas"]["GuestAddressDto"][];
+        };
+        GuestAddressReportDto: {
+            /** @enum {string} */
+            source: "agent" | "lease" | "arp";
+            /** @enum {string} */
+            status: "ok" | "unavailable";
+            interfaces: components["schemas"]["GuestInterfaceDto"][];
+        };
+        MachineGuestInfoDto: {
+            running: boolean;
+            /** @enum {string} */
+            agent: "connected" | "unavailable";
+            hostname: string | null;
+            os: components["schemas"]["GuestOsDto"] | null;
+            timezone: string | null;
+            filesystems: components["schemas"]["GuestFilesystemDto"][];
+            addresses: components["schemas"]["GuestAddressReportDto"][];
+            /** @description When the orchestrator read it, in epoch ms. */
+            readAtMs: number;
+        };
+        MachineSnapshotDiskDto: {
+            /** @description The disk’s target in the guest, such as `vda`. */
+            target: string;
+            /** @enum {string} */
+            location: "internal" | "external" | "none";
+        };
+        MachineSnapshotDto: {
+            name: string;
+            description: string | null;
+            /** @description Milliseconds since the epoch. */
+            createdAtMs: number | null;
+            /** @description The machine’s state when the snapshot was taken, such as `running`, `shutoff` or `disk-snapshot`. */
+            state: string;
+            parent: string | null;
+            current: boolean;
+            /** @enum {string} */
+            memory: "internal" | "external" | "none";
+            disks: components["schemas"]["MachineSnapshotDiskDto"][];
+        };
+        CreateMachineSnapshotDto: {
+            name: string;
+            description?: string;
+        };
+        NetworkNatPortsDto: {
+            start: number;
+            end: number;
+        };
+        NetworkForwardSettingsDto: {
+            /** @enum {string} */
+            mode: "isolated" | "nat" | "route" | "open" | "bridge" | "private" | "vepa" | "passthrough";
+            device: string | null;
+            interfaces: string[];
+            natPorts: components["schemas"]["NetworkNatPortsDto"] | null;
+        };
+        NetworkBridgeSettingsDto: {
+            name: string | null;
+            stp: boolean;
+            delay: number | null;
+        };
+        NetworkDomainSettingsDto: {
+            name: string | null;
+            localOnly: boolean;
+        };
+        NetworkDhcpRangeSettingsDto: {
+            start: string;
+            end: string;
+        };
+        NetworkDhcpHostDto: {
+            mac: string | null;
+            name: string | null;
+            ip: string;
+        };
+        NetworkDhcpSettingsDto: {
+            ranges: components["schemas"]["NetworkDhcpRangeSettingsDto"][];
+            hosts: components["schemas"]["NetworkDhcpHostDto"][];
+        };
+        NetworkIpSettingsDto: {
+            /** @enum {string} */
+            family: "ipv4" | "ipv6";
+            address: string;
+            prefix: number;
+            dhcp: components["schemas"]["NetworkDhcpSettingsDto"] | null;
+        };
+        NetworkDnsHostDto: {
+            ip: string;
+            hostnames: string[];
+        };
+        NetworkDnsSettingsDto: {
+            enabled: boolean;
+            forwarders: string[];
+            hosts: components["schemas"]["NetworkDnsHostDto"][];
+        };
+        NetworkRateDto: {
+            /** @description Average rate in KiB/s. */
+            average: number;
+            /** @description Peak rate in KiB/s. */
+            peak: number | null;
+            /** @description Burst size in KiB. */
+            burst: number | null;
+        };
+        NetworkBandwidthDto: {
+            inbound: components["schemas"]["NetworkRateDto"] | null;
+            outbound: components["schemas"]["NetworkRateDto"] | null;
+        };
+        NetworkPortGroupDto: {
+            name: string;
+            isDefault: boolean;
+            vlanTag: number | null;
+            bandwidth: components["schemas"]["NetworkBandwidthDto"] | null;
+        };
+        NetworkSettingsDto: {
+            forward: components["schemas"]["NetworkForwardSettingsDto"];
+            bridge: components["schemas"]["NetworkBridgeSettingsDto"];
+            mtu: number | null;
+            domain: components["schemas"]["NetworkDomainSettingsDto"];
+            ips: components["schemas"]["NetworkIpSettingsDto"][];
+            dns: components["schemas"]["NetworkDnsSettingsDto"];
+            portGroups: components["schemas"]["NetworkPortGroupDto"][];
+            bandwidth: components["schemas"]["NetworkBandwidthDto"];
+        };
+        NetworkConfigDto: {
+            /** @description A hash of the stored XML. Send it back with a change. */
+            revision: string;
+            name: string;
+            active: boolean;
+            /** @description The stored XML. */
+            xml: string;
+            /** @description The structured settings; null when the XML uses something only the XML editor changes. */
+            settings: components["schemas"]["NetworkSettingsDto"] | null;
+            /** @description The running network uses another configuration than the stored one until it restarts. */
+            restartPending: boolean;
+        };
+        UpdateNetworkConfigDto: {
+            expectedRevision: string;
+            settings?: components["schemas"]["NetworkSettingsDto"];
+            /** @description Replaces the stored XML. Exclusive with `settings`. */
+            xml?: string;
+        };
+        NetworkConfigUpdateResponseDto: {
+            config: components["schemas"]["NetworkConfigDto"];
+            /**
+             * @description `applied`: the running network took the change; `restart`: it applies when the network restarts; `inactive`: the network is not running.
+             * @enum {string}
+             */
+            live: "applied" | "restart" | "inactive";
+        };
+        NetworkDhcpLeaseDto: {
+            interfaceName: string;
+            /** @enum {string} */
+            family: "ipv4" | "ipv6";
+            ip: string;
+            prefix: number;
+            mac: string | null;
+            hostname: string | null;
+            clientId: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+        };
+        NetworkDhcpLeaseListDto: {
+            leases: components["schemas"]["NetworkDhcpLeaseDto"][];
+        };
+        HostNumaCellDto: {
+            cell: number;
+            freeBytes: number;
+        };
+        HostHugePagesDto: {
+            sizeKib: number;
+            freePages: number;
+        };
+        HostTuningFactsDto: {
+            cpuCount: number;
+            onlineCpus: number[];
+            numaCells: components["schemas"]["HostNumaCellDto"][];
+            hugePages: components["schemas"]["HostHugePagesDto"][] | null;
+        };
+        VcpuCountsDto: {
+            current: number;
+            maximum: number;
+        };
+        VcpuCountsPairDto: {
+            live: components["schemas"]["VcpuCountsDto"] | null;
+            config: components["schemas"]["VcpuCountsDto"] | null;
+        };
+        VcpuPinDto: {
+            vcpu: number;
+            cpus: number[];
+        };
+        VcpuPinsPairDto: {
+            live: components["schemas"]["VcpuPinDto"][] | null;
+            config: components["schemas"]["VcpuPinDto"][] | null;
+        };
+        VcpuPlacementDto: {
+            vcpu: number;
+            /** @enum {string} */
+            state: "offline" | "running" | "blocked" | "unknown";
+            cpu: number | null;
+            cpuTimeNs: number;
+        };
+        CpuSetPairDto: {
+            live: number[] | null;
+            config: number[] | null;
+        };
+        IothreadPinDto: {
+            id: number;
+            cpus: number[];
+        };
+        IothreadPinsPairDto: {
+            live: components["schemas"]["IothreadPinDto"][] | null;
+            config: components["schemas"]["IothreadPinDto"][] | null;
+        };
+        SchedulerPairDto: {
+            live: {
+                cpuShares?: number;
+                vcpuPeriod?: number;
+                vcpuQuota?: number;
+                emulatorPeriod?: number;
+                emulatorQuota?: number;
+                globalPeriod?: number;
+                globalQuota?: number;
+                iothreadPeriod?: number;
+                iothreadQuota?: number;
+            } | null;
+            config: {
+                cpuShares?: number;
+                vcpuPeriod?: number;
+                vcpuQuota?: number;
+                emulatorPeriod?: number;
+                emulatorQuota?: number;
+                globalPeriod?: number;
+                globalQuota?: number;
+                iothreadPeriod?: number;
+                iothreadQuota?: number;
+            } | null;
+        };
+        MachineSchedulerDto: {
+            type: string;
+            parameters: components["schemas"]["SchedulerPairDto"];
+        };
+        MemoryLimitsPairDto: {
+            live: {
+                hardLimitKib?: number | null;
+                softLimitKib?: number | null;
+                swapHardLimitKib?: number | null;
+                minGuaranteeKib?: number | null;
+            } | null;
+            config: {
+                hardLimitKib?: number | null;
+                softLimitKib?: number | null;
+                swapHardLimitKib?: number | null;
+                minGuaranteeKib?: number | null;
+            } | null;
+        };
+        BalloonMemoryDto: {
+            currentKib: number;
+            maximumKib: number;
+        };
+        BalloonPairDto: {
+            live: components["schemas"]["BalloonMemoryDto"] | null;
+            config: components["schemas"]["BalloonMemoryDto"] | null;
+        };
+        NumberPairDto: {
+            live: number | null;
+            config: number | null;
+        };
+        NumaTuningDto: {
+            /** @enum {string|null} */
+            mode: "strict" | "preferred" | "interleave" | "restrictive" | null;
+            nodeset: number[] | null;
+        };
+        NumaPairDto: {
+            live: components["schemas"]["NumaTuningDto"] | null;
+            config: components["schemas"]["NumaTuningDto"] | null;
+        };
+        BandwidthLimitsDto: {
+            /** @description Average rate in KiB/s; at least 1. */
+            average: number;
+            /** @description Peak rate in KiB/s; 0 when not set. */
+            peak: number;
+            /** @description Burst size in KiB; 0 when not set. */
+            burst: number;
+            /** @description Inbound only: the guaranteed rate in KiB/s. */
+            floor?: number;
+        };
+        InterfaceBandwidthDto: {
+            inbound: components["schemas"]["BandwidthLimitsDto"] | null;
+            outbound: components["schemas"]["BandwidthLimitsDto"] | null;
+        };
+        InterfaceBandwidthPairDto: {
+            live: components["schemas"]["InterfaceBandwidthDto"] | null;
+            config: components["schemas"]["InterfaceBandwidthDto"] | null;
+        };
+        InterfaceTuningDto: {
+            mac: string;
+            target: string | null;
+            bandwidth: components["schemas"]["InterfaceBandwidthPairDto"];
+        };
+        BlockIoTuneDto: {
+            limits: {
+                totalBytesSec?: number;
+                readBytesSec?: number;
+                writeBytesSec?: number;
+                totalIopsSec?: number;
+                readIopsSec?: number;
+                writeIopsSec?: number;
+                totalBytesSecMax?: number;
+                readBytesSecMax?: number;
+                writeBytesSecMax?: number;
+                totalIopsSecMax?: number;
+                readIopsSecMax?: number;
+                writeIopsSecMax?: number;
+                totalBytesSecMaxLength?: number;
+                readBytesSecMaxLength?: number;
+                writeBytesSecMaxLength?: number;
+                totalIopsSecMaxLength?: number;
+                readIopsSecMaxLength?: number;
+                writeIopsSecMaxLength?: number;
+                sizeIopsSec?: number;
+            };
+            groupName: string | null;
+        };
+        BlockIoTunePairDto: {
+            live: components["schemas"]["BlockIoTuneDto"] | null;
+            config: components["schemas"]["BlockIoTuneDto"] | null;
+        };
+        DiskTuningDto: {
+            target: string;
+            device: string;
+            ioTune: components["schemas"]["BlockIoTunePairDto"];
+        };
+        LifecycleActionsDto: {
+            /** @enum {string|null} */
+            onPoweroff: "destroy" | "restart" | "rename-restart" | "preserve" | "coredump-destroy" | "coredump-restart" | null;
+            /** @enum {string|null} */
+            onReboot: "destroy" | "restart" | "rename-restart" | "preserve" | "coredump-destroy" | "coredump-restart" | null;
+            /** @enum {string|null} */
+            onCrash: "destroy" | "restart" | "rename-restart" | "preserve" | "coredump-destroy" | "coredump-restart" | null;
+            /** @enum {string|null} */
+            onLockfailure: "poweroff" | "restart" | "pause" | "ignore" | null;
+        };
+        LifecyclePairDto: {
+            live: components["schemas"]["LifecycleActionsDto"] | null;
+            config: components["schemas"]["LifecycleActionsDto"] | null;
+        };
+        MachineTuningDto: {
+            running: boolean;
+            persistent: boolean;
+            host: components["schemas"]["HostTuningFactsDto"];
+            vcpus: components["schemas"]["VcpuCountsPairDto"];
+            vcpuPins: components["schemas"]["VcpuPinsPairDto"];
+            vcpuPlacement: components["schemas"]["VcpuPlacementDto"][] | null;
+            emulatorPin: components["schemas"]["CpuSetPairDto"];
+            iothreads: components["schemas"]["IothreadPinsPairDto"];
+            scheduler: components["schemas"]["MachineSchedulerDto"] | null;
+            memoryLimits: components["schemas"]["MemoryLimitsPairDto"];
+            balloon: components["schemas"]["BalloonPairDto"];
+            memoryStatsPeriod: components["schemas"]["NumberPairDto"];
+            numa: components["schemas"]["NumaPairDto"];
+            interfaces: components["schemas"]["InterfaceTuningDto"][];
+            disks: components["schemas"]["DiskTuningDto"][];
+            lifecycle: components["schemas"]["LifecyclePairDto"];
+        };
+        NumaTuningChangeDto: {
+            /** @enum {string} */
+            mode?: "strict" | "preferred" | "interleave" | "restrictive";
+            nodeset?: number[];
+        };
+        InterfaceBandwidthChangeDto: {
+            /** @description The interface’s MAC address. */
+            mac: string;
+            /** @description Null removes the limit. */
+            inbound?: components["schemas"]["BandwidthLimitsDto"] | null;
+            /** @description Null removes the limit. */
+            outbound?: components["schemas"]["BandwidthLimitsDto"] | null;
+        };
+        DiskIoTuneChangeDto: {
+            /** @description The disk’s target, such as `vda`. */
+            target: string;
+            /** @description Limits by name; 0 removes one. */
+            limits?: {
+                totalBytesSec?: number;
+                readBytesSec?: number;
+                writeBytesSec?: number;
+                totalIopsSec?: number;
+                readIopsSec?: number;
+                writeIopsSec?: number;
+                totalBytesSecMax?: number;
+                readBytesSecMax?: number;
+                writeBytesSecMax?: number;
+                totalIopsSecMax?: number;
+                readIopsSecMax?: number;
+                writeIopsSecMax?: number;
+                totalBytesSecMaxLength?: number;
+                readBytesSecMaxLength?: number;
+                writeBytesSecMaxLength?: number;
+                totalIopsSecMaxLength?: number;
+                readIopsSecMaxLength?: number;
+                writeIopsSecMaxLength?: number;
+                sizeIopsSec?: number;
+            };
+            /** @description A throttle group the disk shares its limits with. */
+            groupName?: string;
+        };
+        LifecycleChangeDto: {
+            /** @enum {string} */
+            poweroff?: "destroy" | "restart" | "rename-restart" | "preserve" | "coredump-destroy" | "coredump-restart";
+            /** @enum {string} */
+            reboot?: "destroy" | "restart" | "rename-restart" | "preserve" | "coredump-destroy" | "coredump-restart";
+            /** @enum {string} */
+            crash?: "destroy" | "restart" | "rename-restart" | "preserve" | "coredump-destroy" | "coredump-restart";
+        };
+        UpdateMachineTuningDto: {
+            /**
+             * @description `live` changes the running machine, `config` its next start, `both` each.
+             * @enum {string}
+             */
+            scope: "live" | "config" | "both";
+            /** @description Virtual CPUs to enable, up to the maximum. */
+            vcpus?: number;
+            vcpuPins?: components["schemas"]["VcpuPinDto"][];
+            /** @description Host CPUs for QEMU’s own threads. */
+            emulatorPin?: number[];
+            iothreadPins?: components["schemas"]["IothreadPinDto"][];
+            /** @description I/O thread ids to add. */
+            addIothreads?: number[];
+            /** @description I/O thread ids to remove. */
+            removeIothreads?: number[];
+            /** @description The guest memory the balloon sets, in KiB. */
+            memoryKib?: number;
+            /** @description Seconds between guest memory statistics; 0 stops them. */
+            memoryStatsPeriod?: number;
+            scheduler?: {
+                cpuShares?: number;
+                vcpuPeriod?: number;
+                vcpuQuota?: number;
+                emulatorPeriod?: number;
+                emulatorQuota?: number;
+                globalPeriod?: number;
+                globalQuota?: number;
+                iothreadPeriod?: number;
+                iothreadQuota?: number;
+            };
+            /** @description KiB; null is unlimited. */
+            memoryLimits?: {
+                hardLimitKib?: number | null;
+                softLimitKib?: number | null;
+                swapHardLimitKib?: number | null;
+                minGuaranteeKib?: number | null;
+            };
+            numa?: components["schemas"]["NumaTuningChangeDto"];
+            interfaces?: components["schemas"]["InterfaceBandwidthChangeDto"][];
+            disks?: components["schemas"]["DiskIoTuneChangeDto"][];
+            lifecycle?: components["schemas"]["LifecycleChangeDto"];
+        };
+        MachineTuningUpdateResponseDto: {
+            tuning: components["schemas"]["MachineTuningDto"];
+            /** @description How many parts of the change were applied. */
+            applied: number;
+        };
+        BackingImageDto: {
+            index: number | null;
+            source: components["schemas"]["DiskSourceDto"];
+            format: string | null;
+        };
+        BlockJobDto: {
+            /** @enum {string} */
+            kind: "pull" | "copy" | "commit" | "active-commit" | "backup" | "unknown";
+            current: number;
+            end: number;
+            bandwidthMiBs: number;
+            /** @description A copy or active commit waits to be ended with a pivot. */
+            ready: boolean;
+        };
+        MachineStorageDiskDto: {
+            target: string;
+            /** @enum {string} */
+            device: "disk" | "cdrom" | "floppy" | "lun";
+            bus: string | null;
+            source: components["schemas"]["DiskSourceDto"] | null;
+            format: string | null;
+            readonly: boolean;
+            capacityBytes: number | null;
+            allocationBytes: number | null;
+            physicalBytes: number | null;
+            backingChain: components["schemas"]["BackingImageDto"][];
+            job: components["schemas"]["BlockJobDto"] | null;
+        };
+        CheckpointDiskDto: {
+            target: string;
+            bitmap: string | null;
+        };
+        MachineCheckpointDto: {
+            name: string;
+            description: string | null;
+            createdAtMs: number | null;
+            parent: string | null;
+            disks: components["schemas"]["CheckpointDiskDto"][];
+        };
+        MachineJobStatsDto: {
+            /** @enum {string} */
+            type: "none" | "bounded" | "unbounded" | "completed" | "failed" | "cancelled";
+            /** @enum {string} */
+            operation: "unknown" | "start" | "save" | "restore" | "migration-in" | "migration-out" | "snapshot" | "snapshot-revert" | "dump" | "backup" | "snapshot-delete";
+            timeElapsedMs: number | null;
+            timeRemainingMs: number | null;
+            dataTotalBytes: number | null;
+            dataProcessedBytes: number | null;
+            dataRemainingBytes: number | null;
+            memoryTotalBytes: number | null;
+            memoryProcessedBytes: number | null;
+            memoryRemainingBytes: number | null;
+            diskTotalBytes: number | null;
+            diskProcessedBytes: number | null;
+            diskRemainingBytes: number | null;
+        };
+        BackupDiskDto: {
+            target: string;
+            included: boolean;
+            destination: string | null;
+            format: string | null;
+        };
+        MachineBackupDto: {
+            /** @enum {string} */
+            mode: "push" | "pull" | "unknown";
+            incremental: string | null;
+            disks: components["schemas"]["BackupDiskDto"][];
+        };
+        MachineStorageDto: {
+            disks: components["schemas"]["MachineStorageDiskDto"][];
+            checkpoints: components["schemas"]["MachineCheckpointDto"][] | null;
+            job: components["schemas"]["MachineJobStatsDto"] | null;
+            backup: components["schemas"]["MachineBackupDto"] | null;
+        };
+        ResizeDiskDto: {
+            /** @description The new size the guest sees, in bytes. Only growing is allowed. */
+            bytes: number;
+        };
+        CopyDestinationDto: {
+            /** @description An absolute path on the machine’s host for the new image. */
+            path: string;
+            /** @enum {string} */
+            format: "qcow2" | "raw";
+        };
+        StartBlockJobDto: {
+            /** @enum {string} */
+            kind: "pull" | "rebase" | "commit" | "copy";
+            /** @description Speed limit in MiB/s; 0 or absent runs unthrottled. */
+            bandwidthMiBs?: number;
+            /** @description Rebase and commit: the backing image index the job stops at. */
+            base?: number | null;
+            /** @description Commit: the backing image index the commit starts from. */
+            top?: number;
+            /** @description Commit: commit the top image itself; the job then waits for a pivot. */
+            active?: boolean;
+            /** @description Copy: where the new image goes. */
+            destination?: components["schemas"]["CopyDestinationDto"];
+            /** @description Copy: copy only the top image and keep the backing chain. */
+            shallow?: boolean;
+            /** @description Copy: write into a file that already exists. */
+            reuseExternal?: boolean;
+        };
+        BlockJobResponseDto: {
+            /** @description Null when the job already ended. */
+            job: components["schemas"]["BlockJobDto"] | null;
+        };
+        BlockJobSpeedDto: {
+            /** @description Speed limit in MiB/s; 0 removes it. */
+            bandwidthMiBs: number;
+        };
+        DiskChoiceDto: {
+            target: string;
+            include: boolean;
+        };
+        CreateCheckpointDto: {
+            name: string;
+            description?: string;
+            /** @description Absent: every disk that can hold a bitmap. */
+            disks?: components["schemas"]["DiskChoiceDto"][];
+            /** @description Freeze the guest’s filesystems through the guest agent while it is taken. */
+            quiesce?: boolean;
+        };
+        BeginBackupDto: {
+            disks: components["schemas"]["DiskChoiceDto"][];
+            /** @description An existing directory on the machine’s host; each disk is written as `<target>.qcow2`. */
+            destinationDir: string;
+            /** @description Copy only what changed since this checkpoint. */
+            incrementalFrom?: string;
+            /** @description Create a checkpoint with the backup, for the next incremental one. */
+            checkpointName?: string;
+        };
+        FilesystemsDto: {
+            /** @description Mount points in the guest; absent: every filesystem. */
+            mountpoints?: string[];
+        };
+        FilesystemCountDto: {
+            /** @description How many filesystems the guest agent froze or thawed. */
+            count: number;
         };
     };
     responses: never;
@@ -15004,6 +16070,32 @@ export interface operations {
             };
         };
     };
+    HostInventoryController_machineHardware: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineHardwareListDto"];
+                };
+            };
+        };
+    };
     HostInventoryController_pools: {
         parameters: {
             query?: never;
@@ -15599,7 +16691,7 @@ export interface operations {
             path: {
                 hostId: string;
                 uuid: string;
-                action: "start" | "stop";
+                action: "start" | "stop" | "restart";
             };
             cookie?: never;
         };
@@ -15752,33 +16844,6 @@ export interface operations {
             };
         };
     };
-    MachineDefinitionController_deviceOptions: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineDeviceOptionsDto"];
-                };
-            };
-        };
-    };
     MachineDefinitionController_preview: {
         parameters: {
             query?: never;
@@ -15806,6 +16871,691 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineDefinitionPreviewDto"];
+                };
+            };
+        };
+    };
+    MachineInsightsController_pending: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachinePendingChangesDto"];
+                };
+            };
+        };
+    };
+    MachineInsightsController_compatibility: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineCompatibilityDto"];
+                };
+            };
+        };
+    };
+    MachineInsightsController_health: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineHealthDto"];
+                };
+            };
+        };
+    };
+    MachineInsightsController_guest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineGuestInfoDto"];
+                };
+            };
+        };
+    };
+    MachineSnapshotsController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineSnapshotDto"][];
+                };
+            };
+        };
+    };
+    MachineSnapshotsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMachineSnapshotDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineSnapshotDto"];
+                };
+            };
+        };
+    };
+    MachineSnapshotsController_revert: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineActionResponseDto"];
+                };
+            };
+        };
+    };
+    MachineSnapshotsController_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NetworkConfigController_read: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkConfigDto"];
+                };
+            };
+        };
+    };
+    NetworkConfigController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateNetworkConfigDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkConfigUpdateResponseDto"];
+                };
+            };
+        };
+    };
+    NetworkConfigController_leases: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkDhcpLeaseListDto"];
+                };
+            };
+        };
+    };
+    MachineTuningController_read: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTuningDto"];
+                };
+            };
+        };
+    };
+    MachineTuningController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMachineTuningDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTuningUpdateResponseDto"];
+                };
+            };
+        };
+    };
+    MachineStorageController_read: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStorageDto"];
+                };
+            };
+        };
+    };
+    MachineStorageController_resize: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+                target: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResizeDiskDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineStorageController_startJob: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+                target: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartBlockJobDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockJobResponseDto"];
+                };
+            };
+        };
+    };
+    MachineStorageController_endJob: {
+        parameters: {
+            query?: {
+                pivot?: boolean;
+            };
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+                target: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineStorageController_setJobSpeed: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+                target: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockJobSpeedDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineStorageController_createCheckpoint: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCheckpointDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineCheckpointDto"];
+                };
+            };
+        };
+    };
+    MachineStorageController_deleteCheckpoint: {
+        parameters: {
+            query?: {
+                children?: "none" | "children" | "children-only";
+            };
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineStorageController_backup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BeginBackupDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineStorageController_abortJob: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineStorageController_freeze: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilesystemsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilesystemCountDto"];
+                };
+            };
+        };
+    };
+    MachineStorageController_thaw: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilesystemsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilesystemCountDto"];
                 };
             };
         };

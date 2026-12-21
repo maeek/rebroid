@@ -344,8 +344,9 @@ describe('virtual machines read API', () => {
       ).toBe(404);
     });
 
-    it('keeps networks, pools and volumes for `all`', async () => {
+    it('keeps networks, pools, volumes and machine hardware for `all`', async () => {
       for (const url of [
+        '/virtual-machines/hosts/a/machine-hardware',
         '/virtual-machines/hosts/a/networks',
         '/virtual-machines/hosts/a/storage-pools',
         `/virtual-machines/hosts/a/storage-pools/${images.uuid}/volumes`,
@@ -684,6 +685,7 @@ describe('virtual machines read API', () => {
           `GET /virtual-machines/hosts/a/machines/${web.uuid}`,
           `GET /virtual-machines/hosts/a/machines/${web.uuid}/stats`,
           `GET /virtual-machines/hosts/a/machines/${web.uuid}/xml`,
+          `GET /virtual-machines/hosts/a/machine-hardware`,
           `GET /virtual-machines/hosts/a/networks`,
           `GET /virtual-machines/hosts/a/storage-pools`,
           `GET /virtual-machines/hosts/a/storage-pools/${images.uuid}/volumes`,

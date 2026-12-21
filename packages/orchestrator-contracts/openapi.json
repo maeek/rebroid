@@ -12774,6 +12774,59 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/{hostId}/machine-hardware": {
+      "get": {
+        "operationId": "HostInventoryController_machineHardware",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineHardwareListDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The disks and interfaces of every machine on a host, from the kept snapshot, to find what uses a network or volume.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/hosts/{hostId}/storage-pools": {
       "get": {
         "operationId": "HostInventoryController_pools",
@@ -14108,7 +14161,8 @@
             "schema": {
               "enum": [
                 "start",
-                "stop"
+                "stop",
+                "restart"
               ],
               "type": "string"
             }
@@ -14126,7 +14180,7 @@
             }
           }
         },
-        "summary": "Starts or stops a network and returns it read again. 409 when the network is already in that state.",
+        "summary": "Starts, stops or restarts a network and returns it read again. 409 when the network is already in that state (restart needs a running network).",
         "tags": [
           "virtual-machines"
         ]
@@ -14358,7 +14412,7 @@
             }
           }
         },
-        "summary": "Changes CPU, memory and devices in one redefinition of the stored definition, or changes nothing. A running machine is never restarted and gets the change at its next start. An owner-scoped caller may change resources and device settings of a machine they own, not what a device connects to (file, pool volume, network, bridge, listen address) nor raw XML: those parts come back as 422 `rejected`; not found outside the caller’s scope; 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` with `errors` (`deviceId`, `field`, `code`) for the refused parts, or `unsupported` for a transient machine.",
+        "summary": "Changes CPU, memory and devices in one redefinition of the stored definition, or changes nothing. A running machine is never restarted and gets the change at its next start. An owner-scoped caller may change resources and device settings of a machine they own, not what a device connects to (file, pool volume, network, bridge, listen address), disk I/O limits nor raw XML: those parts come back as 422 `rejected`; not found outside the caller’s scope; 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` with `errors` (`deviceId`, `field`, `code`) for the refused parts, or `unsupported` for a transient machine.",
         "tags": [
           "virtual-machines"
         ]
@@ -14422,67 +14476,6 @@
             }
           }
         },
-        "tags": [
-          "virtual-machines"
-        ]
-      }
-    },
-    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/definition/device-options": {
-      "get": {
-        "operationId": "MachineDefinitionController_deviceOptions",
-        "parameters": [
-          {
-            "name": "x-rebroid-vm-user",
-            "in": "header",
-            "description": "The calling user, set by the trusted web service.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-vm-scope",
-            "in": "header",
-            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "all",
-                "owner"
-              ]
-            }
-          },
-          {
-            "name": "hostId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "uuid",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MachineDeviceOptionsDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Device option values reported by libvirt for the machine’s current architecture, emulator and machine type.",
         "tags": [
           "virtual-machines"
         ]
@@ -14553,6 +14546,1591 @@
             }
           }
         },
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/definition/pending": {
+      "get": {
+        "operationId": "MachineInsightsController_pending",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachinePendingChangesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What a running machine gets at its next start: the differences between the configuration it runs with and its stored definition. Empty for a machine that is off. Owners see only the devices and resources their hardware editor shows.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/definition/compatibility": {
+      "get": {
+        "operationId": "MachineInsightsController_compatibility",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineCompatibilityDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What the host’s hypervisor supports for the machine’s emulator, architecture and machine type, with the machine’s settings checked against it. `unknown` where the host does not report a value. Owners do not see the emulator path.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/health": {
+      "get": {
+        "operationId": "MachineInsightsController_health",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineHealthDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Disk capacity and I/O errors, guest memory figures, hypervisor messages and the number of pending changes. Values the host or guest does not report are null.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/guest": {
+      "get": {
+        "operationId": "MachineInsightsController_guest",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineGuestInfoDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What the guest agent reports (hostname, operating system, filesystems) and the guest’s addresses by source: the agent, DHCP leases and the host’s neighbor table. Asks the guest, so it is slower than other reads.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/snapshots": {
+      "get": {
+        "operationId": "MachineSnapshotsController_list",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MachineSnapshotDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The machine’s snapshots, newest first. Never includes disk paths or console passwords. Not found when the machine is outside the caller’s scope.",
+        "tags": [
+          "virtual-machines"
+        ]
+      },
+      "post": {
+        "operationId": "MachineSnapshotsController_create",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMachineSnapshotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineSnapshotDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Takes a snapshot of the machine’s disks, and of its memory while it runs. Administrators only: not found for other callers. 409 `snapshot_exists` for a name the machine already uses, or while a restore runs; 422 `unsupported` when the host cannot snapshot the machine’s disks or firmware.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/snapshots/{name}/revert": {
+      "post": {
+        "operationId": "MachineSnapshotsController_revert",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineActionResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Returns the machine to the snapshot: its disks, and its memory and power state when the snapshot has them. What happened since is lost. Administrators only. Returns the machine read again.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/snapshots/{name}": {
+      "delete": {
+        "operationId": "MachineSnapshotsController_delete",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Deletes one snapshot. Snapshots taken after it are kept. Administrators only.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/networks/{uuid}/config": {
+      "get": {
+        "operationId": "NetworkConfigController_read",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkConfigDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A network’s stored definition: its XML, revision and structured settings, and whether the running network differs.",
+        "tags": [
+          "virtual-machines"
+        ]
+      },
+      "put": {
+        "operationId": "NetworkConfigController_update",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNetworkConfigDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkConfigUpdateResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stores new settings or XML for a network. A running network takes lease, range, DNS host and port group changes at once and the rest when it restarts. 409 `definition_conflict` for a stale revision; 422 `definition_invalid` with `errors`.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/networks/{uuid}/dhcp-leases": {
+      "get": {
+        "operationId": "NetworkConfigController_leases",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkDhcpLeaseListDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The leases the network’s DHCP server handed out.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/tuning": {
+      "get": {
+        "operationId": "MachineTuningController_read",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineTuningDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Everything that can be tuned on the machine, as it runs (`live`) and as it starts next (`config`), with the host’s CPUs and NUMA cells. Administrators only.",
+        "tags": [
+          "virtual-machines"
+        ]
+      },
+      "patch": {
+        "operationId": "MachineTuningController_update",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMachineTuningDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineTuningUpdateResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Applies tuning changes in one scope, one libvirt call at a time. 422 `definition_invalid` names a refused part in `errors[0].field`; the parts before it stay applied (`applied`). A scope with `live` needs a running machine. Administrators only.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage": {
+      "get": {
+        "operationId": "MachineStorageController_read",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineStorageDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The machine’s disks with sizes, backing chains and block jobs, its checkpoints, and its running domain job and backup. Disk sources include host paths. Administrators only.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/disks/{target}/resize": {
+      "post": {
+        "operationId": "MachineStorageController_resize",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResizeDiskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Grows a running machine’s disk. 409 `invalid_state` for a smaller size or a machine that is off.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/disks/{target}/job": {
+      "post": {
+        "operationId": "MachineStorageController_startJob",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartBlockJobDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockJobResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Starts a block job on a running machine’s disk: pull, rebase, commit or copy. Answers with its first progress.",
+        "tags": [
+          "virtual-machines"
+        ]
+      },
+      "patch": {
+        "operationId": "MachineStorageController_setJobSpeed",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockJobSpeedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Changes a running block job’s speed limit.",
+        "tags": [
+          "virtual-machines"
+        ]
+      },
+      "delete": {
+        "operationId": "MachineStorageController_endJob",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pivot",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Ends a disk’s block job. `pivot=true` switches a ready copy or active commit over to its new image; otherwise the disk stays on its original image.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/checkpoints": {
+      "post": {
+        "operationId": "MachineStorageController_createCheckpoint",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCheckpointDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineCheckpointDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Creates a checkpoint: libvirt tracks which blocks change from now on, so a later backup can copy only those. Disks must be qcow2.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/checkpoints/{name}": {
+      "delete": {
+        "operationId": "MachineStorageController_deleteCheckpoint",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "children",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "none",
+                "children",
+                "children-only"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Deletes a checkpoint. `children` also deletes the checkpoints taken after it, `children-only` only those.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/backup": {
+      "post": {
+        "operationId": "MachineStorageController_backup",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeginBackupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Starts a push-mode backup: libvirt writes each included disk to `<destinationDir>/<target>.qcow2` on the machine’s host. The directory must exist and the files must not. Follow it with the storage read; cancel it by aborting the job.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/job": {
+      "delete": {
+        "operationId": "MachineStorageController_abortJob",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Cancels the machine’s running domain job, such as a backup.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/filesystems/freeze": {
+      "post": {
+        "operationId": "MachineStorageController_freeze",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilesystemsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesystemCountDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Freezes the guest’s filesystems through the guest agent, so a copy of the disks is consistent. Thaw them soon: a frozen guest blocks every write.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/storage/filesystems/thaw": {
+      "post": {
+        "operationId": "MachineStorageController_thaw",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilesystemsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesystemCountDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Thaws filesystems frozen through the guest agent.",
         "tags": [
           "virtual-machines"
         ]
@@ -26008,7 +27586,8 @@
               "failed",
               "host_key_unavailable",
               "definition_invalid",
-              "definition_conflict"
+              "definition_conflict",
+              "snapshot_exists"
             ]
           },
           "message": {
@@ -26287,6 +27866,56 @@
           "displayName",
           "icon",
           "osIcon"
+        ]
+      },
+      "MachineHardwareDto": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "build-ubuntu"
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineDiskDto"
+            }
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineInterfaceDto"
+            }
+          }
+        },
+        "required": [
+          "uuid",
+          "name",
+          "disks",
+          "interfaces"
+        ]
+      },
+      "MachineHardwareListDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "machines": {
+            "description": "Every machine on the host with its disks and interfaces, as last read. Empty before the host’s first read.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineHardwareDto"
+            }
+          }
+        },
+        "required": [
+          "host",
+          "machines"
         ]
       },
       "MachineListDto": {
@@ -28154,7 +29783,7 @@
               ],
               "nullable": true
             },
-            "description": "The device’s typed fields; all of its kind’s fields are present, null where they do not apply. Disk: `device`, `target`, `bus`, `format`, `sourceType` (`file`, `volume`, `none`, `other`), `file`, `pool`, `volume`, `readOnly`. Interface: `mac`, `sourceType` (`network`, `bridge`, `other`), `network`, `bridge`, `model`. Graphics: `type` (`vnc`, `spice`), `listen` (`address`, `socket`, `none`, `other`), `address`, `port` (null: automatic). `other` is read-only."
+            "description": "The device’s typed fields; all of its kind’s fields are present, null where they do not apply. Disk: `device`, `target`, `bus`, `format`, `sourceType` (`file`, `volume`, `none`, `other`), `file`, `pool`, `volume`, `readOnly`, and I/O limits per second `totalBytesSec`, `readBytesSec`, `writeBytesSec`, `totalIopsSec`, `readIopsSec`, `writeIopsSec` (null: no limit; a total limit excludes the read and write limits of its measure; administrators only). Interface: `mac`, `sourceType` (`network`, `bridge`, `other`), `network`, `bridge`, `model`. Graphics: `type` (`vnc`, `spice`), `listen` (`address`, `socket`, `none`, `other`), `address`, `port` (null: automatic). `other` is read-only."
           },
           "xml": {
             "type": "string",
@@ -28428,23 +30057,6 @@
           "sizeGiB"
         ]
       },
-      "MachineDeviceOptionsDto": {
-        "type": "object",
-        "properties": {
-          "options": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          }
-        },
-        "required": [
-          "options"
-        ]
-      },
       "MachineDefinitionPreviewDto": {
         "type": "object",
         "properties": {
@@ -28458,6 +30070,3036 @@
         "required": [
           "xml",
           "definition"
+        ]
+      },
+      "PendingFieldChangeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A stable name such as `vcpus` or `model`."
+          },
+          "running": {
+            "type": "string",
+            "nullable": true,
+            "description": "The running value."
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "description": "The value at the next start."
+          }
+        },
+        "required": [
+          "name",
+          "running",
+          "next"
+        ]
+      },
+      "PendingChangeDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "device",
+              "setting"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "A device’s hardware editor id (`disk:<target>`, `interface:<mac>`, `<kind>:<index>`) or `setting:<area>`."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "disk",
+              "interface",
+              "graphics",
+              "controller",
+              "filesystem",
+              "input",
+              "sound",
+              "serial",
+              "parallel",
+              "console",
+              "channel",
+              "hostdev",
+              "video",
+              "watchdog",
+              "smartcard",
+              "redirdev",
+              "tpm",
+              "rng",
+              "panic",
+              "vsock",
+              "audio",
+              "hub",
+              "redirfilter",
+              "shmem",
+              "memory",
+              "crypto",
+              "memballoon",
+              "nvram",
+              "iommu",
+              "pstore",
+              "lease"
+            ],
+            "nullable": true
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true,
+            "description": "One line that names a device."
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "processor",
+              "memory",
+              "boot",
+              "platform"
+            ],
+            "nullable": true
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "changed"
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingFieldChangeDto"
+            }
+          }
+        },
+        "required": [
+          "scope",
+          "id",
+          "kind",
+          "summary",
+          "area",
+          "change",
+          "fields"
+        ]
+      },
+      "MachinePendingChangesDto": {
+        "type": "object",
+        "properties": {
+          "running": {
+            "type": "boolean",
+            "description": "Whether the machine runs. A machine that is off has nothing pending."
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingChangeDto"
+            }
+          }
+        },
+        "required": [
+          "running",
+          "changes"
+        ]
+      },
+      "CompatibilityTargetDto": {
+        "type": "object",
+        "properties": {
+          "emulator": {
+            "type": "string",
+            "nullable": true
+          },
+          "arch": {
+            "type": "string",
+            "nullable": true
+          },
+          "machine": {
+            "type": "string",
+            "nullable": true
+          },
+          "virtType": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "emulator",
+          "arch",
+          "machine",
+          "virtType"
+        ]
+      },
+      "CompatibilityCpuModeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "supported": {
+            "type": "boolean"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "description": "For `host-model`: the CPU model it stands for on this host."
+          }
+        },
+        "required": [
+          "name",
+          "supported",
+          "model"
+        ]
+      },
+      "CompatibilityFeatureDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "unsupported",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ]
+      },
+      "CompatibilityCheckDto": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "description": "A device’s editor id or `setting:<name>`."
+          },
+          "path": {
+            "type": "string",
+            "description": "The capability path, such as `cpu.mode`."
+          },
+          "value": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "supported",
+              "unsupported",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "subject",
+          "path",
+          "value",
+          "status"
+        ]
+      },
+      "MachineCompatibilityDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/CompatibilityTargetDto"
+          },
+          "maxVcpus": {
+            "type": "number",
+            "nullable": true
+          },
+          "cpuModes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompatibilityCpuModeDto"
+            }
+          },
+          "firmware": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "secureBoot": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompatibilityFeatureDto"
+            }
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Device option values by capability path. A path with an empty list is explicitly unsupported; a missing path is unknown."
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompatibilityCheckDto"
+            }
+          }
+        },
+        "required": [
+          "target",
+          "maxVcpus",
+          "cpuModes",
+          "firmware",
+          "secureBoot",
+          "features",
+          "options",
+          "checks"
+        ]
+      },
+      "MachineDiskHealthDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "capacityBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "The size the guest sees."
+          },
+          "allocationBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Bytes the image holds."
+          },
+          "physicalBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Bytes the image takes on the host’s storage."
+          },
+          "error": {
+            "type": "string",
+            "enum": [
+              "none",
+              "unspecified",
+              "no-space"
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "device",
+          "capacityBytes",
+          "allocationBytes",
+          "physicalBytes",
+          "error"
+        ]
+      },
+      "MachineMemoryHealthDto": {
+        "type": "object",
+        "properties": {
+          "actualBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "availableBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "unusedBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "usableBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "diskCachesBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "swapInBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "swapOutBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "majorFaults": {
+            "type": "number",
+            "nullable": true
+          },
+          "residentBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "updatedAtMs": {
+            "type": "number",
+            "nullable": true,
+            "description": "When the guest last updated its figures, in epoch ms."
+          }
+        },
+        "required": [
+          "actualBytes",
+          "availableBytes",
+          "unusedBytes",
+          "usableBytes",
+          "diskCachesBytes",
+          "swapInBytes",
+          "swapOutBytes",
+          "majorFaults",
+          "residentBytes",
+          "updatedAtMs"
+        ]
+      },
+      "MachineHealthMessageDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tainting",
+              "deprecation",
+              "io-error"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ]
+      },
+      "MachineHealthDto": {
+        "type": "object",
+        "properties": {
+          "running": {
+            "type": "boolean"
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineDiskHealthDto"
+            }
+          },
+          "memory": {
+            "nullable": true,
+            "description": "Null while the machine is not running.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineMemoryHealthDto"
+              }
+            ]
+          },
+          "messages": {
+            "description": "Empty for owner-scoped callers.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineHealthMessageDto"
+            }
+          },
+          "pendingChanges": {
+            "type": "number",
+            "description": "How many changes the stored definition holds for the next start."
+          }
+        },
+        "required": [
+          "running",
+          "disks",
+          "memory",
+          "messages",
+          "pendingChanges"
+        ]
+      },
+      "GuestOsDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true
+          },
+          "kernel": {
+            "type": "string",
+            "nullable": true
+          },
+          "machine": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "version",
+          "kernel",
+          "machine"
+        ]
+      },
+      "GuestFilesystemDto": {
+        "type": "object",
+        "properties": {
+          "mountpoint": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "totalBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "usedBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "disks": {
+            "description": "The machine’s disk targets.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "mountpoint",
+          "name",
+          "type",
+          "totalBytes",
+          "usedBytes",
+          "disks"
+        ]
+      },
+      "GuestAddressDto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "number"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ]
+          }
+        },
+        "required": [
+          "address",
+          "prefix",
+          "family"
+        ]
+      },
+      "GuestInterfaceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "mac": {
+            "type": "string",
+            "nullable": true
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestAddressDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "mac",
+          "addresses"
+        ]
+      },
+      "GuestAddressReportDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "lease",
+              "arp"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ]
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestInterfaceDto"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "status",
+          "interfaces"
+        ]
+      },
+      "MachineGuestInfoDto": {
+        "type": "object",
+        "properties": {
+          "running": {
+            "type": "boolean"
+          },
+          "agent": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "unavailable"
+            ]
+          },
+          "hostname": {
+            "type": "string",
+            "nullable": true
+          },
+          "os": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GuestOsDto"
+              }
+            ]
+          },
+          "timezone": {
+            "type": "string",
+            "nullable": true
+          },
+          "filesystems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestFilesystemDto"
+            }
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestAddressReportDto"
+            }
+          },
+          "readAtMs": {
+            "type": "number",
+            "description": "When the orchestrator read it, in epoch ms."
+          }
+        },
+        "required": [
+          "running",
+          "agent",
+          "hostname",
+          "os",
+          "timezone",
+          "filesystems",
+          "addresses",
+          "readAtMs"
+        ]
+      },
+      "MachineSnapshotDiskDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "The disk’s target in the guest, such as `vda`."
+          },
+          "location": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "external",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "location"
+        ]
+      },
+      "MachineSnapshotDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAtMs": {
+            "type": "number",
+            "nullable": true,
+            "description": "Milliseconds since the epoch."
+          },
+          "state": {
+            "type": "string",
+            "description": "The machine’s state when the snapshot was taken, such as `running`, `shutoff` or `disk-snapshot`."
+          },
+          "parent": {
+            "type": "string",
+            "nullable": true
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "memory": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "external",
+              "none"
+            ]
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineSnapshotDiskDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "createdAtMs",
+          "state",
+          "parent",
+          "current",
+          "memory",
+          "disks"
+        ]
+      },
+      "CreateMachineSnapshotDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "NetworkNatPortsDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "NetworkForwardSettingsDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "isolated",
+              "nat",
+              "route",
+              "open",
+              "bridge",
+              "private",
+              "vepa",
+              "passthrough"
+            ]
+          },
+          "device": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 15
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "natPorts": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkNatPortsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "device",
+          "interfaces",
+          "natPorts"
+        ]
+      },
+      "NetworkBridgeSettingsDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 15
+          },
+          "stp": {
+            "type": "boolean"
+          },
+          "delay": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "stp",
+          "delay"
+        ]
+      },
+      "NetworkDomainSettingsDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 253
+          },
+          "localOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "localOnly"
+        ]
+      },
+      "NetworkDhcpRangeSettingsDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "NetworkDhcpHostDto": {
+        "type": "object",
+        "properties": {
+          "mac": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 17
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 253
+          },
+          "ip": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mac",
+          "name",
+          "ip"
+        ]
+      },
+      "NetworkDhcpSettingsDto": {
+        "type": "object",
+        "properties": {
+          "ranges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDhcpRangeSettingsDto"
+            }
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDhcpHostDto"
+            }
+          }
+        },
+        "required": [
+          "ranges",
+          "hosts"
+        ]
+      },
+      "NetworkIpSettingsDto": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "type": "string",
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ]
+          },
+          "address": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "number"
+          },
+          "dhcp": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkDhcpSettingsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "family",
+          "address",
+          "prefix",
+          "dhcp"
+        ]
+      },
+      "NetworkDnsHostDto": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "hostnames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ip",
+          "hostnames"
+        ]
+      },
+      "NetworkDnsSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "forwarders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDnsHostDto"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "forwarders",
+          "hosts"
+        ]
+      },
+      "NetworkRateDto": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "number",
+            "description": "Average rate in KiB/s."
+          },
+          "peak": {
+            "type": "number",
+            "nullable": true,
+            "description": "Peak rate in KiB/s."
+          },
+          "burst": {
+            "type": "number",
+            "nullable": true,
+            "description": "Burst size in KiB."
+          }
+        },
+        "required": [
+          "average",
+          "peak",
+          "burst"
+        ]
+      },
+      "NetworkBandwidthDto": {
+        "type": "object",
+        "properties": {
+          "inbound": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkRateDto"
+              }
+            ]
+          },
+          "outbound": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkRateDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "inbound",
+          "outbound"
+        ]
+      },
+      "NetworkPortGroupDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "vlanTag": {
+            "type": "number",
+            "nullable": true
+          },
+          "bandwidth": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkBandwidthDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "isDefault",
+          "vlanTag",
+          "bandwidth"
+        ]
+      },
+      "NetworkSettingsDto": {
+        "type": "object",
+        "properties": {
+          "forward": {
+            "$ref": "#/components/schemas/NetworkForwardSettingsDto"
+          },
+          "bridge": {
+            "$ref": "#/components/schemas/NetworkBridgeSettingsDto"
+          },
+          "mtu": {
+            "type": "number",
+            "nullable": true
+          },
+          "domain": {
+            "$ref": "#/components/schemas/NetworkDomainSettingsDto"
+          },
+          "ips": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkIpSettingsDto"
+            }
+          },
+          "dns": {
+            "$ref": "#/components/schemas/NetworkDnsSettingsDto"
+          },
+          "portGroups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkPortGroupDto"
+            }
+          },
+          "bandwidth": {
+            "$ref": "#/components/schemas/NetworkBandwidthDto"
+          }
+        },
+        "required": [
+          "forward",
+          "bridge",
+          "mtu",
+          "domain",
+          "ips",
+          "dns",
+          "portGroups",
+          "bandwidth"
+        ]
+      },
+      "NetworkConfigDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string",
+            "description": "A hash of the stored XML. Send it back with a change."
+          },
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "xml": {
+            "type": "string",
+            "description": "The stored XML."
+          },
+          "settings": {
+            "nullable": true,
+            "description": "The structured settings; null when the XML uses something only the XML editor changes.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkSettingsDto"
+              }
+            ]
+          },
+          "restartPending": {
+            "type": "boolean",
+            "description": "The running network uses another configuration than the stored one until it restarts."
+          }
+        },
+        "required": [
+          "revision",
+          "name",
+          "active",
+          "xml",
+          "settings",
+          "restartPending"
+        ]
+      },
+      "UpdateNetworkConfigDto": {
+        "type": "object",
+        "properties": {
+          "expectedRevision": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "settings": {
+            "$ref": "#/components/schemas/NetworkSettingsDto"
+          },
+          "xml": {
+            "type": "string",
+            "maxLength": 1048576,
+            "description": "Replaces the stored XML. Exclusive with `settings`."
+          }
+        },
+        "required": [
+          "expectedRevision"
+        ]
+      },
+      "NetworkConfigUpdateResponseDto": {
+        "type": "object",
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/NetworkConfigDto"
+          },
+          "live": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "restart",
+              "inactive"
+            ],
+            "description": "`applied`: the running network took the change; `restart`: it applies when the network restarts; `inactive`: the network is not running."
+          }
+        },
+        "required": [
+          "config",
+          "live"
+        ]
+      },
+      "NetworkDhcpLeaseDto": {
+        "type": "object",
+        "properties": {
+          "interfaceName": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ]
+          },
+          "ip": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "number"
+          },
+          "mac": {
+            "type": "string",
+            "nullable": true
+          },
+          "hostname": {
+            "type": "string",
+            "nullable": true
+          },
+          "clientId": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "interfaceName",
+          "family",
+          "ip",
+          "prefix",
+          "mac",
+          "hostname",
+          "clientId",
+          "expiresAt"
+        ]
+      },
+      "NetworkDhcpLeaseListDto": {
+        "type": "object",
+        "properties": {
+          "leases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDhcpLeaseDto"
+            }
+          }
+        },
+        "required": [
+          "leases"
+        ]
+      },
+      "HostNumaCellDto": {
+        "type": "object",
+        "properties": {
+          "cell": {
+            "type": "number"
+          },
+          "freeBytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "cell",
+          "freeBytes"
+        ]
+      },
+      "HostHugePagesDto": {
+        "type": "object",
+        "properties": {
+          "sizeKib": {
+            "type": "number"
+          },
+          "freePages": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sizeKib",
+          "freePages"
+        ]
+      },
+      "HostTuningFactsDto": {
+        "type": "object",
+        "properties": {
+          "cpuCount": {
+            "type": "number"
+          },
+          "onlineCpus": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "numaCells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostNumaCellDto"
+            }
+          },
+          "hugePages": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostHugePagesDto"
+            }
+          }
+        },
+        "required": [
+          "cpuCount",
+          "onlineCpus",
+          "numaCells",
+          "hugePages"
+        ]
+      },
+      "VcpuCountsDto": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "number"
+          },
+          "maximum": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "current",
+          "maximum"
+        ]
+      },
+      "VcpuCountsPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VcpuCountsDto"
+              }
+            ]
+          },
+          "config": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VcpuCountsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "VcpuPinDto": {
+        "type": "object",
+        "properties": {
+          "vcpu": {
+            "type": "number"
+          },
+          "cpus": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "vcpu",
+          "cpus"
+        ]
+      },
+      "VcpuPinsPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VcpuPinDto"
+            }
+          },
+          "config": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VcpuPinDto"
+            }
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "VcpuPlacementDto": {
+        "type": "object",
+        "properties": {
+          "vcpu": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "offline",
+              "running",
+              "blocked",
+              "unknown"
+            ]
+          },
+          "cpu": {
+            "type": "number",
+            "nullable": true
+          },
+          "cpuTimeNs": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "vcpu",
+          "state",
+          "cpu",
+          "cpuTimeNs"
+        ]
+      },
+      "CpuSetPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "config": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "IothreadPinDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "cpus": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "cpus"
+        ]
+      },
+      "IothreadPinsPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IothreadPinDto"
+            }
+          },
+          "config": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IothreadPinDto"
+            }
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "SchedulerPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "type": "object",
+            "properties": {
+              "cpuShares": {
+                "type": "integer"
+              },
+              "vcpuPeriod": {
+                "type": "integer"
+              },
+              "vcpuQuota": {
+                "type": "integer"
+              },
+              "emulatorPeriod": {
+                "type": "integer"
+              },
+              "emulatorQuota": {
+                "type": "integer"
+              },
+              "globalPeriod": {
+                "type": "integer"
+              },
+              "globalQuota": {
+                "type": "integer"
+              },
+              "iothreadPeriod": {
+                "type": "integer"
+              },
+              "iothreadQuota": {
+                "type": "integer"
+              }
+            },
+            "nullable": true
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "cpuShares": {
+                "type": "integer"
+              },
+              "vcpuPeriod": {
+                "type": "integer"
+              },
+              "vcpuQuota": {
+                "type": "integer"
+              },
+              "emulatorPeriod": {
+                "type": "integer"
+              },
+              "emulatorQuota": {
+                "type": "integer"
+              },
+              "globalPeriod": {
+                "type": "integer"
+              },
+              "globalQuota": {
+                "type": "integer"
+              },
+              "iothreadPeriod": {
+                "type": "integer"
+              },
+              "iothreadQuota": {
+                "type": "integer"
+              }
+            },
+            "nullable": true
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "MachineSchedulerDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/SchedulerPairDto"
+          }
+        },
+        "required": [
+          "type",
+          "parameters"
+        ]
+      },
+      "MemoryLimitsPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "type": "object",
+            "properties": {
+              "hardLimitKib": {
+                "type": "integer",
+                "nullable": true
+              },
+              "softLimitKib": {
+                "type": "integer",
+                "nullable": true
+              },
+              "swapHardLimitKib": {
+                "type": "integer",
+                "nullable": true
+              },
+              "minGuaranteeKib": {
+                "type": "integer",
+                "nullable": true
+              }
+            },
+            "nullable": true
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "hardLimitKib": {
+                "type": "integer",
+                "nullable": true
+              },
+              "softLimitKib": {
+                "type": "integer",
+                "nullable": true
+              },
+              "swapHardLimitKib": {
+                "type": "integer",
+                "nullable": true
+              },
+              "minGuaranteeKib": {
+                "type": "integer",
+                "nullable": true
+              }
+            },
+            "nullable": true
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "BalloonMemoryDto": {
+        "type": "object",
+        "properties": {
+          "currentKib": {
+            "type": "number"
+          },
+          "maximumKib": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "currentKib",
+          "maximumKib"
+        ]
+      },
+      "BalloonPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BalloonMemoryDto"
+              }
+            ]
+          },
+          "config": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BalloonMemoryDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "NumberPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "type": "number",
+            "nullable": true
+          },
+          "config": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "NumaTuningDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "strict",
+              "preferred",
+              "interleave",
+              "restrictive"
+            ],
+            "nullable": true
+          },
+          "nodeset": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "mode",
+          "nodeset"
+        ]
+      },
+      "NumaPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NumaTuningDto"
+              }
+            ]
+          },
+          "config": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NumaTuningDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "BandwidthLimitsDto": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "number",
+            "description": "Average rate in KiB/s; at least 1."
+          },
+          "peak": {
+            "type": "number",
+            "description": "Peak rate in KiB/s; 0 when not set."
+          },
+          "burst": {
+            "type": "number",
+            "description": "Burst size in KiB; 0 when not set."
+          },
+          "floor": {
+            "type": "number",
+            "description": "Inbound only: the guaranteed rate in KiB/s."
+          }
+        },
+        "required": [
+          "average",
+          "peak",
+          "burst"
+        ]
+      },
+      "InterfaceBandwidthDto": {
+        "type": "object",
+        "properties": {
+          "inbound": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BandwidthLimitsDto"
+              }
+            ]
+          },
+          "outbound": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BandwidthLimitsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "inbound",
+          "outbound"
+        ]
+      },
+      "InterfaceBandwidthPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceBandwidthDto"
+              }
+            ]
+          },
+          "config": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceBandwidthDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "InterfaceTuningDto": {
+        "type": "object",
+        "properties": {
+          "mac": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "nullable": true
+          },
+          "bandwidth": {
+            "$ref": "#/components/schemas/InterfaceBandwidthPairDto"
+          }
+        },
+        "required": [
+          "mac",
+          "target",
+          "bandwidth"
+        ]
+      },
+      "BlockIoTuneDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "type": "object",
+            "properties": {
+              "totalBytesSec": {
+                "type": "integer"
+              },
+              "readBytesSec": {
+                "type": "integer"
+              },
+              "writeBytesSec": {
+                "type": "integer"
+              },
+              "totalIopsSec": {
+                "type": "integer"
+              },
+              "readIopsSec": {
+                "type": "integer"
+              },
+              "writeIopsSec": {
+                "type": "integer"
+              },
+              "totalBytesSecMax": {
+                "type": "integer"
+              },
+              "readBytesSecMax": {
+                "type": "integer"
+              },
+              "writeBytesSecMax": {
+                "type": "integer"
+              },
+              "totalIopsSecMax": {
+                "type": "integer"
+              },
+              "readIopsSecMax": {
+                "type": "integer"
+              },
+              "writeIopsSecMax": {
+                "type": "integer"
+              },
+              "totalBytesSecMaxLength": {
+                "type": "integer"
+              },
+              "readBytesSecMaxLength": {
+                "type": "integer"
+              },
+              "writeBytesSecMaxLength": {
+                "type": "integer"
+              },
+              "totalIopsSecMaxLength": {
+                "type": "integer"
+              },
+              "readIopsSecMaxLength": {
+                "type": "integer"
+              },
+              "writeIopsSecMaxLength": {
+                "type": "integer"
+              },
+              "sizeIopsSec": {
+                "type": "integer"
+              }
+            }
+          },
+          "groupName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limits",
+          "groupName"
+        ]
+      },
+      "BlockIoTunePairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BlockIoTuneDto"
+              }
+            ]
+          },
+          "config": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BlockIoTuneDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "DiskTuningDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "ioTune": {
+            "$ref": "#/components/schemas/BlockIoTunePairDto"
+          }
+        },
+        "required": [
+          "target",
+          "device",
+          "ioTune"
+        ]
+      },
+      "LifecycleActionsDto": {
+        "type": "object",
+        "properties": {
+          "onPoweroff": {
+            "type": "string",
+            "enum": [
+              "destroy",
+              "restart",
+              "rename-restart",
+              "preserve",
+              "coredump-destroy",
+              "coredump-restart"
+            ],
+            "nullable": true
+          },
+          "onReboot": {
+            "type": "string",
+            "enum": [
+              "destroy",
+              "restart",
+              "rename-restart",
+              "preserve",
+              "coredump-destroy",
+              "coredump-restart"
+            ],
+            "nullable": true
+          },
+          "onCrash": {
+            "type": "string",
+            "enum": [
+              "destroy",
+              "restart",
+              "rename-restart",
+              "preserve",
+              "coredump-destroy",
+              "coredump-restart"
+            ],
+            "nullable": true
+          },
+          "onLockfailure": {
+            "type": "string",
+            "enum": [
+              "poweroff",
+              "restart",
+              "pause",
+              "ignore"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "onPoweroff",
+          "onReboot",
+          "onCrash",
+          "onLockfailure"
+        ]
+      },
+      "LifecyclePairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LifecycleActionsDto"
+              }
+            ]
+          },
+          "config": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LifecycleActionsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "MachineTuningDto": {
+        "type": "object",
+        "properties": {
+          "running": {
+            "type": "boolean"
+          },
+          "persistent": {
+            "type": "boolean"
+          },
+          "host": {
+            "$ref": "#/components/schemas/HostTuningFactsDto"
+          },
+          "vcpus": {
+            "$ref": "#/components/schemas/VcpuCountsPairDto"
+          },
+          "vcpuPins": {
+            "$ref": "#/components/schemas/VcpuPinsPairDto"
+          },
+          "vcpuPlacement": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VcpuPlacementDto"
+            }
+          },
+          "emulatorPin": {
+            "$ref": "#/components/schemas/CpuSetPairDto"
+          },
+          "iothreads": {
+            "$ref": "#/components/schemas/IothreadPinsPairDto"
+          },
+          "scheduler": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineSchedulerDto"
+              }
+            ]
+          },
+          "memoryLimits": {
+            "$ref": "#/components/schemas/MemoryLimitsPairDto"
+          },
+          "balloon": {
+            "$ref": "#/components/schemas/BalloonPairDto"
+          },
+          "memoryStatsPeriod": {
+            "$ref": "#/components/schemas/NumberPairDto"
+          },
+          "numa": {
+            "$ref": "#/components/schemas/NumaPairDto"
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InterfaceTuningDto"
+            }
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiskTuningDto"
+            }
+          },
+          "lifecycle": {
+            "$ref": "#/components/schemas/LifecyclePairDto"
+          }
+        },
+        "required": [
+          "running",
+          "persistent",
+          "host",
+          "vcpus",
+          "vcpuPins",
+          "vcpuPlacement",
+          "emulatorPin",
+          "iothreads",
+          "scheduler",
+          "memoryLimits",
+          "balloon",
+          "memoryStatsPeriod",
+          "numa",
+          "interfaces",
+          "disks",
+          "lifecycle"
+        ]
+      },
+      "NumaTuningChangeDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "strict",
+              "preferred",
+              "interleave",
+              "restrictive"
+            ]
+          },
+          "nodeset": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "InterfaceBandwidthChangeDto": {
+        "type": "object",
+        "properties": {
+          "mac": {
+            "type": "string",
+            "description": "The interface’s MAC address."
+          },
+          "inbound": {
+            "nullable": true,
+            "description": "Null removes the limit.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BandwidthLimitsDto"
+              }
+            ]
+          },
+          "outbound": {
+            "nullable": true,
+            "description": "Null removes the limit.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BandwidthLimitsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mac"
+        ]
+      },
+      "DiskIoTuneChangeDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "The disk’s target, such as `vda`."
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "totalBytesSec": {
+                "type": "integer"
+              },
+              "readBytesSec": {
+                "type": "integer"
+              },
+              "writeBytesSec": {
+                "type": "integer"
+              },
+              "totalIopsSec": {
+                "type": "integer"
+              },
+              "readIopsSec": {
+                "type": "integer"
+              },
+              "writeIopsSec": {
+                "type": "integer"
+              },
+              "totalBytesSecMax": {
+                "type": "integer"
+              },
+              "readBytesSecMax": {
+                "type": "integer"
+              },
+              "writeBytesSecMax": {
+                "type": "integer"
+              },
+              "totalIopsSecMax": {
+                "type": "integer"
+              },
+              "readIopsSecMax": {
+                "type": "integer"
+              },
+              "writeIopsSecMax": {
+                "type": "integer"
+              },
+              "totalBytesSecMaxLength": {
+                "type": "integer"
+              },
+              "readBytesSecMaxLength": {
+                "type": "integer"
+              },
+              "writeBytesSecMaxLength": {
+                "type": "integer"
+              },
+              "totalIopsSecMaxLength": {
+                "type": "integer"
+              },
+              "readIopsSecMaxLength": {
+                "type": "integer"
+              },
+              "writeIopsSecMaxLength": {
+                "type": "integer"
+              },
+              "sizeIopsSec": {
+                "type": "integer"
+              }
+            },
+            "description": "Limits by name; 0 removes one."
+          },
+          "groupName": {
+            "type": "string",
+            "description": "A throttle group the disk shares its limits with."
+          }
+        },
+        "required": [
+          "target"
+        ]
+      },
+      "LifecycleChangeDto": {
+        "type": "object",
+        "properties": {
+          "poweroff": {
+            "type": "string",
+            "enum": [
+              "destroy",
+              "restart",
+              "rename-restart",
+              "preserve",
+              "coredump-destroy",
+              "coredump-restart"
+            ]
+          },
+          "reboot": {
+            "type": "string",
+            "enum": [
+              "destroy",
+              "restart",
+              "rename-restart",
+              "preserve",
+              "coredump-destroy",
+              "coredump-restart"
+            ]
+          },
+          "crash": {
+            "type": "string",
+            "enum": [
+              "destroy",
+              "restart",
+              "rename-restart",
+              "preserve",
+              "coredump-destroy",
+              "coredump-restart"
+            ]
+          }
+        }
+      },
+      "UpdateMachineTuningDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "live",
+              "config",
+              "both"
+            ],
+            "description": "`live` changes the running machine, `config` its next start, `both` each."
+          },
+          "vcpus": {
+            "type": "number",
+            "description": "Virtual CPUs to enable, up to the maximum."
+          },
+          "vcpuPins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VcpuPinDto"
+            }
+          },
+          "emulatorPin": {
+            "description": "Host CPUs for QEMU’s own threads.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "iothreadPins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IothreadPinDto"
+            }
+          },
+          "addIothreads": {
+            "description": "I/O thread ids to add.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "removeIothreads": {
+            "description": "I/O thread ids to remove.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "memoryKib": {
+            "type": "number",
+            "description": "The guest memory the balloon sets, in KiB."
+          },
+          "memoryStatsPeriod": {
+            "type": "number",
+            "description": "Seconds between guest memory statistics; 0 stops them."
+          },
+          "scheduler": {
+            "type": "object",
+            "properties": {
+              "cpuShares": {
+                "type": "integer"
+              },
+              "vcpuPeriod": {
+                "type": "integer"
+              },
+              "vcpuQuota": {
+                "type": "integer"
+              },
+              "emulatorPeriod": {
+                "type": "integer"
+              },
+              "emulatorQuota": {
+                "type": "integer"
+              },
+              "globalPeriod": {
+                "type": "integer"
+              },
+              "globalQuota": {
+                "type": "integer"
+              },
+              "iothreadPeriod": {
+                "type": "integer"
+              },
+              "iothreadQuota": {
+                "type": "integer"
+              }
+            }
+          },
+          "memoryLimits": {
+            "type": "object",
+            "properties": {
+              "hardLimitKib": {
+                "type": "integer",
+                "nullable": true
+              },
+              "softLimitKib": {
+                "type": "integer",
+                "nullable": true
+              },
+              "swapHardLimitKib": {
+                "type": "integer",
+                "nullable": true
+              },
+              "minGuaranteeKib": {
+                "type": "integer",
+                "nullable": true
+              }
+            },
+            "description": "KiB; null is unlimited."
+          },
+          "numa": {
+            "$ref": "#/components/schemas/NumaTuningChangeDto"
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InterfaceBandwidthChangeDto"
+            }
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiskIoTuneChangeDto"
+            }
+          },
+          "lifecycle": {
+            "$ref": "#/components/schemas/LifecycleChangeDto"
+          }
+        },
+        "required": [
+          "scope"
+        ]
+      },
+      "MachineTuningUpdateResponseDto": {
+        "type": "object",
+        "properties": {
+          "tuning": {
+            "$ref": "#/components/schemas/MachineTuningDto"
+          },
+          "applied": {
+            "type": "number",
+            "description": "How many parts of the change were applied."
+          }
+        },
+        "required": [
+          "tuning",
+          "applied"
+        ]
+      },
+      "BackingImageDto": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "number",
+            "nullable": true
+          },
+          "source": {
+            "$ref": "#/components/schemas/DiskSourceDto"
+          },
+          "format": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "index",
+          "source",
+          "format"
+        ]
+      },
+      "BlockJobDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "pull",
+              "copy",
+              "commit",
+              "active-commit",
+              "backup",
+              "unknown"
+            ]
+          },
+          "current": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          },
+          "bandwidthMiBs": {
+            "type": "number"
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "A copy or active commit waits to be ended with a pivot."
+          }
+        },
+        "required": [
+          "kind",
+          "current",
+          "end",
+          "bandwidthMiBs",
+          "ready"
+        ]
+      },
+      "MachineStorageDiskDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string",
+            "enum": [
+              "disk",
+              "cdrom",
+              "floppy",
+              "lun"
+            ]
+          },
+          "bus": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiskSourceDto"
+              }
+            ]
+          },
+          "format": {
+            "type": "string",
+            "nullable": true
+          },
+          "readonly": {
+            "type": "boolean"
+          },
+          "capacityBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "allocationBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "physicalBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "backingChain": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackingImageDto"
+            }
+          },
+          "job": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BlockJobDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "device",
+          "bus",
+          "source",
+          "format",
+          "readonly",
+          "capacityBytes",
+          "allocationBytes",
+          "physicalBytes",
+          "backingChain",
+          "job"
+        ]
+      },
+      "CheckpointDiskDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "bitmap": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "target",
+          "bitmap"
+        ]
+      },
+      "MachineCheckpointDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAtMs": {
+            "type": "number",
+            "nullable": true
+          },
+          "parent": {
+            "type": "string",
+            "nullable": true
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckpointDiskDto"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "createdAtMs",
+          "parent",
+          "disks"
+        ]
+      },
+      "MachineJobStatsDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "bounded",
+              "unbounded",
+              "completed",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "start",
+              "save",
+              "restore",
+              "migration-in",
+              "migration-out",
+              "snapshot",
+              "snapshot-revert",
+              "dump",
+              "backup",
+              "snapshot-delete"
+            ]
+          },
+          "timeElapsedMs": {
+            "type": "number",
+            "nullable": true
+          },
+          "timeRemainingMs": {
+            "type": "number",
+            "nullable": true
+          },
+          "dataTotalBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "dataProcessedBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "dataRemainingBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "memoryTotalBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "memoryProcessedBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "memoryRemainingBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "diskTotalBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "diskProcessedBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "diskRemainingBytes": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "type",
+          "operation",
+          "timeElapsedMs",
+          "timeRemainingMs",
+          "dataTotalBytes",
+          "dataProcessedBytes",
+          "dataRemainingBytes",
+          "memoryTotalBytes",
+          "memoryProcessedBytes",
+          "memoryRemainingBytes",
+          "diskTotalBytes",
+          "diskProcessedBytes",
+          "diskRemainingBytes"
+        ]
+      },
+      "BackupDiskDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "included": {
+            "type": "boolean"
+          },
+          "destination": {
+            "type": "string",
+            "nullable": true
+          },
+          "format": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "target",
+          "included",
+          "destination",
+          "format"
+        ]
+      },
+      "MachineBackupDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "push",
+              "pull",
+              "unknown"
+            ]
+          },
+          "incremental": {
+            "type": "string",
+            "nullable": true
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackupDiskDto"
+            }
+          }
+        },
+        "required": [
+          "mode",
+          "incremental",
+          "disks"
+        ]
+      },
+      "MachineStorageDto": {
+        "type": "object",
+        "properties": {
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineStorageDiskDto"
+            }
+          },
+          "checkpoints": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineCheckpointDto"
+            }
+          },
+          "job": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineJobStatsDto"
+              }
+            ]
+          },
+          "backup": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineBackupDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "disks",
+          "checkpoints",
+          "job",
+          "backup"
+        ]
+      },
+      "ResizeDiskDto": {
+        "type": "object",
+        "properties": {
+          "bytes": {
+            "type": "number",
+            "description": "The new size the guest sees, in bytes. Only growing is allowed."
+          }
+        },
+        "required": [
+          "bytes"
+        ]
+      },
+      "CopyDestinationDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "An absolute path on the machine’s host for the new image."
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "qcow2",
+              "raw"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "format"
+        ]
+      },
+      "StartBlockJobDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "pull",
+              "rebase",
+              "commit",
+              "copy"
+            ]
+          },
+          "bandwidthMiBs": {
+            "type": "number",
+            "description": "Speed limit in MiB/s; 0 or absent runs unthrottled."
+          },
+          "base": {
+            "type": "number",
+            "nullable": true,
+            "description": "Rebase and commit: the backing image index the job stops at."
+          },
+          "top": {
+            "type": "number",
+            "description": "Commit: the backing image index the commit starts from."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Commit: commit the top image itself; the job then waits for a pivot."
+          },
+          "destination": {
+            "description": "Copy: where the new image goes.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CopyDestinationDto"
+              }
+            ]
+          },
+          "shallow": {
+            "type": "boolean",
+            "description": "Copy: copy only the top image and keep the backing chain."
+          },
+          "reuseExternal": {
+            "type": "boolean",
+            "description": "Copy: write into a file that already exists."
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "BlockJobResponseDto": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "nullable": true,
+            "description": "Null when the job already ended.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BlockJobDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "job"
+        ]
+      },
+      "BlockJobSpeedDto": {
+        "type": "object",
+        "properties": {
+          "bandwidthMiBs": {
+            "type": "number",
+            "description": "Speed limit in MiB/s; 0 removes it."
+          }
+        },
+        "required": [
+          "bandwidthMiBs"
+        ]
+      },
+      "DiskChoiceDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "include": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "target",
+          "include"
+        ]
+      },
+      "CreateCheckpointDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "disks": {
+            "description": "Absent: every disk that can hold a bitmap.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiskChoiceDto"
+            }
+          },
+          "quiesce": {
+            "type": "boolean",
+            "description": "Freeze the guest’s filesystems through the guest agent while it is taken."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "BeginBackupDto": {
+        "type": "object",
+        "properties": {
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiskChoiceDto"
+            }
+          },
+          "destinationDir": {
+            "type": "string",
+            "description": "An existing directory on the machine’s host; each disk is written as `<target>.qcow2`."
+          },
+          "incrementalFrom": {
+            "type": "string",
+            "description": "Copy only what changed since this checkpoint."
+          },
+          "checkpointName": {
+            "type": "string",
+            "description": "Create a checkpoint with the backup, for the next incremental one."
+          }
+        },
+        "required": [
+          "disks",
+          "destinationDir"
+        ]
+      },
+      "FilesystemsDto": {
+        "type": "object",
+        "properties": {
+          "mountpoints": {
+            "description": "Mount points in the guest; absent: every filesystem.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "FilesystemCountDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "How many filesystems the guest agent froze or thawed."
+          }
+        },
+        "required": [
+          "count"
         ]
       }
     }

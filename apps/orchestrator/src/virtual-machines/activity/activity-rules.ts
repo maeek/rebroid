@@ -43,6 +43,20 @@ const producedBy: Readonly<
   // libvirt reports a definition that updates a machine as `config`, which is never reported.
   'console-setup': [],
   'edit-definition': [],
+  'snapshot-create': [],
+  // Reverting returns the machine to the snapshot's state, which may start, stop or pause it.
+  'snapshot-revert': ['started', 'resumed', 'stopped', 'paused'],
+  'snapshot-delete': [],
+  tune: [],
+  'disk-resize': [],
+  'block-job': [],
+  'checkpoint-create': [],
+  'checkpoint-delete': [],
+  // A backup or another domain job pauses nothing on its own.
+  backup: [],
+  'job-abort': [],
+  'fs-freeze': [],
+  'fs-thaw': [],
 };
 
 export const eventsProducedBy = (action: MachineAction) => producedBy[action];

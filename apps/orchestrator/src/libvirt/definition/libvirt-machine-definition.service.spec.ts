@@ -41,10 +41,6 @@ describe('LibvirtMachineDefinitionService', () => {
       };
       return { xml: '<device><path>private</path>' + caps[name] + '</device>' };
     }),
-    connectGetDomainCapabilities: jest.fn(async () => ({
-      capabilities:
-        '<domainCapabilities><devices><video supported="yes"><enum name="modelType"><value>qxl</value><value>virtio</value></enum></video><tpm supported="no"/></devices></domainCapabilities>',
-    })),
     domainLookupByUuid: jest.fn(async () => ({ dom })),
     domainIsPersistent: jest.fn(async () => ({ persistent })),
     domainGetXmlDesc: jest.fn(async () => ({ xml: stored })),
@@ -87,30 +83,6 @@ describe('LibvirtMachineDefinitionService', () => {
     persistent = 1;
     stored = xml;
     jest.clearAllMocks();
-  });
-
-  it('queries the stored machine’s exact emulator, architecture and machine type', async () => {
-    stored = xml.replace(
-      '<devices>',
-      '<os><type arch="x86_64" machine="pc-q35-6.2">hvm</type></os><devices><emulator>/usr/bin/qemu-system-x86_64</emulator>',
-    );
-    const options = await service.deviceOptions(ref);
-    expect(client.connectGetDomainCapabilities).toHaveBeenCalledWith(
-      {
-        emulatorbin: '/usr/bin/qemu-system-x86_64',
-        arch: 'x86_64',
-        machine: 'pc-q35-6.2',
-        virttype: 'kvm',
-        flags: 0,
-      },
-      expect.anything(),
-    );
-    expect(options).toMatchObject({
-      'video.model.type': ['qxl', 'virtio'],
-      'tpm.model': [],
-    });
-    expect(options['input.type']).toBeUndefined();
-    expect(client.domainDefineXmlFlags).not.toHaveBeenCalled();
   });
 
   it('reads the stored definition with secrets for the hash only', async () => {

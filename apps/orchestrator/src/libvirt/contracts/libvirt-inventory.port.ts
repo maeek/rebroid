@@ -8,9 +8,9 @@ import type { StoragePoolSummary, VolumeSummary } from './libvirt-storage';
 /** Injection token for the inventory port. The adapter binds it with `useExisting`. */
 export const LIBVIRT_INVENTORY = Symbol('LIBVIRT_INVENTORY');
 
-/** Everything a host holds, read together. */
+/** Everything a host holds, read together. Machines come with their disks and interfaces. */
 export interface HostSnapshot {
-  machines: MachineSummary[];
+  machines: MachineDetail[];
   networks: NetworkSummary[];
   pools: StoragePoolSummary[];
 }

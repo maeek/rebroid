@@ -22,7 +22,28 @@ export type MachinePowerAction = (typeof machinePowerActions)[number];
  * @public
  */
 export type MachineAction =
-  MachinePowerAction | 'autostart' | 'console-setup' | 'edit-definition';
+  | MachinePowerAction
+  | 'autostart'
+  | 'console-setup'
+  | 'edit-definition'
+  | MachineSnapshotAction
+  | 'tune'
+  | MachineStorageAction;
+
+/** The changes of a machine's disks, named as in the activity log. */
+export type MachineStorageAction =
+  | 'disk-resize'
+  | 'block-job'
+  | 'checkpoint-create'
+  | 'checkpoint-delete'
+  | 'backup'
+  | 'job-abort'
+  | 'fs-freeze'
+  | 'fs-thaw';
+
+/** The snapshot changes of a machine, named as in the activity log. */
+export type MachineSnapshotAction =
+  'snapshot-create' | 'snapshot-revert' | 'snapshot-delete';
 
 /**
  * Who asked for an action: the calling user, or a scheduled task by its name.

@@ -21,7 +21,7 @@ import {
   type NetworkDefinitionProblem,
 } from './network-definition.rules';
 
-export const networkPowerActions = ['start', 'stop'] as const;
+export const networkPowerActions = ['start', 'stop', 'restart'] as const;
 export type NetworkPowerAction = (typeof networkPowerActions)[number];
 
 export interface NetworkActionResult {
@@ -61,9 +61,12 @@ export class NetworkActionsService {
     ref: NetworkRef,
     action: NetworkPowerAction,
   ): Promise<NetworkActionResult> {
-    return this.run(caller, ref, () =>
-      action === 'start' ? this.lifecycle.start(ref) : this.lifecycle.stop(ref),
-    );
+    return this.run(caller, ref, async () => {
+      if (action === 'start') return this.lifecycle.start(ref);
+      await this.lifecycle.stop(ref);
+      // A restart starts the stored definition, so pending changes take effect.
+      if (action === 'restart') await this.lifecycle.start(ref);
+    });
   }
 
   setAutostart(

@@ -47,6 +47,16 @@ const enumPaths: Record<string, Record<string, string>> = {
   audio: { type: 'audio.type' },
 };
 
+/** The capability paths of each device element, such as `video.model.type` for `<video>`. */
+export const deviceCapabilityPaths: Readonly<
+  Record<string, readonly string[]>
+> = Object.fromEntries(
+  Object.entries(enumPaths).map(([kind, fields]) => [
+    kind,
+    Object.values(fields),
+  ]),
+);
+
 /** Only pass machine-specific arguments present in the stored domain XML. */
 export function domainCapabilityArgs(xml: string) {
   const root = parseXml(xml, 'domain').root;

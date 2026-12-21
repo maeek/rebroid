@@ -741,9 +741,16 @@ class Generator {
   }
 
   constantsFile(header: string): string {
+    // A `_LAST` sentinel counts the members and no member is above it. A real
+    // member may also end in `_LAST`, such as VIR_NETWORK_UPDATE_COMMAND_ADD_LAST.
+    const isSentinel = (entry: { name: string; type: string; value: number }) =>
+      entry.name.endsWith("_LAST") &&
+      !this.api.enums.some(
+        (other) => other.type === entry.type && other.value > entry.value,
+      );
     const groups = new Map<string, { name: string; value: number }[]>();
     for (const entry of this.api.enums) {
-      if (entry.name.endsWith("_LAST")) continue;
+      if (isSentinel(entry)) continue;
       const group = groups.get(entry.type) ?? [];
       group.push(entry);
       groups.set(entry.type, group);

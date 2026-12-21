@@ -112,7 +112,7 @@ export class NetworkActionsController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Starts or stops a network and returns it read again. 409 when the network is already in that state.',
+      'Starts, stops or restarts a network and returns it read again. 409 when the network is already in that state (restart needs a running network).',
   })
   @ApiParam({ name: 'action', enum: networkPowerActions })
   @ApiOkResponse({ type: NetworkActionResponseDto })

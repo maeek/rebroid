@@ -514,6 +514,28 @@ export function decodeNonnullDomainCheckpoint(
   };
 }
 
+export interface NonnullDomainSnapshot {
+  name: NonnullString;
+  dom: NonnullDomain;
+}
+
+export function encodeNonnullDomainSnapshot(
+  writer: XdrWriter,
+  value: NonnullDomainSnapshot,
+): void {
+  encodeNonnullString(writer, value.name);
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeNonnullDomainSnapshot(
+  reader: XdrReader,
+): NonnullDomainSnapshot {
+  return {
+    name: decodeNonnullString(reader),
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
 export type Domain = NonnullDomain | null;
 
 export function encodeDomain(writer: XdrWriter, value: Domain): void {
@@ -5328,6 +5350,311 @@ export function decodeDomainEventCallbackPmsuspendDiskMsg(
   };
 }
 
+export interface DomainSnapshotCreateXmlArgs {
+  dom: NonnullDomain;
+  xmlDesc: NonnullString;
+  flags: number;
+}
+
+export function encodeDomainSnapshotCreateXmlArgs(
+  writer: XdrWriter,
+  value: DomainSnapshotCreateXmlArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.xmlDesc);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSnapshotCreateXmlArgs(
+  reader: XdrReader,
+): DomainSnapshotCreateXmlArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    xmlDesc: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSnapshotCreateXmlRet {
+  snap: NonnullDomainSnapshot;
+}
+
+export function encodeDomainSnapshotCreateXmlRet(
+  writer: XdrWriter,
+  value: DomainSnapshotCreateXmlRet,
+): void {
+  encodeNonnullDomainSnapshot(writer, value.snap);
+}
+
+export function decodeDomainSnapshotCreateXmlRet(
+  reader: XdrReader,
+): DomainSnapshotCreateXmlRet {
+  return {
+    snap: decodeNonnullDomainSnapshot(reader),
+  };
+}
+
+export interface DomainSnapshotGetXmlDescArgs {
+  snap: NonnullDomainSnapshot;
+  flags: number;
+}
+
+export function encodeDomainSnapshotGetXmlDescArgs(
+  writer: XdrWriter,
+  value: DomainSnapshotGetXmlDescArgs,
+): void {
+  encodeNonnullDomainSnapshot(writer, value.snap);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSnapshotGetXmlDescArgs(
+  reader: XdrReader,
+): DomainSnapshotGetXmlDescArgs {
+  return {
+    snap: decodeNonnullDomainSnapshot(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSnapshotGetXmlDescRet {
+  xml: NonnullString;
+}
+
+export function encodeDomainSnapshotGetXmlDescRet(
+  writer: XdrWriter,
+  value: DomainSnapshotGetXmlDescRet,
+): void {
+  encodeNonnullString(writer, value.xml);
+}
+
+export function decodeDomainSnapshotGetXmlDescRet(
+  reader: XdrReader,
+): DomainSnapshotGetXmlDescRet {
+  return {
+    xml: decodeNonnullString(reader),
+  };
+}
+
+export interface DomainListAllSnapshotsArgs {
+  dom: NonnullDomain;
+  needResults: number;
+  flags: number;
+}
+
+export function encodeDomainListAllSnapshotsArgs(
+  writer: XdrWriter,
+  value: DomainListAllSnapshotsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.needResults);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainListAllSnapshotsArgs(
+  reader: XdrReader,
+): DomainListAllSnapshotsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    needResults: reader.int(),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainListAllSnapshotsRet {
+  snapshots: NonnullDomainSnapshot[];
+  ret: number;
+}
+
+export function encodeDomainListAllSnapshotsRet(
+  writer: XdrWriter,
+  value: DomainListAllSnapshotsRet,
+): void {
+  writer.arrayLength(value.snapshots.length, 16384);
+  for (const item of value.snapshots) encodeNonnullDomainSnapshot(writer, item);
+  writer.int(value.ret);
+}
+
+export function decodeDomainListAllSnapshotsRet(
+  reader: XdrReader,
+): DomainListAllSnapshotsRet {
+  return {
+    snapshots: Array.from({ length: reader.arrayLength(16384) }, () =>
+      decodeNonnullDomainSnapshot(reader),
+    ),
+    ret: reader.int(),
+  };
+}
+
+export interface DomainSnapshotLookupByNameArgs {
+  dom: NonnullDomain;
+  name: NonnullString;
+  flags: number;
+}
+
+export function encodeDomainSnapshotLookupByNameArgs(
+  writer: XdrWriter,
+  value: DomainSnapshotLookupByNameArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeNonnullString(writer, value.name);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSnapshotLookupByNameArgs(
+  reader: XdrReader,
+): DomainSnapshotLookupByNameArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    name: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSnapshotLookupByNameRet {
+  snap: NonnullDomainSnapshot;
+}
+
+export function encodeDomainSnapshotLookupByNameRet(
+  writer: XdrWriter,
+  value: DomainSnapshotLookupByNameRet,
+): void {
+  encodeNonnullDomainSnapshot(writer, value.snap);
+}
+
+export function decodeDomainSnapshotLookupByNameRet(
+  reader: XdrReader,
+): DomainSnapshotLookupByNameRet {
+  return {
+    snap: decodeNonnullDomainSnapshot(reader),
+  };
+}
+
+export interface DomainHasCurrentSnapshotArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainHasCurrentSnapshotArgs(
+  writer: XdrWriter,
+  value: DomainHasCurrentSnapshotArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainHasCurrentSnapshotArgs(
+  reader: XdrReader,
+): DomainHasCurrentSnapshotArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainHasCurrentSnapshotRet {
+  result: number;
+}
+
+export function encodeDomainHasCurrentSnapshotRet(
+  writer: XdrWriter,
+  value: DomainHasCurrentSnapshotRet,
+): void {
+  writer.int(value.result);
+}
+
+export function decodeDomainHasCurrentSnapshotRet(
+  reader: XdrReader,
+): DomainHasCurrentSnapshotRet {
+  return {
+    result: reader.int(),
+  };
+}
+
+export interface DomainSnapshotCurrentArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainSnapshotCurrentArgs(
+  writer: XdrWriter,
+  value: DomainSnapshotCurrentArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSnapshotCurrentArgs(
+  reader: XdrReader,
+): DomainSnapshotCurrentArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSnapshotCurrentRet {
+  snap: NonnullDomainSnapshot;
+}
+
+export function encodeDomainSnapshotCurrentRet(
+  writer: XdrWriter,
+  value: DomainSnapshotCurrentRet,
+): void {
+  encodeNonnullDomainSnapshot(writer, value.snap);
+}
+
+export function decodeDomainSnapshotCurrentRet(
+  reader: XdrReader,
+): DomainSnapshotCurrentRet {
+  return {
+    snap: decodeNonnullDomainSnapshot(reader),
+  };
+}
+
+export interface DomainRevertToSnapshotArgs {
+  snap: NonnullDomainSnapshot;
+  flags: number;
+}
+
+export function encodeDomainRevertToSnapshotArgs(
+  writer: XdrWriter,
+  value: DomainRevertToSnapshotArgs,
+): void {
+  encodeNonnullDomainSnapshot(writer, value.snap);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainRevertToSnapshotArgs(
+  reader: XdrReader,
+): DomainRevertToSnapshotArgs {
+  return {
+    snap: decodeNonnullDomainSnapshot(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainSnapshotDeleteArgs {
+  snap: NonnullDomainSnapshot;
+  flags: number;
+}
+
+export function encodeDomainSnapshotDeleteArgs(
+  writer: XdrWriter,
+  value: DomainSnapshotDeleteArgs,
+): void {
+  encodeNonnullDomainSnapshot(writer, value.snap);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainSnapshotDeleteArgs(
+  reader: XdrReader,
+): DomainSnapshotDeleteArgs {
+  return {
+    snap: decodeNonnullDomainSnapshot(reader),
+    flags: reader.uint(),
+  };
+}
+
 export interface DomainOpenConsoleArgs {
   dom: NonnullDomain;
   devName: RemoteString;
@@ -8990,6 +9317,62 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.8.0",
   },
+  domainSnapshotCreateXml: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 185,
+    name: "REMOTE_PROC_DOMAIN_SNAPSHOT_CREATE_XML",
+    stream: "none",
+    since: "0.8.0",
+  },
+  domainSnapshotGetXmlDesc: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 186,
+    name: "REMOTE_PROC_DOMAIN_SNAPSHOT_GET_XML_DESC",
+    stream: "none",
+    since: "0.8.0",
+  },
+  domainSnapshotLookupByName: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 189,
+    name: "REMOTE_PROC_DOMAIN_SNAPSHOT_LOOKUP_BY_NAME",
+    stream: "none",
+    since: "0.8.0",
+  },
+  domainHasCurrentSnapshot: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 190,
+    name: "REMOTE_PROC_DOMAIN_HAS_CURRENT_SNAPSHOT",
+    stream: "none",
+    since: "0.8.0",
+  },
+  domainSnapshotCurrent: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 191,
+    name: "REMOTE_PROC_DOMAIN_SNAPSHOT_CURRENT",
+    stream: "none",
+    since: "0.8.0",
+  },
+  domainRevertToSnapshot: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 192,
+    name: "REMOTE_PROC_DOMAIN_REVERT_TO_SNAPSHOT",
+    stream: "none",
+    since: "0.8.0",
+  },
+  domainSnapshotDelete: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 193,
+    name: "REMOTE_PROC_DOMAIN_SNAPSHOT_DELETE",
+    stream: "none",
+    since: "0.8.0",
+  },
   domainGetBlockInfo: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -9315,6 +9698,14 @@ export const remoteProcedures = {
     version: REMOTE_PROTOCOL_VERSION,
     number: 273,
     name: "REMOTE_PROC_CONNECT_LIST_ALL_DOMAINS",
+    stream: "none",
+    since: "0.9.13",
+  },
+  domainListAllSnapshots: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 274,
+    name: "REMOTE_PROC_DOMAIN_LIST_ALL_SNAPSHOTS",
     stream: "none",
     since: "0.9.13",
   },
@@ -11113,6 +11504,111 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_SNAPSHOT_CREATE_XML (virDomainSnapshotCreateXML), since libvirt 0.8.0.
+   */
+  domainSnapshotCreateXml(
+    args: DomainSnapshotCreateXmlArgs,
+    options?: CallOptions,
+  ): Promise<DomainSnapshotCreateXmlRet> {
+    return this.#transport.call(
+      remoteProcedures.domainSnapshotCreateXml,
+      (writer) => encodeDomainSnapshotCreateXmlArgs(writer, args),
+      decodeDomainSnapshotCreateXmlRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SNAPSHOT_GET_XML_DESC (virDomainSnapshotGetXMLDesc), since libvirt 0.8.0.
+   */
+  domainSnapshotGetXmlDesc(
+    args: DomainSnapshotGetXmlDescArgs,
+    options?: CallOptions,
+  ): Promise<DomainSnapshotGetXmlDescRet> {
+    return this.#transport.call(
+      remoteProcedures.domainSnapshotGetXmlDesc,
+      (writer) => encodeDomainSnapshotGetXmlDescArgs(writer, args),
+      decodeDomainSnapshotGetXmlDescRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SNAPSHOT_LOOKUP_BY_NAME (virDomainSnapshotLookupByName), since libvirt 0.8.0.
+   */
+  domainSnapshotLookupByName(
+    args: DomainSnapshotLookupByNameArgs,
+    options?: CallOptions,
+  ): Promise<DomainSnapshotLookupByNameRet> {
+    return this.#transport.call(
+      remoteProcedures.domainSnapshotLookupByName,
+      (writer) => encodeDomainSnapshotLookupByNameArgs(writer, args),
+      decodeDomainSnapshotLookupByNameRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_HAS_CURRENT_SNAPSHOT (virDomainHasCurrentSnapshot), since libvirt 0.8.0.
+   */
+  domainHasCurrentSnapshot(
+    args: DomainHasCurrentSnapshotArgs,
+    options?: CallOptions,
+  ): Promise<DomainHasCurrentSnapshotRet> {
+    return this.#transport.call(
+      remoteProcedures.domainHasCurrentSnapshot,
+      (writer) => encodeDomainHasCurrentSnapshotArgs(writer, args),
+      decodeDomainHasCurrentSnapshotRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SNAPSHOT_CURRENT (virDomainSnapshotCurrent), since libvirt 0.8.0.
+   */
+  domainSnapshotCurrent(
+    args: DomainSnapshotCurrentArgs,
+    options?: CallOptions,
+  ): Promise<DomainSnapshotCurrentRet> {
+    return this.#transport.call(
+      remoteProcedures.domainSnapshotCurrent,
+      (writer) => encodeDomainSnapshotCurrentArgs(writer, args),
+      decodeDomainSnapshotCurrentRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_REVERT_TO_SNAPSHOT (virDomainRevertToSnapshot), since libvirt 0.8.0.
+   */
+  domainRevertToSnapshot(
+    args: DomainRevertToSnapshotArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainRevertToSnapshot,
+      (writer) => encodeDomainRevertToSnapshotArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SNAPSHOT_DELETE (virDomainSnapshotDelete), since libvirt 0.8.0.
+   */
+  domainSnapshotDelete(
+    args: DomainSnapshotDeleteArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSnapshotDelete,
+      (writer) => encodeDomainSnapshotDeleteArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_DOMAIN_GET_BLOCK_INFO (virDomainGetBlockInfo), since libvirt 0.8.1.
    */
   domainGetBlockInfo(
@@ -11732,6 +12228,21 @@ export class RemoteCalls {
       remoteProcedures.connectListAllDomains,
       (writer) => encodeConnectListAllDomainsArgs(writer, args),
       decodeConnectListAllDomainsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_LIST_ALL_SNAPSHOTS (virDomainListAllSnapshots), since libvirt 0.9.13.
+   */
+  domainListAllSnapshots(
+    args: DomainListAllSnapshotsArgs,
+    options?: CallOptions,
+  ): Promise<DomainListAllSnapshotsRet> {
+    return this.#transport.call(
+      remoteProcedures.domainListAllSnapshots,
+      (writer) => encodeDomainListAllSnapshotsArgs(writer, args),
+      decodeDomainListAllSnapshotsRet,
       options,
     );
   }

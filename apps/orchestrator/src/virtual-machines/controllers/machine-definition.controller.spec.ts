@@ -126,27 +126,6 @@ describe('machine definition routes', () => {
     expect(JSON.stringify(body)).not.toContain('console-secret');
   });
 
-  it('returns capabilities only for machines visible to the caller', async () => {
-    const optionsUrl = url(machines.web) + '/device-options';
-    const adminRead = await server.inject({
-      method: 'GET',
-      url: optionsUrl,
-      headers: admin,
-    });
-    expect(adminRead.statusCode).toBe(200);
-    expect(adminRead.json()).toMatchObject({
-      options: { 'video.model.type': ['virtio', 'qxl'] },
-    });
-    expect(
-      (await server.inject({ method: 'GET', url: optionsUrl, headers: alice }))
-        .statusCode,
-    ).toBe(200);
-    expect(
-      (await server.inject({ method: 'GET', url: optionsUrl, headers: bob }))
-        .statusCode,
-    ).toBe(404);
-  });
-
   it('reserves advanced hardware for administrators even when an owner knows its id', async () => {
     const expectedRevision = (await get(machines.web)).json().revision;
     const add = {

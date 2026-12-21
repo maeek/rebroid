@@ -9,6 +9,7 @@ import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
 import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
   LIBVIRT_MACHINE_DEFINITION,
+  diskLimitFields,
   supportsDeviceFields,
   type DefinitionDeviceKind,
   type DefinitionAppliesAt,
@@ -29,13 +30,14 @@ export interface MachineDefinitionUpdate {
 }
 
 /**
- * What a machine's owner may not change: where a device connects to. A file
- * path, a pool volume, a network or bridge and a listen address can point at
- * another machine's disk or at the host, so only administrators set them, and
- * raw XML (which can name anything) is theirs too.
+ * What a machine's owner may not change: where a device connects to, and the
+ * limits an administrator sets on it. A file path, a pool volume, a network or
+ * bridge and a listen address can point at another machine's disk or at the
+ * host, so only administrators set them, and raw XML (which can name anything)
+ * is theirs too. Disk I/O limits protect the host's storage from one machine.
  */
 const ownerRefusedFields: Readonly<Record<string, readonly string[]>> = {
-  disk: ['sourceType', 'file', 'pool', 'volume'],
+  disk: ['sourceType', 'file', 'pool', 'volume', ...diskLimitFields],
   interface: ['sourceType', 'network', 'bridge'],
   graphics: ['listen', 'address', 'port'],
 };
@@ -103,12 +105,6 @@ export class MachineDefinitionService {
     private readonly lifecycle: VirtualMachineLifecycleService,
     private readonly model: InventoryReadModel,
   ) {}
-
-  async deviceOptions(caller: Caller, ref: MachineRef) {
-    if (!this.model.isVisible(caller, ref))
-      throw new LibvirtAdapterError('NotFound');
-    return this.definitions.deviceOptions(ref);
-  }
 
   async hostDevices(caller: Caller, ref: MachineRef) {
     if (caller.scope !== 'all' || !this.model.isVisible(caller, ref))
