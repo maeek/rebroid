@@ -159,11 +159,30 @@ export class StoragePoolLifecycleService {
    * `body` is streamed, never held whole. On failure or abort the partial
    * volume is deleted by the adapter.
    */
-  async uploadVolume(
+  createVolume(
+    caller: Caller,
+    ref: StoragePoolRef,
+    spec: VolumeUploadSpec,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    return this.writeVolume(caller, ref, spec, undefined, signal);
+  }
+
+  uploadVolume(
     caller: Caller,
     ref: StoragePoolRef,
     spec: VolumeUploadSpec,
     body: Readable,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    return this.writeVolume(caller, ref, spec, body, signal);
+  }
+
+  private async writeVolume(
+    caller: Caller,
+    ref: StoragePoolRef,
+    spec: VolumeUploadSpec,
+    body: Readable | undefined,
     signal?: AbortSignal,
   ): Promise<void> {
     const pool = this.canonical(ref);
@@ -186,7 +205,8 @@ export class StoragePoolLifecycleService {
           'insufficient_space',
         );
       }
-      await this.lifecycle.uploadVolume(pool, spec, body, signal);
+      if (body) await this.lifecycle.uploadVolume(pool, spec, body, signal);
+      else await this.lifecycle.createVolume(pool, spec, signal);
     });
     await this.model
       .readFreshVolumes(caller, pool.hostId, pool.uuid)

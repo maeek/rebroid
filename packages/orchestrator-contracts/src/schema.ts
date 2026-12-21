@@ -3645,7 +3645,7 @@ export interface paths {
         /** The volumes of a pool, read from the host on first request and kept current by pool events. */
         get: operations["HostInventoryController_volumes"];
         put?: never;
-        post?: never;
+        post: operations["StoragePoolActionsController_createVolume"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3999,7 +3999,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A machine’s stored definition for the hardware editor: CPU and memory, and its disks, network interfaces and graphics with typed fields and their XML. Never includes console passwords. Not found when the machine is outside the caller’s scope. */
+        /** A machine’s stored definition for the hardware editor: CPU and memory, and devices with XML. Owners see disks, interfaces and graphics only. Never includes console passwords. Not found when the machine is outside the caller’s scope. */
         get: operations["MachineDefinitionController_get"];
         put?: never;
         post?: never;
@@ -4008,6 +4008,55 @@ export interface paths {
         head?: never;
         /** Changes CPU, memory and devices in one redefinition of the stored definition, or changes nothing. A running machine is never restarted and gets the change at its next start. An owner-scoped caller may change resources and device settings of a machine they own, not what a device connects to (file, pool volume, network, bridge, listen address) nor raw XML: those parts come back as 422 `rejected`; not found outside the caller’s scope; 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` with `errors` (`deviceId`, `field`, `code`) for the refused parts, or `unsupported` for a transient machine. */
         patch: operations["MachineDefinitionController_patch"];
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/definition/host-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MachineDefinitionController_hostDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/definition/device-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Device option values reported by libvirt for the machine’s current architecture, emulator and machine type. */
+        get: operations["MachineDefinitionController_deviceOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/definition/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MachineDefinitionController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -7343,7 +7392,12 @@ export interface components {
              * @description A key of the machine icon set; null means the generic desktop icon.
              * @enum {string|null}
              */
-            icon: "linux" | "ubuntu" | "debian" | "fedora" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+            icon: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+            /**
+             * @description The icon for the operating system the XML records; null when it records none Rebroid knows.
+             * @enum {string|null}
+             */
+            osIcon: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
             warning?: components["schemas"]["InventoryWarningDto"];
         };
         MachineListDto: {
@@ -7421,7 +7475,12 @@ export interface components {
              * @description A key of the machine icon set; null means the generic desktop icon.
              * @enum {string|null}
              */
-            icon: "linux" | "ubuntu" | "debian" | "fedora" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+            icon: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+            /**
+             * @description The icon for the operating system the XML records; null when it records none Rebroid knows.
+             * @enum {string|null}
+             */
+            osIcon: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
             warning?: components["schemas"]["InventoryWarningDto"];
             disks: components["schemas"]["MachineDiskDto"][];
             interfaces: components["schemas"]["MachineInterfaceDto"][];
@@ -7582,7 +7641,7 @@ export interface components {
              * @description Sets the machine icon; left out, it stays; null shows the generic desktop icon.
              * @enum {string|null}
              */
-            icon?: "linux" | "ubuntu" | "debian" | "fedora" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+            icon?: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
         };
         MachineAnnotationDto: {
             hostId: string;
@@ -7592,7 +7651,7 @@ export interface components {
             note: string;
             displayName: string | null;
             /** @enum {string|null} */
-            icon: "linux" | "ubuntu" | "debian" | "fedora" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+            icon: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
         };
         AssignMachineOwnerDto: {
             /** @description The user who owns the machine from now on, or null for no owner. */
@@ -7847,10 +7906,10 @@ export interface components {
             memoryMiB: number | null;
         };
         MachineDefinitionDeviceDto: {
-            /** @description Stable while the device keeps its identity: `disk:<target>`, `interface:<mac>` or `graphics:<index>`. */
+            /** @description Stable while the device keeps its identity: `disk:<target>`, `interface:<mac>` or `<kind>:<index>`. */
             id: string;
             /** @enum {string} */
-            kind: "disk" | "interface" | "graphics";
+            kind: "disk" | "interface" | "graphics" | "controller" | "filesystem" | "input" | "sound" | "serial" | "parallel" | "console" | "channel" | "hostdev" | "video" | "watchdog" | "smartcard" | "redirdev" | "tpm" | "rng" | "panic" | "vsock" | "audio" | "hub" | "redirfilter" | "shmem" | "memory" | "crypto" | "memballoon" | "nvram" | "iommu" | "pstore" | "lease";
             /** @description One line that names the device. */
             summary: string;
             /** @description The device’s typed fields; all of its kind’s fields are present, null where they do not apply. Disk: `device`, `target`, `bus`, `format`, `sourceType` (`file`, `volume`, `none`, `other`), `file`, `pool`, `volume`, `readOnly`. Interface: `mac`, `sourceType` (`network`, `bridge`, `other`), `network`, `bridge`, `model`. Graphics: `type` (`vnc`, `spice`), `listen` (`address`, `socket`, `none`, `other`), `address`, `port` (null: automatic). `other` is read-only. */
@@ -7861,6 +7920,9 @@ export interface components {
             xml: string;
         };
         MachineDefinitionDto: {
+            tuning?: {
+                [key: string]: string;
+            };
             /** @description A hash of the stored definition. Send it back as `expectedRevision`; any change to the definition changes it. */
             revision: string;
             resources: components["schemas"]["MachineDefinitionResourcesDto"];
@@ -7871,11 +7933,9 @@ export interface components {
             running: boolean;
         };
         MachineDefinitionUpdateResponseDto: {
-            /**
-             * @description `next-start`: the machine runs and gets the change at its next start; Rebroid never restarts it. `already`: the machine is shut off or nothing changed.
-             * @enum {string}
-             */
-            appliesAt: "next-start" | "already";
+            tuning?: {
+                [key: string]: string;
+            };
             /** @description A hash of the stored definition. Send it back as `expectedRevision`; any change to the definition changes it. */
             revision: string;
             resources: components["schemas"]["MachineDefinitionResourcesDto"];
@@ -7884,6 +7944,11 @@ export interface components {
             persistent: boolean;
             /** @description Whether the machine runs now. */
             running: boolean;
+            /**
+             * @description `next-start`: the machine runs and gets the change at its next start; Rebroid never restarts it. `already`: the machine is shut off or nothing changed.
+             * @enum {string}
+             */
+            appliesAt: "next-start" | "already";
         };
         MachineDefinitionResourcesInputDto: {
             /** @description From 1 to 512. */
@@ -7900,8 +7965,8 @@ export interface components {
              * @description The kind of the device to `add`.
              * @enum {string}
              */
-            kind?: "disk" | "interface" | "graphics";
-            /** @description The fields to set. An `update` changes only the fields it names; an `add` starts from the kind’s defaults. The id field (disk `target`, interface `mac`) is set when adding and cannot change. */
+            kind?: "disk" | "interface" | "graphics" | "controller" | "filesystem" | "input" | "sound" | "serial" | "parallel" | "console" | "channel" | "hostdev" | "video" | "watchdog" | "smartcard" | "redirdev" | "tpm" | "rng" | "panic" | "vsock" | "audio" | "hub" | "redirfilter" | "shmem" | "memory" | "crypto" | "memballoon" | "nvram" | "iommu" | "pstore" | "lease";
+            /** @description Fields for disks, interfaces and graphics. Other kinds require XML. An `update` changes only the fields it names; an `add` starts from the kind’s defaults. The id field (disk `target`, interface `mac`) is set when adding and cannot change. */
             fields?: {
                 [key: string]: (string | number | boolean) | null;
             };
@@ -7909,10 +7974,34 @@ export interface components {
             xml?: string;
         };
         UpdateMachineDefinitionDto: {
+            tuning?: {
+                [key: string]: string;
+            };
             /** @description The `revision` of the definition the change is based on. */
             expectedRevision: string;
             resources?: components["schemas"]["MachineDefinitionResourcesInputDto"];
             devices: components["schemas"]["MachineDeviceOperationDto"][];
+            domainXml?: string;
+        };
+        MachineHostDeviceDto: {
+            name: string;
+            /** @enum {string} */
+            type: "pci" | "usb" | "mdev";
+            source: string;
+        };
+        CreateDiskVolumeDto: {
+            /** @example disk.qcow2 */
+            name: string;
+            sizeGiB: number;
+        };
+        MachineDeviceOptionsDto: {
+            options: {
+                [key: string]: string[];
+            };
+        };
+        MachineDefinitionPreviewDto: {
+            xml: string;
+            definition: components["schemas"]["MachineDefinitionDto"];
         };
     };
     responses: never;
@@ -14998,6 +15087,35 @@ export interface operations {
             };
         };
     };
+    StoragePoolActionsController_createVolume: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                poolUuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDiskVolumeDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     StoragePoolActionsController_act: {
         parameters: {
             query?: never;
@@ -15603,6 +15721,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineDefinitionUpdateResponseDto"];
+                };
+            };
+        };
+    };
+    MachineDefinitionController_hostDevices: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineHostDeviceDto"][];
+                };
+            };
+        };
+    };
+    MachineDefinitionController_deviceOptions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineDeviceOptionsDto"];
+                };
+            };
+        };
+    };
+    MachineDefinitionController_preview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMachineDefinitionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineDefinitionPreviewDto"];
                 };
             };
         };

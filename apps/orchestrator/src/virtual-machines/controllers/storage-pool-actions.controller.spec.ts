@@ -174,6 +174,39 @@ describe('storage pool action routes', () => {
     expect(volumes.map((volume) => volume.name)).toEqual(['a-web.qcow2']);
   });
 
+  it('creates a blank disk and refreshes the inventory, refusing duplicates and owners', async () => {
+    const url = `${base(active)}/volumes`;
+    const payload = { name: 'new.qcow2', sizeGiB: 1 };
+    expect((await call('POST', url, alice, payload)).statusCode).toBe(403);
+    const readFresh = world.model.readFreshStoragePools.bind(world.model);
+    jest
+      .spyOn(world.model, 'readFreshStoragePools')
+      .mockImplementation(async (...args) => {
+        const result = await readFresh(...args);
+        return {
+          ...result,
+          pools: result.pools.map((pool) => ({
+            ...pool,
+            availableBytes: 2 * 1024 ** 3,
+          })),
+        };
+      });
+    expect((await call('POST', url, admin, payload)).statusCode).toBe(204);
+    const { volumes } = await world.model.listVolumes(
+      { userId: 'admin', scope: 'all' },
+      'a',
+      active,
+    );
+    expect(volumes).toContainEqual(
+      expect.objectContaining({
+        name: 'new.qcow2',
+        format: 'qcow2',
+        capacityBytes: 1024 ** 3,
+      }),
+    );
+    expect((await call('POST', url, admin, payload)).statusCode).toBe(409);
+  });
+
   it('answers not found for a volume that does not exist', async () => {
     const response = await call('DELETE', `${base(active)}/volumes/nope.img`);
 

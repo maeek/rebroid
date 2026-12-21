@@ -16,6 +16,7 @@ import type {
   NetworkAttachment,
 } from '../../libvirt/contracts/libvirt-machine';
 import type { MachineAnnotation } from '../metadata/machine-metadata.rules';
+import { machineIconForOs } from './machine-os-icon';
 import { HostReadStatusDto } from './host-read-status.dto';
 
 const machineStates = [
@@ -132,6 +133,15 @@ export class MachineSummaryDto {
   })
   icon!: MachineIconKey | null;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    enum: machineIconKeys,
+    description:
+      'The icon for the operating system the XML records; null when it records none Rebroid knows.',
+  })
+  osIcon!: MachineIconKey | null;
+
   @ApiPropertyOptional({ type: InventoryWarningDto })
   warning?: InventoryWarningDto;
 }
@@ -238,6 +248,7 @@ export const machineSummaryDto = (
   vcpus: machine.vcpus,
   memoryBytes: machine.memoryBytes,
   firmware: machine.firmware ? { ...machine.firmware } : null,
+  osIcon: machineIconForOs(machine.osId),
   autostart: machine.autostart,
   persistent: machine.persistent,
   ownerUserId,

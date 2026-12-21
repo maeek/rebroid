@@ -1,6 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsBoolean,
+  IsInt,
+  Min,
+  Max,
   IsIn,
   IsString,
   Matches,
@@ -76,4 +79,15 @@ export class StoragePoolActionResponseDto {
     description: 'The pool read again after the action.',
   })
   pool!: StoragePoolDto;
+}
+
+export class CreateDiskVolumeDto {
+  @ApiProperty({ example: 'disk.qcow2' })
+  @Matches(/^[A-Za-z0-9](?!.*\.\.)[A-Za-z0-9._-]{0,121}\.(qcow2|raw)$/i)
+  name!: string;
+  @ApiProperty({ minimum: 1, maximum: 512 })
+  @IsInt()
+  @Min(1)
+  @Max(512)
+  sizeGiB!: number;
 }

@@ -4,6 +4,8 @@ import {
   Get,
   Param,
   Patch,
+  Post,
+  HttpCode,
   UseInterceptors,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -11,6 +13,9 @@ import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { MachineDefinitionService } from '../definition/machine-definition.service';
 import {
   MachineDefinitionDto,
+  MachineDefinitionPreviewDto,
+  MachineDeviceOptionsDto,
+  MachineHostDeviceDto,
   machineDefinitionChange,
   machineDefinitionDto,
   MachineDefinitionUpdateResponseDto,
@@ -35,7 +40,7 @@ export class MachineDefinitionController {
   @Get()
   @ApiOperation({
     summary:
-      'A machine’s stored definition for the hardware editor: CPU and memory, and its disks, network interfaces and graphics with typed fields and their XML. Never includes console passwords. Not found when the machine is outside the caller’s scope.',
+      'A machine’s stored definition for the hardware editor: CPU and memory, and devices with XML. Owners see disks, interfaces and graphics only. Never includes console passwords. Not found when the machine is outside the caller’s scope.',
   })
   @ApiOkResponse({ type: MachineDefinitionDto })
   async get(
@@ -46,6 +51,52 @@ export class MachineDefinitionController {
     return machineDefinitionDto(
       await this.definitions.read(caller, { hostId, uuid }),
     );
+  }
+
+  @Get('device-options')
+  @ApiOperation({
+    summary:
+      'Device option values reported by libvirt for the machine’s current architecture, emulator and machine type.',
+  })
+  @ApiOkResponse({ type: MachineDeviceOptionsDto })
+  async deviceOptions(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('uuid') uuid: string,
+  ): Promise<MachineDeviceOptionsDto> {
+    return {
+      options: await this.definitions.deviceOptions(caller, { hostId, uuid }),
+    };
+  }
+
+  @Get('host-devices')
+  @ApiOkResponse({ type: [MachineHostDeviceDto] })
+  async hostDevices(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('uuid') uuid: string,
+  ): Promise<MachineHostDeviceDto[]> {
+    return this.definitions.hostDevices(caller, { hostId, uuid });
+  }
+
+  @Post('preview')
+  @HttpCode(200)
+  @ApiOkResponse({ type: MachineDefinitionPreviewDto })
+  async preview(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('uuid') uuid: string,
+    @Body() dto: UpdateMachineDefinitionDto,
+  ): Promise<MachineDefinitionPreviewDto> {
+    const result = await this.definitions.preview(
+      caller,
+      { hostId, uuid },
+      machineDefinitionChange(dto),
+    );
+    return {
+      xml: result.xml,
+      definition: machineDefinitionDto(result.definition),
+    };
   }
 
   @Patch()

@@ -21,6 +21,7 @@ import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.regis
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { storagePoolDto } from '../dto/host-inventory.dto';
 import {
+  CreateDiskVolumeDto,
   SetStoragePoolAutostartDto,
   StoragePoolActionResponseDto,
 } from '../dto/storage-pool-action.dto';
@@ -84,6 +85,22 @@ export class StoragePoolActionsController {
         { hostId, uuid: poolUuid },
         dto.enabled,
       ),
+    );
+  }
+
+  @Post('volumes')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async createVolume(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('poolUuid') poolUuid: string,
+    @Body() dto: CreateDiskVolumeDto,
+  ): Promise<void> {
+    await this.pools.createVolume(
+      caller,
+      { hostId, uuid: poolUuid },
+      { name: dto.name, sizeBytes: dto.sizeGiB * 1024 ** 3 },
     );
   }
 

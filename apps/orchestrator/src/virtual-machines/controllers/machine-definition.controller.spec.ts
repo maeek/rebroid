@@ -126,6 +126,65 @@ describe('machine definition routes', () => {
     expect(JSON.stringify(body)).not.toContain('console-secret');
   });
 
+  it('returns capabilities only for machines visible to the caller', async () => {
+    const optionsUrl = url(machines.web) + '/device-options';
+    const adminRead = await server.inject({
+      method: 'GET',
+      url: optionsUrl,
+      headers: admin,
+    });
+    expect(adminRead.statusCode).toBe(200);
+    expect(adminRead.json()).toMatchObject({
+      options: { 'video.model.type': ['virtio', 'qxl'] },
+    });
+    expect(
+      (await server.inject({ method: 'GET', url: optionsUrl, headers: alice }))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (await server.inject({ method: 'GET', url: optionsUrl, headers: bob }))
+        .statusCode,
+    ).toBe(404);
+  });
+
+  it('reserves advanced hardware for administrators even when an owner knows its id', async () => {
+    const expectedRevision = (await get(machines.web)).json().revision;
+    const add = {
+      expectedRevision,
+      devices: [
+        {
+          op: 'add',
+          kind: 'tpm',
+          xml: '<tpm model="tpm-crb"><backend type="emulator"/></tpm>',
+        },
+      ],
+    };
+    expect((await patch(machines.web, add, alice)).statusCode).toBe(422);
+    const saved = await patch(machines.web, add);
+    expect(saved.statusCode).toBe(200);
+    expect(saved.body).toContain('tpm:0');
+    expect((await get(machines.web, alice)).body).not.toContain('tpm:0');
+    const remove = {
+      expectedRevision: saved.json().revision,
+      devices: [{ op: 'remove', id: 'tpm:0' }],
+    };
+    expect((await patch(machines.web, remove, alice)).statusCode).toBe(422);
+    expect((await patch(machines.web, remove)).statusCode).toBe(200);
+  });
+
+  it('allows only administrators to discover host devices', async () => {
+    const path = url(machines.web) + '/host-devices';
+    expect(
+      (await server.inject({ method: 'GET', url: path, headers: alice }))
+        .statusCode,
+    ).toBe(404);
+    expect(
+      (
+        await server.inject({ method: 'GET', url: path, headers: admin })
+      ).json(),
+    ).toEqual([]);
+  });
+
   it('lets an owner read their machine and hides another’s', async () => {
     expect((await get(machines.web, alice)).statusCode).toBe(200);
     expect((await get(machines.web, bob)).statusCode).toBe(404);

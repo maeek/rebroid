@@ -46,7 +46,7 @@ export class MachineDefinitionResourcesDto {
 export class MachineDefinitionDeviceDto {
   @ApiProperty({
     description:
-      'Stable while the device keeps its identity: `disk:<target>`, `interface:<mac>` or `graphics:<index>`.',
+      'Stable while the device keeps its identity: `disk:<target>`, `interface:<mac>` or `<kind>:<index>`.',
   })
   id!: string;
 
@@ -70,6 +70,14 @@ export class MachineDefinitionDeviceDto {
 }
 
 export class MachineDefinitionDto {
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+  })
+  @IsOptional()
+  @IsObject()
+  tuning?: Record<string, string>;
+
   @ApiProperty({
     description:
       'A hash of the stored definition. Send it back as `expectedRevision`; any change to the definition changes it.',
@@ -96,6 +104,7 @@ export const machineDefinitionDto = (
   definition: MachineDefinition,
 ): MachineDefinitionDto => ({
   revision: definition.revision,
+  tuning: definition.tuning,
   resources: { vcpus: definition.vcpus, memoryMiB: definition.memoryMiB },
   devices: definition.devices,
   persistent: definition.persistent,
@@ -154,7 +163,7 @@ export class MachineDeviceOperationDto {
   @ApiPropertyOptional({
     ...fieldsSchema,
     description:
-      'The fields to set. An `update` changes only the fields it names; an `add` starts from the kind’s defaults. The id field (disk `target`, interface `mac`) is set when adding and cannot change.',
+      'Fields for disks, interfaces and graphics. Other kinds require XML. An `update` changes only the fields it names; an `add` starts from the kind’s defaults. The id field (disk `target`, interface `mac`) is set when adding and cannot change.',
   })
   @IsOptional()
   @IsObject()
@@ -172,12 +181,26 @@ export class MachineDeviceOperationDto {
 }
 
 export class UpdateMachineDefinitionDto {
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+  })
+  @IsOptional()
+  @IsObject()
+  tuning?: Record<string, string>;
+
   @ApiProperty({
     description: 'The `revision` of the definition the change is based on.',
   })
   @IsString()
   @Matches(/^[0-9a-f]{64}$/)
   expectedRevision!: string;
+
+  @ApiPropertyOptional({ maxLength: 1048576 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1048576)
+  domainXml?: string;
 
   @ApiPropertyOptional({ type: MachineDefinitionResourcesInputDto })
   @IsOptional()
@@ -221,6 +244,28 @@ export const machineDefinitionChange = (
   dto: UpdateMachineDefinitionDto,
 ): MachineDefinitionChange => ({
   expectedRevision: dto.expectedRevision,
+  ...(dto.domainXml === undefined ? {} : { domainXml: dto.domainXml }),
+  ...(dto.tuning ? { tuning: dto.tuning } : {}),
   ...(dto.resources === undefined ? {} : { resources: dto.resources }),
   devices: dto.devices.map(toOperation),
 });
+
+export class MachineHostDeviceDto {
+  @ApiProperty() name!: string;
+  @ApiProperty({ enum: ['pci', 'usb', 'mdev'] }) type!: 'pci' | 'usb' | 'mdev';
+  @ApiProperty() source!: string;
+}
+
+export class MachineDeviceOptionsDto {
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'array', items: { type: 'string' } },
+  })
+  options!: Record<string, string[]>;
+}
+
+export class MachineDefinitionPreviewDto {
+  @ApiProperty() xml!: string;
+  @ApiProperty({ type: MachineDefinitionDto })
+  definition!: MachineDefinitionDto;
+}

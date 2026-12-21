@@ -9,6 +9,8 @@ import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
 import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
   LIBVIRT_MACHINE_DEFINITION,
+  supportsDeviceFields,
+  type DefinitionDeviceKind,
   type DefinitionAppliesAt,
   type DefinitionError,
   type LibvirtMachineDefinitionPort,
@@ -41,17 +43,28 @@ const ownerRefusedFields: Readonly<Record<string, readonly string[]>> = {
 /** The parts of a change that an owner-scoped caller may not make. */
 const refusedForOwner = (
   change: MachineDefinitionChange,
-  kindOf: (id: string) => string | undefined,
+  kindOf: (id: string) => DefinitionDeviceKind | undefined,
 ): DefinitionError[] => {
   const errors: DefinitionError[] = [];
+  if (change.tuning || change.domainXml !== undefined)
+    errors.push({ deviceId: null, field: null, code: 'rejected' });
   for (const operation of change.devices) {
+    const kind = operation.op === 'add' ? operation.kind : kindOf(operation.id);
+    if (kind && !supportsDeviceFields(kind)) {
+      errors.push({
+        deviceId:
+          operation.op === 'add' ? (operation.clientId ?? null) : operation.id,
+        field: null,
+        code: 'rejected',
+      });
+      continue;
+    }
     if (operation.op === 'remove') continue;
     const deviceId =
       operation.op === 'add' ? (operation.clientId ?? null) : operation.id;
     if (operation.xml !== undefined) {
       errors.push({ deviceId, field: null, code: 'rejected' });
     }
-    const kind = operation.op === 'add' ? operation.kind : kindOf(operation.id);
     for (const field of ownerRefusedFields[kind ?? ''] ?? []) {
       if (operation.fields && field in operation.fields) {
         errors.push({ deviceId, field, code: 'rejected' });
@@ -60,6 +73,20 @@ const refusedForOwner = (
   }
   return errors;
 };
+
+const visibleDefinition = (
+  caller: Caller,
+  definition: MachineDefinition,
+): MachineDefinition =>
+  caller.scope === 'all'
+    ? definition
+    : {
+        ...definition,
+        tuning: undefined,
+        devices: definition.devices.filter((device) =>
+          supportsDeviceFields(device.kind),
+        ),
+      };
 
 /**
  * A machine's stored definition as the hardware editor sees it, and the one
@@ -77,6 +104,45 @@ export class MachineDefinitionService {
     private readonly model: InventoryReadModel,
   ) {}
 
+  async deviceOptions(caller: Caller, ref: MachineRef) {
+    if (!this.model.isVisible(caller, ref))
+      throw new LibvirtAdapterError('NotFound');
+    return this.definitions.deviceOptions(ref);
+  }
+
+  async hostDevices(caller: Caller, ref: MachineRef) {
+    if (caller.scope !== 'all' || !this.model.isVisible(caller, ref))
+      throw new LibvirtAdapterError('NotFound');
+    return this.definitions.hostDevices(ref);
+  }
+
+  async preview(
+    caller: Caller,
+    ref: MachineRef,
+    change: MachineDefinitionChange,
+  ) {
+    if (caller.scope !== 'all' || !this.model.isVisible(caller, ref))
+      throw new LibvirtAdapterError('NotFound');
+    const result = await this.definitions.preview(ref, change);
+    if ('status' in result) {
+      if (result.status === 'stale')
+        throw new ConflictException(
+          errorBody(
+            'definition_conflict',
+            'The machine’s definition changed since it was read.',
+          ),
+        );
+      throw new UnprocessableEntityException(
+        errorBody(
+          'definition_invalid',
+          'The XML or pending changes were refused.',
+          { errors: result.errors },
+        ),
+      );
+    }
+    return result;
+  }
+
   /** `NotFound` when the machine is outside the caller's scope, as when it does not exist. */
   async read(
     caller: Caller,
@@ -86,7 +152,7 @@ export class MachineDefinitionService {
     if (!this.model.isVisible(caller, ref)) {
       throw new LibvirtAdapterError('NotFound');
     }
-    return this.definitions.read(ref, signal);
+    return visibleDefinition(caller, await this.definitions.read(ref, signal));
   }
 
   /**
@@ -147,7 +213,7 @@ export class MachineDefinitionService {
         // The snapshot follows the change without waiting for libvirt's event.
         await this.model.readFresh(machine, signal).catch(() => undefined);
         return {
-          definition: outcome.definition,
+          definition: visibleDefinition(context.caller, outcome.definition),
           appliesAt: outcome.appliesAt,
         };
       },
