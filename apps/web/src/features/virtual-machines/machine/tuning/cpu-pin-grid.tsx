@@ -123,7 +123,7 @@ export const CpuPinGrid = ({
                           <button
                             type='button'
                             className={cn(
-                              'cursor-help rounded-sm font-medium underline decoration-foreground-muted/60 decoration-dotted underline-offset-4',
+                              'cursor-help rounded-xs font-medium underline decoration-foreground-muted/60 decoration-dotted underline-offset-4',
                               focusRingClassName
                             )}
                           >

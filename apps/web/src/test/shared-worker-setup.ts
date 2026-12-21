@@ -36,7 +36,7 @@ function resetAnimationFrames() {
 
 type JsdomWindow = Window & {
   _document: unknown
-  _renderingScheduler: object
+  _renderingScheduler: { cancelFrame(document: unknown): void }
 }
 
 /**
@@ -46,7 +46,10 @@ type JsdomWindow = Window & {
  */
 function restartJsdomAnimationFrames() {
   const window = (globalThis as typeof globalThis & { jsdom: { window: JsdomWindow } }).jsdom.window
-  const Scheduler = window._renderingScheduler.constructor as new (document: unknown) => object
+  const { _renderingScheduler: previous } = window
+  // Stop its timer if it still runs, so it cannot fire an extra frame into the next test.
+  previous.cancelFrame(window._document)
+  const Scheduler = previous.constructor as new (document: unknown) => JsdomWindow['_renderingScheduler']
   window._renderingScheduler = new Scheduler(window._document)
   const lastHandle = window.requestAnimationFrame(() => undefined)
   const clearedKey = Symbol.for('rebroid.test.clearedAnimationFrames')
