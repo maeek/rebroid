@@ -438,5 +438,11 @@
       "webhooks": "Webhooki",
       "workflows": "Przepływy pracy"
     }
+  },
+  "machinePulse": {
+    "cpu": "Procesor zajęty w {value}",
+    "memory": "Pamięć: {used} z {total} w użyciu",
+    "waiting": "Odczytywanie użycia…",
+    "unavailable": "Nie udało się odczytać użycia"
   }
 }

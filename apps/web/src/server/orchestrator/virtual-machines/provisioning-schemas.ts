@@ -63,7 +63,9 @@ const recipeSchema = contractObject<VirtualMachineRecipe>()({
   cdrom: volumeRefSchema.nullable(),
   network: contractObject<Schemas['RecipeNetworkDto']>()({
     kind: z.enum(['network', 'bridge']),
-    name: z.string()
+    name: z.string(),
+    mac: z.string().max(17).nullable().optional(),
+    fixedIp: z.string().max(15).nullable().optional()
   }).nullable(),
   autostart: z.boolean()
 })

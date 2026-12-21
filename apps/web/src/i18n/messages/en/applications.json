@@ -58,8 +58,8 @@
       "refresh": "Refresh APK review",
       "selectionLimit": "Select up to {max, number} APKs per operation.",
       "review": "Review {name}",
-      "emptyTitle": "No APKs to review",
-      "emptyDescription": "When someone uploads an Android package, its inspection results appear here.",
+      "emptyTitle": "No APKs yet",
+      "emptyDescription": "Uploaded Android packages appear here with their inspection results.",
       "columns": {
         "apk": "APK",
         "shared": "Shared",
@@ -142,11 +142,10 @@
     },
     "registry": {
       "title": "Registry",
-      "views": {
-        "label": "Registry section",
-        "library": "APK library",
-        "review": "Review",
-        "templates": "VM templates"
+      "description": "Machine templates and app packages to start machines from.",
+      "sections": {
+        "templates": "Machine templates",
+        "apks": "APKs"
       }
     },
     "catalog": {

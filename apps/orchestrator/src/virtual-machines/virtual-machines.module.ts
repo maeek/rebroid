@@ -19,6 +19,7 @@ import { MachineDefinitionController } from './controllers/machine-definition.co
 import { MachineDefinitionService } from './definition/machine-definition.service';
 import { MachineInsightsController } from './controllers/machine-insights.controller';
 import { MachineInsightsService } from './insights/machine-insights.service';
+import { PulseHistoryService } from './pulses/pulse-history.service';
 import { MachineSnapshotsController } from './controllers/machine-snapshots.controller';
 import { MachineSnapshotsService } from './snapshots/machine-snapshots.service';
 import { MachineActionsController } from './controllers/machine-actions.controller';
@@ -130,6 +131,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     VmConsoleService,
     MachineDefinitionService,
     MachineInsightsService,
+    PulseHistoryService,
     MachineSnapshotsService,
     MachineTemplateRepository,
     MachineTemplatesService,

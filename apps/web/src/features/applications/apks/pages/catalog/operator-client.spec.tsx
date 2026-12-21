@@ -47,7 +47,7 @@ it('retains the page-wide drag overlay across child elements and privately uploa
   const dataTransfer = { types: ['Files'], files: [blocked, ignored, accepted] }
   fireEvent.dragEnter(window, { dataTransfer })
   expect(screen.getByText('Drop APKs to upload')).toBeVisible()
-  fireEvent.dragEnter(screen.getByRole('heading', { name: 'Registry' }), { dataTransfer })
+  fireEvent.dragEnter(screen.getByRole('heading', { name: 'APKs' }), { dataTransfer })
   fireEvent.dragLeave(window, { dataTransfer })
   expect(screen.getByText('Drop APKs to upload')).toBeVisible()
 
@@ -205,7 +205,7 @@ it('keeps an empty read-only library distinct from a failed refresh', async () =
   expect(await screen.findByRole('heading', { name: 'No APKs yet' })).toBeVisible()
 })
 
-it.each([false, true])('keeps Filters in the header and search in its dialog (loading %s)', loading => {
+it.each([false, true])('keeps Filters in the section header and search in its dialog (loading %s)', loading => {
   render(
     <OperatorApksClient
       entries={[]}
@@ -214,7 +214,7 @@ it.each([false, true])('keeps Filters in the header and search in its dialog (lo
       loading={loading}
     />
   )
-  const header = screen.getByRole('banner')
+  const header = screen.getByRole('region', { name: 'APKs' })
   const filters = within(header).getByRole('button', { name: 'Filters' })
   expect(filters).toHaveProperty('disabled', loading)
   if (!loading) {
@@ -232,6 +232,6 @@ it('filters accessible APKs by their content hash and lets the operator clear th
   fireEvent.click(filters.getByRole('button', { name: 'Done' }))
   expect(await screen.findByText('Stockroom')).toBeVisible()
   expect(screen.queryByText('Other')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Contains text filter' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Contains text filter, FIXTURE' }))
   expect(await screen.findByText('Other')).toBeVisible()
 })

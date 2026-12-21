@@ -32,6 +32,10 @@ export type RecipeDraft = {
   cdrom: string | null
   /** `network:<name>`, `bridge:<name>` or null for no network card. */
   network: string | null
+  /** The IPv4 address the network always gives the machine, or null for any address. Machines only. */
+  fixedIp: string | null
+  /** The card's MAC address as typed; empty lets it be generated. Machines only. */
+  mac: string
   firmware: VirtualMachineRecipe['firmware']
   tpm: boolean
   cpuMode: VirtualMachineRecipe['cpuMode']
@@ -136,6 +140,8 @@ export const initialDraft = (
     clock: 'utc',
     hyperv: false,
     guestAgent: true,
+    fixedIp: null,
+    mac: '',
     sound: false,
     autostart: false
   }
@@ -178,7 +184,9 @@ export const draftOf = (recipe: VirtualMachineRecipe, options: VirtualMachineCre
     hyperv: recipe.hyperv,
     guestAgent: recipe.guestAgent,
     sound: recipe.sound,
-    autostart: recipe.autostart
+    autostart: recipe.autostart,
+    fixedIp: recipe.network?.fixedIp ?? null,
+    mac: recipe.network?.mac ?? ''
   }
 }
 
@@ -200,14 +208,51 @@ const recipeDisk = (disk: RecipeDraft['disk']): VirtualMachineRecipe['disk'] => 
   }
 }
 
-const recipeNetwork = (network: string | null): VirtualMachineRecipe['network'] => {
+/** The kind and name of the draft's network, or null for no network card. */
+export const networkChoice = (network: string | null) => {
   if (!network) return null
   const colon = network.indexOf(':')
-  const kind = network.slice(0, colon) === 'bridge' ? 'bridge' : 'network'
+  const kind: 'network' | 'bridge' = network.slice(0, colon) === 'bridge' ? 'bridge' : 'network'
   return { kind, name: network.slice(colon + 1) }
 }
 
-export const recipeOf = (draft: RecipeDraft): VirtualMachineRecipe => ({
+const recipeNetwork = (draft: RecipeDraft, forTemplate: boolean): VirtualMachineRecipe['network'] => {
+  const choice = networkChoice(draft.network)
+  if (!choice) return null
+  // Every machine from a template needs addresses of its own.
+  if (forTemplate) return choice
+  const fixedIp = choice.kind === 'network' && draft.fixedIp?.trim() ? draft.fixedIp.trim() : null
+  return { ...choice, fixedIp, mac: draft.mac.trim().toLowerCase() || null }
+}
+
+const ipv4Of = (text: string) => {
+  const parts = text.trim().split('.')
+  if (parts.length !== 4 || parts.some(part => !/^(0|[1-9]\d{0,2})$/.test(part) || Number(part) > 255)) return null
+  return parts.reduce((value, part) => value * 256 + Number(part), 0)
+}
+
+const macPattern = /^[0-9a-f][02468ace](:[0-9a-f]{2}){5}$/i
+
+/** Whether `ip` is a usable address on a network: inside its IPv4 subnet, neither the network's own nor its broadcast. */
+const fixedIpProblem = (
+  ip: string,
+  network: VirtualMachineCreationOptions['networks'][number] | undefined
+): 'fixedIpInvalid' | 'fixedIpOutside' | null => {
+  const value = ipv4Of(ip)
+  if (value === null) return 'fixedIpInvalid'
+  const range = network?.ipRanges.find(candidate => candidate.family === 'ipv4' && candidate.prefix !== null)
+  const gateway = range ? ipv4Of(range.address) : null
+  if (!range || gateway === null || range.prefix === null) return null
+  const size = 2 ** (32 - range.prefix)
+  const base = Math.floor(gateway / size) * size
+  const inside = value > base && value < base + size - 1 && value !== gateway
+  return inside ? null : 'fixedIpOutside'
+}
+
+export const recipeOf = (
+  draft: RecipeDraft,
+  { forTemplate = false }: { forTemplate?: boolean } = {}
+): VirtualMachineRecipe => ({
   osPreset: draft.osPreset,
   vcpus: draft.vcpus,
   memoryMib: draft.memoryMib,
@@ -223,7 +268,7 @@ export const recipeOf = (draft: RecipeDraft): VirtualMachineRecipe => ({
   hyperv: draft.hyperv,
   disk: recipeDisk(draft.disk),
   cdrom: draft.cdrom ? splitVolumeKey(draft.cdrom) : null,
-  network: recipeNetwork(draft.network),
+  network: recipeNetwork(draft, forTemplate),
   autostart: draft.autostart
 })
 
@@ -236,14 +281,17 @@ export type DraftProblem =
   | 'tooManyCpus'
   | 'tooMuchMemory'
   | 'templateExistingDisk'
+  | 'fixedIpInvalid'
+  | 'fixedIpOutside'
+  | 'macInvalid'
 
 /** What keeps the draft from becoming a machine, keyed by the part of the form that shows it. */
 export const draftProblems = (
   draft: RecipeDraft,
   options: VirtualMachineCreationOptions,
   forTemplate: boolean
-): Partial<Record<'disk' | 'hardware', DraftProblem>> => {
-  const problems: Partial<Record<'disk' | 'hardware', DraftProblem>> = {}
+): Partial<Record<'disk' | 'hardware' | 'network', DraftProblem>> => {
+  const problems: Partial<Record<'disk' | 'hardware' | 'network', DraftProblem>> = {}
   const preset = options.presets.find(item => item.id === draft.osPreset)
   const { disk } = draft
   if (disk.source === 'none' && !draft.cdrom) problems.disk = 'diskOrImageMissing'
@@ -256,5 +304,13 @@ export const draftProblems = (
   if (draft.vcpus > maxVcpus) problems.hardware = 'tooManyCpus'
   else if (draft.memoryMib > options.capabilities.memoryMib) problems.hardware = 'tooMuchMemory'
   else if (preset && draft.memoryMib < preset.minimum.memoryMib) problems.hardware = 'memoryTooLow'
+  const choice = networkChoice(draft.network)
+  if (!forTemplate && choice?.kind === 'network' && draft.fixedIp !== null) {
+    const network = options.networks.find(candidate => candidate.name === choice.name)
+    const ipProblem = fixedIpProblem(draft.fixedIp, network)
+    if (ipProblem) problems.network = ipProblem
+  }
+  if (!forTemplate && !problems.network && draft.mac.trim() && !macPattern.test(draft.mac.trim()))
+    problems.network = 'macInvalid'
   return problems
 }

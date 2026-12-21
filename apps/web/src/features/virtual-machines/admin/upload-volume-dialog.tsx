@@ -41,11 +41,14 @@ const Body = ({ children }: { children: React.ReactNode }) => {
 export const UploadVolumeDialog = ({
   open,
   pool,
-  onOpenChange
+  onOpenChange,
+  onUploaded
 }: {
   open: boolean
   pool: VolumePool
   onOpenChange: (open: boolean) => void
+  /** Called with the new volume's name after it is uploaded, in place of refreshing the page. */
+  onUploaded?: (name: string) => void
 }) => {
   const t = useTranslations('virtualMachines.admin.volumes.upload')
   const router = useRouter()
@@ -87,7 +90,8 @@ export const UploadVolumeDialog = ({
       )
       toast({ title: t('done', { name: trimmed }), variant: 'success' })
       onOpenChange(false)
-      router.refresh()
+      if (onUploaded) onUploaded(trimmed)
+      else router.refresh()
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
         toast({ title: t('canceled'), variant: 'neutral' })

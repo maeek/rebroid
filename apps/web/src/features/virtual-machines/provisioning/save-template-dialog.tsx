@@ -105,6 +105,7 @@ export const SaveTemplateDialog = ({
             }}
           >
             <TemplateDetailsFields
+              stacked
               details={shown}
               showErrors={submitted}
               onChange={setDetails}

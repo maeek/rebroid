@@ -10,6 +10,7 @@ import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
 import { AppIconSkeleton } from '@/shared/ui/device-page/app-icon-skeleton'
 import { AppResourceLayout } from '@/shared/ui/device-page/app-resource-layout'
 import { MobileDeviceActionSlot, MobileDeviceViewerButton } from '@/shared/ui/device-page/mobile-device-action-slot'
+import { MachineDocumentIdentity } from '@/shared/ui/machine-icon/machine-document-identity'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import { MachineViewNavigation } from './machine-view-navigation'
@@ -174,6 +175,12 @@ export const MachineLayout = ({
       }
       viewer={<div className='w-full min-w-0'>{viewer}</div>}
     >
+      {identity ? (
+        <MachineDocumentIdentity
+          title={identity.name}
+          icon={identity.icon}
+        />
+      ) : null}
       <AppResourceLayout
         heading={
           <Heading

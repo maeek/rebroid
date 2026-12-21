@@ -17,9 +17,10 @@ import { saveVirtualMachineTemplateAction } from '@/server/orchestrator/virtual-
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { formGridClassName } from './form-grid'
 import { MachineSummary } from './machine-summary'
 import { draftOf, draftProblems, initialDraft, recipeOf, type RecipeDraft } from './recipe-draft'
-import { formGridClassName, RecipeForm } from './recipe-form'
+import { RecipeForm } from './recipe-form'
 import { emptyTemplateDetails, TemplateDetailsFields, type TemplateDetails } from './template-details-fields'
 import { useCreationOptions } from './use-creation-options'
 import { machineTemplatesQueryKey } from './use-machine-templates'
@@ -72,7 +73,7 @@ const Editor = ({
         name: details.name.trim(),
         description: details.description.trim(),
         hostId,
-        recipe: recipeOf(draft),
+        recipe: recipeOf(draft, { forTemplate: true }),
         maxPerUser: details.maxPerUser,
         enabled: details.enabled
       })

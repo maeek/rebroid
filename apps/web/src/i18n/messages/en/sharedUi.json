@@ -438,5 +438,11 @@
       "webhooks": "Webhooks",
       "workflows": "Workflows"
     }
+  },
+  "machinePulse": {
+    "cpu": "CPU {value} busy",
+    "memory": "Memory {used} of {total} in use",
+    "waiting": "Reading usage…",
+    "unavailable": "Usage could not be read"
   }
 }

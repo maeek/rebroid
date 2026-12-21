@@ -1,3 +1,5 @@
+import { ConsoleSessionService } from '../console/sessions/console-session.service';
+import { PulseHistoryService } from '../pulses/pulse-history.service';
 import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
@@ -51,6 +53,8 @@ const gatedControllers = [
 const bodyOf = (url: string) => {
   if (url.endsWith('/metadata')) return { tags: ['t'], note: 'n' };
   if (url.endsWith('/owner')) return { ownerUserId: 'alice' };
+  if (url.endsWith('/pulses'))
+    return { machines: [{ hostId: 'a', uuid: web.uuid }] };
   return undefined;
 };
 
@@ -127,6 +131,11 @@ describe('virtual machines read API', () => {
         MachineMetadataStore,
         { provide: MACHINE_OWNERSHIP, useExisting: MachineMetadataStore },
         MachineMetadataService,
+        PulseHistoryService,
+        {
+          provide: ConsoleSessionService,
+          useValue: { openMachines: () => [] },
+        },
         { provide: ConfigService, useValue: { get: () => 30 } },
         {
           provide: FeatureFlagsService,
@@ -624,6 +633,33 @@ describe('virtual machines read API', () => {
       });
     });
 
+    it('samples only the machines the caller may see, and caps the request', async () => {
+      const pulses = (headers: Record<string, string>, machines: unknown[]) =>
+        server.inject({
+          method: 'POST',
+          url: '/virtual-machines/pulses',
+          headers,
+          payload: { machines },
+        });
+      const ref = { hostId: 'a', uuid: web.uuid };
+      expect((await pulses(bob, [ref])).json()).toEqual({
+        machines: [],
+        hosts: [],
+      });
+      const seen = (await pulses(admin, [ref])).json() as {
+        machines: { uuid: string }[];
+      };
+      expect(seen.machines.map((machine) => machine.uuid)).toEqual([web.uuid]);
+      expect(
+        (
+          await pulses(
+            admin,
+            Array.from({ length: 61 }, () => ref),
+          )
+        ).statusCode,
+      ).toBe(400);
+    });
+
     it('lets only `all` assign, transfer or remove an owner', async () => {
       const refused = await put(ownerUrl(), { ownerUserId: 'bob' }, alice);
       expect(refused.statusCode).toBe(403);
@@ -682,6 +718,7 @@ describe('virtual machines read API', () => {
       ).toEqual(
         [
           `GET /virtual-machines/machines`,
+          `POST /virtual-machines/pulses`,
           `GET /virtual-machines/hosts/a/machines/${web.uuid}`,
           `GET /virtual-machines/hosts/a/machines/${web.uuid}/stats`,
           `GET /virtual-machines/hosts/a/machines/${web.uuid}/xml`,

@@ -3680,6 +3680,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/pulses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The last two minutes of CPU and memory of up to 60 machines and 20 hosts, from samples Rebroid keeps while they are watched. Reading never calls libvirt itself, except the first read of a host. Leaves out machines the caller may not see, and hosts unless the caller sees every machine. */
+        post: operations["MachinesController_pulses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/metadata": {
         parameters: {
             query?: never;
@@ -8099,6 +8116,61 @@ export interface components {
             /** @description One sample of cumulative counters; null while the machine is not running. */
             stats: components["schemas"]["MachineStatsDto"] | null;
         };
+        PulseMachineRefDto: {
+            hostId: string;
+            /** @description Also send the stored points, for a chart with nothing drawn yet. */
+            history?: boolean;
+            /** Format: uuid */
+            uuid: string;
+        };
+        PulseHostRefDto: {
+            hostId: string;
+            /** @description Also send the stored points, for a chart with nothing drawn yet. */
+            history?: boolean;
+        };
+        PulsesRequestDto: {
+            machines: components["schemas"]["PulseMachineRefDto"][];
+            /** @description Hosts, for callers that see every machine; left out for others. */
+            hosts?: components["schemas"]["PulseHostRefDto"][];
+        };
+        PulseHistoryDto: {
+            /** @description When each point was sampled, epoch milliseconds, oldest first. */
+            at: number[];
+            /** @description Share of CPU busy over each interval, 0 to 1. */
+            cpu: number[];
+            /** @description Share of memory in use, 0 to 1; null where unknown. */
+            memory: (number | null)[];
+        };
+        MachinePulseDto: {
+            /** @description When the newest point was sampled; null without one in the last two minutes. */
+            at: number | null;
+            /** @description Share of CPU busy, 0 to 1. */
+            cpu: number | null;
+            /** @description Share of memory in use, 0 to 1. */
+            memory: number | null;
+            memoryUsedBytes: number | null;
+            memoryTotalBytes: number | null;
+            history?: components["schemas"]["PulseHistoryDto"];
+            hostId: string;
+            /** Format: uuid */
+            uuid: string;
+        };
+        HostPulseDto: {
+            /** @description When the newest point was sampled; null without one in the last two minutes. */
+            at: number | null;
+            /** @description Share of CPU busy, 0 to 1. */
+            cpu: number | null;
+            /** @description Share of memory in use, 0 to 1. */
+            memory: number | null;
+            memoryUsedBytes: number | null;
+            memoryTotalBytes: number | null;
+            history?: components["schemas"]["PulseHistoryDto"];
+            hostId: string;
+        };
+        PulsesResponseDto: {
+            machines: components["schemas"]["MachinePulseDto"][];
+            hosts: components["schemas"]["HostPulseDto"][];
+        };
         UpdateMachineMetadataDto: {
             /** @description Replaces the tags; left out, they stay. At most 20, each 1 to 32 characters; surrounding spaces are trimmed and repeats dropped. */
             tags?: string[];
@@ -9361,6 +9433,10 @@ export interface components {
             /** @enum {string} */
             kind: "network" | "bridge";
             name: string;
+            /** @description The card’s MAC address; libvirt picks one when unset. */
+            mac?: string | null;
+            /** @description An IPv4 address the libvirt network hands to this machine by DHCP. Not in templates. */
+            fixedIp?: string | null;
         };
         MachineRecipeDto: {
             /** @enum {string} */
@@ -16662,6 +16738,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineStatsResponseDto"];
+                };
+            };
+        };
+    };
+    MachinesController_pulses: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PulsesRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PulsesResponseDto"];
                 };
             };
         };

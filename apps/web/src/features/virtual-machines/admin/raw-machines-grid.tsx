@@ -40,6 +40,7 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import { MachinePulse } from '@/shared/ui/machine-pulse/machine-pulse'
 import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import {
@@ -351,6 +352,36 @@ export const RawMachinesGrid = ({
               inFlightShutdown: runner.shutdownInFlight(row.original),
               stale: hostIsStale(hosts, row.original.hostId)
             })}
+          />
+        )
+      },
+      {
+        id: 'cpuUse',
+        header: tGrid('columns.cpuUse'),
+        size: 150,
+        enableSorting: false,
+        meta: { mobile: 'hidden', label: tGrid('columns.cpuUse'), skeleton: { kind: 'text', width: 'w-20' } },
+        cell: ({ row }) => (
+          <MachinePulse
+            hostId={row.original.hostId}
+            uuid={row.original.uuid}
+            running={isVirtualMachineRunning(row.original.state)}
+            metric='cpu'
+          />
+        )
+      },
+      {
+        id: 'memoryUse',
+        header: tGrid('columns.memoryUse'),
+        size: 170,
+        enableSorting: false,
+        meta: { mobile: 'hidden', label: tGrid('columns.memoryUse'), skeleton: { kind: 'text', width: 'w-20' } },
+        cell: ({ row }) => (
+          <MachinePulse
+            hostId={row.original.hostId}
+            uuid={row.original.uuid}
+            running={isVirtualMachineRunning(row.original.state)}
+            metric='memory'
           />
         )
       },

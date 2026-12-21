@@ -42,13 +42,16 @@ export const AddPoolDialog = ({
   open,
   hosts,
   defaultHostId,
-  onOpenChange
+  onOpenChange,
+  onCreated
 }: {
   open: boolean
   hosts: readonly PoolHostOption[]
   /** The host the grid is filtered to, when it is one of `hosts`. */
   defaultHostId?: string
   onOpenChange: (open: boolean) => void
+  /** Called with the new pool after it is created, in place of refreshing the page. */
+  onCreated?: (pool: { uuid: string; name: string }) => void
 }) => {
   const t = useTranslations('virtualMachines.admin.pools.add')
   const router = useRouter()
@@ -94,7 +97,8 @@ export const AddPoolDialog = ({
       }
       toast({ title: t('created', { name: result.data.pool.name }), variant: 'success' })
       onOpenChange(false)
-      router.refresh()
+      if (onCreated) onCreated(result.data.pool)
+      else router.refresh()
     } finally {
       setPending(false)
     }

@@ -1,7 +1,6 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
-import { IconUpload } from '@tabler/icons-react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -19,13 +18,9 @@ import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-ref
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { DetailFields } from '@/shared/ui/detail-fields'
-import { PageHeader } from '@/shared/ui/page/page-header'
-import { StandardPage, PageContent } from '@/shared/ui/page/page-layout'
 import { ApkListEmptyState } from '../apk-list-empty-state'
 import { ApkLibraryFilter } from '../library/ui/library-filter'
-import { ApkLibraryDropOverlay } from './catalog-drop-overlay'
-import { ApkUploadDialog, type UploadDraft } from './catalog-upload-dialog'
-import { ApkLibraryUploadQueue, useLibraryUploads } from './catalog-upload-queue'
+import { useApkUploadControls } from './apk-upload-controls'
 import { useCatalogColumns } from './operator-columns'
 import type { ApkChoice } from '@/shared/contracts/apk-library'
 
@@ -43,19 +38,17 @@ export function OperatorApksClient({
   canCreate = false,
   canUpload = false,
   canPublish = false,
-  views,
   loading = false
 }: {
   entries: ApkChoice[]
   canCreate?: boolean
   canUpload?: boolean
   canPublish?: boolean
-  views?: ReactNode
   loading?: boolean
 }) {
   const t = useTranslations('applications.apks.catalog')
-  const tRegistry = useTranslations('applications.apks.registry')
   const tAudience = useTranslations('applications.apks.audience')
+  const tRegistry = useTranslations('applications.apks.registry')
   const failureText = useFailureText()
   const formatters = useFormatters()
   const columns = useCatalogColumns()
@@ -67,10 +60,6 @@ export function OperatorApksClient({
   const [rows, setRows] = useState(entries)
   const [search, setSearch] = useState('')
   const [scope, setScope] = useState<Scope>('all')
-  const [draft, setDraft] = useState<UploadDraft | null>(null)
-  const uploadTrigger = useRef<HTMLButtonElement>(null)
-  const mayUpload = canUpload || canPublish
-  const startUpload = (files: File[]) => setDraft({ files, audience: canUpload ? 'account' : 'shared' })
   const [error, setError] = useState<string>()
   const selectedId = useSearchParams().get('apk')
   const selected = rows.find(row => row.id === selectedId)
@@ -84,8 +73,13 @@ export function OperatorApksClient({
       setError(failureText.message(cause, t('refreshFailed')))
     }
   })
-  const uploads = useLibraryUploads(refresh)
-  const busy = loading || refreshing || uploads.pending
+  const upload = useApkUploadControls({
+    canUpload,
+    canPublish,
+    disabled: loading || refreshing || Boolean(selected),
+    refresh
+  })
+  const mayUpload = upload.mayUpload
   const matchingApks = (text: string) => {
     const query = text.trim().toLowerCase()
     return rows.filter(
@@ -118,44 +112,8 @@ export function OperatorApksClient({
   return (
     <>
       <DataGridWorkspace
-        renderPage={(toolbar, content) => (
-          <StandardPage
-            gridToolbar
-            className='gap-2'
-          >
-            <PageHeader
-              title={tRegistry('title')}
-              meta={views}
-              breadcrumbTools={toolbar}
-              actions={
-                <>
-                  {mayUpload && (
-                    <Button
-                      ref={uploadTrigger}
-                      disabled={busy}
-                      onClick={() => startUpload([])}
-                    >
-                      <IconUpload aria-hidden />
-                      {t('upload')}
-                    </Button>
-                  )}
-                </>
-              }
-            />
-            <PageContent>
-              {mayUpload && (
-                <ApkLibraryDropOverlay
-                  disabled={busy || Boolean(selected) || Boolean(draft)}
-                  onFiles={startUpload}
-                />
-              )}
-              <div className='grid min-w-0 gap-4'>
-                <ApkLibraryUploadQueue {...uploads} />
-                {content}
-              </div>
-            </PageContent>
-          </StandardPage>
-        )}
+        sectionTitle={tRegistry('sections.apks')}
+        actions={upload.button}
         search={{
           value: search,
           items: searchApks,
@@ -183,7 +141,7 @@ export function OperatorApksClient({
         refresh={
           <PlatformPageRefreshButton
             label={t('refresh')}
-            disabled={loading || uploads.pending}
+            disabled={loading || upload.pending}
             isRefreshing={refreshing}
             refreshResult={{ version: rows, succeeded: !error }}
             onRefresh={() => void refresh()}
@@ -191,6 +149,7 @@ export function OperatorApksClient({
         }
         notice={
           <>
+            {upload.queue}
             {error && rows.length > 0 && (
               <Notice
                 tone='warning'
@@ -213,7 +172,7 @@ export function OperatorApksClient({
           data={filtered}
           getRowId={getRowId}
           loading={loading}
-          virtualized={{ fillPage: true, label: t('title'), resetKey: JSON.stringify([scope, search]) }}
+          virtualized={{ label: t('title'), resetKey: JSON.stringify([scope, search]) }}
           rowActivation={{ getLabel: row => t('view', { name: row.originalName }), onActivate: row => inspect(row.id) }}
           emptyState={
             <ApkListEmptyState
@@ -269,18 +228,7 @@ export function OperatorApksClient({
           )}
         </SheetContent>
       </Sheet>
-      <ApkUploadDialog
-        draft={draft}
-        setDraft={setDraft}
-        canUpload={canUpload}
-        canPublish={canPublish}
-        finalFocus={uploadTrigger}
-        onConfirm={(files, shared) => {
-          if (busy || (shared ? !canPublish : !canUpload)) return
-          uploads.addFiles(files, shared)
-          setDraft(null)
-        }}
-      />
+      {upload.layers}
     </>
   )
 }

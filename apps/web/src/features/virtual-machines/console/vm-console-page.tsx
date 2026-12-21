@@ -7,7 +7,7 @@ import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-re
 import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
-import { DocumentIdentity } from '@/shared/ui/document-identity'
+import { MachineDocumentIdentity } from '@/shared/ui/machine-icon/machine-document-identity'
 import { StateView } from '@/shared/ui/state-view'
 import { VmConsole } from './vm-console'
 
@@ -40,11 +40,11 @@ export const VmConsolePage = async ({ params }: { params: Promise<{ hostId: stri
   const { machine } = read.data
   return (
     <main className='flex h-dvh flex-col overflow-hidden bg-background'>
-      <DocumentIdentity
+      <MachineDocumentIdentity
         title={(await getTranslations('virtualMachines.console.page'))('title', {
           name: machine.displayName ?? machine.name
         })}
-        icon={null}
+        icon={machine.icon}
       />
       <TooltipProvider>
         <VirtualMachineEventsProvider>

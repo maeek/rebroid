@@ -126,7 +126,8 @@ const interfaceElement = (blueprint: MachineBlueprint) => {
     network.kind === 'network'
       ? `<source network="${escape(network.name)}"/>`
       : `<source bridge="${escape(network.name)}"/>`;
-  return `<interface type="${network.kind}">${source}<model type="${blueprint.nicModel}"/></interface>`;
+  const mac = network.mac ? `<mac address="${escape(network.mac)}"/>` : '';
+  return `<interface type="${network.kind}">${mac}${source}<model type="${blueprint.nicModel}"/></interface>`;
 };
 
 const controllerElements = (

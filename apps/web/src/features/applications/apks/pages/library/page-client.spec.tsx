@@ -47,7 +47,7 @@ describe('APK review device links', () => {
 it('keeps review-only accounts in the review workflow and distinguishes a filter with no results', () => {
   const empty = { entries: [], canBlock: false, canDelete: false }
   const { rerender } = render(<ApkLibraryPageClient initialData={empty} />)
-  expect(screen.getByRole('heading', { name: 'No APKs to review' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'No APKs yet' })).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Upload APK' })).not.toBeInTheDocument()
   window.history.replaceState(null, '', '/registry?view=review&status=blocked')
   rerender(<ApkLibraryPageClient initialData={empty} />)
@@ -56,14 +56,14 @@ it('keeps review-only accounts in the review workflow and distinguishes a filter
   expect(window.location.search).toBe('?view=review')
 })
 
-it.each([false, true])('offers review filters and refresh in the title header (loading %s)', loading => {
+it.each([false, true])('offers review filters and refresh in the section header (loading %s)', loading => {
   render(
     <ApkLibraryPageClient
       initialData={{ entries: [], canBlock: true, canDelete: true }}
       loading={loading}
     />
   )
-  const header = screen.getByRole('banner')
+  const header = screen.getByRole('region', { name: 'APKs' })
   const controls = within(header)
   expect(controls.queryByRole('searchbox')).not.toBeInTheDocument()
   expect(controls.getByRole('button', { name: 'Filters' })).toHaveProperty('disabled', loading)

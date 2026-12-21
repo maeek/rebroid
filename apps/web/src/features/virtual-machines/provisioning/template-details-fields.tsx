@@ -8,7 +8,8 @@ import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { formGridClassName } from './recipe-form'
+import { cn } from '@/lib/utils'
+import { formGridClassName } from './form-grid'
 
 export type TemplateDetails = {
   name: string
@@ -29,17 +30,20 @@ export const emptyTemplateDetails = (name = ''): TemplateDetails => ({
 export const TemplateDetailsFields = ({
   details,
   showErrors,
+  stacked = false,
   onChange
 }: {
   details: TemplateDetails
   showErrors: boolean
+  /** One column, for narrow places such as a dialog. */
+  stacked?: boolean
   onChange: (details: TemplateDetails) => void
 }) => {
   const t = useTranslations('virtualMachines.templates.form')
   const id = useId()
   const limited = details.maxPerUser !== null
   return (
-    <div className={formGridClassName}>
+    <div className={stacked ? 'grid gap-5' : formGridClassName}>
       <FormField
         layout='vertical'
         label={t('name')}
@@ -75,7 +79,7 @@ export const TemplateDetailsFields = ({
               unit='VM'
               min={1}
               max={1000}
-              className='min-w-0 flex-1'
+              className='w-28'
               value={details.maxPerUser ?? 1}
               onChange={event =>
                 onChange({
@@ -90,7 +94,7 @@ export const TemplateDetailsFields = ({
       <FormField
         layout='vertical'
         label={t('descriptionLabel')}
-        className='md:col-span-2'
+        className={stacked ? undefined : 'md:col-span-2'}
       >
         <Textarea
           value={details.description}
@@ -100,7 +104,12 @@ export const TemplateDetailsFields = ({
           onChange={event => onChange({ ...details, description: event.target.value })}
         />
       </FormField>
-      <div className='flex items-center justify-between gap-4 border-t border-surface-border/60 pt-4 md:col-span-2'>
+      <div
+        className={cn(
+          'flex items-center justify-between gap-4 border-t border-surface-border/60 pt-4',
+          !stacked && 'md:col-span-2'
+        )}
+      >
         <label
           htmlFor={`${id}-enabled`}
           className='grid gap-0.5'

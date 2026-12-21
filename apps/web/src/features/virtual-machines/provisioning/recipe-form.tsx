@@ -5,7 +5,6 @@ import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { useLocale, useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
-import { Input } from '@/components/ui/input'
 import { NumberSliderField } from '@/components/ui/number-slider-field'
 import { Section } from '@/components/ui/section'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -15,6 +14,9 @@ import { Switch } from '@/components/ui/switch'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import { formGridClassName } from './form-grid'
+import { NewPoolShortcut, UploadImageShortcut } from './form-shortcuts'
+import { NetworkPicker } from './network-picker'
 import {
   diskImages,
   installImages,
@@ -33,9 +35,6 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 
 const mib = 1024 ** 2
-
-/** Every section lays its fields on the same two columns, so controls line up from one section to the next. */
-export const formGridClassName = 'grid items-start gap-x-6 gap-y-5 md:grid-cols-2'
 const gib = 1024 ** 3
 
 /**
@@ -432,6 +431,12 @@ const DiskChooser = ({
           <FormField
             layout='vertical'
             label={t('pool')}
+            labelAction={
+              <NewPoolShortcut
+                options={options}
+                onCreated={poolUuid => setDisk({ poolUuid })}
+              />
+            }
           >
             <PoolSelect
               value={disk.poolUuid}
@@ -479,6 +484,13 @@ const DiskChooser = ({
               layout='vertical'
               label={t('image')}
               description={images.length === 0 ? t('imagesEmpty') : undefined}
+              labelAction={
+                <UploadImageShortcut
+                  options={options}
+                  poolUuid={disk.poolUuid}
+                  onUploaded={volume => setDisk({ volume })}
+                />
+              }
             >
               <VolumeSelect
                 label={t('image')}
@@ -493,6 +505,12 @@ const DiskChooser = ({
               <FormField
                 layout='vertical'
                 label={t('pool')}
+                labelAction={
+                  <NewPoolShortcut
+                    options={options}
+                    onCreated={poolUuid => setDisk({ poolUuid })}
+                  />
+                }
               >
                 <PoolSelect
                   value={disk.poolUuid}
@@ -535,68 +553,6 @@ const DiskChooser = ({
       ) : null}
       {disk.source === 'none' ? <p className='text-sm text-foreground-muted'>{t('none')}</p> : null}
       {problem ? <p className='text-sm text-danger'>{problem}</p> : null}
-    </div>
-  )
-}
-
-const NetworkSelect = ({
-  draft,
-  options,
-  onChange
-}: {
-  draft: RecipeDraft
-  options: VirtualMachineCreationOptions
-  onChange: (draft: RecipeDraft) => void
-}) => {
-  const t = useTranslations('virtualMachines.provisioning.network')
-  const none = '__none__'
-  const bridge = draft.network?.startsWith('bridge:') ? draft.network.slice('bridge:'.length) : null
-  return (
-    <div className={formGridClassName}>
-      <FormField
-        layout='vertical'
-        label={t('label')}
-      >
-        <Select
-          value={bridge !== null ? 'bridge' : (draft.network ?? none)}
-          onValueChange={next => {
-            const value = String(next)
-            if (value === none) onChange({ ...draft, network: null })
-            else if (value === 'bridge') onChange({ ...draft, network: 'bridge:br0' })
-            else onChange({ ...draft, network: value })
-          }}
-        >
-          <SelectTrigger className='w-full'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {options.networks.map(network => (
-              <SelectItem
-                key={network.uuid}
-                value={`network:${network.name}`}
-              >
-                {network.state === 'active'
-                  ? t('network', { name: network.name })
-                  : t('inactive', { name: network.name })}
-              </SelectItem>
-            ))}
-            <SelectItem value='bridge'>{t('bridge')}</SelectItem>
-            <SelectItem value={none}>{t('none')}</SelectItem>
-          </SelectContent>
-        </Select>
-      </FormField>
-      {bridge !== null ? (
-        <FormField
-          layout='vertical'
-          label={t('bridgeName')}
-        >
-          <Input
-            value={bridge}
-            maxLength={64}
-            onChange={event => onChange({ ...draft, network: `bridge:${event.target.value.trim()}` })}
-          />
-        </FormField>
-      ) : null}
     </div>
   )
 }
@@ -754,7 +710,7 @@ export const RecipeForm = ({
   draft: RecipeDraft
   options: VirtualMachineCreationOptions
   forTemplate?: boolean
-  problems: Partial<Record<'disk' | 'hardware', DraftProblem>>
+  problems: Partial<Record<'disk' | 'hardware' | 'network', DraftProblem>>
   /** Sections that come before the system, such as the name. */
   leading?: ReactNode
   onChange: (draft: RecipeDraft) => void
@@ -826,6 +782,13 @@ export const RecipeForm = ({
             layout='vertical'
             label={t('install.label')}
             description={images.length === 0 ? t('install.empty') : undefined}
+            labelAction={
+              <UploadImageShortcut
+                options={options}
+                poolUuid={draft.disk.poolUuid}
+                onUploaded={cdrom => onChange({ ...draft, cdrom })}
+              />
+            }
           >
             <VolumeSelect
               label={t('install.label')}
@@ -843,9 +806,14 @@ export const RecipeForm = ({
         surface='panel'
         title={t('network.title')}
       >
-        <NetworkSelect
+        <NetworkPicker
           draft={draft}
           options={options}
+          forTemplate={forTemplate}
+          problems={{
+            address: problems.network === 'macInvalid' ? undefined : problemText(problems.network),
+            mac: problems.network === 'macInvalid' ? problemText(problems.network) : undefined
+          }}
           onChange={onChange}
         />
       </Section>

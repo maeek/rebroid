@@ -58,8 +58,8 @@
       "refresh": "Odśwież przegląd plików APK",
       "selectionLimit": "Na jedną operację możesz zaznaczyć do {max, number} plików APK.",
       "review": "Przejrzyj {name}",
-      "emptyTitle": "Brak plików APK do przejrzenia",
-      "emptyDescription": "Gdy ktoś prześle pakiet Androida, wyniki jego inspekcji pojawią się tutaj.",
+      "emptyTitle": "Brak plików APK",
+      "emptyDescription": "Przesłane pakiety Androida pojawiają się tutaj z wynikami inspekcji.",
       "columns": {
         "apk": "APK",
         "shared": "Udostępniony",
@@ -142,11 +142,10 @@
     },
     "registry": {
       "title": "Rejestr",
-      "views": {
-        "label": "Sekcja rejestru",
-        "library": "Biblioteka APK",
-        "review": "Przegląd",
-        "templates": "Szablony maszyn"
+      "description": "Szablony maszyn i pakiety aplikacji, z których można uruchamiać maszyny.",
+      "sections": {
+        "templates": "Szablony maszyn",
+        "apks": "Pliki APK"
       }
     },
     "catalog": {

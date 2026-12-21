@@ -1,21 +1,13 @@
-import { RegistryPage, resolveRegistry } from '@/features/applications/apks/pages/registry/registry-page'
-import { RegistryTemplatesPage } from '@/features/virtual-machines/provisioning/registry-templates-page'
+import { RegistryPage, readRegistryAccess } from '@/features/applications/apks/pages/registry/registry-page'
+import { RegistryTemplatesSection } from '@/features/virtual-machines/provisioning/registry-templates-page'
 import { readMachineTemplates } from '@/server/orchestrator/virtual-machines/provisioning-reads'
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
-  const { view, views } = await resolveRegistry(searchParams)
-  if (view === 'templates') {
-    return (
-      <RegistryTemplatesPage
-        initial={await readMachineTemplates()}
-        views={views}
-      />
-    )
-  }
+export default async function Page() {
+  const access = await readRegistryAccess()
   return (
     <RegistryPage
-      view={view}
-      views={views}
+      access={access}
+      templates={access.templates ? <RegistryTemplatesSection initial={await readMachineTemplates()} /> : null}
     />
   )
 }

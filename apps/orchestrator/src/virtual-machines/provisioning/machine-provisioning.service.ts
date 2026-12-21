@@ -1,10 +1,11 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
 import {
@@ -56,6 +57,7 @@ import {
   RecipeError,
   type MachineRecipe,
 } from './machine-recipe';
+import { NetworkConfigService } from '../networks/network-config.service';
 import { MachineTemplatesService } from './machine-templates.service';
 import { osPresets, type OsPreset } from './os-presets';
 
@@ -108,6 +110,16 @@ const parsed = <T>(read: () => T): T => {
   }
 };
 
+/** A fixed address is handed out by MAC, so a recipe with one gets a MAC of its own when it has none. */
+const withFixedMac = (recipe: MachineRecipe): MachineRecipe => {
+  const network = recipe.network;
+  if (!network?.fixedIp || network.mac) return recipe;
+  const tail = [...randomBytes(3)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join(':');
+  return { ...recipe, network: { ...network, mac: `52:54:00:${tail}` } };
+};
+
 /** Reads host-level objects for the service's own checks, whoever the request is for. */
 const systemCaller: Caller = { userId: 'rebroid', scope: 'all' };
 
@@ -145,6 +157,7 @@ export class MachineProvisioningService {
     private readonly claims: MachineClaims,
     private readonly lifecycle: VirtualMachineLifecycleService,
     private readonly templates: MachineTemplatesService,
+    private readonly networks: NetworkConfigService,
     @Inject(MACHINE_ACTION_JOURNAL)
     private readonly journal: MachineActionJournal,
   ) {}
@@ -406,6 +419,52 @@ export class MachineProvisioningService {
     }
   }
 
+  /**
+   * Reserves the recipe's fixed address on its network before the machine
+   * exists, so a taken address fails the create early. Returns how to give
+   * the address back when the create fails after it.
+   */
+  private async reserveAddress(
+    context: MachineActionContext,
+    hostId: HostId,
+    recipe: MachineRecipe,
+  ): Promise<(() => Promise<void>) | null> {
+    const network = recipe.network;
+    if (!network?.fixedIp || !network.mac || network.kind !== 'network') {
+      return null;
+    }
+    const target = this.model
+      .listNetworks(systemCaller, hostId)
+      .networks.find((candidate) => candidate.name === network.name);
+    if (!target) {
+      throw badRequest(
+        new RecipeError('network.name', 'The network is not on this host.'),
+      );
+    }
+    const ref = { hostId, uuid: target.uuid };
+    const mac = network.mac;
+    try {
+      await this.networks.reserveAddress(context.caller, ref, {
+        mac,
+        ip: network.fixedIp,
+      });
+    } catch (error) {
+      if (error instanceof UnprocessableEntityException) {
+        throw badRequest(
+          new RecipeError(
+            'network.fixedIp',
+            'Use a free address inside the network’s DHCP subnet.',
+          ),
+        );
+      }
+      throw error;
+    }
+    return () =>
+      this.networks
+        .releaseAddress(context.caller, ref, mac)
+        .catch(() => undefined);
+  }
+
   private async create(
     context: MachineActionContext,
     plan: {
@@ -424,7 +483,9 @@ export class MachineProvisioningService {
     this.assertCloneSource(plan.hostId, plan.recipe);
     const uuid = randomUUID();
     const ref: MachineRef = { hostId: plan.hostId, uuid };
-    const blueprint = blueprintOf(plan.recipe, plan.name, uuid);
+    const recipe = withFixedMac(plan.recipe);
+    const blueprint = blueprintOf(recipe, plan.name, uuid);
+    const release = await this.reserveAddress(context, plan.hostId, recipe);
     await this.admission.admit('vm_change', async () => {
       const handle = this.journal.begin({
         ref,
@@ -451,6 +512,7 @@ export class MachineProvisioningService {
         handle.finish({ ok: true });
       } catch (error) {
         handle.finish({ ok: false, error });
+        await release?.();
         throw error;
       }
     });

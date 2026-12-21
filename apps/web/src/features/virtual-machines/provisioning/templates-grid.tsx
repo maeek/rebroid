@@ -37,7 +37,8 @@ export const TemplatesGrid = ({
   hostNames = {},
   loading = false,
   onDelete,
-  renderPage
+  renderPage,
+  sectionTitle
 }: {
   templates: VirtualMachineTemplate[]
   /** `manage` for administrators, `browse` for the registry. */
@@ -47,6 +48,8 @@ export const TemplatesGrid = ({
   onDelete?: (template: VirtualMachineTemplate) => void
   /** Puts the grid's toolbar in the page header, as the registry does. */
   renderPage?: DataGridPageLayout
+  /** Lists the templates as one titled section among others on a page, hugging its rows. */
+  sectionTitle?: string
 }) => {
   const t = useTranslations('virtualMachines.templates')
   const tPresets = useTranslations('virtualMachines.provisioning.presets')
@@ -230,13 +233,13 @@ export const TemplatesGrid = ({
           onSubmit: setSearch
         }}
         disabled={loading}
-        renderPage={renderPage}
+        {...(sectionTitle ? { sectionTitle } : { renderPage })}
       >
         <DataGrid
           loading={loading}
           columns={columns}
           data={sorted}
-          fillPage
+          fillPage={!sectionTitle}
           focusRow={focusRow}
           getRowId={template => template.id}
           sorting={sorting}
@@ -267,34 +270,35 @@ export const TemplatesGrid = ({
               </RowActionButton>
             )
           }
-          rowContextMenu={({ original: template }) => (
-            <>
-              <ContextMenuItem
-                disabled={!template.enabled || usedUp(template)}
-                onSelect={() => setCreating(template)}
-              >
-                <IconPlus className='size-4' />
-                {t('createMachine')}
-              </ContextMenuItem>
-              {manage ? (
-                <>
-                  <ContextMenuItem asChild>
-                    <Link href={templateEditHref(template)}>
-                      <IconPencil className='size-4' />
-                      {t('editAction')}
-                    </Link>
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    className='text-danger focus:text-danger'
-                    onSelect={() => onDelete?.(template)}
-                  >
-                    <IconTrash className='size-4' />
-                    {t('deleteAction')}
-                  </ContextMenuItem>
-                </>
-              ) : null}
-            </>
-          )}
+          // Someone who only creates machines has one thing to do with a row, already its button: no menu repeats it.
+          rowContextMenu={
+            manage
+              ? ({ original: template }) => (
+                  <>
+                    <ContextMenuItem
+                      disabled={!template.enabled || usedUp(template)}
+                      onSelect={() => setCreating(template)}
+                    >
+                      <IconPlus className='size-4' />
+                      {t('createMachine')}
+                    </ContextMenuItem>
+                    <ContextMenuItem asChild>
+                      <Link href={templateEditHref(template)}>
+                        <IconPencil className='size-4' />
+                        {t('editAction')}
+                      </Link>
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      className='text-danger focus:text-danger'
+                      onSelect={() => onDelete?.(template)}
+                    >
+                      <IconTrash className='size-4' />
+                      {t('deleteAction')}
+                    </ContextMenuItem>
+                  </>
+                )
+              : undefined
+          }
           unfilteredCount={templates.length}
           emptyState={
             <DataGridEmptyState

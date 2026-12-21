@@ -4,40 +4,41 @@ import { deviceKinds } from '@/shared/model/virtual-machines/device-kinds'
 import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { contractObject } from '../response-schema'
 import type {
-  VirtualMachineNetworkConfig,
-  VirtualMachineNetworkConfigUpdate,
-  VirtualMachineNetworkDhcpLease,
-  VirtualMachineNetworkSettings,
   HostReadStatus,
   VirtualMachineActionResponse,
   VirtualMachineAnnotation,
+  VirtualMachineCompatibility,
+  VirtualMachineConsoleInfo,
+  VirtualMachineConsoleSessionMint,
   VirtualMachineConsoleSettings,
   VirtualMachineConsoleSetupResult,
-  VirtualMachineConsoleInfo,
   VirtualMachineCreatedHost,
-  VirtualMachineConsoleSessionMint,
   VirtualMachineDefinition,
   VirtualMachineDefinitionUpdate,
-  VirtualMachineCompatibility,
   VirtualMachineGuestInfo,
-  VirtualMachineSnapshot,
   VirtualMachineHealth,
-  VirtualMachinePendingChanges,
   VirtualMachineHost,
   VirtualMachineHostPublicKey,
   VirtualMachineHostResources,
   VirtualMachineList,
   VirtualMachineNetworkActionResponse,
+  VirtualMachineNetworkConfig,
+  VirtualMachineNetworkConfigUpdate,
   VirtualMachineNetworkCreateResponse,
+  VirtualMachineNetworkDhcpLease,
   VirtualMachineNetworkList,
+  VirtualMachineNetworkSettings,
   VirtualMachineNetworkXml,
-  VirtualMachineSummary,
-  VirtualMachineStreamToken,
-  VirtualMachineStoragePoolActionResponse,
-  VirtualMachineStoragePoolList,
-  VirtualMachineVolumeList,
+  VirtualMachinePendingChanges,
+  VirtualMachinePulses,
+  VirtualMachineSnapshot,
   VirtualMachineStatsRead,
   VirtualMachineStatsSample,
+  VirtualMachineStoragePoolActionResponse,
+  VirtualMachineStoragePoolList,
+  VirtualMachineStreamToken,
+  VirtualMachineSummary,
+  VirtualMachineVolumeList,
   VirtualMachineXml
 } from '@/shared/contracts/virtual-machines'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
@@ -220,6 +221,22 @@ const machineStatsSchema = contractObject<VirtualMachineStatsSample>()({
       sentPackets: nullableNumber
     })
   )
+})
+
+const pulseFields = {
+  at: nullableNumber,
+  cpu: nullableNumber,
+  memory: nullableNumber,
+  memoryUsedBytes: nullableNumber,
+  memoryTotalBytes: nullableNumber,
+  history: z
+    .object({ at: z.array(z.number()), cpu: z.array(z.number()), memory: z.array(z.number().nullable()) })
+    .optional()
+}
+
+export const machinePulsesSchema = contractObject<VirtualMachinePulses>()({
+  machines: z.array(z.object({ hostId: z.string(), uuid: z.string(), ...pulseFields })),
+  hosts: z.array(z.object({ hostId: z.string(), ...pulseFields }))
 })
 
 export const machineStatsReadSchema = contractObject<VirtualMachineStatsRead>()({

@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from 'react'
+import { Suspense } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
@@ -6,7 +6,7 @@ import { ApkLibraryPageClient } from './page-client'
 import { authorizeApkLibraryPage, loadApkLibraryPage } from './page-data.server'
 import { ApkLibraryPageLoading } from './page-skeleton'
 
-export async function ApkLibraryPageEntry({ views }: { views?: ReactNode }) {
+export async function ApkLibraryPageEntry({ canUpload, canPublish }: { canUpload: boolean; canPublish: boolean }) {
   await authorizeApkLibraryPage()
   const t = await getTranslations('applications.apks.library')
   return (
@@ -25,7 +25,8 @@ export async function ApkLibraryPageEntry({ views }: { views?: ReactNode }) {
         {data => (
           <ApkLibraryPageClient
             initialData={data}
-            views={views}
+            canUpload={canUpload}
+            canPublish={canPublish}
           />
         )}
       </OrchestratorPageBoundary>

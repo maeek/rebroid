@@ -1,7 +1,6 @@
 import { canBrowseApks } from '@/shared/permissions/applications'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
-import type { RegistryView } from './registry-views'
 
 export type RegistryAccess = { library: boolean; review: boolean; templates: boolean }
 
@@ -15,12 +14,10 @@ export const registryAccess = (
   templates: virtualMachinesEnabled && virtualMachineAbilities(permissions, isPlatformAdmin).create
 })
 
-/** The sections the account may open, in the order the switcher shows them. */
-export const registryViews = (access: RegistryAccess): RegistryView[] =>
-  (['library', 'review', 'templates'] as const).filter(view => access[view])
-
-/** The section to show: the one asked for when allowed, else the first one allowed. */
-export const resolveRegistryView = (access: RegistryAccess, requested: string | string[] | undefined) => {
-  const allowed = registryViews(access)
-  return allowed.find(view => view === requested) ?? allowed[0] ?? null
+/** The list of APKs the account sees: reviewers get every APK with its review actions, others the ones they may use. */
+export const registryApkList = (access: RegistryAccess): 'review' | 'library' | null => {
+  if (access.review) return 'review'
+  return access.library ? 'library' : null
 }
+
+export const hasRegistryAccess = (access: RegistryAccess) => access.library || access.review || access.templates

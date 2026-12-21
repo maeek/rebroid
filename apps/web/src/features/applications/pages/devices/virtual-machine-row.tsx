@@ -12,9 +12,11 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { type VirtualMachineListItem } from '@/shared/model/machines/machine-list-item'
+import { isVirtualMachineRunning } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import { MachinePulse } from '@/shared/ui/machine-pulse/machine-pulse'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import {
   availableVirtualMachineActions,
@@ -104,6 +106,20 @@ export function VirtualMachineInventoryRow({
           }))}
         />
       )}
+      <div className='hidden shrink-0 items-center gap-5 lg:flex'>
+        <MachinePulse
+          hostId={machine.hostId}
+          uuid={machine.uuid}
+          running={isVirtualMachineRunning(machine.state)}
+          metric='cpu'
+        />
+        <MachinePulse
+          hostId={machine.hostId}
+          uuid={machine.uuid}
+          running={isVirtualMachineRunning(machine.state)}
+          metric='memory'
+        />
+      </div>
       {/* On a phone the state and actions drop under the name, in line with it. */}
       <div className='flex items-center gap-2 max-sm:basis-full max-sm:pl-9'>
         <VirtualMachineStateBadge

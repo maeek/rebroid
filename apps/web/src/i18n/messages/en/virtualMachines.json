@@ -113,7 +113,9 @@
           "autostart": "Autostart",
           "persistent": "Persistent",
           "warning": "Warning",
-          "tags": "Tags"
+          "tags": "Tags",
+          "cpuUse": "CPU use",
+          "memoryUse": "Memory use"
         },
         "bulkName": "selected machines ({count, number})",
         "startSelected": "Start ({count, number})",
@@ -1099,7 +1101,9 @@
       "qemu": "QEMU",
       "kvm": "KVM",
       "machines": "Machines",
-      "console": "Console"
+      "console": "Console",
+      "cpuUse": "CPU use",
+      "memoryUse": "Memory use"
     },
     "kind": {
       "local": "Local",
@@ -2718,12 +2722,52 @@
     },
     "network": {
       "title": "Network",
-      "label": "Network",
       "none": "No network",
       "bridge": "Host bridge",
       "bridgeName": "Bridge name",
-      "network": "{name}",
-      "inactive": "{name} (stopped)"
+      "change": "Change",
+      "changeLabel": "Change network",
+      "add": "New network",
+      "manage": "Manage networks",
+      "states": {
+        "active": "Active",
+        "inactive": "Stopped"
+      },
+      "forward": {
+        "isolated": "Isolated",
+        "nat": "NAT",
+        "route": "Routed",
+        "open": "Open",
+        "bridge": "Bridged",
+        "private": "Private",
+        "vepa": "VEPA",
+        "passthrough": "Passthrough",
+        "hostdev": "Host device",
+        "other": "Other"
+      },
+      "dhcp": "DHCP {span}",
+      "noFacts": "A libvirt network on this host.",
+      "inactiveDescription": "Stopped. It starts with the machine when libvirt can start it.",
+      "noneDescription": "The machine starts without a network card.",
+      "bridgeDescription": "Connects straight to the host bridge {name}.",
+      "fixedIp": "Fixed IP address",
+      "fixedIpDescription": "The network always hands this machine the same address.",
+      "fixedIpUnavailable": "This network hands out no addresses.",
+      "address": "Address",
+      "mac": "MAC address",
+      "macPlaceholder": "Generated",
+      "dialog": {
+        "title": "Choose a network",
+        "description": "Networks on {host}, and the host’s own bridge.",
+        "autostart": "{mode} · Starts with the host",
+        "subnet": "Subnet",
+        "dhcp": "Addresses handed out",
+        "noDhcp": "None",
+        "device": "Bridge device",
+        "bridgeDetail": "Connects straight to a bridge on the host, outside libvirt’s networks.",
+        "bridgeNameInvalid": "Use up to 15 letters, digits, dots, dashes or underscores.",
+        "submit": "Use this network"
+      }
     },
     "advanced": {
       "title": "Advanced",
@@ -2784,7 +2828,10 @@
       "memoryTooLow": "{system} needs at least {memory}.",
       "tooManyCpus": "The host allows at most {count} vCPUs per machine.",
       "tooMuchMemory": "The host has {memory} of memory.",
-      "templateExistingDisk": "A template cannot hand out one existing disk. Use a copy of it instead."
+      "templateExistingDisk": "A template cannot hand out one existing disk. Use a copy of it instead.",
+      "fixedIpInvalid": "Enter an IPv4 address such as 192.168.122.50.",
+      "fixedIpOutside": "Use an address inside the network, other than its own.",
+      "macInvalid": "Enter a unicast MAC address such as 52:54:00:12:34:56."
     },
     "xml": {
       "title": "Review XML",
@@ -2796,7 +2843,11 @@
       "create": "Create from XML"
     },
     "created": "{name} was created.",
-    "createdStarting": "{name} was created and is starting."
+    "createdStarting": "{name} was created and is starting.",
+    "shortcuts": {
+      "newPool": "New pool",
+      "upload": "Upload to {pool}"
+    }
   },
   "templates": {
     "title": "Templates",
@@ -2863,11 +2914,7 @@
     "createFrom": "Create a machine from {name}",
     "createMachine": "Create machine",
     "browseEmpty": "No templates to use",
-    "browseEmptyDescription": "An administrator can add templates you may create machines from.",
-    "browse": {
-      "title": "Machine templates",
-      "description": "Virtual machines you can create, with hardware an administrator set."
-    }
+    "browseEmptyDescription": "An administrator can add templates you may create machines from."
   },
   "newMachine": {
     "title": "New virtual machine",

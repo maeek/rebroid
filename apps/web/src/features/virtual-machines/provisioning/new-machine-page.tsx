@@ -25,10 +25,11 @@ import { machineNameFrom, virtualMachineNamePattern } from '@/shared/model/virtu
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { formGridClassName } from './form-grid'
 import { MachineSummary } from './machine-summary'
 import { MachineXmlDialog } from './machine-xml-dialog'
 import { draftProblems, initialDraft, recipeOf, type RecipeDraft } from './recipe-draft'
-import { formGridClassName, RecipeForm } from './recipe-form'
+import { RecipeForm } from './recipe-form'
 import { SaveTemplateDialog } from './save-template-dialog'
 import { useCreationOptions } from './use-creation-options'
 import type { VirtualMachineCreationOptions } from '@/shared/contracts/virtual-machines'
@@ -305,7 +306,7 @@ const CreateForm = ({
         open={templateOpen}
         onOpenChange={setTemplateOpen}
         hostId={hostId}
-        recipe={recipe}
+        recipe={recipeOf(draft, { forTemplate: true })}
         suggestedName={displayName.trim()}
       />
     </div>

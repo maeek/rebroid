@@ -45,6 +45,46 @@ const fieldOf = (read: () => unknown) => {
 };
 
 describe('parseRecipe', () => {
+  it('keeps a fixed address and MAC for a machine, never for a template', () => {
+    const network = {
+      kind: 'network',
+      name: 'default',
+      mac: '52:54:00:AA:bb:01',
+      fixedIp: '192.168.122.50',
+    };
+    expect(
+      parseRecipe(recipe({ network }), { forTemplate: false }).network,
+    ).toEqual({ ...network, mac: '52:54:00:aa:bb:01' });
+    expect(
+      fieldOf(() => parseRecipe(recipe({ network }), { forTemplate: true })),
+    ).toBe('network.mac');
+    expect(
+      fieldOf(() =>
+        parseRecipe(
+          recipe({ network: { ...network, mac: '01:00:5e:00:00:01' } }),
+          { forTemplate: false },
+        ),
+      ),
+    ).toBe('network.mac');
+    expect(
+      fieldOf(() =>
+        parseRecipe(
+          recipe({
+            network: { kind: 'bridge', name: 'br0', fixedIp: '10.0.0.5' },
+          }),
+          { forTemplate: false },
+        ),
+      ),
+    ).toBe('network.fixedIp');
+    expect(
+      fieldOf(() =>
+        parseRecipe(recipe({ network: { ...network, fixedIp: '300.1.1.1' } }), {
+          forTemplate: false,
+        }),
+      ),
+    ).toBe('network.fixedIp');
+  });
+
   it('reads a complete recipe', () => {
     expect(parseRecipe(recipe(), { forTemplate: false })).toMatchObject({
       osPreset: 'ubuntu',

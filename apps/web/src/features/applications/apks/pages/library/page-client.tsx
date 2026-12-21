@@ -1,10 +1,9 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { getBff, sendBff } from '@/lib/http/bff'
@@ -17,7 +16,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ApkListEmptyState } from '../apk-list-empty-state'
-import { ApkLibraryPageLayout } from './library-page-layout'
+import { useApkUploadControls } from '../catalog/apk-upload-controls'
 import {
   availableBlockScopes,
   entryLabel,
@@ -53,14 +52,17 @@ const replaceLibraryQuery = (params: URLSearchParams) => {
 
 export const ApkLibraryPageClient = ({
   initialData,
-  views,
+  canUpload = false,
+  canPublish = false,
   loading = false
 }: {
   initialData: ApkLibraryData
-  views?: ReactNode
+  canUpload?: boolean
+  canPublish?: boolean
   loading?: boolean
 }) => {
   const t = useTranslations('applications.apks.library')
+  const tRegistry = useTranslations('applications.apks.registry')
   const tFilter = useTranslations('applications.apks.filter')
   const failureText = useFailureText()
   const formatters = useFormatters()
@@ -118,7 +120,13 @@ export const ApkLibraryPageClient = ({
     }
   })
 
-  const busy = loading || working || refreshing
+  const upload = useApkUploadControls({
+    canUpload,
+    canPublish,
+    disabled: loading || working || refreshing || Boolean(inspectedEntry),
+    refresh
+  })
+  const busy = loading || working || refreshing || upload.pending
 
   const closeInspector = () => {
     const updated = new URLSearchParams(window.location.search)
@@ -196,19 +204,8 @@ export const ApkLibraryPageClient = ({
   return (
     <>
       <DataGridWorkspace
-        renderPage={(toolbar, content) => (
-          <ApkLibraryPageLayout
-            toolbar={toolbar}
-            views={views}
-          >
-            <Section
-              surface='plain'
-              contentClassName='gap-4'
-            >
-              {content}
-            </Section>
-          </ApkLibraryPageLayout>
-        )}
+        sectionTitle={tRegistry('sections.apks')}
+        actions={upload.button}
         search={{
           value: search,
           applied: query,
@@ -294,6 +291,7 @@ export const ApkLibraryPageClient = ({
         }
         notice={
           <>
+            {upload.queue}
             {canManage && filtered.length > maxSelectedApks ? (
               <p className='text-sm text-foreground-muted'>{t('selectionLimit', { max: maxSelectedApks })}</p>
             ) : null}
@@ -324,7 +322,7 @@ export const ApkLibraryPageClient = ({
           loading={loading ? { selectable: true } : false}
           columns={columns}
           data={filtered}
-          virtualized={{ fillPage: true, label: t('title'), resetKey: JSON.stringify([query, status, usage]) }}
+          virtualized={{ label: t('title'), resetKey: JSON.stringify([query, status, usage]) }}
           getRowId={getRowId}
           selection={
             canManage
@@ -351,6 +349,7 @@ export const ApkLibraryPageClient = ({
         canDelete={data.canDelete && !busy && !readError}
         onAction={openAction}
       />
+      {upload.layers}
       <ApkLibraryActionDialog
         pendingAction={action}
         entries={data.entries}
