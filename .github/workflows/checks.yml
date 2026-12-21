@@ -457,7 +457,7 @@ jobs:
         id: web-cache
         run: echo "key=web-next-cache-${{ hashFiles('apps/web/**', 'packages/core/**', 'packages/orchestrator-contracts/**', 'pnpm-lock.yaml') }}" >> "$GITHUB_OUTPUT"
 
-      # webpack's persistent cache for `next build`, which layer caching cannot
+      # Turbopack's persistent cache for `next build`, which layer caching cannot
       # keep. Saved after the job from what the build left in its cache mount.
       - name: Restore the web build cache
         id: web-cache-read
@@ -478,7 +478,7 @@ jobs:
           restore-keys: web-next-cache-
 
       # An exact hit means the web inputs are unchanged, so the web build comes
-      # from the layer cache and moving webpack's cache (about 90 s) is skipped.
+      # from the layer cache and moving the build cache is skipped.
       - name: Move the web build cache into BuildKit
         if: ${{ steps.web-cache-read.outputs.cache-hit != 'true' && steps.web-cache-write.outputs.cache-hit != 'true' }}
         uses: reproducible-containers/buildkit-cache-dance@5422eac04292c961a382e0f584ea0f03ad9da723 # v3.4.0
