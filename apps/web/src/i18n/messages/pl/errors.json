@@ -127,7 +127,12 @@
     "failed": "Host nie mógł tego wykonać.",
     "host_key_unavailable": "Pęk kluczy szyfrowania jest niedostępna, więc klucza hosta nie można odczytać ani zapisać.",
     "scope_forbidden": "Ta maszyna jest poza zakresem dostępu tego konta.",
-    "unsupported": "Host lub maszyna tego nie obsługuje."
+    "unsupported": "Host lub maszyna tego nie obsługuje.",
+    "machine_exists": "Na hoście jest już maszyna o tej nazwie. Wybierz inną nazwę.",
+    "volume_exists": "W puli pamięci jest już dysk o tej nazwie. Wybierz inną nazwę maszyny.",
+    "machine_running": "Maszyna jest uruchomiona. Najpierw ją wyłącz albo wybierz wyłączenie i usunięcie.",
+    "template_limit_reached": "Masz już tyle maszyn z tego szablonu, ile pozwala. Usuń jedną, aby utworzyć kolejną.",
+    "volume_not_deletable": "Jednego z wybranych dysków nie można usunąć razem z tą maszyną."
   },
   "external": {
     "quotaReached": "Osiągnięto limit otwartych urządzeń. Najpierw rozłącz albo zatrzymaj urządzenie.",

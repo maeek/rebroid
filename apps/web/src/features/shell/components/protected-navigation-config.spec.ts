@@ -135,12 +135,13 @@ describe('workspace destinations', () => {
     it('hides the whole group, Hosts included, while the flag is off', () => {
       expect(vm(admin, false)).toBeUndefined()
     })
-    it('shows Hosts, Machines, Networks and Storage pools when the flag is on', () => {
+    it('shows Hosts, Machines, Networks, Storage pools and Templates when the flag is on', () => {
       expect(vm(admin, true)).toEqual([
         '/virtual-machines/hosts',
         '/virtual-machines/machines',
         '/virtual-machines/networks',
-        '/virtual-machines/storage-pools'
+        '/virtual-machines/storage-pools',
+        '/virtual-machines/templates'
       ])
     })
     it('is hidden from a reviewer and a plain user with the flag on or off', () => {

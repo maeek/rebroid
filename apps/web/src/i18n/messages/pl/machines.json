@@ -27,7 +27,8 @@
   "add": {
     "any": "Dodaj urządzenie",
     "managed": "Utwórz urządzenie wirtualne",
-    "external": "Połącz istniejące urządzenie"
+    "external": "Połącz istniejące urządzenie",
+    "virtualMachine": "Dodaj maszynę wirtualną"
   },
   "addTile": {
     "managed": "Nowe urządzenie wirtualne",
@@ -152,6 +153,10 @@
     "external": {
       "title": "Urządzenie zewnętrzne",
       "description": "Zarejestruj telefon z Androidem lub maszynę wirtualną, które już masz, a potem zweryfikuj połączenie."
+    },
+    "virtualMachine": {
+      "title": "Maszyna wirtualna",
+      "description": "Utwórz maszynę wirtualną na hoście libvirt, z szablonu albo od zera."
     }
   },
   "vm": {

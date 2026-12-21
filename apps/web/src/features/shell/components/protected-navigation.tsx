@@ -91,7 +91,13 @@ export function ProtectedNavigation({
       <SectionHeader
         title={t('sections.machines')}
         variant={variant}
-        actionHref={addDeviceAction(Boolean(initialUser.canCreateApp), Boolean(enrollment))?.href}
+        actionHref={
+          addDeviceAction(
+            Boolean(initialUser.canCreateApp),
+            Boolean(enrollment),
+            isFeatureEnabled('feature.virtual-machines') && Boolean(initialUser.canCreateVirtualMachines)
+          )?.href
+        }
         actionLabel={t('addMachine')}
         onNavigate={onNavigate}
       />

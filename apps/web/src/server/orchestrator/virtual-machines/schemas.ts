@@ -49,7 +49,7 @@ const hostKind = z.enum(['local', 'ssh'])
 
 const warningSchema = z.object({ code: z.literal('xml-unreadable'), message: z.string() })
 
-const hostReadStatusSchema = contractObject<HostReadStatus>()({
+export const hostReadStatusSchema = contractObject<HostReadStatus>()({
   hostId: z.string(),
   name: z.string(),
   kind: hostKind,
@@ -432,7 +432,7 @@ export const hostPublicKeySchema = contractObject<VirtualMachineHostPublicKey>()
   pending: z.boolean()
 })
 
-const networkSchema = contractObject<Schemas['NetworkDto']>()({
+export const networkSchema = contractObject<Schemas['NetworkDto']>()({
   hostId: z.string(),
   uuid: z.string(),
   name: z.string(),
@@ -566,7 +566,7 @@ export const networkDhcpLeaseListSchema = contractObject<Schemas['NetworkDhcpLea
   )
 })
 
-const storagePoolSchema = contractObject<Schemas['StoragePoolDto']>()({
+export const storagePoolSchema = contractObject<Schemas['StoragePoolDto']>()({
   hostId: z.string(),
   uuid: z.string(),
   name: z.string(),
@@ -607,20 +607,20 @@ export const storagePoolActionResponseSchema = contractObject<VirtualMachineStor
   pool: storagePoolSchema
 })
 
+export const volumeSchema = contractObject<Schemas['VolumeDto']>()({
+  hostId: z.string(),
+  poolUuid: z.string(),
+  name: z.string(),
+  format: z.string().nullable(),
+  capacityBytes: z.number().nullable(),
+  allocationBytes: z.number().nullable(),
+  warning: warningSchema.optional()
+})
+
 export const volumeListSchema = contractObject<VirtualMachineVolumeList>()({
   host: hostReadStatusSchema,
   poolUuid: z.string(),
-  volumes: z.array(
-    contractObject<Schemas['VolumeDto']>()({
-      hostId: z.string(),
-      poolUuid: z.string(),
-      name: z.string(),
-      format: z.string().nullable(),
-      capacityBytes: z.number().nullable(),
-      allocationBytes: z.number().nullable(),
-      warning: warningSchema.optional()
-    })
-  ),
+  volumes: z.array(volumeSchema),
   refreshedAt: z.string().nullable()
 })
 

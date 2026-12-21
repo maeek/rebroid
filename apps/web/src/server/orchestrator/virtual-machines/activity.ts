@@ -33,7 +33,9 @@ const activityActions = [
   'stop',
   'define',
   'undefine',
-  'console-opened'
+  'console-opened',
+  'create',
+  'delete'
 ] as const
 
 const text = (max: number) => z.string().trim().min(1).max(max)

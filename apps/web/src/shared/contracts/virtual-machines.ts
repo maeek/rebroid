@@ -110,6 +110,7 @@ export type VirtualMachineStoragePoolActionResponse = OrchestratorApiSchemas['St
 export type CreateStoragePoolInput = OrchestratorApiSchemas['CreateStoragePoolDto']
 export type VirtualMachineStoragePoolAction = 'activate' | 'deactivate'
 export type VirtualMachineVolumeList = OrchestratorApiSchemas['VolumeListDto']
+export type VirtualMachineVolume = VirtualMachineVolumeList['volumes'][number]
 
 /** What a lifecycle action or an autostart change returns: the machine read again, with its host's freshness. */
 export type VirtualMachineActionResponse = OrchestratorApiSchemas['MachineActionResponseDto']
@@ -150,3 +151,21 @@ export const volumeUploadUrl = (hostId: string, poolUuid: string, name: string) 
   `/virtual-machines/transfer/volumes?${new URLSearchParams({ host: hostId, pool: poolUuid, name }).toString()}`
 
 export type MachineHostDevice = OrchestratorApiSchemas['MachineHostDeviceDto']
+
+/** What a new machine is made of: its system preset, hardware, disk, installation image and network. */
+export type VirtualMachineRecipe = OrchestratorApiSchemas['MachineRecipeDto']
+export type VirtualMachineOsPresetId = VirtualMachineRecipe['osPreset']
+export type VirtualMachineOsPreset = OrchestratorApiSchemas['OsPresetDto']
+/** What a host offers a new machine: its limits, the presets, running pools with their volumes, and networks. */
+export type VirtualMachineCreationOptions = OrchestratorApiSchemas['CreationOptionsDto']
+export type VirtualMachineCreateInput = OrchestratorApiSchemas['CreateMachineDto']
+export type VirtualMachineCreateFromTemplateInput = OrchestratorApiSchemas['CreateMachineFromTemplateDto']
+export type VirtualMachineXmlPreview = OrchestratorApiSchemas['MachineXmlPreviewDto']
+export type VirtualMachineTemplate = OrchestratorApiSchemas['MachineTemplateDto']
+export type VirtualMachineTemplateList = OrchestratorApiSchemas['MachineTemplateListDto']
+export type VirtualMachineTemplateInput = OrchestratorApiSchemas['SaveMachineTemplateDto']
+/** A machine's disks, the volumes behind them, and which of those the caller may delete with it. */
+export type VirtualMachineRemovalPlan = OrchestratorApiSchemas['RemovalPlanDto']
+export type VirtualMachineRemovalDisk = VirtualMachineRemovalPlan['disks'][number]
+export type VirtualMachineDeleteInput = OrchestratorApiSchemas['DeleteMachineDto']
+export type VirtualMachineDeleteResult = OrchestratorApiSchemas['DeleteMachineResponseDto']

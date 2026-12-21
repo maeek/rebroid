@@ -33,6 +33,7 @@ import { AdoptMachineDialog } from '../admin/adopt-machine-dialog'
 import { ownerName } from '../admin/raw-machine-model'
 import { useMachineOwnership } from '../admin/use-machine-ownership'
 import { VmDockedConsole } from '../console/vm-docked-console'
+import { MachineMoreMenu } from '../provisioning/delete-machine-dialog'
 import { MachineDevicesSection } from './devices/machine-devices-section'
 import { MachineHealthSection } from './health/machine-health-section'
 import { MachineDetailsDialog } from './machine-details-dialog'
@@ -206,13 +207,19 @@ const FrameContent = ({
         view={view}
         viewer={screen}
         actions={
-          <MachinePowerMenu
-            runner={runner}
-            machine={machine}
-            host={host}
-            abilities={abilities}
-            onConfirm={setConfirming}
-          />
+          <>
+            <MachinePowerMenu
+              runner={runner}
+              machine={machine}
+              host={host}
+              abilities={abilities}
+              onConfirm={setConfirming}
+            />
+            <MachineMoreMenu
+              machine={machine}
+              canDelete={abilities.delete}
+            />
+          </>
         }
       >
         <HostReadStatusNotices hosts={[host]} />

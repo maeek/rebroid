@@ -1,6 +1,7 @@
 export type MachineKindId = 'android' | 'external' | 'virtual-machine' | 'container'
 
 export const newMachineHref = '/machines/new'
+export const newVirtualMachineHref = '/machines/new/vm'
 /** Where connecting a phone starts; it opens the Connect existing device dialog over the inventory. */
 export const connectExternalDeviceHref = '/machines/new/android?kind=external'
 
@@ -11,7 +12,7 @@ export const connectExternalDeviceHref = '/machines/new/android?kind=external'
 export const machineKinds = [
   { id: 'android', href: '/machines/new/android', built: true },
   { id: 'external', href: connectExternalDeviceHref, built: true },
-  { id: 'virtual-machine', href: '/machines/new/vm', built: false },
+  { id: 'virtual-machine', href: newVirtualMachineHref, built: true },
   { id: 'container', href: '/machines/new/container', built: false }
 ] as const satisfies readonly { id: MachineKindId; href: string; built: boolean }[]
 

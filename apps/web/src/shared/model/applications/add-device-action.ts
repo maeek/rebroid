@@ -5,8 +5,10 @@ import { hasPermission, type PermissionMap } from '@/shared/permissions/permissi
  * The one way to add a machine this account may use: the New chooser when several kinds are open, otherwise the one
  * kind. The caller words the button, so the link carries no label.
  */
-export function addDeviceAction(canCreate: boolean, canEnroll: boolean) {
-  const href = newMachineDestination(availableMachineKinds({ android: canCreate, external: canEnroll }))
+export function addDeviceAction(canCreate: boolean, canEnroll: boolean, canCreateVirtualMachines = false) {
+  const href = newMachineDestination(
+    availableMachineKinds({ android: canCreate, external: canEnroll, 'virtual-machine': canCreateVirtualMachines })
+  )
   return href ? { href } : null
 }
 
@@ -15,3 +17,13 @@ export const resolveAddDeviceAccess = (permissions: PermissionMap, externalDevic
   canCreate: hasPermission(permissions, 'applications:create'),
   canEnroll: hasPermission(permissions, 'devices:enroll-external') && externalDevicesEnabled
 })
+
+/** Whether the account may create virtual machines: administrators from scratch, others from templates. */
+export const canCreateVirtualMachines = (
+  permissions: PermissionMap,
+  isPlatformAdmin: boolean,
+  virtualMachinesEnabled: boolean
+) =>
+  virtualMachinesEnabled &&
+  (isPlatformAdmin ||
+    (hasPermission(permissions, 'virtual-machines:view') && hasPermission(permissions, 'virtual-machines:create')))

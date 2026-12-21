@@ -145,7 +145,8 @@
       "views": {
         "label": "Registry section",
         "library": "APK library",
-        "review": "Review"
+        "review": "Review",
+        "templates": "VM templates"
       }
     },
     "catalog": {

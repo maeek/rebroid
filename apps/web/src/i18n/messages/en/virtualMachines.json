@@ -1603,7 +1603,8 @@
       "powerActions": "Power actions",
       "host": "Host {name}",
       "menu": "More machine actions",
-      "openFullPage": "Open full page"
+      "openFullPage": "Open full page",
+      "moreActions": "More actions"
     },
     "layout": {
       "sections": "Machine sections",
@@ -2625,5 +2626,288 @@
         }
       }
     }
+  },
+  "provisioning": {
+    "title": "New virtual machine",
+    "description": "Pick a system and a size. Everything else starts from what that system needs.",
+    "machines": "Machines",
+    "host": "Host",
+    "hostDescription": "Where the machine runs.",
+    "loadFailed": "The host's storage and networks could not be read.",
+    "noPools": "The host has no running storage pool for the machine's disk.",
+    "system": {
+      "title": "System",
+      "description": "Sets the recommended hardware and the machine's icon.",
+      "families": {
+        "linux": "Linux",
+        "windows": "Windows",
+        "bsd": "BSD",
+        "other": "Other"
+      }
+    },
+    "presets": {
+      "ubuntu": "Ubuntu",
+      "debian": "Debian",
+      "fedora": "Fedora",
+      "rhel": "Red Hat Enterprise Linux",
+      "arch": "Arch Linux",
+      "opensuse": "openSUSE",
+      "linux": "Other Linux",
+      "windows-11": "Windows 11",
+      "windows-10": "Windows 10",
+      "windows-server": "Windows Server",
+      "freebsd": "FreeBSD",
+      "other": "Other system"
+    },
+    "name": {
+      "title": "Name",
+      "label": "Name",
+      "placeholder": "Web server",
+      "hostName": "Name on the host",
+      "hostNameDescription": "Libvirt's name for the machine; its new disk is named after it.",
+      "hostNameInvalid": "Use up to 64 letters, digits, dots, underscores and hyphens, starting with a letter or digit."
+    },
+    "size": {
+      "title": "Size",
+      "description": "Processors and memory. You can change them later in Hardware.",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "custom": "Custom",
+      "customDetail": "Your own CPUs and memory",
+      "spec": "{vcpus, plural, one {# vCPU} other {# vCPUs}} · {memory}",
+      "recommended": "Recommended",
+      "vcpus": "Virtual CPUs",
+      "vcpusDescription": "The host has {count, plural, one {# CPU} other {# CPUs}}.",
+      "memory": "Memory",
+      "memoryDescription": "The host has {memory}.",
+      "unitGb": "GB"
+    },
+    "disk": {
+      "title": "Disk",
+      "description": "Where the machine's system lives.",
+      "source": {
+        "new": "New disk",
+        "clone": "Copy of an image",
+        "existing": "Existing disk",
+        "none": "No disk"
+      },
+      "size": "Size",
+      "pool": "Storage pool",
+      "poolSpace": "{name} · {free} free",
+      "image": "Disk image",
+      "imagePlaceholder": "Choose a disk image",
+      "imagesEmpty": "The host's running pools have no disk images.",
+      "volume": "Disk",
+      "mode": {
+        "linked": "Linked",
+        "linkedDescription": "Ready at once and takes space only for changes. The image must stay, unchanged, while the machine exists.",
+        "copy": "Full copy",
+        "copyDescription": "An independent disk. Copying takes as long as the image is large."
+      },
+      "grow": "Grow to",
+      "growDescription": "Leave off to keep the image's size.",
+      "none": "The machine starts from its installation image and has nowhere to install to until you add a disk."
+    },
+    "install": {
+      "title": "Installation image",
+      "description": "The machine starts from it first.",
+      "label": "Image",
+      "none": "None",
+      "empty": "The host's running pools have no ISO images. Upload one in Storage pools."
+    },
+    "network": {
+      "title": "Network",
+      "label": "Network",
+      "none": "No network",
+      "bridge": "Host bridge",
+      "bridgeName": "Bridge name",
+      "network": "{name}",
+      "inactive": "{name} (stopped)"
+    },
+    "advanced": {
+      "title": "Advanced",
+      "description": "Firmware, devices and other hardware details.",
+      "firmware": "Firmware",
+      "firmwareOptions": {
+        "bios": "BIOS",
+        "uefi": "UEFI",
+        "uefi-secure": "UEFI + Secure Boot"
+      },
+      "tpm": "TPM 2.0",
+      "tpmDescription": "An emulated security chip.",
+      "cpuMode": "CPU model",
+      "cpuModes": {
+        "host-passthrough": "Host passthrough",
+        "host-model": "Host model"
+      },
+      "diskBus": "Disk bus",
+      "nicModel": "Network card",
+      "video": "Graphics",
+      "clock": "Clock",
+      "clocks": {
+        "utc": "UTC",
+        "localtime": "Local time"
+      },
+      "hyperv": "Hyper-V enlightenments",
+      "hypervDescription": "Paravirtual features Windows guests use.",
+      "guestAgent": "Guest agent channel",
+      "guestAgentDescription": "Lets Rebroid read the guest's addresses and freeze its file systems.",
+      "sound": "Sound card",
+      "autostart": "Start with the host"
+    },
+    "summary": {
+      "title": "Summary",
+      "untitled": "New machine",
+      "system": "System",
+      "hardware": "Hardware",
+      "disk": "Disk",
+      "image": "Starts from",
+      "network": "Network",
+      "diskNew": "{size} new disk",
+      "diskClone": "Copy of {name}",
+      "diskLinked": "Linked to {name}",
+      "diskExisting": "{name}",
+      "diskNone": "None",
+      "imageNone": "Its disk",
+      "start": "Start after creating",
+      "create": "Create machine",
+      "creating": "Creating…",
+      "reviewXml": "Review XML",
+      "saveTemplate": "Save as template"
+    },
+    "problems": {
+      "diskImageMissing": "Choose the disk image.",
+      "diskOrImageMissing": "A machine needs a disk or an installation image.",
+      "poolMissing": "Choose a storage pool.",
+      "diskTooSmall": "The disk needs at least 1 GB.",
+      "memoryTooLow": "{system} needs at least {memory}.",
+      "tooManyCpus": "The host allows at most {count} vCPUs per machine.",
+      "tooMuchMemory": "The host has {memory} of memory.",
+      "templateExistingDisk": "A template cannot hand out one existing disk. Use a copy of it instead."
+    },
+    "xml": {
+      "title": "Review XML",
+      "description": "The definition Rebroid will give libvirt. Changes you make here are created as written; the form no longer applies once you edit it.",
+      "label": "Domain XML",
+      "edited": "Edited",
+      "reset": "Use the form again",
+      "loading": "Building the XML…",
+      "create": "Create from XML"
+    },
+    "created": "{name} was created.",
+    "createdStarting": "{name} was created and is starting."
+  },
+  "templates": {
+    "title": "Templates",
+    "description": "Machines people can create for themselves, with hardware you choose.",
+    "new": "New template",
+    "edit": "Edit template",
+    "empty": "No templates yet",
+    "emptyDescription": "A template lets people who may create machines make one with the hardware set here.",
+    "columns": {
+      "name": "Name",
+      "system": "System",
+      "hardware": "Hardware",
+      "disk": "Disk",
+      "limit": "Limit per person",
+      "state": "State",
+      "host": "Host",
+      "yours": "Yours"
+    },
+    "enabled": "Available",
+    "disabled": "Hidden",
+    "unlimited": "No limit",
+    "limit": "{count, plural, one {# machine} other {# machines}}",
+    "actionsFor": "Actions for {name}",
+    "editAction": "Edit",
+    "deleteAction": "Delete",
+    "delete": {
+      "title": "Delete {name}?",
+      "description": "Machines already made from it stay.",
+      "confirm": "Delete template",
+      "pending": "Deleting…",
+      "done": "{name} was deleted."
+    },
+    "form": {
+      "details": "Template",
+      "name": "Name",
+      "namePlaceholder": "Ubuntu workstation",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "What the machine is for",
+      "limit": "Limit per person",
+      "limitDescription": "How many machines from this template one person can have.",
+      "limitNone": "No limit",
+      "limitSet": "At most",
+      "enabled": "Available to people",
+      "enabledDescription": "Hidden templates stay listed for administrators only.",
+      "save": "Save template",
+      "saving": "Saving…",
+      "saved": "{name} was saved.",
+      "nameMissing": "Enter a name."
+    },
+    "summary": {
+      "disk": {
+        "new": "{size} new disk",
+        "clone": "Copy of an image",
+        "existing": "Existing disk",
+        "none": "No disk"
+      },
+      "withImage": "With installation image"
+    },
+    "ownedUnlimited": "{used} made",
+    "owned": "{used} of {limit}",
+    "limitReached": "Limit reached",
+    "searchPlaceholder": "Search templates",
+    "editTemplate": "Edit {name}",
+    "createFrom": "Create a machine from {name}",
+    "createMachine": "Create machine",
+    "browseEmpty": "No templates to use",
+    "browseEmptyDescription": "An administrator can add templates you may create machines from.",
+    "browse": {
+      "title": "Machine templates",
+      "description": "Virtual machines you can create, with hardware an administrator set."
+    }
+  },
+  "newMachine": {
+    "title": "New virtual machine",
+    "templatesTitle": "Choose a template",
+    "templatesDescription": "Each template sets the machine's system and hardware.",
+    "scratch": "From scratch",
+    "scratchDescription": "Choose the system, size, disk and network yourself.",
+    "manageTemplates": "Manage templates",
+    "empty": "No templates are available",
+    "emptyDescription": "An administrator makes templates available for creating machines.",
+    "used": "{used} of {limit} used",
+    "limitReached": "Limit reached",
+    "hidden": "Hidden",
+    "dialog": {
+      "title": "Create from {name}",
+      "description": "The machine is yours. You can rename it later.",
+      "name": "Name",
+      "start": "Start after creating",
+      "create": "Create machine",
+      "creating": "Creating…"
+    }
+  },
+  "delete": {
+    "action": "Delete…",
+    "title": "Delete {name}?",
+    "description": "The machine's definition, snapshots and saved state are removed from the host. This cannot be undone.",
+    "loading": "Reading the machine's disks…",
+    "disks": "Disks",
+    "disksDescription": "Ticked disks are deleted with the machine. Others stay in their storage pool.",
+    "noDisks": "The machine has no disks.",
+    "sharedWith": "Also used by {names}",
+    "notDeletable": "Not yours to delete",
+    "noVolume": "Not in a storage pool",
+    "cdrom": "Installation image",
+    "running": "The machine is running.",
+    "forceOff": "Turn it off first",
+    "forceOffDescription": "Like pulling the power: unsaved work in the guest is lost.",
+    "confirm": "Delete machine",
+    "pending": "Deleting…",
+    "done": "{name} was deleted.",
+    "partial": "{name} was deleted, but {count, plural, one {a disk} other {# disks}} could not be: {names}."
   }
 }

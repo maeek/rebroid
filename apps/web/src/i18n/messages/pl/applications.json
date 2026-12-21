@@ -145,7 +145,8 @@
       "views": {
         "label": "Sekcja rejestru",
         "library": "Biblioteka APK",
-        "review": "Przegląd"
+        "review": "Przegląd",
+        "templates": "Szablony maszyn"
       }
     },
     "catalog": {

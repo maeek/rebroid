@@ -27,7 +27,8 @@
   "add": {
     "any": "Add device",
     "managed": "Create virtual device",
-    "external": "Connect existing device"
+    "external": "Connect existing device",
+    "virtualMachine": "Add virtual machine"
   },
   "addTile": {
     "managed": "New virtual device",
@@ -152,6 +153,10 @@
     "external": {
       "title": "External device",
       "description": "Register an Android phone or VM you already have, then verify its connection."
+    },
+    "virtualMachine": {
+      "title": "Virtual machine",
+      "description": "Create a virtual machine on a libvirt host, from a template or from scratch."
     }
   },
   "vm": {

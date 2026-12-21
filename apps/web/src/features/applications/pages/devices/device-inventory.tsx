@@ -240,7 +240,8 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
     externalEnabled: external?.availability.enabled === true
   }
   const canConnectMore = access.canEnroll && access.externalEnabled && !externalError
-  const add = addDeviceAction(managed.canCreate, canConnectMore)
+  const canCreateVirtualMachines = virtualMachines.status !== 'hidden' && virtualMachines.abilities.create
+  const add = addDeviceAction(managed.canCreate, canConnectMore, canCreateVirtualMachines)
   const retryInventory = () =>
     retry(async () => {
       router.refresh()

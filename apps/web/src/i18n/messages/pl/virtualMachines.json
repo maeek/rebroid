@@ -1603,7 +1603,8 @@
       "powerActions": "Zasilanie",
       "host": "Host {name}",
       "menu": "Więcej akcji maszyny",
-      "openFullPage": "Otwórz na całej stronie"
+      "openFullPage": "Otwórz na całej stronie",
+      "moreActions": "Więcej akcji"
     },
     "layout": {
       "sections": "Sekcje maszyny",
@@ -2625,5 +2626,288 @@
         }
       }
     }
+  },
+  "provisioning": {
+    "title": "Nowa maszyna wirtualna",
+    "description": "Wybierz system i rozmiar. Reszta zaczyna się od tego, czego ten system potrzebuje.",
+    "machines": "Maszyny",
+    "host": "Host",
+    "hostDescription": "Gdzie działa maszyna.",
+    "loadFailed": "Nie udało się odczytać pamięci i sieci hosta.",
+    "noPools": "Host nie ma uruchomionej puli pamięci na dysk maszyny.",
+    "system": {
+      "title": "System",
+      "description": "Ustawia zalecany sprzęt i ikonę maszyny.",
+      "families": {
+        "linux": "Linux",
+        "windows": "Windows",
+        "bsd": "BSD",
+        "other": "Inne"
+      }
+    },
+    "presets": {
+      "ubuntu": "Ubuntu",
+      "debian": "Debian",
+      "fedora": "Fedora",
+      "rhel": "Red Hat Enterprise Linux",
+      "arch": "Arch Linux",
+      "opensuse": "openSUSE",
+      "linux": "Inny Linux",
+      "windows-11": "Windows 11",
+      "windows-10": "Windows 10",
+      "windows-server": "Windows Server",
+      "freebsd": "FreeBSD",
+      "other": "Inny system"
+    },
+    "name": {
+      "title": "Nazwa",
+      "label": "Nazwa",
+      "placeholder": "Serwer WWW",
+      "hostName": "Nazwa na hoście",
+      "hostNameDescription": "Nazwa maszyny w libvirt; od niej pochodzi nazwa nowego dysku.",
+      "hostNameInvalid": "Użyj do 64 liter, cyfr, kropek, podkreśleń i myślników, zaczynając od litery lub cyfry."
+    },
+    "size": {
+      "title": "Rozmiar",
+      "description": "Procesory i pamięć. Możesz je później zmienić w zakładce Sprzęt.",
+      "small": "Mały",
+      "medium": "Średni",
+      "large": "Duży",
+      "custom": "Własny",
+      "customDetail": "Własne procesory i pamięć",
+      "spec": "{vcpus, plural, one {# vCPU} few {# vCPU} many {# vCPU} other {# vCPU}} · {memory}",
+      "recommended": "Zalecany",
+      "vcpus": "Wirtualne procesory",
+      "vcpusDescription": "Host ma {count, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}.",
+      "memory": "Pamięć",
+      "memoryDescription": "Host ma {memory}.",
+      "unitGb": "GB"
+    },
+    "disk": {
+      "title": "Dysk",
+      "description": "Gdzie znajduje się system maszyny.",
+      "source": {
+        "new": "Nowy dysk",
+        "clone": "Kopia obrazu",
+        "existing": "Istniejący dysk",
+        "none": "Bez dysku"
+      },
+      "size": "Rozmiar",
+      "pool": "Pula pamięci",
+      "poolSpace": "{name} · wolne {free}",
+      "image": "Obraz dysku",
+      "imagePlaceholder": "Wybierz obraz dysku",
+      "imagesEmpty": "Uruchomione pule hosta nie mają obrazów dysków.",
+      "volume": "Dysk",
+      "mode": {
+        "linked": "Połączona",
+        "linkedDescription": "Gotowa od razu i zajmuje miejsce tylko na zmiany. Obraz musi pozostać niezmieniony, dopóki maszyna istnieje.",
+        "copy": "Pełna kopia",
+        "copyDescription": "Niezależny dysk. Kopiowanie trwa tym dłużej, im większy jest obraz."
+      },
+      "grow": "Powiększ do",
+      "growDescription": "Pozostaw wyłączone, aby zachować rozmiar obrazu.",
+      "none": "Maszyna uruchomi się z obrazu instalacyjnego i nie będzie miała gdzie instalować, dopóki nie dodasz dysku."
+    },
+    "install": {
+      "title": "Obraz instalacyjny",
+      "description": "Maszyna uruchamia się najpierw z niego.",
+      "label": "Obraz",
+      "none": "Brak",
+      "empty": "Uruchomione pule hosta nie mają obrazów ISO. Prześlij obraz w Pulach pamięci."
+    },
+    "network": {
+      "title": "Sieć",
+      "label": "Sieć",
+      "none": "Bez sieci",
+      "bridge": "Mostek hosta",
+      "bridgeName": "Nazwa mostka",
+      "network": "{name}",
+      "inactive": "{name} (zatrzymana)"
+    },
+    "advanced": {
+      "title": "Zaawansowane",
+      "description": "Oprogramowanie układowe, urządzenia i inne szczegóły sprzętu.",
+      "firmware": "Oprogramowanie układowe",
+      "firmwareOptions": {
+        "bios": "BIOS",
+        "uefi": "UEFI",
+        "uefi-secure": "UEFI + Secure Boot"
+      },
+      "tpm": "TPM 2.0",
+      "tpmDescription": "Emulowany układ bezpieczeństwa.",
+      "cpuMode": "Model procesora",
+      "cpuModes": {
+        "host-passthrough": "Przekazanie procesora hosta",
+        "host-model": "Model procesora hosta"
+      },
+      "diskBus": "Magistrala dysku",
+      "nicModel": "Karta sieciowa",
+      "video": "Grafika",
+      "clock": "Zegar",
+      "clocks": {
+        "utc": "UTC",
+        "localtime": "Czas lokalny"
+      },
+      "hyperv": "Rozszerzenia Hyper-V",
+      "hypervDescription": "Funkcje parawirtualizacji używane przez systemy Windows.",
+      "guestAgent": "Kanał agenta gościa",
+      "guestAgentDescription": "Pozwala Rebroid odczytywać adresy gościa i zamrażać jego systemy plików.",
+      "sound": "Karta dźwiękowa",
+      "autostart": "Uruchamiaj razem z hostem"
+    },
+    "summary": {
+      "title": "Podsumowanie",
+      "untitled": "Nowa maszyna",
+      "system": "System",
+      "hardware": "Sprzęt",
+      "disk": "Dysk",
+      "image": "Uruchamia się z",
+      "network": "Sieć",
+      "diskNew": "Nowy dysk {size}",
+      "diskClone": "Kopia {name}",
+      "diskLinked": "Połączony z {name}",
+      "diskExisting": "{name}",
+      "diskNone": "Brak",
+      "imageNone": "Swojego dysku",
+      "start": "Uruchom po utworzeniu",
+      "create": "Utwórz maszynę",
+      "creating": "Tworzenie…",
+      "reviewXml": "Przejrzyj XML",
+      "saveTemplate": "Zapisz jako szablon"
+    },
+    "problems": {
+      "diskImageMissing": "Wybierz obraz dysku.",
+      "diskOrImageMissing": "Maszyna potrzebuje dysku lub obrazu instalacyjnego.",
+      "poolMissing": "Wybierz pulę pamięci.",
+      "diskTooSmall": "Dysk musi mieć co najmniej 1 GB.",
+      "memoryTooLow": "{system} potrzebuje co najmniej {memory}.",
+      "tooManyCpus": "Host pozwala na najwyżej {count} vCPU na maszynę.",
+      "tooMuchMemory": "Host ma {memory} pamięci.",
+      "templateExistingDisk": "Szablon nie może przydzielać jednego istniejącego dysku. Użyj jego kopii."
+    },
+    "xml": {
+      "title": "Przejrzyj XML",
+      "description": "Definicja, którą Rebroid przekaże libvirt. Zmiany wprowadzone tutaj zostaną utworzone dokładnie tak; po edycji formularz przestaje obowiązywać.",
+      "label": "XML domeny",
+      "edited": "Zmieniono",
+      "reset": "Wróć do formularza",
+      "loading": "Tworzenie XML…",
+      "create": "Utwórz z XML"
+    },
+    "created": "Utworzono {name}.",
+    "createdStarting": "Utworzono {name}; maszyna się uruchamia."
+  },
+  "templates": {
+    "title": "Szablony",
+    "description": "Maszyny, które użytkownicy mogą tworzyć sami, ze sprzętem wybranym przez Ciebie.",
+    "new": "Nowy szablon",
+    "edit": "Edytuj szablon",
+    "empty": "Brak szablonów",
+    "emptyDescription": "Szablon pozwala osobom, które mogą tworzyć maszyny, utworzyć maszynę ze sprzętem ustawionym tutaj.",
+    "columns": {
+      "name": "Nazwa",
+      "system": "System",
+      "hardware": "Sprzęt",
+      "disk": "Dysk",
+      "limit": "Limit na osobę",
+      "state": "Stan",
+      "host": "Host",
+      "yours": "Twoje"
+    },
+    "enabled": "Dostępny",
+    "disabled": "Ukryty",
+    "unlimited": "Bez limitu",
+    "limit": "{count, plural, one {# maszyna} few {# maszyny} many {# maszyn} other {# maszyny}}",
+    "actionsFor": "Akcje dla {name}",
+    "editAction": "Edytuj",
+    "deleteAction": "Usuń",
+    "delete": {
+      "title": "Usunąć {name}?",
+      "description": "Maszyny już utworzone z tego szablonu pozostaną.",
+      "confirm": "Usuń szablon",
+      "pending": "Usuwanie…",
+      "done": "Usunięto {name}."
+    },
+    "form": {
+      "details": "Szablon",
+      "name": "Nazwa",
+      "namePlaceholder": "Stacja robocza Ubuntu",
+      "descriptionLabel": "Opis",
+      "descriptionPlaceholder": "Do czego służy maszyna",
+      "limit": "Limit na osobę",
+      "limitDescription": "Ile maszyn z tego szablonu może mieć jedna osoba.",
+      "limitNone": "Bez limitu",
+      "limitSet": "Najwyżej",
+      "enabled": "Dostępny dla użytkowników",
+      "enabledDescription": "Ukryte szablony widzą tylko administratorzy.",
+      "save": "Zapisz szablon",
+      "saving": "Zapisywanie…",
+      "saved": "Zapisano {name}.",
+      "nameMissing": "Wpisz nazwę."
+    },
+    "summary": {
+      "disk": {
+        "new": "Nowy dysk {size}",
+        "clone": "Kopia obrazu",
+        "existing": "Istniejący dysk",
+        "none": "Bez dysku"
+      },
+      "withImage": "Z obrazem instalacyjnym"
+    },
+    "ownedUnlimited": "Utworzono: {used}",
+    "owned": "{used} z {limit}",
+    "limitReached": "Limit osiągnięty",
+    "searchPlaceholder": "Szukaj szablonów",
+    "editTemplate": "Edytuj {name}",
+    "createFrom": "Utwórz maszynę z szablonu {name}",
+    "createMachine": "Utwórz maszynę",
+    "browseEmpty": "Brak szablonów do użycia",
+    "browseEmptyDescription": "Administrator może dodać szablony, z których utworzysz maszyny.",
+    "browse": {
+      "title": "Szablony maszyn",
+      "description": "Maszyny wirtualne, które możesz utworzyć, ze sprzętem ustawionym przez administratora."
+    }
+  },
+  "newMachine": {
+    "title": "Nowa maszyna wirtualna",
+    "templatesTitle": "Wybierz szablon",
+    "templatesDescription": "Każdy szablon ustala system i sprzęt maszyny.",
+    "scratch": "Od zera",
+    "scratchDescription": "Sam wybierz system, rozmiar, dysk i sieć.",
+    "manageTemplates": "Zarządzaj szablonami",
+    "empty": "Brak dostępnych szablonów",
+    "emptyDescription": "Administrator udostępnia szablony do tworzenia maszyn.",
+    "used": "Użyto {used} z {limit}",
+    "limitReached": "Osiągnięto limit",
+    "hidden": "Ukryty",
+    "dialog": {
+      "title": "Utwórz z szablonu {name}",
+      "description": "Maszyna należy do Ciebie. Nazwę możesz później zmienić.",
+      "name": "Nazwa",
+      "start": "Uruchom po utworzeniu",
+      "create": "Utwórz maszynę",
+      "creating": "Tworzenie…"
+    }
+  },
+  "delete": {
+    "action": "Usuń…",
+    "title": "Usunąć {name}?",
+    "description": "Definicja maszyny, jej migawki i zapisany stan zostaną usunięte z hosta. Tego nie można cofnąć.",
+    "loading": "Odczytywanie dysków maszyny…",
+    "disks": "Dyski",
+    "disksDescription": "Zaznaczone dyski zostaną usunięte razem z maszyną. Pozostałe zostaną w swojej puli pamięci.",
+    "noDisks": "Maszyna nie ma dysków.",
+    "sharedWith": "Używany też przez {names}",
+    "notDeletable": "Nie możesz go usunąć",
+    "noVolume": "Poza pulą pamięci",
+    "cdrom": "Obraz instalacyjny",
+    "running": "Maszyna jest uruchomiona.",
+    "forceOff": "Najpierw ją wyłącz",
+    "forceOffDescription": "Jak odłączenie zasilania: niezapisana praca w gościu przepadnie.",
+    "confirm": "Usuń maszynę",
+    "pending": "Usuwanie…",
+    "done": "Usunięto {name}.",
+    "partial": "Usunięto {name}, ale nie udało się usunąć {count, plural, one {dysku} few {# dysków} many {# dysków} other {# dysku}}: {names}."
   }
 }

@@ -456,6 +456,14 @@
     "virtual-machines:manage-snapshots": {
       "name": "Zarządzanie migawkami maszyn wirtualnych",
       "description": "Przeglądanie, tworzenie, przywracanie i usuwanie migawek posiadanych maszyn wirtualnych. Przywrócenie odrzuca wszystko, co stało się od migawki. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:create": {
+      "name": "Tworzenie maszyn wirtualnych z szablonów",
+      "description": "Tworzenie maszyn wirtualnych z szablonów udostępnionych przez administratorów; twórca zostaje ich właścicielem. Szablon może ograniczać liczbę maszyn jednego użytkownika. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:delete": {
+      "name": "Usuwanie maszyn wirtualnych",
+      "description": "Usuwanie posiadanych maszyn wirtualnych oraz dysków, których używają tylko one. Usuniętych maszyn i dysków nie da się przywrócić. Wymaga uprawnienia Podgląd maszyn wirtualnych."
     }
   },
   "permissionEditor": {

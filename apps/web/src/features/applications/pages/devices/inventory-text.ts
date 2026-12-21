@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { asDynamicTranslator } from '@/i18n/dynamic-translator'
-import { connectExternalDeviceHref, newMachineHref } from '@/shared/model/machines/machine-kinds'
+import { connectExternalDeviceHref, newMachineHref, newVirtualMachineHref } from '@/shared/model/machines/machine-kinds'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { useAppStatusLabel, useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
@@ -40,6 +40,7 @@ export function useInventoryText() {
       action: (action: DeviceActionId) => t(`action.${action}`),
       addDevice: (add: NonNullable<ReturnType<typeof addDeviceAction>>) => {
         if (add.href === newMachineHref) return t('add.any')
+        if (add.href === newVirtualMachineHref) return t('add.virtualMachine')
         return add.href === connectExternalDeviceHref ? t('add.external') : t('add.managed')
       },
       choices: {

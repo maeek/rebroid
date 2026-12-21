@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
-import { type MachineKindId } from '@/shared/model/machines/machine-kinds'
+import { newVirtualMachineHref, type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import { ConnectDeviceLink } from '@/shared/ui/device-frame/connect-device-link'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -15,6 +15,7 @@ import artwork from './virtual-device-artwork.module.css'
 
 const paths = [
   { id: 'android', kind: 'managed' },
+  { id: 'virtual-machine', kind: 'virtualMachine' },
   { id: 'external', kind: 'external' }
 ] as const satisfies readonly { id: MachineKindId; kind: string }[]
 const defaultKinds: readonly MachineKindId[] = ['android', 'external']
@@ -50,6 +51,30 @@ const VirtualDeviceArtwork = () => (
   </span>
 )
 
+/** A desktop in a window: the guest screen of a virtual machine, with its taskbar and one open window. */
+const VirtualMachineArtwork = () => (
+  <span
+    aria-hidden='true'
+    className={artwork.artwork}
+  >
+    <span className={artwork.window}>
+      <span className={artwork.bar}>
+        <span className={artwork.indicator} />
+      </span>
+      <span className={artwork.desktop}>
+        <span className={artwork.desktopWindow}>
+          <span className={artwork.desktopLine} />
+          <span className={artwork.desktopLine} />
+          <span className={artwork.desktopLineShort} />
+        </span>
+        <span className={artwork.taskbar} />
+      </span>
+    </span>
+  </span>
+)
+
+const hrefOf = { managed: '/machines/new/android', virtualMachine: newVirtualMachineHref } as const
+
 /** Each card opens its setup; connecting a phone opens the dialog over this page. */
 const AddDeviceChooserLink = ({ kind, children }: { kind: (typeof paths)[number]['kind']; children: ReactNode }) => {
   const props = {
@@ -66,7 +91,7 @@ const AddDeviceChooserLink = ({ kind, children }: { kind: (typeof paths)[number]
     <ConnectDeviceLink {...props} />
   ) : (
     <Link
-      href='/machines/new/android'
+      href={hrefOf[kind]}
       {...props}
     />
   )
@@ -92,7 +117,10 @@ export const AddDeviceChooser = ({
           aria-busy={loading || undefined}
           aria-label={t('chooser.options')}
           role='group'
-          className='grid w-full max-w-[68rem] gap-3 sm:grid-cols-2 sm:gap-5'
+          className={cn(
+            'grid w-full gap-3 sm:grid-cols-2 sm:gap-5',
+            kinds.length > 2 ? 'max-w-[96rem] xl:grid-cols-3' : 'max-w-[68rem]'
+          )}
         >
           {paths
             .filter(path => kinds.includes(path.id))
@@ -120,14 +148,14 @@ export const AddDeviceChooser = ({
                 >
                   <span className={artworkClass}>
                     <span className='block w-full min-w-0 max-w-72'>
-                      {path.kind === 'managed' ? (
-                        <VirtualDeviceArtwork />
-                      ) : (
+                      {path.kind === 'managed' ? <VirtualDeviceArtwork /> : null}
+                      {path.kind === 'virtualMachine' ? <VirtualMachineArtwork /> : null}
+                      {path.kind === 'external' ? (
                         <StateIllustration
                           kind='external-devices'
                           size='page'
                         />
-                      )}
+                      ) : null}
                     </span>
                   </span>
                   <span className='grid min-w-0 gap-1'>

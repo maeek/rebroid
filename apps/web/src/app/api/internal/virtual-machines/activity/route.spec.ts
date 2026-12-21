@@ -181,7 +181,7 @@ describe('virtual machine activity from the orchestrator', () => {
   })
 
   it('rejects callers without the secret and malformed or unknown reports', async () => {
-    expect((await send(report({ action: 'delete' }))).status).toBe(400)
+    expect((await send(report({ action: 'migrate' }))).status).toBe(400)
     expect((await send(report({ actor: { kind: 'admin' } }))).status).toBe(400)
     expect((await send(report({ reportId: 'not-an-id' }))).status).toBe(400)
     expect((await send(report({ extra: true }))).status).toBe(400)

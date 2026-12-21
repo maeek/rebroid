@@ -31,6 +31,7 @@ import {
   IconStack2,
   IconTextRecognition,
   IconToggleLeft,
+  IconTemplate,
   IconTopologyStar3,
   IconUser,
   IconUsers,
@@ -157,6 +158,12 @@ const adminSections: NavigationGroupSource[] = [
         name: 'vmStoragePools',
         href: '/virtual-machines/storage-pools',
         Icon: IconDatabaseCog,
+        feature: 'feature.virtual-machines'
+      },
+      {
+        name: 'vmTemplates',
+        href: '/virtual-machines/templates',
+        Icon: IconTemplate,
         feature: 'feature.virtual-machines'
       }
     ]

@@ -118,12 +118,7 @@ const Sections = ({
   )
 }
 
-/**
- * The docked console sits above the overview and hardware workspace on desktop; on phones it remains in its own pane.
- */
-const hasDockedMachineConsole = (view: VirtualMachineView) =>
-  view === 'overview' || view === 'console' || view === 'devices' || view === 'xml'
-
+/** The console stays docked above every section on desktop, so switching sections keeps it connected; phones give it its own pane. */
 export const MachineLayout = ({
   identity,
   actions,
@@ -150,7 +145,6 @@ export const MachineLayout = ({
       key={identity ? `${identity.hostId}/${identity.uuid}` : undefined}
       view={view}
       placement='top'
-      desktopViewerVisible={hasDockedMachineConsole(view)}
       initialPane={initialPane}
       liveScreenAvailable
       loading={loading}

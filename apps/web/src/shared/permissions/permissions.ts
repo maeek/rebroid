@@ -283,6 +283,20 @@ export const permissionDefinitions = [
       'See, take, revert and delete snapshots of owned virtual machines. Reverting discards what happened since the snapshot. Requires View virtual machines.'
   },
   {
+    id: 'virtual-machines:create',
+    category: 'virtual-machines',
+    name: 'Create virtual machines from templates',
+    description:
+      'Create virtual machines from the templates administrators make available, owned by the creator. Each template can limit how many one user has. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:delete',
+    category: 'virtual-machines',
+    name: 'Delete virtual machines',
+    description:
+      'Delete owned virtual machines, and the disks only they use. Deleted machines and disks cannot be brought back. Requires View virtual machines.'
+  },
+  {
     id: 'virtual-machines:open-console',
     category: 'virtual-machines',
     name: 'Open virtual machine consoles',

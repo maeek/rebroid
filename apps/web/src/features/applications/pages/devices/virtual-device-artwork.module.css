@@ -75,3 +75,49 @@
   background: url('/auth-android-backdrop.svg') center / contain no-repeat;
   filter: grayscale(1);
 }
+
+/* A guest desktop: wallpaper, one open window and a taskbar, in the same casing as the handset. */
+.desktop {
+  position: relative;
+  display: grid;
+  width: 88%;
+  height: 78%;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 1.2cqi;
+  background:
+    radial-gradient(circle at 75% 20%, color-mix(in oklab, var(--color-primary) 45%, transparent), transparent 55%),
+    linear-gradient(160deg, #2b3640, #161b21);
+}
+
+.desktopWindow {
+  display: grid;
+  width: 52%;
+  align-content: start;
+  gap: 1.6cqi;
+  padding: 5cqi 3cqi 3cqi;
+  border-radius: 1cqi;
+  background:
+    linear-gradient(#4a4e52, #4a4e52) top / 100% 3cqi no-repeat,
+    #20262c;
+  box-shadow: 0 1cqi 2cqi -1cqi #0009;
+}
+
+.desktopLine,
+.desktopLineShort {
+  height: 1.2cqi;
+  border-radius: 1cqi;
+  background: #5b6168;
+}
+
+.desktopLineShort {
+  width: 60%;
+  background: var(--color-primary);
+}
+
+.taskbar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 9%;
+  background: #0f1317d9;
+}

@@ -60,7 +60,8 @@
       "vmHosts": "Hosts",
       "vmMachines": "Machines",
       "vmNetworks": "Networks",
-      "vmStoragePools": "Storage pools"
+      "vmStoragePools": "Storage pools",
+      "vmTemplates": "Templates"
     },
     "groups": {
       "docker": "Docker",

@@ -52,6 +52,7 @@ import { MachineConsoleSection, MachineXmlSection, MachineRecoverySection } from
 import { MachineViewNavigation } from '../machine/machine-view-navigation'
 import { MachineSnapshotsSection } from '../machine/recovery/machine-snapshots-section'
 import { useRouteMachineView } from '../machine/use-route-machine-view'
+import { MachineMoreMenu } from '../provisioning/delete-machine-dialog'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
 import { noHardwareLinks, type MachineHardwareLinks } from './hardware-links'
 import { UnownedOwnerValue } from './owner-field-value'
@@ -172,6 +173,11 @@ const FrameContent = ({
             host={host}
             abilities={adminAbilities}
             onConfirm={setConfirming}
+          />
+          <MachineMoreMenu
+            machine={machine}
+            canDelete
+            afterDelete='/virtual-machines/machines'
           />
           {machine.ownerUserId === null ? null : (
             <Button

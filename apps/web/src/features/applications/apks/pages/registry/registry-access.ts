@@ -1,16 +1,26 @@
 import { canBrowseApks } from '@/shared/permissions/applications'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import type { RegistryView } from './registry-views'
 
-export type RegistryAccess = { library: boolean; review: boolean }
+export type RegistryAccess = { library: boolean; review: boolean; templates: boolean }
 
-export const registryAccess = (permissions: PermissionMap, isPlatformAdmin: boolean): RegistryAccess => ({
+export const registryAccess = (
+  permissions: PermissionMap,
+  isPlatformAdmin: boolean,
+  virtualMachinesEnabled = false
+): RegistryAccess => ({
   library: canBrowseApks(permissions) || isPlatformAdmin,
-  review: hasPermission(permissions, 'apks:review')
+  review: hasPermission(permissions, 'apks:review'),
+  templates: virtualMachinesEnabled && virtualMachineAbilities(permissions, isPlatformAdmin).create
 })
 
-/** The section to show: review only when asked for and allowed, or when it is the only one allowed. */
+/** The sections the account may open, in the order the switcher shows them. */
+export const registryViews = (access: RegistryAccess): RegistryView[] =>
+  (['library', 'review', 'templates'] as const).filter(view => access[view])
+
+/** The section to show: the one asked for when allowed, else the first one allowed. */
 export const resolveRegistryView = (access: RegistryAccess, requested: string | string[] | undefined) => {
-  if (access.review && (requested === 'review' || !access.library)) return 'review' satisfies RegistryView
-  return access.library ? ('library' satisfies RegistryView) : null
+  const allowed = registryViews(access)
+  return allowed.find(view => view === requested) ?? allowed[0] ?? null
 }

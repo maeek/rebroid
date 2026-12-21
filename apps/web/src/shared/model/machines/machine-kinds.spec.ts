@@ -12,15 +12,17 @@ describe('machine kinds', () => {
     expect(ids({ external: true })).toEqual(['external'])
     expect(ids({ android: true, external: true })).toEqual(['android', 'external'])
     expect(ids({ android: false, external: true })).toEqual(['external'])
+    expect(ids({ 'virtual-machine': true })).toEqual(['virtual-machine'])
   })
 
   it('keeps kinds that are not built hidden even when permitted', () => {
-    expect(machineKinds.filter(kind => !kind.built).map(kind => kind.id)).toEqual(['virtual-machine', 'container'])
+    expect(machineKinds.filter(kind => !kind.built).map(kind => kind.id)).toEqual(['container'])
     expect(ids({ android: true, external: true, 'virtual-machine': true, container: true })).toEqual([
       'android',
-      'external'
+      'external',
+      'virtual-machine'
     ])
-    expect(ids({ 'virtual-machine': true, container: true })).toEqual([])
+    expect(ids({ container: true })).toEqual([])
   })
 
   it('links New straight to a single kind, to the chooser for several, and nowhere for none', () => {
@@ -28,8 +30,12 @@ describe('machine kinds', () => {
     expect(newMachineDestination(availableMachineKinds({ android: true }))).toBe('/machines/new/android')
     expect(newMachineDestination(availableMachineKinds({ external: true }))).toBe('/machines/new/android?kind=external')
     expect(newMachineDestination(availableMachineKinds({ android: true, external: true }))).toBe('/machines/new')
-    expect(newMachineDestination(availableMachineKinds({ android: true, 'virtual-machine': true }))).toBe(
+    expect(newMachineDestination(availableMachineKinds({ android: true, container: true }))).toBe(
       '/machines/new/android'
+    )
+    expect(newMachineDestination(availableMachineKinds({ 'virtual-machine': true }))).toBe('/machines/new/vm')
+    expect(newMachineDestination(availableMachineKinds({ android: true, 'virtual-machine': true }))).toBe(
+      '/machines/new'
     )
   })
 

@@ -18,5 +18,6 @@ export const toShellUser = (user: PublicUser): ShellUser => ({
   canInspectRuns: canInspectWorkflowRuns(user.effectivePermissions),
   canBrowseApks: canBrowseApks(user.effectivePermissions),
   canReviewApks: hasPermission(user.effectivePermissions, 'apks:review'),
-  canViewVirtualMachines: virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin).view
+  canViewVirtualMachines: virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin).view,
+  canCreateVirtualMachines: virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin).create
 })
