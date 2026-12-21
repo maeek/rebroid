@@ -18,7 +18,7 @@ const MAX_RATE = 4_294_967_295;
 /** Lists in one network stay far below what an administrator types by hand. */
 const MAX_ITEMS = 1024;
 
-export type NetworkSettingsErrorCode =
+type NetworkSettingsErrorCode =
   'invalid' | 'required' | 'duplicate' | 'outside' | 'not_allowed';
 
 /** One refused field. `field` is a dotted path into the settings, such as `ips.0.dhcp.hosts.2.mac`. */

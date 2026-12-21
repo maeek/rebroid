@@ -52,6 +52,11 @@ export class PendingChangeDto {
   fields!: PendingFieldChangeDto[];
 }
 
+export class PendingXmlDto {
+  @ApiProperty() running!: string;
+  @ApiProperty() next!: string;
+}
+
 export class MachinePendingChangesDto {
   @ApiProperty({
     description:
@@ -60,12 +65,20 @@ export class MachinePendingChangesDto {
   running!: boolean;
   @ApiProperty({ type: [PendingChangeDto] })
   changes!: PendingChangeDto[];
+  @ApiProperty({
+    type: PendingXmlDto,
+    nullable: true,
+    description:
+      'The XML the machine runs with and its stored definition, for administrators of a running machine; null otherwise.',
+  })
+  xml!: PendingXmlDto | null;
 }
 
 export const machinePendingChangesDto = (
   value: MachinePendingChanges,
 ): MachinePendingChangesDto => ({
   running: value.running,
+  xml: value.xml,
   changes: value.changes.map((change) =>
     change.scope === 'device'
       ? { ...change, area: null }

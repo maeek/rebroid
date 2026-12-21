@@ -273,6 +273,68 @@ export class LibvirtMachineDefinitionService implements LibvirtMachineDefinition
     );
   }
 
+  async discardPending(
+    ref: MachineRef,
+    expectedRevision: string,
+    signal?: AbortSignal,
+  ): Promise<MachineDefinitionOutcome> {
+    const uuid = uuidBytes(ref.uuid);
+    return this.registry.call(
+      ref.hostId,
+      { procedure: 'domainDefineXmlFlags', kind: 'lifecycle', signal },
+      async (client, callSignal) => {
+        const options = { signal: callSignal };
+        const { dom, persistent, xml } = await this.load(
+          client,
+          uuid,
+          callSignal,
+        );
+        if (!persistent) throw new LibvirtAdapterError('Unsupported');
+        if (definitionRevision(xml) !== expectedRevision)
+          return { status: 'stale' };
+        const running = dom.id >= 0;
+        if (!running)
+          return {
+            status: 'applied',
+            definition: definitionOf(xml, true, false),
+            appliesAt: 'already',
+          };
+        // The running configuration without its runtime-only parts, with the secrets a definition must keep.
+        const { xml: runningXml } = await client.domainGetXmlDesc(
+          {
+            dom,
+            flags: DomainXMLFlags.MIGRATABLE | DomainXMLFlags.SECURE,
+          },
+          options,
+        );
+        try {
+          await client.domainDefineXmlFlags(
+            { xml: runningXml, flags: DomainDefineFlags.VALIDATE },
+            options,
+          );
+        } catch (error) {
+          if (!isRejection(error)) throw error;
+          logger.warn(
+            `Host ${ref.hostId} refused the running definition: ${error instanceof LibvirtError ? error.code : 'invalid'}`,
+          );
+          return {
+            status: 'invalid',
+            errors: [{ deviceId: null, field: null, code: 'rejected' }],
+          };
+        }
+        const after = await client.domainGetXmlDesc(
+          { dom, flags: STORED_WITH_SECRETS },
+          options,
+        );
+        return {
+          status: 'applied',
+          definition: definitionOf(after.xml, true, running),
+          appliesAt: 'already',
+        };
+      },
+    );
+  }
+
   /** The domain and the XML the editor works on: the stored definition, or the live one of a transient machine. */
   private async load(
     client: LibvirtClient,

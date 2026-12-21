@@ -12,6 +12,7 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { MachineDefinitionService } from '../definition/machine-definition.service';
 import {
+  DiscardPendingDefinitionDto,
   MachineDefinitionDto,
   MachineDefinitionPreviewDto,
   MachineHostDeviceDto,
@@ -99,6 +100,28 @@ export class MachineDefinitionController {
         userContext(caller),
         { hostId, uuid },
         machineDefinitionChange(dto),
+      ),
+    );
+  }
+
+  @Post('pending/discard')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Drops the changes a running machine waits to get at its next start: the configuration it runs with becomes its stored definition again. A machine that is off is left as it is. 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` when the host refuses the running configuration, or for an owner when a waiting change is one their editor does not show.',
+  })
+  @ApiOkResponse({ type: MachineDefinitionUpdateResponseDto })
+  async discardPending(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('uuid') uuid: string,
+    @Body() dto: DiscardPendingDefinitionDto,
+  ): Promise<MachineDefinitionUpdateResponseDto> {
+    return machineDefinitionUpdateDto(
+      await this.definitions.discardPending(
+        userContext(caller),
+        { hostId, uuid },
+        dto.expectedRevision,
       ),
     );
   }

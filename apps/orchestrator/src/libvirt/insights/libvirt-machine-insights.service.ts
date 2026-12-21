@@ -110,9 +110,11 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
       { procedure: 'domainGetXmlDesc', kind: 'read', signal },
       async (client, callSignal) => {
         const loaded = await this.load(client, ref, callSignal);
+        const drift = await this.drift(client, loaded, callSignal);
         return {
           running: loaded.running,
-          changes: await this.changes(client, loaded, callSignal),
+          changes: drift?.changes ?? [],
+          xml: drift?.xml ?? null,
         };
       },
     );
@@ -214,8 +216,8 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
           disks,
           memory: running ? memoryHealthOf(stats?.stats ?? []) : null,
           messages,
-          pendingChanges: (await this.changes(client, loaded, callSignal))
-            .length,
+          pendingChanges:
+            (await this.drift(client, loaded, callSignal))?.changes.length ?? 0,
         };
       },
     );
@@ -278,18 +280,33 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
     );
   }
 
-  private async changes(
+  /**
+   * The running configuration and the stored one, and what differs. The
+   * running side is read as migratable XML: without what the hypervisor fills
+   * in at start (resolved listen addresses, a network's actual interface type,
+   * implicit input devices), which is also what discarding the changes stores.
+   */
+  private async drift(
     client: LibvirtClient,
-    { dom, running, persistent, liveXml }: Loaded,
+    { dom, running, persistent }: Loaded,
     signal: AbortSignal,
   ) {
     // A machine that is off starts with its stored definition; a transient one has none.
-    if (!running || !persistent) return [];
-    const { xml } = await client.domainGetXmlDesc(
-      { dom, flags: DomainXMLFlags.INACTIVE },
-      { signal },
-    );
-    return parsed(() => pendingChangesOf(liveXml, xml));
+    if (!running || !persistent) return null;
+    const [{ xml: runningXml }, { xml: nextXml }] = await Promise.all([
+      client.domainGetXmlDesc(
+        { dom, flags: DomainXMLFlags.MIGRATABLE },
+        { signal },
+      ),
+      client.domainGetXmlDesc(
+        { dom, flags: DomainXMLFlags.INACTIVE },
+        { signal },
+      ),
+    ]);
+    return {
+      changes: parsed(() => pendingChangesOf(runningXml, nextXml)),
+      xml: { running: runningXml, next: nextXml },
+    };
   }
 
   private async load(

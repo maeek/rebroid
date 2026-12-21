@@ -25,7 +25,7 @@ import {
 } from './typed-params';
 
 /** The largest unsigned 32-bit value: libvirt's `UINT` parameters and counts. */
-export const UINT_MAX = 4_294_967_295;
+const UINT_MAX = 4_294_967_295;
 
 /** The most virtual CPUs or I/O threads libvirt's protocol reports at once (`REMOTE_VCPUINFO_MAX`). */
 export const MAX_VCPUS = 16_384;

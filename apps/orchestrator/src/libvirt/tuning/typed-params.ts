@@ -29,7 +29,7 @@ export const MEMORY_PARAM_UNLIMITED = 9_007_199_254_740_991n;
 type Values = ReadonlyMap<string, number | string>;
 
 /** Typed parameters by field, with 64-bit numbers as numbers and booleans as 0 or 1. */
-export const paramValues = (params: readonly TypedParam[]): Values => {
+const paramValues = (params: readonly TypedParam[]): Values => {
   const values = new Map<string, number | string>();
   for (const { field, value } of params) {
     if (value.type === PARAM_STRING) values.set(field, value.value);
@@ -50,7 +50,7 @@ const textOf = (values: Values, field: string): string | null => {
   return typeof value === 'string' ? value : null;
 };
 
-export const intParam = (field: string, value: number): TypedParam => ({
+const intParam = (field: string, value: number): TypedParam => ({
   field,
   value: { type: PARAM_INT, value },
 });
@@ -60,7 +60,7 @@ export const uintParam = (field: string, value: number): TypedParam => ({
   value: { type: PARAM_UINT, value },
 });
 
-export const llongParam = (field: string, value: number): TypedParam => ({
+const llongParam = (field: string, value: number): TypedParam => ({
   field,
   value: { type: PARAM_LLONG, value: BigInt(value) },
 });

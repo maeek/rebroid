@@ -56,6 +56,7 @@ describe('machine definition routes', () => {
       fake.definitionPort,
       world.lifecycle,
       world.model,
+      fake.insightsPort,
     );
     const module = await Test.createTestingModule({
       controllers: [MachineDefinitionController],
@@ -161,6 +162,35 @@ describe('machine definition routes', () => {
       (
         await server.inject({ method: 'GET', url: path, headers: admin })
       ).json(),
+    ).toEqual([]);
+  });
+
+  it('drops the changes a running machine waits for', async () => {
+    const before = (await get(machines.web)).json();
+    const edited = await patch(machines.web, {
+      expectedRevision: before.revision,
+      resources: { vcpus: 4, memoryMiB: 1024 },
+      devices: [],
+    });
+    expect(edited.json().appliesAt).toBe('next-start');
+    const pending = await fake.insightsPort.pendingChanges(machines.web);
+    expect(pending.changes).not.toHaveLength(0);
+
+    const discard = (expectedRevision: string, headers = admin) =>
+      server.inject({
+        method: 'POST',
+        url: url(machines.web) + '/pending/discard',
+        headers,
+        payload: { expectedRevision },
+      });
+    expect((await discard(before.revision)).statusCode).toBe(409);
+    expect((await discard(edited.json().revision, bob)).statusCode).toBe(404);
+    const response = await discard(edited.json().revision, alice);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().resources).toEqual({ vcpus: 2, memoryMiB: 1024 });
+    expect(
+      (await fake.insightsPort.pendingChanges(machines.web)).changes,
     ).toEqual([]);
   });
 

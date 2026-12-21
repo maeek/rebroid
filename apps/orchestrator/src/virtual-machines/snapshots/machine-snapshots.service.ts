@@ -20,9 +20,10 @@ import type { Caller } from '../scope/caller';
 const offStates = new Set(['shutoff', 'crashed']);
 
 /**
- * A machine's snapshots. Anyone who sees the machine may list them; only
- * administrators take, revert or delete one, because a snapshot holds the
- * guest's disks and memory and reverting discards what happened since.
+ * A machine's snapshots. Anyone who sees the machine may list, take, revert
+ * and delete them; the web app grants owners this with its own permission,
+ * because a snapshot holds the guest's disks and memory and reverting
+ * discards what happened since.
  *
  * Each change is a machine change: admitted as `vm_change` (refused during a
  * restore), queued behind the machine's other changes and recorded in the
@@ -56,7 +57,7 @@ export class MachineSnapshotsService {
     ref: MachineRef,
     request: SnapshotRequest,
   ): Promise<MachineSnapshot> {
-    this.assertAdmin(context.caller, ref);
+    this.assertVisible(context.caller, ref);
     return this.lifecycle.runExclusive(
       context,
       ref,
@@ -82,7 +83,7 @@ export class MachineSnapshotsService {
     ref: MachineRef,
     name: string,
   ): Promise<MachineActionResult> {
-    this.assertAdmin(context.caller, ref);
+    this.assertVisible(context.caller, ref);
     return this.lifecycle.runExclusive(
       context,
       ref,
@@ -112,7 +113,7 @@ export class MachineSnapshotsService {
     ref: MachineRef,
     name: string,
   ): Promise<void> {
-    this.assertAdmin(context.caller, ref);
+    this.assertVisible(context.caller, ref);
     return this.lifecycle.runExclusive(
       context,
       ref,
@@ -125,10 +126,5 @@ export class MachineSnapshotsService {
     if (!this.model.isVisible(caller, ref)) {
       throw new LibvirtAdapterError('NotFound');
     }
-  }
-
-  private assertAdmin(caller: Caller, ref: MachineRef) {
-    if (caller.scope !== 'all') throw new LibvirtAdapterError('NotFound');
-    this.assertVisible(caller, ref);
   }
 }

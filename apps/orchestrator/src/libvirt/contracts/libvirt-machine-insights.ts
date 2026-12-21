@@ -45,6 +45,12 @@ export type PendingChange =
 export interface MachinePendingChanges {
   running: boolean;
   changes: PendingChange[];
+  /**
+   * The public XML the machine runs with (migratable: without values the
+   * hypervisor fills in) and its stored definition; null when nothing waits
+   * for a start.
+   */
+  xml: { running: string; next: string } | null;
 }
 
 /** Whether the host's hypervisor supports a value: `unknown` when it does not report it. */
@@ -61,7 +67,7 @@ export interface CompatibilityCheck {
 }
 
 /** One CPU mode of the hypervisor, with the CPU model it resolves to when the host names one. */
-export interface CompatibilityCpuMode {
+interface CompatibilityCpuMode {
   name: string;
   supported: boolean;
   /** For `host-model`: the CPU model it stands for on this host. */
@@ -146,7 +152,7 @@ export interface MachineHealth {
 /** Where a guest interface address came from. */
 export type GuestAddressSource = 'agent' | 'lease' | 'arp';
 
-export interface GuestAddress {
+interface GuestAddress {
   address: string;
   prefix: number;
   family: 'ipv4' | 'ipv6';

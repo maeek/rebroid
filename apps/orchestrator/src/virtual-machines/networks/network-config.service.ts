@@ -9,17 +9,13 @@ import { errorBody } from '../../common/errors/error-body';
 import type { NetworkRef } from '../../libvirt/contracts/libvirt-network';
 import {
   LIBVIRT_NETWORK_CONFIG,
+  LIBVIRT_NETWORK_CONFIG_XML,
+  NetworkXmlInvalidError,
   type LibvirtNetworkConfigPort,
+  type LibvirtNetworkConfigXml,
   type NetworkDhcpLease,
   type NetworkSettings,
 } from '../../libvirt/contracts/libvirt-network-config';
-import {
-  applyNetworkSettings,
-  keepIdentity,
-  liveUpdatesBetween,
-  readNetworkConfig,
-} from '../../libvirt/networks/network-config-xml';
-import { XmlParseError } from '../../libvirt/xml/xml-document';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { Caller } from '../scope/caller';
 import {
@@ -84,6 +80,8 @@ export class NetworkConfigService {
   constructor(
     @Inject(LIBVIRT_NETWORK_CONFIG)
     private readonly port: LibvirtNetworkConfigPort,
+    @Inject(LIBVIRT_NETWORK_CONFIG_XML)
+    private readonly codec: LibvirtNetworkConfigXml,
     private readonly model: InventoryReadModel,
   ) {}
 
@@ -146,7 +144,9 @@ export class NetworkConfigService {
       const running = this.settingsOf(documents.live);
       const stored = this.settingsOf((await this.port.read(ref)).config);
       const updates =
-        running && stored ? liveUpdatesBetween(running, stored) : null;
+        running && stored
+          ? this.codec.liveUpdatesBetween(running, stored)
+          : null;
       if (updates) {
         // A refused live update leaves the stored change in place: it applies at the next start.
         await this.port
@@ -167,21 +167,21 @@ export class NetworkConfigService {
   ): string {
     try {
       if (change.settings !== undefined) {
-        const current = readNetworkConfig(stored);
-        if (current.settings === null) {
+        if (this.codec.readSettings(stored) === null) {
           // The structured editor would drop what it cannot write.
           throw this.invalid([{ field: 'settings', code: 'not_allowed' }]);
         }
         const errors = checkNetworkSettings(change.settings);
         if (errors.length > 0) throw this.invalid(errors);
-        return applyNetworkSettings(stored, change.settings);
+        return this.codec.applySettings(stored, change.settings);
       }
-      const xml = keepIdentity(change.xml ?? '', name, ref.uuid);
+      const xml = this.codec.keepIdentity(change.xml ?? '', name, ref.uuid);
       if (xml === null)
         throw this.invalid([{ field: 'xml', code: 'not_allowed' }]);
       return xml;
     } catch (error) {
-      if (error instanceof XmlParseError) throw this.invalid([xmlError]);
+      if (error instanceof NetworkXmlInvalidError)
+        throw this.invalid([xmlError]);
       throw error;
     }
   }
@@ -212,7 +212,7 @@ export class NetworkConfigService {
 
   private settingsOf(xml: string): NetworkSettings | null {
     try {
-      return readNetworkConfig(xml).settings;
+      return this.codec.readSettings(xml);
     } catch {
       return null;
     }

@@ -15,14 +15,14 @@ import {
 } from '../xml/xml-document';
 
 /** An interface of the machine as tuning addresses it. */
-export interface TuningInterface {
+interface TuningInterface {
   /** Lower case. */
   mac: string;
   target: string | null;
 }
 
 /** A disk of the machine as tuning addresses it. */
-export interface TuningDisk {
+interface TuningDisk {
   target: string;
   device: string;
 }

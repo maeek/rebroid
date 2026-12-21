@@ -263,7 +263,7 @@ class NumaPairDto {
   config!: NumaTuningDto | null;
 }
 
-export class BandwidthLimitsDto {
+class BandwidthLimitsDto {
   @ApiProperty({ description: 'Average rate in KiB/s; at least 1.' })
   @IsInt()
   @Min(1)

@@ -101,7 +101,7 @@ export interface NetworkDocuments {
   live: string | null;
 }
 
-export type NetworkUpdateSection =
+type NetworkUpdateSection =
   'dhcp-host' | 'dhcp-range' | 'dns-host' | 'portgroup';
 
 /** One change applied to a running network without restarting it. */
@@ -152,4 +152,30 @@ export interface LibvirtNetworkConfigPort {
     ref: NetworkRef,
     signal?: AbortSignal,
   ): Promise<NetworkDhcpLease[]>;
+}
+
+/** Injection token for the network XML codec. The adapter binds it with `useExisting`. */
+export const LIBVIRT_NETWORK_CONFIG_XML = Symbol('LIBVIRT_NETWORK_CONFIG_XML');
+
+/** XML that is not a well-formed `<network>` document. */
+export class NetworkXmlInvalidError extends Error {
+  override name = 'NetworkXmlInvalidError';
+}
+
+/**
+ * Reads and writes a network's XML for the structured editor, without a host.
+ * Every method throws `NetworkXmlInvalidError` for XML it cannot parse.
+ */
+export interface LibvirtNetworkConfigXml {
+  /** The editable settings, or null when the XML uses something the editor does not write. */
+  readSettings(xml: string): NetworkSettings | null;
+  /** The XML with the settings written into it; everything they do not cover is kept. */
+  applySettings(xml: string, settings: NetworkSettings): string;
+  /** Hand-written XML with the network's own name and UUID, or null when they differ. */
+  keepIdentity(xml: string, name: string, uuid: string): string | null;
+  /** The updates that bring a running network to `next` without a restart, or null when it needs one. */
+  liveUpdatesBetween(
+    live: NetworkSettings,
+    next: NetworkSettings,
+  ): NetworkLiveUpdate[] | null;
 }

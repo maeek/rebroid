@@ -18,7 +18,12 @@ import {
   type MachineDefinition,
   type MachineDefinitionChange,
 } from '../../libvirt/contracts/libvirt-machine-definition';
+import {
+  LIBVIRT_MACHINE_INSIGHTS,
+  type LibvirtMachineInsightsPort,
+} from '../../libvirt/contracts/libvirt-machine-insights';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { ownerSeesAllPending } from '../insights/machine-insights.service';
 import type { MachineActionContext } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
 import type { Caller } from '../scope/caller';
@@ -104,6 +109,8 @@ export class MachineDefinitionService {
     private readonly definitions: LibvirtMachineDefinitionPort,
     private readonly lifecycle: VirtualMachineLifecycleService,
     private readonly model: InventoryReadModel,
+    @Inject(LIBVIRT_MACHINE_INSIGHTS)
+    private readonly insights: LibvirtMachineInsightsPort,
   ) {}
 
   async hostDevices(caller: Caller, ref: MachineRef) {
@@ -207,6 +214,78 @@ export class MachineDefinitionService {
           );
         }
         // The snapshot follows the change without waiting for libvirt's event.
+        await this.model.readFresh(machine, signal).catch(() => undefined);
+        return {
+          definition: visibleDefinition(context.caller, outcome.definition),
+          appliesAt: outcome.appliesAt,
+        };
+      },
+      ({ appliesAt }) => ({ appliesAt }),
+    );
+  }
+
+  /**
+   * Drops the changes a running machine waits to get at its next start by
+   * storing the configuration it runs with. Recorded as "Edit definition".
+   * 409 `definition_conflict` when `expectedRevision` is stale; 422
+   * `definition_invalid` when the host refuses the running configuration or
+   * an owner would drop a change their editor does not show.
+   */
+  async discardPending(
+    context: MachineActionContext,
+    ref: MachineRef,
+    expectedRevision: string,
+  ): Promise<MachineDefinitionUpdate> {
+    if (!this.model.isVisible(context.caller, ref)) {
+      throw new LibvirtAdapterError('NotFound');
+    }
+    return this.lifecycle.runExclusive(
+      context,
+      ref,
+      { action: 'edit-definition' },
+      async (machine, signal) => {
+        if (!this.model.isVisible(context.caller, machine)) {
+          throw new LibvirtAdapterError('NotFound');
+        }
+        if (context.caller.scope !== 'all') {
+          const { changes } = await this.insights.pendingChanges(
+            machine,
+            signal,
+          );
+          if (!ownerSeesAllPending(changes)) {
+            throw new UnprocessableEntityException(
+              errorBody(
+                'definition_invalid',
+                'Some waiting changes can only be dropped by an administrator.',
+                {
+                  errors: [{ deviceId: null, field: null, code: 'rejected' }],
+                },
+              ),
+            );
+          }
+        }
+        const outcome = await this.definitions.discardPending(
+          machine,
+          expectedRevision,
+          signal,
+        );
+        if (outcome.status === 'stale') {
+          throw new ConflictException(
+            errorBody(
+              'definition_conflict',
+              'The machine’s definition changed since it was read.',
+            ),
+          );
+        }
+        if (outcome.status === 'invalid') {
+          throw new UnprocessableEntityException(
+            errorBody(
+              'definition_invalid',
+              'The host refused the running configuration.',
+              { errors: outcome.errors },
+            ),
+          );
+        }
         await this.model.readFresh(machine, signal).catch(() => undefined);
         return {
           definition: visibleDefinition(context.caller, outcome.definition),

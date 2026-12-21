@@ -180,6 +180,15 @@ export class MachineDeviceOperationDto {
   xml?: string;
 }
 
+export class DiscardPendingDefinitionDto {
+  @ApiProperty({
+    description: 'The `revision` of the stored definition the caller read.',
+  })
+  @IsString()
+  @Matches(/^[0-9a-f]{64}$/)
+  expectedRevision!: string;
+}
+
 export class UpdateMachineDefinitionDto {
   @ApiPropertyOptional({
     type: 'object',

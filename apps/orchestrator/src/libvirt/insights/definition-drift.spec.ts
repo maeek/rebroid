@@ -21,6 +21,30 @@ describe('pendingChangesOf', () => {
     expect(pendingChangesOf(running, stored)).toEqual([]);
   });
 
+  it('ignores the implicit PS/2 keyboard that migratable XML leaves out', () => {
+    const machine = (inputs: string) =>
+      `<domain><devices><input type='mouse' bus='ps2'/>${inputs}</devices></domain>`;
+
+    expect(
+      pendingChangesOf(
+        machine(''),
+        machine("<input type='keyboard' bus='ps2'/>"),
+      ),
+    ).toEqual([]);
+  });
+
+  it('ignores the format of a drive without media', () => {
+    const drive = (driver: string) =>
+      `<domain><devices><disk type='file' device='cdrom'>${driver}<target dev='sdb' bus='sata'/><readonly/></disk></devices></domain>`;
+
+    expect(
+      pendingChangesOf(
+        drive(''),
+        drive("<driver name='qemu' type='raw'/>"),
+      ).filter((change) => change.scope === 'device'),
+    ).toEqual([]);
+  });
+
   it('reports a NIC added while the machine runs under its editor id', () => {
     const next = stored
       .replace(

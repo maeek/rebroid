@@ -29,6 +29,12 @@ const ownerChange = (change: PendingChange): PendingChange | null => {
   return fields.length ? { ...change, fields } : null;
 };
 
+/** Whether an owner sees every pending change whole, so dropping them all drops nothing hidden from them. */
+export const ownerSeesAllPending = (changes: readonly PendingChange[]) =>
+  changes.every(
+    (change) => ownerChange(change)?.fields.length === change.fields.length,
+  );
+
 /** Device ids an owner's editor shows: `disk:`, `interface:` and `graphics:`. */
 const ownerSubject = (subject: string) =>
   subject === 'setting:vcpus' ||
@@ -63,6 +69,8 @@ export class MachineInsightsService {
       changes: result.changes
         .map(ownerChange)
         .filter((change) => change !== null),
+      // The XML names host paths and devices an owner's editor does not show.
+      xml: null,
     };
   }
 

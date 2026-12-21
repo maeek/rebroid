@@ -115,14 +115,48 @@ const fieldChanges = (
     }))
     .filter((field) => field.running !== field.next);
 
+/**
+ * A drive without media has no image, so the format its definition names is
+ * not one it runs with: the hypervisor reports the drive without it.
+ */
+const dropEmptyDriveFormat = (disk: Element) => {
+  if (disk.tagName !== 'disk' || firstChild(disk, 'source')) return;
+  const driver = firstChild(disk, 'driver');
+  if (!driver) return;
+  driver.removeAttribute('type');
+  // A driver left naming only the hypervisor says nothing a missing one does not.
+  const named = Array.from({ length: driver.attributes.length }).every(
+    (_, index) => driver.attributes.item(index)?.name === 'name',
+  );
+  if (named && !childElements(driver).length) disk.removeChild(driver);
+};
+
 /** Compares two devices' XML, leaving out an address only one side has. */
 const sameDevice = (running: DefinitionDevice, next: DefinitionDevice) => {
   const a = elementOf(running.xml);
   const b = elementOf(next.xml);
+  if (!firstChild(a, 'source') || !firstChild(b, 'source')) {
+    dropEmptyDriveFormat(a);
+    dropEmptyDriveFormat(b);
+  }
   const skip = new Set<string>();
   if (!firstChild(a, 'address') || !firstChild(b, 'address'))
     skip.add('address');
   return canonical(a, null, skip) === canonical(b, null, skip);
+};
+
+/**
+ * The PS/2 mouse and keyboard the hypervisor adds to every PC machine. The
+ * running XML is read as migratable, which leaves them out, so one side
+ * having them is no change.
+ */
+const isImplicitInput = (device: DefinitionDevice) => {
+  if (device.kind !== 'input') return false;
+  const input = elementOf(device.xml);
+  return (
+    attribute(input, 'bus') === 'ps2' &&
+    ['mouse', 'keyboard'].includes(attribute(input, 'type') ?? '')
+  );
 };
 
 const deviceChanges = (
@@ -136,6 +170,7 @@ const deviceChanges = (
     const key = deviceKey(device);
     const previous = before.get(key);
     if (!previous) {
+      if (isImplicitInput(device)) continue;
       changes.push({
         scope: 'device',
         id: device.id,
@@ -158,7 +193,7 @@ const deviceChanges = (
     });
   }
   for (const [key, device] of before) {
-    if (matched.has(key)) continue;
+    if (matched.has(key) || isImplicitInput(device)) continue;
     changes.push({
       scope: 'device',
       id: device.id,

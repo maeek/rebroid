@@ -137,7 +137,13 @@ describe('LibvirtMachineInsightsService', () => {
           fields: [{ name: 'vcpus', running: '1', next: '2' }],
         }),
       ],
+      xml: { running: runningXml, next: storedXml },
     });
+    // The running side is read without what the hypervisor fills in at start.
+    expect(client.domainGetXmlDesc).toHaveBeenCalledWith(
+      { dom, flags: DomainXMLFlags.MIGRATABLE },
+      expect.anything(),
+    );
   });
 
   it('has nothing pending for a machine that is off', async () => {
@@ -146,6 +152,7 @@ describe('LibvirtMachineInsightsService', () => {
     expect(await service.pendingChanges(ref)).toEqual({
       running: false,
       changes: [],
+      xml: null,
     });
   });
 

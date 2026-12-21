@@ -37,11 +37,11 @@ export interface NetworkConfigRead {
 const isEditableMode = (value: string): value is EditableForwardMode =>
   (editableForwardModes as readonly string[]).includes(value);
 
-export const isDirectMode = (mode: EditableForwardMode): boolean =>
+const isDirectMode = (mode: EditableForwardMode): boolean =>
   (directForwardModes as readonly string[]).includes(mode);
 
 /** Whether a mode puts guests on an existing host bridge or interface, so the network has no addresses. */
-export const carriesNoAddresses = (settings: NetworkSettings): boolean =>
+const carriesNoAddresses = (settings: NetworkSettings): boolean =>
   isDirectMode(settings.forward.mode) || settings.forward.mode === 'bridge';
 
 const integerOf = (text: string | null): number | null => {
@@ -272,7 +272,7 @@ const writeBandwidth = (
 };
 
 /** The `<host>` element of a fixed DHCP lease. */
-export const dhcpHostElement = (
+const dhcpHostElement = (
   document: XmlDocument,
   host: NetworkDhcpHost,
 ): Element => {

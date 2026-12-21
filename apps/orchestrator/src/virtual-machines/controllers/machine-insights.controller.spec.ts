@@ -97,6 +97,7 @@ describe('machine insight routes', () => {
     expect((await get(machines.web, 'definition/pending')).json()).toEqual({
       running: true,
       changes: [],
+      xml: { running: expect.any(String), next: expect.any(String) },
     });
 
     await editWhileRunning();

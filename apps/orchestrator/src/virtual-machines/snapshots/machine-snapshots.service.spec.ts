@@ -69,8 +69,21 @@ describe('MachineSnapshotsService', () => {
     await expect(service.list(owner, ref)).resolves.toEqual([snapshot]);
   });
 
-  it('lets only administrators change snapshots', async () => {
+  it('lets an owner change the snapshots of a machine they see', async () => {
     const { service, port } = world();
+    await service.create(userContext(owner), ref, { name: 'next' });
+    await service.revert(userContext(owner), ref, 'base');
+    await service.delete(userContext(owner), ref, 'base');
+    expect(port.create).toHaveBeenCalled();
+    expect(port.revert).toHaveBeenCalled();
+    expect(port.delete).toHaveBeenCalled();
+  });
+
+  it('hides the snapshots of a machine the caller does not see', async () => {
+    const { port, service } = world();
+    (
+      service as unknown as { model: { isVisible: () => boolean } }
+    ).model.isVisible = () => false;
     await expect(
       service.create(userContext(owner), ref, { name: 'next' }),
     ).rejects.toMatchObject({ kind: 'NotFound' });

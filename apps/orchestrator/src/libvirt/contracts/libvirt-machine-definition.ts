@@ -186,6 +186,17 @@ export interface LibvirtMachineDefinitionPort {
     change: MachineDefinitionChange,
     signal?: AbortSignal,
   ): Promise<MachineDefinitionOutcome>;
+  /**
+   * Stores the configuration a running machine runs with as its definition,
+   * so the changes waiting for its next start are dropped. `stale` when
+   * `expectedRevision` is not the current revision. A machine that is off
+   * has nothing waiting and is left as it is.
+   */
+  discardPending(
+    ref: MachineRef,
+    expectedRevision: string,
+    signal?: AbortSignal,
+  ): Promise<MachineDefinitionOutcome>;
 }
 
 export interface HostDevice {

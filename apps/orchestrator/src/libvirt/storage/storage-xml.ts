@@ -148,7 +148,7 @@ const assertNewCheckpointName = (name: string): void => {
 };
 
 /** An absolute host path for a file libvirt writes: `Unsupported` otherwise. */
-export const assertHostPath = (path: string): void => {
+const assertHostPath = (path: string): void => {
   if (!isStoragePoolTargetPath(path) || path === '/') {
     throw new LibvirtAdapterError('Unsupported', 'The path is not valid.');
   }

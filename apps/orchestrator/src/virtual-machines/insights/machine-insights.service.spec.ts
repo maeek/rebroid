@@ -51,6 +51,7 @@ const port: LibvirtMachineInsightsPort = {
         fields: [],
       },
     ],
+    xml: { running: '<domain/>', next: '<domain/>' },
   }),
   compatibility: async () => {
     throw new Error('not used');
@@ -72,7 +73,8 @@ const service = new MachineInsightsService(port, model);
 
 describe('MachineInsightsService', () => {
   it('gives an owner only resource fields and the devices their editor shows', async () => {
-    const { changes } = await service.pendingChanges(owner, ref);
+    const { changes, xml } = await service.pendingChanges(owner, ref);
+    expect(xml).toBeNull();
 
     expect(changes).toEqual([
       expect.objectContaining({

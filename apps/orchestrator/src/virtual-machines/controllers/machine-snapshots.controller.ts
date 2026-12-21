@@ -30,6 +30,10 @@ import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
 import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
+import {
+  ApiOpenMachineQuota,
+  OpenMachineQuota,
+} from '../scope/open-machine-quota.decorator';
 import { MachineSnapshotsService } from '../snapshots/machine-snapshots.service';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
 
@@ -39,7 +43,7 @@ const snapshotName = (name: string) => {
   return name;
 };
 
-/** A machine's snapshots: listed for anyone who sees the machine, changed by administrators. */
+/** A machine's snapshots: listed and changed by callers who see the machine. */
 @ApiTags('virtual-machines')
 @Controller('virtual-machines/hosts/:hostId/machines/:uuid/snapshots')
 @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
@@ -69,7 +73,7 @@ export class MachineSnapshotsController {
   @Post()
   @ApiOperation({
     summary:
-      'Takes a snapshot of the machine’s disks, and of its memory while it runs. Administrators only: not found for other callers. 409 `snapshot_exists` for a name the machine already uses, or while a restore runs; 422 `unsupported` when the host cannot snapshot the machine’s disks or firmware.',
+      'Takes a snapshot of the machine’s disks, and of its memory while it runs. Not found when the machine is outside the caller’s scope. 409 `snapshot_exists` for a name the machine already uses, or while a restore runs; 422 `unsupported` when the host cannot snapshot the machine’s disks or firmware.',
   })
   @ApiOkResponse({ type: MachineSnapshotDto })
   async create(
@@ -91,17 +95,19 @@ export class MachineSnapshotsController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Returns the machine to the snapshot: its disks, and its memory and power state when the snapshot has them. What happened since is lost. Administrators only. Returns the machine read again.',
+      'Returns the machine to the snapshot: its disks, and its memory and power state when the snapshot has them. What happened since is lost. A revert that brings a stopped machine back running counts against the open-machine limit. Returns the machine read again.',
   })
+  @ApiOpenMachineQuota()
   @ApiOkResponse({ type: MachineActionResponseDto })
   async revert(
     @CallerParam() caller: Caller,
+    @OpenMachineQuota() maxOpenMachines: number | undefined,
     @Param('hostId') hostId: string,
     @Param('uuid') uuid: string,
     @Param('name') name: string,
   ): Promise<MachineActionResponseDto> {
     const { host, machine } = await this.snapshots.revert(
-      userContext(caller),
+      userContext(caller, maxOpenMachines),
       { hostId, uuid },
       snapshotName(name),
     );
@@ -118,7 +124,7 @@ export class MachineSnapshotsController {
   @HttpCode(204)
   @ApiOperation({
     summary:
-      'Deletes one snapshot. Snapshots taken after it are kept. Administrators only.',
+      'Deletes one snapshot. Snapshots taken after it are kept. Not found when the machine is outside the caller’s scope.',
   })
   @ApiNoContentResponse()
   async delete(

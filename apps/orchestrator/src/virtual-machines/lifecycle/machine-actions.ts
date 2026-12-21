@@ -42,7 +42,7 @@ export type MachineStorageAction =
   | 'fs-thaw';
 
 /** The snapshot changes of a machine, named as in the activity log. */
-export type MachineSnapshotAction =
+type MachineSnapshotAction =
   'snapshot-create' | 'snapshot-revert' | 'snapshot-delete';
 
 /**

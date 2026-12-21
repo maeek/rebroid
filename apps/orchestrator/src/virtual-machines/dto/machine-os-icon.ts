@@ -18,7 +18,9 @@ const OS_ICONS: readonly (readonly [RegExp, MachineIconKey])[] = [
  * The icon for a libosinfo id such as `http://ubuntu.com/ubuntu/24.04`, or
  * null when the id is missing or names a system without its own icon.
  */
-export const machineIconForOs = (osId: string | null): MachineIconKey | null => {
+export const machineIconForOs = (
+  osId: string | null,
+): MachineIconKey | null => {
   if (!osId) return null;
   const id = osId.toLowerCase();
   return OS_ICONS.find(([pattern]) => pattern.test(id))?.[1] ?? null;

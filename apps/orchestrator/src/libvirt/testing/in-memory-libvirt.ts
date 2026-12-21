@@ -1215,6 +1215,32 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
           appliesAt: running ? 'next-start' : 'already',
         };
       },
+      discardPending: async (ref, expectedRevision, signal) => {
+        const host = await this.#read(
+          'applyDefinition',
+          ref.hostId,
+          ref.uuid,
+          signal,
+        );
+        const machine = this.#storedMachine(host, ref.uuid);
+        if (!machine.detail.persistent) {
+          throw new LibvirtAdapterError('Unsupported');
+        }
+        const xml = this.#definitionXml(machine);
+        if (definitionRevision(xml) !== expectedRevision) {
+          return { status: 'stale' };
+        }
+        if (machine.runId !== null) {
+          machine.definitionXml =
+            machine.runningXml ?? fakeDefinitionXml(machine.detail);
+          this.#emitMachine(ref.hostId, machine.detail.uuid, 'config');
+        }
+        return {
+          status: 'applied',
+          definition: this.#definitionOf(machine, this.#definitionXml(machine)),
+          appliesAt: 'already',
+        };
+      },
     };
   }
 
@@ -1233,19 +1259,26 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       );
       const machine = this.#storedMachine(host, ref.uuid);
       const running = machine.runId !== null;
-      const changes =
-        running && machine.detail.persistent
-          ? pendingChangesOf(
+      const drifting = running && machine.detail.persistent;
+      const publicXml = (text: string) =>
+        text
+          .replace(/\s+passwd=(["']).*?\1/g, '')
+          .replace(/<cookies[\s\S]*?<\/cookies>/g, '');
+      const xml = drifting
+        ? {
+            running: publicXml(
               machine.runningXml ?? fakeDefinitionXml(machine.detail),
-              this.#definitionXml(machine),
-            )
-          : [];
-      return { machine, running, changes };
+            ),
+            next: publicXml(this.#definitionXml(machine)),
+          }
+        : null;
+      const changes = xml ? pendingChangesOf(xml.running, xml.next) : [];
+      return { machine, running, changes, xml };
     };
     return {
       pendingChanges: async (ref, signal) => {
-        const { running, changes } = await load(ref, signal);
-        return { running, changes };
+        const { running, changes, xml } = await load(ref, signal);
+        return { running, changes, xml };
       },
       compatibility: async (ref, signal) => {
         const { machine } = await load(ref, signal);
