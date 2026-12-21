@@ -203,7 +203,7 @@ describe('LogsConsole', () => {
   it('downloads the visible text', () => {
     const createObjectURL = vi.fn(() => 'blob:logs')
     const revokeObjectURL = vi.fn()
-    Object.assign(URL, { createObjectURL, revokeObjectURL })
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL }))
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
     render(
       <LogsConsole

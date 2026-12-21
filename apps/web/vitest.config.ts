@@ -18,6 +18,8 @@ export default defineConfig({
   ssr: { resolve: { conditions: [sourceCondition, ...defaultServerConditions] } },
   test: {
     maxWorkers: 4,
+    // Reuse workers and environments across test files; `src/test/shared-worker-setup.ts` resets what files share.
+    isolate: false,
     mockReset: true,
     coverage: {
       provider: 'v8',
@@ -38,7 +40,8 @@ export default defineConfig({
         test: {
           name: 'server',
           include: ['src/{app,server}/**/*.spec.{ts,tsx}'],
-          environment: 'node'
+          environment: 'node',
+          setupFiles: ['./src/test/shared-worker-setup.ts']
         }
       },
       {
@@ -48,7 +51,7 @@ export default defineConfig({
           include: ['src/{components,features,hooks,i18n,lib,shared}/**/*.spec.{ts,tsx}'],
           environment: 'jsdom',
           environmentOptions: { jsdom: { url: 'https://localhost:3000/' } },
-          setupFiles: ['./src/setup-tests.tsx']
+          setupFiles: ['./src/test/shared-worker-setup.ts', './src/setup-tests.tsx']
         }
       }
     ]

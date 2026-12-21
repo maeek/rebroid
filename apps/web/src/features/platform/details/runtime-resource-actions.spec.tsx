@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { pullPlatformImageAction, removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
 import {
@@ -67,6 +67,20 @@ const networkDetails: PlatformNetworkDetails = {
 }
 
 describe('runtime resource header actions', () => {
+  beforeEach(() => {
+    // The connections diagram of a network with containers measures its container.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    )
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
   it('places image removal beside its heading and opens confirmation before mutating', () => {
     render(<RuntimeImageDetail details={imageDetails} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('runtime:latest')
@@ -148,15 +162,6 @@ describe('runtime resource header actions', () => {
   })
 
   it('detaches an attached container from its row menu after confirmation', async () => {
-    // The connections diagram measures its container.
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      }
-    )
     const attached: PlatformContainer = {
       id: 'container-id',
       shortId: 'container',
@@ -198,6 +203,5 @@ describe('runtime resource header actions', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Detach' }))
     await waitFor(() => expect(detachPlatformNetworkContainerAction).toHaveBeenCalledWith('network-id', 'container-id'))
     await waitFor(() => expect(refresh).toHaveBeenCalled())
-    vi.unstubAllGlobals()
   })
 })

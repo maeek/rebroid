@@ -324,8 +324,7 @@ describe('AiAgentToolsSection', () => {
     const createObjectURL = vi.fn((_object: Blob | MediaSource) => 'blob:debug-export')
     const revokeObjectURL = vi.fn()
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
-    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL })
-    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL })
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL }))
     vi.mocked(useAiAgentChatSession).mockReturnValue(
       chatSession({
         modelSettings: {

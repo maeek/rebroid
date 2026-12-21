@@ -58,6 +58,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@base-ui/utils": "0.5.0",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "catalog:eslint9",
     "@playwright/test": "^1.66.0",
