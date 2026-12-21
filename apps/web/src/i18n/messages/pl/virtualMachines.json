@@ -113,7 +113,9 @@
           "autostart": "Autostart",
           "persistent": "Trwała",
           "warning": "Ostrzeżenie",
-          "tags": "Tagi"
+          "tags": "Tagi",
+          "cpuUse": "Użycie CPU",
+          "memoryUse": "Użycie pamięci"
         },
         "bulkName": "wybrane maszyny ({count, number})",
         "startSelected": "Uruchom ({count, number})",
@@ -1099,7 +1101,9 @@
       "qemu": "QEMU",
       "kvm": "KVM",
       "machines": "Maszyny",
-      "console": "Konsola"
+      "console": "Konsola",
+      "cpuUse": "Użycie CPU",
+      "memoryUse": "Użycie pamięci"
     },
     "kind": {
       "local": "Lokalny",
@@ -2718,12 +2722,52 @@
     },
     "network": {
       "title": "Sieć",
-      "label": "Sieć",
       "none": "Bez sieci",
       "bridge": "Mostek hosta",
       "bridgeName": "Nazwa mostka",
-      "network": "{name}",
-      "inactive": "{name} (zatrzymana)"
+      "change": "Zmień",
+      "changeLabel": "Zmień sieć",
+      "add": "Nowa sieć",
+      "manage": "Zarządzaj sieciami",
+      "states": {
+        "active": "Aktywna",
+        "inactive": "Zatrzymana"
+      },
+      "forward": {
+        "isolated": "Izolowana",
+        "nat": "NAT",
+        "route": "Routowana",
+        "open": "Otwarta",
+        "bridge": "Mostkowana",
+        "private": "Prywatna",
+        "vepa": "VEPA",
+        "passthrough": "Passthrough",
+        "hostdev": "Urządzenie hosta",
+        "other": "Inna"
+      },
+      "dhcp": "DHCP {span}",
+      "noFacts": "Sieć libvirt na tym hoście.",
+      "inactiveDescription": "Zatrzymana. Uruchomi się razem z maszyną, jeśli libvirt może ją uruchomić.",
+      "noneDescription": "Maszyna uruchomi się bez karty sieciowej.",
+      "bridgeDescription": "Łączy się bezpośrednio z mostkiem hosta {name}.",
+      "fixedIp": "Stały adres IP",
+      "fixedIpDescription": "Sieć zawsze przydziela tej maszynie ten sam adres.",
+      "fixedIpUnavailable": "Ta sieć nie przydziela adresów.",
+      "address": "Adres",
+      "mac": "Adres MAC",
+      "macPlaceholder": "Generowany",
+      "dialog": {
+        "title": "Wybierz sieć",
+        "description": "Sieci na hoście {host} oraz mostek samego hosta.",
+        "autostart": "{mode} · Uruchamia się z hostem",
+        "subnet": "Podsieć",
+        "dhcp": "Przydzielane adresy",
+        "noDhcp": "Brak",
+        "device": "Urządzenie mostka",
+        "bridgeDetail": "Łączy się bezpośrednio z mostkiem na hoście, poza sieciami libvirt.",
+        "bridgeNameInvalid": "Użyj do 15 liter, cyfr, kropek, myślników lub podkreśleń.",
+        "submit": "Użyj tej sieci"
+      }
     },
     "advanced": {
       "title": "Zaawansowane",
@@ -2784,7 +2828,10 @@
       "memoryTooLow": "{system} potrzebuje co najmniej {memory}.",
       "tooManyCpus": "Host pozwala na najwyżej {count} vCPU na maszynę.",
       "tooMuchMemory": "Host ma {memory} pamięci.",
-      "templateExistingDisk": "Szablon nie może przydzielać jednego istniejącego dysku. Użyj jego kopii."
+      "templateExistingDisk": "Szablon nie może przydzielać jednego istniejącego dysku. Użyj jego kopii.",
+      "fixedIpInvalid": "Wpisz adres IPv4, np. 192.168.122.50.",
+      "fixedIpOutside": "Użyj adresu w tej sieci, innego niż jej własny.",
+      "macInvalid": "Wpisz adres MAC unicast, np. 52:54:00:12:34:56."
     },
     "xml": {
       "title": "Przejrzyj XML",
@@ -2796,7 +2843,11 @@
       "create": "Utwórz z XML"
     },
     "created": "Utworzono {name}.",
-    "createdStarting": "Utworzono {name}; maszyna się uruchamia."
+    "createdStarting": "Utworzono {name}; maszyna się uruchamia.",
+    "shortcuts": {
+      "newPool": "Nowa pula",
+      "upload": "Prześlij do {pool}"
+    }
   },
   "templates": {
     "title": "Szablony",
@@ -2863,11 +2914,7 @@
     "createFrom": "Utwórz maszynę z szablonu {name}",
     "createMachine": "Utwórz maszynę",
     "browseEmpty": "Brak szablonów do użycia",
-    "browseEmptyDescription": "Administrator może dodać szablony, z których utworzysz maszyny.",
-    "browse": {
-      "title": "Szablony maszyn",
-      "description": "Maszyny wirtualne, które możesz utworzyć, ze sprzętem ustawionym przez administratora."
-    }
+    "browseEmptyDescription": "Administrator może dodać szablony, z których utworzysz maszyny."
   },
   "newMachine": {
     "title": "Nowa maszyna wirtualna",

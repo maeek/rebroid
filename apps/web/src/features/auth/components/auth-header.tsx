@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { IconBrandGithub, IconSunMoon } from '@tabler/icons-react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -12,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { RebroidIcon } from '@/shared/ui/branding/rebroid-icon'
 import styles from '@/shared/ui/branding/rebroid-wordmark.module.css'
 
-export const AuthHeader = ({ originalLogo }: { originalLogo?: boolean }) => {
+export const AuthHeader = ({ originalLogo, actions }: { originalLogo?: boolean; actions?: ReactNode }) => {
   const t = useTranslations('auth.header')
   return (
     <header className='flex min-h-12 items-center justify-between gap-2 py-1'>
@@ -49,6 +50,7 @@ export const AuthHeader = ({ originalLogo }: { originalLogo?: boolean }) => {
             <IconBrandGithub className='size-5' />
           </a>
         </Button>
+        {actions}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button

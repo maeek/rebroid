@@ -30,6 +30,7 @@ import {
   machinePendingChangesSchema,
   machineSnapshotListSchema,
   machineSnapshotSchema,
+  machinePulsesSchema,
   machineStatsReadSchema,
   machineXmlSchema,
   networkActionResponseSchema,
@@ -45,6 +46,7 @@ import {
   volumeListSchema
 } from './schemas'
 import type {
+  VirtualMachinePulsesRequest,
   CreateRemoteHostInput,
   CreateStoragePoolInput,
   UpdateRemoteHostInput,
@@ -87,6 +89,11 @@ export const orchestratorVirtualMachinesClient = {
 
   getMachineXml(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(`${machinePath(hostId, uuid)}/xml`, machineXmlSchema, scoped(caller))
+  },
+
+  /** Recent CPU and memory of machines and hosts; the orchestrator leaves out what the caller may not see. */
+  getPulses(caller: VirtualMachineCaller, input: VirtualMachinePulsesRequest) {
+    return jsonRequest('/virtual-machines/pulses', 'POST', input, machinePulsesSchema, scoped(caller))
   },
 
   getMachineStats(caller: VirtualMachineCaller, hostId: string, uuid: string) {

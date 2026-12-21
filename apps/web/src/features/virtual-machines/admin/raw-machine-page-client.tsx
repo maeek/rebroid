@@ -28,6 +28,7 @@ import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-mac
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { AppIconSkeleton } from '@/shared/ui/device-page/app-icon-skeleton'
+import { MachineDocumentIdentity } from '@/shared/ui/machine-icon/machine-document-identity'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
@@ -145,11 +146,17 @@ const FrameContent = ({
       trail={[{ label: tMachine('section'), href: '/virtual-machines/machines' }]}
       title={machineTitle(machine)}
       leading={
-        <MachineIconTile
-          icon={machine.icon ?? machine.osIcon}
-          className='size-14 shrink-0 rounded-[24%]'
-          glyphClassName='size-8'
-        />
+        <>
+          <MachineDocumentIdentity
+            title={machineTitle(machine)}
+            icon={machine.icon ?? machine.osIcon}
+          />
+          <MachineIconTile
+            icon={machine.icon ?? machine.osIcon}
+            className='size-14 shrink-0 rounded-[24%]'
+            glyphClassName='size-8'
+          />
+        </>
       }
       badges={
         <Badge variant={machine.state === 'running' ? 'success' : 'neutral'}>

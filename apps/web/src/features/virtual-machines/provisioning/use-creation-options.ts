@@ -1,6 +1,6 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getBff } from '@/lib/http/bff'
 import type { VirtualMachineCreationOptions } from '@/shared/contracts/virtual-machines'
 
@@ -19,3 +19,9 @@ export const useCreationOptions = (hostId: string | null) =>
     retry: false,
     staleTime: 30_000
   })
+
+/** Reads a host's options again, as after adding a pool, network or image from the form. */
+export const useRefreshCreationOptions = () => {
+  const queryClient = useQueryClient()
+  return (hostId: string) => queryClient.invalidateQueries({ queryKey: creationOptionsQueryKey(hostId) })
+}

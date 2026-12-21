@@ -1,6 +1,5 @@
 'use client'
 
-import type { ReactNode } from 'react'
 import {
   IconAlertTriangle,
   IconChevronDown,
@@ -21,63 +20,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
+import { ChoiceCard, ChoiceCardSkeleton } from '@/shared/ui/choice-card'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { useAddEgressGateway } from './use-add-egress-gateway'
 import { useEgressGatewayText } from './use-egress-gateway-text'
-import type { BadgeTone } from '@/components/ui/badge'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 
 const manageGatewaysHref = '/security/egress-gateways'
-
-const cardTones: Record<BadgeTone, { border: string; icon: string }> = {
-  neutral: { border: 'border-control-border/35', icon: 'bg-surface-band text-foreground-muted' },
-  info: { border: 'border-control-border/35', icon: 'bg-info/12 text-info' },
-  success: { border: 'border-control-border/35', icon: 'bg-success/12 text-success' },
-  warning: { border: 'border-warning/45', icon: 'bg-warning/14 text-warning' },
-  danger: { border: 'border-danger/45', icon: 'bg-danger/12 text-danger' }
-}
-
-const GatewayCardShell = ({
-  tone = 'neutral',
-  dashed = false,
-  icon,
-  title,
-  description,
-  action
-}: {
-  tone?: BadgeTone
-  dashed?: boolean
-  icon: ReactNode
-  title: ReactNode
-  description: ReactNode
-  action?: ReactNode
-}) => (
-  <div
-    className={cn(
-      'flex min-w-0 flex-wrap items-center gap-3 rounded-control border p-3',
-      dashed ? 'border-dashed border-control-border/55' : cn('bg-control/40', cardTones[tone].border)
-    )}
-  >
-    <span
-      aria-hidden='true'
-      className={cn(
-        'grid size-9 shrink-0 place-items-center rounded-control [&_svg]:size-[1.125rem]',
-        cardTones[tone].icon
-      )}
-    >
-      {icon}
-    </span>
-    <div className='grid min-w-48 flex-1 gap-0.5'>
-      <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-5 font-medium touch:text-base/6'>
-        {title}
-      </div>
-      <p className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'>{description}</p>
-    </div>
-    {action ? <div className='ml-auto shrink-0'>{action}</div> : null}
-  </div>
-)
 
 /**
  * The gateway a routed device uses, as a card with its state; Change picks another from a menu. People who manage
@@ -180,10 +129,10 @@ const EgressGatewayCardBody = ({
   const t = useTranslations('applications.components.egressRoute.card')
   const text = useEgressGatewayText()
   if (options.length === 0) {
-    if (loading) return <EgressGatewayCardSkeleton />
+    if (loading) return <ChoiceCardSkeleton />
     if (loadError) {
       return (
-        <GatewayCardShell
+        <ChoiceCard
           tone='danger'
           icon={<IconAlertTriangle aria-hidden />}
           title={t('loadFailed')}
@@ -203,7 +152,7 @@ const EgressGatewayCardBody = ({
       )
     }
     return (
-      <GatewayCardShell
+      <ChoiceCard
         dashed
         icon={<IconRouteOff aria-hidden />}
         title={t('emptyTitle')}
@@ -287,7 +236,7 @@ const EgressGatewayCardBody = ({
 
   if (!chosen || !state) {
     return (
-      <GatewayCardShell
+      <ChoiceCard
         dashed
         icon={<IconRouteAltLeft aria-hidden />}
         title={t('noneChosenTitle')}
@@ -299,7 +248,7 @@ const EgressGatewayCardBody = ({
 
   const previous = savedGateway && savedGateway.id !== chosen.id ? savedGateway.name : null
   return (
-    <GatewayCardShell
+    <ChoiceCard
       tone={state.tone}
       icon={<IconRouteAltLeft aria-hidden />}
       title={
@@ -322,18 +271,3 @@ const EgressGatewayCardBody = ({
     />
   )
 }
-
-/** Holds the card's place while the gateways load, so nothing moves when they arrive. */
-const EgressGatewayCardSkeleton = () => (
-  <div
-    aria-hidden='true'
-    className='flex items-center gap-3 rounded-control border border-control-border/35 p-3'
-  >
-    <Skeleton className='size-9 rounded-control' />
-    <div className='grid flex-1 gap-2'>
-      <Skeleton className='h-3.5 w-2/5' />
-      <Skeleton className='h-3 w-3/4' />
-    </div>
-    <Skeleton className='h-8 w-24 rounded-control' />
-  </div>
-)

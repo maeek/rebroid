@@ -30,7 +30,7 @@ export const useFaviconOverride = () =>
  * Keeps the tab named after an open app while mounted. Route metadata sets the first title, but a client
  * navigation can put the default title back, so this re-applies the app's name whenever the head changes.
  */
-const useDocumentTitle = (title: string) => {
+export const useDocumentTitle = (title: string) => {
   useEffect(() => {
     const apply = () => {
       if (document.title !== title) document.title = title
@@ -45,9 +45,8 @@ const useDocumentTitle = (title: string) => {
   }, [title])
 }
 
-const useDocumentFavicon = (icon: string | null) => {
-  const href = icon ? resolveAppIconUrl(icon) : null
-
+/** Shows the given icon address in the tab while mounted. */
+export const useDocumentFaviconHref = (href: string | null) => {
   useEffect(() => {
     if (!href) return
     setFaviconOverride(href)
@@ -60,6 +59,6 @@ const useDocumentFavicon = (icon: string | null) => {
 /** Shows an open app's name and icon in the browser tab while mounted. */
 export const DocumentIdentity = ({ title, icon }: { title: string; icon: string | null }) => {
   useDocumentTitle(title)
-  useDocumentFavicon(icon)
+  useDocumentFaviconHref(icon ? resolveAppIconUrl(icon) : null)
   return null
 }

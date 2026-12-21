@@ -18,7 +18,7 @@ export default async function LoginPageEntry({
       <AuthBackdrop />
       <AuthPage
         originalLogo
-        footer={<LoginLanguagePicker />}
+        headerActions={<LoginLanguagePicker />}
         intro={
           <div className='min-w-0 lg:pt-10'>
             <div>

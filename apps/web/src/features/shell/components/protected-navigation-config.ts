@@ -13,7 +13,6 @@ import {
   IconDeviceDesktop,
   IconDeviceMobileShare,
   IconDevices,
-  IconFileCheck,
   IconHistory,
   IconHome,
   IconLogs,
@@ -87,13 +86,6 @@ export function workspaceDestinations(
       Icon: IconSettings,
       href: '/admin',
       healthId: 'system',
-      administration: true
-    })
-  } else if (user.canReviewApks) {
-    destinations.push({
-      name: labels.page('administration'),
-      Icon: IconSettings,
-      href: '/registry?view=review',
       administration: true
     })
   }
@@ -248,12 +240,8 @@ export function administrationSections(
   enabled: (feature: FeatureFlagKey) => boolean,
   labels: NavigationLabels
 ): NavigationGroup[] {
-  const review: NavigationItem = { name: labels.page('apkReview'), Icon: IconFileCheck, href: '/registry?view=review' }
-  if (!user.isPlatformAdmin) {
-    return user.canReviewApks
-      ? [{ id: 'security', label: labels.group('security'), Icon: IconShield, items: [review] }]
-      : []
-  }
+  // Reviewers act on APKs straight from the Registry, so only administrators have a section here.
+  if (!user.isPlatformAdmin) return []
   return adminSections
     .map(group => ({
       ...group,

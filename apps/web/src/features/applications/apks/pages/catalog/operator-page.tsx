@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { orchestratorApkUploadsClient } from '@/server/orchestrator/applications/apk-client'
@@ -9,7 +8,7 @@ import { hasPermission } from '@/shared/permissions/permissions'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { OperatorApksClient } from './operator-client'
 
-export async function OperatorApksPage({ views }: { views?: ReactNode }) {
+export async function OperatorApksPage() {
   const { ownerUserId, isPlatformAdmin, permissions } = await getCurrentUserContext()
   if (!canBrowseApks(permissions) && !isPlatformAdmin) redirect('/machines')
   const t = await getTranslations('applications.apks.catalog')
@@ -33,7 +32,6 @@ export async function OperatorApksPage({ views }: { views?: ReactNode }) {
           canCreate={canCreate}
           canUpload={canUpload}
           canPublish={canUpload && isPlatformAdmin}
-          views={views}
         />
       )}
     </OrchestratorPageBoundary>

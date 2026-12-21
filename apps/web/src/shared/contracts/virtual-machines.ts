@@ -19,6 +19,9 @@ export type VirtualMachineXml = OrchestratorApiSchemas['MachineXmlResponseDto']
 /** One sample of a machine's cumulative libvirt counters; `stats` is null while the machine is not running. */
 export type VirtualMachineStatsRead = OrchestratorApiSchemas['MachineStatsResponseDto']
 export type VirtualMachineStatsSample = NonNullable<VirtualMachineStatsRead['stats']>
+export type VirtualMachinePulses = OrchestratorApiSchemas['PulsesResponseDto']
+export type VirtualMachinePulse = Omit<OrchestratorApiSchemas['HostPulseDto'], 'hostId'>
+export type VirtualMachinePulsesRequest = OrchestratorApiSchemas['PulsesRequestDto']
 /** A machine's stored definition for the hardware editor: resources, devices and the revision to send back. */
 export type VirtualMachineDefinition = OrchestratorApiSchemas['MachineDefinitionDto']
 /** @public */

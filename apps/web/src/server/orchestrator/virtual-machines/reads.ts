@@ -57,6 +57,24 @@ export const readMachineStats = async (hostIdParam: string, uuidParam: string) =
   return client.getMachineStats(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
 }
 
+const pulsesInputSchema = z.object({
+  machines: z
+    .array(z.object({ hostId: z.string().min(1).max(128), uuid: z.uuid(), history: z.boolean().optional() }))
+    .max(60),
+  hosts: z
+    .array(z.object({ hostId: z.string().min(1).max(128), history: z.boolean().optional() }))
+    .max(20)
+    .optional()
+})
+
+/** Recent CPU and memory of the machines and hosts a list shows, for its live charts. */
+export const readPulses = async (input: unknown) => {
+  const { caller } = await authorizeVirtualMachines('view')
+  const request = parseRouteInput(pulsesInputSchema, input, 'Invalid machines.')
+  if (request.machines.length === 0 && !request.hosts?.length) return { machines: [], hosts: [] }
+  return client.getPulses(caller, request)
+}
+
 /** The stored definition for the hardware editor. Only for accounts that may view backend details. */
 export const readMachineDefinition = async (hostIdParam: string, uuidParam: string) => {
   const { caller } = await authorizeVirtualMachines('viewBackendDetails')

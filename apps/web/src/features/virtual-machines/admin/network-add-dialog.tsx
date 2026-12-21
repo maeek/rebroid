@@ -47,7 +47,8 @@ export const NetworkAddDialog = ({
   open,
   hosts,
   initialHost,
-  onOpenChange
+  onOpenChange,
+  onCreated
 }: {
   open: boolean
   /** The hosts that answered, with the networks each holds. Only these can take a new network. */
@@ -55,6 +56,8 @@ export const NetworkAddDialog = ({
   /** The host to add to when the dialog opens. */
   initialHost?: string
   onOpenChange: (open: boolean) => void
+  /** Takes the new network in place of opening its page, as the new machine form does. */
+  onCreated?: (network: { name: string }) => void
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.add')
   const router = useRouter()
@@ -102,6 +105,10 @@ export const NetworkAddDialog = ({
         description: incomplete.length > 0 ? t('incomplete') : undefined,
         variant: incomplete.length > 0 ? 'warning' : 'success'
       })
+      if (onCreated) {
+        onCreated(network)
+        return
+      }
       router.push(networkHref(network))
       router.refresh()
     } finally {

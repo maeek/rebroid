@@ -10,10 +10,13 @@ vi.mock('@/server/users/actions/locale-actions', () => ({ setLoginLocaleAction: 
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }))
 
 const choose = (label: string, language: string) => {
-  fireEvent.click(screen.getByRole('combobox', { name: label }))
-  const option = screen.getByRole('option', { name: language })
-  fireEvent.pointerDown(option, { pointerType: 'mouse' })
-  fireEvent.click(option)
+  fireEvent.click(screen.getByRole('button', { name: label }))
+  fireEvent.click(screen.getByRole('menuitemradio', { name: language }))
+}
+
+const checkedLanguage = (label: string) => {
+  fireEvent.click(screen.getByRole('button', { name: label }))
+  return screen.getByRole('menuitemradio', { checked: true })
 }
 
 describe('login page language picker', () => {
@@ -23,8 +26,8 @@ describe('login page language picker', () => {
     mocks.setLocale.mockResolvedValue(actionOk({ locale: 'pl' }))
     render(<LoginLanguagePicker />)
 
-    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveTextContent('English')
-    choose('Language', 'Polski')
+    expect(checkedLanguage('Language')).toHaveTextContent('English')
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Polski' }))
 
     expect(mocks.setLocale).toHaveBeenCalledExactlyOnceWith('pl')
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce())
@@ -41,12 +44,12 @@ describe('login page language picker', () => {
         expect.objectContaining({ title: 'Could not change the language', variant: 'danger' })
       )
     )
-    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveTextContent('English')
+    expect(checkedLanguage('Language')).toHaveTextContent('English')
     expect(mocks.refresh).not.toHaveBeenCalled()
   })
 
   it('labels the picker in the page language', () => {
     renderWithLocale(<LoginLanguagePicker />, 'pl')
-    expect(screen.getByRole('combobox', { name: 'Język' })).toHaveTextContent('Polski')
+    expect(checkedLanguage('Język')).toHaveTextContent('Polski')
   })
 })

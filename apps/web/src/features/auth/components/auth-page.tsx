@@ -5,16 +5,20 @@ import { AuthHeader } from './auth-header'
 export const AuthPage = ({
   children,
   intro,
-  footer,
+  headerActions,
   originalLogo
 }: {
   children: ReactNode
   intro?: ReactNode
-  footer?: ReactNode
+  /** Extra icon buttons shown before the theme button. */
+  headerActions?: ReactNode
   originalLogo?: boolean
 }) => (
   <div className='mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 pt-3 sm:px-6 sm:pt-4'>
-    <AuthHeader originalLogo={originalLogo} />
+    <AuthHeader
+      originalLogo={originalLogo}
+      actions={headerActions}
+    />
     <main className={cn('flex flex-1 items-start py-8 sm:py-12', intro && 'lg:pt-[clamp(4rem,10vh,8rem)]')}>
       <div
         className={cn(
@@ -32,6 +36,5 @@ export const AuthPage = ({
         )}
       </div>
     </main>
-    {footer ? <footer className='flex items-center justify-end gap-2 pb-4 sm:pb-6'>{footer}</footer> : null}
   </div>
 )

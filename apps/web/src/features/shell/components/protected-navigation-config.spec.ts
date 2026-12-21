@@ -43,19 +43,13 @@ describe('workspace destinations', () => {
       '/',
       '/machines',
       '/registry',
-      '/automations/runs/active',
-      '/registry?view=review'
+      '/automations/runs/active'
     ])
     expect(workspaceDestinations(reviewer, false, labels, 'bottom-bar').map(item => item.href)).toEqual([
       '/machines',
       '/automations/runs/active'
     ])
-    expect(
-      administrationSections(reviewer, () => true, labels).flatMap(group => group.items.map(item => item.name))
-    ).toEqual(['APK review'])
-    expect(workspaceDestinations(reviewer, false, labels).find(item => item.administration)?.href).toBe(
-      '/registry?view=review'
-    )
+    expect(administrationSections(reviewer, () => true, labels)).toEqual([])
   })
   it('regroups administration by backend and concern', () => {
     const sections = administrationSections({ ...operator, isPlatformAdmin: true }, () => false, labels)
@@ -94,12 +88,10 @@ describe('workspace destinations', () => {
     expect(workspaceDestinationActive('/platform/services', '/admin')).toBe(true)
     expect(adminDestinationActive('/platform/services', '/platform')).toBe(false)
   })
-  it('leaves APK review to the Registry for an administrator and links it for a reviewer only', () => {
+  it('leaves APK review to the Registry', () => {
     const admin = { ...operator, isPlatformAdmin: true, canReviewApks: true }
     const hrefs = administrationSections(admin, () => true, labels).flatMap(group => group.items.map(item => item.href))
-    expect(hrefs).not.toContain('/registry?view=review')
-    const reviewer = administrationSections({ ...operator, canReviewApks: true }, () => true, labels)
-    expect(reviewer.flatMap(group => group.items.map(item => item.href))).toEqual(['/registry?view=review'])
+    expect(hrefs).not.toContain('/registry')
   })
   it('shows the Registry to anyone who can browse or review packages', () => {
     const hrefs = (user: object) => workspaceDestinations({ ...operator, ...user }, false, labels).map(i => i.href)
@@ -150,7 +142,7 @@ describe('workspace destinations', () => {
         expect(vm(reviewer, on)).toBeUndefined()
         expect(vm(operator, on)).toBeUndefined()
       }
-      expect(administrationSections(reviewer, () => true, labels).map(group => group.label)).toEqual(['Security'])
+      expect(administrationSections(reviewer, () => true, labels)).toEqual([])
       expect(administrationSections(operator, () => true, labels)).toEqual([])
     })
   })

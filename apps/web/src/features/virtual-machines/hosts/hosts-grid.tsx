@@ -16,6 +16,7 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
+import { HostPulse } from '@/shared/ui/machine-pulse/machine-pulse'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
 import {
@@ -183,6 +184,34 @@ export const HostsGrid = ({
           const { info } = row.original.state
           return info ? t(info.kvm ? 'kvm.yes' : 'kvm.no') : <DataGridEmpty />
         }
+      },
+      {
+        id: 'cpuUse',
+        header: t('columns.cpuUse'),
+        size: 150,
+        enableSorting: false,
+        meta: { mobile: 'hidden', label: t('columns.cpuUse'), skeleton: { kind: 'text', width: 'w-20' } },
+        cell: ({ row }) => (
+          <HostPulse
+            hostId={row.original.id}
+            connected={row.original.state.state === 'connected'}
+            metric='cpu'
+          />
+        )
+      },
+      {
+        id: 'memoryUse',
+        header: t('columns.memoryUse'),
+        size: 170,
+        enableSorting: false,
+        meta: { mobile: 'hidden', label: t('columns.memoryUse'), skeleton: { kind: 'text', width: 'w-20' } },
+        cell: ({ row }) => (
+          <HostPulse
+            hostId={row.original.id}
+            connected={row.original.state.state === 'connected'}
+            metric='memory'
+          />
+        )
       },
       {
         id: 'machines',
