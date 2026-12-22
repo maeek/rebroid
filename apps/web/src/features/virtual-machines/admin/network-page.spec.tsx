@@ -2,13 +2,15 @@
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import {
-  restartVirtualMachineNetworkAction,
+  restartVirtualMachineNetworksAction,
   setVirtualMachineNetworkAutostartAction,
-  startVirtualMachineNetworkAction,
-  stopVirtualMachineNetworkAction,
+  startVirtualMachineNetworksAction,
+  stopVirtualMachineNetworksAction,
   updateVirtualMachineNetworkConfigAction
 } from '@/server/orchestrator/virtual-machines/actions/network-actions'
+import { actionError } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewNetworkPage, previewNetworkReads, previewStoppedNetworkPage } from './inventory-preview'
 import { NetworkPageClient } from './network-page-client'
@@ -21,10 +23,15 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, refresh }),
   useSearchParams: () => new URLSearchParams()
 }))
+vi.mock('@/hooks/use-toast', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
+  toast: vi.fn()
+}))
 vi.mock('@/server/orchestrator/virtual-machines/actions/network-actions', () => ({
-  startVirtualMachineNetworkAction: vi.fn(),
-  stopVirtualMachineNetworkAction: vi.fn(),
-  restartVirtualMachineNetworkAction: vi.fn(),
+  startVirtualMachineNetworksAction: vi.fn(),
+  stopVirtualMachineNetworksAction: vi.fn(),
+  restartVirtualMachineNetworksAction: vi.fn(),
+  removeVirtualMachineNetworksAction: vi.fn(),
   updateVirtualMachineNetworkConfigAction: vi.fn(),
   setVirtualMachineNetworkAutostartAction: vi.fn()
 }))
@@ -44,6 +51,7 @@ vi.mock('@/shared/ui/xml-editor', () => ({
 
 const wrap = { wrapper: QueryClientWrapper }
 const done = { ok: true, data: {}, requestId: 'r' }
+const everyItem = (items: unknown[]) => Promise.resolve({ ...done, data: items.map(() => done) })
 
 const readConfig = () => {
   const config = previewNetworkPage.config
@@ -60,10 +68,10 @@ const row = (name: string) => {
 }
 
 beforeEach(() => {
-  vi.mocked(startVirtualMachineNetworkAction).mockResolvedValue(done as never)
-  vi.mocked(stopVirtualMachineNetworkAction).mockResolvedValue(done as never)
+  vi.mocked(startVirtualMachineNetworksAction).mockImplementation(everyItem as never)
+  vi.mocked(stopVirtualMachineNetworksAction).mockImplementation(everyItem as never)
   vi.mocked(setVirtualMachineNetworkAutostartAction).mockResolvedValue(done as never)
-  vi.mocked(restartVirtualMachineNetworkAction).mockResolvedValue(done as never)
+  vi.mocked(restartVirtualMachineNetworksAction).mockImplementation(everyItem as never)
   vi.mocked(updateVirtualMachineNetworkConfigAction).mockResolvedValue({
     ok: true,
     data: { live: 'applied' },
@@ -240,7 +248,9 @@ describe('NetworkPageClient', () => {
     expect(within(dialog).getByText(/2 machines lose their connection/)).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Restart network' }))
     await waitFor(() =>
-      expect(restartVirtualMachineNetworkAction).toHaveBeenCalledWith('local', previewNetworkPage.network?.uuid)
+      expect(restartVirtualMachineNetworksAction).toHaveBeenCalledWith([
+        { hostId: 'local', uuid: previewNetworkPage.network?.uuid }
+      ])
     )
   })
 
@@ -273,12 +283,14 @@ describe('NetworkPageClient', () => {
   it('asks before stopping an active network and then stops it', async () => {
     render(<NetworkPageClient data={previewNetworkPage} />, wrap)
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
-    expect(stopVirtualMachineNetworkAction).not.toHaveBeenCalled()
+    expect(stopVirtualMachineNetworksAction).not.toHaveBeenCalled()
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText(/lose their connection/)).toBeTruthy()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Stop network' }))
     await waitFor(() =>
-      expect(stopVirtualMachineNetworkAction).toHaveBeenCalledWith('local', previewNetworkPage.network?.uuid)
+      expect(stopVirtualMachineNetworksAction).toHaveBeenCalledWith([
+        { hostId: 'local', uuid: previewNetworkPage.network?.uuid }
+      ])
     )
     await waitFor(() => expect(refresh).toHaveBeenCalled())
   })
@@ -286,7 +298,7 @@ describe('NetworkPageClient', () => {
   it('starts an inactive network without asking and turns autostart on', async () => {
     render(<NetworkPageClient data={previewStoppedNetworkPage} />, wrap)
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
-    await waitFor(() => expect(startVirtualMachineNetworkAction).toHaveBeenCalled())
+    await waitFor(() => expect(startVirtualMachineNetworksAction).toHaveBeenCalled())
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.click(screen.getByRole('switch', { name: 'Autostart' }))
     await waitFor(() =>
@@ -334,16 +346,20 @@ describe('NetworksPageClient actions', () => {
   it('starts an inactive network from its row action', async () => {
     render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
     fireEvent.click(within(row('isolated-lab')).getByRole('button', { name: 'Start isolated-lab' }))
-    await waitFor(() => expect(startVirtualMachineNetworkAction).toHaveBeenCalledWith('local', 'n-2'))
+    await waitFor(() =>
+      expect(startVirtualMachineNetworksAction).toHaveBeenCalledWith([{ hostId: 'local', uuid: 'n-2' }])
+    )
   })
 
   it('confirms before stopping from a row action', async () => {
     render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
     fireEvent.click(within(row('host-bridge')).getByRole('button', { name: 'Stop host-bridge' }))
     const dialog = await screen.findByRole('dialog')
-    expect(stopVirtualMachineNetworkAction).not.toHaveBeenCalled()
+    expect(stopVirtualMachineNetworksAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Stop network' }))
-    await waitFor(() => expect(stopVirtualMachineNetworkAction).toHaveBeenCalledWith('lab-1', 'n-4'))
+    await waitFor(() =>
+      expect(stopVirtualMachineNetworksAction).toHaveBeenCalledWith([{ hostId: 'lab-1', uuid: 'n-4' }])
+    )
   })
 
   it('shows the bulk actions for the selected rows and applies each to the networks it fits', async () => {
@@ -351,8 +367,41 @@ describe('NetworksPageClient actions', () => {
     fireEvent.click(within(row('isolated-lab')).getByRole('checkbox'))
     fireEvent.click(within(row('host-bridge')).getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Start selected' }))
-    await waitFor(() => expect(startVirtualMachineNetworkAction).toHaveBeenCalledTimes(1))
-    expect(startVirtualMachineNetworkAction).toHaveBeenCalledWith('local', 'n-2')
-    expect(stopVirtualMachineNetworkAction).not.toHaveBeenCalled()
+    await waitFor(() => expect(startVirtualMachineNetworksAction).toHaveBeenCalledTimes(1))
+    expect(startVirtualMachineNetworksAction).toHaveBeenCalledWith([{ hostId: 'local', uuid: 'n-2' }])
+    expect(stopVirtualMachineNetworksAction).not.toHaveBeenCalled()
+  })
+
+  it('stops several networks in one request and keeps the one that failed selected', async () => {
+    const reads = previewNetworkReads.map(read => ({
+      ...read,
+      list: read.list && {
+        ...read.list,
+        networks: read.list.networks.map(network => ({ ...network, state: 'active' as const }))
+      }
+    }))
+    const refused = actionError({ message: 'In use.', code: 'conflict' })
+    vi.mocked(stopVirtualMachineNetworksAction).mockResolvedValue({ ...done, data: [done, refused] } as never)
+    render(<NetworksPageClient reads={reads} />, wrap)
+    const checkbox = (name: string) => within(row(name)).getByRole('checkbox')
+    fireEvent.click(checkbox('isolated-lab'))
+    fireEvent.click(checkbox('host-bridge'))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop selected' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^Stop/ }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(stopVirtualMachineNetworksAction).toHaveBeenCalledTimes(1)
+    const [[sent]] = vi.mocked(stopVirtualMachineNetworksAction).mock.calls
+    const names = new Map([
+      ['n-2', 'isolated-lab'],
+      ['n-4', 'host-bridge']
+    ])
+    const [stopped, failed] = sent.map(network => names.get(network.uuid) ?? '')
+    expect(checkbox(stopped)).not.toBeChecked()
+    expect(checkbox(failed)).toBeChecked()
+    expect(toast).toHaveBeenCalledTimes(1)
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Some networks could not be stopped', variant: 'danger' })
+    )
+    expect(refresh).toHaveBeenCalledTimes(1)
   })
 })

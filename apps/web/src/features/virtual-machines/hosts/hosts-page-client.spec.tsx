@@ -4,8 +4,8 @@ import { getBff } from '@/lib/http/bff'
 import {
   createHostAction,
   enrolHostAction,
-  reconnectHostAction,
-  updateHostAction
+  reconnectHostsAction,
+  setHostsEnabledAction
 } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -24,8 +24,8 @@ vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({
   createHostAction: vi.fn(),
   enrolHostAction: vi.fn(),
-  reconnectHostAction: vi.fn(),
-  updateHostAction: vi.fn()
+  reconnectHostsAction: vi.fn(),
+  setHostsEnabledAction: vi.fn()
 }))
 vi.mock('@/shared/model/virtual-machines/use-virtual-machine-events', () => ({
   VirtualMachineEventsProvider: ({ children }: { children: React.ReactNode }) => children
@@ -123,12 +123,14 @@ describe('hosts grid filters and actions', () => {
 
   it('enables a disabled host from its row, and offers the local host nothing', async () => {
     const off = agentHost('lab-2', { state: 'disabled' }, { name: 'Lab 2' })
-    vi.mocked(updateHostAction).mockResolvedValue(actionOk({ ...off, enabled: true, state: { state: 'connecting' } }))
+    vi.mocked(setHostsEnabledAction).mockResolvedValue(
+      actionOk([actionOk({ ...off, enabled: true, state: { state: 'connecting' } })])
+    )
     serverHosts = [localHost, lab1, off]
     renderPage(true, serverHosts)
     expect(within(row('This server')).queryByRole('button', { name: /^(Enable|Disable)/ })).toBeNull()
     fireEvent.click(within(row('Lab 2')).getByRole('button', { name: 'Enable Lab 2' }))
-    await waitFor(() => expect(updateHostAction).toHaveBeenCalledWith('lab-2', { enabled: true }))
+    await waitFor(() => expect(setHostsEnabledAction).toHaveBeenCalledWith(['lab-2'], true))
   })
 
   describe('with an SSH host', () => {
@@ -153,36 +155,46 @@ describe('hosts grid filters and actions', () => {
     })
 
     it('tries a host now, or reconnects one that is connected, from its row action', async () => {
-      vi.mocked(reconnectHostAction).mockResolvedValue(actionOk(attic2))
+      vi.mocked(reconnectHostsAction).mockResolvedValue(actionOk([actionOk(attic2)]))
       renderWithSsh()
       expect(within(row('Attic')).getByRole('button', { name: 'Reconnect Attic' })).toBeInTheDocument()
       fireEvent.click(within(row('Attic 2')).getByRole('button', { name: 'Try Attic 2 now' }))
-      await waitFor(() => expect(reconnectHostAction).toHaveBeenCalledWith('attic-2'))
+      await waitFor(() => expect(reconnectHostsAction).toHaveBeenCalledWith(['attic-2']))
     })
 
     it('offers Reconnect for a selection only when it holds an SSH host, and leaves agents out', async () => {
-      vi.mocked(reconnectHostAction).mockResolvedValue(actionOk(attic))
+      vi.mocked(reconnectHostsAction).mockResolvedValue(actionOk([actionOk(attic)]))
       renderWithSsh()
       select('Lab 1')
       expect(screen.queryByRole('button', { name: 'Reconnect' })).toBeNull()
       select('Attic')
       fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }))
-      await waitFor(() => expect(reconnectHostAction).toHaveBeenCalledWith('attic'))
-      expect(reconnectHostAction).toHaveBeenCalledOnce()
+      await waitFor(() => expect(reconnectHostsAction).toHaveBeenCalledWith(['attic']))
+      expect(reconnectHostsAction).toHaveBeenCalledOnce()
     })
   })
 
   it('asks before disabling the selected hosts and leaves the local host out', async () => {
-    vi.mocked(updateHostAction).mockImplementation(async id => actionOk(agentHost(id, { state: 'disabled' })))
+    vi.mocked(setHostsEnabledAction).mockResolvedValue(
+      actionOk([
+        actionOk(agentHost('lab-1', { state: 'disabled' }, { name: 'Lab 1' })),
+        actionError({ message: 'The host is busy.', code: 'conflict' })
+      ])
+    )
+    // The list read again never answers, so the grid shows what each result put there.
+    vi.mocked(getBff).mockReturnValue(new Promise(() => undefined))
     renderPage()
     for (const name of ['This server', 'Lab 1', 'Lab 2']) fireEvent.click(within(row(name)).getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Disable 2 hosts?')).toBeInTheDocument()
-    expect(updateHostAction).not.toHaveBeenCalled()
+    expect(setHostsEnabledAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable' }))
-    await waitFor(() => expect(updateHostAction).toHaveBeenCalledTimes(2))
-    expect(updateHostAction).toHaveBeenCalledWith('lab-1', { enabled: false })
+    await waitFor(() => expect(row('Lab 1')).toHaveTextContent('Disabled'))
+    expect(vi.mocked(setHostsEnabledAction).mock.calls).toEqual([[['lab-1', 'lab-2'], false]])
+    expect(row('Lab 2')).toHaveTextContent('Unreachable')
+    expect(within(row('Lab 1')).getByRole('checkbox')).not.toBeChecked()
+    expect(within(row('Lab 2')).getByRole('checkbox')).toBeChecked()
   })
 })
 

@@ -10,7 +10,8 @@ export type BulkItemResult<Value> = ActionResult<Value> | PromiseRejectedResult
 
 type BulkResult = PromiseSettledResult<unknown> | ActionResult<unknown>
 
-const bulkFailure = (result: BulkResult): { error: unknown } | undefined => {
+/** The error a bulk item ended with, if it failed. */
+export const bulkFailure = (result: BulkResult): { error: unknown } | undefined => {
   if ('status' in result && result.status === 'rejected') return { error: result.reason }
   const value = 'status' in result ? result.value : result
   return isActionFailure(value) ? { error: new ActionResultError(value.error) } : undefined

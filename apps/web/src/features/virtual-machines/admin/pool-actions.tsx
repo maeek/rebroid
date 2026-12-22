@@ -7,12 +7,14 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
-  activateStoragePoolAction,
-  deactivateStoragePoolAction,
+  activateStoragePoolsAction,
+  deactivateStoragePoolsAction,
   removeStoragePoolAction,
-  setStoragePoolAutostartAction
+  setStoragePoolsAutostartAction
 } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
-import { unwrapActionResult, type ActionResult } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
+import { bulkFailure } from '@/shared/actions/bulk-action-results'
+import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 
 /** What the actions need of a pool. */
 export type PoolTarget = { hostId: string; uuid: string; name: string; state: string; autostart: boolean }
@@ -26,10 +28,10 @@ export const poolChangeApplies = (pool: Pick<PoolTarget, 'state' | 'autostart'>,
   return change === 'autostartOn' ? !pool.autostart : pool.autostart
 }
 
-const runChange = (pool: PoolTarget, change: PoolChange): Promise<ActionResult<unknown>> => {
-  if (change === 'activate') return activateStoragePoolAction(pool.hostId, pool.uuid)
-  if (change === 'deactivate') return deactivateStoragePoolAction(pool.hostId, pool.uuid)
-  return setStoragePoolAutostartAction(pool.hostId, pool.uuid, change === 'autostartOn')
+const requestChange = (pools: { hostId: string; poolUuid: string }[], change: PoolChange) => {
+  if (change === 'activate') return activateStoragePoolsAction(pools)
+  if (change === 'deactivate') return deactivateStoragePoolsAction(pools)
+  return setStoragePoolsAutostartAction(pools, change === 'autostartOn')
 }
 
 /** Runs changes on pools and reports them. The page is refreshed once the changes ended. */
@@ -45,21 +47,24 @@ export const usePoolActions = () => {
     if (targets.length === 0 || pending) return 0
     setPending(true)
     try {
-      const results = await Promise.allSettled(targets.map(pool => runChange(pool, kind).then(unwrapActionResult)))
-      const failed = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected')
+      const results = await runBulkItems(
+        targets.map(pool => ({ hostId: pool.hostId, poolUuid: pool.uuid })),
+        part => requestChange(part, kind)
+      )
+      const failed = results.flatMap(result => bulkFailure(result) ?? [])
       const done = results.length - failed.length
       if (failed.length === 0) {
         toast({ title: t(`toasts.${kind}` as 'toasts.activate', { count: done }), variant: 'success' })
       } else if (done === 0 && failed.length === 1) {
         toast({
           title: t(`toasts.${kind}Failed`),
-          ...failureText.toastFields(failed[0].reason),
+          ...failureText.toastFields(failed[0].error),
           variant: 'danger'
         })
       } else {
         toast({
           title: t('toasts.partial', { done: String(done), failed: String(failed.length) }),
-          ...failureText.toastFields(failed[0].reason),
+          ...failureText.toastFields(failed[0].error),
           variant: 'danger'
         })
       }

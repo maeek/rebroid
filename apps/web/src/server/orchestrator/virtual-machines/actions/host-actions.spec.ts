@@ -9,8 +9,10 @@ import {
   createHostAction,
   enrolHostAction,
   reconnectHostAction,
+  reconnectHostsAction,
   rekeyHostAction,
   removeHostAction,
+  setHostsEnabledAction,
   updateHostAction
 } from './host-actions'
 
@@ -212,6 +214,23 @@ describe('host actions', () => {
     })
   })
 
+  it('disables several hosts, each with its own result and record', async () => {
+    answer(host)
+    answer({ statusCode: 409, code: 'conflict', message: 'x' }, 409)
+    expect(await setHostsEnabledAction(['lab-1', 'lab-2'], false)).toMatchObject({
+      ok: true,
+      data: [
+        { ok: true, data: { id: 'lab-1' } },
+        { ok: false, error: { status: 409 } }
+      ]
+    })
+    expect(fetchMock.mock.calls.map(([url]) => new URL(url as string).pathname)).toEqual([
+      '/api/v1/virtual-machines/hosts/lab-1',
+      '/api/v1/virtual-machines/hosts/lab-2'
+    ])
+    expect(audited()).toEqual([expect.objectContaining({ action: 'virtual_machine_host.update', resourceId: 'lab-1' })])
+  })
+
   it('records which fields changed, and a removal', async () => {
     answer(host)
     await updateHostAction('lab-1', { name: 'Lab', enabled: false })
@@ -251,6 +270,14 @@ describe('host actions for an account that is not an administrator', () => {
     ['removeHost', () => removeHostAction('lab-1')]
   ])('%s is forbidden and never reaches the orchestrator', async (_name, run) => {
     expect(await run()).toMatchObject({ ok: false, error: { code: 'forbidden', status: 403 } })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+  it.each([
+    ['reconnectHosts', () => reconnectHostsAction(['lab-1', 'lab-2'])],
+    ['setHostsEnabled', () => setHostsEnabledAction(['lab-1', 'lab-2'], false)]
+  ])('%s refuses each host', async (_name, run) => {
+    const refused = { ok: false, error: { code: 'forbidden', status: 403 } }
+    expect(await run()).toMatchObject({ ok: true, data: [refused, refused] })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

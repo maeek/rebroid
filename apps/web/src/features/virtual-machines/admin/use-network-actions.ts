@@ -6,32 +6,24 @@ import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
-  removeVirtualMachineNetworkAction,
-  restartVirtualMachineNetworkAction,
+  removeVirtualMachineNetworksAction,
+  restartVirtualMachineNetworksAction,
   setVirtualMachineNetworkAutostartAction,
-  startVirtualMachineNetworkAction,
-  stopVirtualMachineNetworkAction
+  startVirtualMachineNetworksAction,
+  stopVirtualMachineNetworksAction
 } from '@/server/orchestrator/virtual-machines/actions/network-actions'
 import { ActionResultError, isActionFailure } from '@/shared/actions/action-result'
-import { summarizeBulkResults } from '@/shared/actions/bulk-action-results'
+import { bulkFailure, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
+import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 import { networkKey } from './network-model'
 import type { VirtualMachineNetwork, VirtualMachineNetworkAction } from '@/shared/contracts/virtual-machines'
 
-const powerActions = {
-  start: startVirtualMachineNetworkAction,
-  stop: stopVirtualMachineNetworkAction,
-  restart: restartVirtualMachineNetworkAction
-} as const satisfies Record<VirtualMachineNetworkAction, unknown>
-
-type PowerResult = PromiseSettledResult<
-  Awaited<ReturnType<(typeof powerActions)[VirtualMachineNetworkAction] | typeof removeVirtualMachineNetworkAction>>
->
-
-/** The error a settled action ended with, if any. */
-const failureOf = (result: PowerResult) => {
-  if (result.status === 'rejected') return result.reason as unknown
-  return isActionFailure(result.value) ? new ActionResultError(result.value.error) : null
-}
+const requests = {
+  start: startVirtualMachineNetworksAction,
+  stop: stopVirtualMachineNetworksAction,
+  restart: restartVirtualMachineNetworksAction,
+  remove: removeVirtualMachineNetworksAction
+} as const satisfies Record<VirtualMachineNetworkAction | 'remove', unknown>
 
 /**
  * Runs the network Server Actions, tells the outcome in a toast and re-reads the page so it shows what libvirt now
@@ -56,47 +48,40 @@ export const useNetworkActions = () => {
     [router]
   )
 
+  /** Changes the networks in one request and one toast. Resolves to the networks that were changed. */
+  const change = useCallback(
+    (networks: readonly VirtualMachineNetwork[], action: keyof typeof requests, refresh?: boolean) =>
+      track(
+        networks.map(networkKey),
+        async () => {
+          const results = await runBulkItems<{ hostId: string; uuid: string }, unknown>(
+            networks.map(({ hostId, uuid }) => ({ hostId, uuid })),
+            requests[action]
+          )
+          const failures = results.map(bulkFailure)
+          if (networks.length !== 1)
+            toast(summarizeBulkResults(failure, results, t(`bulkDone.${action}`), t(`bulkFailed.${action}`)))
+          else if (failures[0]) failure.toast(t(`failure.${action}`), failures[0].error)
+          else toast({ title: t(`done.${action}`, { name: networks[0].name }), variant: 'success' })
+          return networks.filter((_, index) => !failures[index])
+        },
+        refresh
+      ),
+    [failure, t, track]
+  )
+
   return useMemo(
     () => ({
       busy,
-      /** Starts, stops or restarts one or more networks. Several make one summary toast. */
+      /** Starts, stops or restarts networks. Resolves to the networks that were changed. */
       run: (networks: readonly VirtualMachineNetwork[], action: VirtualMachineNetworkAction) =>
-        track(networks.map(networkKey), async () => {
-          const results = await Promise.allSettled(
-            networks.map(network => powerActions[action](network.hostId, network.uuid))
-          )
-          if (networks.length === 1) {
-            const [result] = results
-            const error = failureOf(result)
-            if (error) failure.toast(t(`failure.${action}`), error)
-            else toast({ title: t(`done.${action}`, { name: networks[0].name }), variant: 'success' })
-            return
-          }
-          toast(summarizeBulkResults(failure, results, t(`bulkDone.${action}`), t(`bulkFailed.${action}`)))
-        }),
+        change(networks, action),
       /**
        * Deletes stopped networks. Resolves to the networks that were deleted. A caller on a page of one of the
        * networks passes `refresh: false` and leaves the page itself.
        */
-      remove: (networks: readonly VirtualMachineNetwork[], { refresh = true }: { refresh?: boolean } = {}) =>
-        track(
-          networks.map(networkKey),
-          async () => {
-            const results = await Promise.allSettled(
-              networks.map(network => removeVirtualMachineNetworkAction(network.hostId, network.uuid))
-            )
-            if (networks.length === 1) {
-              const [result] = results
-              const error = failureOf(result)
-              if (error) failure.toast(t('failure.remove'), error)
-              else toast({ title: t('done.remove', { name: networks[0].name }), variant: 'success' })
-            } else {
-              toast(summarizeBulkResults(failure, results, t('bulkDone.remove'), t('bulkFailed.remove')))
-            }
-            return networks.filter((_, index) => failureOf(results[index]) === null)
-          },
-          refresh
-        ),
+      remove: (networks: readonly VirtualMachineNetwork[], { refresh }: { refresh?: boolean } = {}) =>
+        change(networks, 'remove', refresh),
       setAutostart: (network: VirtualMachineNetwork, enabled: boolean) =>
         track([networkKey(network)], async () => {
           const result = await setVirtualMachineNetworkAutostartAction(network.hostId, network.uuid, enabled)
@@ -108,6 +93,6 @@ export const useNetworkActions = () => {
             })
         })
     }),
-    [busy, failure, t, track]
+    [busy, change, failure, t, track]
   )
 }

@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
@@ -97,27 +98,29 @@ const failures = {
   restart: 'Could not restart the network.'
 } as const satisfies Record<VirtualMachineNetworkAction, string>
 
-const runNetworkAction = (action: VirtualMachineNetworkAction, hostId: string, uuid: string) =>
+type NetworkTarget = z.infer<typeof target>
+
+const runNetworkAction = (action: VirtualMachineNetworkAction, network: NetworkTarget) =>
   runSafeAction<VirtualMachineNetworkActionResponse>(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target, { hostId, uuid })
+      const input = parseActionInput(target, network)
       return client.runNetworkAction(caller, input.hostId, input.uuid, action)
     },
     { fallbackMessage: failures[action] }
   )
 
-/** Starts an inactive network. Administrators only. */
-export const startVirtualMachineNetworkAction = async (hostId: string, uuid: string) =>
-  runNetworkAction('start', hostId, uuid)
+/** Starts inactive networks. Administrators only. */
+export const startVirtualMachineNetworksAction = async (networks: NetworkTarget[]) =>
+  runBulk(networks, network => runNetworkAction('start', network))
 
-/** Stops an active network; machines attached to it lose their connection. Administrators only. */
-export const stopVirtualMachineNetworkAction = async (hostId: string, uuid: string) =>
-  runNetworkAction('stop', hostId, uuid)
+/** Stops active networks; machines attached to them lose their connection. Administrators only. */
+export const stopVirtualMachineNetworksAction = async (networks: NetworkTarget[]) =>
+  runBulk(networks, network => runNetworkAction('stop', network))
 
-/** Stops and starts an active network, so it runs its stored definition. Attached machines lose their connection briefly. */
-export const restartVirtualMachineNetworkAction = async (hostId: string, uuid: string) =>
-  runNetworkAction('restart', hostId, uuid)
+/** Stops and starts active networks, so they run their stored definition. Attached machines lose their connection briefly. */
+export const restartVirtualMachineNetworksAction = async (networks: NetworkTarget[]) =>
+  runBulk(networks, network => runNetworkAction('restart', network))
 
 /**
  * Stores new settings or XML for a network, checked against the revision the editor read. A running network takes
@@ -158,16 +161,18 @@ export const createVirtualMachineNetworkAction = async (hostId: string, input: C
     { fallbackMessage: 'Could not create the network. Check that its name is not already in use.' }
   )
 
-/** Removes the definition of a stopped network. Administrators only. */
-export const removeVirtualMachineNetworkAction = async (hostId: string, uuid: string) =>
+const removeNetwork = (network: NetworkTarget) =>
   runSafeAction<void>(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target, { hostId, uuid })
+      const input = parseActionInput(target, network)
       await client.removeNetwork(caller, input.hostId, input.uuid)
     },
     { fallbackMessage: 'Could not delete the network. Stop it first.' }
   )
+
+/** Removes the definitions of stopped networks. Administrators only. */
+export const removeVirtualMachineNetworksAction = async (networks: NetworkTarget[]) => runBulk(networks, removeNetwork)
 
 /** The names of the machines with an interface on the network, for the warning before it is deleted. */
 export const readNetworkAttachedMachinesAction = async (hostId: string, networkName: string) =>

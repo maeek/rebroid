@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
@@ -135,6 +136,9 @@ export const updateHostAction = async (id: string, changes: UpdateVirtualMachine
     { fallbackMessage: 'Could not save the host.' }
   )
 
+export const setHostsEnabledAction = async (ids: string[], enabled: boolean) =>
+  runBulk(ids, id => updateHostAction(id, { enabled }))
+
 /** Pins the key the host presents. `fingerprint` is the one the admin was shown, so a later change is not accepted. */
 export const acceptHostKeyAction = async (id: string, fingerprintValue: string) =>
   runSafeAction<VirtualMachineHost>(
@@ -171,6 +175,8 @@ export const reconnectHostAction = async (id: string) =>
     },
     { fallbackMessage: 'Could not reach the host.' }
   )
+
+export const reconnectHostsAction = async (ids: string[]) => runBulk(ids, reconnectHostAction)
 
 export const removeHostAction = async (id: string) =>
   runSafeAction<void>(

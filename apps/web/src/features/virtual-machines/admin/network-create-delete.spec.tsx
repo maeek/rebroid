@@ -18,11 +18,11 @@ vi.mock('next/navigation', () => ({
 
 const actions = vi.hoisted(() => ({
   createVirtualMachineNetworkAction: vi.fn(),
-  removeVirtualMachineNetworkAction: vi.fn(),
+  removeVirtualMachineNetworksAction: vi.fn(),
   readNetworkAttachedMachinesAction: vi.fn(),
-  startVirtualMachineNetworkAction: vi.fn(),
-  stopVirtualMachineNetworkAction: vi.fn(),
-  restartVirtualMachineNetworkAction: vi.fn(),
+  startVirtualMachineNetworksAction: vi.fn(),
+  stopVirtualMachineNetworksAction: vi.fn(),
+  restartVirtualMachineNetworksAction: vi.fn(),
   updateVirtualMachineNetworkConfigAction: vi.fn(),
   setVirtualMachineNetworkAutostartAction: vi.fn()
 }))
@@ -40,7 +40,10 @@ const row = (name: string) => {
 }
 
 beforeEach(() => {
-  actions.removeVirtualMachineNetworkAction.mockResolvedValue(done)
+  actions.removeVirtualMachineNetworksAction.mockImplementation(async (items: unknown[]) => ({
+    ...done,
+    data: items.map(() => done)
+  }))
   actions.readNetworkAttachedMachinesAction.mockResolvedValue({ ok: true, data: [], requestId: 'r' })
 })
 afterEach(() => {
@@ -112,10 +115,10 @@ describe('Delete network from the grid', () => {
     const dialog = await screen.findByRole('dialog')
     expect(await within(dialog).findByText('1 machine is attached')).toBeTruthy()
     expect(within(dialog).getByText('build-ubuntu')).toBeTruthy()
-    expect(actions.removeVirtualMachineNetworkAction).not.toHaveBeenCalled()
+    expect(actions.removeVirtualMachineNetworksAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete network' }))
-    await waitFor(() => expect(actions.removeVirtualMachineNetworkAction).toHaveBeenCalledTimes(1))
-    expect(actions.removeVirtualMachineNetworkAction).toHaveBeenCalledWith('local', 'n-2')
+    await waitFor(() => expect(actions.removeVirtualMachineNetworksAction).toHaveBeenCalledTimes(1))
+    expect(actions.removeVirtualMachineNetworksAction).toHaveBeenCalledWith([{ hostId: 'local', uuid: 'n-2' }])
   })
 
   it('leaves the delete button off while a selection has no stopped network', () => {
@@ -138,10 +141,9 @@ describe('Delete network from its page', () => {
     await waitFor(() => expect(confirm.hasAttribute('disabled')).toBe(false))
     fireEvent.click(confirm)
     await waitFor(() =>
-      expect(actions.removeVirtualMachineNetworkAction).toHaveBeenCalledWith(
-        'local',
-        previewStoppedNetworkPage.network?.uuid
-      )
+      expect(actions.removeVirtualMachineNetworksAction).toHaveBeenCalledWith([
+        { hostId: 'local', uuid: previewStoppedNetworkPage.network?.uuid }
+      ])
     )
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin/virtual-machines/networks'))
   })

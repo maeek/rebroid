@@ -7,8 +7,9 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { removeVolumeAction } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
+import { removeVolumesAction } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
+import { bulkFailure } from '@/shared/actions/bulk-action-results'
+import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 
 /** The pool a volume lives in, as far as the actions need. */
 export type VolumePool = { hostId: string; uuid: string; name: string; path: string | null; state?: string }
@@ -31,19 +32,17 @@ const useVolumeDelete = (pool: VolumePool) => {
     if (names.length === 0 || pending) return 0
     setPending(true)
     try {
-      const results = await Promise.allSettled(
-        names.map(name => removeVolumeAction(pool.hostId, pool.uuid, name).then(unwrapActionResult))
-      )
-      const failed = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected')
+      const results = await runBulkItems(names, part => removeVolumesAction(pool.hostId, pool.uuid, part))
+      const failed = results.flatMap(result => bulkFailure(result) ?? [])
       const done = results.length - failed.length
       if (failed.length === 0) {
         toast({ title: t('done', { count: done }), variant: 'success' })
       } else if (done === 0 && failed.length === 1) {
-        toast({ title: t('failed'), ...failureText.toastFields(failed[0].reason), variant: 'danger' })
+        toast({ title: t('failed'), ...failureText.toastFields(failed[0].error), variant: 'danger' })
       } else {
         toast({
           title: t('partial', { done: String(done), failed: String(failed.length) }),
-          ...failureText.toastFields(failed[0].reason),
+          ...failureText.toastFields(failed[0].error),
           variant: 'danger'
         })
       }

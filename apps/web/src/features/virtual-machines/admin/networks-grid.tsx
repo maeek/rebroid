@@ -134,8 +134,8 @@ export const NetworksGrid = ({
   const start = (targets: readonly NetworkRow[]) => void actions.run(targets, 'start')
   const confirmStop = () => {
     if (!pendingStop) return
-    void actions.run(pendingStop, 'stop').then(() => {
-      selection.deselect(new Set(pendingStop.map(networkKey)))
+    void actions.run(pendingStop, 'stop').then(stopped => {
+      selection.deselect(new Set(stopped.map(networkKey)))
       setPendingStop(null)
     })
   }

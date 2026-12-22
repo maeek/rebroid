@@ -2,6 +2,8 @@
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewEmptyVolumes, previewNetworkReads, previewPoolReads, previewVolumes } from './inventory-preview'
 import { NetworksPageClient } from './networks-page-client'
@@ -17,14 +19,20 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams()
 }))
 
+vi.mock('@/hooks/use-toast', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
+  toast: vi.fn()
+}))
+
 const poolActions = vi.hoisted(() => {
   const ok = { ok: true, data: {}, requestId: 'r' }
+  const everyItem = async (items: unknown[]) => ({ ...ok, data: items.map(() => ok) })
   return {
-    activateStoragePoolAction: vi.fn(async () => ok),
-    deactivateStoragePoolAction: vi.fn(async () => ok),
-    setStoragePoolAutostartAction: vi.fn(async () => ok),
+    activateStoragePoolsAction: vi.fn(everyItem),
+    deactivateStoragePoolsAction: vi.fn(everyItem),
+    setStoragePoolsAutostartAction: vi.fn(everyItem),
     removeStoragePoolAction: vi.fn(async () => ok),
-    removeVolumeAction: vi.fn(async () => ok)
+    removeVolumesAction: vi.fn((_hostId: string, _poolUuid: string, names: string[]) => everyItem(names))
   }
 })
 vi.mock('@/server/orchestrator/virtual-machines/actions/storage-pool-actions', () => poolActions)
@@ -114,7 +122,9 @@ describe('StoragePoolsPageClient', () => {
     const bar = screen.getByRole('button', { name: 'Activate' })
     expect(bar).toBeTruthy()
     fireEvent.click(bar)
-    expect(poolActions.activateStoragePoolAction).toHaveBeenCalledWith('lab-1', '3b4c5d6e-7f80-4192-a3b4-c5d6e7f80910')
+    expect(poolActions.activateStoragePoolsAction).toHaveBeenCalledWith([
+      { hostId: 'lab-1', poolUuid: '3b4c5d6e-7f80-4192-a3b4-c5d6e7f80910' }
+    ])
     expect(screen.getByRole('button', { name: 'Deactivate' }).hasAttribute('disabled')).toBe(true)
   })
 
@@ -174,19 +184,20 @@ describe('VolumesPageClient', () => {
   it('turns autostart off and deactivates an active pool after a confirmation', async () => {
     render(<VolumesPageClient data={previewVolumes} />, wrap)
     const pool = previewVolumes.pool
+    const target = { hostId: pool?.hostId, poolUuid: pool?.uuid }
     fireEvent.click(screen.getByRole('switch', { name: 'Autostart' }))
-    expect(poolActions.setStoragePoolAutostartAction).toHaveBeenCalledWith(pool?.hostId, pool?.uuid, !pool?.autostart)
+    expect(poolActions.setStoragePoolsAutostartAction).toHaveBeenCalledWith([target], !pool?.autostart)
     fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
-    expect(poolActions.deactivateStoragePoolAction).not.toHaveBeenCalled()
+    expect(poolActions.deactivateStoragePoolsAction).not.toHaveBeenCalled()
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
-    await waitFor(() => expect(poolActions.deactivateStoragePoolAction).toHaveBeenCalledWith(pool?.hostId, pool?.uuid))
+    await waitFor(() => expect(poolActions.deactivateStoragePoolsAction).toHaveBeenCalledWith([target]))
   })
 
   it('activates an inactive pool and keeps Remove for it only', () => {
     const inactive = previewVolumes.pool && { ...previewVolumes.pool, state: 'inactive' as const }
     render(<VolumesPageClient data={{ ...previewVolumes, pool: inactive ?? null }} />, wrap)
     fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
-    expect(poolActions.activateStoragePoolAction).toHaveBeenCalled()
+    expect(poolActions.activateStoragePoolsAction).toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Remove pool' }).hasAttribute('disabled')).toBe(false)
   })
 
@@ -242,12 +253,32 @@ describe('VolumesPageClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText(/win11-test\.qcow2 is used by win11-dev/)).toBeTruthy()
-    expect(poolActions.removeVolumeAction).not.toHaveBeenCalled()
+    expect(poolActions.removeVolumesAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     const pool = previewVolumes.pool
-    await waitFor(() => expect(poolActions.removeVolumeAction).toHaveBeenCalledTimes(2))
-    expect(poolActions.removeVolumeAction).toHaveBeenCalledWith(pool?.hostId, pool?.uuid, 'win11-test.qcow2')
-    expect(poolActions.removeVolumeAction).toHaveBeenCalledWith(pool?.hostId, pool?.uuid, 'ubuntu-24.04.iso')
+    await waitFor(() => expect(poolActions.removeVolumesAction).toHaveBeenCalledTimes(1))
+    const [hostId, poolUuid, names] = poolActions.removeVolumesAction.mock.calls[0]
+    expect([hostId, poolUuid]).toEqual([pool?.hostId, pool?.uuid])
+    expect(names.toSorted()).toEqual(['ubuntu-24.04.iso', 'win11-test.qcow2'])
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1))
+  })
+
+  it('counts the volumes it could not delete in one toast', async () => {
+    const refused = actionError({ message: 'In use.', code: 'conflict' })
+    poolActions.removeVolumesAction.mockResolvedValueOnce(actionOk([actionOk({}), refused]) as never)
+    render(
+      <VolumesPageClient
+        data={previewVolumes}
+        view='volumes'
+      />,
+      wrap
+    )
+    fireEvent.click(within(row('win11-test.qcow2')).getByRole('checkbox'))
+    fireEvent.click(within(row('ubuntu-24.04.iso')).getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: '1 deleted, 1 failed', variant: 'danger' }))
   })
 
   it('deletes one volume from its row action', async () => {
@@ -260,7 +291,7 @@ describe('VolumesPageClient', () => {
     )
     fireEvent.click(within(row('unreadable.img')).getByRole('button', { name: 'Delete unreadable.img' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
-    await waitFor(() => expect(poolActions.removeVolumeAction).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(poolActions.removeVolumesAction).toHaveBeenCalledTimes(1))
   })
 
   it('says so for an empty pool', () => {

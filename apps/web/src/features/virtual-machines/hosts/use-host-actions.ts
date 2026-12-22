@@ -4,8 +4,11 @@ import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { reconnectHostAction, updateHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
-import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
+import {
+  reconnectHostsAction,
+  setHostsEnabledAction
+} from '@/server/orchestrator/virtual-machines/actions/host-actions'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { hostActionBlock, hostsFor, virtualMachineHostsQueryKey, type HostAction } from './host-model'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
@@ -33,22 +36,21 @@ export const useHostActions = ({
     busyRef.current = true
     setBusy({ action, ids: new Set(targets.map(host => host.id)) })
     try {
-      const { succeededIds } = await runBulkPerItem(
+      const { succeededIds } = await runBulkAction(
         failureText,
         targets,
-        async host => {
-          const result =
-            action === 'reconnect'
-              ? await reconnectHostAction(host.id)
-              : await updateHostAction(host.id, { enabled: action === 'enable' })
-          if (result.ok) {
+        part => {
+          const ids = part.map(host => host.id)
+          return action === 'reconnect' ? reconnectHostsAction(ids) : setHostsEnabledAction(ids, action === 'enable')
+        },
+        { successTitle: t(`${action}.done`), failureTitle: t(`${action}.failed`) },
+        result => {
+          if ('ok' in result && result.ok) {
             queryClient.setQueryData<VirtualMachineHost[]>(virtualMachineHostsQueryKey, current =>
               current?.map(candidate => (candidate.id === result.data.id ? result.data : candidate))
             )
           }
-          return result
-        },
-        { successTitle: t(`${action}.done`), failureTitle: t(`${action}.failed`) }
+        }
       )
       deselect(succeededIds)
       void queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })

@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
@@ -37,33 +38,41 @@ const createFieldMessages = {
   'pool.path': 'Enter an absolute path without “..” segments.'
 }
 
-const runPoolAction = (action: VirtualMachineStoragePoolAction, hostId: string, poolUuid: string) =>
+type PoolTarget = z.infer<typeof target>
+
+/** Libvirt takes one change of a host's pools at a time. */
+const onePoolAtATime = { concurrency: 1 }
+
+const runPoolAction = (action: VirtualMachineStoragePoolAction, pool: PoolTarget) =>
   runSafeAction<VirtualMachineStoragePoolActionResponse>(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target, { hostId, poolUuid })
+      const input = parseActionInput(target, pool)
       return client.runPoolAction(caller, input.hostId, input.poolUuid, action)
     },
     { fallbackMessage: failure[action] }
   )
 
-/** Starts an inactive storage pool. */
-export const activateStoragePoolAction = async (hostId: string, poolUuid: string) =>
-  runPoolAction('activate', hostId, poolUuid)
+/** Starts inactive storage pools. */
+export const activateStoragePoolsAction = async (pools: PoolTarget[]) =>
+  runBulk(pools, pool => runPoolAction('activate', pool), onePoolAtATime)
 
-/** Stops an active storage pool. Its volumes and definition stay. */
-export const deactivateStoragePoolAction = async (hostId: string, poolUuid: string) =>
-  runPoolAction('deactivate', hostId, poolUuid)
+/** Stops active storage pools. Their volumes and definitions stay. */
+export const deactivateStoragePoolsAction = async (pools: PoolTarget[]) =>
+  runBulk(pools, pool => runPoolAction('deactivate', pool), onePoolAtATime)
 
-export const setStoragePoolAutostartAction = async (hostId: string, poolUuid: string, enabled: boolean) =>
+const setPoolAutostart = (pool: PoolTarget, enabled: boolean) =>
   runSafeAction<VirtualMachineStoragePoolActionResponse>(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(autostartInput, { hostId, poolUuid, enabled })
+      const input = parseActionInput(autostartInput, { ...pool, enabled })
       return client.setPoolAutostart(caller, input.hostId, input.poolUuid, input.enabled)
     },
     { fallbackMessage: 'Could not change autostart.' }
   )
+
+export const setStoragePoolsAutostartAction = async (pools: PoolTarget[], enabled: boolean) =>
+  runBulk(pools, pool => setPoolAutostart(pool, enabled), onePoolAtATime)
 
 /** Removes the definition of an inactive storage pool. The data its volumes hold stays on the host. */
 export const removeStoragePoolAction = async (hostId: string, poolUuid: string) =>
@@ -87,8 +96,7 @@ export const createStoragePoolAction = async (hostId: string, pool: CreateStorag
     { fallbackMessage: 'Could not create the storage pool.' }
   )
 
-/** Deletes a volume and the data it holds on the host. */
-export const removeVolumeAction = async (hostId: string, poolUuid: string, volumeName: string) =>
+const removeVolume = (hostId: string, poolUuid: string, volumeName: string) =>
   runSafeAction<void>(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
@@ -97,6 +105,10 @@ export const removeVolumeAction = async (hostId: string, poolUuid: string, volum
     },
     { fallbackMessage: 'Could not delete the volume.' }
   )
+
+/** Deletes volumes of a pool and the data they hold on the host. */
+export const removeVolumesAction = async (hostId: string, poolUuid: string, volumeNames: string[]) =>
+  runBulk(volumeNames, name => removeVolume(hostId, poolUuid, name))
 
 export const createDiskVolumeAction = async (hostId: string, poolUuid: string, name: string, sizeGiB: number) =>
   runSafeAction<void>(
