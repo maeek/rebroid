@@ -156,7 +156,7 @@ describe('virtual machine error bodies', () => {
     expect(body.length).toBeLessThan(20_000);
   });
 
-  it('names a missing destination and an unknown delete scope', async () => {
+  it('names what a block job is missing and an unknown delete scope', async () => {
     await expectError(
       `POST ${machine}/storage/disks/vda/job`,
       { kind: 'copy' },
@@ -165,6 +165,17 @@ describe('virtual machine error bodies', () => {
         fields: ['destination'],
         code: 'validation',
         message: 'A copy needs a destination.',
+      },
+    );
+    await expectError(
+      `POST ${machine}/storage/disks/vda/job`,
+      { kind: 'commit', active: true },
+      400,
+      {
+        fields: ['base'],
+        code: 'validation',
+        message:
+          'A commit needs a base, the revision of the chain, and either `active` or a top.',
       },
     );
     await expectError(

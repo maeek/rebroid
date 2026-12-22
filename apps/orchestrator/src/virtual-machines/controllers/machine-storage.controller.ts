@@ -130,7 +130,9 @@ export class MachineStorageController {
       throw new BadRequestException(
         errorBody(
           'validation',
-          'A copy needs a destination. A commit needs a base, the revision of the chain, and either `active` or a top.',
+          dto.kind === 'copy'
+            ? 'A copy needs a destination.'
+            : 'A commit needs a base, the revision of the chain, and either `active` or a top.',
           { fields: [request.missing] },
         ),
       );
