@@ -3,6 +3,7 @@ import {
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { isEngineUnavailable } from '../../../common/errors/engine-unavailable';
 import {
   RUNTIME_ERROR_CLASSIFIER,
   type RuntimeErrorClassifierPort,
@@ -20,16 +21,6 @@ import {
   imageIncludesGooglePlayServices,
   type RuntimeImageKind,
 } from '@rebroid/core/android/redroid-runtime';
-
-const connectionErrorCodes = new Set([
-  'EACCES',
-  'ECONNREFUSED',
-  'EHOSTUNREACH',
-  'ENOENT',
-  'ENETUNREACH',
-  'ENOTFOUND',
-  'EPERM',
-]);
 
 @Injectable()
 export class AndroidRuntimeImageResolverService {
@@ -70,13 +61,7 @@ export class AndroidRuntimeImageResolverService {
       return await this.images.inspectImage(image);
     } catch (error) {
       if (this.runtimeErrors.isNotFound(error)) return null;
-      if (
-        (error instanceof Error &&
-          'code' in error &&
-          typeof error.code === 'string' &&
-          connectionErrorCodes.has(error.code)) ||
-        this.runtimeErrors.isTransientTransportError(error)
-      ) {
+      if (isEngineUnavailable(error)) {
         throw new ServiceUnavailableException(
           {
             statusCode: 503,

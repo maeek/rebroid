@@ -1,3 +1,4 @@
+import { markEngineUnavailable } from '../../../common/errors/engine-unavailable';
 import type { RuntimeErrorClassifierPort } from '../../../device-runtime/contracts/runtime-error-classifier.port';
 import type { DockerImageRuntimeMetadataPort } from '../../../docker/contracts/docker-image-runtime-metadata.port';
 import type { DockerImageRuntimePort } from '../../../docker/contracts/docker-image-runtime.port';
@@ -9,7 +10,6 @@ describe('AndroidRuntimeImageResolverService', () => {
   const resolver = new AndroidRuntimeImageResolverService(
     {
       isNotFound: (error: { statusCode?: number }) => error.statusCode === 404,
-      isTransientTransportError: () => false,
     } as unknown as RuntimeErrorClassifierPort,
     { inspectImage } as unknown as DockerImageRuntimePort,
     { resolveForReference } as unknown as DockerImageRuntimeMetadataPort,
@@ -47,12 +47,8 @@ describe('AndroidRuntimeImageResolverService', () => {
   });
 
   it('reports a missing engine socket as a service outage without exposing the socket path', async () => {
-    const error = Object.assign(
-      new Error('connect ENOENT /private/engine.sock'),
-      {
-        code: 'ENOENT',
-      },
-    );
+    const error = new Error('connect ENOENT /private/engine.sock');
+    markEngineUnavailable(error);
     inspectImage.mockRejectedValueOnce(error);
     await expect(resolver.resolveKind(image)).rejects.toMatchObject({
       status: 503,
