@@ -45,6 +45,8 @@ interface OpenStream {
 const tokenTtlMs = 60_000;
 const maxTokens = 10_000;
 export const maxStreamsPerAccount = 50;
+/** Enough for every stream of an account to open or renew at once. */
+export const maxTokensPerAccount = 2 * maxStreamsPerAccount;
 const maxPendingSocketBytes = 1024 * 1024;
 const heartbeatMs = 15_000;
 
@@ -121,6 +123,7 @@ export class BrowserEventStreamService implements OnModuleDestroy {
   createToken({ userId, scope, feeds }: BrowserGrant): BrowserEventsTokenDto {
     const now = Date.now();
     this.purgeExpiredTokens(now);
+    this.dropTokenOverLimit(userId);
     if (this.stopped || this.tokens.size >= maxTokens) {
       throw new ServiceUnavailableException(
         'Live events are temporarily unavailable.',
@@ -302,6 +305,14 @@ export class BrowserEventStreamService implements OnModuleDestroy {
     return authorization && authorization.expiresAt > Date.now()
       ? authorization
       : null;
+  }
+
+  /** One account that asks without end gives up its own oldest token, and leaves the others theirs. */
+  private dropTokenOverLimit(userId: string) {
+    const unused = [...this.tokens].filter(
+      ([, { grant }]) => grant.userId === userId,
+    );
+    if (unused.length >= maxTokensPerAccount) this.tokens.delete(unused[0][0]);
   }
 
   private purgeExpiredTokens(now: number) {

@@ -7,6 +7,7 @@ import {
   browserEventsPath,
   BrowserEventStreamService,
   maxStreamsPerAccount,
+  maxTokensPerAccount,
 } from './browser-event-stream.service';
 import type { BrowserFeed, BrowserGrant } from './contracts/browser-feed.port';
 import { InProcessChangeBus } from './in-process-change-bus';
@@ -237,12 +238,25 @@ describe('BrowserEventStreamService', () => {
       expect(open(token).close).toHaveBeenCalledWith(1008, expect.any(String));
 
       for (let index = 0; index < 10_000; index += 1)
-        service.createToken(alice);
+        service.createToken({ ...alice, userId: `user-${index}` });
       expect(() => service.createToken(alice)).toThrow(
         ServiceUnavailableException,
       );
       await wait(60_000);
       expect(() => service.createToken(alice)).not.toThrow();
+    });
+
+    it('drop the oldest of an account that asks for too many, and nobody else’s', () => {
+      const { service, open } = setup();
+      const other = service.createToken(bob).token;
+      const [oldest, second] = Array.from(
+        { length: maxTokensPerAccount + 1 },
+        () => service.createToken(alice).token,
+      );
+
+      expect(open(oldest).close).toHaveBeenCalledWith(1008, expect.any(String));
+      expect(open(second).close).not.toHaveBeenCalled();
+      expect(open(other).close).not.toHaveBeenCalled();
     });
   });
 
