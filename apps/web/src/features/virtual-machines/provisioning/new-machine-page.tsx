@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { libvirtNamePattern } from '@rebroid/core/virtual-machines/limits'
+import { libvirtNamePattern, machineMetadataLimits } from '@rebroid/core/virtual-machines/limits'
 import { IconCode, IconTemplate } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
@@ -107,7 +107,7 @@ const NameSection = ({
         >
           <Input
             value={displayName}
-            maxLength={64}
+            maxLength={machineMetadataLimits.maxDisplayNameLength}
             placeholder={t('placeholder')}
             onChange={event => onDisplayNameChange(event.target.value)}
           />
@@ -194,6 +194,12 @@ const CreateForm = ({
     setDisplayName('')
     setHostNameOverride(null)
     setFailure(null)
+  }
+
+  /** A failure belongs to the page or to the dialog, whichever sent the machine. */
+  const showXml = (open: boolean) => {
+    setFailure(null)
+    setXmlOpen(open)
   }
 
   const create = async (xml: string | null) => {
@@ -297,7 +303,7 @@ const CreateForm = ({
                   disabled={blocked}
                   onClick={() => {
                     close()
-                    setXmlOpen(true)
+                    showXml(true)
                   }}
                 >
                   <IconCode aria-hidden />
@@ -334,12 +340,13 @@ const CreateForm = ({
       </div>
       <MachineXmlDialog
         open={xmlOpen}
-        onOpenChange={setXmlOpen}
+        onOpenChange={showXml}
         hostId={hostId}
         name={hostName}
         recipe={recipe}
         pending={pending}
         failure={failure}
+        onEdit={() => setFailure(null)}
         onCreate={xml => void create(xml)}
       />
       <SaveTemplateDialog

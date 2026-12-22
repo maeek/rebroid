@@ -1,15 +1,19 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { diskVolumeMaxGiB, diskVolumeNamePattern } from '@rebroid/core/virtual-machines/limits'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { formatBytes } from '@/lib/format-bytes'
 import { createDiskVolumeAction } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
+import { ActionResultError } from '@/shared/actions/action-result'
 import {
   bytesPerMebibyte,
   diskLimitFields,
@@ -124,17 +128,21 @@ export const DeviceFieldsForm = ({
   const [manualBridge, setManualBridge] = useState(false)
   const [creating, setCreating] = useState(false)
   const [diskName, setDiskName] = useState('')
-  const [size, setSize] = useState(20)
+  const [size, setSize] = useState('20')
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState('')
+  const failureText = useFailureText()
+  const nameValid = diskVolumeNamePattern.test(diskName)
+  const sizeGiB = Number(size)
+  const sizeValid = Number.isInteger(sizeGiB) && sizeGiB >= 1 && sizeGiB <= diskVolumeMaxGiB
   const createDisk = async () => {
     if (!hostId || !sources.poolUuid || pending) return
     setPending(true)
     setFailure('')
     try {
-      const result = await createDiskVolumeAction(hostId, sources.poolUuid, diskName, size)
+      const result = await createDiskVolumeAction(hostId, sources.poolUuid, diskName, sizeGiB)
       if (!result.ok) {
-        setFailure(result.error.message)
+        setFailure(failureText.message(new ActionResultError(result.error)))
         return
       }
       onChange('volume', diskName)
@@ -449,28 +457,32 @@ export const DeviceFieldsForm = ({
             >
               {creating ? (
                 <div className='grid w-full gap-3'>
-                  <label className='grid gap-1 text-xs text-foreground-muted'>
-                    {t('detail.diskName')}
+                  <FormField
+                    layout='vertical'
+                    label={t('detail.diskName')}
+                    error={diskName && !nameValid ? t('detail.diskNameInvalid') : undefined}
+                  >
                     <Input
-                      aria-label={t('detail.diskName')}
                       placeholder={t('detail.diskNameExample')}
                       value={diskName}
                       disabled={pending}
                       onChange={event => setDiskName(event.target.value)}
                     />
-                  </label>
-                  <label className='grid gap-1 text-xs text-foreground-muted'>
-                    {t('detail.diskSize')}
+                  </FormField>
+                  <FormField
+                    layout='vertical'
+                    label={t('detail.diskSize')}
+                    error={sizeValid ? undefined : t('detail.diskSizeInvalid', { max: String(diskVolumeMaxGiB) })}
+                  >
                     <NumberInput
-                      aria-label={t('detail.diskSize')}
                       unit='GiB'
                       min={1}
-                      max={512}
+                      max={diskVolumeMaxGiB}
                       value={size}
                       disabled={pending}
-                      onChange={event => setSize(event.target.valueAsNumber)}
+                      onChange={event => setSize(event.target.value)}
                     />
-                  </label>
+                  </FormField>
                   {failure ? (
                     <p
                       role='alert'
@@ -481,7 +493,7 @@ export const DeviceFieldsForm = ({
                   ) : null}
                   <div className='flex gap-2'>
                     <Button
-                      disabled={pending || disabled || !diskName || !Number.isInteger(size) || size < 1 || size > 512}
+                      disabled={pending || disabled || !nameValid || !sizeValid}
                       onClick={() => void createDisk()}
                     >
                       {t('detail.createDisk')}

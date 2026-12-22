@@ -2,6 +2,7 @@
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { sendBff } from '@/lib/http/bff'
 import {
   createVirtualMachineAction,
   saveVirtualMachineTemplateAction
@@ -24,6 +25,16 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/server/orchestrator/virtual-machines/actions/provisioning-actions', () => ({
   createVirtualMachineAction: vi.fn(),
   saveVirtualMachineTemplateAction: vi.fn()
+}))
+vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn(), getBff: vi.fn() }))
+vi.mock('@/shared/ui/xml-editor', () => ({
+  XmlEditor: ({ value, label, onChange }: { value: string; label: string; onChange: (value: string) => void }) => (
+    <textarea
+      aria-label={label}
+      value={value}
+      onChange={event => onChange(event.target.value)}
+    />
+  )
 }))
 vi.mock('./use-creation-options', () => ({ useCreationOptions: vi.fn(), useRefreshCreationOptions: () => vi.fn() }))
 
@@ -111,6 +122,44 @@ describe('a new virtual machine', () => {
     // eslint-disable-next-line testing-library/no-node-access -- the focus target only wraps the notice
     expect(alert.closest('[tabindex="-1"]')).toHaveFocus()
     expect(push).not.toHaveBeenCalled()
+  })
+})
+
+describe('the XML of a new machine', () => {
+  const openXml = async () => {
+    offer(options)
+    vi.mocked(sendBff).mockResolvedValue({ xml: '<domain/>' })
+    render(<NewMachinePage hosts={hosts} />, { wrapper: QueryClientWrapper })
+    fireEvent.click(screen.getByRole('button', { name: 'Review XML' }))
+    return screen.findByRole('textbox', { name: 'Domain XML' })
+  }
+  const create = () => screen.getByRole('button', { name: 'Create from XML' })
+
+  it('names what keeps an edited XML from being created', async () => {
+    const editor = await openXml()
+    fireEvent.change(editor, { target: { value: '' } })
+    expect(screen.getByText('The XML is empty.')).toBeVisible()
+    expect(create()).toBeDisabled()
+    fireEvent.change(editor, { target: { value: 'x'.repeat(1_000_001) } })
+    expect(screen.getByText('The XML is longer than 1,000,000 characters.')).toBeVisible()
+    expect(create()).toBeDisabled()
+    fireEvent.change(editor, { target: { value: '<domain type="kvm"/>' } })
+    expect(create()).toBeEnabled()
+  })
+
+  it('drops a failure once the XML changes or the dialog closes', async () => {
+    vi.mocked(createVirtualMachineAction).mockResolvedValue(actionError({ code: 'conflict', message: 'x' }) as never)
+    const editor = await openXml()
+    fireEvent.click(create())
+    await screen.findByRole('alert')
+    fireEvent.change(editor, { target: { value: '<domain type="kvm"/>' } })
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    fireEvent.click(create())
+    await screen.findByRole('alert')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

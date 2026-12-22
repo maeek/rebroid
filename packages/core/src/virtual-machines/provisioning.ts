@@ -2,7 +2,11 @@ import { z } from "zod";
 import { accountIdSchema } from "../contracts/accounts";
 import { request } from "../contracts/schema";
 import { hostIdSchema } from "./common";
-import { libvirtNamePattern, machineTemplateLimits } from "./limits";
+import {
+  libvirtNamePattern,
+  machineTemplateLimits,
+  machineXmlMaxLength,
+} from "./limits";
 import { displayNameSchema } from "./metadata";
 
 // ---------- what a recipe chooses from ----------
@@ -64,7 +68,7 @@ export const createMachineSchema = request("CreateMachineDto", {
     description:
       "The user who owns the machine; none leaves it to administrators.",
   }),
-  xml: z.string().min(1).max(1_000_000).nullish().meta({
+  xml: z.string().min(1).max(machineXmlMaxLength).nullish().meta({
     description:
       "The domain XML to define instead of the recipe’s, as `preview` made it and an administrator edited it. It must keep the name; the UUID is replaced.",
   }),

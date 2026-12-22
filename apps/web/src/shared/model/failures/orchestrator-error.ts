@@ -112,7 +112,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   snapshot_reserved_hardware: 'The snapshot has hardware settings that only an administrator can bring back.',
   console_session_limit: 'The machine has reached its limit of open consoles.',
   machine_exists: 'The host already has a machine with this name. Choose another name.',
-  volume_exists: 'The storage pool already has a disk with this name. Choose another machine name.',
+  volume_exists: 'The storage pool already has a disk with this name. Choose another name.',
   machine_running: 'The machine is running. Turn it off first, or choose to turn it off and delete it.',
   template_limit_reached:
     'You already have as many machines from this template as it allows. Delete one to create another.',

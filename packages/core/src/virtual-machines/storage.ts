@@ -2,6 +2,8 @@ import { z } from "zod";
 import { request } from "../contracts/schema";
 import {
   diskTargetPattern,
+  diskVolumeMaxGiB,
+  diskVolumeNamePattern,
   hostPathMaxLength,
   isHostPath,
   isHostWritePath,
@@ -43,14 +45,8 @@ export const createStoragePoolSchema = request("CreateStoragePoolDto", {
 export type CreateStoragePool = z.output<typeof createStoragePoolSchema>;
 
 export const createDiskVolumeSchema = request("CreateDiskVolumeDto", {
-  name: z
-    .string()
-    // The document has no flag that ignores case.
-    .regex(
-      /^[A-Za-z0-9](?!.*\.\.)[A-Za-z0-9._-]{0,121}\.([Qq][Cc][Oo][Ww]2|[Rr][Aa][Ww])$/,
-    )
-    .meta({ example: "disk.qcow2" }),
-  sizeGiB: z.int().min(1).max(512),
+  name: z.string().regex(diskVolumeNamePattern).meta({ example: "disk.qcow2" }),
+  sizeGiB: z.int().min(1).max(diskVolumeMaxGiB),
 });
 export type CreateDiskVolume = z.output<typeof createDiskVolumeSchema>;
 

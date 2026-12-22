@@ -1920,7 +1920,9 @@
         "newDiskHint": "Tworzy wolumin w puli. Zapisz zmiany, aby podłączyć go do maszyny.",
         "diskNameExample": "disk.qcow2",
         "diskName": "Nazwa dysku",
+        "diskNameInvalid": "Użyj liter, cyfr, kropek, myślników i podkreślników, zacznij od litery lub cyfry i zakończ nazwę na .qcow2 lub .raw.",
         "diskSize": "Rozmiar dysku",
+        "diskSizeInvalid": "Wpisz liczbę całkowitą od 1 do {max}.",
         "createDisk": "Utwórz dysk",
         "cancelCreate": "Anuluj",
         "createFailed": "Nie udało się utworzyć dysku.",
@@ -2874,7 +2876,9 @@
       "edited": "Zmieniono",
       "reset": "Wróć do formularza",
       "loading": "Tworzenie XML…",
-      "create": "Utwórz z XML"
+      "create": "Utwórz z XML",
+      "empty": "XML jest pusty.",
+      "tooLong": "XML jest dłuższy niż {max, number} znaków."
     },
     "created": "Utworzono {name}.",
     "createdStarting": "Utworzono {name}; maszyna się uruchamia.",

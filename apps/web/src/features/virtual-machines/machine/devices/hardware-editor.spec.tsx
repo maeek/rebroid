@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { createDiskVolumeAction } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
-import { actionOk } from '@/shared/actions/action-result'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { AddDeviceDialog } from './add-device-dialog'
 import { templates, kindOf, type DeviceChoice } from './device-catalog'
@@ -158,6 +158,48 @@ it('creates a volume from disk settings and stages its attachment', async () => 
   await waitFor(() => expect(createDiskVolumeAction).toHaveBeenCalledWith('host', 'pool-id', 'new.qcow2', 20))
   expect(change).toHaveBeenCalledWith('volume', 'new.qcow2')
   expect(change).toHaveBeenCalledWith('format', 'qcow2')
+})
+
+it('says why a new disk is refused before and after it is sent', async () => {
+  vi.mocked(createDiskVolumeAction).mockResolvedValueOnce(
+    actionError({ message: 'x', code: 'conflict', messageKey: 'errors.orchestrator.volume_exists' })
+  )
+  render(
+    <DeviceFieldsForm
+      administers
+      hostId='host'
+      kind='disk'
+      fields={{ device: 'disk', sourceType: 'volume', pool: 'default' }}
+      added
+      disabled={false}
+      errors={{}}
+      onChange={vi.fn()}
+    />,
+    { wrapper: QueryClientWrapper }
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Create disk' }))
+  const name = screen.getByLabelText('Disk name')
+  const size = screen.getByLabelText('Disk size')
+  const create = screen.getByRole('button', { name: 'Create disk' })
+  expect(name).toBeValid()
+  expect(create).toBeDisabled()
+
+  fireEvent.change(name, { target: { value: 'data' } })
+  expect(name).toBeInvalid()
+  expect(name).toHaveAccessibleDescription(/end in \.qcow2 or \.raw/)
+  expect(create).toBeDisabled()
+
+  fireEvent.change(name, { target: { value: 'data.qcow2' } })
+  fireEvent.change(size, { target: { value: '513' } })
+  expect(name).toBeValid()
+  expect(size).toHaveAccessibleDescription(/from 1 to 512/)
+  expect(create).toBeDisabled()
+
+  fireEvent.change(size, { target: { value: '512' } })
+  fireEvent.click(create)
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'The storage pool already has a disk with this name. Choose another name.'
+  )
 })
 
 it('offers input device choices and accepts a custom XML value', async () => {

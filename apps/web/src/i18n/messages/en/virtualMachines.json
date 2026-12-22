@@ -1920,7 +1920,9 @@
         "newDiskHint": "Creates a volume immediately in this pool. Save changes to attach it to the machine.",
         "diskNameExample": "disk.qcow2",
         "diskName": "Disk name",
+        "diskNameInvalid": "Use letters, digits, dots, underscores and hyphens, start with a letter or digit, and end in .qcow2 or .raw.",
         "diskSize": "Disk size",
+        "diskSizeInvalid": "Enter a whole number from 1 to {max}.",
         "createDisk": "Create disk",
         "cancelCreate": "Cancel",
         "createFailed": "Could not create the disk.",
@@ -2874,7 +2876,9 @@
       "edited": "Edited",
       "reset": "Use the form again",
       "loading": "Building the XML…",
-      "create": "Create from XML"
+      "create": "Create from XML",
+      "empty": "The XML is empty.",
+      "tooLong": "The XML is longer than {max, number} characters."
     },
     "created": "{name} was created.",
     "createdStarting": "{name} was created and is starting.",
