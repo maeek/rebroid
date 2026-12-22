@@ -11,7 +11,7 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Dialog } from '@/components/ui/dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { deleteAutomationAction } from '@/server/orchestrator/automations/automation-management-actions'
+import { deleteAutomationsAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { pagePath } from '@/shared/navigation/path'
@@ -102,21 +102,25 @@ export function AutomationsTable({
     if (deleting.current) return
     deleting.current = true
     setBusy(true)
-    const { succeededIds: deletedIds } = await runBulkAction(
-      failureText,
-      items,
-      item => deleteAutomationAction(item.id),
-      {
-        successTitle: t('deleted', { count: items.length }),
-        failureTitle: t('deleteFailed')
-      }
-    )
-    grid.deselectItems(deletedIds)
-    setPendingDelete(null)
-    setBulkDeleteOpen(false)
-    deleting.current = false
-    setBusy(false)
-    router.refresh()
+    try {
+      const { succeededIds: deletedIds } = await runBulkAction(
+        failureText,
+        items,
+        targets => deleteAutomationsAction(targets.map(item => item.id)),
+        {
+          successTitle: t('deleted', { count: items.length }),
+          failureTitle: t('deleteFailed')
+        }
+      )
+      grid.deselectItems(deletedIds)
+      setPendingDelete(null)
+      setBulkDeleteOpen(false)
+      // A deletion refreshes the page itself. A failed request may have deleted workflows without saying so.
+      if (deletedIds.size < items.length) router.refresh()
+    } finally {
+      deleting.current = false
+      setBusy(false)
+    }
   }
 
   const columns = useMemo<DataGridColumnDef<AutomationGridRow>[]>(

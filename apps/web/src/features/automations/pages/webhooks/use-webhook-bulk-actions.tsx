@@ -8,7 +8,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { useValueChange } from '@/hooks/use-value-change'
 import { setWebhookEnabledAction, deleteWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { type ActionResult } from '@/shared/actions/action-result'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { WebhookEndpointSummary } from '@/shared/contracts/webhooks'
 
@@ -52,7 +52,7 @@ export function useWebhookBulkActions(rows: readonly WebhookEndpointSummary[], e
     pendingRef.current = true
     setPending(kind)
     try {
-      const { succeededIds } = await runBulkAction(failureText, targets, action, titles)
+      const { succeededIds } = await runBulkPerItem(failureText, targets, action, titles)
       // Keep only the webhooks that failed selected; the rest already have the requested state.
       const failed = new Set(targets.filter(endpoint => !succeededIds.has(endpoint.id)).map(endpoint => endpoint.id))
       deselect(new Set(selected.map(endpoint => endpoint.id).filter(id => !failed.has(id))))

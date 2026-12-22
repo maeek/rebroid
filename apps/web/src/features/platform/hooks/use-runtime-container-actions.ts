@@ -10,7 +10,7 @@ import {
   stopPlatformContainerAction
 } from '@/server/orchestrator/platform/container-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
 import {
   canStartPlatformContainer,
   shouldStopContainerInBulkAction,
@@ -109,7 +109,7 @@ export const useRuntimeContainerActions = ({
     setBusyId('bulk')
     try {
       const { perform } = bulkContainerActions[type]
-      const { succeededIds } = await runBulkAction(failureText, targets, container => perform(container.id), {
+      const { succeededIds } = await runBulkPerItem(failureText, targets, container => perform(container.id), {
         successTitle: t(bulkContainerTitleKeys[type].successTitle),
         failureTitle: t(bulkContainerTitleKeys[type].failureTitle)
       })

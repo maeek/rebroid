@@ -19,7 +19,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { AccountSession } from '@/shared/contracts/account-session'
@@ -140,7 +140,7 @@ export const AccountSessionsSection = ({
   const revokeSelected = async (targets: AccountSession[]) => {
     setPending(true)
     try {
-      const { succeededIds } = await runBulkAction(
+      const { succeededIds } = await runBulkPerItem(
         failureText,
         targets,
         session => revokeAccountSessionsAction({ userId: userId ?? undefined, sessionId: session.id }),

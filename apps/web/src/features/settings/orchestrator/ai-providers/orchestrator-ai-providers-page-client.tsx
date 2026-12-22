@@ -21,7 +21,7 @@ import {
 import { saveAiUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { SettingsField } from '@/shared/ui/settings/settings-layout'
 import { AiProvidersPageLayout } from './ai-providers-page-layout'
@@ -113,7 +113,7 @@ export const OrchestratorAiProvidersPageClient = ({
 
     setBusyId('bulk')
     try {
-      const { results, succeededIds } = await runBulkAction(
+      const { results, succeededIds } = await runBulkPerItem(
         failureText,
         selected,
         provider => updateAutomationAiProviderAction(provider.id, { enabled }),
@@ -137,7 +137,7 @@ export const OrchestratorAiProvidersPageClient = ({
     setBusyId(pendingDeleteProviders.length === 1 ? pendingDeleteProviders[0].id : 'bulk')
     try {
       const single = pendingDeleteProviders.length === 1
-      const { succeededIds: deletedIds } = await runBulkAction(
+      const { succeededIds: deletedIds } = await runBulkPerItem(
         failureText,
         pendingDeleteProviders,
         provider => deleteAutomationAiProviderAction(provider.id),

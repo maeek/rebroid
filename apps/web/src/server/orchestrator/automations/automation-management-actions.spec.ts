@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { POST as validateWorkflow } from '@/app/api/bff/automations/validate-yaml/route'
-import { saveAutomationAction } from './automation-management-actions'
+import { recordAutomationAudit } from './action-helpers'
+import { deleteAutomationsAction, saveAutomationAction } from './automation-management-actions'
 import { orchestratorAutomationsClient } from './client'
+import type { Automation } from '@/shared/contracts/automation'
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('./action-helpers', async importOriginal => ({
@@ -10,7 +12,7 @@ vi.mock('./action-helpers', async importOriginal => ({
   recordAutomationAudit: vi.fn()
 }))
 vi.mock('./client', () => ({
-  orchestratorAutomationsClient: { update: vi.fn(), listCommands: vi.fn(), validateYaml: vi.fn() }
+  orchestratorAutomationsClient: { update: vi.fn(), remove: vi.fn(), listCommands: vi.fn(), validateYaml: vi.fn() }
 }))
 describe('workflow update input', () => {
   it('checks command permissions for both YAML preview and persistence', async () => {
@@ -41,4 +43,24 @@ describe('workflow update input', () => {
     ).resolves.toMatchObject({ ok: false })
     expect(orchestratorAutomationsClient.update).not.toHaveBeenCalled()
   })
+})
+
+it('deletes several workflows in one request, each with its own check, audit record and result', async () => {
+  vi.mocked(orchestratorAutomationsClient.remove).mockImplementation((_, id) =>
+    id === 'busy' ? Promise.reject(new Error('refused')) : Promise.resolve({ id, name: id } as Automation)
+  )
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  await expect(deleteAutomationsAction(['first', 'busy', '', 'last'])).resolves.toMatchObject({
+    ok: true,
+    data: [
+      { ok: true, data: { id: 'first' } },
+      { ok: false, error: { message: 'Could not delete the workflow.' } },
+      { ok: false, error: { code: 'validation' } },
+      { ok: true, data: { id: 'last' } }
+    ]
+  })
+  expect(vi.mocked(recordAutomationAudit).mock.calls.map(call => call.slice(1, 3))).toEqual([
+    ['automation.delete', 'first'],
+    ['automation.delete', 'last']
+  ])
 })

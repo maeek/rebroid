@@ -8,12 +8,12 @@ import { toast } from '@/hooks/use-toast'
 import { deleteUsersAction, setUsersDisabledAction } from '@/server/users/actions/bulk-account-actions'
 import { deleteUserAction } from '@/server/users/actions/delete-user-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { StandardPage } from '@/shared/ui/page/page-layout'
 import { CreateUserDialog } from './components/create-user-dialog'
 import { UsersGrid } from './components/users-grid'
-import { runAccountBulkAction } from './model/run-account-bulk-action'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
 import type { NewUserPolicy } from '@/shared/model/settings/account-policy'
 
@@ -77,10 +77,14 @@ export const UsersSettings = ({
     try {
       let successTitle = disabled ? t('users.selectedDisabled') : t('users.selectedEnabled')
       if (changedUsers.length === 1) successTitle = disabled ? t('users.disabled') : t('users.enabled')
-      const { values: updatedUsers, succeededIds } = await runAccountBulkAction(
+      const { values: updatedUsers, succeededIds } = await runBulkAction(
         failureText,
         changedUsers,
-        ids => setUsersDisabledAction(ids, disabled),
+        items =>
+          setUsersDisabledAction(
+            items.map(user => user.id),
+            disabled
+          ),
         { successTitle, failureTitle: t('users.updateFailed') }
       )
       setUsers(current => current.map(user => updatedUsers.get(user.id) ?? user))
@@ -97,10 +101,15 @@ export const UsersSettings = ({
     if (targets.length === 0) return
     setBusyUserId('bulk')
     try {
-      const { succeededIds: deletedIds } = await runAccountBulkAction(failureText, targets, deleteUsersAction, {
-        successTitle: t('users.selectedDeleted'),
-        failureTitle: t('users.selectedDeleteFailed')
-      })
+      const { succeededIds: deletedIds } = await runBulkAction(
+        failureText,
+        targets,
+        items => deleteUsersAction(items.map(user => user.id)),
+        {
+          successTitle: t('users.selectedDeleted'),
+          failureTitle: t('users.selectedDeleteFailed')
+        }
+      )
       setUsers(current => current.filter(user => !deletedIds.has(user.id)))
       deselect(deletedIds)
       setPendingDeleteUsers([])

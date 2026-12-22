@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { ActionResultError, type ActionResult } from '@/shared/actions/action-result'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
 import { canDeleteGateway, canTestGateway, type EgressGatewayBulkConfirmation } from './egress-gateway-bulk-actions'
 import { exitCountryNameIn } from './egress-gateway-text'
 import type { EgressGatewaysApi } from './egress-gateways-api'
@@ -78,7 +78,7 @@ export const useEgressGatewayBulkActions = ({
     activeRef.current = ids
     setActive({ kind, ids })
     try {
-      const { succeededIds } = await runBulkAction(failureText, gateways, perform, titles)
+      const { succeededIds } = await runBulkPerItem(failureText, gateways, perform, titles)
       deselect(succeededIds)
       return succeededIds
     } finally {

@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { reconnectHostAction, updateHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
 import { hostActionBlock, hostsFor, virtualMachineHostsQueryKey, type HostAction } from './host-model'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
@@ -33,7 +33,7 @@ export const useHostActions = ({
     busyRef.current = true
     setBusy({ action, ids: new Set(targets.map(host => host.id)) })
     try {
-      const { succeededIds } = await runBulkAction(
+      const { succeededIds } = await runBulkPerItem(
         failureText,
         targets,
         async host => {

@@ -2,6 +2,12 @@ import { ActionResultError, isActionFailure } from './action-result'
 import type { ActionResult } from './action-result'
 import type { FailureText } from '@/hooks/use-failure-text'
 
+/** Most items one bulk request may name. The client sends longer lists in parts. */
+export const bulkRequestLimit = 500
+
+/** What a bulk action knows about one item. A rejection is the failure of the whole request it was sent in. */
+export type BulkItemResult<Value> = ActionResult<Value> | PromiseRejectedResult
+
 type BulkResult = PromiseSettledResult<unknown> | ActionResult<unknown>
 
 const bulkFailure = (result: BulkResult): { error: unknown } | undefined => {

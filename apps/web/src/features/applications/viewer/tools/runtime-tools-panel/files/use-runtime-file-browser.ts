@@ -12,7 +12,7 @@ import {
   renameApplicationRuntimeFileAction
 } from '@/server/orchestrator/applications/actions/runtime/file-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { downloadDataUrl } from '../runtime-tools-panel.utils'
 import {
@@ -168,7 +168,7 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
     async (entries: readonly ApplicationRuntimeFile[]) => {
       const folder = currentPath
       const items = entries.map(entry => ({ id: entry.path, entry }))
-      const { succeededIds } = await runBulkAction(
+      const { succeededIds } = await runBulkPerItem(
         failureText,
         items,
         ({ entry }) => deleteApplicationRuntimeFileAction(appId, entry.path),

@@ -2,16 +2,15 @@ import 'server-only'
 import { z } from 'zod'
 import { locales } from '@/i18n/locales'
 import { parseActionInput as parseValidatedActionInput } from '@/server/actions/validated-action'
+import { bulkRequestLimit } from '@/shared/actions/bulk-action-results'
 import { isAccentColor, type AccentColor } from '@/shared/model/theme/accent-color'
 import { groupPermissionsSchema, groupQuotaSchema } from './user-model'
 
 // Server Action arguments arrive from the browser. These schemas bound their shape and size; the account
 // services still apply the semantic rules (password policy, known groups, avatar format).
 
-const maxBulkItems = 500
-
 export const accountIdSchema = z.string().min(1).max(200)
-export const accountIdListSchema = z.array(accountIdSchema).min(1).max(maxBulkItems)
+export const accountIdListSchema = z.array(accountIdSchema).min(1).max(bulkRequestLimit)
 
 const passwordSchema = z.string().max(1024)
 const accentColorSchema = z.custom<AccentColor>(value => typeof value === 'string' && isAccentColor(value))

@@ -15,10 +15,10 @@ import { isBuiltInGroup } from '@/shared/permissions/effective-access'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { runAccountBulkAction } from '../model/run-account-bulk-action'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
@@ -78,10 +78,15 @@ export const GroupsSection = ({
     if (targets.length === 0) return
     setIsSaving(true)
     try {
-      const { succeededIds: deletedIds } = await runAccountBulkAction(failureText, targets, deleteUserGroupsAction, {
-        successTitle: t('deleted'),
-        failureTitle: t('deleteFailed')
-      })
+      const { succeededIds: deletedIds } = await runBulkAction(
+        failureText,
+        targets,
+        items => deleteUserGroupsAction(items.map(group => group.id)),
+        {
+          successTitle: t('deleted'),
+          failureTitle: t('deleteFailed')
+        }
+      )
       onGroupsDeleted(deletedIds)
       deselect(deletedIds)
       setPendingDeleteGroups([])

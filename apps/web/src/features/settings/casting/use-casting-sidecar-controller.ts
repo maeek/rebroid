@@ -10,7 +10,7 @@ import {
   repairDisplaySidecarAction,
   releaseDisplaySidecarSessionAction
 } from '@/server/orchestrator/diagnostics/actions'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import {
@@ -185,7 +185,7 @@ export const useCastingSidecarController = ({
     if (targets.length === 0) return
     setBusy(targets.length === 1 ? targets[0].id : 'bulk')
     try {
-      const { results, succeededIds: endedIds } = await runBulkAction(
+      const { results, succeededIds: endedIds } = await runBulkPerItem(
         failureText,
         targets,
         async session => {

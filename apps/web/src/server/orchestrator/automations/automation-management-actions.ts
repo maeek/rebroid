@@ -3,6 +3,7 @@
 import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH, type AutomationYamlDraft } from '@rebroid/core/automation/yaml-draft'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -198,3 +199,5 @@ export const deleteAutomationAction = async (workflowId: string) =>
     },
     { fallbackMessage: 'Could not delete the workflow.', logLabel: 'deleteAutomationAction' }
   )
+
+export const deleteAutomationsAction = async (workflowIds: string[]) => runBulk(workflowIds, deleteAutomationAction)
