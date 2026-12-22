@@ -74,7 +74,7 @@ export const DeviceNameRow = ({
   return (
     <div
       className={cn(
-        'flex min-w-0 items-center justify-between gap-4 px-5 py-4 max-sm:px-4 touch:py-5',
+        'flex min-w-0 items-center justify-between gap-4 px-6 py-4 max-sm:px-4 touch:py-5',
         '@max-[48rem]/settings-panel:flex-col @max-[48rem]/settings-panel:items-stretch @max-[48rem]/settings-panel:gap-3'
       )}
     >

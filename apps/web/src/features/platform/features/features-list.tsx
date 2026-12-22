@@ -1,7 +1,7 @@
 'use client'
 
-import { createElement, type ReactNode } from 'react'
-import { IconApps, IconArrowRight, IconDevices, IconDots, IconRobot, IconServer2 } from '@tabler/icons-react'
+import { createElement } from 'react'
+import { IconArrowRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -50,7 +50,7 @@ const FeatureRow = ({
     <div
       id={feature.key}
       className={cn(
-        'grid min-w-0 scroll-mt-[calc(var(--console-top-inset)+2rem)] items-center gap-x-4 gap-y-2 px-5 py-4 max-sm:px-4 touch:py-5',
+        'grid min-w-0 scroll-mt-[calc(var(--console-top-inset)+2rem)] items-center gap-x-4 gap-y-2 px-6 py-4 max-sm:px-4 touch:py-5',
         'grid-cols-[auto_minmax(0,1fr)_auto_auto] [grid-template-areas:"icon_text_link_switch"]',
         '@max-[34rem]/settings-panel:grid-cols-[minmax(0,1fr)_auto] @max-[34rem]/settings-panel:[grid-template-areas:"text_switch"_"link_link"]'
       )}
@@ -120,14 +120,6 @@ const FeatureRow = ({
   )
 }
 
-const groupIcons: Record<string, ReactNode> = {
-  usage: <IconApps />,
-  automation: <IconRobot />,
-  devices: <IconDevices />,
-  platform: <IconServer2 />,
-  other: <IconDots />
-}
-
 export const FeaturesList = ({
   features,
   pendingKey,
@@ -149,7 +141,6 @@ export const FeaturesList = ({
       {groupFeaturesForDisplay(features, t).map(group => (
         <SettingsSection
           key={group.id}
-          icon={groupIcons[group.id]}
           title={group.title}
           description={group.description}
         >

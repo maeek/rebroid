@@ -21,7 +21,6 @@
   --shape-control: 0.875rem;
   --shape-panel: 1.125rem;
   /* A frame hugs a panel with 0.25rem of padding, so their corners share a center. */
-  --shape-frame: calc(var(--shape-panel) + 0.25rem);
   --shape-overlay: 1.25rem;
   --shape-feature: 1.5rem;
   --shape-curve: superellipse(1.35);
@@ -94,11 +93,6 @@
 
 @utility rounded-panel {
   border-radius: var(--radius-panel);
-  corner-shape: var(--shape-curve);
-}
-
-@utility rounded-frame {
-  border-radius: var(--radius-frame);
   corner-shape: var(--shape-curve);
 }
 
@@ -560,7 +554,6 @@
   --radius-control: var(--shape-control);
   --radius-menu: var(--shape-control);
   --radius-panel: var(--shape-panel);
-  --radius-frame: var(--shape-frame);
   --radius-overlay: var(--shape-overlay);
   --radius-feature: var(--shape-feature);
   --shadow-control: var(--elevation-control);

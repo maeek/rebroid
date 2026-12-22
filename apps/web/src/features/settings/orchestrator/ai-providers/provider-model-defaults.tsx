@@ -1,4 +1,3 @@
-import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
@@ -22,7 +21,6 @@ export const ProviderModelDefaults = ({
   const t = useTranslations('settingsOrchestrator.ai')
   return (
     <SettingsSection
-      icon={<IconAdjustmentsHorizontal />}
       title={t('defaults.title')}
       description={t('defaults.description')}
     >

@@ -1,4 +1,3 @@
-import { IconTextScan2 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
@@ -27,7 +26,6 @@ export const OcrServiceFields = ({
   const t = useTranslations('platformServices.ocr')
   return (
     <SettingsSection
-      icon={<IconTextScan2 />}
       title={t('title')}
       description={t('description')}
     >

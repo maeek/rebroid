@@ -1,5 +1,4 @@
 import { useId, useState } from 'react'
-import { IconBrandAndroid } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { AppLifecycleFields } from '@/features/applications/components/app-lifecycle-fields'
@@ -106,7 +105,6 @@ export const CreateAppEnvironmentSection = ({
 
   return (
     <SettingsSection
-      icon={<IconBrandAndroid />}
       title={t('title')}
       description={t('description')}
     >

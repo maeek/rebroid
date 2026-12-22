@@ -3,59 +3,38 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { FormField } from '@/components/ui/form-field'
+import { panelSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 
-/** Settings pages read as one full-width column of framed sections, each with its heading above its rows. */
+/** Settings pages read as one full-width column of panels, each with its heading above its rows. */
 export const SettingsSections = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div className={cn('grid w-full min-w-0 gap-6', className)}>{children}</div>
+  <div className={cn('grid w-full min-w-0 gap-5', className)}>{children}</div>
 )
 
 const SectionHeading = ({
   id,
-  icon,
   title,
   description,
   tone
 }: {
   id: string
-  icon?: ReactNode
   title: ReactNode
   description?: ReactNode
   tone: 'default' | 'danger'
 }) => (
-  <>
-    {icon ? (
-      <span
-        aria-hidden
-        className={cn(
-          'grid size-9 shrink-0 place-items-center rounded-control [&_svg]:size-4.5',
-          tone === 'danger' ? 'bg-danger/12 text-danger' : 'bg-primary/12 text-primary'
-        )}
-      >
-        {icon}
-      </span>
-    ) : null}
-    <div className='grid min-w-0 flex-1 basis-40 gap-0.5'>
-      <h2
-        id={id}
-        className={cn('text-base/6 font-medium', tone === 'danger' && 'text-danger')}
-      >
-        {title}
-      </h2>
-      {description ? (
-        <div className='text-xs leading-5 text-foreground-muted touch:text-sm/5 [overflow-wrap:anywhere]'>
-          {description}
-        </div>
-      ) : null}
-    </div>
-  </>
+  <div className='grid min-w-0 flex-1 basis-48 gap-1'>
+    <h2
+      id={id}
+      className={cn('font-medium touch:text-lg/6', tone === 'danger' && 'text-danger')}
+    >
+      {title}
+    </h2>
+    {description ? <div className='text-sm text-foreground-muted [overflow-wrap:anywhere]'>{description}</div> : null}
+  </div>
 )
 
-const headingClassName = 'flex min-w-0 items-center gap-3 px-4 py-2.5 max-sm:px-3'
-
-/** A frame that carries the heading, around a panel that carries the rows. */
+/** One panel: the heading, then rows divided by hairlines. It has the same inset and heading as a panel `Section`. */
 export const SettingsSection = ({
-  icon,
   title,
   description,
   summary,
@@ -65,38 +44,30 @@ export const SettingsSection = ({
   children,
   className
 }: {
-  /** Every section of a page has one. Groups inside something that already shows an icon have none. */
-  icon?: ReactNode
   title: ReactNode
   description?: ReactNode
   /** When supplied, the section starts collapsed and shows this summary. */
   summary?: ReactNode
   actions?: ReactNode
-  /** Shown between the heading and the panel, such as a Notice about every row. */
+  /** Shown between the heading and the rows, such as a Notice about every row. */
   notice?: ReactNode
   tone?: 'default' | 'danger'
   children: ReactNode
   className?: string
 }) => {
   const headingId = useId()
-  const frameClassName = cn('min-w-0 rounded-frame p-1', tone === 'danger' ? 'bg-danger/12' : 'bg-surface-band')
-  const panel = (
-    <div className='@container/settings-panel min-w-0 divide-y divide-surface-border/45 rounded-panel bg-surface-editor'>
-      {children}
-    </div>
-  )
+  const rows = <div className='@container/settings-panel min-w-0 divide-y divide-surface-border/45'>{children}</div>
   if (summary !== undefined) {
     return (
       <section
         aria-labelledby={headingId}
         data-slot='settings-section'
-        className={cn(frameClassName, className)}
+        className={cn(panelSurfaceClassName, 'min-w-0', className)}
       >
         <Disclosure>
-          <DisclosureSummary className={cn(headingClassName, 'min-h-14 list-none rounded-panel hover:bg-foreground/4')}>
+          <DisclosureSummary className='flex min-w-0 list-none items-center gap-3 rounded-panel px-6 py-5 max-sm:px-4 max-sm:py-4'>
             <SectionHeading
               id={headingId}
-              icon={icon}
               title={title}
               description={summary}
               tone={tone}
@@ -106,7 +77,7 @@ export const SettingsSection = ({
               className='size-4 text-foreground-muted'
             />
           </DisclosureSummary>
-          <div className='pt-1'>{panel}</div>
+          {rows}
         </Disclosure>
       </section>
     )
@@ -115,26 +86,24 @@ export const SettingsSection = ({
     <section
       aria-labelledby={headingId}
       data-slot='settings-section'
-      className={cn('grid grid-cols-[minmax(0,1fr)]', frameClassName, className)}
+      className={cn(panelSurfaceClassName, 'grid min-w-0 grid-cols-[minmax(0,1fr)]', className)}
     >
-      <div className={cn(headingClassName, 'flex-wrap')}>
+      <div className='flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3 px-6 pt-6 max-sm:px-4 max-sm:pt-4'>
         <SectionHeading
           id={headingId}
-          icon={icon}
           title={title}
           description={description}
           tone={tone}
         />
-        {/* The frame is as dark as a secondary button, so buttons on it take the panel's fill instead. */}
-        {actions ? <div className='shrink-0 [--surface-band:var(--surface-editor)]'>{actions}</div> : null}
+        {actions ? <div className='shrink-0'>{actions}</div> : null}
       </div>
-      {notice ? <div className='pb-1'>{notice}</div> : null}
-      {panel}
+      {notice ? <div className='px-6 pt-4 max-sm:px-4'>{notice}</div> : null}
+      {rows}
     </section>
   )
 }
 
-const rowClassName = 'px-5 py-4 max-sm:px-4 touch:py-5'
+const rowClassName = 'px-6 py-4 max-sm:px-4 touch:py-5'
 const stackedRowClassName =
   '@max-[34rem]/settings-panel:flex-col @max-[34rem]/settings-panel:items-stretch @max-[34rem]/settings-panel:gap-3'
 

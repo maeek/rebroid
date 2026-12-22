@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { IconUserCircle } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
@@ -61,10 +60,7 @@ export const ProfilePhotoSettings = ({
       value={{ avatarDataUrl: draftAvatar }}
       baseline={loading ? undefined : { avatarDataUrl: savedAvatar }}
     >
-      <SettingsSection
-        icon={<IconUserCircle />}
-        title={t('profile.title')}
-      >
+      <SettingsSection title={t('profile.title')}>
         <UserAvatarInput
           field='avatarDataUrl'
           name={name}

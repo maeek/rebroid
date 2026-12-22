@@ -1,4 +1,3 @@
-import { IconPlugConnected } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
@@ -26,7 +25,6 @@ export const ServiceConnectionSection = ({
   const meta = serviceMeta[serviceId]
   return (
     <SettingsSection
-      icon={<IconPlugConnected />}
       title={t('title')}
       description={t('description')}
     >

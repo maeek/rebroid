@@ -266,11 +266,7 @@ test('create editor groups fields in settings sections and keeps loading geometr
       const section = page.getByRole('region', { name: title, exact: true })
       await expect(section).toBeVisible()
       await expect(section).toHaveAttribute('data-slot', 'settings-section')
-      expect(
-        await section.evaluate(node =>
-          [...node.children].some(child => parseFloat(getComputedStyle(child).borderRadius) > 0)
-        )
-      ).toBe(true)
+      expect(await section.evaluate(node => parseFloat(getComputedStyle(node).borderRadius))).toBeGreaterThan(0)
     }
     const ready = await createFormGeometry(page)
     const upload = ready.upload!

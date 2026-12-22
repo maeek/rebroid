@@ -1,7 +1,6 @@
 'use client'
 
 import type { ComponentProps, ReactNode } from 'react'
-import { IconAdjustmentsHorizontal, IconList, IconPlayerPlay, IconRestore } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -59,7 +58,6 @@ export const ConsoleDefaultsFields = ({
   return (
     <SettingsSections>
       <SettingsSection
-        icon={<IconAdjustmentsHorizontal />}
         title={t('streamQuality.title')}
         description={t('streamQuality.description')}
       >
@@ -144,7 +142,6 @@ export const ConsoleDefaultsFields = ({
       </SettingsSection>
 
       <SettingsSection
-        icon={<IconPlayerPlay />}
         title={t('viewerStart.title')}
         description={t('viewerStart.description')}
       >
@@ -179,7 +176,6 @@ export const ConsoleDefaultsFields = ({
       </SettingsSection>
 
       <SettingsSection
-        icon={<IconList />}
         title={t('lists.title')}
         description={t('lists.description')}
       >
@@ -211,7 +207,6 @@ export const ConsoleDefaultsFields = ({
       </SettingsSection>
 
       <SettingsSection
-        icon={<IconRestore />}
         title={t('reset.title')}
         description={t('reset.description')}
       >

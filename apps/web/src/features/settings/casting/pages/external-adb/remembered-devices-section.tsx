@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { externalDeviceTrustDurations, type ExternalDeviceTrustDuration } from '@rebroid/core/android/android-device'
-import { IconDevices } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
@@ -71,7 +70,6 @@ export const RememberedDevicesSection = ({
   return (
     <>
       <SettingsSection
-        icon={<IconDevices />}
         title={t('title')}
         description={t('description')}
       >

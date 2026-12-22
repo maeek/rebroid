@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import {
   IconClipboard,
   IconDeviceDesktop,
-  IconDeviceDesktopAnalytics,
   IconHandClick,
   IconKeyboard,
   IconPointer,
@@ -99,7 +98,6 @@ export const ConsoleCapabilities = ({ info, actions }: { info: VirtualMachineCon
   const tLayouts = useTranslations('virtualMachines.machine.console.layouts')
   return (
     <SettingsSection
-      icon={<IconDeviceDesktopAnalytics />}
       title={t('title')}
       description={t('description')}
       actions={actions ? <div className='flex flex-wrap justify-end gap-2'>{actions}</div> : undefined}
@@ -116,7 +114,7 @@ export const ConsoleCapabilities = ({ info, actions }: { info: VirtualMachineCon
           return (
             <li
               key={capability.key}
-              className='flex min-w-0 items-start gap-3.5 bg-surface-editor px-5 py-4 max-sm:px-4'
+              className='flex min-w-0 items-start gap-3.5 bg-surface-editor px-6 py-4 max-sm:px-4'
             >
               <span
                 aria-hidden

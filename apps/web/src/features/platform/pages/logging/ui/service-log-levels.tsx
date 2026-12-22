@@ -1,6 +1,6 @@
 'use client'
 
-import { IconAdjustmentsHorizontal, IconListSearch, IconServer2 } from '@tabler/icons-react'
+import { IconListSearch } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -85,7 +85,6 @@ export const ServiceLogLevels = ({
   return (
     <SettingsSections>
       <SettingsSection
-        icon={<IconAdjustmentsHorizontal />}
         title={t('levelsSection.title')}
         description={t('levelsSection.description')}
       >
@@ -131,7 +130,6 @@ export const ServiceLogLevels = ({
         })}
       </SettingsSection>
       <SettingsSection
-        icon={<IconServer2 />}
         title={t('deploymentSection.title')}
         description={t('deploymentSection.description')}
         notice={

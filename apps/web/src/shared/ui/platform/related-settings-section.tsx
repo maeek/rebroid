@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { IconChevronRight, IconLink } from '@tabler/icons-react'
+import { IconChevronRight } from '@tabler/icons-react'
 import Link from 'next/link'
 import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import type { Route } from 'next'
@@ -19,7 +19,6 @@ export const RelatedSettingsSection = ({
   pages: RelatedSettingsPage[]
 }) => (
   <SettingsSection
-    icon={<IconLink />}
     title={title}
     description={description}
   >
@@ -27,7 +26,7 @@ export const RelatedSettingsSection = ({
       <Link
         key={page.href}
         href={page.href}
-        className='block outline-none first:rounded-t-panel last:rounded-b-panel hover:bg-foreground/4 focus-visible:bg-foreground/4 focus-visible:ring-2 focus-visible:ring-ring'
+        className='block outline-none last:rounded-b-panel hover:bg-foreground/4 focus-visible:bg-foreground/4 focus-visible:ring-2 focus-visible:ring-ring'
       >
         <SettingsItem
           title={page.label}

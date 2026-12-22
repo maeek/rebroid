@@ -363,10 +363,7 @@ const FirewallEnforcementSection = ({
   const t = useTranslations('applications.manage.network')
   const Icon = state ? enforcementIcons[state.tone] : IconShield
   return (
-    <SettingsSection
-      icon={<IconShieldCheck />}
-      title={t('enforcementTitle')}
-    >
+    <SettingsSection title={t('enforcementTitle')}>
       <SettingsItem
         title={
           <span className='flex min-w-0 items-center gap-3'>

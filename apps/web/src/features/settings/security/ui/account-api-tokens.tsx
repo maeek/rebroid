@@ -1,7 +1,6 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { IconKey } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -254,7 +253,6 @@ export function AccountApiTokens({
   }
   return (
     <SettingsSection
-      icon={<IconKey />}
       title={t('title')}
       description={
         <Link

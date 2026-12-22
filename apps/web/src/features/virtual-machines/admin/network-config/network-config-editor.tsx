@@ -2,20 +2,15 @@
 
 import { useRef, useState } from 'react'
 import {
-  IconAffiliate,
   IconArrowsSplit2,
   IconBuildingBridge2,
   IconCode,
-  IconListNumbers,
   IconLockOpen,
-  IconNetwork,
   IconPlugConnected,
   IconPlus,
   IconRoute,
   IconShieldLock,
-  IconTags,
   IconTrash,
-  IconWorld,
   IconWorldShare
 } from '@tabler/icons-react'
 import Link from 'next/link'
@@ -182,7 +177,6 @@ const ConnectionSection = ({
   const routed = kind === 'nat' || kind === 'route' || kind === 'open'
   return (
     <SettingsSection
-      icon={<IconNetwork />}
       title={t('sections.connection')}
       description={t('sections.connectionHint')}
     >
@@ -297,10 +291,7 @@ const BridgeSection = ({
   const t = useTranslations('virtualMachines.admin.networks.config')
   const hostBridge = kind === 'bridge'
   return (
-    <SettingsSection
-      icon={<IconAffiliate />}
-      title={t(hostBridge ? 'sections.hostBridge' : 'sections.bridge')}
-    >
+    <SettingsSection title={t(hostBridge ? 'sections.hostBridge' : 'sections.bridge')}>
       <SettingsField
         label={t(hostBridge ? 'fields.hostBridge' : 'fields.bridgeName')}
         description={t(hostBridge ? 'fields.hostBridgeHint' : 'fields.bridgeNameHint')}
@@ -396,7 +387,6 @@ const IpRange = ({
   const isIpv4 = ip.family === 'ipv4'
   return (
     <SettingsSection
-      icon={<IconListNumbers />}
       title={
         <span className='flex items-center gap-2'>
           {t('range', { number: index + 1 })}
@@ -654,7 +644,6 @@ const DnsSection = ({
     update(next => ({ ...next, dns: { ...next.dns, ...change } }))
   return (
     <SettingsSection
-      icon={<IconWorld />}
       title={t('title')}
       description={t('hint')}
     >
@@ -802,7 +791,6 @@ const LimitsSection = ({
     }))
   return (
     <SettingsSection
-      icon={<IconTags />}
       title={t('title')}
       description={t('hint')}
     >

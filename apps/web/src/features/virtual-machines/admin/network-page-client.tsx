@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { IconAlertTriangle, IconPencil, IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
+import { IconPencil, IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useParams, usePathname, useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -306,7 +306,6 @@ const DangerSection = ({
 
   return (
     <SettingsSection
-      icon={<IconAlertTriangle />}
       title={t('section')}
       tone='danger'
     >

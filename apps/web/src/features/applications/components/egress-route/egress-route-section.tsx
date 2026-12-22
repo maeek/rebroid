@@ -2,7 +2,7 @@
 
 import { useId, type ReactNode } from 'react'
 import { RadioGroup } from '@base-ui/react/radio-group'
-import { IconRoute, IconRouteAltLeft, IconWorld } from '@tabler/icons-react'
+import { IconRouteAltLeft, IconWorld } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { FieldValidation } from '@/components/ui/field-validation'
 import { DraftFieldLabel } from '@/components/ui/modified-indicator'
@@ -70,7 +70,6 @@ export const EgressRouteSection = (props: EgressRouteFieldsProps) => {
   const t = useTranslations('applications.components.egressRoute')
   return (
     <SettingsSection
-      icon={<IconRoute />}
       title={t('title')}
       description={t('description')}
     >

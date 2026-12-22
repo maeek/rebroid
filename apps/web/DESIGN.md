@@ -52,7 +52,6 @@ typography:
 rounded:
   control: '0.875rem'
   panel: '1.125rem'
-  frame: '1.375rem'
   overlay: '1.25rem'
   feature: '1.5rem'
   pill: '9999px'
@@ -134,7 +133,7 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 - **Slate Muted** (`ink-muted`): secondary text, placeholders and metadata.
 - **Paper** (`paper`): page background and control fill in light theme.
 - **Panel Grey** (`surface-panel`) and **Editor Grey** (`surface-editor`): the two tonal steps that hold sections and panels.
-- **Band Grey** (`surface-band`; hover: `surface-band-hover`): one step past a panel in every theme, so secondary buttons, badges and section frames show on it.
+- **Band Grey** (`surface-band`; hover: `surface-band-hover`): one step past a panel in every theme, so secondary buttons and badges show on it.
 - **Hairline** (`surface-border`): default border colour, usually at reduced opacity.
 - **Control Edge** (`control-edge`): the edge of everything a person sets: fields, checkboxes, radios, switches. At least 3:1 against every surface in every theme, always at full strength.
 - **Quiet Edge** (`control-border`): the edge of what its content already identifies, such as outline buttons, radio cards and code blocks, applied at 70%.
@@ -199,7 +198,7 @@ Flat by default. Depth comes from tonal steps (paper, panel, editor, band, eleva
 
 ## Shapes
 
-Every rounded surface uses a superellipse (`corner-shape: superellipse(1.35)`) through the `rounded-control`, `rounded-menu`, `rounded-panel`, `rounded-frame`, `rounded-overlay` and `rounded-feature` utilities. Radii step up with the size of the surface: controls, menu items, and dropdown and context menus 0.875rem, panels 1.125rem, section frames 1.375rem, dialogs and popovers 1.25rem, feature surfaces 1.5rem. Buttons are full pills. Borders are thin and low-contrast, usually at 30–60% opacity.
+Every rounded surface uses a superellipse (`corner-shape: superellipse(1.35)`) through the `rounded-control`, `rounded-menu`, `rounded-panel`, `rounded-overlay` and `rounded-feature` utilities. Radii step up with the size of the surface: controls, menu items, and dropdown and context menus 0.875rem, panels 1.125rem, dialogs and popovers 1.25rem, feature surfaces 1.5rem. Buttons are full pills. Borders are thin and low-contrast, usually at 30–60% opacity.
 
 ## Components
 
@@ -257,9 +256,9 @@ Soft pills that only shout when they are the primary action.
 
 ### Settings sections
 
-- **Style:** `SettingsSection` is a band-grey frame (`rounded-frame`) with 4px of padding. It carries the icon, heading, description and actions; the panel inside carries the rows. The two corners share a center.
-- **Icon:** every section of a page has one. Groups inside an item that already shows an icon have none.
-- **Danger:** the frame, heading and icon take the danger tone; the panel stays grey.
+- **Style:** one panel. `SettingsSection` puts the heading, its description and its actions at the top of the panel and the rows under them, divided by hairlines. A panel `Section` has the same inset and heading, so both can share a page.
+- **No boxes in boxes:** a section never puts a frame, a second panel or an icon tile around its heading or rows.
+- **Danger:** only the heading takes the danger tone.
 
 ### Panels / Sections
 

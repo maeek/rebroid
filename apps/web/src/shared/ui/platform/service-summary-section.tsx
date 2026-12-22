@@ -1,7 +1,6 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { IconServer2 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { CopyButton } from '@/components/ui/copy-button'
 import { RowActions } from '@/components/ui/row-actions'
@@ -14,7 +13,7 @@ import type { DetailField } from '@/shared/ui/detail-fields'
 export type ServiceFact = DetailField & { description?: ReactNode }
 
 const rowClassName =
-  'flex min-w-0 items-center justify-between gap-x-8 gap-y-2 px-5 py-4 max-sm:px-4 touch:py-5 @max-[34rem]/settings-panel:flex-col @max-[34rem]/settings-panel:items-stretch'
+  'flex min-w-0 items-center justify-between gap-x-8 gap-y-2 px-6 py-4 max-sm:px-4 touch:py-5 @max-[34rem]/settings-panel:flex-col @max-[34rem]/settings-panel:items-stretch'
 
 const ServiceFactRow = ({ fact, loading }: { fact: ServiceFact; loading: boolean }) => {
   const t = useTranslations('sharedUi.detailFields')
@@ -65,7 +64,6 @@ const ServiceFactRow = ({ fact, loading }: { fact: ServiceFact; loading: boolean
  * copy button sits before the value so values stay flush with the row's right edge.
  */
 export const ServiceSummarySection = ({
-  icon = <IconServer2 />,
   title,
   description,
   facts,
@@ -74,7 +72,6 @@ export const ServiceSummarySection = ({
   notice,
   children
 }: {
-  icon?: ReactNode
   title: ReactNode
   description?: ReactNode
   facts: ServiceFact[]
@@ -86,7 +83,6 @@ export const ServiceSummarySection = ({
   children?: ReactNode
 }) => (
   <SettingsSection
-    icon={icon}
     title={title}
     description={description}
     actions={headerActions}

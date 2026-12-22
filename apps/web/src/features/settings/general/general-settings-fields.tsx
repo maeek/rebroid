@@ -2,13 +2,7 @@
 
 import { useId, type ReactNode } from 'react'
 import { RadioGroup } from '@base-ui/react/radio-group'
-import {
-  IconDeviceDesktop,
-  IconLanguage,
-  IconLayoutNavbar,
-  IconLayoutSidebarRight,
-  IconPalette
-} from '@tabler/icons-react'
+import { IconLayoutNavbar, IconLayoutSidebarRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { appThemeOptions } from '@/components/ui/theme-toggle'
@@ -68,10 +62,7 @@ export const AppearanceSettings = ({
 }) => {
   const t = useTranslations('settingsGeneral')
   return (
-    <SettingsSection
-      icon={<IconPalette />}
-      title={t('appearance.title')}
-    >
+    <SettingsSection title={t('appearance.title')}>
       <ThemeField
         accentColor={accentColor}
         loading={loading}
@@ -139,10 +130,7 @@ export const ViewerSettings = ({ loading = false }: { loading?: boolean }) => {
   const { placement, setPlacement } = useViewerPlacement()
   const t = useTranslations('settingsGeneral')
   return (
-    <SettingsSection
-      icon={<IconDeviceDesktop />}
-      title={t('viewer.title')}
-    >
+    <SettingsSection title={t('viewer.title')}>
       <PickerBlock
         label={t('appearance.viewerPlacement.label')}
         description={t('appearance.viewerPlacement.description')}
@@ -197,10 +185,7 @@ export const LanguageSettings = ({
   const tCommon = useTranslations('common')
   const t = useTranslations('settingsGeneral')
   return (
-    <SettingsSection
-      icon={<IconLanguage />}
-      title={tCommon('language.label')}
-    >
+    <SettingsSection title={tCommon('language.label')}>
       <SettingsField
         label={tCommon('language.label')}
         description={t('language.description')}

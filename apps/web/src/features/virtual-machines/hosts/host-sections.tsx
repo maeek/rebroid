@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { IconAlertTriangle, IconPlugConnected, IconServer2, IconServerBolt } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -107,10 +106,7 @@ export const HostOverviewSection = ({
     ...(isLocalHost(host) && reason ? [{ label: t('overview.reason'), value: reason, fullWidth: true }] : [])
   ]
   return (
-    <SettingsSection
-      icon={<IconServer2 />}
-      title={t('overview.title')}
-    >
+    <SettingsSection title={t('overview.title')}>
       <SettingsBlock>{fields.length > 0 ? <DetailFields fields={fields} /> : null}</SettingsBlock>
     </SettingsSection>
   )
@@ -226,7 +222,6 @@ export const HostConnectionSection = ({
       <SettingsSections>
         {lead}
         <SettingsSection
-          icon={<IconPlugConnected />}
           title={t('title')}
           description={t(ssh ? 'sshDescription' : 'description')}
         >
@@ -362,7 +357,6 @@ export const HostAgentSection = ({ host }: { host: VirtualMachineHost }) => {
   const renew = () => enrol.renew(host, address.trim())
   return (
     <SettingsSection
-      icon={<IconServerBolt />}
       title={t('title')}
       description={t('description')}
       actions={
@@ -500,7 +494,6 @@ export const HostRemoveSection = ({
 
   return (
     <SettingsSection
-      icon={<IconAlertTriangle />}
       title={t('remove.section')}
       tone='danger'
     >

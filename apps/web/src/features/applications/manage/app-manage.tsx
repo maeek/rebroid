@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { isRedroidRuntime } from '@rebroid/core/android/redroid-runtime'
-import { IconDeviceMobile, IconPackage, IconPower } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -357,10 +356,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
             onInput={runtimeValidation.onInput}
           >
             <SettingsSections>
-              <SettingsSection
-                icon={<IconDeviceMobile />}
-                title={t('sectionDevice')}
-              >
+              <SettingsSection title={t('sectionDevice')}>
                 <DeviceNameRow
                   name={draft.name}
                   modified={modified.name || isIconDirty}
@@ -383,10 +379,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
                 />
               </SettingsSection>
 
-              <SettingsSection
-                icon={<IconPackage />}
-                title={t('sectionApp')}
-              >
+              <SettingsSection title={t('sectionApp')}>
                 <DeviceApkRow
                   uploadedApk={apk.selected}
                   currentFile={
@@ -440,10 +433,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
               />
 
               {canChangeSessionLimit || canChangeResources ? (
-                <SettingsSection
-                  icon={<IconPower />}
-                  title={t('sectionLifecycle')}
-                >
+                <SettingsSection title={t('sectionLifecycle')}>
                   <SettingsBlock>
                     <AppLifecycleFields
                       disabled={isSaving}
