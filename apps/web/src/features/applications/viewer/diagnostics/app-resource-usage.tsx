@@ -5,6 +5,7 @@ import { Section } from '@/components/ui/section'
 import { editorSectionClassName } from '@/components/ui/surface'
 import { readApplicationRuntimeStats } from '@/features/applications/viewer/diagnostics/read-application-runtime-stats'
 import { useFormatters } from '@/lib/use-formatters'
+import { minutesFromSeconds } from '@/shared/model/settings/idle-timeout'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { LiveResourcesSection } from '@/shared/ui/platform/live-resources/live-resources-section'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
@@ -35,7 +36,7 @@ const appResourceLimitFields = (
     value:
       app?.inactivityTimeoutSeconds === -1 || app?.inactivityTimeoutSeconds === undefined
         ? t('unlimited')
-        : t('seconds', { count: app.inactivityTimeoutSeconds })
+        : t('minutes', { count: minutesFromSeconds(app.inactivityTimeoutSeconds) })
   }
 ]
 

@@ -3,8 +3,11 @@
 import * as React from 'react'
 import { IconRestore } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
+import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { EditorFormContext } from './editor-form-context'
 import { useFieldModified, type FieldPath } from './field-changes'
@@ -41,6 +44,8 @@ type FieldControlProps = {
   'aria-invalid'?: React.AriaAttributes['aria-invalid']
 }
 
+const toggleControls = new Set<unknown>([Switch, MutationSwitch, Checkbox])
+
 /** Marks a required field next to its label; the input itself carries `required` for assistive technology. */
 const requiredMarker = '*'
 
@@ -69,9 +74,11 @@ export const FormField = (props: FormFieldProps) => {
   const fieldModified = useFieldModified(field)
   const modified = explicitModified ?? fieldModified
   const inEditor = React.useContext(EditorFormContext)
-  const fieldLayout = inEditor ? 'vertical' : layout
   const generatedId = React.useId()
   const child = React.isValidElement<FieldControlProps>(children) ? children : null
+  // An editor stacks its fields, but a switch stays on one line with its label everywhere.
+  const toggle = child !== null && toggleControls.has(child.type)
+  const fieldLayout = inEditor && !toggle ? 'vertical' : layout
   const id = controlId ?? child?.props.id ?? generatedId
   const resetDocument = React.useRef<Document | null>(null)
   const showReset = !loading && Boolean(resetAction)

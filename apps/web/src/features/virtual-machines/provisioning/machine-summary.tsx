@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatBytes } from '@/lib/format-bytes'
+import { formatMemorySize } from '@/lib/format-bytes'
 import { gib } from '@/shared/model/virtual-machines/new-machine'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { useMemoryText } from './recipe-form'
@@ -28,7 +28,7 @@ export const MachineSummary = ({
   const locale = useLocale()
   const memoryText = useMemoryText()
   const preset = options.presets.find(item => item.id === draft.osPreset)
-  const size = (bytes: number) => formatBytes(bytes, { precision: 'compact', locale })
+  const size = (bytes: number) => formatMemorySize(bytes, locale)
   const disk = () => {
     switch (draft.disk.source) {
       case 'new':

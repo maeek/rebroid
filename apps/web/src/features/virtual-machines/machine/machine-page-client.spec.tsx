@@ -270,7 +270,7 @@ describe('Overview tab', () => {
   it('shows state, sizing, firmware, host, owner, tags and note for an administrator', () => {
     renderPage()
     const overview = screen.getByRole('region', { name: 'Overview' })
-    expect(within(overview).getByText('8 GB')).toBeVisible()
+    expect(within(overview).getByText('8 GiB')).toBeVisible()
     expect(within(overview).getByText('UEFI')).toBeVisible()
     expect(within(overview).getByText('Local')).toBeVisible()
     expect(within(overview).getByText('Ada Lovelace')).toBeVisible()

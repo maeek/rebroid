@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
-import { formatBytes } from '@/lib/format-bytes'
+import { formatMemorySize } from '@/lib/format-bytes'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineFullPageHref, virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import {
@@ -386,11 +386,7 @@ export const RawMachinesGrid = ({
         size: 110,
         meta: { kind: 'number', label: tGrid('columns.memory'), skeleton: { kind: 'text', width: 'w-12' } },
         cell: ({ row }) =>
-          row.original.memoryBytes === null ? (
-            <DataGridEmpty />
-          ) : (
-            formatBytes(row.original.memoryBytes, { precision: 'compact', locale })
-          )
+          row.original.memoryBytes === null ? <DataGridEmpty /> : formatMemorySize(row.original.memoryBytes, locale)
       },
       {
         id: 'autostart',

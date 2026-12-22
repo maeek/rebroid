@@ -25,6 +25,8 @@ type NumberFieldBaseProps = {
   value: string
   onValueChange: (value: string) => void
   min: number
+  /** Where the slider and the buttons start, when smaller values can only be typed. */
+  rangeMin?: number
   max?: number | null
   step?: number
   placeholder?: string
@@ -60,6 +62,7 @@ export const NumberSliderField = ({
   value,
   onValueChange,
   min,
+  rangeMin = min,
   max,
   step = 1,
   placeholder,
@@ -81,10 +84,10 @@ export const NumberSliderField = ({
   const loading = loadingProp || formLoading
   const sideBySide = layout === 'side-by-side'
   const inputMax = typeof max === 'number' && Number.isFinite(max) && max >= min ? max : undefined
-  const sliderMax = inputMax === undefined ? min : lastSliderStep(min, inputMax, step)
+  const sliderMax = inputMax === undefined ? rangeMin : lastSliderStep(rangeMin, inputMax, step)
   const empty = value.trim() === ''
   const numericValue = empty ? NaN : Number(value)
-  const sliderValue = Number.isFinite(numericValue) ? clamp(numericValue, min, sliderMax) : min
+  const sliderValue = Number.isFinite(numericValue) ? clamp(numericValue, rangeMin, sliderMax) : rangeMin
   const pending = loading || boundsPending
 
   const normalizeOnBlur = () => {
@@ -113,6 +116,7 @@ export const NumberSliderField = ({
       aria-invalid={ariaInvalid}
       value={value}
       min={min}
+      buttonMin={rangeMin}
       max={inputMax}
       step={step}
       required={required}
@@ -124,7 +128,7 @@ export const NumberSliderField = ({
   )
 
   const range =
-    showSlider && (pending || sliderMax > min) ? (
+    showSlider && (pending || sliderMax > rangeMin) ? (
       <div className='grid w-full min-w-0 gap-1'>
         {pending ? (
           <>
@@ -141,7 +145,7 @@ export const NumberSliderField = ({
             <Slider
               aria-label={rangeLabel}
               disabled={disabled}
-              min={min}
+              min={rangeMin}
               max={sliderMax}
               step={step}
               value={[sliderValue]}
@@ -151,13 +155,13 @@ export const NumberSliderField = ({
                 safeVibrate(30)
               }}
               onValueCommit={v => {
-                if (allowEmpty && empty && v[0] === min) onValueChange(String(min))
+                if (allowEmpty && empty && v[0] === rangeMin) onValueChange(String(rangeMin))
               }}
               className='touch-control min-w-0'
             />
             <div className='flex items-center justify-between px-0.5 text-xs font-medium leading-none text-foreground-subtle'>
               <span>
-                {formatDisplayNumber(min)}
+                {formatDisplayNumber(rangeMin)}
                 {suffix}
               </span>
               <span>

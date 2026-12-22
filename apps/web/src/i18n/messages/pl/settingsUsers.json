@@ -240,9 +240,9 @@
     "maxSessionSeconds": {
       "label": "Maks. limit sesji",
       "description": "Maksymalny limit czasu bezczynności, jaki może ustawić użytkownik.",
-      "suffix": " s",
-      "unit": "s",
-      "value": "{value, plural, one {# sekunda} few {# sekundy} many {# sekund} other {# sekundy}}"
+      "suffix": " min",
+      "unit": "min",
+      "value": "{value, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}"
     },
     "maxMemoryMb": {
       "label": "Maks. RAM",

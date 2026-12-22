@@ -566,7 +566,7 @@ describe('Create app failure feedback', () => {
     ['CPU limit', '16', /Enter a value of 8 or less/, ''],
     ['RAM limit', '32768', /Enter a value of 16384 or less/, ''],
     ['CPU limit', '0.15', /Enter a value in increments of 0\.1/, ''],
-    ['Inactivity timeout', '86401', /Enter a value of 86400 or less/, '-1'],
+    ['Inactivity timeout', '1441', /Enter a value of 1440 or less/, '15'],
     ['Inactivity timeout', '', /Enter a value\./, '0']
   ])('validates %s with value %s when submitted before blur', (label, value, message, corrected) => {
     renderForm()

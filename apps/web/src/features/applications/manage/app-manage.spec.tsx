@@ -158,7 +158,7 @@ it('keeps a failed icon change for retry without resubmitting saved settings', a
 })
 
 it.each([
-  ['Inactivity timeout', '86401', /Enter a value of 86400 or less/],
+  ['Inactivity timeout', '1441', /Enter a value of 1440 or less/],
   ['Inactivity timeout', '', /Enter a value\./],
   ['RAM limit', '32768', /Enter a value of 16384 or less/],
   ['CPU limit', '0.15', /Enter a value in increments of 0\.1/]

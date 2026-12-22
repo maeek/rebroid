@@ -1939,9 +1939,7 @@
         "description": "The virtual CPU count and the memory of the machine.",
         "vcpus": "Virtual CPUs",
         "vcpusHint": "From 1 to 512.",
-        "memoryMiB": "Memory",
-        "memoryMiBHint": "In MiB, from 16 to 4194304.",
-        "unit": "MiB"
+        "memoryMiB": "Memory"
       },
       "fields": {
         "disk": {
@@ -2105,7 +2103,7 @@
         "allocated": "{count} allocated",
         "available": "{count} available to add",
         "openRelated": "Open related resource",
-        "memoryRange": "From 16 to {max} MiB.",
+        "memoryRange": "Up to {max} GiB.",
         "bootOrderHint": "Enable boot devices and arrange them in priority order.",
         "moveUp": "Move up",
         "moveDown": "Move down",
@@ -2717,8 +2715,7 @@
       "vcpus": "Virtual CPUs",
       "vcpusDescription": "The host has {count, plural, one {# CPU} other {# CPUs}}.",
       "memory": "Memory",
-      "memoryDescription": "The host has {memory}.",
-      "unitGb": "GB"
+      "memoryDescription": "The host has {memory}."
     },
     "disk": {
       "title": "Disk",
@@ -2857,7 +2854,7 @@
       "diskImageMissing": "Choose the disk image.",
       "diskOrImageMissing": "A machine needs a disk or an installation image.",
       "poolMissing": "Choose a storage pool.",
-      "diskTooSmall": "The disk needs at least 1 GB.",
+      "diskTooSmall": "The disk needs at least 1 GiB.",
       "memoryTooLow": "{system} needs at least {memory}.",
       "tooManyCpus": "The host allows at most {count} vCPUs per machine.",
       "tooMuchMemory": "The host has {memory} of memory.",

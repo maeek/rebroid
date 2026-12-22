@@ -2,13 +2,14 @@
 
 import type { ReactNode } from 'react'
 import { IconArrowDown, IconArrowUp } from '@tabler/icons-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
 import { NumberSliderField } from '@/components/ui/number-slider-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { formatDisplayNumber } from '@/lib/format'
 import {
   SettingsBlock,
   SettingsField,
@@ -27,6 +28,9 @@ import type { TuningEditor } from '../tuning/use-tuning-draft'
 import type { VirtualMachineDefinition, VirtualMachineHostResources } from '@/shared/contracts/virtual-machines'
 
 type Tuning = Record<string, string>
+
+/** libvirt counts memory in MiB; people set it in GiB, as when they create the machine. */
+const mibPerGib = 1024
 
 /** The resources and tuning a draft gives the machine, and whether they are consistent. */
 export const resourceState = (
@@ -350,24 +354,35 @@ const ProcessorPanel = ({ definition, state, disabled, capacity, cpuModes, updat
 const MemoryPanel = ({ definition, state, disabled, update, tuning }: PanelProps) => {
   const t = useTranslations('virtualMachines.machine.devices')
   const e = useTranslations('virtualMachines.machine.devices.editor')
+  const locale = useLocale()
   const { values, memoryMax, settings } = state
   return (
     <SettingsSections>
       <SettingsSection title={e('allocation')}>
         <SettingsField
           label={t('resources.memoryMiB')}
-          description={e('memoryRange', { max: String(memoryMax) })}
+          description={e('memoryRange', { max: formatDisplayNumber(memoryMax / mibPerGib, locale) })}
           wide
         >
           <NumberSliderField
             rangeLabel={t('resources.memoryMiB')}
-            value={Number.isFinite(values.memoryMiB) ? String(values.memoryMiB) : ''}
+            value={Number.isFinite(values.memoryMiB) ? String(Number(values.memoryMiB) / mibPerGib) : ''}
             onValueChange={value =>
-              update(draft => setResource(draft, definition.resources, 'memoryMiB', value === '' ? NaN : Number(value)))
+              update(draft =>
+                setResource(
+                  draft,
+                  definition.resources,
+                  'memoryMiB',
+                  value === '' ? NaN : Math.round(Number(value) * mibPerGib)
+                )
+              )
             }
-            min={16}
-            max={memoryMax}
-            suffix={t('resources.unit')}
+            min={resourceLimits.memoryMiB.min / mibPerGib}
+            rangeMin={0.5}
+            step={0.5}
+            max={memoryMax / mibPerGib}
+            inputSuffix='GiB'
+            suffix=' GiB'
             allowEmpty
             disabled={disabled}
           />

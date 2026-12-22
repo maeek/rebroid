@@ -197,7 +197,7 @@ describe('machine page for an administrator', () => {
     expect(within(technical).getByText(previewDetail.machine.uuid)).toBeVisible()
     expect(within(identity).getByText('Ada Lovelace')).toBeVisible()
     expect(within(identity).getByText('UEFI')).toBeVisible()
-    expect(within(identity).getByText('8 GB')).toBeVisible()
+    expect(within(identity).getByText('8 GiB')).toBeVisible()
     expect(within(tabs).getByRole('link', { name: 'Console' })).toHaveAttribute(
       'href',
       `/machines/vm/local/${previewDetail.machine.uuid}/console`

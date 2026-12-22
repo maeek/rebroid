@@ -11,7 +11,7 @@ export const validationMessages = {
   uploadedApkId: 'Choose another saved APK, upload a new file, or clear the selection.',
   networkPolicyEnabled: 'Select a network access mode.',
   networkPolicyAllowCidrs: 'Use valid IPv4 ranges such as 10.20.0.0/16.',
-  inactivityTimeoutSeconds: 'Enter a whole number of seconds from 0 to 86,400, or -1 for no automatic stop.',
+  inactivityTimeoutSeconds: 'Enter a timeout from 0 to 1,440 minutes.',
   memoryLimitMb: 'Enter a whole number from 128 to 262,144 MB.',
   cpuLimitCpus: 'Enter a CPU limit from 0.1 to 128 cores.'
 }

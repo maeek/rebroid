@@ -1939,9 +1939,7 @@
         "description": "Liczba wirtualnych procesorów i pamięć maszyny.",
         "vcpus": "Wirtualne procesory",
         "vcpusHint": "Od 1 do 512.",
-        "memoryMiB": "Pamięć",
-        "memoryMiBHint": "W MiB, od 16 do 4194304.",
-        "unit": "MiB"
+        "memoryMiB": "Pamięć"
       },
       "fields": {
         "disk": {
@@ -2105,7 +2103,7 @@
         "allocated": "Przydzielone: {count}",
         "available": "Dostępne: {count}",
         "openRelated": "Otwórz powiązany zasób",
-        "memoryRange": "Od 16 do {max} MiB.",
+        "memoryRange": "Do {max} GiB.",
         "bootOrderHint": "Włącz urządzenia rozruchowe i ustaw ich kolejność.",
         "moveUp": "Przenieś w górę",
         "moveDown": "Przenieś w dół",
@@ -2717,8 +2715,7 @@
       "vcpus": "Wirtualne procesory",
       "vcpusDescription": "Host ma {count, plural, one {# procesor} few {# procesory} many {# procesorów} other {# procesora}}.",
       "memory": "Pamięć",
-      "memoryDescription": "Host ma {memory}.",
-      "unitGb": "GB"
+      "memoryDescription": "Host ma {memory}."
     },
     "disk": {
       "title": "Dysk",
@@ -2857,7 +2854,7 @@
       "diskImageMissing": "Wybierz obraz dysku.",
       "diskOrImageMissing": "Maszyna potrzebuje dysku lub obrazu instalacyjnego.",
       "poolMissing": "Wybierz pulę pamięci.",
-      "diskTooSmall": "Dysk musi mieć co najmniej 1 GB.",
+      "diskTooSmall": "Dysk musi mieć co najmniej 1 GiB.",
       "memoryTooLow": "{system} potrzebuje co najmniej {memory}.",
       "tooManyCpus": "Host pozwala na najwyżej {count} vCPU na maszynę.",
       "tooMuchMemory": "Host ma {memory} pamięci.",

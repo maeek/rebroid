@@ -22,12 +22,15 @@ export const NumberInput = ({
   unit,
   className,
   buttonStep,
+  buttonMin,
   steppers = true,
   ...props
 }: Omit<ComponentProps<'input'>, 'type' | 'ref'> & {
   unit?: string
   /** What one press changes, when it differs from `step`. */
   buttonStep?: number
+  /** The lowest value the buttons reach, when smaller ones can only be typed. */
+  buttonMin?: number
   /** Off where there is no room to press them, such as a table cell. */
   steppers?: boolean
 }) => {
@@ -40,13 +43,19 @@ export const NumberInput = ({
   const current = empty ? NaN : Number(props.value)
   const locked = props.disabled || props.readOnly
   const change = buttonStep ?? (Number(props.step) || 1)
+  const lowest = buttonMin ?? min
 
   const step = (direction: 1 | -1) => {
     const node = input.current
     if (!node) return
     const typed = node.value === '' ? NaN : Number(node.value)
-    const stepped = Number.isFinite(typed) ? Number((typed + direction * change).toPrecision(12)) : (min ?? 0)
-    const next = String(Math.max(min ?? -Infinity, Math.min(max ?? Infinity, stepped)))
+    if (direction === -1 && lowest !== undefined && typed <= lowest) return
+    const base = lowest ?? 0
+    const position = (typed - base) / change
+    // A value between two steps goes to the next one. The tolerance keeps binary fractions on their step.
+    const steps = direction === 1 ? Math.floor(position + 1e-9) + 1 : Math.ceil(position - 1e-9) - 1
+    const stepped = Number.isFinite(typed) ? Number((base + steps * change).toPrecision(12)) : base
+    const next = String(Math.max(lowest ?? -Infinity, Math.min(max ?? Infinity, stepped)))
     if (next === node.value) return
     // The element's own setter, so React sees a change and calls onChange as if it had been typed.
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(node, next)
@@ -60,7 +69,9 @@ export const NumberInput = ({
       tabIndex={-1}
       aria-label={t(direction === 1 ? 'increase' : 'decrease')}
       aria-controls={props.id}
-      disabled={locked || (direction === 1 ? max !== undefined && current >= max : min !== undefined && current <= min)}
+      disabled={
+        locked || (direction === 1 ? max !== undefined && current >= max : lowest !== undefined && current <= lowest)
+      }
       className={cn(stepButtonClassName, '@min-[9rem]/number:grid')}
       // Keep the focus where it is: a tap should not open the keyboard.
       onPointerDown={event => event.preventDefault()}
@@ -89,6 +100,14 @@ export const NumberInput = ({
             {...props}
             ref={input}
             type='number'
+            onKeyDown={event => {
+              props.onKeyDown?.(event)
+              const arrow = event.key === 'ArrowUp' || event.key === 'ArrowDown'
+              if (!arrow || event.defaultPrevented || locked) return
+              // The same step as the buttons: the browser counts from the minimum and ignores `buttonStep`.
+              event.preventDefault()
+              step(event.key === 'ArrowUp' ? 1 : -1)
+            }}
             aria-describedby={[props['aria-describedby'], unitId].filter(Boolean).join(' ') || undefined}
             // Room for the unit only while it shows, so an empty box has its whole width for the placeholder.
             style={empty || !unit ? undefined : { paddingInlineEnd: `calc(1rem + ${unit.length}ch)` }}

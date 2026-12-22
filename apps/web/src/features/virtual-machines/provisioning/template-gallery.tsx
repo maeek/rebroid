@@ -24,7 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { formatBytes } from '@/lib/format-bytes'
+import { formatMemorySize } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { createVirtualMachineFromTemplateAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
@@ -50,7 +50,7 @@ const cardClassName = cn(
   'disabled:pointer-events-none disabled:opacity-55'
 )
 
-/** One line about a template's hardware: "2 vCPUs · 4 GB · 25 GB disk". */
+/** One line about a template's hardware: "2 vCPUs · 4 GiB · 25 GiB disk". */
 export const useTemplateSpec = () => {
   const t = useTranslations('virtualMachines')
   const memoryText = useMemoryText()
@@ -59,9 +59,7 @@ export const useTemplateSpec = () => {
     const { summary } = template
     const parts = [t('provisioning.size.spec', { vcpus: summary.vcpus, memory: memoryText(summary.memoryMib) })]
     if (summary.diskSource === 'new' && summary.diskBytes) {
-      parts.push(
-        t('templates.summary.disk.new', { size: formatBytes(summary.diskBytes, { precision: 'compact', locale }) })
-      )
+      parts.push(t('templates.summary.disk.new', { size: formatMemorySize(summary.diskBytes, locale) }))
     } else if (summary.diskSource === 'clone' || summary.diskSource === 'existing') {
       parts.push(t(`templates.summary.disk.${summary.diskSource}`))
     } else parts.push(t('templates.summary.disk.none'))

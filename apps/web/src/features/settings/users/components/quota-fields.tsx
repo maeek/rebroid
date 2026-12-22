@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { NumberSliderField } from '@/components/ui/number-slider-field'
+import { maxIdleMinutes, minutesFromSeconds, secondsFromMinutes } from '@/shared/model/settings/idle-timeout'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { HostResourceTotal } from '@/shared/ui/platform/host-resource-total'
 import type { ResourceLimitBounds } from '@/shared/contracts/system-resources'
@@ -26,8 +27,8 @@ const quotaFields: QuotaField[] = [
   },
   {
     key: 'maxSessionSeconds',
-    min: 60,
-    max: 86400
+    min: 1,
+    max: maxIdleMinutes
   },
   {
     key: 'maxMemoryMb',
@@ -44,7 +45,11 @@ const quotaFields: QuotaField[] = [
   }
 ]
 
-const valueToInput = (value: number | null | undefined) => (value === null || value === undefined ? '' : String(value))
+/** Quotas are shown in the unit people set them in: the session limit is stored in seconds and shown in minutes. */
+const shownQuota = (key: QuotaKey, value: number) => (key === 'maxSessionSeconds' ? minutesFromSeconds(value) : value)
+
+const valueToInput = (key: QuotaKey, value: number | null | undefined) =>
+  value === null || value === undefined ? '' : String(shownQuota(key, value))
 
 export const QuotaFields = ({
   quotas,
@@ -57,9 +62,10 @@ export const QuotaFields = ({
 }) => {
   const t = useTranslations('settingsUsers.quotas')
   const setQuota = (key: QuotaKey, value: string) => {
+    const number = value.trim() === '' ? null : Number(value)
     onChange({
       ...quotas,
-      [key]: value.trim() === '' ? null : Number(value)
+      [key]: number !== null && key === 'maxSessionSeconds' ? secondsFromMinutes(number) : number
     })
   }
 
@@ -104,7 +110,7 @@ export const QuotaFields = ({
         >
           <NumberSliderField
             showSlider={false}
-            value={valueToInput(quotas[field.key])}
+            value={valueToInput(field.key, quotas[field.key])}
             min={field.min}
             max={maxForField(field)}
             step={field.step}
@@ -129,7 +135,7 @@ export const EffectiveQuotaFields = ({ quotas, loading }: { quotas?: ResourceQuo
         const value = quotas?.[field.key]
         return {
           label: t(`${field.key}.label`),
-          value: value == null ? t('unlimited') : t(`${field.key}.value`, { value })
+          value: value == null ? t('unlimited') : t(`${field.key}.value`, { value: shownQuota(field.key, value) })
         }
       })}
     />

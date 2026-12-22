@@ -252,7 +252,7 @@
       "unlimited": "Unlimited",
       "megabytes": "{size} MB",
       "cores": "{count, plural, one {# core} other {# cores}}",
-      "seconds": "{count, plural, one {# second} other {# seconds}}"
+      "minutes": "{count, plural, one {# minute} other {# minutes}}"
     },
     "startup": {
       "title": "Startup timings",

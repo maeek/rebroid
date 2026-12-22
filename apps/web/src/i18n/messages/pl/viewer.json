@@ -252,7 +252,7 @@
       "unlimited": "Bez limitu",
       "megabytes": "{size} MB",
       "cores": "{count, plural, one {# rdzeń} few {# rdzenie} many {# rdzeni} other {# rdzenia}}",
-      "seconds": "{count, plural, one {# sekunda} few {# sekundy} many {# sekund} other {# sekundy}}"
+      "minutes": "{count, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}"
     },
     "startup": {
       "title": "Czasy uruchamiania",

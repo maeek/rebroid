@@ -240,9 +240,9 @@
     "maxSessionSeconds": {
       "label": "Max Session Limit",
       "description": "Maximum inactivity timeout the user can request.",
-      "suffix": "s",
-      "unit": "seconds",
-      "value": "{value, plural, one {# second} other {# seconds}}"
+      "suffix": " min",
+      "unit": "minutes",
+      "value": "{value, plural, one {# minute} other {# minutes}}"
     },
     "maxMemoryMb": {
       "label": "Max RAM",

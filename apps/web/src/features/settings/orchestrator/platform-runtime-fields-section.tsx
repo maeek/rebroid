@@ -1,12 +1,5 @@
 import type { FormEventHandler } from 'react'
-import {
-  IconAlertTriangle,
-  IconArrowRight,
-  IconBrandAndroid,
-  IconPower,
-  IconTrash,
-  IconUpload
-} from '@tabler/icons-react'
+import { IconArrowRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +7,12 @@ import { NumberInput } from '@/components/ui/number-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { runtimeSettingsLimits } from '@/shared/contracts/ui-settings'
+import {
+  keepRunningSeconds,
+  maxIdleMinutes,
+  minutesFromSeconds,
+  secondsFromMinutes
+} from '@/shared/model/settings/idle-timeout'
 import {
   defaultOrchestratorUiSettings,
   type OrchestratorUiSettings
@@ -28,11 +27,8 @@ import type { PlatformImage } from '@/shared/contracts/platform'
 import type { AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime'
 
 const numberValue = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback)
-const secondsPerMinute = 60
-/** The runtime contract's "keep running until someone stops it" timeout. */
-const keepRunningTimeoutSeconds = runtimeSettingsLimits.defaultInactivityTimeoutSeconds.min
 const keepRunning = (settings: OrchestratorUiSettings) =>
-  settings.defaultInactivityTimeoutSeconds === keepRunningTimeoutSeconds
+  settings.defaultInactivityTimeoutSeconds === keepRunningSeconds
 /** The timeout to offer when keep-running is turned off: the saved one, or the platform default. */
 const timeoutAfterKeepRunning = (savedSettings: OrchestratorUiSettings) =>
   savedSettings.defaultInactivityTimeoutSeconds > 0
@@ -72,7 +68,6 @@ export const PlatformRuntimeFieldsSection = ({
     >
       <SettingsSections>
         <SettingsSection
-          icon={<IconBrandAndroid />}
           title={t('image.title')}
           description={t('image.description')}
         >
@@ -135,7 +130,6 @@ export const PlatformRuntimeFieldsSection = ({
         />
 
         <SettingsSection
-          icon={<IconPower />}
           title={t('lifecycle.title')}
           description={t('lifecycle.description')}
         >
@@ -154,7 +148,7 @@ export const PlatformRuntimeFieldsSection = ({
                 onCheckedChange={checked =>
                   onSettingsChange({
                     defaultInactivityTimeoutSeconds: checked
-                      ? keepRunningTimeoutSeconds
+                      ? keepRunningSeconds
                       : timeoutAfterKeepRunning(savedSettings)
                   })
                 }
@@ -178,21 +172,20 @@ export const PlatformRuntimeFieldsSection = ({
             ) : (
               <NumberInput
                 unit={t('lifecycle.minutes')}
-                value={
+                value={minutesFromSeconds(
                   keepRunning(settings)
-                    ? timeoutAfterKeepRunning(savedSettings) / secondsPerMinute
-                    : settings.defaultInactivityTimeoutSeconds / secondsPerMinute
-                }
+                    ? timeoutAfterKeepRunning(savedSettings)
+                    : settings.defaultInactivityTimeoutSeconds
+                )}
                 disabled={disabled || keepRunning(settings)}
                 min={1}
-                max={1440}
+                max={maxIdleMinutes}
+                step='any'
                 onChange={event =>
                   onSettingsChange({
-                    defaultInactivityTimeoutSeconds: Math.round(
-                      numberValue(
-                        Number(event.target.value) * secondsPerMinute,
-                        settings.defaultInactivityTimeoutSeconds
-                      )
+                    defaultInactivityTimeoutSeconds: numberValue(
+                      secondsFromMinutes(Number(event.target.value)),
+                      settings.defaultInactivityTimeoutSeconds
                     )
                   })
                 }
@@ -218,7 +211,6 @@ export const PlatformRuntimeFieldsSection = ({
         </SettingsSection>
 
         <SettingsSection
-          icon={<IconUpload />}
           title={t('uploads.title')}
           description={t('uploads.description')}
         >
@@ -248,7 +240,6 @@ export const PlatformRuntimeFieldsSection = ({
         </SettingsSection>
 
         <SettingsSection
-          icon={<IconTrash />}
           title={t('dockerCleanup.title')}
           description={t('dockerCleanup.description')}
         >
@@ -270,7 +261,6 @@ export const PlatformRuntimeFieldsSection = ({
         </SettingsSection>
 
         <SettingsSection
-          icon={<IconAlertTriangle />}
           tone='danger'
           title={t('danger.title')}
           description={t('danger.description')}

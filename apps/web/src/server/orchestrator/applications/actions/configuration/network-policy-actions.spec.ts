@@ -172,7 +172,7 @@ describe('network policy actions', () => {
         code: 'validation',
         fieldErrors: {
           cpuLimitCpus: ['Enter a CPU limit from 0.1 to 128 cores.'],
-          inactivityTimeoutSeconds: ['Enter a whole number of seconds from 0 to 86,400, or -1 for no automatic stop.']
+          inactivityTimeoutSeconds: ['Enter a timeout from 0 to 1,440 minutes.']
         }
       }
     })

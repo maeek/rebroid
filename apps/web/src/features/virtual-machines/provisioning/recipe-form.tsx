@@ -9,7 +9,7 @@ import { Section } from '@/components/ui/section'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { formatBytes } from '@/lib/format-bytes'
+import { formatMemorySize } from '@/lib/format-bytes'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { formGridClassName } from './form-grid'
 import { NewPoolShortcut, UploadImageShortcut } from './form-shortcuts'
@@ -94,7 +94,7 @@ const minimumDiskGib = (options: VirtualMachineCreationOptions, draft: RecipeDra
 
 export const useMemoryText = () => {
   const locale = useLocale()
-  return (memoryMib: number) => formatBytes(memoryMib * mib, { precision: 'compact', locale })
+  return (memoryMib: number) => formatMemorySize(memoryMib * mib, locale)
 }
 
 const familyOrder = ['linux', 'windows', 'bsd', 'other'] as const
@@ -207,7 +207,7 @@ const SizePicker = ({
           >
             <SizeField
               label={t('memory')}
-              unit={t('unitGb')}
+              unit='GiB'
               min={0.5}
               step={0.5}
               max={Math.floor(options.capabilities.memoryMib / 512) / 2}
@@ -263,7 +263,7 @@ const VolumeSelect = ({
             <span className='truncate'>{volume.name}</span>
             <span className='ms-2 text-xs text-foreground-muted'>
               {poolName(volume.poolUuid)}
-              {volume.capacityBytes ? ` · ${formatBytes(volume.capacityBytes, { precision: 'compact', locale })}` : ''}
+              {volume.capacityBytes ? ` · ${formatMemorySize(volume.capacityBytes, locale)}` : ''}
             </span>
           </SelectItem>
         ))}
@@ -302,7 +302,7 @@ const PoolSelect = ({
           >
             {t('poolSpace', {
               name: pool.name,
-              free: formatBytes(pool.availableBytes, { precision: 'compact', locale })
+              free: formatMemorySize(pool.availableBytes, locale)
             })}
           </SelectItem>
         ))}
@@ -388,7 +388,7 @@ const DiskChooser = ({
           >
             <SizeField
               label={t('size')}
-              unit='GB'
+              unit='GiB'
               min={minimumDiskGib(options, draft)}
               max={poolRoomGib(options, disk.poolUuid)}
               value={disk.sizeGib}
@@ -479,7 +479,7 @@ const DiskChooser = ({
             {disk.grow ? (
               <SizeField
                 label={t('grow')}
-                unit='GB'
+                unit='GiB'
                 min={minimumDiskGib(options, draft)}
                 max={poolRoomGib(options, disk.mode === 'copy' ? disk.poolUuid : (disk.volume?.split('/')[0] ?? ''))}
                 value={disk.sizeGib}

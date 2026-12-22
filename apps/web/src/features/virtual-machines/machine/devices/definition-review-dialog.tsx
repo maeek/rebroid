@@ -14,6 +14,7 @@ import {
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { formatMemorySize } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { ChangeList, ChangeTally, type ChangeListItem, type ChangeListLabels } from './change-list'
 import {
@@ -86,7 +87,7 @@ const fieldValue = (raw: FieldValue | undefined, field: ReviewField, r: ReviewT)
   const path = field.path.replace(/\[\d+\]/g, '')
   if (raw === undefined || raw === null || raw === '') return null
   if (typeof raw === 'boolean') return raw ? r('yes') : r('no')
-  if (field.source === 'resource' && path === 'memoryMiB') return `${raw.toLocaleString()} MiB`
+  if (field.source === 'resource' && path === 'memoryMiB') return formatMemorySize(Number(raw) * 1024 ** 2)
   if (
     typeof raw === 'string' &&
     (field.source === 'typed' || field.source === 'tuning' || deviceFieldOptions(path, raw).length)

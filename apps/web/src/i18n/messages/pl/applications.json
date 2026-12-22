@@ -265,9 +265,12 @@
       "back": "Wyświetl urządzenia wirtualne"
     },
     "lifecycle": {
+      "keepRunning": "Nie zatrzymuj",
+      "keepRunningDescription": "Urządzenie działa, dopóki ktoś go nie zatrzyma.",
       "inactivityTimeout": "Limit bezczynności",
-      "inactivityTimeoutDescription": "Sekundy bezczynności. Wpisz -1, aby urządzenie działało bez przerwy.",
-      "secondsSuffix": "s",
+      "inactivityTimeoutDescription": "Po takim czasie bez użycia urządzenie zostaje zatrzymane.",
+      "inactivityTimeoutKeepRunning": "Wyłącz opcję Nie zatrzymuj, aby ustawić limit czasu.",
+      "minutes": "min",
       "ramLimit": "Limit RAM",
       "resetRamLimit": "Przywróć domyślny limit RAM",
       "ramLimitDescription": "W MB. Puste pole oznacza wartość domyślną.",

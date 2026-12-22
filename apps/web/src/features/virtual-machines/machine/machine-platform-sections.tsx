@@ -1,8 +1,7 @@
 'use client'
 
-import { IconInfoCircle } from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { formatBytes } from '@/lib/format-bytes'
+import { formatMemorySize } from '@/lib/format-bytes'
 import { DetailFieldRow, DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import type { DomainFacts } from './domain-facts'
@@ -20,8 +19,7 @@ export const MachinePlatformSection = ({
   const locale = useLocale()
   const overview = useTranslations('virtualMachines.machine.overview')
   const platform = facts?.platform
-  const memory =
-    platform?.memoryKiB == null ? null : formatBytes(platform.memoryKiB * 1024, { precision: 'compact', locale })
+  const memory = platform?.memoryKiB == null ? null : formatMemorySize(platform.memoryKiB * 1024, locale)
   const platformFields: DetailField[] = platform
     ? [
         { label: t('hypervisor'), value: platform.hypervisor?.toUpperCase() ?? null },
@@ -62,7 +60,6 @@ export const MachinePlatformSection = ({
     .join(' · ')
   return (
     <SettingsSection
-      icon={<IconInfoCircle />}
       title={overview('technicalDetails')}
       summary={summary || overview('technicalHint')}
     >
@@ -91,7 +88,7 @@ export const MachineOverviewFacts = ({
     { label: identity('vcpus'), value: machine.vcpus },
     {
       label: identity('memory'),
-      value: machine.memoryBytes === null ? null : formatBytes(machine.memoryBytes, { precision: 'compact', locale })
+      value: machine.memoryBytes === null ? null : formatMemorySize(machine.memoryBytes, locale)
     },
     ...(machine.disks ? [{ label: t('disks'), value: machine.disks.length }] : []),
     ...(machine.interfaces ? [{ label: t('networkInterfaces'), value: machine.interfaces.length }] : [])

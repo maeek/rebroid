@@ -265,9 +265,12 @@
       "back": "View virtual devices"
     },
     "lifecycle": {
+      "keepRunning": "Keep running",
+      "keepRunningDescription": "The device runs until someone stops it.",
       "inactivityTimeout": "Inactivity timeout",
-      "inactivityTimeoutDescription": "Idle seconds. Use -1 to keep running.",
-      "secondsSuffix": "sec",
+      "inactivityTimeoutDescription": "The device stops after this long without use.",
+      "inactivityTimeoutKeepRunning": "Turn off Keep running to set a timeout.",
+      "minutes": "minutes",
       "ramLimit": "RAM limit",
       "resetRamLimit": "Reset RAM limit to default",
       "ramLimitDescription": "In MB. Blank uses the default.",

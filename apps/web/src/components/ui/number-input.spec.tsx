@@ -52,6 +52,23 @@ describe('NumberInput', () => {
     expect(field()).toHaveValue(0.3)
   })
 
+  it('steps with the arrow keys as with the buttons, to the next whole step', () => {
+    render(
+      <Field
+        initial='0.7'
+        min={0.01}
+        buttonMin={0.5}
+        buttonStep={0.5}
+        step='any'
+      />
+    )
+    fireEvent.keyDown(field(), { key: 'ArrowUp' })
+    expect(field()).toHaveValue(1)
+    fireEvent.keyDown(field(), { key: 'ArrowDown' })
+    fireEvent.keyDown(field(), { key: 'ArrowDown' })
+    expect(field()).toHaveValue(0.5)
+  })
+
   it('starts an empty field at its minimum', () => {
     render(
       <Field
