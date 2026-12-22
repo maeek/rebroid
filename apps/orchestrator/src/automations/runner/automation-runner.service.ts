@@ -47,6 +47,7 @@ import { AutomationsRepository } from '../persistence/automations.repository';
 import { MetricsService } from '../../metrics/metrics.service';
 import { AutomationEgressRoutesService } from '../egress/automation-egress-routes.service';
 import { getErrorMessage } from '../../common/error-message';
+import { errorBody } from '../../common/errors/error-body';
 import {
   WORKFLOW_TARGETS,
   type WorkflowTarget,
@@ -331,7 +332,11 @@ export class AutomationRunnerService
       if (error instanceof AutomationRunTargetConflictError) {
         throw new ConflictException(
           options.targetKind === 'virtual-machine'
-            ? 'An automation run is already active for this virtual machine.'
+            ? errorBody(
+                'workflow_machine_busy',
+                'An automation run is already active for this virtual machine.',
+                { statusCode: 409 },
+              )
             : `An automation run is already active for target device "${targetDeviceId}".`,
         );
       }

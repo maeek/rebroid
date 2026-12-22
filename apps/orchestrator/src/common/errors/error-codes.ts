@@ -104,6 +104,7 @@ const featureErrorCodes = [
 /** Workflows, webhooks and their keys. */
 const workflowErrorCodes = [
   'workflow_inputs_changed',
+  'workflow_machine_busy',
   'webhook_workflow_changed',
   'webhook_method_not_allowed',
   'webhook_key_unavailable',

@@ -5,7 +5,10 @@ import {
   type MachineRef,
 } from '@rebroid/libvirt-adapter/contracts';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
-import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import {
+  FeatureDisabledException,
+  FeatureFlagsService,
+} from '../../feature-flags/feature-flags.service';
 import {
   OWNER_OPEN_DEVICE_LIMIT,
   type OwnerOpenDeviceLimitPort,
@@ -294,7 +297,9 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     machine: Pick<HeldMachine, 'ref' | 'ownerUserId' | 'transient'>,
   ) {
     const { ref, ownerUserId } = machine;
-    this.features.assertEnabled(this.feature);
+    // A run ends with these words, so they do not name the feature by its key.
+    if (!this.features.isEnabled(this.feature))
+      throw new FeatureDisabledException(this.feature, this.featureOffMessage);
     const seen = this.summaryOf(ref);
     if (seen) machine.transient = !seen.persistent;
     const isGone =

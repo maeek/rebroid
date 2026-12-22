@@ -80,6 +80,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   unknown_feature: fallback,
   workflow_inputs_changed:
     'Review the current workflow inputs and supply their inputRevision before starting a new run.',
+  workflow_machine_busy: 'Another workflow run is using this machine.',
   webhook_workflow_changed: 'Workflow changed. Reload and review its inputs before saving the listener.',
   webhook_method_not_allowed: 'This webhook does not accept that HTTP method.',
   webhook_key_unavailable:

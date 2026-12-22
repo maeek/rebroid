@@ -99,6 +99,7 @@
     "usage_selection_empty": "Select at least one option.",
     "usage_setup_completed": "The usage setup is already done. Change features on the Features page in Administration.",
     "workflow_inputs_changed": "Review the current workflow inputs and supply their inputRevision before starting a new run.",
+    "workflow_machine_busy": "Another workflow run is using this machine.",
     "webhook_workflow_changed": "Workflow changed. Reload and review its inputs before saving the listener.",
     "webhook_method_not_allowed": "This webhook does not accept that HTTP method.",
     "webhook_key_unavailable": "The webhook encryption key is unavailable. Check the orchestrator workflow keyring and try again.",

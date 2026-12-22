@@ -35658,6 +35658,7 @@
               "usage_selection_empty",
               "usage_setup_completed",
               "workflow_inputs_changed",
+              "workflow_machine_busy",
               "webhook_workflow_changed",
               "webhook_method_not_allowed",
               "webhook_key_unavailable",

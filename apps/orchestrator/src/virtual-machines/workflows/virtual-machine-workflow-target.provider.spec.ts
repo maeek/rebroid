@@ -381,16 +381,27 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       ).rejects.toMatchObject({ outcome: 'failed' });
     });
 
+    it('says that the state of the machine does not allow a change', async () => {
+      const target = await prepare(machines.db);
+      await expect(
+        use(target, ({ power }) => power!.shutdown()),
+      ).rejects.toMatchObject({
+        message:
+          'The shutdown failed: the virtual machine is not in a state that allows it.',
+        outcome: 'failed',
+      });
+    });
+
     it('runs nothing once virtual machines are turned off', async () => {
       const target = await prepare(machines.web);
       world.enabled.delete('feature.virtual-machines');
 
       await expect(
         use(target, ({ power }) => power!.forceOff()),
-      ).rejects.toThrow('is off');
+      ).rejects.toThrow('are turned off');
       // The machine runs, but a start may not even look at it.
       await expect(use(target, ({ power }) => power!.start())).rejects.toThrow(
-        'is off',
+        'Virtual machines are turned off, so they cannot run workflows.',
       );
       expect(recorded).toEqual([]);
     });
@@ -482,7 +493,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
         release();
         await reboot;
 
-        await expect(settled).resolves.toContain('is off');
+        await expect(settled).resolves.toContain('are turned off');
         expect(fake.callCount('shutdown')).toBe(0);
       });
     });
@@ -638,7 +649,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
     });
 
     it.each([
-      ['virtual machines are turned off', 'is off'],
+      ['virtual machines are turned off', 'are turned off'],
       ['the machine is gone', 'was not found'],
     ])('ends when %s', async (what, message) => {
       const off = await wait(machines.web, 'shut-off');

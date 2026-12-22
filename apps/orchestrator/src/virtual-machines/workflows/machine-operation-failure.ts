@@ -32,8 +32,12 @@ export const machineOperationFailure = (
       'not_found',
       { cause: error },
     );
+  const reason =
+    libvirt.kind === 'InvalidState' && !libvirt.reason
+      ? 'the virtual machine is not in a state that allows it.'
+      : libvirt.message;
   return new TargetOperationError(
-    `${subject} failed: ${libvirt.message}`,
+    `${subject} failed: ${reason}`,
     libvirt.kind === 'Unsupported' ? 'unsupported' : 'failed',
     { cause: error },
   );

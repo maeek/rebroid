@@ -99,6 +99,7 @@
     "usage_selection_empty": "Wybierz co najmniej jedną opcję.",
     "usage_setup_completed": "Wybór zastosowania został już zapisany. Funkcje zmienisz na stronie Funkcje w Administracji.",
     "workflow_inputs_changed": "Sprawdź bieżące dane wejściowe przepływu pracy i podaj ich inputRevision przed uruchomieniem nowego przebiegu.",
+    "workflow_machine_busy": "Z tej maszyny korzysta inne uruchomienie przepływu.",
     "webhook_workflow_changed": "Przepływ pracy został zmieniony. Wczytaj go ponownie i sprawdź dane wejściowe przed zapisaniem nasłuchiwacza.",
     "webhook_method_not_allowed": "Ten webhook nie przyjmuje tej metody HTTP.",
     "webhook_key_unavailable": "Klucz szyfrowania webhooka jest niedostępny. Sprawdź pęk kluczy przepływów pracy w orkiestratorze i spróbuj ponownie.",

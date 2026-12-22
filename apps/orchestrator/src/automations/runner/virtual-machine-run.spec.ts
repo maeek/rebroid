@@ -337,9 +337,13 @@ describe('a workflow run on a virtual machine', () => {
       step('machine.shutdown'),
     ]);
     await waiting.promise;
-    await expect(world.start([step('machine.start')])).rejects.toThrow(
-      'already active for this virtual machine',
-    );
+    await expect(world.start([step('machine.start')])).rejects.toMatchObject({
+      response: {
+        code: 'workflow_machine_busy',
+        message:
+          'An automation run is already active for this virtual machine.',
+      },
+    });
 
     await expect(world.runner.cancel('owner', id)).resolves.toMatchObject({
       status: AutomationRunStatus.Canceled,

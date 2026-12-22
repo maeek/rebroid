@@ -80,9 +80,9 @@ const usageSetupOptions: readonly {
 ];
 
 export class FeatureDisabledException extends ConflictException {
-  constructor(key: FeatureFlagKey) {
+  constructor(key: FeatureFlagKey, message = `${key} is disabled.`) {
     super(
-      errorBody('feature_disabled', `${key} is disabled.`, {
+      errorBody('feature_disabled', message, {
         statusCode: 409,
         feature: key,
       }),
