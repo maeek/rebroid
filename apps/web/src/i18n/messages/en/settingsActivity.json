@@ -101,7 +101,7 @@
   "retention": {
     "title": "Activity retention",
     "description": "Choose how long audit events are kept before automatic deletion.",
-    "label": "Retention days",
+    "label": "Keep events for",
     "hint": "Keep events for {min, number}–{max, number} days. The default is {default, plural, one {# day} other {# days}}.",
     "unit": "days",
     "saving": "Saving…",

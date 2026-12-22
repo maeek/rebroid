@@ -1,14 +1,11 @@
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
-import { NumberInput } from '@/components/ui/number-input'
-import { Skeleton } from '@/components/ui/skeleton'
+import { NumberInput, NumberInputSkeleton, numberInputWidthClassName } from '@/components/ui/number-input'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import type { OcrServiceUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
 // A language code, the same in every UI language.
 const languageCodeExample = 'en'
-
-const FieldSkeleton = () => <Skeleton className='touch-control h-9 w-44' />
 
 export const OcrServiceFields = ({
   settings,
@@ -37,7 +34,7 @@ export const OcrServiceFields = ({
         error={errors?.maxImageDimension && t('maxImageDimensionError', { min: 320, max: 4096 })}
       >
         {loading ? (
-          <FieldSkeleton />
+          <NumberInputSkeleton />
         ) : (
           <NumberInput
             id='ocr-max-image-dimension'
@@ -58,7 +55,7 @@ export const OcrServiceFields = ({
         error={errors?.minConfidence && t('minConfidenceError')}
       >
         {loading ? (
-          <FieldSkeleton />
+          <NumberInputSkeleton />
         ) : (
           <NumberInput
             id='ocr-min-confidence'
@@ -81,11 +78,11 @@ export const OcrServiceFields = ({
         error={errors?.language && t('languageError', { max: 16 })}
       >
         {loading ? (
-          <FieldSkeleton />
+          <NumberInputSkeleton />
         ) : (
           <Input
             id='ocr-language'
-            className='w-44'
+            className={numberInputWidthClassName}
             disabled={disabled}
             value={settings.language}
             placeholder={languageCodeExample}

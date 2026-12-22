@@ -133,7 +133,8 @@ test('profile photo supports native upload, inline errors, and removal', async (
     )
   })
   await expect(page.getByRole('button', { name: 'Remove photo', exact: true })).toBeEnabled()
-  await expect(page.getByRole('status')).toHaveText('photo.png')
+  await expect(page.getByRole('status').filter({ hasText: 'photo.png' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Unsaved changes' })).toContainText('1 unsaved change')
   const image = page.getByAltText(/profile photo$/)
   await expect(image).toBeVisible()
   await page

@@ -16,7 +16,7 @@ describe('workflow run history retention control', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'Workflow options' }), { key: 'ArrowDown' })
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Run history retention' }))
     const dialog = await screen.findByRole('dialog', { name: 'Workflow run history retention' })
-    const days = within(dialog).getByRole('spinbutton', { name: 'Retention days' })
+    const days = within(dialog).getByRole('spinbutton', { name: 'Keep runs for' })
     const save = within(dialog).getByRole('button', { name: 'Save retention' })
     expect(days).toHaveValue(7)
     expect(within(dialog).getByText('Automatic cleanup is paused in Maintenance tasks.')).toBeVisible()

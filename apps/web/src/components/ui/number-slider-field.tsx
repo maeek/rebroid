@@ -2,7 +2,7 @@
 
 import { useContext } from 'react'
 import { useTranslations } from 'next-intl'
-import { NumberInput } from '@/components/ui/number-input'
+import { NumberInput, NumberInputSkeleton } from '@/components/ui/number-input'
 import { formatDisplayNumber } from '@/lib/format'
 import { safeVibrate } from '@/lib/safe-vibrate'
 import { cn } from '@/lib/utils'
@@ -106,7 +106,7 @@ export const NumberSliderField = ({
   }
 
   const number = loading ? (
-    <Skeleton className='touch-control h-9 w-52 max-w-full touch:w-60' />
+    <NumberInputSkeleton />
   ) : (
     <NumberInput
       id={id}

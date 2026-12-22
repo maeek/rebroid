@@ -101,7 +101,7 @@
   "retention": {
     "title": "Przechowywanie aktywności",
     "description": "Wybierz, jak długo zdarzenia audytu są przechowywane przed automatycznym usunięciem.",
-    "label": "Dni przechowywania",
+    "label": "Przechowuj zdarzenia przez",
     "hint": "Przechowuj zdarzenia od {min, number} do {max, number} dni. Domyślnie {default, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}.",
     "unit": "dni",
     "saving": "Zapisywanie…",

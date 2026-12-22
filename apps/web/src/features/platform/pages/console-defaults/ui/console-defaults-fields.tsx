@@ -4,7 +4,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { NumberInput } from '@/components/ui/number-input'
+import { NumberInput, NumberInputSkeleton } from '@/components/ui/number-input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
@@ -96,7 +96,7 @@ export const ConsoleDefaultsFields = ({
           }
         >
           {loading ? (
-            <Skeleton className='touch-control h-9 w-44' />
+            <NumberInputSkeleton />
           ) : (
             <BitrateInput
               unit={t('bitrate.unit')}
@@ -185,7 +185,7 @@ export const ConsoleDefaultsFields = ({
           description={t('lists.refreshInterval.description')}
         >
           {loading ? (
-            <Skeleton className='touch-control h-9 w-44' />
+            <NumberInputSkeleton />
           ) : (
             <NumberInput
               unit={t('lists.refreshInterval.unit')}

@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { NumberInput } from '@/components/ui/number-input'
+import { NumberInput, NumberInputSkeleton, numberInputWidthClassName } from '@/components/ui/number-input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -33,10 +33,6 @@ export type AccountPolicyGroup = { id: string; name: string; description: string
 
 type Limits = { readonly min: number; readonly max: number }
 
-/** Number boxes and dropdowns share one width, so every row's control ends on the same edge. */
-const controlWidthClassName = 'w-44'
-const controlSkeletonClassName = 'touch-control h-9 w-44'
-
 const clamp = (value: number, { min, max }: Limits) => Math.min(max, Math.max(min, value))
 
 export const AccountPolicyFields = ({
@@ -62,7 +58,7 @@ export const AccountPolicyFields = ({
   type Unit = 'characters' | 'attempts' | 'minutes' | 'days' | 'sessions'
   /** `zeroLabel` shows instead of 0 for settings where 0 lifts the limit. */
   const numberInput = (key: NumberKey, unit: Unit, limits: Limits, zeroLabel?: string) => {
-    if (loading) return <Skeleton className={controlSkeletonClassName} />
+    if (loading) return <NumberInputSkeleton />
     const value = policy[key]
     return (
       <NumberInput
@@ -104,7 +100,7 @@ export const AccountPolicyFields = ({
     onValueChange: (value: number) => void
   ) =>
     loading ? (
-      <Skeleton className={controlSkeletonClassName} />
+      <NumberInputSkeleton />
     ) : (
       <Select
         value={String(value)}
@@ -112,7 +108,7 @@ export const AccountPolicyFields = ({
       >
         <SelectTrigger
           aria-label={label}
-          className={controlWidthClassName}
+          className={numberInputWidthClassName}
         >
           <SelectValue />
         </SelectTrigger>
@@ -277,12 +273,12 @@ export const AccountPolicyFields = ({
           description={t('accountPolicy.defaultLanguage.description')}
         >
           {loading ? (
-            <Skeleton className={controlSkeletonClassName} />
+            <NumberInputSkeleton />
           ) : (
             <LanguageSelect
               value={policy.defaultLocale}
               onValueChange={defaultLocale => onPolicyChange({ defaultLocale })}
-              className={controlWidthClassName}
+              className={numberInputWidthClassName}
             />
           )}
         </SettingsField>

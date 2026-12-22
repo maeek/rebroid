@@ -124,7 +124,7 @@
     "menuItem": "Przechowywanie historii uruchomień",
     "title": "Przechowywanie historii uruchomień przepływów",
     "description": "Wbudowane zadanie konserwacyjne zgodnie ze swoim harmonogramem usuwa starsze zakończone uruchomienia przepływów na całej platformie.",
-    "daysLabel": "Liczba dni przechowywania",
+    "daysLabel": "Przechowuj uruchomienia przez",
     "daysDescription": "Przechowuj uruchomienia przez {min}–{max} dni. Domyślnie {count, plural, one {# dzień} other {# dni}}.",
     "daysUnit": "dni",
     "paused": "Automatyczne czyszczenie jest wstrzymane w zadaniach konserwacyjnych.",

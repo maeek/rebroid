@@ -124,7 +124,7 @@
     "menuItem": "Run history retention",
     "title": "Workflow run history retention",
     "description": "The built-in maintenance task removes older completed workflow runs across the platform on its schedule.",
-    "daysLabel": "Retention days",
+    "daysLabel": "Keep runs for",
     "daysDescription": "Keep runs for {min}–{max} days. The default is {count, plural, one {# day} other {# days}}.",
     "daysUnit": "days",
     "paused": "Automatic cleanup is paused in Maintenance tasks.",

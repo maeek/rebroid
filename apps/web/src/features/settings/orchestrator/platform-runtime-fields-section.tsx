@@ -3,7 +3,7 @@ import { IconArrowRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { NumberInput } from '@/components/ui/number-input'
+import { NumberInput, NumberInputSkeleton } from '@/components/ui/number-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { runtimeSettingsLimits } from '@/shared/contracts/ui-settings'
@@ -168,7 +168,7 @@ export const PlatformRuntimeFieldsSection = ({
             }
           >
             {loading ? (
-              <Skeleton className='touch-control h-9 w-44' />
+              <NumberInputSkeleton />
             ) : (
               <NumberInput
                 unit={t('lifecycle.minutes')}
@@ -221,7 +221,7 @@ export const PlatformRuntimeFieldsSection = ({
             description={t('uploads.maxApkSizeDescription')}
           >
             {loading ? (
-              <Skeleton className='touch-control h-9 w-44' />
+              <NumberInputSkeleton />
             ) : (
               <NumberInput
                 unit='MB'

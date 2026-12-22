@@ -4,11 +4,19 @@ import { useRef, type ComponentProps } from 'react'
 import { IconMinus, IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { plainNumberClassName } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { chipInputSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 
 const limitOf = (limit: number | string | undefined) =>
   limit === undefined || limit === '' ? undefined : Number(limit)
+
+/** For a list or text field in the same column, so every row's control ends on the same edge. */
+export const numberInputWidthClassName = 'w-52 max-w-full touch:w-60'
+
+export const NumberInputSkeleton = () => (
+  <Skeleton className={cn('touch-control h-9 shrink-0', numberInputWidthClassName)} />
+)
 
 const stepButtonClassName =
   'hidden w-9 shrink-0 cursor-pointer place-items-center text-foreground-muted transition-colors duration-150 ease-out hover:bg-surface-band hover:text-foreground disabled:pointer-events-none disabled:opacity-40 touch:w-11 [&_svg]:size-4'
@@ -85,7 +93,7 @@ export const NumberInput = ({
   return (
     <div
       data-slot='number-input'
-      className={cn('@container/number w-52 max-w-full shrink-0 touch:w-60', className)}
+      className={cn('@container/number shrink-0', numberInputWidthClassName, className)}
     >
       <div
         className={cn(
