@@ -56,6 +56,17 @@ const uploadExtensions: Readonly<Record<string, VolumeUploadFormat>> = {
 /** A volume name Rebroid creates: a letter or digit first, then letters, digits, `.`, `_` and `-`, at most 128 characters. */
 export const VOLUME_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
+/**
+ * Whether a volume or network that exists on a host can have this name. Other tools make them too, with spaces, colons
+ * or other alphabets, so this refuses only what is no name or could not be written into XML.
+ */
+export const isExistingObjectName = (name: string): boolean =>
+  name.trim() !== '' &&
+  name.length <= 255 &&
+  name !== '.' &&
+  name !== '..' &&
+  !/[/\p{Cc}\p{Cs}\uFFFE\uFFFF]/u.test(name);
+
 /** The largest image an upload accepts: 512 GiB. */
 export const MAX_VOLUME_UPLOAD_BYTES = 512 * 1024 ** 3;
 

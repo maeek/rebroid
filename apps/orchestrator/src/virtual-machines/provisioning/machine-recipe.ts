@@ -9,6 +9,7 @@ import {
   type BlueprintVideo,
   type BlueprintVolumeRef,
   type MachineBlueprint,
+  isExistingObjectName,
   MACHINE_NAME_PATTERN,
 } from '@rebroid/libvirt-adapter/contracts';
 import { isOsPresetId, osPresets, type OsPresetId } from './os-presets';
@@ -112,8 +113,6 @@ export class RecipeError extends Error {
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const volumePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
-const networkPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 /** A unicast, lowercase MAC address. */
 const macPattern = /^[0-9a-f][02468ace](:[0-9a-f]{2}){5}$/;
 const ipv4Pattern =
@@ -175,12 +174,9 @@ const uuid = (value: unknown, field: string) => {
   return value.toLowerCase();
 };
 
+/** The name of a volume that exists on the host: one to use, copy or insert. */
 const volumeName = (value: unknown, field: string) => {
-  if (
-    typeof value !== 'string' ||
-    !volumePattern.test(value) ||
-    value.includes('..')
-  ) {
+  if (typeof value !== 'string' || !isExistingObjectName(value)) {
     throw new RecipeError(field, 'Expected a volume name.');
   }
   return value;
@@ -255,7 +251,11 @@ const parseNetwork = (
     'network.kind',
   );
   const name = read('name');
-  if (typeof name !== 'string' || !networkPattern.test(name)) {
+  if (
+    typeof name !== 'string' ||
+    !isExistingObjectName(name) ||
+    (kind === 'bridge' && /\s/.test(name))
+  ) {
     throw new RecipeError('network.name', 'Expected a network or bridge name.');
   }
   const mac = optionalText(

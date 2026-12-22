@@ -125,6 +125,28 @@ describe('blueprintDomainXml', () => {
     expect(xml).toContain('<interface type="bridge"><source bridge="br0"/>');
   });
 
+  it('writes the names other tools gave to disks, images and networks', () => {
+    const volume = `Bob's "old" & <new> żółw.iso`;
+    const root = domain(
+      blueprintDomainXml(
+        blueprint({
+          disks: [{ kind: 'existing', poolUuid: pool, volume }],
+          cdrom: { poolUuid: pool, volume },
+          network: { kind: 'network', name: 'br:0' },
+        }),
+        host,
+      ),
+    );
+    const devices = firstChild(root, 'devices')!;
+    expect(
+      childElements(devices, 'disk').map((disk) =>
+        attribute(firstChild(disk, 'source')!, 'volume'),
+      ),
+    ).toEqual([volume, volume]);
+    const source = firstChild(firstChild(devices, 'interface')!, 'source')!;
+    expect(attribute(source, 'network')).toBe('br:0');
+  });
+
   it('refuses a pool it was not told about', () => {
     expect(() =>
       blueprintDomainXml(blueprint(), { ...host, poolNames: new Map() }),

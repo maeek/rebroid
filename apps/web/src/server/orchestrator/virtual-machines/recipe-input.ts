@@ -57,7 +57,7 @@ export const recipeInput = z.strictObject({
   network: z
     .strictObject({
       kind: z.enum(['network', 'bridge']),
-      name: z.string().min(1).max(64),
+      name: z.string().min(1).max(255),
       mac: z.string().max(17).nullish(),
       fixedIp: z.string().max(15).nullish()
     })

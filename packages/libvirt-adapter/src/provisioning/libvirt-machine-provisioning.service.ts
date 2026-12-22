@@ -34,7 +34,10 @@ import {
   type RemovalDisk,
   type RemovalReport,
 } from '../contracts/libvirt-machine-provisioning';
-import { VOLUME_NAME_PATTERN } from '../contracts/libvirt-storage-pool-lifecycle.port';
+import {
+  isExistingObjectName,
+  VOLUME_NAME_PATTERN,
+} from '../contracts/libvirt-storage-pool-lifecycle.port';
 import { domainHandle } from '../inventory/handles';
 import { readDomainXml } from '../inventory/domain-xml';
 import { READ_CONCURRENCY, findMachine } from '../inventory/read-calls';
@@ -113,7 +116,11 @@ const assertBlueprint = (blueprint: MachineBlueprint) => {
     throw unsupported('The memory size is not valid.');
   }
   for (const disk of blueprint.disks) {
-    if (!VOLUME_NAME_PATTERN.test(disk.volume) || disk.volume.includes('..')) {
+    const named =
+      disk.kind === 'existing'
+        ? isExistingObjectName(disk.volume)
+        : VOLUME_NAME_PATTERN.test(disk.volume) && !disk.volume.includes('..');
+    if (!named) {
       throw unsupported('A volume name is not valid.');
     }
     const size = disk.kind === 'existing' ? null : disk.sizeBytes;

@@ -125,6 +125,55 @@ describe('parseRecipe', () => {
     );
   });
 
+  it.each(['My Disk.iso', 'br:0', 'unit:0:0:1', '-old & "new".img', 'żółw'])(
+    'uses what exists on the host under the name %s',
+    (name) => {
+      const parsed = parseRecipe(
+        recipe({
+          disk: { kind: 'existing', poolUuid: pool, volume: name },
+          cdrom: { poolUuid: pool, volume: name },
+          network: { kind: 'network', name },
+        }),
+        { forTemplate: false },
+      );
+      expect(parsed).toMatchObject({
+        disk: { volume: name },
+        cdrom: { volume: name },
+        network: { name },
+      });
+    },
+  );
+
+  it.each([
+    '',
+    ' ',
+    '.',
+    '..',
+    '../secret',
+    'a/b',
+    'a\nb',
+    'a\0',
+    'x'.repeat(256),
+  ])('refuses %j as the name of a volume or network', (name) => {
+    const read = (overrides: Record<string, unknown>) =>
+      fieldOf(() => parseRecipe(recipe(overrides), { forTemplate: false }));
+    expect(read({ cdrom: { poolUuid: pool, volume: name } })).toBe(
+      'cdrom.volume',
+    );
+    expect(read({ network: { kind: 'network', name } })).toBe('network.name');
+  });
+
+  it('takes a bridge with a colon but not with a space', () => {
+    const read = (name: string) =>
+      fieldOf(() =>
+        parseRecipe(recipe({ network: { kind: 'bridge', name } }), {
+          forTemplate: false,
+        }),
+      );
+    expect(read('br:0')).toBeNull();
+    expect(read('br 0')).toBe('network.name');
+  });
+
   it('needs a disk or an installation image', () => {
     expect(
       fieldOf(() =>
