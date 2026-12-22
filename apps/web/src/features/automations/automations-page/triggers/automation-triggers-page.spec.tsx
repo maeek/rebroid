@@ -22,10 +22,12 @@ const render = (ui: Parameters<typeof renderBase>[0], options?: Parameters<typeo
   renderBase(ui, { wrapper: QueryClientWrapper, ...options })
 
 const push = vi.fn<(href: string) => void>()
+const refresh = vi.fn()
 
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
   usePathname: () => '/',
-  useRouter: () => ({ push, refresh: vi.fn() }),
+  useRouter: () => ({ push, refresh }),
   useSearchParams: () => new URLSearchParams(window.location.search)
 }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
@@ -498,6 +500,17 @@ describe('Triggers editor workflow', () => {
       await Promise.resolve()
     })
     expect(screen.getByRole('checkbox', { name: 'Select current page' })).not.toBeChecked()
+    // The change refreshes the page itself.
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('rereads the page after a lost bulk request, which may have changed schedules', async () => {
+    vi.mocked(setAutomationTriggersEnabledAction).mockRejectedValue(new Error('Offline'))
+    render(<AutomationTriggersPreview />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select current page' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+    expect(screen.getByRole('checkbox', { name: 'Select current page' })).toBeChecked()
   })
 
   it('keeps unsuccessful bulk updates selected and shows their support reference', async () => {
