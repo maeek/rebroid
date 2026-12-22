@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useState, type ComponentProps } from 'react'
 import {
   diskVolumeBaseNameMaxLength,
   diskVolumeMaxGiB,
@@ -15,6 +15,7 @@ import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useTypedText } from '@/hooks/use-typed-text'
 import { formatBytes } from '@/lib/format-bytes'
 import { createDiskVolumeAction } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
 import { ActionResultError } from '@/shared/actions/action-result'
@@ -95,6 +96,40 @@ const limitValue = (key: DiskLimitField, text: string): FieldValue => {
   const entered = Number(text)
   if (!Number.isFinite(entered)) return Number.NaN
   return isByteLimit(key) ? Math.round(entered * bytesPerMebibyte) : entered
+}
+
+const LimitInput = ({
+  limit,
+  value,
+  onChange,
+  ...props
+}: Omit<ComponentProps<typeof NumberInput>, 'value' | 'onChange'> & {
+  limit: DiskLimitField
+  value: FieldValue
+  onChange: (value: FieldValue) => void
+}) => {
+  const t = useTranslations('virtualMachines.machine.devices')
+  const [text, setText] = useTypedText(
+    value,
+    saved => limitText(limit, saved),
+    typed => limitValue(limit, typed)
+  )
+  return (
+    <NumberInput
+      {...props}
+      name={limit}
+      min={0}
+      step={isByteLimit(limit) ? 'any' : 1}
+      unit={isByteLimit(limit) ? t('detail.unitMebibytes') : t('detail.unitOperations')}
+      autoComplete='off'
+      placeholder={t('detail.noLimit')}
+      value={text}
+      onChange={event => {
+        setText(event.target.value)
+        onChange(limitValue(limit, event.target.value))
+      }}
+    />
+  )
 }
 
 /** The typed fields of one device: a control per field, with the refusals that name it. */
@@ -218,18 +253,13 @@ export const DeviceFieldsForm = ({
                   key={limit}
                   {...common}
                 >
-                  <NumberInput
-                    name={limit}
+                  <LimitInput
+                    limit={limit}
                     id={common.controlId}
                     aria-invalid={Boolean(common.error)}
-                    min={0}
-                    step={isByteLimit(limit) ? 'any' : 1}
-                    unit={isByteLimit(limit) ? t('detail.unitMebibytes') : t('detail.unitOperations')}
-                    autoComplete='off'
                     disabled={disabled || pending || reserved}
-                    placeholder={t('detail.noLimit')}
-                    value={limitText(limit, value)}
-                    onChange={event => onChange(limit, limitValue(limit, event.target.value))}
+                    value={value ?? null}
+                    onChange={next => onChange(limit, next)}
                   />
                 </SettingsField>
               )

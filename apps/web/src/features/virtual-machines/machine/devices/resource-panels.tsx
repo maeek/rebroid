@@ -9,6 +9,7 @@ import { NumberInput } from '@/components/ui/number-input'
 import { NumberSliderField } from '@/components/ui/number-slider-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { useTypedText } from '@/hooks/use-typed-text'
 import { formatDisplayNumber } from '@/lib/format'
 import {
   SettingsBlock,
@@ -31,6 +32,8 @@ type Tuning = Record<string, string>
 
 /** libvirt counts memory in MiB; people set it in GiB, as when they create the machine. */
 const mibPerGib = 1024
+const gibText = (mib: number | null) => (Number.isFinite(mib) ? String(Number(mib) / mibPerGib) : '')
+const mibOf = (gib: string) => (gib === '' ? NaN : Math.round(Number(gib) * mibPerGib))
 
 /** The resources and tuning a draft gives the machine, and whether they are consistent. */
 export const resourceState = (
@@ -356,6 +359,7 @@ const MemoryPanel = ({ definition, state, disabled, update, tuning }: PanelProps
   const e = useTranslations('virtualMachines.machine.devices.editor')
   const locale = useLocale()
   const { values, memoryMax, settings } = state
+  const [memory, setMemory] = useTypedText(values.memoryMiB, gibText, mibOf)
   return (
     <SettingsSections>
       <SettingsSection title={e('allocation')}>
@@ -366,17 +370,11 @@ const MemoryPanel = ({ definition, state, disabled, update, tuning }: PanelProps
         >
           <NumberSliderField
             rangeLabel={t('resources.memoryMiB')}
-            value={Number.isFinite(values.memoryMiB) ? String(Number(values.memoryMiB) / mibPerGib) : ''}
-            onValueChange={value =>
-              update(draft =>
-                setResource(
-                  draft,
-                  definition.resources,
-                  'memoryMiB',
-                  value === '' ? NaN : Math.round(Number(value) * mibPerGib)
-                )
-              )
-            }
+            value={memory}
+            onValueChange={value => {
+              setMemory(value)
+              update(draft => setResource(draft, definition.resources, 'memoryMiB', mibOf(value)))
+            }}
             min={resourceLimits.memoryMiB.min / mibPerGib}
             rangeMin={0.5}
             step={0.5}
