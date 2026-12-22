@@ -206,9 +206,13 @@ test('system vitals stay contained and readable at every width', async ({ page }
     await expect(cards[1]).toContainText('96%')
     await expect(cards[1]).toContainText('High')
     await expect(cards[0].getByRole('img', { name: /^CPU over the last 50 seconds/ })).toBeVisible()
-    const cardBoxes = await Promise.all(cards.map(card => card.boundingBox()))
-    const rows = new Set(cardBoxes.map(box => Math.round(box!.y)))
-    expect(rows.size).toBe(width >= 1024 ? 1 : 2)
+    // Read in one frame: content above the cards can still settle after the resize and move all of them.
+    const [cpu, memory, storage] = await Promise.all(cards.map(card => card.elementHandle()))
+    const tops = await page.evaluate(
+      elements => elements.map(element => Math.round(element!.getBoundingClientRect().y)),
+      [cpu, memory, storage]
+    )
+    expect(new Set(tops).size).toBe(width >= 1024 ? 1 : 2)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
   }
 })

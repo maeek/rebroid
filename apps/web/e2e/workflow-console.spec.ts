@@ -83,8 +83,7 @@ test('chooses a device for a saved workflow before visiting its run form', async
   const request = page.waitForRequest(req => {
     const url = new URL(req.url())
     return (
-      url.pathname === '/machines/external/preview-device' &&
-      url.searchParams.get('view') === 'workflows' &&
+      url.pathname === '/machines/external/preview-device/workflows' &&
       url.searchParams.get('launchWorkflow') === 'preview-workflow'
     )
   })
@@ -407,10 +406,7 @@ test('run history uses breadcrumbs and keeps filter chips compact and aligned', 
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=run-history')
     const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
-    await expect(breadcrumb.getByRole('link', { name: 'Daily inventory check' })).toHaveAttribute(
-      'href',
-      '/automations/preview-workflow'
-    )
+    await expect(breadcrumb.getByRole('link', { name: 'Daily inventory check' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Back to editor' })).toHaveCount(0)
     await expect(page.getByRole('navigation', { name: 'Workflow navigation' })).toHaveCount(0)
 

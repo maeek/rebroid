@@ -126,7 +126,7 @@ test('app run history survives reload and opens summary and events beside the sa
   await expect(page.getByRole('tabpanel', { name: 'Summary' })).toContainText(run.failureRequestId)
   await expect(page.getByRole('link', { name: 'Open full trace' })).toHaveAttribute(
     'href',
-    `/automations/workflow-1/traces?run=${id}`
+    `/automations/workflows/workflow-1/runs/${id}`
   )
   await expect(device).toHaveAttribute('data-workflow-test-mounted', 'true')
   await expectDevicePane()

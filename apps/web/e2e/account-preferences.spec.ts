@@ -19,10 +19,10 @@ test('the desktop account menu links directly to Preferences and Security', asyn
   expect(popup.x).toBeCloseTo(anchor.x, 0)
   expect(popup.width).toBeCloseTo(anchor.width, 0)
   expect(anchor.y - (popup.y + popup.height)).toBeCloseTo(8, 0)
-  await expect(page.getByRole('menuitem', { name: 'Preferences' })).toHaveAttribute('href', '/preferences/general')
+  await expect(page.getByRole('menuitem', { name: 'Preferences' })).toHaveAttribute('href', '/account/preferences')
   await expect(page.getByRole('menuitem', { name: 'Security', exact: true })).toHaveAttribute(
     'href',
-    '/preferences/security'
+    '/account/security'
   )
   await expect(page.getByRole('menuitem', { name: 'Account overview', exact: true })).toHaveCount(0)
 })
@@ -82,7 +82,7 @@ test('the mobile More drawer starts with an account entry that opens inline Them
   const entry = navigation.getByRole('button', { name: 'Account: Preview operator' })
   await expect(entry).toBeInViewport()
   expect((await entry.boundingBox())!.y).toBeLessThan(
-    (await navigation.getByRole('link', { name: 'All machines', exact: true }).boundingBox())!.y
+    (await navigation.getByRole('link', { name: 'Machines', exact: true }).boundingBox())!.y
   )
   await entry.click()
   const drawer = page.getByRole('dialog', { name: 'Account', exact: true })
@@ -90,8 +90,8 @@ test('the mobile More drawer starts with an account entry that opens inline Them
   const back = drawer.getByRole('button', { name: 'Back to More' })
   await expect(back).toBeFocused()
   await expect(account.getByText('Preview operator', { exact: true })).toBeVisible()
-  await expect(account.getByRole('link', { name: 'Preferences' })).toHaveAttribute('href', '/preferences/general')
-  await expect(account.getByRole('link', { name: 'Security' })).toHaveAttribute('href', '/preferences/security')
+  await expect(account.getByRole('link', { name: 'Preferences' })).toHaveAttribute('href', '/account/preferences')
+  await expect(account.getByRole('link', { name: 'Security' })).toHaveAttribute('href', '/account/security')
   await expect(drawer.getByRole('menu')).toHaveCount(0)
 
   const logout = account.getByRole('button', { name: 'Log out' })
@@ -135,7 +135,7 @@ test('personal preferences apply immediately or have their own save action', asy
   await expect(page.getByRole('region', { name: 'Multi-factor authentication' })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Change password' })).toHaveCount(0)
   await expect(page.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Viewer defaults' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Viewer' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
 })
 
@@ -163,7 +163,7 @@ test('security preferences stack full-width sections and fields', async ({ page 
 
 test('shared defaults show a save bar only when changed and confirm restore', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=console-defaults')
-  await expect(page.getByRole('heading', { level: 1, name: 'Viewer defaults' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Viewer' })).toBeVisible()
   const saveBar = page.getByRole('region', { name: 'Unsaved changes' })
   await expect(saveBar).toHaveCount(0)
   await page.getByRole('spinbutton', { name: 'List refresh interval' }).fill('12')
@@ -192,7 +192,7 @@ for (const editor of ['general', 'security']) {
     await expect(page.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0)
     if (editor === 'security') {
-      await expect(page.getByRole('link', { name: 'Set up MFA' })).toHaveAttribute('href', '/account/mfa-setup')
+      await expect(page.getByRole('link', { name: 'Set up MFA' })).toHaveAttribute('href', '/setup/mfa')
       await expect(page.getByRole('button', { name: 'Change password' })).toBeDisabled()
       await expect(page.getByRole('radiogroup', { name: 'Theme' })).toHaveCount(0)
     }

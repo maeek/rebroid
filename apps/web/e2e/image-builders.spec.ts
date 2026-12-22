@@ -89,7 +89,7 @@ test('build states keep logs stable and expose result navigation', async ({ page
         await expect(page.getByRole('link', { name: inventoryLabels.create })).toHaveAttribute('href', /image=/)
         await expect(
           page.getByRole('region', { name: 'Build status' }).getByRole('link', { name: /local\/redroid-/ })
-        ).toHaveAttribute('href', '/runtime/images/sha256%3Apreview-image')
+        ).toHaveAttribute('href', '/admin/docker/images/sha256%3Apreview-image')
       }
       await page.screenshot({
         path: `/tmp/rebroid-builder-${mode}-${state}-${test.info().project.name}.png`,

@@ -19,7 +19,7 @@ test.describe('language preference', () => {
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     await expect(page).not.toHaveURL(/\/login/)
 
-    await page.goto('/preferences/general')
+    await page.goto('/account/preferences')
     const preferencesUrl = page.url()
     const language = page.getByLabel('Language', { exact: true })
     try {
@@ -40,7 +40,7 @@ test.describe('language preference', () => {
       await expect(page.getByRole('table').first()).toBeVisible()
 
       // Dialog: the API token dialog opens with its Polish title and closes on Escape.
-      await page.goto('/preferences/security')
+      await page.goto('/account/security')
       await page.getByRole('button', { name: 'Wygeneruj token', exact: true }).click()
       const dialog = page.getByRole('dialog', { name: 'Generowanie tokenu API', exact: true })
       await expect(dialog).toBeVisible()
@@ -48,10 +48,10 @@ test.describe('language preference', () => {
       await expect(dialog).toBeHidden()
     } finally {
       // Leave the shared account in English for other tests.
-      await page.goto('/preferences/general')
+      await page.goto('/account/preferences')
       await page.getByLabel('Język', { exact: true }).click()
       await page.getByRole('option', { name: 'English', exact: true }).click()
-      await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Preferences', exact: true })).toBeVisible()
     }
   })
 })

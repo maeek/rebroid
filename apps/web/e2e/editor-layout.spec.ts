@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 
 for (const [kind, titles] of [
   ['user', ['Identity', 'Password', 'Account status', 'Appearance']],
@@ -152,7 +151,7 @@ for (const width of [390, 768, 1440, 2048]) {
 test('real create form starts with name and uses a normal page header', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=app')
-  await expect(page.getByRole('heading', { name: inventoryLabels.create, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Android device', exact: true })).toBeVisible()
   await expect(page.getByRole('textbox').first()).toHaveAccessibleName(/Name/)
   for (const theme of ['light', 'dark', 'oled']) {
     await page.evaluate(value => {
@@ -162,7 +161,7 @@ test('real create form starts with name and uses a normal page header', async ({
   }
   await page.setViewportSize({ width: 1440, height: 720 })
   await page.evaluate(() => scrollTo(0, 400))
-  await expect(page.getByRole('heading', { name: inventoryLabels.create, exact: true })).not.toBeInViewport()
+  await expect(page.getByRole('heading', { name: 'Android device', exact: true })).not.toBeInViewport()
   await page.screenshot({ path: test.info().outputPath('rebroid-create-scrolled.png') })
 })
 
@@ -175,7 +174,7 @@ test('create app gives the phone bar to navigation until the form is edited, the
     for (const loading of [true, false]) {
       await page.goto(`/skeleton-contract-test?editor=app${loading ? '-loading' : ''}`)
       const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
-      await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(inventoryLabels.create)
+      await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText('Android device')
       const submit = page.locator('button[type="submit"]')
       await expect(submit).toHaveCount(1)
       // A blank form leaves the bottom of the screen to the mobile navigation.
@@ -332,7 +331,7 @@ test('runtime settings use one save bar and keep Docker cleanup out of the form'
     await expect(page.getByRole('button', { name: /Clean up/ })).toHaveCount(0)
     await expect(
       page.getByRole('region', { name: 'Docker cleanup' }).getByRole('link', { name: 'Open maintenance tasks' })
-    ).toHaveAttribute('href', '/platform/scheduler')
+    ).toHaveAttribute('href', '/admin/system/maintenance-tasks')
     const numeric = page.getByRole('spinbutton', { name: 'Stop inactive apps after' })
     const input = await numeric.boundingBox()
     const unit = await lifecycle.getByText('minutes', { exact: true }).boundingBox()
@@ -457,7 +456,7 @@ test('settings sections share one full-width column', async ({ page }) => {
     await page.setViewportSize({ width, height: 1100 })
     await page.goto('/skeleton-contract-test?editor=runtime')
     const sections = await settingsSectionBoxes(page)
-    expect(sections).toHaveLength(6)
+    expect(sections).toHaveLength(7)
     for (const section of sections) {
       expect(section.x).toBe(sections[0].x)
       expect(section.width).toBe(sections[0].width)

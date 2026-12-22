@@ -16,6 +16,8 @@ test('the illustration and its accent appear together after loading, without mov
   try {
     await expect(heading).toBeVisible()
     await expect(artwork).toHaveCSS('opacity', '0')
+    // The heading gets wider when the web font replaces the fallback, which has nothing to do with the artwork.
+    await page.evaluate(() => document.fonts.ready)
     const before = await heading.boundingBox()
     release()
     await expect(artwork).toHaveCSS('opacity', '1')

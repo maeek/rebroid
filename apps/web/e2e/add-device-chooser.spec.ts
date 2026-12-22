@@ -10,7 +10,7 @@ test('device setup choices retain their layout while loading and fit the phone',
   const managed = group.getByRole('link', { name: 'Android device' })
   const external = group.getByRole('link', { name: 'External device' })
   await expect(managed).toHaveAttribute('href', '/machines/new/android')
-  await expect(external).toHaveAttribute('href', '/machines/new/android?kind=external')
+  await expect(external).toHaveAttribute('href', '/machines?connect=external')
   await expect(managed.locator('img')).toHaveAttribute('src', '/illustrations/device-frame.webp')
   await expect.poll(() => managed.locator('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(384)
   await expect(external.locator('img')).toHaveAttribute('data-decoded', 'true')

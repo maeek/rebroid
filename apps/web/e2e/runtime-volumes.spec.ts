@@ -30,7 +30,7 @@ test('volumes of removed devices are explained once, with a way to list only the
   await expect(page.getByRole('button', { name: 'Measure sizes' }).first()).toBeEnabled()
   await expect(grid(page).getByRole('link', { name: 'rebroid-app-1c9e7b42-data', exact: true })).toHaveAttribute(
     'href',
-    '/runtime/volumes/rebroid-app-1c9e7b42-data'
+    '/admin/docker/volumes/rebroid-app-1c9e7b42-data'
   )
   await expectNoHorizontalScroll(page)
 })
@@ -42,7 +42,10 @@ test('a removed-device filter lists only their volumes and offers the way back',
   await expect(grid(page).getByRole('link', { name: 'Pixel 8 test' })).toHaveCount(0)
   const notice = page.getByRole('status').filter({ hasText: '2 volumes belong to removed devices' })
   await expect(notice).toContainText('choose Remove selected')
-  await expect(notice.getByRole('link', { name: 'Android defaults' })).toHaveAttribute('href', '/platform/runtime')
+  await expect(notice.getByRole('link', { name: 'Android defaults' })).toHaveAttribute(
+    'href',
+    '/admin/android/defaults'
+  )
   await expect(notice.getByRole('button', { name: 'Show all volumes' })).toBeVisible()
 })
 
@@ -123,7 +126,7 @@ test('a volume page shows where it lives, who owns it and who mounts it', async 
   await expect(page.getByRole('heading', { level: 1, name: 'rebroid-app-6a0d2f51-data' })).toBeVisible()
   await expect(
     page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Volumes' })
-  ).toHaveAttribute('href', '/runtime/volumes')
+  ).toHaveAttribute('href', '/admin/docker/volumes')
   await expect(page.getByText('/var/lib/docker/volumes/rebroid-app-6a0d2f51-data/_data')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Pixel 8 test' }).first()).toHaveAttribute(
     'href',
@@ -147,7 +150,10 @@ test('a volume never measured says how to measure it', async ({ page }) => {
   await openVolume(page, 'unmeasured')
 
   await expect(page.getByText(/Not measured yet/)).toContainText('Measure Docker volume sizes')
-  await expect(page.getByRole('link', { name: 'Maintenance tasks' })).toHaveAttribute('href', '/platform/scheduler')
+  await expect(page.getByRole('link', { name: 'Maintenance tasks' })).toHaveAttribute(
+    'href',
+    '/admin/system/maintenance-tasks'
+  )
   await expect(page.getByRole('button', { name: 'Measure', exact: true })).toBeEnabled()
 })
 

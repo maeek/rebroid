@@ -88,8 +88,8 @@ test('current page loaders fit all supported widths and themes without runtime e
     'group-loading',
     'groups-list-loading',
     'features-loading',
-    'service-route-loading&service=docker',
-    'service-route-loading&service=orchestrator'
+    'service-docker-loading',
+    'service-orchestrator-loading'
   ]
   for (const width of widths) {
     await page.setViewportSize({ width, height: 1000 })
@@ -129,13 +129,13 @@ test('loading editor cannot receive keyboard focus', async ({ page }) => {
 
 test('platform subpage loaders retain their own destination and chrome', async ({ page }) => {
   const destinations = [
-    ['runtime-loading', 'Android defaults', 'Runtime image'],
+    ['runtime-loading', 'Defaults', 'Runtime image'],
     ['scheduler-loading', 'Maintenance tasks', 'Task'],
-    ['services-all-loading', 'System health', 'Connection'],
-    ['features-loading', 'Feature management', 'OCR perception'],
-    ['ai-list-loading', 'AI', 'Providers'],
-    ['display-sessions-loading', 'Display service', 'Service'],
-    ['resources-loading', 'System health', 'Docker storage']
+    ['services-all-loading', 'Health', 'Connection'],
+    ['features-loading', 'Features', 'OCR perception'],
+    ['ai-list-loading', 'AI providers', 'Providers'],
+    ['display-sessions-loading', 'Display', 'Service'],
+    ['resources-loading', 'Health', 'Docker storage']
   ] as const
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -201,16 +201,15 @@ test('nested Services loaders show their own sections and remain inert', async (
   for (const service of ['docker', 'orchestrator']) {
     for (const width of widths) {
       await page.setViewportSize({ width, height: 1000 })
-      await page.goto(`/skeleton-contract-test?editor=service-route-loading&service=${service}`)
+      await page.goto(`/skeleton-contract-test?editor=service-${service}-loading`)
       await expect(
         page.getByRole('heading', { level: 1, name: service === 'docker' ? 'Docker' : 'Orchestrator' })
       ).toBeVisible()
       await expect(page.getByRole('searchbox', { name: 'Search services' })).toHaveCount(0)
       if (service === 'docker') {
-        await expect(page.getByRole('navigation', { name: 'breadcrumb' }).getByRole('listitem')).toHaveText([
-          width < 1024 ? '' : 'Docker',
-          'Overview'
-        ])
+        await expect(page.getByRole('navigation', { name: 'breadcrumb' }).locator('[aria-current="page"]')).toHaveText(
+          'Docker'
+        )
         await expect(page.getByRole('heading', { name: 'Operation limits', exact: true })).toBeVisible()
         await expect(page.getByRole('button', { name: 'Edit limits' })).toBeDisabled()
         await expect(page.getByRole('region', { name: 'Docker activity' })).toBeVisible()

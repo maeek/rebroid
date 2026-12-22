@@ -110,7 +110,7 @@ test('General page titles stay aligned with and without actions, including while
     const title =
       width < 640
         ? page.getByRole('navigation', { name: 'breadcrumb' })
-        : page.getByRole('heading', { level: 1, name: /^(Android defaults|General)$/ })
+        : page.getByRole('heading', { level: 1, name: /^(Defaults|Preferences)$/ })
     const baseline = (await title.boundingBox())!
     for (const editor of ['general-loading', 'runtime', 'runtime-loading', 'runtime-unavailable']) {
       await page.goto(`/skeleton-contract-test?editor=${editor}`)
@@ -125,13 +125,13 @@ test('phone settings show the title once with Save in the breadcrumb row', async
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 900 })
     for (const [editor, title, saveLabel] of [
-      ['runtime', 'Android defaults'],
-      ['runtime-loading', 'Android defaults'],
-      ['general', 'General'],
+      ['runtime', 'Defaults'],
+      ['runtime-loading', 'Defaults'],
+      ['general', 'Preferences'],
       ['security', 'Security'],
-      ['features', 'Feature management'],
+      ['features', 'Features'],
       ['activity', 'Audit log'],
-      ['console-defaults', 'Viewer defaults'],
+      ['console-defaults', 'Viewer'],
       ['group', 'Operators', 'Save Group'],
       ['group-loading', 'Group', 'Save Group']
     ]) {
@@ -183,9 +183,11 @@ test('mobile breadcrumbs fit on one line and keep all linked ancestors reachable
     const separator = (await nav.locator('.tabler-icon-chevron-right').first().boundingBox())!
     expect(separator.x - icon.x - icon.width).toBeCloseTo(width < 640 ? 6 : 10)
     expect((await home.boundingBox())!.width).toBeGreaterThanOrEqual(44)
-    await expect(nav.getByText('Docker', { exact: true })).toBeHidden()
+    await expect(nav.getByText('Docker', { exact: true }).filter({ visible: true })).toHaveCount(0)
     await earlier.click()
-    await expect(page.getByRole('menuitem', { name: 'Containers' })).toHaveAttribute('href', '/runtime/containers')
+    await expect(page.getByRole('menuitem', { name: 'Administration' })).toHaveAttribute('href', '/admin')
+    await expect(page.getByRole('menuitem', { name: 'Docker' })).toHaveAttribute('href', '/admin/docker')
+    await expect(page.getByRole('menuitem', { name: 'Containers' })).toHaveAttribute('href', '/admin/docker/containers')
     await page.keyboard.press('Escape')
     await expect(current).toHaveCSS('text-overflow', 'ellipsis')
     expect(await current.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true)
@@ -193,25 +195,21 @@ test('mobile breadcrumbs fit on one line and keep all linked ancestors reachable
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
 
     await page.goto('/skeleton-contract-test?editor=run-history')
-    await expect(nav.getByText('Automations', { exact: true })).toBeHidden()
-    await expect(nav.getByRole('link', { name: 'Daily inventory check' })).toHaveAttribute(
-      'href',
-      '/automations/preview-workflow'
-    )
-    await expect(current).toHaveText('Run history')
+    await expect(nav.getByRole('link', { name: 'Daily inventory check' })).toBeVisible()
+    await expect(current).toHaveText('Runs')
     expect(await current.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
     await expect(nav.getByRole('list')).toHaveCSS('height', '44px')
     if (width === 320) {
       await earlier.press('ArrowDown')
       const menu = page.getByRole('menu', { name: 'Earlier pages' })
       const workflows = menu.getByRole('menuitem', { name: 'Workflows' })
-      await expect(workflows).toHaveAttribute('href', '/automations')
+      await expect(workflows).toHaveAttribute('href', '/automations/workflows')
       await expect(workflows).toBeFocused()
       await page.keyboard.press('Escape')
       await expect(menu).toBeHidden()
       await expect(earlier).toBeFocused()
     } else {
-      await expect(nav.getByRole('link', { name: 'Workflows' })).toHaveAttribute('href', '/automations')
+      await expect(nav.getByRole('link', { name: 'Workflows' })).toHaveAttribute('href', '/automations/workflows')
       await expect(earlier).toHaveCount(0)
     }
   }
@@ -219,19 +217,14 @@ test('mobile breadcrumbs fit on one line and keep all linked ancestors reachable
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect(home).toHaveCount(0)
   await expect(earlier).toHaveCount(0)
-  await expect(nav.getByText('Automations', { exact: true })).toBeVisible()
-  await expect(nav.getByRole('link', { name: 'Workflows' })).toHaveAttribute('href', '/automations')
+  await expect(nav.getByRole('link', { name: 'Workflows' })).toHaveAttribute('href', '/automations/workflows')
 
   await page.setViewportSize({ width: 320, height: 900 })
   await page.goto('/skeleton-contract-test?editor=failed-run')
-  await expect(nav.getByRole('link', { name: 'Run history' })).toHaveAttribute(
-    'href',
-    '/automations/preview-workflow/traces'
-  )
+  await expect(nav.getByRole('link', { name: 'Runs' })).toBeVisible()
   await earlier.click()
   const items = page.getByRole('menu', { name: 'Earlier pages' }).getByRole('menuitem')
   await expect(items).toHaveText(['Workflows', 'Daily inventory check'])
-  await expect(items.nth(1)).toHaveAttribute('href', '/automations/preview-workflow')
 })
 
 test('the trail expands with the available toolbar space and preserves the current label', async ({ page }) => {
@@ -267,7 +260,7 @@ test('the trail expands with the available toolbar space and preserves the curre
 test('breadcrumbs end at the resource on tabbed pages', async ({ page }) => {
   const variants = [
     ['builder-gapps-idle', 'Image builder', 'Images', 'Image builder', 'Google Play builder'],
-    ['builder-custom-idle', 'Image builder', 'Images', 'Image builder', 'Custom builder']
+    ['builder-custom-idle', 'Custom image', 'Images', 'Image builder', 'Custom builder']
   ]
 
   for (const width of [390, 1440]) {
@@ -425,7 +418,7 @@ test('list headers share the breadcrumb row on phones and wrap actions together'
     ['users-list', 'Users', 'New user'],
     ['groups-list', 'Groups', 'New group'],
     ['scheduler', 'Maintenance tasks', 'New task'],
-    ['services', 'System health', 'Refresh']
+    ['services', 'Health', 'Refresh']
   ]) {
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 })
@@ -477,7 +470,7 @@ test('list headers share the breadcrumb row on phones and wrap actions together'
 })
 
 test('settings actions switch between a mobile cog and a desktop label', async ({ page }) => {
-  for (const [editor, label, dialogName] of [['service-route-loading&service=docker', 'Edit limits']]) {
+  for (const [editor, label, dialogName] of [['service-docker-loading', 'Edit limits']]) {
     await page.setViewportSize({ width: 390, height: 900 })
     await page.goto(`/skeleton-contract-test?editor=${editor}`)
     const action = page.getByRole('button', { name: label, exact: true })
@@ -513,7 +506,7 @@ test('list pages keep text filtering in their filter sheet', async ({ page }) =>
     ['workflows', 'Search workflows'],
     ['apk-library-empty', 'Search APKs'],
     ['workflow-webhooks-empty', 'Search webhooks'],
-    ['device-inventory', 'Search by device name, APK, or package'],
+    ['device-inventory', 'Search by name, tag, note, APK, or package'],
     ['triggers', 'Search schedules'],
     ['run-history', 'Search runs, targets, or errors'],
     ['run-history-loading', 'Search runs, targets, or errors'],

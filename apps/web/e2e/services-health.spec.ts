@@ -11,7 +11,10 @@ test('Firewall shows the connection above network policies and saves connection 
   const row = page.getByRole('row', { name: 'View details for Firewall agent' })
   await expect(page.getByRole('table').getByRole('row')).toHaveCount(2)
   const detailsLink = page.viewportSize()!.width < 640 ? 'Firewall agent' : 'View details'
-  await expect(row.getByRole('link', { name: detailsLink, exact: true })).toHaveAttribute('href', '/security/firewall')
+  await expect(row.getByRole('link', { name: detailsLink, exact: true })).toHaveAttribute(
+    'href',
+    '/admin/networking/firewall'
+  )
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
 
   const firewall = { endpoint: '/run/draft-firewall.sock', timeoutMs: 6000 }
@@ -42,7 +45,7 @@ test('Firewall shows the connection above network policies and saves connection 
   await expect(policies.getByRole('table')).toBeVisible()
   await expect(policies.getByRole('link', { name: 'Inventory worker' })).toHaveAttribute(
     'href',
-    '/machines/android/preview-app?view=network'
+    '/machines/android/preview-app/network'
   )
   expect((await policies.boundingBox())!.y).toBeGreaterThan((await connection.boundingBox())!.y)
   const endpoint = connection.getByRole('textbox', { name: 'Endpoint' })
@@ -239,10 +242,10 @@ test('services show complete observed health and matching loading geometry', asy
     await expect(page.getByRole('row', { name: 'View details for Firewall agent' })).toContainText('Offline')
     await expect(
       page.getByRole('row', { name: 'View details for Docker' }).getByRole('link', { name: 'Docker', exact: true })
-    ).toHaveAttribute('href', '/runtime/docker')
+    ).toHaveAttribute('href', '/admin/docker')
     await expect(page.getByRole('link', { name: 'Orchestrator', exact: true })).toHaveAttribute(
       'href',
-      '/platform/services?service=orchestrator'
+      '/admin/system/health/orchestrator'
     )
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
@@ -358,7 +361,7 @@ test('Docker service edits real limits, retains failed drafts, and leaves connec
   await expect(page.getByRole('heading', { name: 'Orchestrator', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Docker diagnostics and limits' })).toHaveAttribute(
     'href',
-    '/runtime/docker'
+    '/admin/docker'
   )
   await expect(page.getByRole('heading', { name: 'Operation limits' })).toHaveCount(0)
 })

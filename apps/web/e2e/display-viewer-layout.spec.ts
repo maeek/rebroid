@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { inventoryLabels } from '../src/shared/model/applications/inventory-labels'
 import { viewerPlacementCookie } from '../src/shared/model/settings/viewer-placement'
 import type { Page } from '@playwright/test'
 
@@ -174,7 +173,7 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   expect(homeBounds!.y).toBeLessThan(16)
   await expect(page.getByRole('banner')).toHaveCount(0)
   await expect(mobileNavigation).toBeVisible()
-  const bottomApps = mobileNavigation.getByRole('link', { name: inventoryLabels.mobileManaged })
+  const bottomApps = mobileNavigation.getByRole('link', { name: 'Machines', exact: true })
   expect((await bottomApps.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await device.click()

@@ -66,6 +66,32 @@ test('Docker inventory fills the available page and navigates the virtual rows',
   await page.screenshot({ path: testInfo.outputPath('docker-inventory.png') })
 })
 
+test('a main grid hugs its rows, keeps its pager below them and uses the free screen', async ({ page, isMobile }) => {
+  const measure = () =>
+    page.locator('[data-slot="data-grid-panel"]').evaluate(panel => {
+      const viewport = panel.querySelector('table')!.parentElement!
+      const pager = panel.closest('[data-slot="data-grid"]')!.nextElementSibling!.getBoundingClientRect()
+      return {
+        hiddenRows: viewport.scrollHeight - viewport.clientHeight,
+        gap: pager.top - panel.getBoundingClientRect().bottom,
+        freeSpace: innerHeight - pager.bottom,
+        pageScroll: document.documentElement.scrollHeight - innerHeight
+      }
+    })
+  for (const height of isMobile ? [844] : [900, 560]) {
+    await page.setViewportSize({ width: isMobile ? 390 : 1440, height })
+    for (const editor of ['workflows', 'triggers', 'activity', 'activity-loading']) {
+      await page.goto(`/skeleton-contract-test?editor=${editor}`)
+      await expect(page.locator('[data-slot="data-grid-panel"] tbody tr').first()).toBeVisible()
+      const layout = await measure()
+      expect(layout.gap, `${editor} at ${height}px`).toBeCloseTo(12, 0)
+      expect(layout.pageScroll, `${editor} at ${height}px`).toBeLessThanOrEqual(1)
+      // Rows only scroll inside the panel once the pager has reached the bottom of the screen.
+      if (layout.hiddenRows > 1) expect(layout.freeSpace, `${editor} at ${height}px`).toBeLessThan(110)
+    }
+  }
+})
+
 test('virtualizes a folder and reaches unmounted files with the keyboard', async ({ page }) => {
   const downloadPath = '/data/media/0/Download'
   const files = Array.from({ length: 1_000 }, (_, index) => {

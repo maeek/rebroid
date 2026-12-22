@@ -28,7 +28,7 @@ test('manages a schedule and one webhook connection from the named workflow', as
   await expect(starts.getByRole('heading', { name: 'When it runs' })).toBeVisible()
   const lastRun = page.getByRole('status').filter({ hasText: 'Last run failed' })
   await expect(lastRun).toBeVisible()
-  await expect(lastRun.getByRole('link', { name: 'View run' })).toHaveAttribute('href', /run=morning-run/)
+  await expect(lastRun.getByRole('link', { name: 'View run' })).toHaveAttribute('href', /\/runs\/morning-run$/)
   await expect(starts.getByText('Release published', { exact: true })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('workflow-detail.png'), animations: 'disabled' })
   await starts.getByRole('button', { name: 'Edit schedule' }).click()
@@ -90,7 +90,7 @@ test('shows an illustration and a single next action in each empty workflow coll
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)
     await page.screenshot({ path: testInfo.outputPath(fixture + '.png'), animations: 'disabled' })
     if (fixture === 'workflow-runs-empty') {
-      await expect(page.getByRole('link', { name: action })).toHaveAttribute('href', '/automations/create')
+      await expect(page.getByRole('link', { name: action })).toHaveAttribute('href', '/automations/workflows/new')
     } else {
       await page.getByRole('button', { name: action }).click()
       await expect(page.getByRole('dialog', { name: action })).toBeVisible()
@@ -122,8 +122,8 @@ test('keeps empty trigger and run summaries alongside the editable workflow', as
 })
 
 for (const [fixture, collection, pathname] of [
-  ['workflows', 'workflows', '/automations'],
-  ['triggers', 'schedules', '/automations/triggers'],
+  ['workflows', 'workflows', '/automations/workflows'],
+  ['triggers', 'schedules', '/automations/schedules'],
   ['workflow-runs-empty', 'runs', '/skeleton-contract-test']
 ]) {
   test(`searches and refreshes ${collection} from the collection header`, async ({ page }) => {

@@ -12,14 +12,11 @@ test('APK library has one upload action and confirms the audience before transfe
   })
   await page.route('**/api/bff/apks', route => route.fulfill({ json: [] }))
   await page.goto('/skeleton-contract-test?editor=apk-library-empty')
-  const header = page.locator('header')
-  const upload = header.getByRole('button', { name: 'Upload APK', exact: true })
-  await expect(header.getByRole('button', { name: /upload|publish/i })).toHaveCount(1)
+  const toolbar = page.locator('[data-slot="data-grid-toolbar"]')
+  const upload = toolbar.getByRole('button', { name: 'Upload APK', exact: true })
+  await expect(toolbar.getByRole('button', { name: /upload|publish/i })).toHaveCount(1)
   await expect(upload).toHaveCSS('height', '36px')
   if (isMobile) expect((await hitArea(upload)).height).toBeGreaterThanOrEqual(44)
-  expect((await upload.boundingBox())!.y).toBeGreaterThan(
-    (await header.getByRole('button', { name: 'Refresh APK library' }).boundingBox())!.y
-  )
   await upload.focus()
   await upload.press('Enter')
   const dialog = page.getByRole('dialog', { name: 'Upload APK' })

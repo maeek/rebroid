@@ -98,7 +98,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('Runtime update pending')).toBeVisible()
     await expect(
       page.getByRole('navigation', { name: 'App sections' }).getByRole('link', { name: 'Diagnostics', exact: true })
-    ).toHaveAttribute('href', '/machines/android/preview-app?view=diagnostics')
+    ).toHaveAttribute('href', '/machines/android/preview-app/diagnostics')
     await expect(page.getByRole('link', { name: 'Open viewer' })).toHaveCount(0)
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
@@ -203,7 +203,7 @@ test('workflow rows keep the latest run and failure action on one line', async (
   await expect(row.getByRole('cell', { name: 'Failed', exact: true })).toBeVisible()
   const failure = row.getByRole('link', { name: 'View failure' })
   const timestamp = row.locator('time')
-  await expect(failure).toHaveAttribute('href', '/automations/preview-workflow/traces?run=preview-run')
+  await expect(failure).toHaveAttribute('href', '/automations/workflows/preview-workflow/runs/preview-run')
   const date = (await timestamp.boundingBox())!
   const link = (await failure.boundingBox())!
   expect(link.x).toBeGreaterThan(date.x + date.width)
@@ -224,7 +224,7 @@ test('failed execution has a full-page trace with a summary panel, steps, and ev
   await expect(page.getByRole('heading', { level: 1, name: /Daily inventory check/ })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Inventory worker' })).toHaveAttribute(
     'href',
-    '/machines/android/preview-app?view=workflows&run=preview-run'
+    '/machines/android/preview-app/workflows?run=preview-run'
   )
   const summary = page.getByRole('region', { name: 'Run summary' })
   await expect(summary).toContainText('preview-authorization-request')
@@ -416,11 +416,11 @@ test('resource navigation stays flat and streaming controls open beside the view
   const navigation = page.getByRole('navigation', { name: 'App sections' })
   await expect(navigation.getByRole('link', { name: 'Configuration' })).toHaveAttribute(
     'href',
-    '/machines/android/preview-app?view=configuration'
+    '/machines/android/preview-app/configuration'
   )
   await expect(navigation.getByRole('link', { name: 'AI agent' })).toHaveAttribute(
     'href',
-    '/machines/android/preview-app?view=ai-agent'
+    '/machines/android/preview-app/ai-agent'
   )
   await expect(navigation.getByRole('link', { name: 'Diagnostics' })).toBeVisible()
   await expect(page.getByRole('tablist', { name: 'Runtime tools' })).toHaveCount(0)
@@ -438,11 +438,11 @@ test('resource navigation stays flat and streaming controls open beside the view
 
 test('active workflow runs lists queued and running executions with their trace links', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=active-workflow-runs')
-  await expect(page.getByRole('heading', { name: 'Active workflow runs' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Active runs', exact: true })).toBeVisible()
   const table = page.getByRole('table')
   await expect(table.getByRole('link', { name: 'Inventory scan' })).toHaveAttribute(
     'href',
-    '/automations/workflow-1/traces?run=run-queued'
+    '/automations/workflows/workflow-1/runs/run-queued'
   )
   await expect(table.getByRole('row').filter({ hasText: 'Inventory scan' })).toContainText('Queued')
   await expect(table.getByRole('row').filter({ hasText: 'Order sync' })).toContainText('Running')
@@ -526,7 +526,7 @@ test('services keep navigation actions readable and unclipped', async ({ page })
     for (const width of [390, 768, 1440, 2048]) {
       await page.setViewportSize({ width, height: 1000 })
       await page.goto(`/skeleton-contract-test?editor=${editor}`)
-      await expect(page.getByRole('heading', { name: 'System health', exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Health', exact: true })).toBeVisible()
       const connection = page.getByRole('columnheader', { name: /^Connection/ })
       if (width === 390) await expect(connection).toHaveCount(0)
       else await expect(connection).toBeVisible()
@@ -537,7 +537,7 @@ test('services keep navigation actions readable and unclipped', async ({ page })
         exact: true
       })
       await link.scrollIntoViewIfNeeded()
-      await expect(link).toHaveAttribute('href', '/platform/casting')
+      await expect(link).toHaveAttribute('href', '/admin/android/display')
       expect(
         await link.evaluate(node => {
           const cell = node.closest('td')!.getBoundingClientRect()
@@ -571,7 +571,7 @@ test('services keep navigation actions readable and unclipped', async ({ page })
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 })
     await page.goto('/skeleton-contract-test?editor=service-ocr')
-    await expect(page.getByRole('heading', { name: 'OCR perception', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'OCR', level: 1 })).toBeVisible()
     await expect(page.locator('header').getByRole('status')).toHaveText('Healthy')
     await expect(page.getByText('OCR sidecar is reachable.')).toHaveCount(0)
     const connection = page.getByRole('region', { name: 'Connection' })
@@ -591,7 +591,7 @@ test('services keep navigation actions readable and unclipped', async ({ page })
   expect(errors).toEqual([])
 })
 
-test('grid hover and selection keep the same rounded row shape', async ({ page }) => {
+test('grid hover and selection keep the same rounded row shape', async ({ page, isMobile }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   for (const editor of ['services', 'scheduler']) {
     await page.goto(`/skeleton-contract-test?editor=${editor}`)
@@ -605,7 +605,11 @@ test('grid hover and selection keep the same rounded row shape', async ({ page }
       await expect(page.locator('thead tr')).toHaveCSS('border-bottom-width', '1px')
     }
     await expect(row).toHaveCSS('border-bottom-width', '0px')
+    // On touch the grid swaps its rows once it knows the pointer, which is when Select appears.
+    if (isMobile && editor === 'scheduler')
+      await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeVisible()
     const before = await row.boundingBox()
+    expect(before).not.toBeNull()
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value
@@ -709,17 +713,17 @@ test('services hides disabled entries and Features groups its switches by area',
       })
     }
     await page.goto('/skeleton-contract-test?editor=features')
-    await expect(page.getByRole('navigation', { name: 'breadcrumb' })).toContainText('AdministrationFeature management')
-    await expect(page.getByRole('heading', { name: 'Feature management', exact: true })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'breadcrumb' })).toContainText('AdministrationFeatures')
+    await expect(page.getByRole('heading', { name: 'Features', exact: true })).toBeVisible()
     const platform = page.getByRole('region', { name: 'Platform', exact: true })
     await expect(platform.getByRole('switch', { name: 'Enable Firewall enforcement' })).toBeEnabled()
     const automation = page.getByRole('region', { name: 'Automation', exact: true })
     await expect(automation).toContainText('OCR perception')
-    await expect(automation).toContainText('Its service is not installed in this deployment.')
+    await expect(automation).toContainText('OCR URL not configured. Set OCR_SIDECAR_BASE_URL.')
     await expect(page.getByRole('switch', { name: /OCR perception/ })).toHaveCount(0)
     await expect(platform.getByRole('link', { name: 'Open image builder' })).toHaveAttribute(
       'href',
-      '/runtime/images/build'
+      '/admin/docker/images/build'
     )
     await expect(platform.getByRole('switch', { name: 'Disable Image builder' })).toBeChecked()
     for (const theme of ['light', 'dark', 'oled']) {
@@ -754,10 +758,10 @@ test('Casting shows connection details and links to the Docker Logs tab', async 
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=display-sessions')
-    const heading = page.getByRole('heading', { level: 1, name: 'Display service', exact: true })
+    const heading = page.getByRole('heading', { level: 1, name: 'Display', exact: true })
     await expect(heading).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'breadcrumb' }).locator('[aria-current="page"]')).toHaveText(
-      'Display service'
+      'Display'
     )
 
     const status = page.locator('header').filter({ has: heading }).getByRole('status')
@@ -768,9 +772,9 @@ test('Casting shows connection details and links to the Docker Logs tab', async 
     const container = connection.getByRole('link', { name: 'rebroid-display-sidecar' })
     const logs = connection.getByRole('link', { name: 'View logs' })
     const restart = connection.getByRole('button', { name: 'Restart display service' })
-    await expect(container).toHaveAttribute('href', '/runtime/containers/preview-display-container')
+    await expect(container).toHaveAttribute('href', '/admin/docker/containers/preview-display-container')
     await expect(connection.getByRole('link', { name: 'Open Docker container' })).toHaveCount(0)
-    await expect(logs).toHaveAttribute('href', '/runtime/containers/preview-display-container?view=logs')
+    await expect(logs).toHaveAttribute('href', '/admin/docker/containers/preview-display-container/logs')
     await expect(logs).not.toHaveAttribute('data-slot', 'button')
     await expect(restart).toBeVisible()
     // The links sit in the service section header, above the restart action.
@@ -824,21 +828,24 @@ test('Service detail pages show linked container names and footer logs', async (
     const related = page.getByRole('region', { name: 'Related settings' })
     await expect(service.getByRole('link', { name: 'rebroid-orchestrator' })).toHaveAttribute(
       'href',
-      '/runtime/containers/preview-orchestrator-container'
+      '/admin/docker/containers/preview-orchestrator-container'
     )
     await expect(service.getByRole('link', { name: 'View logs' })).toHaveAttribute(
       'href',
-      '/runtime/containers/preview-orchestrator-container?view=logs'
+      '/admin/docker/containers/preview-orchestrator-container/logs'
     )
     await expect(related.getByRole('link', { name: /^Docker diagnostics and limits/ })).toHaveAttribute(
       'href',
-      '/runtime/docker'
+      '/admin/docker'
     )
-    await expect(related.getByRole('link', { name: /^Android defaults/ })).toHaveAttribute('href', '/platform/runtime')
+    await expect(related.getByRole('link', { name: /^Android defaults/ })).toHaveAttribute(
+      'href',
+      '/admin/android/defaults'
+    )
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
 
     for (const [name, title, containerName] of [
-      ['ocr', 'OCR perception', 'rebroid-ocr-sidecar'],
+      ['ocr', 'OCR', 'rebroid-ocr-sidecar'],
       ['firewall', 'Firewall', 'rebroid-firewall-agent']
     ]) {
       await page.goto(`/skeleton-contract-test?editor=service-${name}`)
@@ -847,9 +854,9 @@ test('Service detail pages show linked container names and footer logs', async (
       )
       const summary = page.getByRole('region', { name: 'Service', exact: true })
       const connection = page.getByRole('region', { name: 'Connection' })
-      const href = `/runtime/containers/preview-${name}-container`
+      const href = `/admin/docker/containers/preview-${name}-container`
       await expect(summary.getByRole('link', { name: containerName, exact: true })).toHaveAttribute('href', href)
-      await expect(summary.getByRole('link', { name: 'View logs' })).toHaveAttribute('href', `${href}?view=logs`)
+      await expect(summary.getByRole('link', { name: 'View logs' })).toHaveAttribute('href', `${href}/logs`)
       expect((await connection.boundingBox())!.y).toBeGreaterThan((await summary.boundingBox())!.y)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     }
@@ -1025,13 +1032,13 @@ test('external devices use the device workspace and request only the visible ver
           code: 'stream-error',
           severity: 'error',
           blocking: true,
-          message: 'h264_profile_incompatible: incompatible encoder profile.'
+          message: 'display_stream_failed: the encoder stopped.'
         },
         window.location.origin
       )
     })
   await expect(pane.getByRole('heading', { name: 'Live display paused' })).toBeVisible()
-  await expect(pane.getByRole('alert')).toContainText('Choose WebSocket')
+  await expect(pane.getByRole('alert')).toContainText('The connection to the device screen was interrupted.')
   expect(
     await pane.getByRole('alert').evaluate(alert => {
       const backdrop = getComputedStyle(alert.parentElement!).backgroundColor
@@ -1041,6 +1048,26 @@ test('external devices use the device workspace and request only the visible ver
   await pane.getByRole('button', { name: 'Retry display' }).click()
   await expect(pane.locator('iframe')).toBeVisible()
   await expect.poll(() => requests).toBe(2)
+  // The viewer switches to WebSocket by itself when WebRTC cannot play the screen, and only says so.
+  await pane
+    .frameLocator('iframe')
+    .locator('body')
+    .evaluate(() => {
+      window.parent.postMessage(
+        {
+          type: 'rebroid-viewer-stream-status',
+          code: 'transport-fallback',
+          severity: 'info',
+          blocking: false,
+          transport: 'websocket',
+          message: "WebRTC cannot play this device's video in this browser. The stream uses WebSocket."
+        },
+        window.location.origin
+      )
+    })
+  if (!isMobile) await expect(pane.getByRole('status').filter({ hasText: 'WebSocket' })).toBeVisible()
+  await expect(pane.getByRole('alert')).toHaveCount(0)
+  await expect(pane.locator('iframe')).toBeVisible()
   if (isMobile) {
     await page.getByRole('button', { name: 'Back to Overview' }).click()
     await expect(tabs).toBeVisible()

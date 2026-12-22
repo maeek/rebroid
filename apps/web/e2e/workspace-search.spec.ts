@@ -228,7 +228,7 @@ test('prioritizes current devices and shares the selected query with grid filter
             {
               title: 'Scanner Client',
               detail: 'com.example.scanner',
-              href: '/registry?apk=example',
+              href: '/registry/apks/example',
               area: 'APK library',
               artwork: { kind: 'apk', src: apkIcon }
             }

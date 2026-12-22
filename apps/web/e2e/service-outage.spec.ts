@@ -40,11 +40,11 @@ test('known orchestrator outages produce one warning and no dependent Docker req
 
 test('runtime defaults uses the shared illustrated failure with page-level recovery', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=runtime-unavailable')
-  await expect(page.getByRole('heading', { level: 1, name: 'Android defaults', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Defaults', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: 'Runtime defaults unavailable' })).toBeVisible()
   await expect(page.locator('[data-slot="state-illustration"]')).toBeVisible()
   await expect(page.locator('.root').getByRole('alert')).toHaveCount(1)
-  await expect(page.getByRole('link', { name: 'Go to overview' })).toHaveAttribute('href', '/platform')
+  await expect(page.getByRole('link', { name: 'Go to overview' })).toHaveAttribute('href', '/admin')
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled()
@@ -59,7 +59,7 @@ test('page failures keep illustrations, recovery, and headings readable in every
     await expect(page.locator('[data-slot="state-illustration"]')).toBeVisible()
     if (kind === 'unavailable') {
       await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled()
-      await expect(page.getByRole('link', { name: 'Go to overview' })).toHaveAttribute('href', '/platform')
+      await expect(page.getByRole('link', { name: 'Go to overview' })).toHaveAttribute('href', '/admin')
     }
     if (kind === 'not-found') await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
     for (const width of [390, 1440]) {

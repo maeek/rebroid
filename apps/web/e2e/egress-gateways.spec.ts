@@ -35,19 +35,19 @@ test('Networking holds Firewall and Egress gateways while Docker networks stay u
   await navigation.getByRole('button', { name: 'Expand Networking menu' }).click()
   await expect(navigation.getByRole('link', { name: 'Firewall', exact: true })).toHaveAttribute(
     'href',
-    '/security/firewall'
+    '/admin/networking/firewall'
   )
   await expect(navigation.getByRole('link', { name: 'Egress gateways', exact: true })).toHaveAttribute(
     'href',
-    '/security/egress-gateways'
+    '/admin/networking/egress-gateways'
   )
   await navigation.getByRole('button', { name: 'Expand Android menu' }).click()
-  await expect(navigation.getByRole('link', { name: 'Sessions' })).toBeVisible()
+  await expect(navigation.getByRole('link', { name: 'Display', exact: true })).toBeVisible()
   await expect(navigation.getByRole('link', { name: 'Firewall', exact: true })).toHaveCount(1)
   await navigation.getByRole('button', { name: 'Expand Docker menu' }).click()
   await expect(navigation.getByRole('link', { name: 'Networks', exact: true })).toHaveAttribute(
     'href',
-    '/runtime/networks'
+    '/admin/docker/networks'
   )
 })
 
@@ -252,7 +252,7 @@ test('deleting a gateway that devices use is refused with those devices listed',
   const refusal = page.getByRole('dialog', { name: 'Sweden VPN is still in use' })
   await expect(refusal.getByRole('link', { name: 'Signal' })).toHaveAttribute(
     'href',
-    '/machines/android/preview-signal?view=network'
+    '/machines/android/preview-signal/network'
   )
   await expect(refusal.getByRole('link', { name: 'Wallet' })).toBeVisible()
   await expectNoHorizontalScroll(page)

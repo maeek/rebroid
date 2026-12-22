@@ -146,7 +146,10 @@ test('settings grids reflow inside a narrow pane on a desktop viewport', async (
         display.getByRole('switch', { name: 'Enable Virtual displays' })
       )
       await expect(display.getByText('Sync failed', { exact: true })).toBeVisible()
-      await expect(display.getByRole('link', { name: 'View sessions' })).toHaveAttribute('href', '/platform/casting')
+      await expect(display.getByRole('link', { name: 'View sessions' })).toHaveAttribute(
+        'href',
+        '/admin/android/display'
+      )
       await expect(table.getByRole('switch', { name: 'Enable OCR perception' })).toBeDisabled()
     } else if (editor === 'scheduler') {
       const task = table.getByRole('row').filter({ hasText: 'Weekend image cleanup' })
@@ -164,12 +167,16 @@ test('settings grids reflow inside a narrow pane on a desktop viewport', async (
       const service = firewall.getByRole('link', { name: 'Firewall agent', exact: true })
       const status = firewall.getByText('Offline', { exact: true })
       await expectAligned(service, status)
-      await expect(service).toHaveAttribute('href', '/security/firewall')
+      await expect(service).toHaveAttribute('href', '/admin/networking/firewall')
       await expect(service.locator('svg')).toHaveCount(0)
       const note = firewall.getByText('Firewall agent could not be reached.', { exact: true }).filter({ visible: true })
       await expect(note).toBeVisible()
       await expect(
-        firewall.getByText('Network access policy enforcement.', { exact: true }).filter({ visible: true })
+        firewall
+          .getByText('Network access policy enforcement. It covers virtual devices only, not virtual machines.', {
+            exact: true
+          })
+          .filter({ visible: true })
       ).toBeVisible()
       await expect(firewall.getByText(/ms timeout/)).toBeVisible()
       await expect(
@@ -274,8 +281,7 @@ test('Docker keeps the column chooser in the grid header at every viewport size'
     await page.setViewportSize({ width, height: 900 })
     const target = '36px'
     // Phones show compact record rows with no columns to choose.
-    const shown = isMobile ? [filters, scope, refresh] : [filters, columns, scope, refresh]
-    for (const control of shown) await expect(control).toHaveCSS('height', target)
+    for (const control of [filters, scope, refresh]) await expect(control).toHaveCSS('height', target)
     await expect(refresh).toHaveCSS('width', target)
     for (const icon of isMobile ? icons.filter((_, index) => index !== 1) : icons) {
       await expect(icon).toHaveCSS('width', '16px')
@@ -285,11 +291,30 @@ test('Docker keeps the column chooser in the grid header at every viewport size'
       await expect(columns).toHaveCount(0)
       continue
     }
-    await expect(columns).toHaveCSS('width', target)
+    // Inside the header row the chooser is smaller than the page's own controls.
+    await expect(columns).toHaveCSS('width', '28px')
+    await expect(columns).toHaveCSS('height', '28px')
     await expect(columns).toBeInViewport()
     await expectAligned(header, columns)
     if (width === 1440) {
       for (const icon of [scope, refresh]) await expectAligned(filters, icon)
     }
+  }
+})
+
+test('grid rows stay in place when a touch page becomes interactive', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only touch grids have the Select strip.')
+  const scriptChunks = '**/_next/static/**/*.js'
+  for (const width of [412, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const row = page.locator('tbody tr:has(> td)').first()
+    await page.route(scriptChunks, route => route.abort())
+    await page.goto('/skeleton-contract-test?editor=scheduler')
+    await expect(row).toBeVisible()
+    const served = (await row.boundingBox())!
+    await page.unroute(scriptChunks)
+    await page.goto('/skeleton-contract-test?editor=scheduler')
+    await expect(page.getByRole('button', { name: 'Select', exact: true })).toBeVisible()
+    expect((await row.boundingBox())!.y).toBe(served.y)
   }
 })

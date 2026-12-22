@@ -71,7 +71,7 @@ test('the Overview names the gateway and links to the Network tab', async ({ pag
   await page.goto('/skeleton-contract-test?editor=app-resource&egress=unreachable')
   const route = page.getByRole('link', { name: 'Sweden VPN', exact: true })
   await expect(route).toBeVisible()
-  await expect(route).toHaveAttribute('href', /view=network/)
+  await expect(route).toHaveAttribute('href', /\/network$/)
   await expect(route.locator('xpath=..')).toContainText('Tunnel down')
 })
 

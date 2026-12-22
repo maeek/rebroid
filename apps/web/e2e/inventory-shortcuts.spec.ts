@@ -285,7 +285,9 @@ test('a touch hold opens tile actions and a swipe leaves selection inactive', as
 test('overview keeps refresh in the title row on narrow screens, with Add device only among recent devices', async ({
   page
 }) => {
-  const overview = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Overview', exact: true }) })
+  const overview = page
+    .locator('header')
+    .filter({ has: page.getByRole('heading', { name: 'Administration', exact: true }) })
   const refresh = overview.getByRole('button', { name: 'Refresh' })
   for (const width of [320, 390, 440]) {
     await page.setViewportSize({ width, height: 900 })
@@ -293,7 +295,7 @@ test('overview keeps refresh in the title row on narrow screens, with Add device
     await expect(refresh).toBeVisible()
     await expect(overview.getByRole('link', { name: 'Add device' })).toHaveCount(0)
     await page.evaluate(() => document.fonts.ready)
-    const heading = overview.getByRole('heading', { name: 'Overview', exact: true })
+    const heading = overview.getByRole('heading', { name: 'Administration', exact: true })
     const center = async (locator: typeof refresh) => {
       const box = (await locator.boundingBox())!
       return box.y + box.height / 2
