@@ -10,10 +10,9 @@ export async function PlatformBackupsPageEntry() {
     const t = await getTranslations('settingsBackups.page')
     return (
       <PlatformRouteUnavailable
+        page='/admin/system/backups'
         requestId={result.requestId}
-        title={t('title')}
         description={t('unavailableDescription')}
-        section={{ label: t('section') }}
       />
     )
   }

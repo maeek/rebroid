@@ -1,3 +1,5 @@
+import type { Route } from 'next'
+
 export const workspaceCatalogAreas = ['Devices', 'Workflows', 'APK library'] as const
 export type WorkspaceCatalogArea = (typeof workspaceCatalogAreas)[number]
 
@@ -17,7 +19,7 @@ export type WorkspaceSearchItem = {
   title: string
   detail: string
   artwork?: SearchArtwork
-  href: string
+  href: Route
   area: WorkspaceCatalogArea | 'Schedules' | 'Runs' | 'Containers' | 'Images' | 'Networks' | 'Volumes'
 }
 
@@ -34,18 +36,3 @@ export type WorkspaceSearchResponse = {
 }
 
 export type WorkspacePageSearchQuery = { pathname: string; params: string; q: string }
-
-export const workflowHistoryPath = /^\/automations\/([A-Za-z0-9_-]{1,128})\/traces$/
-
-const searchableLists = new Set([
-  '/automations',
-  '/automations/triggers',
-  '/automations/runs',
-  '/runtime/containers',
-  '/runtime/images',
-  '/runtime/networks',
-  '/runtime/volumes'
-])
-
-export const hasWorkspacePageSearch = (pathname: string, params: string) =>
-  searchableLists.has(pathname) || (workflowHistoryPath.test(pathname) && !new URLSearchParams(params).has('run'))

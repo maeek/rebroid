@@ -37,8 +37,7 @@ export const StoragePoolsPageClient = ({
     .map(read => ({ hostId: read.hostId, name: read.name }))
   return (
     <VmInventoryPage
-      section={{ label: t('section') }}
-      title={t('title')}
+      page='/admin/virtual-machines/storage-pools'
       description={t('description')}
       refresh={loading ? undefined : refresh}
       actions={

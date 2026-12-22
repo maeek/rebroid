@@ -28,6 +28,7 @@ import type {
   ApplicationWorkflowRunRow
 } from '@/shared/contracts/application-workflow-history'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import type { Route } from 'next'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const pageSize = 25
@@ -35,7 +36,7 @@ const pageSize = 25
 const runColumns = (
   t: WorkflowTranslator,
   locale: Locale,
-  href: (id: string) => string,
+  href: (id: string) => Route,
   onOpen: (id: string) => void
 ): DataGridColumnDef<ApplicationWorkflowRunRow>[] => [
   {
@@ -126,7 +127,7 @@ export function AppWorkflowRunHistory({
   launch: ReactNode
   /** Further icon actions shown before the refresh button, such as the step tools. */
   tools?: ReactNode
-  href: (id: string) => string
+  href: (id: string) => Route
   onOpen: (id: string) => void
 }) {
   const t = useTranslations('viewer.workflows')

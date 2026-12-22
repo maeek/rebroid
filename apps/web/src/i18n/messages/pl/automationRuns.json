@@ -55,13 +55,8 @@
   },
   "page": {
     "workflows": "Przepływy",
-    "workflow": "Przepływ",
     "workflowRun": "Uruchomienie przepływu",
-    "section": "Automatyzacje",
     "runHistory": "Historia uruchomień",
-    "activeRuns": "Aktywne uruchomienia przepływów",
-    "allRuns": "Wszystkie uruchomienia",
-    "runDetails": "Szczegóły uruchomienia",
     "startedBy": "Uruchomione przez <source></source>",
     "recordedSource": "Zapisane źródło · {id}",
     "loadingFields": {

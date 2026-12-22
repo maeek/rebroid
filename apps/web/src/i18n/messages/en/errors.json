@@ -139,7 +139,7 @@
   },
   "external": {
     "quotaReached": "Open device limit reached. Disconnect or stop a device first.",
-    "unavailable": "External devices are unavailable. Check Feature management and the broker deployment.",
+    "unavailable": "External devices are unavailable. Check System → Features and the broker deployment.",
     "endpointForbidden": "An administrator must allow this address in External ADB.",
     "alreadyRegistered": "This device is already registered.",
     "notFound": "External device not found.",

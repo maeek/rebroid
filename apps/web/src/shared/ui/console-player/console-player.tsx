@@ -38,6 +38,7 @@ import { useConsoleConnection } from './use-console-connection'
 import type { ConsoleClipboardInfo } from './console-clipboard-panel'
 import type { ConsoleScreenHandle } from './console-screen'
 import type { VirtualMachineKeyboardLayout } from '@/shared/contracts/virtual-machines'
+import type { Route } from 'next'
 
 /** noVNC loads in the browser only, so it never reaches the server bundle. */
 const ConsoleScreen = dynamic(() => import('./console-screen'), { ssr: false })
@@ -111,7 +112,7 @@ export type ConsolePlayerProps = {
   /** The guest's keyboard layout, for the text the on-screen keyboard types. */
   keyboardLayout?: VirtualMachineKeyboardLayout
   /** The full-page route; omit it on the full page itself. */
-  fullPageHref?: string
+  fullPageHref?: Route
   /** Fill the parent's height, as the full-page route does, with no splitter. */
   fill?: boolean
   /** `mini` shows only the screen, scaled to fit and filling its parent, for the mini-player. */

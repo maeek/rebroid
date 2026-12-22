@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { consoleAutomationQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import { pagePath } from '@/shared/navigation/path'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { VmConsole } from './vm-console'
 import type { VirtualMachineConsoleInfo, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
@@ -208,7 +209,7 @@ describe('VmConsole', () => {
         uuid={uuid}
         initial={detail('running')}
         abilities={admin}
-        fullPageHref='/viewer/vm/lab-1/x'
+        fullPageHref={pagePath('/viewer/vm/[hostId]/[uuid]', { hostId: 'lab-1', uuid: 'x' })}
       />,
       { wrapper }
     )

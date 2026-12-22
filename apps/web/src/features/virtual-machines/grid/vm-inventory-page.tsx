@@ -6,7 +6,7 @@ import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-ref
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import type { useInventoryRefresh } from '@/hooks/use-router-refresh'
-import type { PageBreadcrumbItem } from '@/shared/ui/page/page-breadcrumbs'
+import type { AppPath } from '@/shared/navigation/pages'
 
 /**
  * Re-reads cached queries on request, shaped for `PlatformPageRefreshButton`: it confirms once `version` (the data the
@@ -29,15 +29,13 @@ export const useQueriesRefresh = (queryKeys: readonly QueryKey[], version: unkno
  * the grid's Filters sit beside it, and the grid fills the rest of the page.
  */
 export const VmInventoryPage = ({
-  section,
-  title,
+  page,
   description,
   actions,
   refresh,
   children
 }: {
-  section: PageBreadcrumbItem
-  title: string
+  page: AppPath
   description: string
   actions?: ReactNode
   /** Absent while the page is loading: the button then shows disabled. `false` leaves the button out. */
@@ -49,8 +47,7 @@ export const VmInventoryPage = ({
     className='gap-2'
   >
     <CompactPageHeader
-      section={section}
-      title={title}
+      page={page}
       description={description}
       actions={actions}
       breadcrumbRefresh={

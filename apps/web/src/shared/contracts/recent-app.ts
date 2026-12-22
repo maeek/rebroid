@@ -1,11 +1,12 @@
 import type { ExternalDevice } from './external-device'
 import type { VirtualMachineSummary } from './virtual-machines'
+import type { Route } from 'next'
 
 export type RecentApp = {
   id: string
   name: string
-  href?: string
-  connectionHref?: string
+  href?: Route
+  connectionHref?: Route
   kindLabel?: string
   /** Set for external devices, which show their connection instead of a virtual device's status. */
   external?: { state: ExternalDevice['connection']['state']; transport: ExternalDevice['transport'] }

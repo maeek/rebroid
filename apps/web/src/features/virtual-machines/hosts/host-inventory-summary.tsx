@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { DetailTableSection } from '../admin/detail-table-section'
 import { poolHref } from '../admin/inventory-model'
@@ -26,6 +27,7 @@ import type {
   VirtualMachineStoragePoolList,
   VirtualMachineSummary
 } from '@/shared/contracts/virtual-machines'
+import type { Route } from 'next'
 
 export type HostInventory = {
   /** Undefined while the host has not been read. */
@@ -92,7 +94,7 @@ const SummaryCard = ({
   unavailable
 }: {
   title: string
-  href: string
+  href: Route
   total: number | null
   segments: Segment[]
   facts: { label: string; value: string }[]
@@ -195,7 +197,7 @@ export const HostInventorySummary = ({ hostId, inventory }: { hostId: string; in
   const t = useTranslations('virtualMachines.hosts.inventory')
   const locale = useLocale()
   const size = (bytes: number) => formatBytes(bytes, { precision: 'compact', locale })
-  const query = `?host=${encodeURIComponent(hostId)}`
+  const query = { host: hostId }
   const machines = inventory.machines ? machineSummary(inventory.machines) : null
   const networks = inventory.networks ? networkSummary(inventory.networks.networks) : null
   const pools = inventory.pools ? poolSummary(inventory.pools.pools) : null
@@ -211,7 +213,7 @@ export const HostInventorySummary = ({ hostId, inventory }: { hostId: string; in
         <div className='grid gap-4 md:grid-cols-3'>
           <SummaryCard
             title={t('machines.title')}
-            href={`/virtual-machines/machines${query}`}
+            href={withQuery(pagePath('/admin/virtual-machines/machines'), query)}
             total={machines?.total ?? null}
             unavailable={t('unavailable')}
             segments={machineStateGroups.map(group => ({
@@ -231,7 +233,7 @@ export const HostInventorySummary = ({ hostId, inventory }: { hostId: string; in
           />
           <SummaryCard
             title={t('networks.title')}
-            href={`/virtual-machines/networks${query}`}
+            href={withQuery(pagePath('/admin/virtual-machines/networks'), query)}
             total={networks?.total ?? null}
             unavailable={t('unavailable')}
             segments={
@@ -269,7 +271,7 @@ export const HostInventorySummary = ({ hostId, inventory }: { hostId: string; in
           />
           <SummaryCard
             title={t('pools.title')}
-            href={`/virtual-machines/storage-pools${query}`}
+            href={withQuery(pagePath('/admin/virtual-machines/storage-pools'), query)}
             total={pools?.total ?? null}
             unavailable={t('unavailable')}
             segments={

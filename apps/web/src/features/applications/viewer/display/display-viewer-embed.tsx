@@ -28,6 +28,7 @@ import {
 import { ViewerPlaceholderScreen } from '@/features/applications/viewer/player/viewer-placeholder-screen'
 import { getScrcpySessionAction } from '@/server/orchestrator/applications/actions/runtime/viewer-actions'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
+import { pagePath } from '@/shared/navigation/path'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 import { ViewerActivityKeepalive } from './viewer-activity-keepalive'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
@@ -154,7 +155,7 @@ const EmbeddedViewerFallback = ({
   const t = useTranslations('viewer.embed')
   let action: StateViewAction = { label: t('tryAgain'), onClick: onRetry }
   if (error?.recovery === 'app') action = { label: t('openApp'), href: appResourceHref(app.id) }
-  if (error?.recovery === 'apps') action = { label: t('backToDevices'), href: '/machines' }
+  if (error?.recovery === 'apps') action = { label: t('backToDevices'), href: pagePath('/machines') }
 
   return (
     <div className='flex w-full items-center justify-center'>

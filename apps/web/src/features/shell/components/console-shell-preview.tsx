@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { pollingQueryKey } from '@/hooks/use-polling-query'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { usagePreviewFeatures } from '@/shared/testing/preview-features'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { ProtectedShell } from './protected-shell'
 import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
@@ -22,7 +23,7 @@ const user: ShellUser = {
   avatarDataUrl: null
 }
 
-const defaultManifest: FeatureFlagManifest = { revision: 1, features: [] }
+const defaultManifest: FeatureFlagManifest = { revision: 1, features: usagePreviewFeatures }
 
 export const ConsoleShellPreview = ({
   initialSidebarCollapsed,
@@ -57,8 +58,7 @@ export const ConsoleShellPreview = ({
         >
           {children ?? (
             <PageHeader
-              section={{ label: 'Docker' }}
-              trail={[{ label: 'Containers', href: '/runtime/containers' }]}
+              page='/admin/docker/containers/[id]'
               title={'rebroid-runtime-' + 'inventory-worker-'.repeat(8)}
               // Fixture content for the shell layout preview; it is not product copy.
               actions={

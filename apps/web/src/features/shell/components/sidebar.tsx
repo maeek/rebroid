@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { focusRingClassName } from '@/components/ui/surface'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { pagePath } from '@/shared/navigation/path'
 import { RebroidIcon } from '@/shared/ui/branding/rebroid-icon'
 import { NavigationControls } from './navigation-controls/navigation-controls'
 import { NavigationHint } from './navigation-hint'
@@ -33,7 +34,7 @@ export default function Sidebar({
   const ToggleIcon = collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse
   const home = (
     <Link
-      href='/machines'
+      href={pagePath('/machines')}
       aria-label={productName}
       className={cn(
         'touch-control inline-flex h-(--page-header-control-size) min-w-0 items-center rounded-control px-1.5',

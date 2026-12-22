@@ -1,6 +1,5 @@
 {
   "page": {
-    "title": "Zadania konserwacyjne",
     "description": "Czyszczenie Dockera, przechowywanie danych i kontrole integralności. Uruchom dowolne zadanie teraz lub zgodnie z harmonogramem.",
     "descriptionWithSummary": "Czyszczenie Dockera, przechowywanie danych i kontrole integralności. {total, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} · zaplanowane: {enabled, number} · wstrzymane: {paused, number}.",
     "newTask": "Nowe zadanie",
@@ -75,9 +74,9 @@
     "runTitle": "Uruchomić teraz zadanie „{name}”?",
     "runTitleGeneric": "Uruchomić zadanie teraz?",
     "runConfirmation": {
-      "prune_volumes": "Trwale usuń wolumeny Dockera, do których nie odwołuje się żaden kontener. Mogą one nadal zawierać zapisane dane aplikacji.",
+      "prune_volumes": "Trwale usuń woluminy Dockera, do których nie odwołuje się żaden kontener. Mogą one nadal zawierać zapisane dane aplikacji.",
       "prune_containers": "Usuń wszystkie zatrzymane kontenery na hoście Dockera, również te spoza Rebroid. Spowoduje to usunięcie ich zapisywalnych danych.",
-      "prune_all": "Usuń zatrzymane kontenery, nieużywane obrazy bez tagów, nieużywane sieci i nieużywane wolumeny na całym hoście Dockera, również poza Rebroid. Dane w usuniętych kontenerach i wolumenach zostaną utracone. Przesłane pliki APK zostaną zachowane."
+      "prune_all": "Usuń zatrzymane kontenery, nieużywane obrazy bez tagów, nieużywane sieci i nieużywane woluminy na całym hoście Dockera, również poza Rebroid. Dane w usuniętych kontenerach i woluminach zostaną utracone. Przesłane pliki APK zostaną zachowane."
     },
     "deleteTitleOne": "Usunąć zadanie „{name}”?",
     "deleteTitleMany": "Usunąć {count, plural, one {# zaplanowane zadanie} few {# zaplanowane zadania} many {# zaplanowanych zadań} other {# zaplanowanego zadania}}?",

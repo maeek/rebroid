@@ -1,10 +1,18 @@
 'use client'
 
-import { useContext, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, type ReactNode } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
-import { externalDeviceHref, externalDeviceViews } from '@/shared/model/applications/external-device-links'
+import { useRouteSection } from '@/hooks/use-route-section'
+import {
+  externalDeviceHref,
+  externalDevicePage,
+  externalDeviceViews,
+  linkedAttachment
+} from '@/shared/model/applications/external-device-links'
 import { useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { DetailFields } from '@/shared/ui/detail-fields'
@@ -96,6 +104,7 @@ export function DeviceDetailShell({
   return (
     <DeviceDisconnectProvider deviceId={device?.id}>
       <AppDeviceLayout
+        page={externalDevicePage(view)}
         key={device?.id}
         view={view}
         contained={view === 'ai-agent'}
@@ -188,11 +197,9 @@ const loadingPanelTitles = {
   workflows: 'views.workflows'
 } as const
 
-export function ExternalDeviceDetailLoading({ requested }: { requested?: string | null } = {}) {
-  let view: ExternalDeviceView | undefined
-  if (requested !== undefined) {
-    view = requested && Object.hasOwn(externalDeviceViews, requested) ? (requested as ExternalDeviceView) : 'overview'
-  }
+/** The whole page while the device loads, shaped like the section the address names. */
+export function ExternalDeviceDetailLoading() {
+  const view = useRouteSection(externalDeviceViews)
   return (
     <DeviceDetailShell
       views={[]}
@@ -204,20 +211,85 @@ export function ExternalDeviceDetailLoading({ requested }: { requested?: string 
   )
 }
 
-export function DeviceSectionLoading({ view }: { view?: ExternalDeviceView }) {
+const FrameDevice = createContext<ExternalDevice | null>(null)
+
+/** The device's page around its open section, which the address names. It stays mounted while the sections change. */
+export function ExternalDeviceFrame({
+  device,
+  views,
+  canUse,
+  canConnect,
+  canDisconnect,
+  currentAttachment,
+  children
+}: {
+  device: ExternalDevice
+  views: ExternalDeviceView[]
+  canUse: boolean
+  canConnect: boolean
+  canDisconnect: boolean
+  currentAttachment: string | null
+  children: ReactNode
+}) {
+  const link = useSearchParams().get('attachment')
+  const { stale, attachmentId } = linkedAttachment(link, currentAttachment)
+  return (
+    <FrameDevice value={device}>
+      <DeviceDetailShell
+        views={views}
+        view={useRouteSection(views)}
+        device={device}
+        canUse={canUse}
+        canConnect={canConnect}
+        canDisconnect={canDisconnect}
+        attachmentId={canUse ? attachmentId : null}
+        staleLink={stale}
+        openScreen={Boolean(link && attachmentId && canUse)}
+      >
+        {children}
+      </DeviceDetailShell>
+    </FrameDevice>
+  )
+}
+
+/** Each section reads the device as it opens. When it finds another connection than the frame shows, both are read again. */
+export function FrameFollowsDevice({ device }: { device: ExternalDevice }) {
+  const router = useRouter()
+  const shown = useContext(FrameDevice)?.connection
+  const changed = shown?.state !== device.connection.state || shown.attachmentId !== device.connection.attachmentId
+  useEffect(() => {
+    if (changed) router.refresh()
+  }, [changed, router])
+  return null
+}
+
+/** The open section while it loads; the frame around it stays. */
+export function ExternalDeviceSectionLoading() {
+  const t = useTranslations('applications.externalDevices.detail')
+  const view = useRouteSection(externalDeviceViews)
+  const connection = useContext(FrameDevice)?.connection
+  return view === 'connection' && connection?.state === 'ready' && connection.attachmentId ? (
+    <Notice
+      loading
+      title={t('checkingConnection')}
+    />
+  ) : (
+    <DeviceSectionLoading view={view} />
+  )
+}
+
+function DeviceSectionLoading({ view }: { view: ExternalDeviceView }) {
   const t = useTranslations('applications.externalDevices')
   if (view === 'connection') return <ConnectionSetupLoading />
   if (view === 'overview') return <DeviceDetails />
   if (view === 'ai-agent') return <RuntimeToolsPanelLoading toolId={view} />
-  if (view)
-    return (
-      <Section
-        surface='panel'
-        title={t(loadingPanelTitles[view])}
-      >
-        <Skeleton className='h-4 w-full max-w-sm' />
-        <Skeleton className='h-9 w-36' />
-      </Section>
-    )
-  return null
+  return (
+    <Section
+      surface='panel'
+      title={t(loadingPanelTitles[view])}
+    >
+      <Skeleton className='h-4 w-full max-w-sm' />
+      <Skeleton className='h-9 w-36' />
+    </Section>
+  )
 }

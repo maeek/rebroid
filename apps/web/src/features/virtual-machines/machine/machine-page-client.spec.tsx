@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
+import { useEffect } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { usePathname } from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import {
@@ -14,7 +16,7 @@ import { actionOk } from '@/shared/actions/action-result'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewAccounts, previewDetail, previewList } from '../admin/raw-machines-preview'
-import { MachinePageClient, type MachinePageProps } from './machine-page-client'
+import { MachineFrame, MachinePageClient, type MachinePageProps } from './machine-page-client'
 import { machineViewsFor } from './machine-page-entry'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
@@ -25,7 +27,7 @@ vi.mock('@/hooks/use-toast', async importOriginal => ({
   toastFailure: vi.fn()
 }))
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/machines/vm/local/x',
+  usePathname: vi.fn(() => '/machines/vm/local/x'),
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams()
 }))
@@ -52,13 +54,17 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => 
   setVirtualMachineKeyboardLayoutAction: vi.fn()
 }))
 // The player has its own specs; here it only has to be on the page.
+const consoleMounted = vi.hoisted(() => vi.fn())
 vi.mock('../console/vm-console', () => ({
-  VmConsole: ({ fullPageHref }: { fullPageHref?: string }) => (
-    <div
-      data-testid='console'
-      data-full-page={fullPageHref}
-    />
-  )
+  VmConsole: ({ fullPageHref }: { fullPageHref?: string }) => {
+    useEffect(() => consoleMounted(), [])
+    return (
+      <div
+        data-testid='console'
+        data-full-page={fullPageHref}
+      />
+    )
+  }
 }))
 
 const { hostId, uuid } = previewDetail.machine
@@ -97,7 +103,7 @@ describe('machine views by ability', () => {
   it('lists every section for an administrator', () => {
     expect(machineViewsFor(admin, true)).toEqual([
       'overview',
-      'devices',
+      'hardware',
       'health',
       'snapshots',
       'recovery',
@@ -121,7 +127,7 @@ describe('machine views by ability', () => {
       },
       false
     )
-    expect(machineViewsFor(abilities, false)).toEqual(['overview', 'devices', 'health', 'recovery', 'console', 'xml'])
+    expect(machineViewsFor(abilities, false)).toEqual(['overview', 'hardware', 'health', 'recovery', 'console', 'xml'])
   })
 })
 
@@ -151,23 +157,42 @@ describe('machine page frame', () => {
       'Activity'
     ])
     expect(links[0]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}`)
-    expect(links[1]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/devices`)
-    expect(links[2]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=health`)
-    expect(links[3]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=snapshots`)
-    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=recovery`)
+    expect(links[1]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/hardware`)
+    expect(links[2]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/health`)
+    expect(links[3]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/snapshots`)
+    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/recovery`)
     expect(links[5]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/console`)
-    expect(links[6]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=activity`)
+    expect(links[6]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/activity`)
+  })
+
+  it('follows the address and keeps the console mounted while the section changes', () => {
+    consoleMounted.mockClear()
+    const frame = () => (
+      <MachineFrame
+        detail={previewDetail}
+        abilities={admin}
+        views={machineViewsFor(admin, true)}
+        isAdmin
+        viewerUserId='ada'
+        live={false}
+      >
+        section
+      </MachineFrame>
+    )
+    vi.mocked(usePathname).mockReturnValue(`/machines/vm/${hostId}/${uuid}`)
+    const { rerender } = render(frame(), { wrapper: QueryClientWrapper })
+    expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+
+    vi.mocked(usePathname).mockReturnValue(`/machines/vm/${hostId}/${uuid}/health`)
+    rerender(frame())
+    expect(screen.getByRole('link', { name: 'Health' })).toHaveAttribute('aria-current', 'page')
+    expect(consoleMounted).toHaveBeenCalledOnce()
   })
 
   it('shows a notice instead of the console without the console permission', () => {
     renderPage({ abilities: viewerOnly })
     expect(screen.queryByTestId('console')).toBeNull()
     expect(screen.getByText('No console access')).toBeVisible()
-  })
-
-  it('says when the requested section is not available', () => {
-    renderPage({ abilities: viewerOnly, viewUnavailable: true })
-    expect(screen.getByText('That section is not available for this machine.')).toBeVisible()
   })
 
   it('shows the host notice when the host stopped answering', () => {
@@ -425,7 +450,7 @@ describe('Console tab', () => {
 
 describe('Devices and XML tabs', () => {
   it('keeps the docked console above the hardware workspace without a duplicate action', () => {
-    renderPage({ view: 'devices' })
+    renderPage({ view: 'hardware' })
     expect(screen.getByTestId('console')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Open console' })).toBeNull()
   })
@@ -439,14 +464,14 @@ describe('Devices and XML tabs', () => {
       },
       false
     )
-    renderPage({ view: 'devices', abilities: owner })
+    renderPage({ view: 'hardware', abilities: owner })
     // The editor replaces the read-only list while it loads the definition.
     expect(screen.queryByRole('button', { name: 'Copy vda' })).toBeNull()
     expect(screen.queryByRole('list', { name: 'Disks' })).toBeNull()
   })
 
   it('lists disks, interfaces and graphics as one grouped list on the devices tab', () => {
-    renderPage({ view: 'devices', isAdmin: false, abilities: backendReader })
+    renderPage({ view: 'hardware', isAdmin: false, abilities: backendReader })
     for (const group of ['Disks', 'Network interfaces', 'Graphics']) {
       expect(screen.getByRole('list', { name: group })).toBeVisible()
     }
@@ -476,7 +501,7 @@ describe('Devices and XML tabs', () => {
     void interfaces
     void graphics
     renderPage({
-      view: 'devices',
+      view: 'hardware',
       isAdmin: false,
       abilities: viewerOnly,
       detail: { ...previewDetail, machine: summary },

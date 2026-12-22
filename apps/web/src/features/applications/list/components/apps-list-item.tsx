@@ -18,6 +18,7 @@ import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
 import { deviceQuickActionClassName } from '@/shared/ui/device-frame/device-frame'
 import { useAppsListContext } from './apps-list-context'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
+import type { Route } from 'next'
 
 export const AppsListItem = ({
   liveScreenHref,
@@ -30,7 +31,7 @@ export const AppsListItem = ({
   canDelete,
   canViewSnapshot = false
 }: {
-  liveScreenHref?: string | null
+  liveScreenHref?: Route | null
   app: AppGalleryItem
   /** Overrides the line under the name, which defaults to the APK label. */
   detail?: string

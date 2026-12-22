@@ -6,6 +6,7 @@ import { Notice } from '@/components/ui/notice'
 import { useRefreshResult } from '@/hooks/use-refresh-action'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { readExternalBrokerAvailabilityAction } from '@/server/orchestrator/external-devices/broker-actions'
+import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { RelatedSettingsSection } from '@/shared/ui/platform/related-settings-section'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
@@ -62,7 +63,7 @@ export const ExternalAdbPageClient = ({
   loading?: boolean
 }) => {
   const t = useTranslations('settingsCasting.externalAdb')
-  const tShell = useTranslations('shell.navigation.sections')
+  const pageName = useTranslations('shell.navigation.pages')
   const [refreshKey, setRefreshKey] = useState(0)
   const readHealth = useCallback(async () => asHealth(t, await readExternalBrokerAvailabilityAction()), [t])
   const { isRefreshing: refreshingPage, refresh: refreshPage } = useRouterRefresh()
@@ -81,8 +82,7 @@ export const ExternalAdbPageClient = ({
 
   return (
     <ServiceDetailLayout
-      title={t('title')}
-      navigation={{ section: { label: tShell('administration'), href: '/admin' } }}
+      page='/admin/android/external-devices'
       health={controller.health}
       healthNotice={{
         title: brokerLabel,
@@ -126,10 +126,10 @@ export const ExternalAdbPageClient = ({
           title={t('related.title')}
           description={t('related.description')}
           pages={[
-            { href: '/machines', label: t('related.devices'), description: t('related.devicesDescription') },
+            { href: pagePath('/machines'), label: t('related.devices'), description: t('related.devicesDescription') },
             {
-              href: '/platform/console',
-              label: t('related.viewerDefaults'),
+              href: pagePath('/admin/android/viewer'),
+              label: pageName('viewer'),
               description: t('related.viewerDefaultsDescription')
             }
           ]}

@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Surface } from '@/components/ui/surface'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
+import { pagePath } from '@/shared/navigation/path'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { SystemResources } from '@/shared/contracts/system-resources'
 import type { SystemStats } from '@/shared/contracts/system-stats'
@@ -331,7 +332,7 @@ export function ContainersSummary({ resources, loading }: { resources?: SystemRe
         </div>
       )}
       <ResourceLink
-        href='/runtime/containers'
+        href={pagePath('/admin/docker/containers')}
         className='col-start-2 inline-flex items-center gap-1 justify-self-start text-sm sm:col-start-3'
       >
         {t('link')}

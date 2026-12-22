@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -14,12 +15,10 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { TriggerTypeNavigation } from '../../automations-page/shared/trigger-type-navigation'
 import { WorkflowListRefresh } from '../../automations-page/shared/workflow-list-refresh'
 import { CreateWebhookDialog } from './endpoint-actions'
 import { useWebhookActions } from './use-webhook-actions'
 import { useWebhookBulkActions } from './use-webhook-bulk-actions'
-import { webhookHref } from './webhook-href'
 import { useWebhookStateLabel, useWebhookStatusTime, webhookState, type WebhookState } from './webhook-status'
 import type { WebhookEndpointSummary } from '@/shared/contracts/webhooks'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -43,7 +42,7 @@ const webhookColumns = (now: number, { t, stateLabel }: ColumnText): DataGridCol
     },
     cell: ({ row: { original } }) => (
       <ResourceLink
-        href={webhookHref(original.id)}
+        href={pagePath('/automations/webhooks/[id]', { id: original.id })}
         prefetch={false}
         title={original.name}
         className={`max-w-full truncate font-medium ${styles.settingsTouchTarget}`}
@@ -138,8 +137,7 @@ export function WebhooksPage({
       renderPage={(toolbar, content) => (
         <StandardPage gridToolbar>
           <CompactPageHeader
-            section={{ label: t('sections.automations') }}
-            title={t('routes.webhooks')}
+            page='/automations/webhooks'
             description={tw('list.description')}
             breadcrumbTools={toolbar}
             actions={
@@ -149,7 +147,6 @@ export function WebhooksPage({
             }
           />
           <PageContent>
-            <TriggerTypeNavigation page='webhooks' />
             {content}
             {dialogs}
             {bulk.confirmDialog}
@@ -167,7 +164,7 @@ export function WebhooksPage({
             title: endpoint.name,
             detail: stateLabel(webhookState(endpoint, now)),
             keywords: endpoint.id,
-            href: webhookHref(endpoint.id)
+            href: pagePath('/automations/webhooks/[id]', { id: endpoint.id })
           })),
         onChange: setSearch,
         onSubmit: setAppliedSearch
@@ -239,7 +236,7 @@ export function WebhooksPage({
             getRowId={endpoint => endpoint.id}
             rowActivation={{
               getLabel: endpoint => tw('list.open', { name: endpoint.name }),
-              onActivate: endpoint => router.push(webhookHref(endpoint.id))
+              onActivate: endpoint => router.push(pagePath('/automations/webhooks/[id]', { id: endpoint.id }))
             }}
             selection={{
               selectedIds: bulk.selectedIds,
@@ -272,7 +269,9 @@ export function WebhooksPage({
                     </ContextMenuItem>
                   </>
                 ) : null}
-                <ContextMenuItem onSelect={() => router.push(webhookHref(original.id))}>
+                <ContextMenuItem
+                  onSelect={() => router.push(pagePath('/automations/webhooks/[id]', { id: original.id }))}
+                >
                   {tw('list.openEditor')}
                 </ContextMenuItem>
                 {actionsFor(original).map(action => (

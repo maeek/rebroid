@@ -4,8 +4,9 @@ import type { ReactNode } from 'react'
 import { IconChevronRight } from '@tabler/icons-react'
 import Link from 'next/link'
 import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import type { Route } from 'next'
 
-export type RelatedSettingsPage = { href: string; label: string; description: ReactNode }
+export type RelatedSettingsPage = { href: Route; label: string; description: ReactNode }
 
 /** Link rows to the pages that configure or show what a service page is about. */
 export const RelatedSettingsSection = ({

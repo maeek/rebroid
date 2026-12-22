@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { pagePath } from '@/shared/navigation/path'
 import { StateView } from '@/shared/ui/state-view'
 
 /** Unmatched URLs render outside the console shell, so this page centers the same not-found state on its own. */
@@ -11,7 +12,7 @@ export default async function NotFound() {
         kind='not-found'
         title={t('notFoundTitle')}
         description={t('notFoundDescription')}
-        actions={[{ label: t('backToDevices'), href: '/machines' }]}
+        actions={[{ label: t('backToDevices'), href: pagePath('/machines') }]}
       />
     </main>
   )

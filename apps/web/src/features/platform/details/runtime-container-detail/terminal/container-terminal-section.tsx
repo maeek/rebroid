@@ -30,10 +30,12 @@ import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { pagePath } from '@/shared/navigation/path'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { StateView } from '@/shared/ui/state-view'
 import { terminalFontSizes, useContainerTerminal, type TerminalStatus } from './use-container-terminal'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
+import type { Route } from 'next'
 import '@xterm/xterm/css/xterm.css'
 
 /** Android has no passwd file, so users are sent as numeric IDs the engine needs no lookup for. */
@@ -82,7 +84,7 @@ export const ContainerTerminalSection = ({ container, startedAt }: PlatformConta
       unavailable={unavailable}
       deviceHref={
         container.applicationId && !isContainerRunning(container)
-          ? `/machines/android/${encodeURIComponent(container.applicationId)}`
+          ? pagePath('/machines/android/[slug]', { slug: container.applicationId })
           : undefined
       }
     />
@@ -172,7 +174,7 @@ export const ContainerTerminalContent = ({
   containerName?: string
   startedAt?: string
   unavailable?: string
-  deviceHref?: string
+  deviceHref?: Route
   loading?: boolean
 }) => {
   const t = useTranslations('platformDetails.terminal')

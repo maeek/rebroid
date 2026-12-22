@@ -19,14 +19,14 @@ import {
   type NavigationItem
 } from './protected-navigation-config'
 import { NavLink } from './protected-navigation-parts'
-import { useNavigationLabels } from './use-navigation-labels'
+import type { Route } from 'next'
 
 export const NavigationRail = ({
   entries,
   isActivePath
 }: {
   entries: (NavigationItem | NavigationGroup)[]
-  isActivePath: (href: string) => boolean
+  isActivePath: (href: Route) => boolean
 }) => {
   const railId = useId()
   const styles = variantStyles.rail
@@ -54,7 +54,7 @@ export const NavigationRail = ({
                 )
               }
               if (!entry.items.length) {
-                // A group without sub-pages, such as System health, is a plain destination.
+                // A group without other pages is a plain destination.
                 if (!entry.href) return null
                 return (
                   <NavLink
@@ -136,19 +136,15 @@ const NavigationRailItems = ({
   isActivePath
 }: {
   group: NavigationGroup
-  isActivePath: (href: string) => boolean
+  isActivePath: (href: Route) => boolean
 }) => {
   const styles = variantStyles.rail
   const statuses = usePlatformHealth()
   const healthState = useTranslations('shell.health.state')
-  const labels = useNavigationLabels()
   const issue = group.healthId ? statuses[group.healthId] : undefined
   const overviewHealthId = hasChildWithSameHealth(group.healthId, group.items) ? undefined : group.healthId
   const items = group.href
-    ? [
-        { name: labels.page('overview'), href: group.href, Icon: group.Icon, healthId: overviewHealthId },
-        ...group.items
-      ]
+    ? [{ name: group.label, href: group.href, Icon: group.Icon, healthId: overviewHealthId }, ...group.items]
     : group.items
   const shortcuts = items.flatMap(item => (item.shortcut ? [item.shortcut] : []))
   return (

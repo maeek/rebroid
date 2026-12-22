@@ -3,6 +3,7 @@
 import { IconChevronDown, IconHammer } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { pagePath } from '@/shared/navigation/path'
 import { useGappsBuildController } from './hooks/use-gapps-build-controller'
 import { GappsBuildConfiguration } from './sections/gapps-build-configuration'
 import { GappsBuildProgress } from './sections/gapps-build-progress'
@@ -122,7 +123,7 @@ const pendingController: GappsBuildController = {
   activeJob: null,
   androidVersion: '16',
   presets: [],
-  createAppHref: '/machines/new/android?kind=managed',
+  createAppHref: pagePath('/machines/new/android'),
   isClearing: false,
   isCancelling: false,
   isRunning: false,

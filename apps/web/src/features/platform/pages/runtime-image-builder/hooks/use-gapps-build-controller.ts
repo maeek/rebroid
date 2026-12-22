@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { buildTargetImageError } from '../model/build-validation'
 import { useActiveImageBuild } from './use-active-image-build'
 import { useBuildIssueText } from './use-build-issue-text'
@@ -69,14 +70,14 @@ export const useGappsBuildController = ({ presetResponse, initialJob, uploadedAp
     }
   }
 
-  const createAppQuery = new URLSearchParams({ image: activeJob?.targetImage ?? targetImage })
-  if (uploadedApkId) createAppQuery.set('apk', uploadedApkId)
-
   return {
     activeJob,
     androidVersion,
     presets: presetResponse.presets,
-    createAppHref: `/machines/new/android?kind=managed&${createAppQuery.toString()}`,
+    createAppHref: withQuery(pagePath('/machines/new/android'), {
+      image: activeJob?.targetImage ?? targetImage,
+      apk: uploadedApkId
+    }),
     isClearing,
     isCancelling,
     isRunning,

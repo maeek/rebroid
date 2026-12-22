@@ -1,28 +1,46 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Visible } from '@/components/ui/visible'
 import { cn } from '@/lib/utils'
-import { PageBreadcrumbRow, PageBreadcrumbs, type PageBreadcrumbItem } from '@/shared/ui/page/page-breadcrumbs'
+import { appPage, isResourcePage, type AppPath } from '@/shared/navigation/pages'
+import { PageBreadcrumbRow, PageBreadcrumbs } from '@/shared/ui/page/page-breadcrumbs'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
+import { PageTrail } from '@/shared/ui/page/page-trail'
 import { WorkspaceSearchSlot } from '@/shared/ui/workspace-search/header-slot'
 import styles from './page-toolbar.module.css'
 
 export const compactPageActionClassName = styles.compactPageAction
+
+/** A console page is named by the navigation registry; a title is for naming the resource it shows. */
+export type RegisteredPage = {
+  page: AppPath
+  title?: ReactNode
+  /** The resource's name in the trail, where the title is not that name as text. */
+  resource?: ReactNode
+  /** The name of the resource above that one, where the address names two. */
+  parentResource?: ReactNode
+  /** One more crumb, for a view of the page that has no address of its own. */
+  detail?: ReactNode
+}
+export type UnregisteredPage = {
+  page?: undefined
+  title: ReactNode
+  resource?: undefined
+  parentResource?: undefined
+  detail?: undefined
+}
 
 type PageHeaderProps = {
   secondaryActions?: ReactNode
   actions?: ReactNode
   breadcrumbTools?: ReactNode
   breadcrumbRefresh?: ReactNode
-  breadcrumbLabel?: ReactNode
   className?: string
   description?: ReactNode
   desktopOnlyBreadcrumbRow?: boolean
   leading?: ReactNode
-  section?: PageBreadcrumbItem
   subtitle?: ReactNode
-  title: ReactNode
   titleBadge?: ReactNode
-  trail?: PageBreadcrumbItem[]
   badges?: ReactNode
   meta?: ReactNode
 }
@@ -37,27 +55,28 @@ export const PageHeader = ({
   secondaryActions,
   breadcrumbTools,
   breadcrumbRefresh,
-  breadcrumbLabel,
   className,
   description,
   desktopOnlyBreadcrumbRow = false,
   leading,
-  section,
   subtitle,
-  title,
+  page,
+  title: givenTitle,
+  resource,
+  parentResource,
+  detail,
   titleBadge,
-  trail = [],
   badges,
   meta,
   compact,
   inlineActions = false
-}: PageHeaderProps & { compact?: boolean; inlineActions?: boolean }) => {
-  const currentLabel = breadcrumbLabel ?? title
-  const lastItem = trail.at(-1) ?? section
-  const currentAlreadyPresent =
-    typeof lastItem?.label === 'string' && typeof currentLabel === 'string' && lastItem.label === currentLabel
-  const breadcrumbTrail = [...(section ? [section] : []), ...trail]
-  const showBreadcrumbs = breadcrumbTrail.length > 0 || Boolean(breadcrumbTools)
+}: PageHeaderProps & (RegisteredPage | UnregisteredPage) & { compact?: boolean; inlineActions?: boolean }) => {
+  const t = useTranslations('shell.navigation.pages')
+  const pageName = page && t(appPage(page).title)
+  const title = givenTitle ?? pageName
+  const resourceName = resource ?? (typeof title === 'string' ? title : undefined)
+  const currentLabel = detail ?? (page && !isResourcePage(page) ? pageName : (resourceName ?? pageName))
+  const showBreadcrumbs = Boolean(page || compact || breadcrumbTools)
   const showBreadcrumbRow = showBreadcrumbs || Boolean(breadcrumbRefresh)
   const showCompactTitle =
     compact ??
@@ -70,9 +89,6 @@ export const PageHeader = ({
       !badges &&
       !meta &&
       !subtitle)
-  const breadcrumbs = currentAlreadyPresent
-    ? [...breadcrumbTrail.slice(0, -1), { label: currentLabel }]
-    : [...breadcrumbTrail, { label: currentLabel }]
   const alignBadgesWithLeading = Boolean(leading && badges)
   const heading = (
     <h1
@@ -138,10 +154,19 @@ export const PageHeader = ({
               breadcrumbTools && styles.listBreadcrumbRow
             )}
           >
-            {showBreadcrumbs ? (
+            {showBreadcrumbs && page ? (
+              <PageTrail
+                className='min-w-0 flex-1'
+                page={page}
+                resource={resourceName}
+                parentResource={parentResource}
+                detail={detail}
+              />
+            ) : null}
+            {showBreadcrumbs && !page ? (
               <PageBreadcrumbs
                 className='min-w-0 flex-1'
-                items={breadcrumbs}
+                items={[{ label: title }]}
               />
             ) : null}
             {breadcrumbTools}
@@ -218,10 +243,10 @@ export const PageHeader = ({
 }
 
 export const CompactPageHeader = (
-  props: Omit<PageHeaderProps, 'desktopOnlyBreadcrumbRow' | 'titleBadge'> & {
-    section: PageBreadcrumbItem
-    inlineActions?: boolean
-  }
+  props: Omit<PageHeaderProps, 'desktopOnlyBreadcrumbRow' | 'titleBadge'> &
+    RegisteredPage & {
+      inlineActions?: boolean
+    }
 ) => (
   <PageHeader
     {...props}

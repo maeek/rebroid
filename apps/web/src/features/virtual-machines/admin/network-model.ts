@@ -1,3 +1,4 @@
+import { pagePath } from '@/shared/navigation/path'
 import type { VirtualMachineNetwork, VirtualMachineNetworkAction } from '@/shared/contracts/virtual-machines'
 import type { MachineStateTone } from '@/shared/model/machines/machine-state-tone'
 
@@ -6,8 +7,10 @@ type NetworkRange = VirtualMachineNetwork['ipRanges'][number]
 
 export const networkKey = (network: NetworkTarget) => `${network.hostId}/${network.uuid}`
 
+export const networkPage = '/admin/virtual-machines/networks/[hostId]/[networkUuid]'
+
 export const networkHref = (network: NetworkTarget) =>
-  `/virtual-machines/networks/${encodeURIComponent(network.hostId)}/${encodeURIComponent(network.uuid)}`
+  pagePath(networkPage, { hostId: network.hostId, networkUuid: network.uuid })
 
 export const networkStateTone = (state: VirtualMachineNetwork['state']): MachineStateTone =>
   state === 'active' ? 'success' : 'neutral'
@@ -35,4 +38,6 @@ export const networkViews = ['overview', 'configuration', 'leases', 'machines', 
 export type NetworkView = (typeof networkViews)[number]
 
 export const networkViewHref = (network: NetworkTarget, view: NetworkView) =>
-  view === 'overview' ? networkHref(network) : `${networkHref(network)}/${view}`
+  view === 'overview'
+    ? networkHref(network)
+    : pagePath(`${networkPage}/${view}`, { hostId: network.hostId, networkUuid: network.uuid })

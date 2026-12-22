@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Preferences",
-    "title": "Security",
     "description": "Manage your password, multi-factor authentication, and active sessions."
   },
   "password": {

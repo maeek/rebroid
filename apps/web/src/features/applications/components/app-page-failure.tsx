@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { pagePath } from '@/shared/navigation/path'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 
 export type AppPageFailureState = {
@@ -26,7 +27,7 @@ export const AppPageFailure = ({ failure = { kind: 'not-found' } }: { failure?: 
       requestId={requestId}
       backAction={{
         label: t('back'),
-        href: '/machines',
+        href: pagePath('/machines'),
         variant: kind === 'unavailable' ? 'secondary' : 'primary'
       }}
     />

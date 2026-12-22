@@ -6,7 +6,7 @@ import Database from 'better-sqlite3'
 import { seedBenchmarkDirectory } from './benchmark-directory.mjs'
 import { withDeviceBenchmark } from './device-benchmark.mjs'
 
-const firewallPath = '/security/firewall'
+const firewallPath = '/admin/networking/firewall'
 const healthy = { ok: true, status: 'healthy', message: 'Available' }
 const services = Object.fromEntries(
   ['orchestrator', 'docker', 'runtime', 'display', 'firewall', 'ocr'].map(key => [key, healthy])
@@ -75,7 +75,7 @@ await withDeviceBenchmark({ respond }, async ({ app, browser, origin, signedIn, 
           try {
             const page = await context.newPage()
             await page.addInitScript(observeNavigation, firewallPath)
-            await page.goto(mode === 'click' ? '/platform/services' : firewallPath, { waitUntil: 'domcontentloaded' })
+            await page.goto(mode === 'click' ? '/admin/system/health' : firewallPath, { waitUntil: 'domcontentloaded' })
             if (mode === 'click') {
               await page.getByRole('link', { name: 'Firewall agent', exact: true }).click()
             }

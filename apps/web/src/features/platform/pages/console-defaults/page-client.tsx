@@ -9,6 +9,7 @@ import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { pickGeneralUiSettings, type GeneralUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { resetGeneralUiSettings, saveGeneralUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
+import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -24,7 +25,6 @@ export const ConsoleDefaultsPageClient = ({
   loading?: boolean
 }) => {
   const t = useTranslations('platformPages.consoleDefaults')
-  const pages = useTranslations('shell.navigation.pages')
   const failureText = useFailureText()
   const [settings, setSettings] = useState(initialSettings)
   const [committed, setCommitted] = useState(initialSettings)
@@ -81,10 +81,9 @@ export const ConsoleDefaultsPageClient = ({
     >
       <StandardPage className='gap-2'>
         <CompactPageHeader
-          section={{ label: pages('administration'), href: '/admin' }}
-          title={pages('viewerDefaults')}
+          page='/admin/android/viewer'
           description={t.rich('header.description', {
-            link: chunks => <ResourceLink href='/platform/runtime'>{chunks}</ResourceLink>
+            link: chunks => <ResourceLink href={pagePath('/admin/android/defaults')}>{chunks}</ResourceLink>
           })}
         />
         <PageContent>

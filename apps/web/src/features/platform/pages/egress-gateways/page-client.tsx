@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
+import { pagePath } from '@/shared/navigation/path'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { AddEgressGatewayDialog } from '@/shared/ui/network/add-egress-gateway-dialog'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
@@ -48,7 +49,7 @@ const declinedRestartToast = (t: EgressGatewayTranslator, gateway: EgressGateway
 
 const hostRequirementsHref = 'https://github.com/maeek/rebroid/blob/main/docs/egress-gateways.md#host-requirements'
 
-// The orchestrator's reasons when a feature is off; those are fixed under Feature management, not on the host.
+// The orchestrator's reasons when a feature is off; those are fixed under System → Features, not on the host.
 const featureOffReasons = new Set(['Firewall enforcement is turned off.', 'Egress gateways are turned off.'])
 
 const UnavailableNotice = ({ list }: { list: EgressGatewayList }) => {
@@ -71,7 +72,7 @@ const UnavailableNotice = ({ list }: { list: EgressGatewayList }) => {
             variant='outline'
             size='sm'
           >
-            <Link href='/platform/features'>{t('openFeatures')}</Link>
+            <Link href={pagePath('/admin/system/features')}>{t('openFeatures')}</Link>
           </Button>
         ) : (
           <Button
@@ -206,8 +207,7 @@ export const EgressGatewaysPageClient = ({
       className='gap-2'
     >
       <CompactPageHeader
-        section={{ label: t('page.section') }}
-        title={t('page.title')}
+        page='/admin/networking/egress-gateways'
         description={t('page.description')}
         actions={
           // While the host can't route, the notice below says why and what to do instead.

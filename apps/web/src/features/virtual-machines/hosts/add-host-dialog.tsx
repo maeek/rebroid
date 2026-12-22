@@ -20,6 +20,7 @@ import {
 import { toast } from '@/hooks/use-toast'
 import { createHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
+import { pagePath } from '@/shared/navigation/path'
 import { AddHostStepper, type AddedHostKind } from './add-host-stepper'
 import { AddSshHostSteps, type SshStep } from './add-ssh-host-steps'
 import { AgentAddressField, HostDialogBody, HostEnrolmentStep } from './host-dialog-parts'
@@ -221,7 +222,7 @@ export const AddHostDialog = ({
   const close = () => onOpenChange(false)
   const openHost = () => {
     onOpenChange(false)
-    if (host) router.push(`/virtual-machines/hosts/${encodeURIComponent(host.id)}`)
+    if (host) router.push(pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId: host.id }))
   }
 
   let content = (

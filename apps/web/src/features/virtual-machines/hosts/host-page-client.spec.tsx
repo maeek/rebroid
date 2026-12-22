@@ -16,7 +16,7 @@ import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const replace = vi.fn()
 const refresh = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace, refresh }) }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ push: vi.fn(), replace, refresh }) }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({
   acceptHostKeyAction: vi.fn(),
@@ -84,7 +84,7 @@ describe('a connected host with an agent', () => {
     expect(screen.getByText('Agent')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
       'href',
-      '/virtual-machines/hosts/lab-1/settings'
+      '/admin/virtual-machines/hosts/lab-1/settings'
     )
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -134,9 +134,9 @@ describe('a connected host with an agent', () => {
     expect(screen.getByRole('heading', { name: 'On this host' })).toBeInTheDocument()
     const links = screen.getAllByRole('link', { name: 'Open list' }).map(link => link.getAttribute('href'))
     expect(links).toEqual([
-      '/virtual-machines/machines?host=lab-1',
-      '/virtual-machines/networks?host=lab-1',
-      '/virtual-machines/storage-pools?host=lab-1'
+      '/admin/virtual-machines/machines?host=lab-1',
+      '/admin/virtual-machines/networks?host=lab-1',
+      '/admin/virtual-machines/storage-pools?host=lab-1'
     ])
     expect(screen.getByText('1 active')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Needs attention' })).toBeInTheDocument()
@@ -396,7 +396,7 @@ describe('removing a host', () => {
     expect(removeHostAction).not.toHaveBeenCalled()
     fireEvent.click(confirm)
     await waitFor(() => expect(removeHostAction).toHaveBeenCalledWith('lab-1'))
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/virtual-machines/hosts'))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin/virtual-machines/hosts'))
   })
 
   it('lists the machines that become unusable', async () => {

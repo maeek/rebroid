@@ -1,20 +1,6 @@
-import { VirtualMachinePageEntry } from '@/features/virtual-machines/machine/machine-page-entry'
-import { requireFeature } from '@/server/orchestrator/features'
+import { machineSectionPage } from '@/features/virtual-machines/machine/machine-page-entry'
+import { pageMetadata } from '@/shared/navigation/page-metadata'
 
-export default async function VirtualMachineConsolePage({
-  params
-}: {
-  params: Promise<{ hostId: string; uuid: string }>
-}) {
-  await requireFeature('feature.virtual-machines')
-  const { hostId, uuid } = await params
-  return (
-    <VirtualMachinePageEntry
-      hostId={hostId}
-      uuid={uuid}
-      routeView='console'
-      search={{}}
-      renderActivity={() => null}
-    />
-  )
-}
+export const generateMetadata = pageMetadata('/machines/vm/[hostId]/[uuid]/console')
+
+export default machineSectionPage('console')

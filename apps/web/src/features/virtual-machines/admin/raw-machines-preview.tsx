@@ -1,5 +1,6 @@
 'use client'
 
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { RawMachinesPageClient } from './raw-machines-page-client'
 import type {
   VirtualMachineDetailRead,
@@ -151,10 +152,21 @@ export const RawMachinesPreview = () => (
 export const previewHardwareLinks = {
   disks: {
     vda: {
-      href: '/virtual-machines/storage-pools/local/default-pool?volume=build-ubuntu.qcow2',
+      href: withQuery(
+        pagePath('/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]', {
+          hostId: 'local',
+          poolUuid: 'default-pool'
+        }),
+        { volume: 'build-ubuntu.qcow2' }
+      ),
       pool: 'default',
       volume: 'build-ubuntu.qcow2'
     }
   },
-  networks: { default: '/virtual-machines/networks/local/default-network' }
+  networks: {
+    default: pagePath('/admin/virtual-machines/networks/[hostId]/[networkUuid]', {
+      hostId: 'local',
+      networkUuid: 'default-network'
+    })
+  }
 }

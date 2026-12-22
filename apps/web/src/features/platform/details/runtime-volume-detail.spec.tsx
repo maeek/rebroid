@@ -10,7 +10,7 @@ import { readVolumeInspect, RuntimeVolumePageContent } from './runtime-volume-de
 import type { PlatformVolumeDetails, PlatformVolumeSize } from '@/shared/contracts/platform'
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => router }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => router }))
 vi.mock('@/server/orchestrator/platform/volume-actions', () => ({
   measurePlatformVolumeSizesAction: vi.fn(),
   removePlatformVolumeAction: vi.fn()
@@ -69,7 +69,7 @@ describe('RuntimeVolumePageContent', () => {
     render(<RuntimeVolumePageContent details={details()} />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'rebroid-app-1-data' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Volumes' })).toHaveAttribute('href', '/runtime/volumes')
+    expect(screen.getByRole('link', { name: 'Volumes' })).toHaveAttribute('href', '/admin/docker/volumes')
     expect(screen.getByRole('link', { name: 'Pixel' })).toHaveAttribute('href', '/machines/android/app-1')
     expect(screen.getByText('/var/lib/docker/volumes/rebroid-app-1-data/_data')).toBeVisible()
     expect(screen.getByText(/Not measured yet/)).toHaveTextContent('Measure Docker volume sizes')
@@ -116,7 +116,7 @@ describe('RuntimeVolumePageContent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove volume' }))
 
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/runtime/volumes'))
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/admin/docker/volumes'))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
     expect(removePlatformVolumeAction).toHaveBeenCalledTimes(1)

@@ -42,7 +42,7 @@ describe('authorized device inventory', () => {
   it('shows only authorized creation paths', () => {
     expect(addDeviceAction(true, true)?.href).toBe('/machines/new')
     expect(addDeviceAction(true, false)?.href).toBe('/machines/new/android')
-    expect(addDeviceAction(false, true)?.href).toBe('/machines/new/android?kind=external')
+    expect(addDeviceAction(false, true)?.href).toBe('/machines?connect=external')
     expect(addDeviceAction(false, false)).toBeNull()
   })
   it('treats a virtual machine as its own kind, with host, tag and search filters that devices never match', () => {

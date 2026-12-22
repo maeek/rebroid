@@ -17,6 +17,7 @@ import {
 } from '@/server/orchestrator/settings/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { isModelDownloadActive } from '@/shared/model/ai-model-download'
+import { pagePath } from '@/shared/navigation/path'
 import {
   createProviderModelRows,
   emptyModel,
@@ -297,7 +298,9 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
       saveFeedback.confirmSaved(JSON.stringify(nextProvider))
       setSavedProvider(saved)
       if (saved.id !== initialProvider.id) {
-        afterClosingBackEntry(() => router.replace(`/platform/ai/${encodeURIComponent(saved.id)}`))
+        afterClosingBackEntry(() =>
+          router.replace(pagePath('/admin/integrations/ai-providers/[providerId]', { providerId: saved.id }))
+        )
       } else {
         router.refresh()
       }

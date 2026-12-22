@@ -44,7 +44,6 @@
     "tagDetail": "Tag automatyzacji z kolorem plakietki"
   },
   "workspace": {
-    "breadcrumb": "Przepływy",
     "nameLabel": "Nazwa przepływu",
     "history": "Historia edycji przepływu",
     "undo": "Cofnij",
@@ -62,7 +61,7 @@
     "modelsFailedTitle": "Nie udało się wczytać modeli planowania",
     "noModelTitle": "Dodaj model planowania",
     "modelsFailedDescription": "Odśwież edytor przepływu i spróbuj ponownie.",
-    "noModelDescription": "Włącz model o przeznaczeniu Planowanie w sekcji Platforma → AI.",
+    "noModelDescription": "Włącz model o przeznaczeniu Planowanie w sekcji Integracje → Dostawcy AI.",
     "openAiSettings": "Otwórz ustawienia AI",
     "promptLabel": "Opisz swój przepływ",
     "promptPlaceholder": "Na przykład: otwórz aplikację i poczekaj na ekran główny…",

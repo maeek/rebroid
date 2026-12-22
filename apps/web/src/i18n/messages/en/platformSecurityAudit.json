@@ -1,6 +1,5 @@
 {
   "page": {
-    "title": "Security audit",
     "description": "How Android containers, the container engine and the host are set up, and what can be changed."
   },
   "scope": {

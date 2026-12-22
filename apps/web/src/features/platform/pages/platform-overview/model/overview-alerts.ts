@@ -1,11 +1,13 @@
 import { formatBytes } from '@/lib/format-bytes'
 import { activeBackupJob, backupJobProgress, recentBackupOutcome } from '@/shared/model/backups/backup-presentation'
 import { dockerRuntimeHealth, type DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
+import { pagePath } from '@/shared/navigation/path'
 import { egressStatePresentation } from '../../egress-gateways/egress-gateway-text'
 import type { EgressGatewayTranslator } from '../../egress-gateways/egress-gateway-translator'
 import type { Locale } from '@/i18n/locales'
 import type { BackupJob } from '@/shared/contracts/backups'
 import type { OverviewAlertInputs } from '@/shared/contracts/overview-alerts'
+import type { Route } from 'next'
 import type { useTranslations } from 'next-intl'
 
 /** The alert messages and the language their numbers are written in. */
@@ -25,24 +27,24 @@ export type OverviewAlert = {
   tone: OverviewAlertTone
   title: string
   detail?: string
-  href: string
+  href: Route
   /** 0 to 100 for work in progress with a known size. */
   progress?: number | null
 }
 
-// The same limits the System health page marks.
+// The same limits the Health page marks.
 const cpuWarningPercent = 90
 const memoryWarningPercent = 90
 const storageWarningBytes = 10 * 1024 ** 3
 const storageDangerBytes = 2 * 1024 ** 3
 
-const systemHealthHref = '/platform/services'
+const systemHealthHref = pagePath('/admin/system/health')
 
 const services = [
-  { key: 'display', href: '/platform/casting' },
-  { key: 'firewall', href: '/security/firewall' },
-  { key: 'ocr', href: '/platform/ocr' },
-  { key: 'docker', href: '/runtime/docker' }
+  { key: 'display', href: pagePath('/admin/android/display') },
+  { key: 'firewall', href: pagePath('/admin/networking/firewall') },
+  { key: 'ocr', href: pagePath('/admin/integrations/ocr') },
+  { key: 'docker', href: pagePath('/admin/docker') }
 ] as const
 
 const serviceAlert = (
@@ -124,7 +126,7 @@ const backupAlerts = (
         tone: 'info',
         title: active.status === 'queued' ? t('backup.queued') : t('backup.running'),
         detail: backupProgress(active, now),
-        href: '/platform/backups',
+        href: pagePath('/admin/system/backups'),
         progress: backupJobProgress(active)
       }
     ]
@@ -136,7 +138,7 @@ const backupAlerts = (
         tone: 'danger',
         title: t('backup.failed'),
         detail: outcome.error?.trim() || undefined,
-        href: '/platform/backups'
+        href: pagePath('/admin/system/backups')
       }
     ]
   const notRestarted = outcome?.devicesNotRestarted?.length ?? 0
@@ -147,7 +149,7 @@ const backupAlerts = (
         tone: 'warning',
         title: t('backup.notRestarted.title', { count: notRestarted }),
         detail: t('backup.notRestarted.detail'),
-        href: '/platform/backups'
+        href: pagePath('/admin/system/backups')
       }
     ]
   return []
@@ -159,7 +161,7 @@ const aiAlerts = (issues: OverviewAlertInputs['aiBillingIssues'], { t }: Overvie
     tone: 'warning',
     title: t(`ai.issue.${issue.code}`),
     detail: t('ai.detail'),
-    href: `/platform/ai/${encodeURIComponent(providerId)}`
+    href: pagePath('/admin/integrations/ai-providers/[providerId]', { providerId })
   }))
 
 const gatewayAlerts = (
@@ -176,7 +178,7 @@ const gatewayAlerts = (
         tone: state.tone === 'danger' ? 'danger' : 'warning',
         title: t('gateway.title', { name: gateway.name, state: state.label }),
         detail: state.description,
-        href: '/security/egress-gateways'
+        href: pagePath('/admin/networking/egress-gateways')
       } satisfies OverviewAlert
     ]
   })

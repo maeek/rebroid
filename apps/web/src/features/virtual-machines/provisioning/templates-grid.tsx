@@ -9,9 +9,10 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { machineIconFor } from '@/shared/model/virtual-machines/os-preset-icons'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
+import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -22,7 +23,8 @@ import type { VirtualMachineTemplate } from '@/shared/contracts/virtual-machines
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
 
-const templateEditHref = (template: Pick<VirtualMachineTemplate, 'id'>) => `/virtual-machines/templates/${template.id}`
+const templateEditHref = (template: Pick<VirtualMachineTemplate, 'id'>) =>
+  pagePath('/admin/virtual-machines/templates/[id]', { id: template.id })
 
 const usedUp = (template: VirtualMachineTemplate) =>
   template.maxPerUser !== null && template.ownedByCaller >= template.maxPerUser
@@ -36,9 +38,7 @@ export const TemplatesGrid = ({
   mode,
   hostNames = {},
   loading = false,
-  onDelete,
-  renderPage,
-  sectionTitle
+  onDelete
 }: {
   templates: VirtualMachineTemplate[]
   /** `manage` for administrators, `browse` for the registry. */
@@ -46,10 +46,6 @@ export const TemplatesGrid = ({
   hostNames?: Record<string, string>
   loading?: boolean
   onDelete?: (template: VirtualMachineTemplate) => void
-  /** Puts the grid's toolbar in the page header, as the registry does. */
-  renderPage?: DataGridPageLayout
-  /** Lists the templates as one titled section among others on a page, hugging its rows. */
-  sectionTitle?: string
 }) => {
   const t = useTranslations('virtualMachines.templates')
   const tPresets = useTranslations('virtualMachines.provisioning.presets')
@@ -233,13 +229,12 @@ export const TemplatesGrid = ({
           onSubmit: setSearch
         }}
         disabled={loading}
-        {...(sectionTitle ? { sectionTitle } : { renderPage })}
       >
         <DataGrid
           loading={loading}
           columns={columns}
           data={sorted}
-          fillPage={!sectionTitle}
+          fillPage
           focusRow={focusRow}
           getRowId={template => template.id}
           sorting={sorting}

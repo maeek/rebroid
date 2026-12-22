@@ -73,19 +73,19 @@ Optional AI can draft a workflow from a description, or operate a device from a 
     <td><img src="docs/images/device-network.webp" alt="Device network tab with firewall enforcement status and the network access choice"></td>
   </tr>
   <tr>
-    <td><b>System health</b><br>Host resources, device capacity and the services Rebroid depends on.</td>
+    <td><b>Health</b><br>Host resources, device capacity and the services Rebroid depends on.</td>
     <td><b>Container terminal</b><br>A shell inside a device container, with quick commands.</td>
   </tr>
   <tr>
-    <td><img src="docs/images/system-health.webp" alt="System health page with CPU, memory and service status"></td>
+    <td><img src="docs/images/system-health.webp" alt="Health page with CPU, memory and service status"></td>
     <td><img src="docs/images/container-terminal.webp" alt="Terminal connected to a device container with quick command buttons"></td>
   </tr>
   <tr>
-    <td><b>Feature management</b><br>Turn workflows, AI, streaming, external devices and more on or off.</td>
+    <td><b>Features</b><br>Turn workflows, AI, streaming, external devices and more on or off.</td>
     <td><b>Maintenance tasks</b><br>Scheduled Docker cleanup, data retention and integrity checks.</td>
   </tr>
   <tr>
-    <td><img src="docs/images/feature-management.webp" alt="Feature management page with switches for platform capabilities"></td>
+    <td><img src="docs/images/feature-management.webp" alt="Features page with switches for platform capabilities"></td>
     <td><img src="docs/images/maintenance-tasks.webp" alt="Maintenance tasks table with schedules and Run now actions"></td>
   </tr>
   <tr>
@@ -146,7 +146,7 @@ Open [https://localhost:3443](https://localhost:3443) and sign in as `admin`, th
 
 **4. Create your first device**
 
-Go to **Devices → Add device → Create virtual device**, give it a name and create it. When Android has booted, choose **Open live screen**. 🎉
+Go to **Machines → New machine → Android device**, give it a name and create it. When Android has booted, choose **Open live screen**. 🎉
 
 ## What next?
 

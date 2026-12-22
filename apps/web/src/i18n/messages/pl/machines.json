@@ -145,7 +145,6 @@
     "quickAction": "{action} — {name}"
   },
   "chooser": {
-    "title": "Nowa maszyna",
     "options": "Rodzaje maszyn",
     "managed": {
       "title": "Urządzenie z Androidem",

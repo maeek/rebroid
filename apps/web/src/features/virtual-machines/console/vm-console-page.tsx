@@ -6,6 +6,7 @@ import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
+import { pagePath } from '@/shared/navigation/path'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { MachineDocumentIdentity } from '@/shared/ui/machine-icon/machine-document-identity'
 import { StateView } from '@/shared/ui/state-view'
@@ -31,7 +32,7 @@ export const VmConsolePage = async ({ params }: { params: Promise<{ hostId: stri
           title={t('viewerErrorTitle')}
           description={t('viewerErrorDescription')}
           requestId={read.failure.requestId}
-          actions={[{ label: t('backToDevices'), href: '/machines', variant: 'ghost' }]}
+          actions={[{ label: t('backToDevices'), href: pagePath('/machines'), variant: 'ghost' }]}
         />
       </main>
     )
@@ -54,7 +55,7 @@ export const VmConsolePage = async ({ params }: { params: Promise<{ hostId: stri
             uuid={uuid}
             initial={read.data}
             abilities={abilities}
-            hostHref={user.isPlatformAdmin ? `/virtual-machines/hosts/${encodeURIComponent(hostId)}` : undefined}
+            hostHref={user.isPlatformAdmin ? pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId }) : undefined}
             className='min-h-0 flex-1 rounded-none border-0'
           />
         </VirtualMachineEventsProvider>

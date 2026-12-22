@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Administration",
-    "title": "Audit log",
     "description": "Review administrative and application activity. Select an event to inspect its details."
   },
   "loadingApplication": "Application",

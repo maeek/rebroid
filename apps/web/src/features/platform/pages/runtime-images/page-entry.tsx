@@ -11,16 +11,12 @@ const RuntimeImagesPageContent = async ({ searchParams }: { searchParams?: Promi
   const result = await readOrchestratorPage(() => loadRuntimeImagesPageData(query))
 
   if (!result.ok) {
-    const [t, pages] = await Promise.all([
-      getTranslations('platformPages.runtimeInventory.images'),
-      getTranslations('shell.navigation.pages')
-    ])
+    const t = await getTranslations('platformPages.runtimeInventory.images')
     return (
       <PlatformRouteUnavailable
-        title={t('title')}
+        page='/admin/docker/images'
         description={t('description')}
         requestId={result.failure.requestId}
-        section={{ label: pages('docker') }}
       />
     )
   }

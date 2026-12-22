@@ -63,30 +63,38 @@ These encode a kind by which optional fields are set, and need a union:
 
 ## Routes
 
-Rules: a path segment, its breadcrumb and its sidebar entry are the same thing. Every breadcrumb is a link the account may open. One thing has one URL. Sections of a detail page are path segments; query parameters are for filters and one-off actions.
+Built. Rules: a path segment, its breadcrumb and its sidebar entry are the same thing. Every breadcrumb is a link the account may open; a group without its own page gets none. One thing has one URL. Sections of a detail page are path segments; query parameters are for filters and one-off actions.
 
-| Area | New paths | Replaces |
+`apps/web/src/shared/navigation/areas` registers every page once, with its name, its place in the sidebar and who sees it. The sidebar, breadcrumbs, headings, search and browser tabs read it, and the breadcrumbs follow from the path. Guards on the server still decide access.
+
+| Area | Paths | Replaces |
 | --- | --- | --- |
-| Machines | `/machines`, `/machines/new/{android,external,vm}`, `/machines/{android,external}/[id]/[section]`, `/machines/vm/[host]/[uuid]/[section]` | `?view=` sections, `/virtual-machines/machines/[host]/[uuid]` |
-| Registry | `/registry/apks`, `/registry/apks/[id]`, `/registry/apks/review`, `/registry/templates` | `/registry?apk=`, `/virtual-machines/templates` |
-| Automations | `/automations/workflows/[id]/runs/[run]`, `/automations/{runs,schedules,webhooks}` | `/automations/[id]/traces?run=`, `/automations/triggers` |
+| Machines | `/machines`, `/machines/new/{android,vm}`, `/machines/vm/[host]/[uuid]/[section]`, `/machines/{android,external}/[id]/[section]` | `?view=` sections, `/virtual-machines/machines/[host]/[uuid]` |
+| Registry | `/registry/apks`, `/registry/apks/[id]`, `/registry/templates` | `/registry?apk=` |
+| Automations | `/automations/workflows`, `/automations/workflows/new`, `/automations/workflows/[id]/runs/[run]`, `/automations/{schedules,webhooks,runs}`, `/automations/runs/active` | `/automations`, `/automations/create`, `/automations/[id]/traces?run=`, `/automations/triggers` |
 | Admin overview | `/admin` | `/platform` |
-| Admin, hosts | `/admin/hosts/[host]` (Docker and libvirt) | `/virtual-machines/hosts` |
-| Admin, Docker | `/admin/docker/{containers,images,networks,volumes}` | `/runtime/*` |
-| Admin, VMs | `/admin/virtual-machines/{machines,networks,storage-pools}` | `/virtual-machines/*` |
+| Admin, Docker | `/admin/docker`, `/admin/docker/{containers,images,networks,volumes}/[id]/[section]` | `/runtime/*` |
+| Admin, VMs | `/admin/virtual-machines/{hosts,machines,networks,storage-pools,templates}` | `/virtual-machines/*` |
 | Admin, Android | `/admin/android/{defaults,display,viewer,external-devices}` | `/platform/{runtime,casting,console,external-adb}` |
 | Admin, networking | `/admin/networking/{firewall,egress-gateways}` | `/security/{firewall,egress-gateways}` |
-| Admin, system | `/admin/system/{health,features,maintenance-tasks,backups,logs}` | `/platform/{services,features,scheduler,backups,logging}` |
+| Admin, system | `/admin/system/{health,features,maintenance-tasks,backups,logs}`, `/admin/system/health/orchestrator` | `/platform/{services,features,scheduler,backups,logging}` |
 | Admin, integrations | `/admin/integrations/{ai-providers,ocr}` | `/platform/{ai,ocr}` |
 | Admin, security | `/admin/security/{users,groups,account-policy,audit-log,security-audit}` | `/security/*` |
 | Account | `/account/{preferences,security}`, `/setup/{password,mfa,usage}` | `/preferences/*`, `/account/*` |
 
-No redirects for old paths. ADR-0008 asks for them and needs amending. The page for active runs stays separate, because people without access to all runs can open it. Typed routes go on first, so the compiler finds broken links.
+Where this differs from the first plan:
+
+- Hosts and VM templates stay under `/admin/virtual-machines`. `/registry/templates` shows the same templates to people who may create machines.
+- `/registry/apks/review` does not exist: reviewers get more actions in the same list, not another view.
+- `/machines/new/external` does not exist: connecting a phone is a dialog over the current page, opened from elsewhere with `/machines?connect=external`.
+- `/registry` and `/automations` only send on to a page below them.
+
+Old paths are not redirected. The page for active runs stays separate, because people without access to all runs can open it. Routes are typed, so the compiler finds broken links.
 
 ## Order
 
 1. **Fixes and round trips** (done): everything the review confirmed that doesn't depend on the rest.
-2. **Routes:** typed routes, then the move, with titles and breadcrumbs from one registry.
+2. **Routes** (done): typed routes, then the move, with titles and breadcrumbs from one registry.
 3. **Agent, first part:** connection, enrolment and versions; the existing `libvirt` module behind it; snapshot and changes; consoles. SSH stays as a second way, not recommended.
 4. **Bulk actions and one event stream** per browser tab, replacing about 20 timers.
 5. **Contracts,** one capability at a time, starting with virtual machines.

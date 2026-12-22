@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/lib/hsl-from-text'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -45,7 +46,7 @@ const sortUsers = (users: UserListEntry[], names: GroupNames, sorting: SortingSt
 }
 
 const UserIdentity = ({ user }: { user: UserListEntry }) => (
-  <ResourceLink href={`/security/users/${user.id}`}>
+  <ResourceLink href={pagePath('/admin/security/users/[id]', { id: user.id })}>
     <div className='flex min-w-0 items-center gap-3'>
       <Avatar className='size-9'>
         <AvatarImage src={user.avatarDataUrl ?? ''} />
@@ -74,7 +75,7 @@ const GroupBadges = ({ user, names }: { user: UserListEntry; names: GroupNames }
         key: groupId,
         label,
         node: (
-          <ResourceLink href={`/security/groups/${groupId}`}>
+          <ResourceLink href={pagePath('/admin/security/groups/[id]', { id: groupId })}>
             <Badge
               variant='neutral'
               className='max-w-full truncate text-primary hover:underline'
@@ -149,7 +150,7 @@ export const UsersGrid = ({
     key: user.id,
     title: user.name,
     detail: user.username,
-    href: `/security/users/${encodeURIComponent(user.id)}`
+    href: pagePath('/admin/security/users/[id]', { id: user.id })
   }))
   const names = useMemo(() => new Map(groups.map(group => [group.id, group.name])), [groups])
   const sortedUsers = useMemo(() => sortUsers(filteredUsers, names, sorting), [filteredUsers, names, sorting])

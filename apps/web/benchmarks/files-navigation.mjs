@@ -59,7 +59,7 @@ await withDeviceBenchmark(
             })
           })
         })
-        await page.goto('/apps/' + app.id)
+        await page.goto('/machines/android/' + app.id)
         const overview = await page.evaluate(() => window.overviewReady)
         // Let ordinary viewport prefetch run before the user chooses the tab.
         await delay(250)

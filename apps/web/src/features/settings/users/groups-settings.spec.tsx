@@ -10,7 +10,7 @@ import type { UserGroup } from '@/shared/contracts/auth-user'
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/users/actions/bulk-account-actions', () => ({ deleteUserGroupsAction: vi.fn() }))
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/security/groups',
+  usePathname: () => '/admin/security/groups',
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams()
 }))

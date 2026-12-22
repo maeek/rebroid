@@ -11,6 +11,7 @@ import {
   defaultOrchestratorUiSettings,
   type OrchestratorUiSettings
 } from '@/shared/model/settings/orchestrator-ui-settings'
+import { pagePath } from '@/shared/navigation/path'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { RuntimeImagePicker } from '@/shared/ui/runtime-image/runtime-image-picker'
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
@@ -245,7 +246,7 @@ export const PlatformRuntimeFieldsSection = ({
             description={t('dockerCleanup.itemDescription')}
           >
             <ResourceLink
-              href='/platform/scheduler'
+              href={pagePath('/admin/system/maintenance-tasks')}
               className='inline-flex min-h-8 items-center gap-1.5 text-sm whitespace-nowrap'
             >
               {t('dockerCleanup.open')}

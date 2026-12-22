@@ -75,7 +75,7 @@ describe('login card', () => {
   it('switches code keyboards, clears stale input and returns to the requested page after recovery', async () => {
     vi.mocked(beginLoginAction).mockResolvedValue(successfulAction(true))
     const navigate = vi.fn()
-    const target = '/automations/inventory/traces?run=one'
+    const target = '/automations/workflows/inventory/runs/one'
     render(
       <LoginCard
         navigate={navigate}
@@ -139,13 +139,13 @@ describe('login card', () => {
     fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'temporary-password' } })
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/account/required-password-change'))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/setup/password'))
   })
 
   it.each([false, true])('preserves the selected run through login (password change required: %s)', async required => {
     vi.mocked(beginLoginAction).mockResolvedValue(successfulAction(false, required))
     const navigate = vi.fn()
-    const target = '/automations/inventory/traces?run=one'
+    const target = '/automations/workflows/inventory/runs/one'
     render(
       <LoginCard
         navigate={navigate}
@@ -157,7 +157,7 @@ describe('login card', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(
-        required ? '/account/required-password-change?' + new URLSearchParams({ returnTo: target }).toString() : target
+        required ? '/setup/password?' + new URLSearchParams({ returnTo: target }).toString() : target
       )
     )
   })

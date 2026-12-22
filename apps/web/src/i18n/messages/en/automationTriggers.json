@@ -128,8 +128,6 @@
   },
   "page": {
     "itemPlural": "schedules",
-    "section": "Automations",
-    "title": "Schedules",
     "description": "Run a workflow automatically on a target device.",
     "newSchedule": "New schedule",
     "deleteTitle": "Delete {name}?",

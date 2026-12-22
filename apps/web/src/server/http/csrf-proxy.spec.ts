@@ -79,7 +79,7 @@ describe('API CSRF boundary', () => {
   })
 
   it('allows the same-origin terminal WebSocket on the container detail page', () => {
-    const response = proxy(new NextRequest('https://rebroid.example:3443/runtime/containers/id?view=terminal'))
+    const response = proxy(new NextRequest('https://rebroid.example:3443/admin/docker/containers/id/terminal'))
     expect(response.headers.get('content-security-policy')).toContain(
       "connect-src 'self' wss://rebroid.example:3443/terminal/docker/containers/"
     )

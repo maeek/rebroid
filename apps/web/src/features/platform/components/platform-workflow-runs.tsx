@@ -3,10 +3,11 @@ import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
+import { pagePath } from '@/shared/navigation/path'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformOperationsSnapshot } from '@/shared/contracts/platform-operations'
 
-const workflowRunHistoryHref = '/automations/runs'
+const workflowRunHistoryHref = pagePath('/automations/runs')
 
 /** The administrator's queued and running workflow runs. */
 export const PlatformWorkflowRunsContent = ({

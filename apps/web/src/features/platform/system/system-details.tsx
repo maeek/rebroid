@@ -7,6 +7,7 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Surface } from '@/components/ui/surface'
 import { useFormatters } from '@/lib/use-formatters'
+import { pagePath } from '@/shared/navigation/path'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { Formatters } from '@/lib/formatters'
@@ -202,7 +203,7 @@ export function SystemDetails({
           loading={resourcesLoading}
           footer={
             <ResourceLink
-              href='/runtime/docker'
+              href={pagePath('/admin/docker')}
               className='inline-flex items-center gap-1 justify-self-start text-sm'
             >
               {t('engine.dockerLink')}

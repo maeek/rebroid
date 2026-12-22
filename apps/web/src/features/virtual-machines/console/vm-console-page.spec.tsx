@@ -72,7 +72,7 @@ describe('VmConsolePage', () => {
     expect(console?.props).toMatchObject({
       fill: true,
       uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
-      hostHref: '/virtual-machines/hosts/lab-1',
+      hostHref: '/admin/virtual-machines/hosts/lab-1',
       initial: detail
     })
   })

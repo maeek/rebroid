@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Visible } from '@/components/ui/visible'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
 import { cn } from '@/lib/utils'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridId, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceFlagPill } from './resource-flag-pill'
@@ -38,7 +39,7 @@ const ContainerNameCell = ({
         <Tooltip>
           <TooltipTrigger asChild>
             <ResourceLink
-              href={`/runtime/containers/${container.id}`}
+              href={pagePath('/admin/docker/containers/[id]', { id: container.id })}
               className='block min-w-0 whitespace-normal break-words font-medium'
             >
               {name}
@@ -139,7 +140,7 @@ export const createContainerColumns = (
     meta: { label: t('containers.columns.image'), mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[84%]' } },
     cell: ({ row }) => (
       <ResourceLink
-        href={`/runtime/images/${encodeURIComponent(row.original.imageId)}`}
+        href={pagePath('/admin/docker/images/[id]', { id: row.original.imageId })}
         className='whitespace-normal break-words text-sm'
       >
         {row.original.image}
@@ -178,7 +179,7 @@ export const createContainerColumns = (
           ? row.original.networks.map(network => (
               <ResourceLink
                 key={network}
-                href={`/runtime/networks/${encodeURIComponent(network)}`}
+                href={pagePath('/admin/docker/networks/[id]', { id: network })}
                 className='max-w-full whitespace-normal break-words'
               >
                 {network}

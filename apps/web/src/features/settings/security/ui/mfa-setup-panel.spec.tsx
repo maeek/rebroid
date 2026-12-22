@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import MfaSetupPage from '@/app/(auth)/account/mfa-setup/page'
+import MfaSetupPage from '@/app/(auth)/setup/mfa/page'
 import { getServerAuthSession } from '@/server/auth/auth'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
@@ -34,7 +34,7 @@ it('keeps recovery codes readable and copyable on the setup page after MFA revok
     user: { id: identity.userId, ...identity }
   })
   const { unmount } = render(<AccountMfaSettings initialEnabled={false} />)
-  expect(screen.getByRole('link', { name: 'Set up MFA' })).toHaveAttribute('href', '/account/mfa-setup')
+  expect(screen.getByRole('link', { name: 'Set up MFA' })).toHaveAttribute('href', '/setup/mfa')
   unmount()
 
   render(await MfaSetupPage())

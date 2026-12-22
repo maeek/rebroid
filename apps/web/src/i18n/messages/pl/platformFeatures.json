@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Administracja",
-    "title": "Zarządzanie funkcjami",
     "description": "Włączaj i wyłączaj funkcje platformy. Każdy przełącznik działa natychmiast.",
     "checkAgain": "Sprawdź ponownie",
     "checkAgainPending": "Sprawdzanie…"

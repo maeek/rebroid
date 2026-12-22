@@ -2,6 +2,7 @@ import { virtualMachineHref, virtualMachineRecentId } from './virtual-machine-li
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 import type { HostReadStatus, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
+import type { Route } from 'next'
 
 /** A virtual machine as the Machines list holds it. It wraps the orchestrator's summary, so no device type widens. */
 export type VirtualMachineListItem = {
@@ -15,7 +16,7 @@ export type VirtualMachineListItem = {
   ownerDisplayName: string | null
   machine: VirtualMachineSummary
   host: HostReadStatus | undefined
-  href: string
+  href: Route
 }
 
 /**

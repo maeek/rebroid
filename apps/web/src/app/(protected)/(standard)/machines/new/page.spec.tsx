@@ -42,7 +42,7 @@ it('shows the chooser with both kinds when the account may create and enrol', as
 
 it('goes straight to the only kind', async () => {
   expect(await run(true, false)).toBe('redirect:/machines/new/android')
-  expect(await run(false, true)).toBe('redirect:/machines/new/android?kind=external')
+  expect(await run(false, true)).toBe('redirect:/machines?connect=external')
   expect(await run(true, true, false)).toBe('redirect:/machines/new/android')
 })
 

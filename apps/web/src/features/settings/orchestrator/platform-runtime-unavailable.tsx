@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl'
+import { pagePath } from '@/shared/navigation/path'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { PlatformRuntimePageLayout } from './platform-runtime-page-layout'
 
@@ -9,7 +10,7 @@ export const PlatformRuntimeUnavailable = () => {
       <PageLoadFailure
         title={t('title')}
         description={t('description')}
-        backAction={{ label: t('back'), href: '/platform' }}
+        backAction={{ label: t('back'), href: pagePath('/admin') }}
       />
     </PlatformRuntimePageLayout>
   )

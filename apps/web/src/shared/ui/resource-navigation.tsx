@@ -11,12 +11,13 @@ import {
   resourceNavigationListClassName
 } from './resource-navigation-style'
 import { useResourceNavigationIndicator } from './use-resource-navigation-indicator'
+import type { Route } from 'next'
 
 type ResourceNavigationItem = {
   id: string
   label: string
   icon?: ReactNode
-  href?: string
+  href?: Route
   current?: boolean
 }
 

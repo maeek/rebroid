@@ -13,6 +13,7 @@ import { useValueChange } from '@/hooks/use-value-change'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { cn } from '@/lib/utils'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { activeNavigationHref, bottomBarNavigation } from '@/shared/navigation/navigation'
 import { destinationClassName, MobileNavigationLabel } from '@/shared/ui/page/mobile-navigation-label'
 import { InstallAppItem } from '../pwa-install/install-app-item'
 import navigationStyles from './mobile-navigation.module.css'
@@ -21,9 +22,8 @@ import { MobileAccount } from './navigation-controls/mobile-account'
 import { NotificationBell, NotificationUnreadDot } from './navigation-controls/notification-bell'
 import { navigationPopupPositions } from './navigation-controls/popup-position'
 import { ProtectedNavigation, type RecentAppsQuery } from './protected-navigation'
-import { workspaceDestinations, workspaceDestinationActive } from './protected-navigation-config'
-import { useNavigationLabels } from './use-navigation-labels'
 import type { ShellUser } from '@/shared/contracts/shell-user'
+import type { Route } from 'next'
 import styles from '@/shared/ui/branding/rebroid-wordmark.module.css'
 
 const productName = 'Rebroid'
@@ -45,7 +45,7 @@ export const MobileNavigation = ({
   shortcutsPending?: boolean
 }) => {
   const t = useTranslations('shell')
-  const labels = useNavigationLabels()
+  const pageName = useTranslations('shell.navigation.pages')
   const [open, setOpen] = useState(false)
   const [showAccount, setShowAccount] = useState(false)
   const [pendingDestination, setPendingDestination] = useState<string>()
@@ -57,13 +57,17 @@ export const MobileNavigation = ({
   const close = () => setOpen(false)
   const pathname = usePathname()
   const { isFeatureEnabled } = useFeatureFlags()
-  const destinations = workspaceDestinations(user, isFeatureEnabled('feature.workflows'), labels, 'bottom-bar')
+  const destinations = bottomBarNavigation(user, isFeatureEnabled)
 
-  const activeIndex = destinations.findIndex(item => workspaceDestinationActive(pathname, item.href))
+  const activeHref = activeNavigationHref(
+    pathname,
+    destinations.map(item => item.href)
+  )
+  const activeIndex = destinations.findIndex(item => item.href === activeHref)
 
   useBackLayer(open && showAccount, () => setShowAccount(false))
 
-  const navigate = (href: string, label: string) => {
+  const navigate = (href: Route, label: string) => {
     setPendingDestination(label)
     close()
     afterClosingBackEntry(() => startNavigation(() => router.push(href)))
@@ -113,7 +117,7 @@ export const MobileNavigation = ({
           <span className='truncate'>{t('mobile.opening', { destination: pendingDestination })}</span>
         </Surface>
       ) : null}
-      {destinations.map(({ href, Icon, name }, index) => {
+      {destinations.map(({ href, Icon, title }, index) => {
         const active = index === activeIndex
         const current = pathname === href ? 'page' : 'location'
 
@@ -126,7 +130,7 @@ export const MobileNavigation = ({
           >
             <MobileNavigationLabel
               icon={Icon}
-              label={name}
+              label={pageName(title)}
             />
           </Link>
         )

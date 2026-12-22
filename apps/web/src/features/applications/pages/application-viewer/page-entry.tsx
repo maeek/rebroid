@@ -1,63 +1,62 @@
-import { Suspense, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { notFound } from 'next/navigation'
 import { AppPageFailure } from '@/features/applications/components/app-page-failure'
 import { AppViewerPage } from '@/features/applications/detail/app-page'
-import { AppPageSkeleton } from '@/features/applications/detail/app-page-skeleton'
-import { getApplicationPageData } from '@/features/applications/pages/shared/application-page-data.server'
+import { AppTechnicalDetails } from '@/features/applications/detail/app-resource-home'
+import {
+  getApplicationPageData,
+  getApplicationSectionData
+} from '@/features/applications/pages/shared/application-page-data.server'
 import { loadApplicationActivity } from '@/server/audit/application-activity-query'
-import { firstSearchParamValue } from '@/shared/model/search-params'
+import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { loadInspectedContainerCommand } from './page-data.server'
 import type { AuditSearchParams } from '@/shared/contracts/audit'
+import type { Route } from 'next'
 
-type PageProps = {
-  params: Promise<{ slug: string }>
-  searchParams: Promise<AuditSearchParams>
-  loadingActivity?: ReactNode
-  renderActivity: (
-    props: Awaited<ReturnType<typeof loadApplicationActivity>> & { application: { id: string; name: string } }
-  ) => ReactNode
-}
-const ApplicationViewerPageContent = async ({ params, searchParams, loadingActivity, renderActivity }: PageProps) => {
-  const [{ slug }, search] = await Promise.all([params, searchParams])
-  const view = firstSearchParamValue(search.view)
+/** The device's page around its sections: the viewer, heading and tabs, read once and kept while the sections change. */
+export const ApplicationViewerFrameEntry = async ({ slug, children }: { slug: string; children: ReactNode }) => {
   const result = await getApplicationPageData(slug)
   if (result.failure) return <AppPageFailure failure={result.failure} />
-  const { data } = result
-  const inspectedCommand =
-    view === 'diagnostics' && data.isAdmin && data.app.containerId
-      ? await loadInspectedContainerCommand(data.app.containerId)
-      : undefined
   return (
     <AppViewerPage
-      key={data.app?.id}
-      {...data}
-      inspectedCommand={inspectedCommand}
-      activity={
-        data.app && data.isAdmin && view === 'activity' ? (
-          <Suspense fallback={loadingActivity}>
-            <ApplicationActivity
-              application={{ id: data.app.id, name: data.app.name }}
-              search={search}
-              renderActivity={renderActivity}
-            />
-          </Suspense>
-        ) : undefined
-      }
-    />
+      key={result.data.app.id}
+      {...result.data}
+    >
+      {children}
+    </AppViewerPage>
   )
 }
 
-const ApplicationActivity = async ({
-  application,
-  search,
-  renderActivity
-}: {
-  application: { id: string; name: string }
-  search: AuditSearchParams
-  renderActivity: PageProps['renderActivity']
-}) => renderActivity({ ...(await loadApplicationActivity(application.id, search)), application })
+type SectionParams = { params: Promise<{ slug: string }> }
 
-export const ApplicationViewerPageEntry = (props: PageProps) => (
-  <Suspense fallback={<AppPageSkeleton activity={props.loadingActivity} />}>
-    <ApplicationViewerPageContent {...props} />
-  </Suspense>
-)
+export const ApplicationActivityEntry = async ({
+  params,
+  searchParams,
+  renderActivity
+}: SectionParams & {
+  searchParams: Promise<AuditSearchParams>
+  renderActivity: (
+    props: Awaited<ReturnType<typeof loadApplicationActivity>> & {
+      application: { id: string; name: string; href: Route }
+    }
+  ) => ReactNode
+}) => {
+  const [{ app, isAdmin }, search] = await Promise.all([getApplicationSectionData((await params).slug), searchParams])
+  if (!isAdmin) notFound()
+  // The frame reports a device that could not be read.
+  if (!app) return null
+  return renderActivity({
+    ...(await loadApplicationActivity(app.id, search)),
+    application: { id: app.id, name: app.name, href: appResourceHref(app.id, 'activity') }
+  })
+}
+
+/** The technical details, whose container command only the server can read. */
+export const ApplicationDiagnosticsEntry = async ({ params }: SectionParams) => {
+  const { app, isAdmin } = await getApplicationSectionData((await params).slug)
+  return (
+    <AppTechnicalDetails
+      inspectedCommand={isAdmin && app?.containerId ? await loadInspectedContainerCommand(app.containerId) : undefined}
+    />
+  )
+}

@@ -14,6 +14,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteAutomationAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -81,7 +82,7 @@ export function AutomationsTable({
     gridQuery: committedQuery,
     pageSize: automationsPage.pageSize,
     parseSort: sort => parseAutomationGridSort(sort, 'workflows'),
-    buildHref: input => buildAutomationGridHref('/automations', input),
+    buildHref: input => buildAutomationGridHref(pagePath('/automations/workflows'), input),
     history: 'push'
   })
   const { selectedIds, selectedItems: selectedAutomations } = grid
@@ -132,7 +133,7 @@ export function AutomationsTable({
           skeleton: { kind: 'text', width: 'w-3/4' }
         },
         cell: ({ row }) => {
-          const href = `/automations/${row.original.id}`
+          const href = pagePath('/automations/workflows/[id]', { id: row.original.id })
           return (
             <div className='grid gap-1'>
               <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1'>
@@ -322,7 +323,9 @@ export function AutomationsTable({
                     )}
                     <ContextMenuItem
                       disabled={busy}
-                      onSelect={() => router.push(`/automations/${encodeURIComponent(row.original.id)}/traces`)}
+                      onSelect={() =>
+                        router.push(pagePath('/automations/workflows/[id]/runs', { id: row.original.id }))
+                      }
                     >
                       <IconHistory className='size-4' />
                       {t('runHistory')}
@@ -352,7 +355,7 @@ export function AutomationsTable({
                     asChild
                     label={t('runHistoryFor', { name: original.name })}
                   >
-                    <Link href={`/automations/${encodeURIComponent(original.id)}/traces`}>
+                    <Link href={pagePath('/automations/workflows/[id]/runs', { id: original.id })}>
                       <IconHistory className='size-4' />
                     </Link>
                   </RowActionButton>

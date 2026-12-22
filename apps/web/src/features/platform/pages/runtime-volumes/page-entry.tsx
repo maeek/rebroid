@@ -11,16 +11,12 @@ const RuntimeVolumesPageContent = async ({ searchParams }: { searchParams?: Prom
   const result = await readOrchestratorPage(() => loadRuntimeVolumesPageData(query))
 
   if (!result.ok) {
-    const [t, pages] = await Promise.all([
-      getTranslations('platformPages.runtimeInventory.volumes'),
-      getTranslations('shell.navigation.pages')
-    ])
+    const t = await getTranslations('platformPages.runtimeInventory.volumes')
     return (
       <PlatformRouteUnavailable
-        title={t('title')}
+        page='/admin/docker/volumes'
         description={t('description')}
         requestId={result.failure.requestId}
-        section={{ label: pages('docker') }}
       />
     )
   }

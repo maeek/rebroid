@@ -6,7 +6,9 @@ import {
   type MachineListItem,
   type VirtualMachineListItem
 } from '@/shared/model/machines/machine-list-item'
+import { pagePath } from '@/shared/navigation/path'
 import type { ExternalDevice, ExternalDeviceAvailability } from '@/shared/contracts/external-device'
+import type { Route } from 'next'
 
 export type InventoryDevice = MachineListItem
 export type ExternalInventory = {
@@ -103,14 +105,14 @@ export type DeviceActionId = 'details' | 'openLiveScreen' | 'start' | 'verify' |
 export function deviceAction(
   device: InventoryDevice,
   access: { userId: string; canStart: boolean; canEnroll: boolean; canConnect: boolean; externalEnabled: boolean }
-): { action: DeviceActionId; href: string | null } {
+): { action: DeviceActionId; href: Route | null } {
   const owned = device.ownerUserId === access.userId
   const detail = { action: 'details' as const, href: titleForDevice(device) }
   if (device.kind === 'vm') return detail
   if (device.kind === 'managed') {
     if (!owned || isAppInProgress(device.status, device.lifecycleStage)) return detail
     if (device.status === 'running' && device.lifecycleStage === 'ready')
-      return { action: 'openLiveScreen', href: `/viewer/devices/${encodeURIComponent(device.id)}` }
+      return { action: 'openLiveScreen', href: pagePath('/viewer/devices/[id]', { id: device.id }) }
     if (isAppStartable(device.status) && access.canStart) return { action: 'start', href: null }
     return detail
   }

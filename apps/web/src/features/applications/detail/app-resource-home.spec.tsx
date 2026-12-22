@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { render as renderWithProviders, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
-import { AppResourceHome } from './app-resource-home'
+import { AppResourceHome, AppTechnicalDetails } from './app-resource-home'
 import { appResourcePreviewFeatures, previewApp } from './app-resource-preview-data'
 import { useApplicationViewerApp } from './application-viewer-context'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
@@ -59,23 +59,16 @@ const render = (node: ReactNode) =>
   })
 
 describe('AppResourceHome', () => {
-  it('renders activity composed by the authorized page without owning the audit feature', () => {
+  it('shows the activity the server supplies', () => {
     setup()
     render(
-      <AppResourceHome
-        view='activity'
-        activity={<div>Scoped app audit grid</div>}
-      />
+      <AppResourceHome view='activity'>
+        <div>Scoped app audit grid</div>
+      </AppResourceHome>
     )
     expect(screen.getByText('Scoped app audit grid')).toBeVisible()
-    expect(screen.queryByText('Activity unavailable')).toBeNull()
   })
 
-  it('does not imply activity is available when the page supplies no authorized content', () => {
-    setup()
-    render(<AppResourceHome view='activity' />)
-    expect(screen.getByText('Activity unavailable')).toBeVisible()
-  })
   it('shows stored state and pending changes without exposing diagnostics to an unauthorized user', () => {
     // The BFF removes technical text for users without backend-detail access.
     setup({}, false, { ...app, failure: { ...app.failure, technical: null } })
@@ -105,10 +98,10 @@ describe('AppResourceHome', () => {
     })
     render(<AppResourceHome view='overview' />)
     const file = screen.queryByRole('link', { name: 'stockroom.apk' })
-    if (canUse && !foreign) expect(file).toHaveAttribute('href', `/registry?apk=${uploadedApkId}`)
+    if (canUse && !foreign) expect(file).toHaveAttribute('href', `/registry/apks/${uploadedApkId}`)
     else expect(file).toBeNull()
     const review = screen.queryByRole('link', { name: 'Review APK' })
-    if (canReview) expect(review).toHaveAttribute('href', `/registry?view=review&app=${id}`)
+    if (canReview) expect(review).toHaveAttribute('href', `/registry/apks?app=${id}`)
     else expect(review).toBeNull()
   })
   it('leaves a steady lifecycle state in the heading without repeating it in a notice', () => {
@@ -130,10 +123,14 @@ describe('AppResourceHome', () => {
   })
   it('offers a direct failure investigation path for permitted users', () => {
     setup({ 'applications:view-logs': true, 'applications:view-backend-details': true })
-    render(<AppResourceHome view='diagnostics' />)
+    render(
+      <AppResourceHome view='diagnostics'>
+        <AppTechnicalDetails />
+      </AppResourceHome>
+    )
     expect(
       within(screen.getByRole('navigation', { name: 'App sections' })).getByRole('link', { name: 'Diagnostics' })
-    ).toHaveAttribute('href', '/machines/android/app-1?view=diagnostics')
+    ).toHaveAttribute('href', '/machines/android/app-1/diagnostics')
     expect(screen.getByText('Boot failed.')).toBeTruthy()
     expect(screen.getByText('Diagnostic log content')).toBeTruthy()
     // Topics run from live usage and startup to saved details, with the long log viewer last.
@@ -148,10 +145,15 @@ describe('AppResourceHome', () => {
   })
   it('keeps foreign-owned app logs and workspace inaccessible in administrator view', () => {
     setup({ 'applications:view-logs': true }, true)
-    render(<AppResourceHome view='diagnostics' />)
+    render(
+      <AppResourceHome view='diagnostics'>
+        <AppTechnicalDetails />
+      </AppResourceHome>
+    )
     expect(screen.queryByText('Diagnostic log content')).toBeNull()
     expect(screen.queryByText('Startup timings')).toBeNull()
     expect(screen.queryByText('Resource usage')).toBeNull()
+    expect(screen.queryByText('Backend details')).toBeNull()
     expect(screen.getByText('Diagnostics unavailable')).toBeTruthy()
   })
 })

@@ -72,7 +72,7 @@ it('sorts ordered group labels, falls back to missing IDs and keeps user-ID ties
     screen
       .getAllByRole('link')
       .map(link => link.getAttribute('href'))
-      .filter(href => href?.startsWith('/security/users/'))
+      .filter(href => href?.startsWith('/admin/security/users/'))
       .map(href => href?.split('/').at(-1))
   const { rerender } = render(view('Zeta'))
   const header = screen.getByRole('button', { name: 'Groups' })

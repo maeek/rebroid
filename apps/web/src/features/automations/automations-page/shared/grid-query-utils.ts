@@ -1,9 +1,11 @@
+import { withQuery } from '@/shared/navigation/path'
 import type { AutomationTriggersGridQuery } from '@/shared/contracts/automation'
+import type { Route } from 'next'
 
 export const allFilterValue = 'all'
 
 export function buildAutomationGridHref(
-  path: '/automations' | '/automations/triggers' | '/api/bff/automations/workflows' | '/api/bff/automations/triggers',
+  path: Route,
   {
     gridQuery,
     pageSize,
@@ -21,5 +23,5 @@ export function buildAutomationGridHref(
     const text = String(value ?? '').trim()
     if (text && !(key === 'lastRun' && text === allFilterValue)) params.set(key, text)
   }
-  return `${path}?${params}`
+  return withQuery(path, params)
 }

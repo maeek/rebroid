@@ -3,7 +3,6 @@ import {
   isVirtualMachineRecentId,
   parseVirtualMachineRecentId,
   virtualMachineHref,
-  legacyVirtualMachineView,
   virtualMachineRecentId,
   virtualMachineViewHref
 } from './virtual-machine-links'
@@ -16,15 +15,9 @@ describe('virtual machine links', () => {
   })
 
   it('links each section of the machine page', () => {
-    expect(virtualMachineViewHref('local', uuid, 'devices')).toBe(`/machines/vm/local/${uuid}/devices`)
-    expect(virtualMachineViewHref('local', uuid, 'activity')).toBe(`/machines/vm/local/${uuid}?view=activity`)
+    expect(virtualMachineViewHref('local', uuid, 'hardware')).toBe(`/machines/vm/local/${uuid}/hardware`)
+    expect(virtualMachineViewHref('local', uuid, 'activity')).toBe(`/machines/vm/local/${uuid}/activity`)
     expect(virtualMachineViewHref('local', uuid)).toBe(`/machines/vm/local/${uuid}`)
-  })
-
-  it('maps the removed hardware and edit sections to devices', () => {
-    for (const old of ['hardware', 'edit', 'settings']) expect(legacyVirtualMachineView(old)).toBe('devices')
-    expect(legacyVirtualMachineView('console')).toBe('console')
-    expect(legacyVirtualMachineView('nope')).toBeUndefined()
   })
 
   it('round-trips a recent id, whatever characters the host id holds', () => {

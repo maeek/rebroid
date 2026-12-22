@@ -36,7 +36,7 @@ describe('protected shell service health', () => {
     expect(vi.mocked(usePollingQuery).mock.calls.map(([key]) => key)).not.toContain('orchestrator:health')
   })
 
-  it('keeps System metrics in the System group of the sidebar and the collapsed rail', () => {
+  it('keeps Health in the System group of the sidebar and the collapsed rail', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     render(
       <TooltipProvider>
@@ -47,7 +47,7 @@ describe('protected shell service health', () => {
     )
     const sidebar = within(screen.getByRole('complementary', { name: 'Primary navigation' }))
     fireEvent.click(sidebar.getByRole('button', { name: 'Expand System menu' }))
-    expect(sidebar.getByRole('link', { name: 'System metrics' })).toHaveAttribute('href', '/platform/services')
+    expect(sidebar.getByRole('link', { name: 'Health' })).toHaveAttribute('href', '/admin/system/health')
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
     expect(sidebar.getByRole('button', { name: 'System' })).toBeInTheDocument()
   })
@@ -68,19 +68,19 @@ describe('protected shell service health', () => {
     ).toHaveAttribute('href', '/machines')
     fireEvent.click(screen.getByRole('button', { name: 'More' }))
     const drawer = within(screen.getByRole('dialog'))
-    expect(drawer.getByRole('link', { name: 'All machines' })).toHaveAttribute('aria-current', 'page')
+    expect(drawer.getByRole('link', { name: 'Machines' })).toHaveAttribute('aria-current', 'page')
     expect(drawer.getByRole('button', { name: 'Account: Operator' })).toBeVisible()
     expect(drawer.queryByRole('link', { name: 'Administration' })).toBeNull()
   })
 
-  it('keeps administration navigation in More on mobile Overview', () => {
-    vi.mocked(usePathname).mockReturnValue('/platform')
+  it('keeps administration navigation in More on small screens', () => {
+    vi.mocked(usePathname).mockReturnValue('/admin')
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     render(
       <TooltipProvider>
         <FeatureFlagsProvider manifest={null}>
           <ProtectedShell user={{ name: 'Admin', avatarDataUrl: null, isPlatformAdmin: true }}>
-            <h1>Overview</h1>
+            <h1>Administration</h1>
           </ProtectedShell>
         </FeatureFlagsProvider>
       </TooltipProvider>
@@ -89,7 +89,7 @@ describe('protected shell service health', () => {
     expect(screen.queryByRole('combobox', { name: 'Administration section' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'More' }))
     const drawer = within(screen.getByRole('dialog'))
-    expect(drawer.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+    expect(drawer.getByRole('link', { name: 'Administration' })).toHaveAttribute('aria-current', 'page')
     expect(drawer.getByRole('list', { name: 'Administration sections' })).toBeVisible()
   })
 })

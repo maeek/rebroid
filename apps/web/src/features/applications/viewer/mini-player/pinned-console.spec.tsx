@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
+import { pagePath } from '@/shared/navigation/path'
 import { usePinnedConsole } from '@/shared/ui/console-player/pinned-console-context'
 import { usePinnedViewer, type DockedViewer } from './pinned-viewer-context'
 import { PinnedViewerProvider } from './pinned-viewer-provider'
@@ -37,7 +38,7 @@ const VmPage = () => {
     registerConsole(registration, {
       id: 'vm:lab/u-1',
       name: 'build',
-      viewerHref: '/machines/lab/u-1',
+      viewerHref: pagePath('/viewer/vm/[hostId]/[uuid]', { hostId: 'lab', uuid: 'u-1' }),
       canExpand: true,
       element,
       closedLabel: closure => (closure === 'machine_stopped' ? 'The virtual machine stopped.' : closure),

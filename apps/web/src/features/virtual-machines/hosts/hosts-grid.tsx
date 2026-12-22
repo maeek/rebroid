@@ -9,6 +9,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -38,7 +39,7 @@ import { useHostActions } from './use-host-actions'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const hostHref = (host: VirtualMachineHost) => `/virtual-machines/hosts/${encodeURIComponent(host.id)}`
+const hostHref = (host: VirtualMachineHost) => pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId: host.id })
 
 /** Where a host is: the address its agent connects from, or the one Rebroid connects to over SSH. */
 const hostEndpoint = ({ agent, ssh }: VirtualMachineHost) =>

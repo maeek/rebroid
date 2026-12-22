@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react'
 import { IconArrowDown, IconArrowUp, IconX } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid, type DataGridProps } from '@/shared/ui/data-grid/data-grid'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { UserGroup } from '@/shared/contracts/auth-user'
@@ -20,7 +21,9 @@ const MembershipContext = createContext<MembershipActions | null>(null)
 const MembershipIdentityCell = ({ row }: DataGridCellContext<Membership, unknown>) => (
   <div className='grid gap-1'>
     {row.original.group ? (
-      <ResourceLink href={`/security/groups/${row.original.id}`}>{row.original.group.name}</ResourceLink>
+      <ResourceLink href={pagePath('/admin/security/groups/[id]', { id: row.original.id })}>
+        {row.original.group.name}
+      </ResourceLink>
     ) : (
       <span>{row.original.id}</span>
     )}

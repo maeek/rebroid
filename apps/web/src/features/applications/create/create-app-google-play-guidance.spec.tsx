@@ -51,7 +51,7 @@ describe('CreateAppGooglePlayGuidance', () => {
 
     expect(screen.getByRole('link', { name: 'Build Google Play image' })).toHaveAttribute(
       'href',
-      '/runtime/images/build?apk=apk-1'
+      '/admin/docker/images/build?apk=apk-1'
     )
     expect(screen.queryByRole('button', { name: 'Use recommended image' })).toBeNull()
   })

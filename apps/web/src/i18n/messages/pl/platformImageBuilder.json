@@ -1,8 +1,5 @@
 {
   "page": {
-    "breadcrumb": "Kreator obrazów",
-    "gappsTitle": "Zbuduj obraz z Google Play",
-    "customTitle": "Zbuduj własny obraz",
     "gappsDescription": "Dodaj usługi Google Play do oficjalnego obrazu ReDroid.",
     "customDescription": "Skonfiguruj przepis obrazu, dostarcz jego pliki i zbuduj go z pliku Dockerfile.",
     "gappsUnavailableDescription": "Zbuduj obraz środowiska uruchomieniowego z aplikacjami Google.",

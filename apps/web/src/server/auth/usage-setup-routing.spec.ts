@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { landingPath } from '@/lib/navigation/landing-path'
 import { usageSetupPath } from '@/shared/model/auth-return-path'
+import { pagePath } from '@/shared/navigation/path'
 import { usageSetupRedirectPath } from './usage-setup-routing'
 
 const initialAdministrator = {
@@ -32,12 +32,12 @@ describe('usage setup route enforcement', () => {
     expect(usageSetupRedirectPath({ ...initialAdministrator, usageSetupPending: false })).toBeNull()
     expect(
       usageSetupRedirectPath({ ...initialAdministrator, usageSetupPending: false, pathname: usageSetupPath })
-    ).toBe(landingPath)
+    ).toBe(pagePath('/machines'))
   })
 
   it('never shows the usage setup to anyone but the initial administrator', () => {
     const otherUser = { ...initialAdministrator, setupAdministrator: false }
     expect(usageSetupRedirectPath(otherUser)).toBeNull()
-    expect(usageSetupRedirectPath({ ...otherUser, pathname: usageSetupPath })).toBe(landingPath)
+    expect(usageSetupRedirectPath({ ...otherUser, pathname: usageSetupPath })).toBe(pagePath('/machines'))
   })
 })

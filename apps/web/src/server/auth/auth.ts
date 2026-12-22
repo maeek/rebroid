@@ -9,6 +9,7 @@ import { clientAddressFromHeaders } from '@/server/http/client-address'
 import { deleteAccountSession, extendAccountSession } from '@/server/persistence/account-sessions-repository'
 import { writeLocaleCookie } from '@/server/preferences/locale-cookie'
 import { isAccentColor } from '@/shared/model/theme/accent-color'
+import { pagePath } from '@/shared/navigation/path'
 import {
   accountSessionCookieMaxAgeSeconds,
   accountSessionLifetimeMs,
@@ -87,7 +88,7 @@ const serverAuthOptions: NextAuthOptions = {
     session: ({ session, token }) => resolveSession(session, token)
   },
   pages: {
-    signIn: '/login'
+    signIn: pagePath('/login')
   },
   providers: [
     Credentials({

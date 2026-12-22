@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
+import { pagePath } from '@/shared/navigation/path'
 import {
   assertAutomationPermission,
   requireRunnableWorkflow,
@@ -23,7 +24,7 @@ export const createAutomationTriggerAction = async (request: SaveAutomationTrigg
       const user = await requireAutomationUser('automations:manage')
       await requireRunnableWorkflow(user, input.automationId, input)
       const trigger = await orchestratorAutomationsClient.createTrigger(user.ownerUserId, input)
-      revalidatePath('/automations/triggers')
+      revalidatePath(pagePath('/automations/schedules'))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.create', trigger.id, trigger.name, {
         automationId: trigger.automationId,
         targetDeviceId: trigger.targetDeviceId
@@ -44,7 +45,7 @@ export const updateAutomationTriggerAction = async (triggerId: string, request: 
       const effective = { ...current, ...patch }
       await requireRunnableWorkflow(user, effective.automationId, effective)
       const trigger = await orchestratorAutomationsClient.updateTrigger(user.ownerUserId, id, patch)
-      revalidatePath('/automations/triggers')
+      revalidatePath(pagePath('/automations/schedules'))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.update', trigger.id, trigger.name, {
         fields: Object.keys(patch)
       })
@@ -59,7 +60,7 @@ export const deleteAutomationTriggerAction = async (triggerId: string) =>
       const { id } = parseActionInput(triggerTarget, { id: triggerId })
       const user = await requireAutomationUser('automations:manage')
       const trigger = await orchestratorAutomationsClient.removeTrigger(user.ownerUserId, id)
-      revalidatePath('/automations/triggers')
+      revalidatePath(pagePath('/automations/schedules'))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.delete', trigger.id, trigger.name)
       return trigger
     },
@@ -76,9 +77,9 @@ export const runAutomationTriggerAction = async (triggerId: string) =>
         assertAutomationPermission(user, 'applications:start')
       await requireRunnableWorkflow(user, trigger.automationId, trigger)
       const run = await orchestratorAutomationsClient.runTrigger(user.ownerUserId, id)
-      revalidatePath('/automations/triggers')
-      revalidatePath('/automations')
-      revalidatePath(`/automations/${run.automationId}`)
+      revalidatePath(pagePath('/automations/schedules'))
+      revalidatePath(pagePath('/automations/workflows'))
+      revalidatePath(pagePath('/automations/workflows/[id]', { id: run.automationId }))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.run', id, id, {
         runId: run.id,
         targetDeviceId: run.targetDeviceId

@@ -105,10 +105,6 @@
     "cpus": "{count, plural, one {# procesor logiczny} few {# procesory logiczne} many {# procesorów logicznych} other {# procesora logicznego}}",
     "total": "Łącznie na hoście: <strong>{value}</strong>"
   },
-  "serviceDetail": {
-    "section": "Administracja",
-    "trail": "Stan systemu"
-  },
   "liveResources": {
     "title": "Zasoby na żywo",
     "statsFailed": "Nie udało się pobrać bieżących statystyk kontenera.",
@@ -433,7 +429,7 @@
       "services": "Usługi",
       "sessions": "Sesje",
       "users": "Użytkownicy",
-      "volumes": "Wolumeny",
+      "volumes": "Woluminy",
       "webhooks": "Webhooki",
       "workflows": "Przepływy pracy"
     }

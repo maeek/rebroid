@@ -8,11 +8,9 @@ const none = new Map<string, number>()
 
 export const HostsPageLoading = () => {
   const t = useTranslations('virtualMachines.hosts')
-  const navigation = useTranslations('shell.navigation')
   return (
     <VmInventoryPage
-      section={{ label: navigation('groups.virtualMachines') }}
-      title={t('title')}
+      page='/admin/virtual-machines/hosts'
       description={t('description')}
     >
       <HostsGrid

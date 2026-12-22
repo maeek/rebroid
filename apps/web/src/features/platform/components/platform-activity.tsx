@@ -22,11 +22,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
+import { pagePath } from '@/shared/navigation/path'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformActivityItem } from '@/shared/contracts/platform-operations'
 
 export const platformActivityQueryKey = ['platform', 'activity'] as const
-const auditLogHref = '/security/audit-log'
+const auditLogHref = pagePath('/admin/security/audit-log')
 
 export const usePlatformActivity = (enabled: boolean) =>
   useQuery({

@@ -13,10 +13,9 @@ const AiProvidersListContent = async () => {
     const t = await getTranslations('settingsOrchestrator')
     return (
       <PlatformRouteUnavailable
-        title={t('ai.title')}
+        page='/admin/integrations/ai-providers'
         leading={<GradientSparklesIcon className='size-8 max-sm:size-5' />}
         description={t('ai.unavailableDescription')}
-        section={{ label: t('section'), href: '/admin' }}
       />
     )
   }

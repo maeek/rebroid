@@ -68,7 +68,7 @@ describe('planNetworkDetach', () => {
         container,
         1
       )
-    ).toMatchObject({ kind: 'blocked', link: { href: '/security/egress-gateways' } })
+    ).toMatchObject({ kind: 'blocked', link: { href: '/admin/networking/egress-gateways' } })
   })
 
   it('allows a stray container on a device network', () => {

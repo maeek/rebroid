@@ -1,12 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { IconAdjustments, IconBook, IconCalendarTime, IconHistory, IconShield, IconWebhook } from '@tabler/icons-react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Dialog } from '@/components/ui/dialog'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { searchablePages } from '@/shared/navigation/navigation'
 import { CollapsedShortcutsTarget, WorkspaceHeaderContext } from '@/shared/ui/workspace-search/header-slot'
 import {
   DrawerSearchContext,
@@ -17,10 +17,9 @@ import {
   type SearchCategory,
   type WorkspaceSearchSession
 } from '@/shared/ui/workspace-search/search-context'
-import { administrationSections, workspaceDestinations } from '../components/protected-navigation-config'
-import { useNavigationLabels } from '../components/use-navigation-labels'
 import { WorkspaceSearchPopup } from './workspace-search-dialog'
 import type { ShellUser } from '@/shared/contracts/shell-user'
+import type { Route } from 'next'
 
 /** Headings and in-page links, with the search category whose translated name a title matches, for its icon. */
 function pageSections(details: {
@@ -41,7 +40,7 @@ function pageSections(details: {
           detail: details.onThisPage,
           navigation: 'section',
           category: details.categoryOf(title),
-          href: node.pathname + node.search + node.hash
+          href: (node.pathname + node.search + node.hash) as Route
         }
       ]
     }
@@ -65,7 +64,7 @@ function pageSections(details: {
 export function WorkspaceSearchProvider({ children, user }: { children: ReactNode; user: ShellUser }) {
   const t = useTranslations('shell.search')
   const categoryName = useTranslations('shell.search.categories')
-  const labels = useNavigationLabels()
+  const pageName = useTranslations('shell.navigation.pages')
   const pathname = usePathname()
   const { isFeatureEnabled } = useFeatureFlags()
   const [host, setHost] = useState<HTMLDivElement | null>(null)
@@ -187,27 +186,13 @@ export function WorkspaceSearchProvider({ children, user }: { children: ReactNod
     () => ({ register, gridReaders, host, primary: scopes[0], open }),
     [register, gridReaders, host, scopes, open]
   )
-  const destinations = workspaceDestinations(user, isFeatureEnabled('feature.workflows'), labels)
-  const pages: LocalSearchItem[] = [
-    ...destinations,
-    ...administrationSections(user, isFeatureEnabled, labels).flatMap(group => group.items),
-    { name: labels.page('generalPreferences'), Icon: IconAdjustments, href: '/preferences/general' },
-    { name: labels.page('accountSecurity'), Icon: IconShield, href: '/preferences/security' },
-    { name: labels.page('apiReference'), Icon: IconBook, href: '/help/api' },
-    ...(destinations.some(item => item.href === '/automations')
-      ? [
-          { name: labels.page('schedules'), Icon: IconCalendarTime, href: '/automations/triggers' },
-          { name: labels.page('webhooks'), Icon: IconWebhook, href: '/automations/webhooks' },
-          { name: labels.page('runHistory'), Icon: IconHistory, href: '/automations/runs' }
-        ]
-      : [])
-  ].map(item => ({
-    key: item.href,
-    title: item.name,
-    Icon: item.Icon,
+  const pages = searchablePages(user, isFeatureEnabled).map<LocalSearchItem>(({ title, href, Icon }) => ({
+    key: href,
+    title: pageName(title),
+    Icon,
     detail: t('page'),
-    navigation: 'page' as const,
-    href: item.href
+    navigation: 'page',
+    href
   }))
   const headerControls = useMemo(
     () => ({ mount: mountHeader, header, setFilterHost: setHost, setShortcutHost }),

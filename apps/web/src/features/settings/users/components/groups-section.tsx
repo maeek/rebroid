@@ -10,6 +10,7 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteUserGroupsAction } from '@/server/users/actions/bulk-account-actions'
+import { pagePath } from '@/shared/navigation/path'
 import { isBuiltInGroup } from '@/shared/permissions/effective-access'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -43,7 +44,7 @@ export const GroupsSection = ({
     key: group.id,
     title: group.name,
     detail: group.description ?? '',
-    href: `/security/groups/${encodeURIComponent(group.id)}`
+    href: pagePath('/admin/security/groups/[id]', { id: group.id })
   }))
   const sortedGroups = [...visibleGroups].sort((left, right) => {
     const activeSorting = sorting.length > 0 ? sorting : [{ id: 'name', desc: false }]
@@ -65,7 +66,7 @@ export const GroupsSection = ({
       enableHiding: false,
       meta: { compactSlot: 'title', label: t('group'), skeleton: { kind: 'stacked' } },
       cell: ({ row }) => (
-        <ResourceLink href={`/security/groups/${row.original.id}`}>
+        <ResourceLink href={pagePath('/admin/security/groups/[id]', { id: row.original.id })}>
           <div className='font-medium'>{row.original.name}</div>
           <div className='text-xs text-foreground-muted'>{row.original.description}</div>
         </ResourceLink>
@@ -161,7 +162,7 @@ export const GroupsSection = ({
                     </ContextMenuItem>
                   ) : null}
                   <ContextMenuItem asChild>
-                    <Link href={`/security/groups/${row.original.id}`}>{t('open')}</Link>
+                    <Link href={pagePath('/admin/security/groups/[id]', { id: row.original.id })}>{t('open')}</Link>
                   </ContextMenuItem>
                   {!isBuiltInGroup(row.original.id) ? (
                     <ContextMenuItem

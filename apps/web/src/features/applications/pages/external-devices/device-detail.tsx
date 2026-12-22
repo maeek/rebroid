@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from 'react'
+import { cache, type ReactNode } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
@@ -14,9 +14,10 @@ import { externalDeviceClient } from '@/server/orchestrator/external-devices/cli
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getWebSettings } from '@/server/web-settings/store'
-import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { externalDeviceHref, linkedAttachment } from '@/shared/model/applications/external-device-links'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { runSelectorPattern } from '@/shared/model/input-limits'
+import { firstSearchParamValue } from '@/shared/model/search-params'
 import { hasPermission } from '@/shared/permissions/permissions'
 import {
   canInspectWorkflowRuns,
@@ -25,7 +26,7 @@ import {
   canViewFullWorkflowTrace
 } from '@/shared/permissions/workflows'
 import { AvailabilityNotice } from './availability-notice'
-import { DeviceDetails, DeviceDetailShell, DeviceSectionLoading } from './device-detail-layout'
+import { DeviceDetails, ExternalDeviceFrame, FrameFollowsDevice } from './device-detail-layout'
 import {
   ExternalDetailConnection,
   ExternalDeviceAgent,
@@ -35,22 +36,11 @@ import {
 import type { AuditSearchParams } from '@/shared/contracts/audit'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { ExternalDeviceView } from '@/shared/model/applications/external-device-links'
+import type { Route } from 'next'
 
-export async function ExternalDeviceDetail({
-  id,
-  search,
-  renderActivity
-}: {
-  id: string
-  search: AuditSearchParams
-  renderActivity: (
-    activity: Awaited<ReturnType<typeof loadApplicationActivity>> & {
-      application: { id: string; name: string; href: string }
-    }
-  ) => ReactNode
-}) {
+/** One read of the device per request, shared by its frame and the section inside it. */
+const loadDevice = cache(async (id: string) => {
   if (!z.uuid().safeParse(id).success) notFound()
-  const t = await getTranslations('applications.externalDevices.detail')
   const user = await getCurrentUserContext()
   const manifestPromise = loadFeatureFlags()
   const device = await externalDeviceClient
@@ -77,158 +67,167 @@ export async function ExternalDeviceDetail({
     hasPermission(user.permissions, 'applications:capture-screenshot')
   )
     views.push('ai-agent')
-  const requested = Array.isArray(search.view) ? search.view[0] : search.view
-  const view = views.find(candidate => candidate === requested) ?? 'overview'
   const currentAttachment =
     enabled('feature.external-devices') && device.connection.state === 'ready' ? device.connection.attachmentId : null
-  const staleLink = search.attachment !== undefined && search.attachment !== currentAttachment
-  const attachment = staleLink ? null : currentAttachment
-  const launchWorkflow =
-    views.includes('workflows') &&
-    typeof search.launchWorkflow === 'string' &&
-    runSelectorPattern.test(search.launchWorkflow)
-      ? search.launchWorkflow
-      : undefined
-  const launchQuery = launchWorkflow ? '&' + new URLSearchParams({ launchWorkflow }).toString() : ''
-  const connectionHref = externalDeviceHref(id, 'connection') + launchQuery
-  const requiresConnection = (
-    <Notice
-      title={t('connectionRequiredTitle')}
-      actions={
-        <Button
-          asChild
-          variant='outline'
-        >
-          <Link href={connectionHref}>{t('openConnection')}</Link>
-        </Button>
-      }
-    >
-      {t('connectionRequired')}
-    </Notice>
-  )
+  return { user, device, owned, canUse, canEnroll, canRun, enabled, views, currentAttachment }
+})
 
-  async function loadSection() {
-    if (view === 'connection') {
-      const availability = await externalDeviceClient
-        .availability()
-        .catch(() => ({ enabled: false, status: 'broker_unavailable' }) as const)
-      return (
-        <>
-          {availability.status === 'available' ? null : (
-            <AvailabilityNotice
-              status={availability.status}
-              administrator={user.isPlatformAdmin}
-            />
-          )}
-          <ExternalDetailConnection
-            key={device.connection.attachmentId ?? device.connection.attemptId ?? device.id}
-            initial={device}
-            viewerAttachmentId={attachment}
-            resumeWorkflowHref={launchWorkflow ? externalDeviceHref(id, 'workflows') + launchQuery : undefined}
-            enabled={availability.enabled}
-            rememberDevices={availability.enabled && availability.rememberDevices === true}
-            canEnroll={canEnroll}
-            canUse={canUse}
-            owned={owned}
-          />
-        </>
-      )
-    }
-    if (view === 'activity') {
-      const activity = await loadApplicationActivity(id, search)
-      return renderActivity({ ...activity, application: { id, name: device.name, href: externalDeviceHref(id) } })
-    }
-    if (view === 'diagnostics') {
-      return attachment ? (
-        <ExternalDeviceDiagnostics
-          key={attachment}
-          device={device}
-          attachmentId={attachment}
-        />
-      ) : (
-        requiresConnection
-      )
-    }
-    if (view === 'workflows') {
-      const workflows = attachment
-        ? await orchestratorAutomationsClient.listRunnableOptions(user.ownerUserId).catch(() => [])
-        : []
-      let workflowRun: ReactNode = requiresConnection
-      if (attachment && workflows.length) {
-        workflowRun = (
-          <ExternalWorkflowRun
-            key={attachment}
-            deviceId={id}
-            attachmentId={attachment}
-            workflows={workflows}
-            initialWorkflowId={launchWorkflow}
-          />
-        )
-      } else if (attachment) {
-        workflowRun = <Notice>{t('noWorkflows')}</Notice>
-      }
-      return (
-        <>
-          {workflowRun}
-          <AppWorkflowsSection
-            appId={id}
-            canViewFullTrace={canViewFullWorkflowTrace(user.permissions)}
-            launch={null}
-            stepTarget={
-              canInspectWorkflowRuns(user.permissions)
-                ? { external: true, attachmentId: attachment ?? undefined, ready: Boolean(attachment) }
-                : undefined
-            }
-          />
-        </>
-      )
-    }
-    if (view === 'ai-agent') {
-      return attachment ? (
-        <ExternalDeviceAgent
-          key={attachment}
-          device={device}
-          attachmentId={attachment}
-          canSaveWorkflow={canRun && canSaveAgentWorkflow(user.permissions, enabled)}
-          contextualSuggestionsEnabled={(await getWebSettings()).aiContextualSuggestionsEnabled}
-        />
-      ) : (
-        requiresConnection
-      )
-    }
-
-    return <DeviceDetails device={device} />
-  }
-
+/** The device's page around its sections: the screen, heading and tabs, kept while the sections change. */
+export const ExternalDeviceFrameEntry = async ({ id, children }: { id: string; children: ReactNode }) => {
+  const { user, device, owned, canUse, canEnroll, enabled, views, currentAttachment } = await loadDevice(id)
   return (
-    <DeviceDetailShell
-      views={views}
-      view={view}
+    <ExternalDeviceFrame
+      key={device.id}
       device={device}
+      views={views}
       canUse={canUse}
       canConnect={enabled('feature.external-devices')}
       canDisconnect={owned || user.isPlatformAdmin}
-      attachmentId={canUse ? attachment : null}
-      staleLink={staleLink}
-      openScreen={Boolean(search.attachment && attachment && canUse)}
+      currentAttachment={currentAttachment}
     >
       {canUse || canEnroll || user.isPlatformAdmin ? <RememberExternalDevice id={id} /> : null}
-      {requested && requested !== view ? <Notice>{t('viewUnavailable')}</Notice> : null}
-      <Suspense
-        key={view}
-        fallback={
-          view === 'connection' && device.connection.state === 'ready' && device.connection.attachmentId ? (
-            <Notice
-              loading
-              title={t('checkingConnection')}
-            />
-          ) : (
-            <DeviceSectionLoading view={view} />
-          )
-        }
-      >
-        {loadSection()}
-      </Suspense>
-    </DeviceDetailShell>
+      {children}
+    </ExternalDeviceFrame>
   )
 }
+
+type ActivityProps = Awaited<ReturnType<typeof loadApplicationActivity>> & {
+  application: { id: string; name: string; href: Route }
+}
+
+/** The page of one section, inside the frame its layout keeps. */
+export const externalDeviceSectionPage =
+  (view: ExternalDeviceView, renderActivity?: (activity: ActivityProps) => ReactNode) =>
+  async ({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<AuditSearchParams> }) => {
+    const [{ id }, search] = await Promise.all([params, searchParams])
+    const { user, device, owned, canUse, canEnroll, canRun, enabled, views, currentAttachment } = await loadDevice(id)
+    // A section the account cannot use has no page.
+    if (!views.includes(view)) notFound()
+    const t = await getTranslations('applications.externalDevices.detail')
+    const { attachmentId: attachment } = linkedAttachment(firstSearchParamValue(search.attachment), currentAttachment)
+    const launchWorkflow =
+      views.includes('workflows') &&
+      typeof search.launchWorkflow === 'string' &&
+      runSelectorPattern.test(search.launchWorkflow)
+        ? search.launchWorkflow
+        : undefined
+    const connectionHref = externalDeviceHref(id, 'connection', { launchWorkflow })
+    const requiresConnection = (
+      <Notice
+        title={t('connectionRequiredTitle')}
+        actions={
+          <Button
+            asChild
+            variant='outline'
+          >
+            <Link href={connectionHref}>{t('openConnection')}</Link>
+          </Button>
+        }
+      >
+        {t('connectionRequired')}
+      </Notice>
+    )
+
+    async function loadSection() {
+      if (view === 'connection') {
+        const availability = await externalDeviceClient
+          .availability()
+          .catch(() => ({ enabled: false, status: 'broker_unavailable' }) as const)
+        return (
+          <>
+            {availability.status === 'available' ? null : (
+              <AvailabilityNotice
+                status={availability.status}
+                administrator={user.isPlatformAdmin}
+              />
+            )}
+            <ExternalDetailConnection
+              key={device.connection.attachmentId ?? device.connection.attemptId ?? device.id}
+              initial={device}
+              viewerAttachmentId={attachment}
+              resumeWorkflowHref={launchWorkflow ? externalDeviceHref(id, 'workflows', { launchWorkflow }) : undefined}
+              enabled={availability.enabled}
+              rememberDevices={availability.enabled && availability.rememberDevices === true}
+              canEnroll={canEnroll}
+              canUse={canUse}
+              owned={owned}
+            />
+          </>
+        )
+      }
+      if (view === 'activity') {
+        const activity = await loadApplicationActivity(id, search)
+        return renderActivity?.({
+          ...activity,
+          application: { id, name: device.name, href: externalDeviceHref(id, 'activity') }
+        })
+      }
+      if (view === 'diagnostics') {
+        return attachment ? (
+          <ExternalDeviceDiagnostics
+            key={attachment}
+            device={device}
+            attachmentId={attachment}
+          />
+        ) : (
+          requiresConnection
+        )
+      }
+      if (view === 'workflows') {
+        const workflows = attachment
+          ? await orchestratorAutomationsClient.listRunnableOptions(user.ownerUserId).catch(() => [])
+          : []
+        let workflowRun: ReactNode = requiresConnection
+        if (attachment && workflows.length) {
+          workflowRun = (
+            <ExternalWorkflowRun
+              key={attachment}
+              deviceId={id}
+              attachmentId={attachment}
+              workflows={workflows}
+              initialWorkflowId={launchWorkflow}
+            />
+          )
+        } else if (attachment) {
+          workflowRun = <Notice>{t('noWorkflows')}</Notice>
+        }
+        return (
+          <>
+            {workflowRun}
+            <AppWorkflowsSection
+              appId={id}
+              canViewFullTrace={canViewFullWorkflowTrace(user.permissions)}
+              launch={null}
+              stepTarget={
+                canInspectWorkflowRuns(user.permissions)
+                  ? { external: true, attachmentId: attachment ?? undefined, ready: Boolean(attachment) }
+                  : undefined
+              }
+            />
+          </>
+        )
+      }
+      if (view === 'ai-agent') {
+        return attachment ? (
+          <ExternalDeviceAgent
+            key={attachment}
+            device={device}
+            attachmentId={attachment}
+            canSaveWorkflow={canRun && canSaveAgentWorkflow(user.permissions, enabled)}
+            contextualSuggestionsEnabled={(await getWebSettings()).aiContextualSuggestionsEnabled}
+          />
+        ) : (
+          requiresConnection
+        )
+      }
+
+      return <DeviceDetails device={device} />
+    }
+
+    return (
+      <>
+        <FrameFollowsDevice device={device} />
+        {await loadSection()}
+      </>
+    )
+  }

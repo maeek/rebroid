@@ -2,6 +2,7 @@ import { IconBraces, IconLayoutDashboard } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
+import type { Route } from 'next'
 
 const sections = [
   { id: 'overview', Icon: IconLayoutDashboard },
@@ -15,7 +16,7 @@ export const PlatformResourceViewNavigation = ({
 }: {
   label: string
   /** The resource page path; undefined while loading. */
-  path?: string
+  path?: Route
   view: PlatformResourceView
 }) => {
   const t = useTranslations('platformDetails.navigation')

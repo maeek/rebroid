@@ -18,19 +18,17 @@
     "moveGateway": "Move gateway"
   },
   "page": {
-    "section": "Networking",
-    "title": "Egress gateways",
     "description": "Route device internet traffic through VPN containers you already run. It covers virtual devices only, not virtual machines.",
     "loadFailureTitle": "Unable to load egress gateways",
-    "loadFailureDescription": "Try again in a moment. If the runtime service stays offline, check System health."
+    "loadFailureDescription": "Try again in a moment. If the runtime service stays offline, check System → Health."
   },
   "unavailable": {
     "title": "Egress gateways are unavailable",
     "fallbackReason": "This host cannot route devices through egress gateways.",
     "routed": "Devices that use a gateway have no internet until this is fixed.",
-    "featureOff": "Turn it on under Feature management to add gateways.",
+    "featureOff": "Turn it on in System → Features to add gateways.",
     "hostSetup": "Gateways can be added once the host meets the requirements in the guide.",
-    "openFeatures": "Open Feature management",
+    "openFeatures": "Open Features",
     "hostRequirements": "Host requirements"
   },
   "setupRequired": {

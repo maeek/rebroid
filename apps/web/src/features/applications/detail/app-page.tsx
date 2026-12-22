@@ -1,12 +1,12 @@
 'use client'
 import type { ReactNode } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { AppPageFailure } from '@/features/applications/components/app-page-failure'
 import { AppDefinition } from '@/features/applications/domain/app-definition'
 import { AppManage } from '@/features/applications/manage/app-manage'
 import { AppManageProfiles } from '@/features/applications/manage/app-manage-profiles'
 import { AppViewerPowerProvider } from '@/features/applications/viewer/actions/app-viewer-power-action/app-viewer-power-action'
-import { resolveAppResourceView } from '@/shared/model/applications/app-resource-links'
+import { useRouteSection } from '@/hooks/use-route-section'
+import { appResourcePage, appResourceViews, type AppResourceView } from '@/shared/model/applications/app-resource-links'
 import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
 import { DocumentIdentity } from '@/shared/ui/document-identity'
 import { AiAgentAvailabilityContext } from './ai-agent-availability'
@@ -15,10 +15,10 @@ import { AppResourceHome } from './app-resource-home'
 import { AppViewerPane } from './app-viewer-pane'
 import { AppWorkspaceContent } from './app-workspace-content'
 import { ApplicationViewerProvider, useApplicationViewerContext } from './application-viewer-context'
-import type { InspectedContainerCommand } from '@/features/applications/manage/app-manage-technical-details'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
+/** A device's page around its open section. The section itself comes from the address; the server adds `children` to it. */
 export const AppViewerPage = ({
   aiAgentAvailable = false,
   app,
@@ -26,8 +26,7 @@ export const AppViewerPage = ({
   initialSettings,
   currentOwnerUserId,
   isAdmin,
-  activity,
-  inspectedCommand
+  children
 }: {
   aiAgentAvailable?: boolean
   app?: AppDefinition
@@ -35,8 +34,7 @@ export const AppViewerPage = ({
   initialSettings: OrchestratorUiSettings
   currentOwnerUserId: string
   isAdmin: boolean
-  activity?: ReactNode
-  inspectedCommand?: InspectedContainerCommand | null
+  children: ReactNode
 }) => {
   return (
     <AiAgentAvailabilityContext value={aiAgentAvailable}>
@@ -49,10 +47,7 @@ export const AppViewerPage = ({
       >
         <AppTabIdentity />
         <AppViewerPowerProvider>
-          <AppViewerPageContent
-            activity={activity}
-            inspectedCommand={inspectedCommand}
-          />
+          <AppViewerPageContent>{children}</AppViewerPageContent>
         </AppViewerPowerProvider>
       </ApplicationViewerProvider>
     </AiAgentAvailabilityContext>
@@ -70,16 +65,9 @@ const AppTabIdentity = () => {
   ) : null
 }
 
-const AppViewerPageContent = ({
-  activity,
-  inspectedCommand
-}: {
-  activity?: ReactNode
-  inspectedCommand?: InspectedContainerCommand | null
-}) => {
+const AppViewerPageContent = ({ children }: { children: ReactNode }) => {
   const { app, canAttach } = useApplicationViewerContext()
-  const search = useSearchParams()
-  const view = resolveAppResourceView(search.get('view'))
+  const view = useRouteSection(appResourceViews)
 
   if (!app) {
     return <AppPageFailure />
@@ -87,30 +75,32 @@ const AppViewerPageContent = ({
 
   return (
     <AppDeviceLayout
+      page={appResourcePage(view)}
       view={view}
       app={app}
       liveScreenAvailable={canAttach && app.status === 'running'}
       viewer={<AppViewerPane />}
       contained={view === 'ai-agent'}
     >
-      <AppResourceBody
-        view={view}
-        activity={activity}
-        inspectedCommand={inspectedCommand}
-      />
+      <AppResourceBody view={view}>{children}</AppResourceBody>
     </AppDeviceLayout>
   )
 }
 
-const AppResourceBody = ({
-  view,
-  activity,
-  inspectedCommand
-}: {
-  view: ReturnType<typeof resolveAppResourceView>
-  activity?: ReactNode
-  inspectedCommand?: InspectedContainerCommand | null
-}) => {
+const AppResourceBody = ({ view, children }: { view: AppResourceView; children: ReactNode }) => {
+  if (view === 'overview' || view === 'activity' || view === 'diagnostics') {
+    return <AppResourceHome view={view}>{children}</AppResourceHome>
+  }
+  return (
+    <>
+      <AppClientSection view={view} />
+      {children}
+    </>
+  )
+}
+
+/** A section that needs nothing from the server beyond the device. */
+const AppClientSection = ({ view }: { view: Exclude<AppResourceView, 'overview' | 'activity' | 'diagnostics'> }) => {
   switch (view) {
     case 'configuration':
       return <AppManage />
@@ -118,17 +108,7 @@ const AppResourceBody = ({
       return <AppNetworkPage />
     case 'profiles':
       return <AppManageProfiles />
-    case 'ai-agent':
-    case 'workflows':
-    case 'files':
-      return <AppWorkspaceContent toolId={view} />
     default:
-      return (
-        <AppResourceHome
-          view={view}
-          activity={activity}
-          inspectedCommand={inspectedCommand}
-        />
-      )
+      return <AppWorkspaceContent toolId={view} />
   }
 }

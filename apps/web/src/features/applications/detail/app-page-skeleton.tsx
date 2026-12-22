@@ -1,8 +1,7 @@
 'use client'
 
-import { Suspense, use, useContext } from 'react'
+import { Suspense, use, useContext, type ReactNode } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
-import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
@@ -23,6 +22,8 @@ import { AppResourceUsage } from '@/features/applications/viewer/diagnostics/app
 import { AppStartupTimingsSection } from '@/features/applications/viewer/diagnostics/app-startup-timings'
 import { AppLogsLoading } from '@/features/applications/viewer/logs/app-logs-content'
 import { RuntimeToolsPanelLoading } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tools-panel-loading'
+import { useRouteSection } from '@/hooks/use-route-section'
+import { appResourcePage, appResourceViews, type AppResourceView } from '@/shared/model/applications/app-resource-links'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
@@ -41,7 +42,6 @@ import { AppConfigurationSummary } from './app-resource-home'
 import { AppResourceNavigation } from './app-resource-navigation'
 import { AppViewerPaneLayout } from './app-viewer-pane'
 import type { DisplaySize } from '@/features/applications/viewer/display/display-viewer-surfaces'
-import type { AppResourceView } from '@/shared/model/applications/app-resource-links'
 
 const noop = () => undefined
 
@@ -92,11 +92,12 @@ const DeviceSkeleton = () => {
   )
 }
 
-const LoadingAppLayout = ({ view, children }: { view?: AppResourceView; children: React.ReactNode }) => {
+const LoadingAppLayout = ({ view, children }: { view: AppResourceView; children: ReactNode }) => {
   const t = useTranslations('applications.detail.skeleton')
   return (
     <AppDeviceLayout
-      view={view ?? 'overview'}
+      page={appResourcePage(view)}
+      view={view}
       viewer={<DeviceSkeleton />}
       contained={view === 'ai-agent'}
       loading
@@ -137,8 +138,8 @@ const LoadingAppLayout = ({ view, children }: { view?: AppResourceView; children
   )
 }
 
-const AppOverviewSkeleton = ({ view }: { view?: 'overview' }) => (
-  <LoadingAppLayout view={view}>
+const AppOverviewSkeleton = () => (
+  <LoadingAppLayout view='overview'>
     <AppResourceOverviewLayout summary={<AppConfigurationSummary loading />} />
   </LoadingAppLayout>
 )
@@ -220,6 +221,7 @@ export const AppManagePageSkeleton = () => {
 
 export const AppProfilesPageSkeleton = () => (
   <AppDeviceLayout
+    page={appResourcePage('profiles')}
     view='profiles'
     viewer={<DeviceSkeleton />}
     loading
@@ -237,15 +239,18 @@ export const AppProfilesPageSkeleton = () => (
   </AppDeviceLayout>
 )
 
-export const AppPageSkeleton = ({ activity }: { activity?: React.ReactNode } = {}) => (
-  <Suspense fallback={<AppOverviewSkeleton />}>
-    <AppRouteSkeleton activity={activity} />
-  </Suspense>
-)
+/** What the server adds to a section, while it loads. The rest of the section is already there. */
+export const AppSectionLoading = ({ activity }: { activity: ReactNode }) => {
+  const view = useRouteSection(appResourceViews)
+  if (view === 'activity') return activity
+  return view === 'diagnostics' ? <AppManageTechnicalDetails loading /> : null
+}
 
-const AppRouteSkeleton = ({ activity }: { activity?: React.ReactNode }) => {
+/** The whole page while the device loads, shaped like the section the address names. */
+export const AppPageSkeleton = ({ activity, view: shownView }: { activity?: ReactNode; view?: AppResourceView }) => {
   const t = useTranslations('applications.detail.home')
-  const view = useSearchParams().get('view')
+  const routeView = useRouteSection(appResourceViews)
+  const view = shownView ?? routeView
   if (view === 'configuration') return <AppManagePageSkeleton />
   if (view === 'network')
     return (
@@ -281,5 +286,5 @@ const AppRouteSkeleton = ({ activity }: { activity?: React.ReactNode }) => {
         <RuntimeToolsPanelLoading toolId={view} />
       </LoadingAppLayout>
     )
-  return <AppOverviewSkeleton view='overview' />
+  return <AppOverviewSkeleton />
 }

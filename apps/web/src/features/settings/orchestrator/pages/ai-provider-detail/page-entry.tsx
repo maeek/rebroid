@@ -17,11 +17,9 @@ export default async function AiProviderDetailPageEntry({ params }: AiProviderDe
       load={health => getAiProviderDetailPageData(providerId, health)}
       fallback={requestId => (
         <PlatformRouteUnavailable
+          page='/admin/integrations/ai-providers/[providerId]'
           requestId={requestId}
-          title={t('ai.providerTitle')}
           description={t('ai.providerDescription')}
-          section={{ label: t('section'), href: '/admin' }}
-          trail={[{ label: t('ai.title'), href: '/platform/ai' }]}
         />
       )}
     >

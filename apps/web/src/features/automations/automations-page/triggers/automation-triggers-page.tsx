@@ -7,13 +7,13 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { buildAutomationTagCatalog } from '../shared/automation-tags'
 import { buildAutomationGridHref } from '../shared/grid-query-utils'
-import { TriggerTypeNavigation } from '../shared/trigger-type-navigation'
 import { useAutomationGridPages } from '../shared/use-automation-grid-pages'
 import { AutomationTriggerFormDialog } from './automation-trigger-form-dialog'
 import { AutomationTriggersTable, EmptySchedules } from './automation-triggers-table'
@@ -63,7 +63,7 @@ export function AutomationTriggersPage({
     gridQuery: committedQuery,
     pageSize: triggersPage.pageSize,
     parseSort: sort => parseAutomationGridSort(sort, 'triggers'),
-    buildHref: input => buildAutomationGridHref('/automations/triggers', input),
+    buildHref: input => buildAutomationGridHref(pagePath('/automations/schedules'), input),
     history: 'push'
   })
   const { selectedIds, selectedItems: selectedTriggers } = grid
@@ -135,8 +135,7 @@ export function AutomationTriggersPage({
           renderPage={(toolbar, content) => (
             <StandardPage gridToolbar>
               <CompactPageHeader
-                section={{ label: t('section') }}
-                title={t('title')}
+                page='/automations/schedules'
                 description={t('description')}
                 breadcrumbTools={toolbar}
                 actions={
@@ -154,10 +153,7 @@ export function AutomationTriggersPage({
                 }
               />
 
-              <PageContent className='grid gap-4'>
-                <TriggerTypeNavigation page='schedules' />
-                {content}
-              </PageContent>
+              <PageContent className='grid gap-4'>{content}</PageContent>
             </StandardPage>
           )}
         >

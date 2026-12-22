@@ -13,6 +13,7 @@ import {
   setWebhookEnabledAction
 } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import {
   RenameWebhookDialog,
   WebhookChangeDialog,
@@ -111,7 +112,7 @@ export function useWebhookActions(enabled: boolean, finalFocus: FinalFocus, inEd
         description: t('actions.deleteDescription', { name: endpoint.name }),
         confirm: async () => {
           unwrapActionResult(await deleteWebhookAction(endpoint.id))
-          if (inEditor) router.replace('/automations/webhooks')
+          if (inEditor) router.replace(pagePath('/automations/webhooks'))
           router.refresh()
         }
       })

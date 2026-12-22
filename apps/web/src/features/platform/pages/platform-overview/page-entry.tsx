@@ -25,15 +25,18 @@ export const PlatformOverviewPageEntry = async () => {
     />
   )
   if (!user.isPlatformAdmin) return overview
-  const t = await getTranslations('platformPages.overview')
+  const [t, tPages] = await Promise.all([
+    getTranslations('platformPages.overview'),
+    getTranslations('shell.navigation.pages')
+  ])
 
   return (
     <OrchestratorPageBoundary
       load={() => Promise.resolve(null)}
       fallback={requestId => (
         <PlatformRouteUnavailable
+          title={tPages('administration')}
           requestId={requestId}
-          title={t('unavailableTitle')}
           description={t('unavailableDescription')}
           backAction={null}
         />

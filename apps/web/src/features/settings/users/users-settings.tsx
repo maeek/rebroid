@@ -115,8 +115,7 @@ export const UsersSettings = ({
       className='gap-2'
     >
       <CompactPageHeader
-        section={{ label: t('page.section') }}
-        title={t('page.users')}
+        page='/admin/security/users'
         actions={
           <CreateUserDialog
             disabled={loading}

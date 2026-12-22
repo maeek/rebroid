@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { BuildLogs } from '../ui/build-logs'
 import { BuildRunPanel } from '../ui/build-run-panel'
@@ -40,7 +41,7 @@ export const BuildSection = ({
         settingDefault={isSettingDefault}
         onCancel={onCancelBuild}
         onSetAsDefault={onSetAsDefault}
-        createAppHref={`/machines/new/android?kind=managed&${new URLSearchParams({ image: activeJob?.targetImage ?? '' }).toString()}`}
+        createAppHref={withQuery(pagePath('/machines/new/android'), { image: activeJob?.targetImage })}
         loading={loading}
       />
       {activeJob && !starting ? (

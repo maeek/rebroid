@@ -10,6 +10,7 @@ import { useFormatters } from '@/lib/use-formatters'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
@@ -28,6 +29,7 @@ import type {
   WorkflowRunHistoryQuery
 } from '@/shared/contracts/automation'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import type { Route } from 'next'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const runStatuses = ['queued', 'running', 'success', 'failed', 'canceled'] as const
@@ -94,7 +96,7 @@ export function AutomationTracesSection({
         if (value === undefined) params.delete(key)
         else params.set(key, String(value))
       }
-      return `${pathname}?${params.toString()}`
+      return withQuery(pathname as Route, params)
     }
   })
   const history = useRunHistoryPages({ firstPage: runs, nextCursor, total, workflowId, query: gridQuery })
@@ -126,7 +128,7 @@ export function AutomationTracesSection({
         cell: ({ row }) => (
           <div className={`grid justify-items-start gap-1 ${styles.settingsStack}`}>
             {workflowNames && (
-              <ResourceLink href={'/automations/' + encodeURIComponent(row.original.automationId)}>
+              <ResourceLink href={pagePath('/automations/workflows/[id]', { id: row.original.automationId })}>
                 {workflowNames[row.original.automationId] ?? row.original.automationId}
               </ResourceLink>
             )}

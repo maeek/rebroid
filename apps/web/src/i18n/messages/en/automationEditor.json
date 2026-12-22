@@ -44,7 +44,6 @@
     "tagDetail": "Automation tag with badge color"
   },
   "workspace": {
-    "breadcrumb": "Workflows",
     "nameLabel": "Workflow name",
     "history": "Workflow edit history",
     "undo": "Undo",
@@ -62,7 +61,7 @@
     "modelsFailedTitle": "Could not load planning models",
     "noModelTitle": "Add a planning model",
     "modelsFailedDescription": "Reload the workflow editor and try again.",
-    "noModelDescription": "Enable a model with the Planning purpose in Platform → AI.",
+    "noModelDescription": "Enable a model with the Planning purpose in Integrations → AI providers.",
     "openAiSettings": "Open AI settings",
     "promptLabel": "Describe your workflow",
     "promptPlaceholder": "For example, open the app and wait for the home screen…",

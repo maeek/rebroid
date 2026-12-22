@@ -1,12 +1,14 @@
-export const requiredPasswordChangePath = '/account/required-password-change'
-export const mfaSetupPath = '/account/mfa-setup'
-export const usageSetupPath = '/account/usage-setup'
+import { pagePath, withQuery } from '@/shared/navigation/path'
+import type { Route } from 'next'
+
+export const loginPath = pagePath('/login')
+export const requiredPasswordChangePath = pagePath('/setup/password')
+export const mfaSetupPath = pagePath('/setup/mfa')
+export const usageSetupPath = pagePath('/setup/usage')
 
 // Only console pages are valid sign-in destinations. Public hooks, API routes and auth
-// callbacks can carry credentials or have side effects when visited. The roots of removed pages stay while
-// `next.config.js` redirects them.
-const consolePage =
-  /^\/(?:admin|automations|help|machines|platform|preferences|registry|runtime|security|viewer|virtual-machines|apps|devices|system)(?:\/|$)/
+// callbacks can carry credentials or have side effects when visited.
+const consolePage = /^\/(?:account|admin|automations|help|machines|registry|viewer)(?:\/|$)/
 
 export function safeReturnPath(value: string | null | undefined) {
   if (!value?.startsWith('/') || value.startsWith('//') || /[\\\p{Cc}]/u.test(value)) return undefined
@@ -14,10 +16,8 @@ export function safeReturnPath(value: string | null | undefined) {
   if (url.origin !== 'https://console.invalid') return undefined
   if (!consolePage.test(url.pathname) && url.pathname !== mfaSetupPath) return undefined
   if (url.searchParams.has('_rsc')) url.searchParams.delete('_rsc')
-  return url.pathname + url.search + url.hash
+  return (url.pathname + url.search + url.hash) as Route
 }
 
-export function authPageHref(page: '/login' | typeof requiredPasswordChangePath, destination?: string | null) {
-  const returnTo = safeReturnPath(destination)
-  return returnTo ? `${page}?${new URLSearchParams({ returnTo })}` : page
-}
+export const authPageHref = (page: Route, destination?: string | null) =>
+  withQuery(page, { returnTo: safeReturnPath(destination) })

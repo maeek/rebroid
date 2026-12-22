@@ -34,6 +34,7 @@ import {
 } from '@/shared/model/runtime-image/runtime-image-metadata'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
+import { pagePath } from '@/shared/navigation/path'
 import { resolveDeviceConfigAccess } from '@/shared/permissions/device-config'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
@@ -369,7 +370,7 @@ const CreateAppFormContent = ({
         setFailure({ message: unconfirmedAppCreationMessage, requestId: result.requestId })
         return
       }
-      const destination = `/machines/android/${createdApp.id}`
+      const destination = pagePath('/machines/android/[slug]', { slug: createdApp.id })
       setCreationPhase('opening')
       topLoader.setProgress(1)
       toast({
@@ -440,8 +441,7 @@ const CreateAppFormContent = ({
   return (
     <>
       <CompactPageHeader
-        section={{ label: t('devicesSection'), href: '/machines' }}
-        title={t('title')}
+        page='/machines/new/android'
         description={t('description')}
         actions={
           <DefinitionFileButton

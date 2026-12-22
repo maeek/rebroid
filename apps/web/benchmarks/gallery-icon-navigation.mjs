@@ -33,7 +33,7 @@ function observe() {
   document.addEventListener(
     'click',
     event => {
-      if (event.target.closest('a')?.pathname === '/apps') window.galleryClick = event.timeStamp
+      if (event.target.closest('a')?.pathname === '/machines') window.galleryClick = event.timeStamp
     },
     true
   )
@@ -93,10 +93,10 @@ await withDeviceBenchmark({ respond }, async ({ app, browser, origin, signedIn, 
           const page = await context.newPage()
           if (process.env.BENCH_DEBUG) page.on('pageerror', error => process.stderr.write(error.message + '\n'))
           await page.addInitScript(observe)
-          await page.goto(mode === 'click' ? '/apps/new' : '/apps', { waitUntil: 'domcontentloaded' })
+          await page.goto(mode === 'click' ? '/machines/new/android' : '/machines', { waitUntil: 'domcontentloaded' })
           if (mode === 'click') {
             await page.getByRole('textbox', { name: /^Name/ }).waitFor()
-            await page.locator('main a[href="/apps"]:visible').first().click()
+            await page.locator('main a[href="/machines"]:visible').first().click()
           }
           await page.waitForFunction(id => document.querySelector('[data-app-tile="' + id + '"]'), first)
           if (customIcons)

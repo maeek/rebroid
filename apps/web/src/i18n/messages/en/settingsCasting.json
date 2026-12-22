@@ -1,7 +1,6 @@
 {
   "failureWithReference": "{message} Reference {requestId}.",
   "displayService": {
-    "title": "Display service",
     "unavailableDescription": "Inspect the display service and manage viewer sessions.",
     "previousSessionsTitle": "Showing previously reported sessions",
     "sessionsUnavailableTitle": "Viewer sessions unavailable",
@@ -92,13 +91,12 @@
     "statusValue": "{status, select, created {Created} active {Active} released {Released} expired {Expired} other {{status}}}"
   },
   "externalAdb": {
-    "title": "External devices (ADB)",
     "unavailableDescription": "Manage the external device broker and allowed TCP endpoints.",
     "brokerStatus": {
       "available": "Available",
       "availableDetail": "The broker is ready to verify external devices and serve their viewer sessions.",
       "feature_disabled": "External devices are off",
-      "feature_disabledDetail": "Turn on External devices in Feature management to allow enrollment and attachments.",
+      "feature_disabledDetail": "Turn on External devices in System → Features to allow enrollment and attachments.",
       "not_configured": "Broker not configured",
       "not_configuredDetail": "Configure the external ADB broker in the deployment to allow device connections.",
       "broker_unavailable": "Broker unavailable",
@@ -127,7 +125,6 @@
       "description": "Pages for the devices and viewers this broker serves.",
       "devices": "Devices",
       "devicesDescription": "Phones and Android VMs, including those connected through the broker.",
-      "viewerDefaults": "Viewer defaults",
       "viewerDefaultsDescription": "Stream quality and controls for new viewer sessions."
     }
   },

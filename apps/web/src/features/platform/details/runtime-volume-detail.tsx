@@ -25,7 +25,12 @@ import {
   removePlatformVolumeAction
 } from '@/server/orchestrator/platform/volume-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
+import {
+  platformResourceViewHref,
+  platformResourceViewPage,
+  type PlatformResourceView
+} from '@/shared/model/platform/platform-resource-view'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -148,7 +153,7 @@ const VolumeSizePanel = ({ volume }: { volume: PlatformVolume }) => {
         <p className='text-sm text-foreground-muted'>
           {t.rich('unmeasured', {
             task: chunks => <strong className='font-medium'>{chunks}</strong>,
-            link: chunks => <ResourceLink href='/platform/scheduler'>{chunks}</ResourceLink>
+            link: chunks => <ResourceLink href={pagePath('/admin/system/maintenance-tasks')}>{chunks}</ResourceLink>
           })}
         </p>
       ) : null}
@@ -195,7 +200,7 @@ const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
     // Stays removing while the page navigates away, so the volume can't be removed twice.
     setOpen(false)
     toast({ title: t('volume.removed'), variant: 'success' })
-    router.push('/runtime/volumes')
+    router.push(pagePath('/admin/docker/volumes'))
   }
 
   return (
@@ -330,7 +335,7 @@ const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
   )
 }
 
-const volumePath = (name: string) => `/runtime/volumes/${encodeURIComponent(name)}`
+const volumePath = (name: string) => pagePath('/admin/docker/volumes/[name]', { name })
 
 const VolumeOverviewLoading = () => {
   const t = useTranslations('platformDetails.volume')
@@ -352,9 +357,7 @@ export const RuntimeVolumePageContent = ({
   return (
     <>
       <PageHeader
-        section={{ label: t('header.docker') }}
-        breadcrumbLabel={volume ? undefined : t('volume.panel')}
-        trail={[{ label: t('header.volumes'), href: '/runtime/volumes' }]}
+        page={platformResourceViewPage('/admin/docker/volumes/[name]', view)}
         title={volume?.name ?? <PageTitleSkeleton />}
         actions={volume && !loading ? <RemoveVolumeAction volume={volume} /> : undefined}
         badges={

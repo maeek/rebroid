@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useLayoutEffect, useRef, type ElementType, type RefObject } from 'react'
 import type { SearchArtwork, WorkspaceSearchItem } from '@/shared/contracts/workspace-search'
+import type { Route } from 'next'
 
 /**
  * What a search result or scope is about. It picks the result icon and, for catalog areas, which workspace results
@@ -57,7 +58,7 @@ export type LocalSearchItem = {
   area?: WorkspaceSearchItem['area']
   category?: SearchCategory
   keywords?: string
-  href?: string
+  href?: Route
   open?: () => void
 }
 

@@ -12,7 +12,7 @@ import { renderWithLocale } from '@/test/i18n'
 import { WebhooksPage, WebhooksPageSkeleton } from './page'
 
 const { push, refresh } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ push, refresh }) }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
   createWebhookAction: vi.fn(),

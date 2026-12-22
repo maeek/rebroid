@@ -1,5 +1,7 @@
+import { pagePath } from '@/shared/navigation/path'
 import type { BadgeTone } from '@/components/ui/badge'
 import type { SecurityAuditCheck, SecurityAuditCheckId, SecurityAuditStatus } from '@/shared/contracts/security-audit'
+import type { Route } from 'next'
 
 export const securityAuditGroups = [
   {
@@ -79,13 +81,13 @@ export const securityAuditRiskTone: Record<SecurityAuditRiskLevel, BadgeTone> = 
 
 /** Where an administrator changes a check in the app rather than on the host. */
 export const securityAuditSettingsLinks: Partial<
-  Record<SecurityAuditCheckId, { href: string; label: 'android' | 'hosts' }>
+  Record<SecurityAuditCheckId, { href: Route; label: 'android' | 'hosts' }>
 > = {
-  container_profile: { href: '/platform/runtime', label: 'android' },
-  cgroup_namespace: { href: '/platform/runtime', label: 'android' },
-  vm_host_key_pinning: { href: '/virtual-machines/hosts', label: 'hosts' },
-  vm_host_key_storage: { href: '/virtual-machines/hosts', label: 'hosts' },
-  vm_ssh_access: { href: '/virtual-machines/hosts', label: 'hosts' }
+  container_profile: { href: pagePath('/admin/android/defaults'), label: 'android' },
+  cgroup_namespace: { href: pagePath('/admin/android/defaults'), label: 'android' },
+  vm_host_key_pinning: { href: pagePath('/admin/virtual-machines/hosts'), label: 'hosts' },
+  vm_host_key_storage: { href: pagePath('/admin/virtual-machines/hosts'), label: 'hosts' },
+  vm_ssh_access: { href: pagePath('/admin/virtual-machines/hosts'), label: 'hosts' }
 }
 
 /** What to run on the host to change or inspect a check, shown when it is not in place. Not translated: these are commands. */

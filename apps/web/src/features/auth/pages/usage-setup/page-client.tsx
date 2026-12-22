@@ -13,10 +13,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { AuthPanel } from '@/features/auth/components/auth-panel'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { landingPath } from '@/lib/navigation/landing-path'
 import { cn } from '@/lib/utils'
 import { applyUsageSetupAction, refreshUsageSetupSupportAction } from '@/server/orchestrator/settings/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { initialUsageSelection, reconcileUsageSelection, toggleUsageOption } from './usage-selection'
 import type { UsageSetup, UsageSetupOption, UsageSetupOptionId } from '@/shared/contracts/feature-flags'
 
@@ -144,7 +144,7 @@ export const UsageSetupPageClient = (props: UsageSetupPageProps) => {
     setPendingAction('continue')
     try {
       unwrapActionResult(await applyUsageSetupAction({ revision: setup.revision, selection: [...selection.selected] }))
-      router.replace(landingPath)
+      router.replace(pagePath('/machines'))
       router.refresh()
     } catch (submitError) {
       setError(failureText.message(submitError))
@@ -215,7 +215,7 @@ export const UsageSetupPageClient = (props: UsageSetupPageProps) => {
             type='button'
             variant='ghost'
             disabled={pendingAction !== null}
-            onClick={() => void signOut({ callbackUrl: '/login', redirect: true })}
+            onClick={() => void signOut({ callbackUrl: pagePath('/login'), redirect: true })}
           >
             <IconLogout className='size-4' />
             {t('signOut')}

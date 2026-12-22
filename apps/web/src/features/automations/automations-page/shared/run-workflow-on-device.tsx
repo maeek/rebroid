@@ -18,7 +18,9 @@ import { Notice } from '@/components/ui/notice'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { useWorkflowTargetOptions, WorkflowTargetField, workflowTargetChoice } from './workflow-target-field'
+import type { Route } from 'next'
 
 export function RunWorkflowOnDevice({
   workflow,
@@ -33,7 +35,7 @@ export function RunWorkflowOnDevice({
   onOpenChange?: (open: boolean) => void
   label?: string
   disabled?: boolean
-  onNavigate?: (href: string) => void
+  onNavigate?: (href: Route) => void
 }) {
   const t = useTranslations('automationWorkflows.runOnDevice')
   const [localOpen, setLocalOpen] = useState(false)
@@ -75,7 +77,7 @@ export function WorkflowDevicePicker({
 }: {
   workflow: { id: string; name: string }
   close: () => void
-  onNavigate?: (href: string) => void
+  onNavigate?: (href: Route) => void
 }) {
   const t = useTranslations('automationWorkflows.runOnDevice')
   return (
@@ -100,7 +102,7 @@ function WorkflowDeviceChoices({
 }: {
   workflowId: string
   close: () => void
-  onNavigate?: (href: string) => void
+  onNavigate?: (href: Route) => void
 }) {
   const t = useTranslations('automationWorkflows')
   const router = useRouter()
@@ -109,14 +111,14 @@ function WorkflowDeviceChoices({
   const targets = options.data?.targets ?? []
   const target = targets.find(item => workflowTargetChoice(item) === choice)
   const runnable = options.data?.workflows.some(item => item.id === workflowId)
-  const navigate = (href: string) => {
+  const navigate = (href: Route) => {
     close()
     afterClosingBackEntry(() => (onNavigate ?? router.push)(href))
   }
   const continueToDevice = () => {
     if (!target || !runnable || options.isFetching || options.error) return
     const deviceHref = target.kind === 'managed' ? appResourceHref : externalDeviceHref
-    navigate(deviceHref(target.id, 'workflows') + '&' + new URLSearchParams({ launchWorkflow: workflowId }).toString())
+    navigate(deviceHref(target.id, 'workflows', { launchWorkflow: workflowId }))
   }
   return (
     <>
@@ -135,7 +137,7 @@ function WorkflowDeviceChoices({
             <Button
               type='button'
               variant='outline'
-              onClick={() => navigate('/machines?source=managed')}
+              onClick={() => navigate(withQuery(pagePath('/machines'), { source: 'managed' }))}
             >
               {t('inventory.managed')}
             </Button>
@@ -143,7 +145,7 @@ function WorkflowDeviceChoices({
               <Button
                 type='button'
                 variant='outline'
-                onClick={() => navigate('/machines?source=external')}
+                onClick={() => navigate(withQuery(pagePath('/machines'), { source: 'external' }))}
               >
                 {t('inventory.external')}
               </Button>

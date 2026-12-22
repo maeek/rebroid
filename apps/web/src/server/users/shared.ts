@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache'
 import { getCurrentSessionIdentity, requireAdmin } from '@/server/auth/authorization'
+import { pagePath } from '@/shared/navigation/path'
 
 export const requireAdminUser = async () => {
   const admin = await requireAdmin()
@@ -7,5 +8,5 @@ export const requireAdminUser = async () => {
 }
 
 export const revalidateUsersPage = () => {
-  revalidatePath('/security/users')
+  revalidatePath(pagePath('/admin/security/users'))
 }

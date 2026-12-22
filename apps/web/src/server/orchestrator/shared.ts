@@ -1,18 +1,19 @@
 import { revalidatePath } from 'next/cache'
+import { pagePath } from '@/shared/navigation/path'
 
 export const revalidateApplicationList = () => {
-  revalidatePath('/machines')
+  revalidatePath(pagePath('/machines'))
 }
 
 export const revalidateApplicationDetail = (id: string) => {
-  revalidatePath(`/machines/android/${id}`)
+  revalidatePath(pagePath('/machines/android/[slug]', { slug: id }), 'layout')
 }
 
 export const revalidateOrchestratorPages = () => {
-  revalidatePath('/platform')
-  revalidatePath('/platform/services')
+  revalidatePath(pagePath('/admin'))
+  revalidatePath(pagePath('/admin/system/health'))
 }
 
 export const revalidateOrchestratorSettingsPage = () => {
-  revalidatePath('/platform')
+  revalidatePath(pagePath('/admin'))
 }

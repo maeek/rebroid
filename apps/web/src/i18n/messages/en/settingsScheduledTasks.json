@@ -1,6 +1,5 @@
 {
   "page": {
-    "title": "Maintenance tasks",
     "description": "Docker cleanup, data retention and integrity checks. Run any task now or on its schedule.",
     "descriptionWithSummary": "Docker cleanup, data retention and integrity checks. {total, plural, one {# task} other {# tasks}} · {enabled, number} scheduled · {paused, number} paused.",
     "newTask": "New task",

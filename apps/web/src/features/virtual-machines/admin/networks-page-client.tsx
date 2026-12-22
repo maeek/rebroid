@@ -34,8 +34,7 @@ export const NetworksPageClient = ({
   const initialHost = initialHostFilter(reads, host)
   return (
     <VmInventoryPage
-      section={{ label: t('section') }}
-      title={t('title')}
+      page='/admin/virtual-machines/networks'
       description={t('description')}
       refresh={loading ? undefined : refresh}
       actions={

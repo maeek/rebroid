@@ -22,7 +22,6 @@ const HostsPage = ({
   featureEnabled: boolean
 }) => {
   const t = useTranslations('virtualMachines.hosts')
-  const navigation = useTranslations('shell.navigation')
   const [adding, setAdding] = useState(false)
   const { hosts, list } = useLiveHosts(initialHosts, featureEnabled)
   const machineCounts = useMemo(() => {
@@ -40,8 +39,7 @@ const HostsPage = ({
 
   return (
     <VmInventoryPage
-      section={{ label: navigation('groups.virtualMachines') }}
-      title={t('title')}
+      page='/admin/virtual-machines/hosts'
       description={t('description')}
       refresh={refresh}
       actions={

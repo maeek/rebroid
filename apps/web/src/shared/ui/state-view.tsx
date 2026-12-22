@@ -8,12 +8,13 @@ import { FailureDetails } from '@/components/ui/failure-details'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { cn } from '@/lib/utils'
 import { StateIllustration, type StateArtwork } from './state-illustration'
+import type { Route } from 'next'
 
 type StateViewKind = 'loading' | 'empty' | 'no-results' | 'not-found' | 'unavailable' | 'error' | 'not-applicable'
 type StateViewScope = 'page' | 'section' | 'grid' | 'immersive'
 export type StateViewAction = {
   label: string
-  href?: string
+  href?: Route
   onClick?: () => void
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
   icon?: ReactNode

@@ -7,8 +7,10 @@ import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workf
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { runSelectorPattern } from '@/shared/model/input-limits'
+import { pagePath, withHash } from '@/shared/navigation/path'
 import { hasPermission } from '@/shared/permissions/permissions'
 import type { WorkflowRunHistoryQuery } from '@/shared/contracts/automation'
+import type { Route } from 'next'
 
 export const loadAutomationTracesPageData = async (
   id: string,
@@ -54,7 +56,7 @@ export const loadAutomationTracesPageData = async (
     automation && selectedRunId === undefined
       ? await webhookClient.workflowDeliveries(user.ownerUserId, id).catch(() => null)
       : []
-  let source: { name: string; href: string } | undefined
+  let source: { name: string; href: Route } | undefined
   if (automation && selectedRun?.automationTriggerId && selectedRun.trigger === 'schedule') {
     const schedule = await orchestratorAutomationsClient
       .getTrigger(user.ownerUserId, selectedRun.automationTriggerId)
@@ -65,7 +67,7 @@ export const loadAutomationTracesPageData = async (
     if (schedule?.automationId === id)
       source = {
         name: schedule.name,
-        href: '/automations/' + encodeURIComponent(id) + '#schedule-' + encodeURIComponent(schedule.id)
+        href: withHash(pagePath('/automations/workflows/[id]', { id }), `schedule-${schedule.id}`)
       }
   }
   if (automation && selectedRun?.trigger === 'webhook' && selectedRun.webhookEndpointId) {
@@ -73,7 +75,7 @@ export const loadAutomationTracesPageData = async (
       if (error instanceof OrchestratorRequestError && error.status === 404) return null
       throw error
     })
-    if (endpoint) source = { name: endpoint.name, href: '/automations/webhooks/' + encodeURIComponent(endpoint.id) }
+    if (endpoint) source = { name: endpoint.name, href: pagePath('/automations/webhooks/[id]', { id: endpoint.id }) }
   }
   return {
     deliveries,

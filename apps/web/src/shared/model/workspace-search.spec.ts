@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { pagePath } from '@/shared/navigation/path'
 import { searchWorkspaceCandidates } from './workspace-search'
 import type { WorkspaceSearchCandidate } from '@/shared/contracts/workspace-search'
 
@@ -7,7 +8,7 @@ const workflow = (id: number): WorkspaceSearchCandidate => ({
   area: 'Workflows',
   title: 'Scanner workflow ' + id,
   detail: 'Ready',
-  href: '/automations/' + id,
+  href: pagePath('/automations/workflows/[id]', { id: String(id) }),
   fields: [['Tag', 'scanner-' + id]]
 })
 

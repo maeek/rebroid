@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Administration",
-    "title": "System health",
     "description": "Host resources, container capacity and the services Rebroid depends on."
   },
   "section": {
@@ -43,7 +41,6 @@
   },
   "docker": {
     "title": "Docker",
-    "breadcrumb": "Overview",
     "description": "Container engine, runtime, and operation diagnostics.",
     "endpoint": "Managed by deployment",
     "summary": "Infrastructure diagnostics and operation limits"

@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Visible } from '@/components/ui/visible'
 import { isSupportedLocale } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceFlagPill } from './resource-flag-pill'
@@ -64,7 +65,7 @@ const VolumeDeviceCell = ({ volume }: { volume: PlatformVolume }) => {
   return (
     <div className='grid min-w-0 gap-1'>
       <ResourceLink
-        href={`/machines/android/${encodeURIComponent(volume.applicationId)}`}
+        href={pagePath('/machines/android/[slug]', { slug: volume.applicationId })}
         title={volume.applicationId}
         className='whitespace-normal break-words font-medium'
       >
@@ -199,7 +200,7 @@ export const createVolumeColumns = (
           ? row.original.containers.map(container => (
               <ResourceLink
                 key={container.id}
-                href={`/runtime/containers/${encodeURIComponent(container.id)}`}
+                href={pagePath('/admin/docker/containers/[id]', { id: container.id })}
                 className='max-w-full whitespace-normal break-words'
               >
                 {container.name}

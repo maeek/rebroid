@@ -9,12 +9,14 @@ import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StateTransition } from '@/components/ui/state-transition'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
+import { pagePath } from '@/shared/navigation/path'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
 import type { UploadProgress } from '../model/dockerfile-context-types'
 import type { ContainerImageBuildJob } from '@/shared/contracts/platform'
+import type { Route } from 'next'
 
 export const BuildRunPanel = ({
   job,
@@ -37,7 +39,7 @@ export const BuildRunPanel = ({
   settingDefault?: boolean
   onCancel: () => void
   onSetAsDefault: () => void
-  createAppHref: string
+  createAppHref: Route
   children?: ReactNode
   loading?: boolean
 }) => {
@@ -140,7 +142,7 @@ export const BuildRunPanel = ({
                         {
                           label: t('run.builtImage'),
                           value: job.imageId ? (
-                            <ResourceLink href={`/runtime/images/${encodeURIComponent(job.imageId)}`}>
+                            <ResourceLink href={pagePath('/admin/docker/images/[id]', { id: job.imageId })}>
                               {job.targetImage}
                             </ResourceLink>
                           ) : (

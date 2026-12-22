@@ -18,8 +18,10 @@ import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { Visible } from '@/components/ui/visible'
+import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
@@ -141,7 +143,7 @@ export const RuntimeContainersSection = ({
                 title: container.names[0] ?? container.shortId,
                 detail: container.image,
                 keywords: [container.id, ...container.names].join(' '),
-                href: `/runtime/containers/${encodeURIComponent(container.id)}`
+                href: pagePath('/admin/docker/containers/[id]', { id: container.id })
               })),
             onChange: setSearch,
             onSubmit: onSearch
@@ -278,14 +280,14 @@ export const RuntimeContainersSection = ({
                     </>
                   ) : null}
                   <ContextMenuItem asChild>
-                    <Link href={`/runtime/containers/${row.original.id}`}>
+                    <Link href={pagePath('/admin/docker/containers/[id]', { id: row.original.id })}>
                       <IconEye className='size-4' />
                       {t('inventory.details')}
                     </Link>
                   </ContextMenuItem>
                   {row.original.applicationId && !row.original.orphaned ? (
                     <ContextMenuItem asChild>
-                      <Link href={`/machines/android/${row.original.applicationId}?logs=1`}>
+                      <Link href={appResourceHref(row.original.applicationId, 'diagnostics')}>
                         <IconTerminal2 className='size-4' />
                         {t('containers.logs')}
                       </Link>
@@ -293,7 +295,7 @@ export const RuntimeContainersSection = ({
                   ) : null}
                   {!isContainerRunning(row.original) && row.original.applicationId && !row.original.orphaned ? (
                     <ContextMenuItem asChild>
-                      <Link href={`/machines/android/${encodeURIComponent(row.original.applicationId)}`}>
+                      <Link href={pagePath('/machines/android/[slug]', { slug: row.original.applicationId })}>
                         <IconDeviceMobile className='size-4' />
                         {t('containers.startFromDevice')}
                       </Link>

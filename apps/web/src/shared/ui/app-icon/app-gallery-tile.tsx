@@ -26,6 +26,7 @@ import { EgressRouteKey } from '@/shared/ui/network/egress-route-key'
 import { VirtualMachineTile } from './virtual-machine-tile'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
 import type { RecentApp } from '@/shared/contracts/recent-app'
+import type { Route } from 'next'
 
 export type AppGalleryCardData = Pick<
   RecentApp,
@@ -41,8 +42,8 @@ export type AppGalleryCardData = Pick<
   | 'external'
   | 'vm'
 > & {
-  href?: string
-  connectionHref?: string
+  href?: Route
+  connectionHref?: Route
   kindLabel?: string
   detail?: string | null
   /** Configured screen size, which sets the frame shape before the device has run. */

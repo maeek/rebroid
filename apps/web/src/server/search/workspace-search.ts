@@ -18,6 +18,7 @@ import { getAppStatusKey } from '@/shared/model/applications/app-status-label'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { searchWorkspaceCandidates } from '@/shared/model/workspace-search'
+import { pagePath } from '@/shared/navigation/path'
 import { canBrowseApks } from '@/shared/permissions/applications'
 import { hasPermission } from '@/shared/permissions/permissions'
 import type { AndroidApplicationLifecycleStage, AndroidApplicationStatus } from '@/shared/contracts/application'
@@ -87,7 +88,7 @@ const apkCandidates = (user: User, text: SearchText): Candidates =>
       id: apk.id,
       artwork: apkSearchArtwork(apk.id),
       title: apk.displayName ?? apk.originalName,
-      href: `/registry?${new URLSearchParams({ apk: apk.id })}`,
+      href: pagePath('/registry/apks/[id]', { id: apk.id }),
       detail: apk.packageName ?? apk.originalName,
       fields: [
         [text.t('fields.file'), apk.originalName],
@@ -104,7 +105,7 @@ const workflowCandidates = async (user: User, flags: Promise<FeatureFlags>, text
     area: 'Workflows',
     id: workflow.id,
     title: workflow.name,
-    href: `/automations/${encodeURIComponent(workflow.id)}`,
+    href: pagePath('/automations/workflows/[id]', { id: workflow.id }),
     detail: workflow.description || text.t('workflowDetail'),
     fields: [
       [text.t('fields.description'), workflow.description],

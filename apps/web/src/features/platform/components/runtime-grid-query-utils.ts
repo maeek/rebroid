@@ -1,4 +1,6 @@
+import { withQuery } from '@/shared/navigation/path'
 import type { DataGridFilterEntry } from '@/shared/ui/data-grid/data-grid-workspace'
+import type { Route } from 'next'
 
 type PlatformGridQuery = {
   q?: string
@@ -7,7 +9,7 @@ type PlatformGridQuery = {
 }
 
 type PlatformGridHrefInput<TQuery extends PlatformGridQuery> = {
-  basePath: string
+  basePath: Route
   gridQuery: TQuery
   patch: Partial<TQuery>
 }
@@ -35,7 +37,7 @@ export const buildPlatformGridHref = <TQuery extends PlatformGridQuery>({
     ownership: query.ownership ?? 'managed'
   })
 
-  return `${basePath}${params.size ? `?${params.toString()}` : ''}`
+  return withQuery(basePath, params)
 }
 
 export function createInventoryFilters<Q extends object>(push: (patch: Partial<Q>) => void) {

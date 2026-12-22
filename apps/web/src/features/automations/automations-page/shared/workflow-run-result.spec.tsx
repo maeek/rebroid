@@ -30,7 +30,7 @@ describe('WorkflowRunResult', () => {
     expect(screen.queryByText(/Device did not become ready/)).toBeNull()
     expect(screen.getByRole('link', { name: 'View failure' })).toHaveAttribute(
       'href',
-      '/automations/example%20workflow/traces?run=failed-run'
+      '/automations/workflows/example%20workflow/runs/failed-run'
     )
   })
 

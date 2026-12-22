@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { usePathname } from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { pullPlatformImageAction, removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
@@ -14,7 +15,10 @@ import type { PlatformContainer, PlatformImageDetails, PlatformNetworkDetails } 
 const { refresh, replace } = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh, replace }) }))
+vi.mock('next/navigation', () => ({
+  usePathname: vi.fn(() => '/'),
+  useRouter: () => ({ push: vi.fn(), refresh, replace })
+}))
 vi.mock('@/server/orchestrator/platform/image-actions', () => ({
   pullPlatformImageAction: vi.fn(),
   removePlatformImageAction: vi.fn()
@@ -114,8 +118,36 @@ describe('runtime resource header actions', () => {
     expect(replace).not.toHaveBeenCalled()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Pull again' }))
-    await waitFor(() => expect(replace).toHaveBeenCalledWith(`/runtime/images/${encodeURIComponent(reference)}`))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(`/admin/docker/images/${encodeURIComponent(reference)}`))
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('keeps a running pull while the section changes and stays in that section afterwards', async () => {
+    const image = '/admin/docker/images/image-id'
+    const open = (pathname: string) => {
+      window.history.replaceState(null, '', pathname)
+      vi.mocked(usePathname).mockReturnValue(pathname)
+    }
+    const pulled = Promise.withResolvers<unknown>()
+    vi.mocked(pullPlatformImageAction).mockResolvedValueOnce(
+      actionOk({ id: 'job', image: 'runtime:latest', phase: 'queued' })
+    )
+    vi.mocked(getBff).mockReturnValueOnce(pulled.promise)
+    replace.mockClear()
+    open(image)
+    const { rerender } = render(<RuntimeImageDetail details={imageDetails} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Pull again' }))
+    await waitFor(() => expect(getBff).toHaveBeenCalledWith('/api/bff/platform/image-pulls/job', expect.anything()))
+
+    open(`${image}/inspect`)
+    rerender(<RuntimeImageDetail details={imageDetails} />)
+    expect(screen.getByRole('link', { name: 'Inspect' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', image)
+    expect(screen.queryByRole('button', { name: 'Pull again' })).toBeNull()
+
+    pulled.resolve({ id: 'job', image: 'runtime:latest', phase: 'pulled' })
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin/docker/images/runtime%3Alatest/inspect'))
+    open('/')
   })
 
   it('shows the devices configured to run an image whose containers were removed', () => {

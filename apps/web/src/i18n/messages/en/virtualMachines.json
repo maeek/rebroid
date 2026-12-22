@@ -93,8 +93,6 @@
   "admin": {
     "machines": {
       "page": {
-        "section": "Virtual machines",
-        "title": "Machines",
         "description": "Every libvirt machine on every host, owned or not.",
         "loadFailureTitle": "Could not load the machines",
         "loadFailureDescription": "The orchestrator did not answer. Try again."
@@ -196,7 +194,6 @@
       "release": "Could not release the machine"
     },
     "machine": {
-      "section": "Machines",
       "sections": {
         "hardware": "Hardware",
         "console": "Console readiness",
@@ -403,8 +400,6 @@
     },
     "networks": {
       "page": {
-        "section": "Virtual machines",
-        "title": "Networks",
         "description": "Libvirt networks on every host.",
         "loadFailureTitle": "Could not load the networks",
         "loadFailureDescription": "The orchestrator did not answer. Try again.",
@@ -859,8 +854,6 @@
     },
     "pools": {
       "page": {
-        "section": "Virtual machines",
-        "title": "Storage pools",
         "description": "Libvirt storage pools on every host.",
         "loadFailureTitle": "Could not load the storage pools",
         "loadFailureDescription": "The orchestrator did not answer. Try again."
@@ -986,7 +979,6 @@
     "volumes": {
       "poolTitle": "Overview",
       "page": {
-        "section": "Storage pools",
         "title": "Volumes",
         "loadFailureTitle": "Could not load the volumes",
         "loadFailureDescription": "The orchestrator did not answer. Try again.",
@@ -1644,7 +1636,7 @@
       "overview": "Overview",
       "console": "Console",
       "xml": "XML",
-      "devices": "Hardware",
+      "hardware": "Hardware",
       "activity": "Activity",
       "recovery": "Recovery",
       "health": "Health",
@@ -1715,7 +1707,6 @@
         }
       }
     },
-    "viewUnavailable": "That section is not available for this machine.",
     "noConsole": {
       "title": "No console access",
       "description": "Your account cannot open this machine's console."
@@ -2660,7 +2651,6 @@
   "provisioning": {
     "title": "New virtual machine",
     "description": "Pick a system and a size. Everything else starts from what that system needs.",
-    "machines": "Machines",
     "host": "Host",
     "hostDescription": "Where the machine runs.",
     "loadFailed": "The host's storage and networks could not be read.",
@@ -2879,6 +2869,7 @@
   "templates": {
     "title": "Templates",
     "description": "Machines people can create for themselves, with hardware you choose.",
+    "browseDescription": "Virtual machines to start from a template.",
     "new": "New template",
     "edit": "Edit template",
     "empty": "No templates yet",
@@ -2944,7 +2935,6 @@
     "browseEmptyDescription": "An administrator can add templates you may create machines from."
   },
   "newMachine": {
-    "title": "New virtual machine",
     "templatesTitle": "Choose a template",
     "templatesDescription": "Each template sets the machine's system and hardware.",
     "scratch": "From scratch",

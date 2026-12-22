@@ -55,13 +55,8 @@
   },
   "page": {
     "workflows": "Workflows",
-    "workflow": "Workflow",
     "workflowRun": "Workflow run",
-    "section": "Automations",
     "runHistory": "Run history",
-    "activeRuns": "Active workflow runs",
-    "allRuns": "All runs",
-    "runDetails": "Run details",
     "startedBy": "Started by <source></source>",
     "recordedSource": "Recorded source · {id}",
     "loadingFields": {

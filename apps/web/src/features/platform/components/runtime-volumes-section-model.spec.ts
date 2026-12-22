@@ -34,7 +34,7 @@ describe('runtime volumes section model', () => {
         gridQuery: { ownership: 'all', attachment: 'all', deviceStatus: 'all' },
         patch: { application: 'app-1' }
       })
-    ).toBe('/runtime/volumes?ownership=all&application=app-1')
+    ).toBe('/admin/docker/volumes?ownership=all&application=app-1')
   })
 
   it('describes a measured size with its age, a running measurement and an unmeasured volume', () => {
@@ -74,7 +74,7 @@ describe('runtime volumes section model', () => {
   })
 
   it('links a volume to its own page and names the ones never measured', () => {
-    expect(volumeHref('immich_app data')).toBe('/runtime/volumes/immich_app%20data')
+    expect(volumeHref('immich_app data')).toBe('/admin/docker/volumes/immich_app%20data')
     const volume = (name: string, patch: Partial<PlatformVolumeSize>) => ({ name, size: size(patch) })
     expect(
       unmeasuredVolumeNames([

@@ -2,7 +2,7 @@
 
 Users see one **Machines** list and one **New** chooser for everything they run or attach to: **Managed devices**, **External devices**, **Virtual machines** and, later, container workspaces (ADR-0009). Each kind keeps its own domain, API, permissions and detail page (ADR-0002). The web app merges them only for presentation: a list item that is a union of kinds, a shared state badge, and a kind registry that the chooser and filters read. "Devices" is no longer the name of the main destination. The word **Device** keeps its meaning: an Android system Rebroid controls over ADB.
 
-Administration is grouped by backend (Docker, Virtual machines, Android) and by concern (Networking, System, Integrations, Security). The admin pages for a backend show its raw resources: Docker containers, or libvirt machines with unowned ones included. User pages show machines as things a user owns. A VM appears in Machines once its **Machine record** has an owner. The APK library becomes the **Registry**, which later also holds VM OS images and templates.
+Administration is grouped by backend (Docker, Virtual machines, Android) and by concern (Networking, System, Integrations, Security). The admin pages for a backend show its raw resources: Docker containers, or libvirt machines with unowned ones included. User pages show machines as things a user owns. A VM appears in Machines once its **Machine record** has an owner. The APK library becomes the **Registry**, which holds APKs and machine templates, and later VM OS images.
 
 ## Considered Options
 
@@ -12,8 +12,8 @@ Administration is grouped by backend (Docker, Virtual machines, Android) and by 
 
 ## Consequences
 
-- Device routes move from `/devices` to `/machines/android` and `/machines/external`, and `/apks` moves to `/registry`, with permanent redirects.
+- Every kind lives under `/machines`: `/machines/android/{id}`, `/machines/external/{id}` and `/machines/vm/{hostId}/{uuid}`, with each section as the last path segment, for example `/machines/android/{id}/files`. New machines start under `/machines/new`. APKs are at `/registry/apks` and machine templates at `/registry/templates`. The raw backend pages are under `/admin`, for example `/admin/docker/containers` and `/admin/virtual-machines/machines`. Old addresses are not redirected. (Amended 2026-12-22: this used to ask for permanent redirects.)
 - A failure in one domain's list read never fails the Machines page: that kind shows a notice and the others render.
 - Shared UI pieces (state badge, list item, console player) are extracted when two kinds need them, as ADR-0002 says. Domain types aren't widened to fit the list.
-- A virtual machine has one detail page, `/machines/vm/{hostId}/{uuid}`, for its owner and for administrators, who see it for unowned and other people's machines too, with the owner, technical and definition controls. The admin area keeps only the raw list, and the addresses of its former detail page redirect. (Amended 2026-12-21: administrators used to have a second detail page.)
+- A virtual machine has one detail page, `/machines/vm/{hostId}/{uuid}`, for its owner and for administrators, who see it for unowned and other people's machines too, with the owner, technical and definition controls. The admin area keeps only the raw list. (Amended 2026-12-21: administrators used to have a second detail page.)
 - Each new kind adds a kind entry, a list mapper and its own pages. It never changes another kind's code.

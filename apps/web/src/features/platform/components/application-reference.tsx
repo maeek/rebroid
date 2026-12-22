@@ -1,18 +1,20 @@
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { pagePath } from '@/shared/navigation/path'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import type { Route } from 'next'
 
 export const ApplicationReference = ({
   id,
   name,
   ownerUsername,
-  href = `/machines/android/${encodeURIComponent(id)}`,
+  href = pagePath('/machines/android/[slug]', { slug: id }),
   className
 }: {
   id: string
   name?: string | null
   ownerUsername?: string
-  href?: string
+  href?: Route
   className?: string
 }) => {
   const t = useTranslations('platform.inventory')

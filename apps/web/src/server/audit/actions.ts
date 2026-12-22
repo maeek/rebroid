@@ -10,6 +10,7 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { purgeAuditEvents } from '@/server/persistence/audit-repository'
 import { saveWebSettings } from '@/server/web-settings/store'
 import { webSettingsLimits } from '@/shared/contracts/ui-settings'
+import { pagePath } from '@/shared/navigation/path'
 
 const retentionMessage = 'Retention must be a whole number between 1 and 3,650 days.'
 const retentionInput = z.object({ auditRetentionDays: actionInt(webSettingsLimits.auditRetentionDays) })
@@ -28,7 +29,7 @@ export const purgeAllAuditEventsAction = async () =>
         outcome: 'success',
         details: { purged }
       })
-      revalidatePath('/security/audit-log')
+      revalidatePath(pagePath('/admin/security/audit-log'))
       return { purged }
     },
     { fallbackMessage: 'Activity logs could not be purged.', logLabel: 'Purge audit events failed' }
@@ -53,7 +54,7 @@ export const saveAuditRetentionAction = async (days: number) =>
         outcome: 'success',
         details: { auditRetentionDays: settings.auditRetentionDays }
       })
-      revalidatePath('/security/audit-log')
+      revalidatePath(pagePath('/admin/security/audit-log'))
       return settings
     },
     { fallbackMessage: 'Audit retention could not be saved.', logLabel: 'Save audit retention failed' }

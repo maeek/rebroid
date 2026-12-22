@@ -163,7 +163,7 @@ describe('Internet route on the Network tab', () => {
     expect(await within(routeSection()).findByText('No egress gateways yet')).toBeVisible()
     expect(within(routeSection()).getByRole('link', { name: 'Add gateway' })).toHaveAttribute(
       'href',
-      '/security/egress-gateways'
+      '/admin/networking/egress-gateways'
     )
   })
 

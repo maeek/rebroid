@@ -15,7 +15,7 @@ For a plain HTTP proxy you don't need a gateway. See [HTTP proxies](#http-proxie
 
 ## Host requirements
 
-- The [firewall agent](deployment.md#components), with **Firewall enforcement** and **Egress gateways** turned on under **Administration → Features & integrations → Feature management**.
+- The [firewall agent](deployment.md#components), with **Firewall enforcement** and **Egress gateways** turned on under **Administration → System → Features**.
 - A rootful engine on the host itself: Docker with its default iptables firewall backend, or Podman with Netavark. Rootless engines, Docker Desktop and Docker's nftables firewall backend are not supported.
 - The adapter image, which Rebroid pulls from `ghcr.io/maeek/rebroid/egress-adapter` when the first gateway starts. On a host without internet access, [load it](deployment.md#offline-hosts) with the other images, or set [`EGRESS_ADAPTER_IMAGE`](configuration.md) to an image the host can reach.
 - The `xt_TCPMSS` kernel module, which the gateway's router uses. Most kernels load it on demand. Otherwise load it and keep it loaded after a reboot:

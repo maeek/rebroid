@@ -71,6 +71,13 @@ const loadAiAgentAvailable = async (permissions: PermissionMap) => {
   }
 }
 
+/** What a section of the page needs; the app read is shared with the frame around it. */
+export const getApplicationSectionData = async (id: string) => {
+  const user = await getCurrentUserContext()
+  const app = isApplicationId(id) ? (await loadApplication(id)).app : undefined
+  return { app, isAdmin: user.isPlatformAdmin }
+}
+
 export const getApplicationPageData = async (id: string) => {
   const user = await getCurrentUserContext()
   if (!isApplicationId(id)) return { failure: { kind: 'invalid-link' } satisfies AppPageFailureState }

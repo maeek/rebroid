@@ -16,10 +16,12 @@ import { draftWorkflowFromAdHocRunAction } from '@/server/orchestrator/automatio
 import { suggestAdHocAiPromptsAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
+import { pagePath } from '@/shared/navigation/path'
 import { LogsConsole } from '@/shared/ui/logs/logs-console'
 import { ExternalDeviceConnection } from './device-connection'
 import { ExternalDeviceDesktopModeCheck } from './device-desktop-mode'
 import type { ExternalDevice, ExternalDeviceLogcat } from '@/shared/contracts/external-device'
+import type { Route } from 'next'
 
 export function RememberExternalDevice({ id }: { id: string }) {
   useEffect(() => {
@@ -45,7 +47,7 @@ export function ExternalDetailConnection({
   canUse: boolean
   owned: boolean
   viewerAttachmentId?: string | null
-  resumeWorkflowHref?: string
+  resumeWorkflowHref?: Route
 }) {
   const t = useTranslations('applications.externalDevices.tools')
   const router = useRouter()
@@ -73,7 +75,7 @@ export function ExternalDetailConnection({
           )
             router.refresh()
         }}
-        onForget={() => router.replace('/machines')}
+        onForget={() => router.replace(pagePath('/machines'))}
       />
       {resumeWorkflowHref && enabled && canUse && device.connection.state === 'ready' ? (
         <Button

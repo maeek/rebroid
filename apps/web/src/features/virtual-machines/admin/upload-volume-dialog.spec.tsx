@@ -8,7 +8,7 @@ import { VolumeUploadError } from './upload-volume-image'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/virtual-machines/storage-pools/lab-1/pool',
+  usePathname: () => '/admin/virtual-machines/storage-pools/lab-1/pool',
   useRouter: () => ({ push: vi.fn(), refresh, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams()
 }))

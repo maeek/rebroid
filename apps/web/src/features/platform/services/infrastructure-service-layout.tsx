@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { pagePath } from '@/shared/navigation/path'
 import { RelatedSettingsSection } from '@/shared/ui/platform/related-settings-section'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
 import { serviceContainerField } from '@/shared/ui/platform/service-container-field'
@@ -34,24 +35,19 @@ export const InfrastructureServiceLayout = ({
   const t = useTranslations('platformServices')
   const relatedPages = [
     {
-      href: '/runtime/docker',
+      href: pagePath('/admin/docker'),
       label: t('orchestrator.relatedDocker'),
       description: t('orchestrator.relatedDockerDescription')
     },
     {
-      href: '/platform/runtime',
+      href: pagePath('/admin/android/defaults'),
       label: t('orchestrator.relatedAndroid'),
       description: t('orchestrator.relatedAndroidDescription')
     }
   ]
   return (
     <ServiceDetailLayout
-      title={serviceId === 'docker' ? t('docker.title') : t('orchestrator.title')}
-      navigation={
-        serviceId === 'docker'
-          ? { section: { label: t('docker.title') }, breadcrumbLabel: t('docker.breadcrumb') }
-          : undefined
-      }
+      page={serviceId === 'docker' ? '/admin/docker' : '/admin/system/health/orchestrator'}
       refresh={actions}
       health={health}
       healthNotice={healthNotice}

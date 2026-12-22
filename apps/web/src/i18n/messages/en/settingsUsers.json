@@ -4,7 +4,6 @@
       "label": "Default language",
       "description": "New accounts start in this language. Existing accounts keep their language."
     },
-    "title": "Account policy",
     "description": "Sign-in, password and session rules for every account, and defaults for new users.",
     "saveFailed": "Could not save account policy",
     "restored": "Account policy defaults restored",
@@ -61,7 +60,7 @@
     },
     "sessions": {
       "title": "Sessions",
-      "description": "Users see and end their own sessions in <link>Security preferences</link>.",
+      "description": "Users see and end their own sessions in <link>Security</link> in the account menu.",
       "lifetime": "Session lifetime",
       "lifetimeHint": "Each visit extends the session to this long. Applies to new sign-ins and the next visit.",
       "idle": "Sign out when idle",
@@ -519,12 +518,7 @@
     "delete": "Delete"
   },
   "page": {
-    "section": "Users & groups",
-    "groups": "Groups",
-    "groupsDescription": "Groups provide the permissions and quotas that members inherit.",
-    "users": "Users",
-    "user": "User",
-    "group": "Group"
+    "groupsDescription": "Groups provide the permissions and quotas that members inherit."
   },
   "groupEditor": {
     "saveFailed": "Could not save group",

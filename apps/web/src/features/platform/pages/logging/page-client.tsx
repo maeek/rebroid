@@ -8,6 +8,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
+import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
@@ -87,12 +88,11 @@ export const LoggingPageClient = ({
     >
       <StandardPage className='gap-2'>
         <CompactPageHeader
-          section={{ label: t('section'), href: '/admin' }}
-          title={t('title')}
+          page='/admin/system/logs'
           description={t.rich('description', {
             link: chunks => (
               <Link
-                href='/security/audit-log'
+                href={pagePath('/admin/security/audit-log')}
                 className='text-primary underline-offset-4 hover:underline'
               >
                 {chunks}

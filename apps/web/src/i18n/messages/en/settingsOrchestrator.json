@@ -1,10 +1,8 @@
 {
-  "section": "Administration",
   "saving": "Saving…",
   "save": "Save",
   "runtime": {
-    "title": "Android defaults",
-    "description": "Apply to every Android app that doesn’t override them. Viewer and list settings are in <link>Viewer defaults</link>.",
+    "description": "Apply to every Android app that doesn’t override them. Viewer and list settings are in <link>Viewer</link>.",
     "formLabel": "Runtime defaults",
     "image": {
       "title": "Runtime image",
@@ -101,7 +99,7 @@
       "title": "Save Android rendering changes?",
       "description": "Stop and start affected Redroid apps to apply the new setting. Replacing a container can clear temporary data. Persistent profiles are kept.",
       "detailsLabel": "ADB recovery steps",
-      "details": "If an app cannot connect to ADB after starting, use Restart display service in Administration → Casting, then retry the app. Restarting the sidecar interrupts active display sessions.",
+      "details": "If an app cannot connect to ADB after starting, use Restart display service in Administration → Android → Display, then retry the app. Restarting the sidecar interrupts active display sessions.",
       "confirm": "Save rendering change"
     },
     "securityConfirm": {

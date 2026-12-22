@@ -12,6 +12,7 @@ import {
 import { actionOk } from '@/shared/actions/action-result'
 import { virtualMachineViews } from '@/shared/model/machines/virtual-machine-links'
 import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewAccounts, previewDetail, previewList } from '../admin/raw-machines-preview'
@@ -185,7 +186,7 @@ describe('machine page for an administrator', () => {
     ).toEqual(['Overview', 'Hardware', 'Health', 'Snapshots', 'Recovery', 'Console', 'Activity'])
     expect(within(tabs).getByRole('link', { name: 'Hardware' })).toHaveAttribute(
       'href',
-      `/machines/vm/local/${previewDetail.machine.uuid}/devices`
+      `/machines/vm/local/${previewDetail.machine.uuid}/hardware`
     )
     const identity = screen.getByRole('region', { name: 'Overview' })
     expect(within(identity).queryByText(previewDetail.machine.uuid)).toBeNull()
@@ -223,10 +224,27 @@ describe('machine page for an administrator', () => {
     render(
       <AdministratorPage
         detail={previewDetail}
-        view='devices'
+        view='hardware'
         links={{
-          disks: { vda: { href: '/virtual-machines/storage-pools/local/p1?volume=a', pool: 'default', volume: 'a' } },
-          networks: { default: '/virtual-machines/networks/local/n1' }
+          disks: {
+            vda: {
+              href: withQuery(
+                pagePath('/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]', {
+                  hostId: 'local',
+                  poolUuid: 'p1'
+                }),
+                { volume: 'a' }
+              ),
+              pool: 'default',
+              volume: 'a'
+            }
+          },
+          networks: {
+            default: pagePath('/admin/virtual-machines/networks/[hostId]/[networkUuid]', {
+              hostId: 'local',
+              networkUuid: 'n1'
+            })
+          }
         }}
       />,
       { wrapper: QueryClientWrapper }
@@ -236,8 +254,8 @@ describe('machine page for an administrator', () => {
     expect(screen.getByRole('heading', { name: 'Processor and memory' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'vda' })).toBeVisible()
     const hrefs = screen.getAllByRole('link').map(link => link.getAttribute('href'))
-    expect(hrefs).toContain('/virtual-machines/storage-pools/local/p1?volume=a')
-    expect(hrefs).toContain('/virtual-machines/networks/local/n1')
+    expect(hrefs).toContain('/admin/virtual-machines/storage-pools/local/p1?volume=a')
+    expect(hrefs).toContain('/admin/virtual-machines/networks/local/n1')
     expect(screen.getAllByRole('button', { name: 'Add device' })[0]!).toBeVisible()
     expect(screen.queryByRole('region', { name: 'Hardware' })).toBeNull()
   })
@@ -256,7 +274,7 @@ describe('machine page for an administrator', () => {
     render(
       <AdministratorPage
         detail={previewDetail}
-        view='devices'
+        view='hardware'
       />,
       { wrapper: QueryClientWrapper }
     )
@@ -321,7 +339,7 @@ describe('machine page for an administrator', () => {
     render(
       <AdministratorPage
         detail={previewDetail}
-        view='devices'
+        view='hardware'
       />,
       { wrapper: QueryClientWrapper }
     )
@@ -383,13 +401,12 @@ describe('machine page for an administrator', () => {
     expect(screen.getByText('The XML could not be loaded')).toBeVisible()
   })
 
-  it('offers Adopt but not Release for an unowned machine, and leads back to the administration list', () => {
+  it('offers Adopt but not Release for an unowned machine', () => {
     renderPage(unowned())
     const identity = screen.getByRole('region', { name: 'Overview' })
     expect(within(identity).getByRole('button', { name: 'Adopt' })).toBeVisible()
     expect(within(identity).getByText('Unowned')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Release' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Machines' })).toHaveAttribute('href', '/virtual-machines/machines')
   })
 
   it("leaves someone else's console closed until it is opened, and keeps the machine out of the recent ones", () => {
@@ -401,7 +418,7 @@ describe('machine page for an administrator', () => {
     expect(screen.getByTestId('admin-console')).toBeInTheDocument()
     expect(rememberRecentApp).toHaveBeenCalledTimes(1)
     // It stays open while the sections change.
-    view.rerender(<AdministratorPage view='devices' />)
+    view.rerender(<AdministratorPage view='hardware' />)
     expect(screen.getByTestId('admin-console')).toBeInTheDocument()
   })
 
@@ -448,7 +465,7 @@ describe('machine page for an administrator', () => {
     render(
       <AdministratorPage
         detail={unowned({ persistent: false })}
-        view='devices'
+        view='hardware'
       />,
       { wrapper: QueryClientWrapper }
     )

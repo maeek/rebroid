@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { AutomationEditorPageSkeleton } from '../../automations-page/automation-page-skeletons'
 import { AutomationEditorPage } from '../../automations-page/editor/automation-editor-page'
-import { AutomationRouteUnavailable } from '../automation-route-unavailable'
+import { AutomationPageUnavailable } from '../../automations-page/shared/automation-page-unavailable'
 import { loadWorkflowEditor } from './page-data.server'
 
 type EditorRouteProps = { params?: Promise<{ id: string }> }
@@ -11,9 +11,8 @@ async function WorkflowEditorContent({ params }: EditorRouteProps) {
   const result = await loadWorkflowEditor(id)
   if (!result.ok)
     return (
-      <AutomationRouteUnavailable
-        route={id === undefined ? 'newWorkflow' : 'workflow'}
-        workflow
+      <AutomationPageUnavailable
+        page={id === undefined ? '/automations/workflows/new' : '/automations/workflows/[id]'}
         requestId={result.requestId}
       />
     )

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
+import { pagePath } from '@/shared/navigation/path'
 import type { ChatTurn } from './ai-agent-chat-utils'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'
 import type { AutomationYamlDraft } from '@rebroid/core/automation/yaml-draft'
@@ -51,7 +52,7 @@ export const useAiAgentWorkflowDraft = ({
       if (openWorkflowDraft) {
         openWorkflowDraft()
       } else {
-        window.location.href = '/automations/create'
+        window.location.href = pagePath('/automations/workflows/new')
       }
     } catch (draftError) {
       toast({

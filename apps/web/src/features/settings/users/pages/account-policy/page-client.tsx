@@ -14,6 +14,7 @@ import {
   signOutEveryoneAction
 } from '@/server/users/actions/account-policy-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
@@ -31,7 +32,6 @@ export const AccountPolicyPageClient = ({
   groups: AccountPolicyGroup[]
   loading?: boolean
 }) => {
-  const t = useTranslations('settingsUsers')
   const p = useTranslations('settingsUsers.accountPolicy')
   const failureText = useFailureText()
   const [policy, setPolicy] = useState(initialPolicy)
@@ -77,7 +77,7 @@ export const AccountPolicyPageClient = ({
     setSigningOut(true)
     try {
       unwrapActionResult(await signOutEveryoneAction())
-      await signOut({ callbackUrl: '/login', redirect: true })
+      await signOut({ callbackUrl: pagePath('/login'), redirect: true })
     } catch (error) {
       toast({ title: p('signOutEveryone.failed'), ...failureText.toastFields(error), variant: 'danger' })
       setSigningOut(false)
@@ -91,8 +91,7 @@ export const AccountPolicyPageClient = ({
     >
       <StandardPage className='gap-2'>
         <CompactPageHeader
-          section={{ label: t('page.section') }}
-          title={p('title')}
+          page='/admin/security/account-policy'
           description={p('description')}
         />
         <PageContent>

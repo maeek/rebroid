@@ -6,11 +6,11 @@ Press **⌘K** (**Ctrl+K** on Windows and Linux) on any page to search pages, de
 
 ## Virtual devices
 
-1. Open **Machines → Add device → Create virtual device** and give it a name.
+1. Open **Machines → New machine → Android device** and give it a name.
 2. Review the Android image and outbound network access. Expand **Customize** for more options. To install an app at first boot, select an APK.
 3. Create the device and follow provisioning on its overview. When Android is ready, choose **Open live screen**.
 
-To start from an APK you already uploaded, open **Registry**, select it and choose **Create device with this APK**.
+To start from an APK you already uploaded, open **Registry → APKs**, select it and choose **Create device with this APK**.
 
 **Export and import.** To keep a device's setup in a file, choose **Export definition** from the device's menu on **Machines** or from **Configuration → (…)**. The YAML file holds the name, Android image, runtime arguments, resource limits, network access, egress gateway, idle timeout and which APK the device uses. It holds no APK file, icon, profile data or runtime state, so you can edit it, keep it in git or share it. To use one, choose **Import from file** on **Machines** or on the create page. It fills the create form; review it, especially runtime arguments and network access, and choose **Create device**. Values your account cannot change keep their defaults, and the form lists them. If the APK is not in your APK library, the form names it so you can upload it or create the device without it. The egress gateway is named in `spec.network.egressGateway`; if this server has no gateway with that name, or you cannot use gateways, the device starts Direct and the form says so.
 
@@ -24,7 +24,7 @@ To start from an APK you already uploaded, open **Registry**, select it and choo
 
 **Recovery.** If Start or Restart cannot recover a device, stop it and choose **Runtime actions → Recreate runtime**. This replaces the container and network and keeps profiles and settings.
 
-**Clean up on stop.** Under **Administration → Device settings → Android defaults → Lifecycle**, enable **Free Docker resources when an app stops** to remove the container, network and temporary volumes after a manual stop or inactivity timeout. Persistent profiles are kept.
+**Clean up on stop.** Under **Administration → Android → Defaults → Lifecycle**, enable **Free Docker resources when an app stops** to remove the container, network and temporary volumes after a manual stop or inactivity timeout. Persistent profiles are kept.
 
 ## Live viewer
 
@@ -33,7 +33,7 @@ To start from an APK you already uploaded, open **Registry**, select it and choo
 - **Streaming settings.** Switch between WebRTC and WebSocket, change quality, enable **Sound capture**, and see the active transport and stream diagnostics. When WebRTC is not available, the viewer continues over WebSocket and says so.
 - **Shared stream.** Viewers of the same screen share one stream. Its bitrate and sound follow the viewer that started it, and later viewers see which settings apply. A few seconds after the last viewer with those settings leaves, the stream restarts with the settings of a remaining viewer. The second display of a phone keeps its settings until every viewer has left.
 - **Mini-player.** On desktop, the screen follows you in a mini-player as you move between pages.
-- **Virtual displays.** **Add virtual display** gives a device a second screen, streamed like the main one, for apps that open on an external display. An administrator turns it on under **Administration → Features & integrations → Feature management**.
+- **Virtual displays.** **Add virtual display** gives a device a second screen, streamed like the main one, for apps that open on an external display. An administrator turns it on under **Administration → System → Features**.
 
 If the picture freezes or keeps reconnecting, see [Viewer problems](operations.md#viewer-problems).
 
@@ -55,7 +55,7 @@ An administrator must first enable and configure [external devices](deployment.m
 
 If DeX or the second display is not offered, open **Diagnostics → Check displays** on the device: it shows what the phone reports and whether you need to reconnect it.
 
-A remembered device keeps a secret in `/data/local/tmp` and Rebroid checks it on every connection. Connecting without a code still needs the **Enroll external devices** permission. Verification is asked again when the secret is removed (for example, by a factory reset), when the remembered period ends, or after **Device actions (…) → Stop remembering**. Only remember devices that you control, because anyone with shell access to the device can read the secret. Administrators can turn the option off or change how long devices are remembered under **Administration → Device settings → External devices (ADB) → Remembered device policy**. The **Remembered devices** list on the same page shows every account's remembered devices, and administrators can stop remembering them one at a time or select several.
+A remembered device keeps a secret in `/data/local/tmp` and Rebroid checks it on every connection. Connecting without a code still needs the **Enroll external devices** permission. Verification is asked again when the secret is removed (for example, by a factory reset), when the remembered period ends, or after **Device actions (…) → Stop remembering**. Only remember devices that you control, because anyone with shell access to the device can read the secret. Administrators can turn the option off or change how long devices are remembered under **Administration → Android → External devices → Remembered device policy**. The **Remembered devices** list on the same page shows every account's remembered devices, and administrators can stop remembering them one at a time or select several.
 
 To run schedules, webhooks, shortcuts and API runs on a remembered device while it is offline, turn on **Let workflows connect it** when you remember it, or later on its **Connection** tab. A run then connects the device, checks its secret and disconnects it when the run ends, unless someone has its live screen open. The run fails instead of waiting when the device asks for a code or for approval on Android. Only the device owner can select this, and it needs the **Enroll external devices** and **Use external devices** permissions. Stopping remembering clears it.
 
@@ -63,7 +63,7 @@ Opening the viewer does not wake the screen or sync the clipboard. If the device
 
 ## Virtual machines
 
-An administrator first turns on virtual machines under **Administration → Features & integrations → Feature management**. Until it is on, no virtual machine pages appear. Then add a host: the libvirt server that runs them. [Virtual machine hosts](deployment.md#virtual-machine-hosts) lists what a host needs.
+An administrator first turns on virtual machines under **Administration → System → Features**. Until it is on, no virtual machine pages appear. Then add a host: the libvirt server that runs them. [Virtual machine hosts](deployment.md#virtual-machine-hosts) lists what a host needs.
 
 1. Open **Administration → Virtual machines → Hosts** and choose **Add host**. Keep **Agent** selected, then enter a name and the address at which the host reaches Rebroid.
 2. Run the command Rebroid shows on the host. It starts the Rebroid agent in Docker, works once and expires after the time shown. The dialog names the host and its address as soon as the agent connects. **New enrolment command** on the host's **Settings** page creates another command.
@@ -71,13 +71,13 @@ An administrator first turns on virtual machines under **Administration → Feat
 
 **Hosts over SSH.** For a host where the agent cannot run, choose **SSH** in the same dialog. It is not recommended: it is slower, and some features need an agent. Enter the host's address and SSH user, then run the command Rebroid shows as that user. It adds Rebroid's key to the host. Rebroid remembers the host's own key the first time it connects. If that key changes later, Rebroid stops connecting until you accept the new key on the host's page. To move the host to an agent, choose **Switch to an agent** on its page and run the command on the host. The host stays on SSH until the agent connects, and its machines keep their owners, tags and notes.
 
-**Editing hardware.** Open a machine’s **Devices** page and choose **Add device** as an administrator. Choose a device, fill in its settings and review the XML for additional options. For USB, PCI and mediated devices, select a device discovered on the host or enter the identifiers manually. Check that the host can spare a physical device before assigning it. For storage, choose an existing pool volume or enter a host file path. Apply saves the whole draft together. Running machines pick up changes after a full shutdown and start. If another administrator changes the definition, reload and reapply your edits.
+**Editing hardware.** Open a machine’s **Hardware** tab and choose **Add device** as an administrator. Choose a device, fill in its settings and review the XML for additional options. For USB, PCI and mediated devices, select a device discovered on the host or enter the identifiers manually. Check that the host can spare a physical device before assigning it. For storage, choose an existing pool volume or enter a host file path. Apply saves the whole draft together. Running machines pick up changes after a full shutdown and start. If another administrator changes the definition, reload and reapply your edits.
 
-**Disk limits.** On a disk's settings in **Devices**, an administrator can cap its throughput (MiB/s) and operations per second (IOPS). Set a total limit, or separate read and write limits. Limits apply at the machine's next start, and owners cannot change them.
+**Disk limits.** On a disk's settings in **Hardware**, an administrator can cap its throughput (MiB/s) and operations per second (IOPS). Set a total limit, or separate read and write limits. Limits apply at the machine's next start, and owners cannot change them.
 
 **Health.** The **Health** tab lists what needs attention: a machine paused by a disk error, a full or failing disk, low guest memory and changes waiting for the next start. Disks show the size the guest sees and the space their image takes on the host. A qcow2 image can take more than the disk size when it holds snapshots. **Ask the guest** reads the operating system, filesystems and addresses through the QEMU guest agent, which must run in the guest.
 
-**Snapshots.** An administrator takes, reverts and deletes snapshots on a machine's **Recovery** tab. A snapshot of a running machine saves its memory too, and the guest pauses while it is written. Reverting discards everything since the snapshot. Snapshots live inside the machine's qcow2 disk images, so they do not protect against losing the host or its storage: keep backups as well. Hosts refuse snapshots for raw disks, and some refuse them for machines with UEFI firmware.
+**Snapshots.** An administrator takes, reverts and deletes snapshots on a machine's **Snapshots** tab. A snapshot of a running machine saves its memory too, and the guest pauses while it is written. Reverting discards everything since the snapshot. Snapshots live inside the machine's qcow2 disk images, so they do not protect against losing the host or its storage: keep backups as well. Hosts refuse snapshots for raw disks, and some refuse them for machines with UEFI firmware.
 
 **Tuning, disks and backups.** On **Hardware**, administrators find tuning next to the setting it belongs to. **Processor** pins virtual CPUs, the emulator and I/O threads to host CPUs and sets CPU weight and cap. **Memory** sets current memory, memory limits and NUMA placement. **Startup** sets what happens when the guest powers off, reboots or crashes. Each network interface has its rate limits. Each disk shows its size, the space it takes on the host and the images it reads through. While the machine runs, you can grow the disk, flatten, commit or copy its images and switch over when a copy is ready. On a running machine, tuning applies at once and is kept for the next start. On **Recovery**, **Backups** copies a running machine's disks into a directory on its host. Backup points are not snapshots: they track changed blocks so the next backup copies only those. The same section freezes and thaws the guest's filesystems through the guest agent.
 
@@ -89,11 +89,11 @@ Starting, shutting down, pausing, resetting and the console each need their own 
 
 ## Registry
 
-**Registry** lists your uploads and APKs shared with you. Choose **Upload APK** or drop files on the page. **Only me** keeps an APK private; administrators can choose **All library users** to share it.
+**Registry → APKs** lists your uploads and APKs shared with you. If you can create virtual machines, **Registry → Machine templates** lists the templates you can create one from. Choose **Upload APK** or drop files on the page. **Only me** keeps an APK private; administrators can choose **All library users** to share it.
 
 If an upload fails, check **Max APK size** in platform settings and your reverse proxy's request size limit.
 
-Reviewers with the relevant permissions can inspect every APK, delete unused files and block an exact file (SHA-256) or a whole package name in **Registry → Review**.
+Reviewers with the relevant permissions can inspect every APK, delete unused files and block an exact file (SHA-256) or a whole package name in the same list.
 
 ## Workflows
 
@@ -129,7 +129,7 @@ Open **Schedules → New schedule**, or **More workflow actions → Schedule wor
 
 ### Incoming webhooks
 
-1. Open **All triggers → Incoming webhooks** and create an endpoint. Copy its URL into the sending service.
+1. Open **Webhooks** and create an endpoint. Copy its URL into the sending service.
 2. Add a listener for each workflow to run, with its target device and inputs. A listener can map values from the JSON body to inputs, for example `/release/tag` to `releaseName`.
 3. In **Webhook details**, choose the allowed HTTP methods and an optional expiry. Allowing GET means simply opening the URL triggers the workflows.
 
@@ -166,14 +166,14 @@ The firewall does not filter traffic to the Docker host itself, so a device can 
 
 ## Container terminal
 
-Administrators can open a shell in a running Android container under **Administration → Server → Containers → Terminal**. Shells close after five minutes without input or 30 minutes in total. ReDroid containers are privileged, so a shell there can reach the host.
+Administrators can open a shell in a running Android container under **Administration → Docker → Containers → Terminal**. Shells close after five minutes without input or 30 minutes in total. ReDroid containers are privileged, so a shell there can reach the host.
 
 ## Accounts and security
 
 - **Account → Security** changes your password, sets up MFA and recovery codes, and signs out other sessions.
-- **Administration → Users & groups** manages accounts. Permissions are granted through groups; a user's **Permissions** tab shows which group grants each one.
-- **Administration → Review and audit → Audit log** records sign-ins and administrative actions.
-- **Administration → Review and audit → Security audit** checks how Android containers, the container engine and the host are set up, and shows what to change for each finding. It covers known weaknesses only: a check marked **In place** does not mean the deployment is secure. Settings it reads from the host kernel show as **Not checked** when the orchestrator runs on a different kernel from the container engine.
+- **Administration → Security → Users** and **Groups** manage accounts. Permissions are granted through groups; a user's **Permissions** tab shows which group grants each one.
+- **Administration → Security → Audit log** records sign-ins and administrative actions.
+- **Administration → Security → Security audit** checks how Android containers, the container engine and the host are set up, and shows what to change for each finding. It covers known weaknesses only: a check marked **In place** does not mean the deployment is secure. Settings it reads from the host kernel show as **Not checked** when the orchestrator runs on a different kernel from the container engine.
 
 ## Language
 

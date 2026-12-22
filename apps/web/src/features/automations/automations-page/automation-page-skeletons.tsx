@@ -1,6 +1,6 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -98,15 +98,21 @@ export const AutomationEditorPageSkeleton = ({ creating = false }: { creating?: 
   )
 }
 
-export const AutomationTracesPageSkeleton = () => {
-  const run = useSearchParams().get('run')
-  return (
-    <AutomationTracesPage
-      applications={[]}
-      automation={null}
-      runs={[]}
-      selectedRunId={run ?? undefined}
-      loading
-    />
-  )
-}
+export const AutomationTracesPageSkeleton = () => (
+  <AutomationTracesPage
+    applications={[]}
+    automation={null}
+    runs={[]}
+    loading
+  />
+)
+
+export const AutomationRunPageSkeleton = () => (
+  <AutomationTracesPage
+    applications={[]}
+    automation={null}
+    runs={[]}
+    selectedRunId={usePathname().split('/').at(-1)}
+    loading
+  />
+)

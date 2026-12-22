@@ -10,6 +10,7 @@ import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { dockerRuntimeHealth, serviceHealthState } from '@/shared/model/diagnostics/service-health'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { vmHostHealth, vmHostsUnavailable, type VmHostHealth } from '@/shared/model/virtual-machines/vm-host-health'
+import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { ServiceContainerLinksStatus, useServiceContainerLinks } from './service-container-links-status'
@@ -53,7 +54,7 @@ const virtualMachineRows = (contribution: unknown, t: ServicesTranslator): Servi
         timeoutMs: null,
         settingsSummary: t('libvirt.listTitle'),
         state: translatedHealthState(unavailable, t),
-        href: '/virtual-machines/hosts'
+        href: pagePath('/admin/virtual-machines/hosts')
       }
     ]
   return vmHostHealth(contribution).map(host => ({
@@ -65,7 +66,7 @@ const virtualMachineRows = (contribution: unknown, t: ServicesTranslator): Servi
     timeoutMs: null,
     settingsSummary: t('libvirt.listTitle'),
     state: translatedHealthState(host.health, t),
-    href: `/virtual-machines/hosts/${encodeURIComponent(host.hostId)}`
+    href: pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId: host.hostId })
   }))
 }
 
@@ -107,7 +108,7 @@ export const PlatformServicesPage = ({
         timeoutMs: service.timeoutMs,
         settingsSummary: `${serviceDetails(services, id, t)} ${meta.featureKey}`,
         state: translatedHealthState(initialHealth?.services[id], t),
-        href: meta.href
+        href: pagePath(meta.page)
       }
     })
 
@@ -122,7 +123,7 @@ export const PlatformServicesPage = ({
         timeoutMs: null,
         settingsSummary: t('orchestrator.summary'),
         state: translatedHealthState(initialHealth?.services.orchestrator, t),
-        href: '/platform/services?service=orchestrator'
+        href: pagePath('/admin/system/health/orchestrator')
       },
       {
         id: 'docker',
@@ -133,7 +134,7 @@ export const PlatformServicesPage = ({
         timeoutMs: null,
         settingsSummary: t('docker.summary'),
         state: translatedHealthState(initialHealth ? dockerRuntimeHealth(initialHealth) : undefined, t),
-        href: '/runtime/docker'
+        href: pagePath('/admin/docker')
       },
       ...configurableRows,
       ...virtualMachineRows(initialHealth?.services.libvirt, t),
@@ -147,7 +148,7 @@ export const PlatformServicesPage = ({
         timeoutMs: null,
         settingsSummary: t('display.summary'),
         state: translatedHealthState(initialHealth?.services.display, t),
-        href: '/platform/casting'
+        href: pagePath('/admin/android/display')
       }
     ]
   }, [getFeature, initialHealth, initialSettings, containers, t])
@@ -159,7 +160,7 @@ export const PlatformServicesPage = ({
           title={t('unavailable.title')}
           requestId={requestId}
           description={t('unavailable.description')}
-          backAction={{ label: t('unavailable.back'), href: '/platform' }}
+          backAction={{ label: t('unavailable.back'), href: pagePath('/admin') }}
         />
       </ServicesPageLayout>
     )

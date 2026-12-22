@@ -13,7 +13,7 @@ import { Toaster } from '@/components/ui/toaster'
 import { TimeZoneCookie } from '@/i18n/time-zone-cookie'
 import { ZodErrorMap } from '@/i18n/zod-error-map'
 import { getServerAuthSession } from '@/server/auth/auth'
-import { defaultDocumentTitle } from '@/shared/model/document-title'
+import { defaultDocumentTitle, documentTitle } from '@/shared/model/document-title'
 import { isViewerPlacement, viewerPlacementCookie } from '@/shared/model/settings/viewer-placement'
 import { ViewerPlacementProvider } from '@/shared/model/settings/viewer-placement-context'
 import { defaultAccentColor, getAccentColorDataAttribute } from '@/shared/model/theme/accent-color'
@@ -44,7 +44,7 @@ const ubuntu = localFont({
 })
 
 export const generateMetadata = async (): Promise<Metadata> => ({
-  title: defaultDocumentTitle,
+  title: { default: defaultDocumentTitle, template: documentTitle('%s') },
   description: (await getTranslations('shell.metadata'))('description'),
   manifest: '/manifest.webmanifest',
   icons: {

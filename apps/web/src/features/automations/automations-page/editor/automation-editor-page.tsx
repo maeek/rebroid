@@ -24,6 +24,7 @@ import {
   type PendingAutomationDraft
 } from '@/shared/model/automation-draft/pending-automation-draft'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { UnsavedChangesDialog } from '@/shared/ui/unsaved-changes-dialog'
 import { TestWorkflowOnDevice, type WorkflowTestRun } from '../shared/test-workflow-on-device'
 import { WorkflowStepsEditor } from '../steps/canvas/workflow-steps-editor'
@@ -279,7 +280,11 @@ export function AutomationEditorPage({
     if (wasNew) toast({ title: t('created'), variant: 'success' })
     if (review) setReviewRunOpen(true)
     if (wasNew) {
-      afterClosingBackEntry(() => router.replace(`/automations/${saved.id}${review ? '?test=1' : ''}`))
+      afterClosingBackEntry(() =>
+        router.replace(
+          withQuery(pagePath('/automations/workflows/[id]', { id: saved.id }), { test: review ? '1' : undefined })
+        )
+      )
     }
   }
 
@@ -310,7 +315,7 @@ export function AutomationEditorPage({
     try {
       unwrapActionResult(await deleteAutomationAction(automation.id))
       toast({ title: t('deleted'), variant: 'success' })
-      afterClosingBackEntry(() => router.replace('/automations'))
+      afterClosingBackEntry(() => router.replace(pagePath('/automations/workflows')))
     } catch (error) {
       toast({
         title: t('deleteFailed'),
@@ -405,7 +410,7 @@ export function AutomationEditorPage({
               automation
                 ? () =>
                     navigation.requestNavigation(
-                      `/automations/triggers?create=1&workflow=${encodeURIComponent(automation.id)}`
+                      withQuery(pagePath('/automations/schedules'), { create: '1', workflow: automation.id })
                     )
                 : undefined
             }

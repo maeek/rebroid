@@ -1,3 +1,4 @@
+import { pagePath } from '@/shared/navigation/path'
 import { buildPlatformGridHref } from './runtime-grid-query-utils'
 import type { PlatformNetwork, PlatformNetworksGridQuery } from '@/shared/contracts/platform'
 
@@ -8,7 +9,7 @@ type NetworksGridHrefInput = {
 
 export const buildNetworksGridHref = ({ gridQuery, patch }: NetworksGridHrefInput) =>
   buildPlatformGridHref({
-    basePath: '/runtime/networks',
+    basePath: pagePath('/admin/docker/networks'),
     gridQuery,
     patch
   })

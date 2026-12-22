@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { recommendGooglePlayImage } from './google-play-image-recommendation'
 import type { UploadedApk } from '@/shared/contracts/application'
 import type { PlatformImage } from '@/shared/contracts/platform'
@@ -65,9 +66,7 @@ export const CreateAppGooglePlayGuidance = ({
         type='button'
         asChild
       >
-        <Link href={`/runtime/images/build?${new URLSearchParams({ apk: uploadedApk.id }).toString()}`}>
-          {t('buildImage')}
-        </Link>
+        <Link href={withQuery(pagePath('/admin/docker/images/build'), { apk: uploadedApk.id })}>{t('buildImage')}</Link>
       </Button>
     )
   }

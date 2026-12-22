@@ -9,6 +9,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { changeCurrentPasswordAction } from '@/server/users/actions/change-current-password-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { SettingsBlock, SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 
 export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean }) => {
@@ -31,7 +32,7 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
     try {
       unwrapActionResult(await changeCurrentPasswordAction({ currentPassword, newPassword }))
       toast({ title: t('changedTitle'), description: t('changedDescription'), variant: 'success' })
-      await signOut({ callbackUrl: '/login', redirect: true })
+      await signOut({ callbackUrl: pagePath('/login'), redirect: true })
     } catch (error) {
       toast({
         title: t('failed'),

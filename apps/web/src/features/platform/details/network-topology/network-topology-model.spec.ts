@@ -1,6 +1,7 @@
 import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
+import { pagePath } from '@/shared/navigation/path'
 import {
   buildContainerTopology,
   buildNetworkTopology,
@@ -61,7 +62,7 @@ describe('container network topology', () => {
     expect(node(topology, 'container').data).toMatchObject({ title: 'Shop', detail: 'rebroid-1', focused: true })
     expect(node(topology, 'network:net-1').data).toMatchObject({
       detail: 'bridge · 172.22.0.0/16',
-      href: '/runtime/networks/net-1'
+      href: '/admin/docker/networks/net-1'
     })
     expect(node(topology, 'outbound').data).toMatchObject({ detail: 'Through the host', blocked: false })
     for (const id of ['network:net-1', 'gateway:net-1', 'outbound']) expect(centre(topology, id)).toBe(36)
@@ -74,13 +75,13 @@ describe('container network topology', () => {
       key: `peer-${index}`,
       name: `peer-${index}`,
       address: `172.22.0.${index + 10}`,
-      href: `/runtime/containers/peer-${index}`
+      href: pagePath('/admin/docker/containers/[id]', { id: `peer-${index}` })
     }))
     const topology = buildContainerTopology(containerInput({ members: { 'net-1': members } }))
     if (!topology) throw new Error('Expected a topology')
 
     const list = node(topology, 'members:net-1')
-    expect(list.data).toMatchObject({ hiddenCount: 2, href: '/runtime/networks/net-1' })
+    expect(list.data).toMatchObject({ hiddenCount: 2, href: '/admin/docker/networks/net-1' })
     expect(list.data.kind === 'members' && list.data.members.map(member => member.key)).toEqual([
       'peer-0',
       'peer-1',
@@ -164,7 +165,7 @@ describe('container network topology', () => {
     expect(node(topology, 'outbound').data).toMatchObject({
       policy: {
         access: 'Approved destinations only',
-        href: '/machines/android/app-1?view=network',
+        href: '/machines/android/app-1/network',
         enforcement: 'Enforced · 2 allowed',
         tone: 'success'
       }
@@ -211,7 +212,7 @@ describe('network topology', () => {
     expect(node(topology, 'container:container-0').data).toMatchObject({
       title: 'runtime-0',
       detail: '172.22.0.2',
-      href: '/runtime/containers/container-0'
+      href: '/admin/docker/containers/container-0'
     })
     expect(centre(topology, 'container:container-1')).toBe(centre(topology, 'network:net-1'))
     expect(topology.edges.filter(edge => edge.target === 'network:net-1')).toHaveLength(3)
@@ -246,7 +247,7 @@ describe('network members', () => {
     ])
 
     expect(members).toEqual({
-      'net-1': [{ key: 'peer', name: 'orchestrator', address: '172.22.0.2', href: '/runtime/containers/peer' }]
+      'net-1': [{ key: 'peer', name: 'orchestrator', address: '172.22.0.2', href: '/admin/docker/containers/peer' }]
     })
   })
 })

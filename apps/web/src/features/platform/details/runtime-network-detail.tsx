@@ -16,7 +16,12 @@ import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
+import {
+  platformResourceViewHref,
+  platformResourceViewPage,
+  type PlatformResourceView
+} from '@/shared/model/platform/platform-resource-view'
+import { pagePath } from '@/shared/navigation/path'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
@@ -56,7 +61,7 @@ export const RuntimeNetworkDetail = ({
     try {
       unwrapActionResult(await removePlatformNetworkAction(network.id))
       toast({ title: t('network.removed') })
-      router.push('/runtime/networks')
+      router.push(pagePath('/admin/docker/networks'))
     } catch (error) {
       toast({
         title: t('network.removeError'),
@@ -136,7 +141,7 @@ const NetworkOverview = ({
   const [detachTarget, setDetachTarget] = useState<NetworkDetachTarget | null>(null)
   const inspect = useMemo(() => readNetworkInspect(details.inspect), [details.inspect])
   const applicationId = network.labels['com.rebroid.application-id']
-  const networkPath = `/runtime/networks/${encodeURIComponent(network.id)}`
+  const networkPath = pagePath('/admin/docker/networks/[id]', { id: network.id })
   const addresses = useMemo(
     () =>
       Object.fromEntries(
@@ -178,7 +183,7 @@ const NetworkOverview = ({
                   {
                     label: t('fields.device'),
                     value: (
-                      <ResourceLink href={`/machines/android/${encodeURIComponent(applicationId)}`}>
+                      <ResourceLink href={pagePath('/machines/android/[slug]', { slug: applicationId })}>
                         {relatedContainers.find(container => container.applicationId === applicationId)
                           ?.applicationName ?? applicationId}
                       </ResourceLink>
@@ -356,9 +361,7 @@ export const RuntimeNetworkPageContent = ({
   return (
     <>
       <PageHeader
-        section={{ label: t('header.docker') }}
-        breadcrumbLabel={network ? undefined : t('network.panel')}
-        trail={[{ label: t('header.networks'), href: '/runtime/networks' }]}
+        page={platformResourceViewPage('/admin/docker/networks/[id]', view)}
         title={network?.name ?? <PageTitleSkeleton />}
         badges={
           <>
@@ -392,7 +395,7 @@ export const RuntimeNetworkPageContent = ({
       <PageContent>
         <PlatformResourceViewNavigation
           label={t('navigation.networkSections')}
-          path={network ? `/runtime/networks/${encodeURIComponent(network.id)}` : undefined}
+          path={network ? pagePath('/admin/docker/networks/[id]', { id: network.id }) : undefined}
           view={view}
         />
         {view === 'inspect' ? (

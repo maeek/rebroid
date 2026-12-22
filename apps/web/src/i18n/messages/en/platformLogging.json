@@ -1,10 +1,8 @@
 {
   "page": {
-    "section": "Administration",
-    "title": "Service logs",
     "description": "Diagnostic output from Rebroid's own services, for troubleshooting. What people did is in the <link>Audit log</link>.",
     "saveFailed": "Could not save the log levels",
-    "unavailableTitle": "Service logs unavailable",
+    "unavailableTitle": "Logs unavailable",
     "unavailableDescription": "The log levels could not be loaded from the orchestrator."
   },
   "services": {

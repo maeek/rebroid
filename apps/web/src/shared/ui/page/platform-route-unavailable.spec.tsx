@@ -28,7 +28,7 @@ describe('the way back from a page that cannot load', () => {
         <ShellUserProvider user={{ name: 'Ada', avatarDataUrl: null, isPlatformAdmin }}>{page}</ShellUserProvider>
       )
       const { rerender } = render(as(true))
-      expect(screen.getByRole('link', { name: 'Go to overview' })).toHaveAttribute('href', '/platform')
+      expect(screen.getByRole('link', { name: 'Go to overview' })).toHaveAttribute('href', '/admin')
       rerender(as(false))
       expect(screen.getByRole('link', { name: 'Back to machines' })).toHaveAttribute('href', '/machines')
       expect(screen.queryByRole('link', { name: 'Go to overview' })).toBeNull()

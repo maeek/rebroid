@@ -4,6 +4,7 @@ import { IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { AutomationsTable } from './automations-table'
@@ -40,8 +41,7 @@ export function AutomationsListPage({
           className='gap-2'
         >
           <CompactPageHeader
-            section={{ label: t('section') }}
-            title={t('list.title')}
+            page='/automations/workflows'
             description={t('list.description')}
             breadcrumbTools={toolbar}
             actions={
@@ -53,7 +53,7 @@ export function AutomationsListPage({
                   <Button disabled>{createLabel}</Button>
                 ) : (
                   <Button asChild>
-                    <Link href='/automations/create'>{createLabel}</Link>
+                    <Link href={pagePath('/automations/workflows/new')}>{createLabel}</Link>
                   </Button>
                 )}
               </>

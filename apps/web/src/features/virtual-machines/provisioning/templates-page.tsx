@@ -10,6 +10,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { deleteVirtualMachineTemplateAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
 import { VmInventoryPage } from '../grid/vm-inventory-page'
 import { TemplatesGrid } from './templates-grid'
@@ -18,12 +19,10 @@ import type { VirtualMachineTemplate, VirtualMachineTemplateList } from '@/share
 
 const TemplatesInventoryPage = ({ loading = false, children }: { loading?: boolean; children: React.ReactNode }) => {
   const t = useTranslations('virtualMachines.templates')
-  const tSection = useTranslations('virtualMachines.admin.pools.page')
   const router = useRouter()
   return (
     <VmInventoryPage
-      section={{ label: tSection('section') }}
-      title={t('title')}
+      page='/admin/virtual-machines/templates'
       description={t('description')}
       refresh={false}
       actions={
@@ -32,7 +31,7 @@ const TemplatesInventoryPage = ({ loading = false, children }: { loading?: boole
           icon={IconPlus}
           label={t('new')}
           disabled={loading}
-          onClick={() => router.push('/virtual-machines/templates/new')}
+          onClick={() => router.push(pagePath('/admin/virtual-machines/templates/new'))}
         />
       }
     >

@@ -11,6 +11,7 @@ import { Section } from '@/components/ui/section'
 import { removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
@@ -114,7 +115,7 @@ export const RuntimeImagesSection = ({
                 title: imageDisplayName(image),
                 detail: image.shortId,
                 keywords: image.id,
-                href: `/runtime/images/${encodeURIComponent(image.id)}`
+                href: pagePath('/admin/docker/images/[id]', { id: image.id })
               })),
             onChange: setSearch,
             onSubmit: onSearch
@@ -191,7 +192,7 @@ export const RuntimeImagesSection = ({
                     </ContextMenuItem>
                   ) : null}
                   <ContextMenuItem asChild>
-                    <Link href={`/runtime/images/${encodeURIComponent(row.original.id)}`}>
+                    <Link href={pagePath('/admin/docker/images/[id]', { id: row.original.id })}>
                       <IconEye className='size-4' />
                       {t('inventory.details')}
                     </Link>

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react'
 import type { ConsoleClosure } from './console-session'
+import type { Route } from 'next'
 
 /**
  * A console docked in its page that can be pinned to the mini-player. The owning feature supplies how the console
@@ -11,7 +12,7 @@ export type DockedConsole = {
   /** The id the console has in recent apps and links, for example `vm:<hostId>/<uuid>`. */
   id: string
   name: string
-  viewerHref: string
+  viewerHref: Route
   canExpand: boolean
   /** Where the console shows while it is on its page. */
   element: HTMLDivElement

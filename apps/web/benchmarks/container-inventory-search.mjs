@@ -79,11 +79,11 @@ await withDeviceBenchmark({ respond }, async ({ browser, origin, signedIn }) => 
           await page.addInitScript(observe)
           const target = count - 1
           const initial = mode === 'cold' ? target : 0
-          await page.goto('/runtime/containers?q=' + containerName(initial), { waitUntil: 'domcontentloaded' })
-          const path = '/runtime/containers/' + id(target)
+          await page.goto('/admin/docker/containers?q=' + containerName(initial), { waitUntil: 'domcontentloaded' })
+          const path = '/admin/docker/containers/' + id(target)
           if (mode === 'search') {
             await page
-              .locator('a[href="/runtime/containers/' + id(initial) + '"]')
+              .locator('a[href="/admin/docker/containers/' + id(initial) + '"]')
               .first()
               .waitFor()
             await page.evaluate(() => document.fonts.ready.then(() => undefined))

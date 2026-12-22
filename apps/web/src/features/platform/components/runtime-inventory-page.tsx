@@ -26,8 +26,7 @@ export const RuntimeInventoryPage = ({
       className='gap-2'
     >
       <PageHeader
-        section={{ label: 'Docker' }}
-        title={t(`${resource}.title`)}
+        page={`/admin/docker/${resource}`}
         description={t(`${resource}.description`)}
         actions={actions}
         breadcrumbRefresh={

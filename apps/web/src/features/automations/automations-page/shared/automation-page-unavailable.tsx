@@ -1,26 +1,13 @@
 import { useTranslations } from 'next-intl'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
-import { TriggerTypeNavigation } from './trigger-type-navigation'
+import type { AppPath } from '@/shared/navigation/pages'
 
-export const AutomationPageUnavailable = ({
-  title,
-  workflow = false,
-  triggerType,
-  requestId
-}: {
-  title: string
-  workflow?: boolean
-  triggerType?: 'schedules' | 'webhooks'
-  requestId?: string
-}) => {
+export const AutomationPageUnavailable = ({ page, requestId }: { page: AppPath; requestId?: string }) => {
   const t = useTranslations('automationWorkflows')
   return (
     <PlatformRouteUnavailable
-      section={{ label: t('section') }}
-      trail={workflow ? [{ label: t('list.title'), href: '/automations' }] : undefined}
-      title={title}
+      page={page}
       description={t('unavailable.description')}
-      before={triggerType && <TriggerTypeNavigation page={triggerType} />}
       requestId={requestId}
       failureTitle={t('unavailable.failureTitle')}
       failureDescription={t('unavailable.failureDescription')}

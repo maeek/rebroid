@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { rejectCrossOriginRequest, requestOrigin } from '@/server/http/csrf'
 import { normalizeRequestId } from '@/server/observability/request-id'
 import { requiredPasswordChangePath, safeReturnPath } from '@/shared/model/auth-return-path'
+import { pagePath } from '@/shared/navigation/path'
 
 const contentSecurityPolicy = (nonce: string, terminalSource?: string) =>
   [
@@ -26,7 +27,9 @@ export const proxy = (request: NextRequest) => {
   const nonce = Buffer.from(randomUUID()).toString('base64')
   const origin = requestOrigin(request)
   const terminalSource =
-    request.nextUrl.pathname.startsWith('/runtime/containers/') && origin && /^https:\/\/[a-z0-9.:[\]-]+$/i.test(origin)
+    request.nextUrl.pathname.startsWith(`${pagePath('/admin/docker/containers')}/`) &&
+    origin &&
+    /^https:\/\/[a-z0-9.:[\]-]+$/i.test(origin)
       ? `${origin.replace(/^https:/, 'wss:')}/terminal/docker/containers/`
       : undefined
   const policy = contentSecurityPolicy(nonce, terminalSource)

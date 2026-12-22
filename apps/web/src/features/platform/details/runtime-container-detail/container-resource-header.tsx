@@ -18,7 +18,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { canStartPlatformContainer } from '@/features/platform/components/runtime-containers-section-model'
 import { ContainerStateBadge } from '@/features/platform/components/runtime-containers-table-parts'
 import { useFormatters } from '@/lib/use-formatters'
+import { containerResourcePage, type ContainerResourceView } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { useContainerDetailContext, useContainerDetailControllerContext } from './container-detail-context'
@@ -78,7 +80,7 @@ const ContainerPowerAction = ({
         asChild
         variant='secondary'
       >
-        <Link href={`/machines/android/${encodeURIComponent(container.applicationId)}`}>
+        <Link href={pagePath('/machines/android/[slug]', { slug: container.applicationId })}>
           <IconDeviceMobile className='size-4' />
           {t('startFromDevice')}
         </Link>
@@ -164,11 +166,12 @@ const ContainerActions = ({
   )
 }
 
-export const ContainerResourceHeader = () => {
+export const ContainerResourceHeader = ({ view }: { view: ContainerResourceView }) => {
   const { container, startedAt } = useContainerDetailContext()
   const { setPendingAction, startContainer, isActing } = useContainerDetailControllerContext()
   return (
     <ContainerResourceHeading
+      view={view}
       container={container}
       startedAt={startedAt}
       actions={
@@ -184,10 +187,12 @@ export const ContainerResourceHeader = () => {
 }
 
 export const ContainerResourceHeading = ({
+  view,
   container,
   startedAt = null,
   actions
 }: {
+  view: ContainerResourceView
   container?: Container
   startedAt?: string | null
   actions?: ReactNode
@@ -196,9 +201,7 @@ export const ContainerResourceHeading = ({
   const uptime = useUptime(startedAt, isContainerRunning(container))
   return (
     <PageHeader
-      section={{ label: t('header.docker') }}
-      breadcrumbLabel={container ? undefined : t('container.header.breadcrumb')}
-      trail={[{ label: t('header.containers'), href: '/runtime/containers' }]}
+      page={containerResourcePage(view)}
       title={container?.names[0] ?? container?.shortId ?? <PageTitleSkeleton />}
       badges={
         <>

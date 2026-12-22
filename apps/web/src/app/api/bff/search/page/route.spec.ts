@@ -57,7 +57,7 @@ describe('page-scoped search', () => {
       items: [{ id: 'early', name: 'Morning scan', automationId: 'check' }]
     })
     const rows = await search(
-      '/automations/triggers',
+      '/automations/schedules',
       'page=7&pageSize=90&ownerUserId=other&q=old&enabled=false&tag=alpha'
     )
     expect(sources.listTriggersGrid).toHaveBeenCalledWith(
@@ -65,7 +65,12 @@ describe('page-scoped search', () => {
       expect.objectContaining({ q: 'scanner', page: 1, pageSize: 8, enabled: 'false', tag: 'alpha' })
     )
     expect(rows).toEqual([
-      { area: 'Schedules', title: 'Morning scan', detail: 'Schedule', href: '/automations/check#schedule-early' }
+      {
+        area: 'Schedules',
+        title: 'Morning scan',
+        detail: 'Schedule',
+        href: '/automations/workflows/check#schedule-early'
+      }
     ])
   })
 
@@ -74,8 +79,8 @@ describe('page-scoped search', () => {
     sources.searchRunHistory.mockResolvedValue({
       items: [{ id: 'r', automationId: 'w', targetDeviceId: 'dev', status: 'success' }]
     })
-    expect(await search('/automations/w/traces', 'status=success')).toEqual([
-      { area: 'Runs', title: 'Run r', detail: 'Packing scanner · success', href: '/automations/w/traces?run=r' }
+    expect(await search('/automations/workflows/w/runs', 'status=success')).toEqual([
+      { area: 'Runs', title: 'Run r', detail: 'Packing scanner · success', href: '/automations/workflows/w/runs/r' }
     ])
     expect(sources.searchRunHistory).toHaveBeenCalledWith(
       'signed-in',
@@ -86,9 +91,9 @@ describe('page-scoped search', () => {
   })
 
   it.each([
-    ['/automations/w/traces', 'run=specific'],
-    ['/automations/%2e%2e/traces', ''],
-    ['/runtime/images/remove', ''],
+    ['/automations/workflows/w/runs/specific', ''],
+    ['/automations/workflows/%2e%2e/runs', ''],
+    ['/admin/docker/images/remove', ''],
     ['https://elsewhere.test/automations', '']
   ])('rejects unsupported views before querying sources', async (path, params) => {
     await expect(search(path, params)).rejects.toMatchObject({ status: 404 })
@@ -98,7 +103,7 @@ describe('page-scoped search', () => {
 
   it('requires workflow management permission and the effective feature gate', async () => {
     sources.account.mockResolvedValueOnce({ ownerUserId: 'signed-in', permissions: { 'automations:run': true } })
-    await expect(search('/automations')).rejects.toMatchObject({ status: 403 })
+    await expect(search('/automations/workflows')).rejects.toMatchObject({ status: 403 })
     sources.manifest.mockResolvedValue({ features: [{ key: 'feature.workflows', effective: false }] })
     await expect(search('/automations/runs')).rejects.toMatchObject({ status: 404 })
     expect(sources.listGrid).not.toHaveBeenCalled()
@@ -106,14 +111,14 @@ describe('page-scoped search', () => {
   })
 
   it('checks administration access before querying runtime and keeps its default managed scope', async () => {
-    await expect(search('/runtime/images', 'ownership=all')).rejects.toMatchObject({ status: 403 })
+    await expect(search('/admin/docker/images', 'ownership=all')).rejects.toMatchObject({ status: 403 })
     expect(sources.images).not.toHaveBeenCalled()
     sources.account.mockResolvedValue({ ownerUserId: 'admin', permissions: {}, isPlatformAdmin: true })
     sources.images.mockResolvedValue({
       items: [{ id: 'sha256:abc', shortId: 'abc', repoTags: ['scanner:latest'], repoDigests: [] }]
     })
-    expect(await search('/runtime/images', 'architecture=arm64')).toEqual([
-      { area: 'Images', title: 'scanner:latest', detail: 'abc', href: '/runtime/images/sha256%3Aabc' }
+    expect(await search('/admin/docker/images', 'architecture=arm64')).toEqual([
+      { area: 'Images', title: 'scanner:latest', detail: 'abc', href: '/admin/docker/images/sha256%3Aabc' }
     ])
     expect(sources.images).toHaveBeenCalledWith(
       expect.objectContaining({ q: 'scanner', architecture: 'arm64', ownership: 'managed' })

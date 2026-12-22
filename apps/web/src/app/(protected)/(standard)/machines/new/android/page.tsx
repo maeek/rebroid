@@ -7,21 +7,23 @@ import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { resolveAddDeviceAccess } from '@/shared/model/applications/add-device-action'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { firstSearchParamValue } from '@/shared/model/search-params'
+import { pageMetadata } from '@/shared/navigation/page-metadata'
+import { pagePath } from '@/shared/navigation/path'
+
+export const generateMetadata = pageMetadata('/machines/new/android')
+
 export default async function AddDevicePage({
   searchParams
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const [params, user, flags] = await Promise.all([searchParams, getCurrentUserContext(), loadFeatureFlags()])
-  const { canCreate, canEnroll } = resolveAddDeviceAccess(
+  const { canCreate } = resolveAddDeviceAccess(
     user.permissions,
     isFeatureEffective(flags, 'feature.external-devices'),
     isFeatureEffective(flags, 'feature.android')
   )
-  const kind = firstSearchParamValue(params.kind)
-  // Connecting a phone happens in a dialog over the inventory, so an old or new-tab link lands there.
-  if (kind === 'external') redirect(canEnroll ? '/machines?connect=external' : '/machines')
-  if (!canCreate) redirect('/machines')
+  if (!canCreate) redirect(pagePath('/machines'))
   return (
     <Suspense fallback={<CreateAppPageLoading />}>
       <CreateAppPageEntry

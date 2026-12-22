@@ -20,13 +20,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { pagePath } from '@/shared/navigation/path'
 import { ChoiceCard, ChoiceCardSkeleton } from '@/shared/ui/choice-card'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { useAddEgressGateway } from './use-add-egress-gateway'
 import { useEgressGatewayText } from './use-egress-gateway-text'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 
-const manageGatewaysHref = '/security/egress-gateways'
+const manageGatewaysHref = pagePath('/admin/networking/egress-gateways')
 
 /**
  * The gateway a routed device uses, as a card with its state; Change picks another from a menu. People who manage

@@ -1,5 +1,5 @@
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
-import { readPlatformResourceView } from '@/shared/model/platform/platform-resource-view'
+import { platformResourceViewPage, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
 import { StandardPage } from '@/shared/ui/page/page-layout'
 import { RuntimeVolumePageContent } from '../../details/runtime-volume-detail'
 import { RuntimeDetailUnavailable } from '../runtime-detail-unavailable'
@@ -7,13 +7,12 @@ import { loadRuntimeVolumeDetailPageData } from './page-data.server'
 
 export async function RuntimeVolumeDetailPageEntry({
   params,
-  searchParams
+  view = 'overview'
 }: {
   params: Promise<{ name: string }>
-  searchParams: Promise<{ view?: string | string[] }>
+  view?: PlatformResourceView
 }) {
-  const [{ name }, search] = await Promise.all([params, searchParams])
-  const view = readPlatformResourceView(search.view)
+  const { name } = await params
 
   const result = await readOrchestratorPage(() => loadRuntimeVolumeDetailPageData(name), { allowMissing: true })
   if (result.ok) {
@@ -30,6 +29,7 @@ export async function RuntimeVolumeDetailPageEntry({
   return (
     <RuntimeDetailUnavailable
       failure={result.failure}
+      page={platformResourceViewPage('/admin/docker/volumes/[name]', view)}
       resource='volume'
     />
   )

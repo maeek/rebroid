@@ -18,19 +18,17 @@
     "moveGateway": "Przenieś bramę"
   },
   "page": {
-    "section": "Sieć",
-    "title": "Bramy wyjściowe",
     "description": "Kieruj ruch internetowy urządzeń przez kontenery VPN, które już uruchamiasz. Obejmuje wyłącznie urządzenia wirtualne, nie maszyny wirtualne.",
     "loadFailureTitle": "Nie udało się wczytać bram wyjściowych",
-    "loadFailureDescription": "Spróbuj ponownie za chwilę. Jeśli usługa środowiska uruchomieniowego nadal nie działa, sprawdź stan systemu."
+    "loadFailureDescription": "Spróbuj ponownie za chwilę. Jeśli usługa środowiska uruchomieniowego nadal nie działa, sprawdź System → Stan."
   },
   "unavailable": {
     "title": "Bramy wyjściowe są niedostępne",
     "fallbackReason": "Ten host nie może kierować ruchu urządzeń przez bramy wyjściowe.",
     "routed": "Urządzenia korzystające z bramy nie mają internetu, dopóki problem nie zostanie rozwiązany.",
-    "featureOff": "Włącz tę funkcję w Zarządzaniu funkcjami, aby dodawać bramy.",
+    "featureOff": "Włącz tę funkcję w sekcji System → Funkcje, aby dodawać bramy.",
     "hostSetup": "Bramy można dodać, gdy host spełni wymagania opisane w przewodniku.",
-    "openFeatures": "Otwórz Zarządzanie funkcjami",
+    "openFeatures": "Otwórz Funkcje",
     "hostRequirements": "Wymagania hosta"
   },
   "setupRequired": {

@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { getBff } from '@/lib/http/bff'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { pagePath } from '@/shared/navigation/path'
 import { LiveResourcesSection } from '@/shared/ui/platform/live-resources/live-resources-section'
 import { readContainerInspect } from '../inspect/docker-inspect'
 import { DockerInspectView } from '../inspect/docker-inspect-view'
@@ -63,7 +64,9 @@ const NotRunningNotice = ({ details }: { details: PlatformContainerDetails }) =>
               variant='secondary'
               size='sm'
             >
-              <Link href={`/machines/android/${encodeURIComponent(container.applicationId)}`}>{t('openDevice')}</Link>
+              <Link href={pagePath('/machines/android/[slug]', { slug: container.applicationId })}>
+                {t('openDevice')}
+              </Link>
             </Button>
           ) : null}
         </>
@@ -83,7 +86,7 @@ export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
       startedAt={startedAt}
     >
       <ContainerDetailLayout
-        header={<ContainerResourceHeader />}
+        header={<ContainerResourceHeader view={view} />}
         id={container.id}
         view={view}
       >

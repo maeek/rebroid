@@ -17,7 +17,6 @@ import { CastingPageEntry } from '@/features/settings/casting/pages/casting/page
 import AiProviderDetailPageEntry from '@/features/settings/orchestrator/pages/ai-provider-detail/page-entry'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { WorkspaceSearchContext } from '@/shared/ui/workspace-search/search-context'
@@ -34,6 +33,7 @@ const { health, load, currentUser, machines } = vi.hoisted(() => ({
   load: vi.fn()
 }))
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
   useRouter: () => ({ refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
   unstable_rethrow: vi.fn()
@@ -117,14 +117,14 @@ const resolveBoundary = async (entry: ReactNode | Promise<ReactNode>) => {
 
 describe('runtime page outage matrix', () => {
   it.each([
-    ['Overview', () => PlatformOverviewPageEntry()],
-    [inventoryLabels.create, () => CreateAppPageEntry()],
-    ['Build Google Play image', () => RuntimeImageBuilderPageEntry()],
-    ['Build custom image', () => CustomRuntimeImageBuilderPageEntry()],
-    ['Feature management', () => PlatformFeaturesPageEntry()],
-    ['Display service', () => CastingPageEntry()],
+    ['Administration', () => PlatformOverviewPageEntry()],
+    ['Android device', () => CreateAppPageEntry()],
+    ['Image builder', () => RuntimeImageBuilderPageEntry()],
+    ['Custom image', () => CustomRuntimeImageBuilderPageEntry()],
+    ['Features', () => PlatformFeaturesPageEntry()],
+    ['Display', () => CastingPageEntry()],
     ['AI provider', () => AiProviderDetailPageEntry({ params: Promise.resolve({ providerId: 'example' }) })],
-    ['Run history', () => AutomationTracesPageEntry({ params: Promise.resolve({ id: 'example' }) })]
+    ['Runs', () => AutomationTracesPageEntry({ workflowId: 'example' })]
   ] as const)('%s renders one page failure without starting dependent loaders', async (title, entry) => {
     render(await resolveBoundary(entry()))
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeVisible()
@@ -134,10 +134,10 @@ describe('runtime page outage matrix', () => {
     expect(load).not.toHaveBeenCalled()
   })
 
-  it('shows Overview without requesting platform health for a regular account', async () => {
+  it('shows the page without requesting platform health for a regular account', async () => {
     currentUser.mockResolvedValueOnce({ id: 'preview-operator', isPlatformAdmin: false })
     render(<QueryClientProvider client={new QueryClient()}>{await PlatformOverviewPageEntry()}</QueryClientProvider>)
-    expect(screen.getByRole('heading', { name: 'Overview' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Administration' })).toBeVisible()
     expect(screen.queryByText('Capacity')).toBeNull()
     expect(screen.queryByText('Needs attention')).toBeNull()
     expect(health).not.toHaveBeenCalled()

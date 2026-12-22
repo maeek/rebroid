@@ -41,6 +41,7 @@ import { isVirtualMachineRunning, isVirtualMachineOff } from '@/shared/model/mac
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DeviceGallery, DeviceGalleryTile } from '@/shared/ui/app-icon/device-gallery'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
@@ -528,9 +529,8 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
   const renderPage = (toolbar: ReactNode, results: ReactNode) => (
     <StandardPage>
       <PageHeader
-        section={{ label: t('title') }}
+        page='/machines'
         compact
-        title={t('title')}
         subtitle={
           hasInventory && (
             <p role='status'>
@@ -709,7 +709,7 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
                             ratio: 'compact' as const,
                             node: (
                               <AddDeviceTile
-                                href='/machines/new/android'
+                                href={pagePath('/machines/new/android')}
                                 label={t('addTile.managed')}
                               />
                             )

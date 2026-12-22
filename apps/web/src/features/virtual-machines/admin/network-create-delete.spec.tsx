@@ -11,7 +11,7 @@ const push = vi.fn()
 const replace = vi.fn()
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/virtual-machines/networks',
+  usePathname: () => '/admin/virtual-machines/networks',
   useRouter: () => ({ push, replace, refresh }),
   useSearchParams: () => new URLSearchParams()
 }))
@@ -84,7 +84,7 @@ describe('Add network', () => {
       autostart: true,
       start: true
     })
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/virtual-machines/networks/local/n-9'))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/admin/virtual-machines/networks/local/n-9'))
   })
 
   it('shows a refusal from the host in the dialog', async () => {
@@ -143,7 +143,7 @@ describe('Delete network from its page', () => {
         previewStoppedNetworkPage.network?.uuid
       )
     )
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/virtual-machines/networks'))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin/virtual-machines/networks'))
   })
 
   it('warns about attached machines and keeps the button off while the network is active', async () => {

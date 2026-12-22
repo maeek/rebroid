@@ -2,12 +2,12 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { activeWorkflowRunsHref } from '@/features/automations/automations-page/traces/active-workflow-runs-href'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
@@ -27,6 +27,7 @@ import type {
   AutomationRunHistoryRow,
   WorkflowRunHistoryQuery
 } from '@/shared/contracts/automation'
+import type { Route } from 'next'
 
 export function AutomationTracesPage({
   applications,
@@ -45,7 +46,7 @@ export function AutomationTracesPage({
 }: {
   deliveries?: WorkflowStarts['deliveries'] | null
   catalogDisabled?: boolean
-  source?: { name: string; href: string }
+  source?: { name: string; href: Route }
   applications: ApplicationName[]
   automation: Pick<Automation, 'id' | 'name'> | null
   canRun?: boolean
@@ -58,6 +59,7 @@ export function AutomationTracesPage({
   selectedRunId?: string
 }) {
   const t = useTranslations('automationRuns.page')
+  const tHistory = useTranslations('automationRuns.history')
   const detail = useQuery({
     queryKey: ['workflow-trace-run', initialRun?.automationId, selectedRunId],
     queryFn: ({ signal }) => {
@@ -73,29 +75,19 @@ export function AutomationTracesPage({
     detail.error instanceof ActionResultError &&
     ['unauthenticated', 'forbidden', 'not_found'].includes(detail.error.failure.code)
   const selectedRun = accessLost || !initialRun ? undefined : detail.data
-  const editorHref = automation ? `/automations/${encodeURIComponent(automation.id)}` : undefined
-  const historyHref = automation ? workflowTraceHref(automation.id) : '/automations/runs'
-  const trail = [
-    { label: t('workflows'), href: '/automations' },
-    { label: automation?.name ?? t('workflow'), href: editorHref }
-  ]
+  const historyHref = automation ? workflowTraceHref(automation.id) : pagePath('/automations/runs')
   if (selectedRunId !== undefined) {
     const runLabel = automation?.name ?? t('workflowRun')
+    // A run outlives its workflow, and then stands under the runs of all workflows.
+    const page = catalogDisabled ? '/automations/runs/active' : '/automations/runs'
+    const runName = tHistory('runShort', { id: selectedRunId.slice(0, 8) })
     const target = selectedRun && applications.find(app => app.id === selectedRun.targetDeviceId)
     return (
       <StandardPage>
         <PageHeader
-          section={{ label: t('section') }}
-          trail={
-            automation || loading
-              ? [...trail, { label: t('runHistory'), href: historyHref }]
-              : [
-                  {
-                    label: catalogDisabled ? t('activeRuns') : t('allRuns'),
-                    href: catalogDisabled ? activeWorkflowRunsHref : '/automations/runs'
-                  }
-                ]
-          }
+          {...(automation || loading
+            ? { page: '/automations/workflows/[id]/runs/[run]', resource: runName, parentResource: automation?.name }
+            : { page, detail: runName })}
           title={
             selectedRun ? (
               <span className='flex flex-wrap items-center gap-3'>
@@ -109,14 +101,13 @@ export function AutomationTracesPage({
               runLabel
             )
           }
-          breadcrumbLabel={t('runDetails')}
           description={
             target && selectedRun ? (
               <ResourceLink
                 href={
                   selectedRun.targetKind === 'external'
-                    ? externalDeviceHref(target.id, 'workflows')
-                    : `${appResourceHref(target.id, 'workflows')}&run=${encodeURIComponent(selectedRun.id)}`
+                    ? externalDeviceHref(target.id)
+                    : appResourceHref(target.id, 'workflows', { run: selectedRun.id })
                 }
               >
                 {target.name}
@@ -172,11 +163,10 @@ export function AutomationTracesPage({
       className='gap-0'
     >
       <PageHeader
-        section={{ label: t('section') }}
-        trail={trail}
+        page='/automations/workflows/[id]/runs'
+        resource={automation?.name}
         title={loading ? <PageTitleSkeleton /> : t('title', { name: automation?.name ?? '' })}
         actions={canRun && automation ? <RunWorkflowOnDevice workflow={automation} /> : undefined}
-        breadcrumbLabel={t('runHistory')}
       />
       <PageContent className='grid gap-6'>
         {deliveries === null && <p role='status'>{t('deliveriesFailed')}</p>}
@@ -190,7 +180,7 @@ export function AutomationTracesPage({
                   className='grid gap-1 py-2'
                 >
                   <div>
-                    <ResourceLink href={'/automations/webhooks/' + encodeURIComponent(delivery.endpointId)}>
+                    <ResourceLink href={pagePath('/automations/webhooks/[id]', { id: delivery.endpointId })}>
                       {delivery.endpointName}
                     </ResourceLink>
                     {' · '}
@@ -218,12 +208,9 @@ export function AutomationTracesPage({
                       )}
                       {outcome.status === 'workflow_changed' && canRun && (
                         <ResourceLink
-                          href={
-                            '/automations/' +
-                            encodeURIComponent(automation.id) +
-                            '?reviewListener=' +
-                            encodeURIComponent(outcome.listenerId)
-                          }
+                          href={withQuery(pagePath('/automations/workflows/[id]', { id: automation.id }), {
+                            reviewListener: outcome.listenerId
+                          })}
                         >
                           {t('reviewInputs')}
                         </ResourceLink>

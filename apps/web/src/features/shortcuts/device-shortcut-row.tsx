@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { isAt } from '@/shared/navigation/navigation'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { ShortcutItemButton, type ShortcutItemActions } from './shortcut-item-button'
 import type { DeviceShortcut } from '@/shared/contracts/workflow-shortcut'
@@ -24,7 +25,7 @@ export function DeviceShortcutRow({ shortcut, ...actions }: ShortcutItemActions 
         buttonRef={ref}
         href={href}
         artwork={managed ? undefined : <ExternalDeviceArtwork />}
-        current={pathname === href}
+        current={isAt(pathname, href)}
         name={shortcut.name}
         summary={shortcut.name === shortcut.targetName ? kind : t('summary', { kind, target: shortcut.targetName })}
         busy={false}

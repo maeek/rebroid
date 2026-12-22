@@ -1,8 +1,5 @@
 {
   "page": {
-    "breadcrumb": "Image builder",
-    "gappsTitle": "Build Google Play image",
-    "customTitle": "Build custom image",
     "gappsDescription": "Add Google Play services to an official ReDroid image.",
     "customDescription": "Configure an image recipe, provide its files, and build with a Dockerfile.",
     "gappsUnavailableDescription": "Build a runtime image with Google apps.",

@@ -93,8 +93,6 @@
   "admin": {
     "machines": {
       "page": {
-        "section": "Maszyny wirtualne",
-        "title": "Maszyny",
         "description": "Każda maszyna libvirt na każdym hoście, z właścicielem lub bez.",
         "loadFailureTitle": "Nie udało się wczytać maszyn",
         "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
@@ -196,7 +194,6 @@
       "release": "Nie udało się zwolnić maszyny"
     },
     "machine": {
-      "section": "Maszyny",
       "sections": {
         "hardware": "Sprzęt",
         "console": "Gotowość konsoli",
@@ -266,7 +263,7 @@
           "file": "Plik",
           "block": "Urządzenie blokowe",
           "directory": "Katalog",
-          "volume": "Wolumen",
+          "volume": "Wolumin",
           "network": "Sieć",
           "other": "Inne"
         },
@@ -403,8 +400,6 @@
     },
     "networks": {
       "page": {
-        "section": "Maszyny wirtualne",
-        "title": "Sieci",
         "description": "Sieci libvirt na każdym hoście.",
         "loadFailureTitle": "Nie udało się wczytać sieci",
         "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
@@ -859,8 +854,6 @@
     },
     "pools": {
       "page": {
-        "section": "Maszyny wirtualne",
-        "title": "Pule magazynowania",
         "description": "Pule magazynowania libvirt na każdym hoście.",
         "loadFailureTitle": "Nie udało się wczytać pul magazynowania",
         "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
@@ -986,7 +979,6 @@
     "volumes": {
       "poolTitle": "Przegląd",
       "page": {
-        "section": "Pule magazynowania",
         "title": "Woluminy",
         "loadFailureTitle": "Nie udało się wczytać woluminów",
         "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
@@ -1644,7 +1636,7 @@
       "overview": "Przegląd",
       "console": "Konsola",
       "xml": "XML",
-      "devices": "Sprzęt",
+      "hardware": "Sprzęt",
       "activity": "Aktywność",
       "recovery": "Odzyskiwanie",
       "health": "Kondycja",
@@ -1715,7 +1707,6 @@
         }
       }
     },
-    "viewUnavailable": "Ta sekcja nie jest dostępna dla tej maszyny.",
     "noConsole": {
       "title": "Brak dostępu do konsoli",
       "description": "Twoje konto nie może otwierać konsoli tej maszyny."
@@ -2660,7 +2651,6 @@
   "provisioning": {
     "title": "Nowa maszyna wirtualna",
     "description": "Wybierz system i rozmiar. Reszta zaczyna się od tego, czego ten system potrzebuje.",
-    "machines": "Maszyny",
     "host": "Host",
     "hostDescription": "Gdzie działa maszyna.",
     "loadFailed": "Nie udało się odczytać pamięci i sieci hosta.",
@@ -2879,6 +2869,7 @@
   "templates": {
     "title": "Szablony",
     "description": "Maszyny, które użytkownicy mogą tworzyć sami, ze sprzętem wybranym przez Ciebie.",
+    "browseDescription": "Maszyny wirtualne, które można uruchomić z szablonu.",
     "new": "Nowy szablon",
     "edit": "Edytuj szablon",
     "empty": "Brak szablonów",
@@ -2944,7 +2935,6 @@
     "browseEmptyDescription": "Administrator może dodać szablony, z których utworzysz maszyny."
   },
   "newMachine": {
-    "title": "Nowa maszyna wirtualna",
     "templatesTitle": "Wybierz szablon",
     "templatesDescription": "Każdy szablon ustala system i sprzęt maszyny.",
     "scratch": "Od zera",

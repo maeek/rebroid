@@ -16,7 +16,7 @@ import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  usePathname: () => '/automations/new',
+  usePathname: () => '/automations/workflows/new',
   useSearchParams: () => new URLSearchParams()
 }))
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))

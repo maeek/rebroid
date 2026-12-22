@@ -46,7 +46,7 @@ const restoreActor = async (entryPoint: RestoreEntryPoint): Promise<BackupActor>
   if (!actor) throw setupForbidden()
   if (!(await orchestratorBackupsClient.setupEligibility()).empty)
     throw new PublicActionError(
-      'This instance already has devices, workflows or virtual machine settings, so a backup cannot be restored from setup. Sign in and restore from Administration > Backups.',
+      'This instance already has devices, workflows or virtual machine settings, so a backup cannot be restored from setup. Sign in and restore from Administration → System → Backups.',
       { code: 'conflict', status: 409 }
     )
   return actor

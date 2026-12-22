@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Preferencje",
-    "title": "Bezpieczeństwo",
     "description": "Zarządzaj hasłem, uwierzytelnianiem wieloskładnikowym i aktywnymi sesjami."
   },
   "password": {

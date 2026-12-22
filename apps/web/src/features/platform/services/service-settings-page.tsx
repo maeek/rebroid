@@ -13,6 +13,7 @@ import { ocrServiceSettingsSchema } from '@/shared/contracts/ocr-service-setting
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { saveOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
+import { pagePath, withHash } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
 import { serviceContainerField } from '@/shared/ui/platform/service-container-field'
@@ -119,8 +120,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
       baseline={loading ? undefined : saved}
     >
       <ServiceDetailLayout
-        title={t(`settingsPage.${messageId}.title`)}
-        navigation={{ section: { label: t('page.section'), href: '/admin' } }}
+        page={meta.page}
         loading={loading}
         health={unavailable ? undefined : initialHealth}
         healthNotice={{
@@ -129,7 +129,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
           requestId,
           actions:
             !unavailable && !enabled ? (
-              <ResourceLink href={`/platform/features#${meta.featureKey}`}>
+              <ResourceLink href={withHash(pagePath('/admin/system/features'), meta.featureKey)}>
                 {t('settingsPage.manageFeature')}
               </ResourceLink>
             ) : undefined

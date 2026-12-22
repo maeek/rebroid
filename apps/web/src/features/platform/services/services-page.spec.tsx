@@ -15,7 +15,7 @@ const navigation = vi.hoisted(() => ({
 }))
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/platform/services',
+  usePathname: () => '/admin/system/health',
   useRouter: () => navigation
 }))
 
@@ -77,7 +77,7 @@ describe('PlatformServicesPage', () => {
     expect(within(screen.getByRole('table')).getAllByRole('link', { name: 'View details' })).toHaveLength(5)
     const docker = screen.getByRole('row', { name: 'View details for Docker' })
     expect(docker).toHaveTextContent('Healthy')
-    expect(within(docker).getByRole('link', { name: 'Docker' })).toHaveAttribute('href', '/runtime/docker')
+    expect(within(docker).getByRole('link', { name: 'Docker' })).toHaveAttribute('href', '/admin/docker')
     expect(screen.getByRole('row', { name: 'View details for Firewall agent' })).toHaveTextContent('Offline')
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
     expect(screen.queryByText('Configured')).not.toBeInTheDocument()
@@ -99,15 +99,15 @@ describe('PlatformServicesPage', () => {
 
     expect(displayRow).toHaveTextContent('Healthy')
     expect(displayRow).toHaveTextContent('Managed internally')
-    expect(sessionsLink.getAttribute('href')).toBe('/platform/casting')
+    expect(sessionsLink.getAttribute('href')).toBe('/admin/android/display')
     expect(within(displayRow).queryByRole('link', { name: 'View logs for Display service' })).toBeNull()
     links.resolve({ display: { id: 'display-id', name: 'rebroid-display-sidecar' } })
     const containerLink = await within(displayRow).findByRole('link', {
       name: 'Open Docker container for Display service'
     })
     const logsLink = within(displayRow).getByRole('link', { name: 'View logs for Display service' })
-    expect(containerLink).toHaveAttribute('href', '/runtime/containers/display-id')
-    expect(logsLink).toHaveAttribute('href', '/runtime/containers/display-id?view=logs')
+    expect(containerLink).toHaveAttribute('href', '/admin/docker/containers/display-id')
+    expect(logsLink).toHaveAttribute('href', '/admin/docker/containers/display-id/logs')
     expect(screen.queryByRole('navigation', { name: 'Services sections' })).toBeNull()
   })
 
@@ -122,20 +122,23 @@ describe('PlatformServicesPage', () => {
     )
 
     const ocr = screen.getByRole('row', { name: 'View details for OCR perception' })
-    expect(within(ocr).getByRole('link', { name: 'OCR perception' })).toHaveAttribute('href', '/platform/ocr')
+    expect(within(ocr).getByRole('link', { name: 'OCR perception' })).toHaveAttribute('href', '/admin/integrations/ocr')
     fireEvent.click(ocr)
-    expect(navigation.push).toHaveBeenCalledWith('/platform/ocr')
+    expect(navigation.push).toHaveBeenCalledWith('/admin/integrations/ocr')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(navigation.replace).not.toHaveBeenCalled()
     expect(navigation.refresh).not.toHaveBeenCalled()
     const firewall = screen.getByRole('row', { name: 'View details for Firewall agent' })
-    expect(within(firewall).getByRole('link', { name: 'Firewall agent' })).toHaveAttribute('href', '/security/firewall')
+    expect(within(firewall).getByRole('link', { name: 'Firewall agent' })).toHaveAttribute(
+      'href',
+      '/admin/networking/firewall'
+    )
     fireEvent.click(firewall)
-    expect(navigation.push).toHaveBeenCalledWith('/security/firewall')
+    expect(navigation.push).toHaveBeenCalledWith('/admin/networking/firewall')
 
     fireEvent.keyDown(screen.getByRole('row', { name: 'View details for Display service' }), { key: 'Enter' })
 
-    expect(navigation.push).toHaveBeenCalledWith('/platform/casting')
+    expect(navigation.push).toHaveBeenCalledWith('/admin/android/display')
   })
 
   it('hides services for disabled or unsupported features even if their health was previously available', () => {
@@ -155,7 +158,7 @@ describe('PlatformServicesPage', () => {
         />
       </FeatureFlagsProvider>
     )
-    expect(screen.getByRole('link', { name: 'Display service' })).toHaveAttribute('href', '/platform/casting')
+    expect(screen.getByRole('link', { name: 'Display service' })).toHaveAttribute('href', '/admin/android/display')
     expect(screen.queryByRole('columnheader', { name: 'Timeout' })).toBeNull()
     expect(screen.queryByRole('columnheader', { name: 'Settings' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
@@ -233,7 +236,7 @@ describe('PlatformServicesPage', () => {
       expect(lab).toHaveTextContent('Offline')
       expect(within(lab).getByRole('link', { name: 'Lab server' })).toHaveAttribute(
         'href',
-        '/virtual-machines/hosts/lab'
+        '/admin/virtual-machines/hosts/lab'
       )
       const rack = screen.getByRole('row', { name: 'View details for Rack server' })
       expect(rack).toHaveTextContent('Remote host')
@@ -271,7 +274,7 @@ describe('PlatformServicesPage', () => {
       expect(row).toHaveTextContent('Offline')
       expect(within(row).getByRole('link', { name: 'Virtual machine hosts' })).toHaveAttribute(
         'href',
-        '/virtual-machines/hosts'
+        '/admin/virtual-machines/hosts'
       )
     })
 

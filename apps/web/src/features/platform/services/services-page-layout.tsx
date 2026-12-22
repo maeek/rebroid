@@ -20,8 +20,7 @@ export const ServicesPageLayout = ({
       className='gap-2'
     >
       <CompactPageHeader
-        section={{ label: t('section'), href: '/admin' }}
-        title={t('title')}
+        page='/admin/system/health'
         description={t('description')}
         breadcrumbRefresh={breadcrumbRefresh}
       />
@@ -30,7 +29,7 @@ export const ServicesPageLayout = ({
   )
 }
 
-/** The service list on the System health page, between the host vitals and host details. */
+/** The service list on the Health page, between the host vitals and host details. */
 export const ServicesSection = ({ checkedAt, children }: { checkedAt?: string; children: ReactNode }) => {
   const t = useTranslations('platformServices.section')
   const headingId = useId()

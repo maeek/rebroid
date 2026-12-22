@@ -14,6 +14,7 @@ import { useApplicationFailureText } from '@/features/applications/model/applica
 import { useApplicationActionRunner } from '@/hooks/use-application-action-runner'
 import { requestApplicationStartAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { AndroidApplicationFailure } from '@/shared/contracts/application'
@@ -146,7 +147,7 @@ const ApplicationFailureNoticeView = ({ app, canDiagnose, startAction }: Failure
   const presentation = failureText.present(app.failure, {
     hasContainerCommand: Boolean(app.containerArgs?.trim())
   })
-  const configurationHref = `/machines/android/${encodeURIComponent(app.id)}?view=configuration`
+  const configurationHref = appResourceHref(app.id, 'configuration')
 
   return (
     <Notice
@@ -176,7 +177,7 @@ const ApplicationFailureNoticeView = ({ app, canDiagnose, startAction }: Failure
               variant='ghost'
               size='sm'
             >
-              <Link href={`/machines/android/${encodeURIComponent(app.id)}?view=diagnostics`}>{t('inspect')}</Link>
+              <Link href={appResourceHref(app.id, 'diagnostics')}>{t('inspect')}</Link>
             </Button>
           ) : null}
         </>

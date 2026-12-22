@@ -5,7 +5,11 @@ import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { virtualMachineViewHref, type VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
+import {
+  virtualMachinePage,
+  virtualMachineViewHref,
+  type VirtualMachineView
+} from '@/shared/model/machines/virtual-machine-links'
 import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
 import { AppIconSkeleton } from '@/shared/ui/device-page/app-icon-skeleton'
 import { AppResourceLayout } from '@/shared/ui/device-page/app-resource-layout'
@@ -14,7 +18,6 @@ import { MachineDocumentIdentity } from '@/shared/ui/machine-icon/machine-docume
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import { MachineViewNavigation } from './machine-view-navigation'
-import type { PageBreadcrumbItem } from '@/shared/ui/page/page-breadcrumbs'
 
 export type MachineIdentity = {
   hostId: string
@@ -25,8 +28,7 @@ export type MachineIdentity = {
   badge: ReactNode
   textBadge: ReactNode
   host: string
-  /** The desktop trail up to the machine and the refresh control in the breadcrumb row. */
-  breadcrumbs?: PageBreadcrumbItem[]
+  /** The refresh control in the breadcrumb row. */
   refresh?: ReactNode
 }
 
@@ -142,6 +144,7 @@ export const MachineLayout = ({
   const tViews = useTranslations('virtualMachines.machine.views')
   return (
     <AppDeviceLayout
+      page={virtualMachinePage(view)}
       key={identity ? `${identity.hostId}/${identity.uuid}` : undefined}
       view={view}
       placement='top'
@@ -159,7 +162,6 @@ export const MachineLayout = ({
                 />
               ),
               status: identity.textBadge,
-              breadcrumbs: identity.breadcrumbs,
               refresh: identity.refresh,
               labels: {
                 workspace: t('sections'),

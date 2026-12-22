@@ -1,5 +1,6 @@
 {
   "apks": {
+    "description": "App packages to start devices from.",
     "audience": {
       "account": "Only me",
       "shared": "All library users"
@@ -138,14 +139,6 @@
         "block": "Block APK",
         "unblock": "Unblock APK",
         "delete": "Delete file"
-      }
-    },
-    "registry": {
-      "title": "Registry",
-      "description": "Machine templates and app packages to start machines from.",
-      "sections": {
-        "templates": "Machine templates",
-        "apks": "APKs"
       }
     },
     "catalog": {
@@ -470,7 +463,6 @@
     "form": {
       "title": "Create virtual device",
       "description": "A separate Android environment. Add an APK now or install apps later.",
-      "devicesSection": "Machines",
       "displayKind": {
         "phone": "Phone",
         "tablet": "Tablet",
@@ -595,7 +587,7 @@
       "title": "Runtime arguments",
       "effective": "Effective arguments",
       "copyEffective": "Copy effective arguments",
-      "effectiveHint": "Includes your overrides. GPU rendering is set in Administration → Android defaults and applies at startup.",
+      "effectiveHint": "Includes your overrides. GPU rendering is set in Administration → Android → Defaults and applies at startup.",
       "redroidLabel": "Additional ReDroid arguments",
       "containerLabel": "Container arguments",
       "redroidHint": "Override matching androidboot or property values, such as FPS or proxy settings. Managed ADB uses TCP port 5555.",
@@ -723,10 +715,6 @@
     }
   },
   "detail": {
-    "breadcrumbs": {
-      "devices": "Machines",
-      "appFallback": "Application"
-    },
     "views": {
       "overview": "Overview",
       "configuration": "Configuration",
@@ -823,8 +811,6 @@
       "adminViewTitle": "Administrator view",
       "adminViewDescription": "Owned by {owner}. Runtime interaction is restricted.",
       "anotherUser": "another user",
-      "activityUnavailableTitle": "Activity unavailable",
-      "activityUnavailableDescription": "Audit activity is available to platform administrators.",
       "logsTitle": "Application logs",
       "logsDescription": "Inspect startup output and Android logs.",
       "diagnosticsUnavailableTitle": "Diagnostics unavailable",
@@ -865,13 +851,12 @@
       },
       "feature_disabled": {
         "title": "External devices are turned off",
-        "detail": "Enable External devices in Feature management to allow registration and connections."
+        "detail": "Enable External devices in System → Features to allow registration and connections."
       },
       "broker_unavailable": {
         "title": "ADB broker is unavailable",
         "detail": "Rebroid could not confirm the broker is reachable and accepts its configuration. Check the broker service and shared secret."
       },
-      "featureManagement": "Feature management",
       "checking": "Checking…",
       "checkAgain": "Check broker again",
       "contactAdministrator": "Contact your Rebroid administrator to restore external device access."
@@ -1099,7 +1084,6 @@
       "openConnection": "Open Connection",
       "connectionRequired": "Connect and verify this device to use this tool.",
       "noWorkflows": "Create a saved workflow to run it on this device.",
-      "viewUnavailable": "This view is unavailable for this device. Showing Overview.",
       "checkingConnection": "Checking connection…"
     }
   },
@@ -1273,7 +1257,7 @@
       "trafficApproved": "{count, plural, =0 {Approved destinations only.} one {Approved destinations only, plus # extra destination.} other {Approved destinations only, plus # extra destinations.}}",
       "network": "Network",
       "runtimeArguments": "Runtime arguments",
-      "argsRedroid": "Set Android GPU rendering in Administration → Android defaults.",
+      "argsRedroid": "Set Android GPU rendering in Administration → Android → Defaults.",
       "argsGeneric": "Optional Docker command override. Use a long-running command if the image would otherwise exit."
     },
     "network": {

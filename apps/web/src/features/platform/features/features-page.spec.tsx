@@ -20,6 +20,7 @@ const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespa
 const refresh = vi.fn()
 
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
   useRouter: () => ({ refresh })
 }))
 
@@ -134,12 +135,12 @@ describe('FeaturesPage', () => {
       within(screen.getByRole('region', { name: 'Devices and streaming' })).getByText('Virtual displays')
     ).toBeVisible()
     expect(screen.queryByText(/Configuration revision/)).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Feature management', level: 1 })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Features', level: 1 })).toBeVisible()
     const breadcrumb = screen.getByRole('navigation', { name: 'breadcrumb' })
     expect(within(breadcrumb).getByRole('link', { name: 'Administration' })).toBeVisible()
-    expect(within(breadcrumb).getByTitle('Feature management')).toBeVisible()
+    expect(within(breadcrumb).getByTitle('Features')).toBeVisible()
     expect(within(breadcrumb).queryByRole('link', { name: 'Services' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Connection settings' })).toHaveAttribute('href', '/platform/ocr')
+    expect(screen.getByRole('link', { name: 'Connection settings' })).toHaveAttribute('href', '/admin/integrations/ocr')
     expect(screen.getByRole('switch', { name: 'Enable Virtual displays' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByText(/Set by the deployment\./)).toBeVisible()
   })
@@ -173,7 +174,7 @@ describe('FeaturesPage', () => {
     )
     expect(screen.getByText('Turning off…')).toBeVisible()
     expect(screen.getByText('1 change is waiting for the managed display service')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Open display service' })).toHaveAttribute('href', '/platform/casting')
+    expect(screen.getByRole('link', { name: 'Open display service' })).toHaveAttribute('href', '/admin/android/display')
   })
 
   it('counts pending display changes with Polish plural forms', () => {
@@ -375,7 +376,7 @@ describe('FeaturesPage', () => {
       render(<FeaturesPage initialManifest={{ ...manifest, features: [firewall, egress] }} />)
       expect(screen.getByRole('link', { name: 'Manage egress gateways' })).toHaveAttribute(
         'href',
-        '/security/egress-gateways'
+        '/admin/networking/egress-gateways'
       )
     })
 
@@ -395,7 +396,7 @@ describe('FeaturesPage', () => {
       expect(notice).toBeVisible()
       expect(screen.getByRole('link', { name: 'Signal' })).toHaveAttribute(
         'href',
-        '/machines/android/app-signal?view=network'
+        '/machines/android/app-signal/network'
       )
       expect(screen.getByRole('switch', { name: 'Disable Firewall enforcement' })).toBeChecked()
     })

@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useSyncExternalStore } from 'react'
-import { defaultDocumentTitle } from '@/shared/model/document-title'
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
+import { documentTitle } from '@/shared/model/document-title'
 import { resolveAppIconUrl } from '@/shared/model/media/image-url'
 
 let faviconOverride: string | null = null
@@ -27,21 +27,20 @@ export const useFaviconOverride = () =>
   )
 
 /**
- * Keeps the tab named after an open app while mounted. Route metadata sets the first title, but a client
- * navigation can put the default title back, so this re-applies the app's name whenever the head changes.
+ * Keeps the tab named after an open app while mounted. The page's metadata gives it the page's own name, also after
+ * a client navigation, so this re-applies the app's name whenever the head changes. The next page names itself, so the
+ * observer has to be gone in the commit that brings that page's title.
  */
-export const useDocumentTitle = (title: string) => {
-  useEffect(() => {
+export const useDocumentTitle = (name: string) => {
+  const title = documentTitle(name)
+  useLayoutEffect(() => {
     const apply = () => {
       if (document.title !== title) document.title = title
     }
     apply()
     const observer = new MutationObserver(apply)
     observer.observe(document.head, { childList: true, subtree: true, characterData: true })
-    return () => {
-      observer.disconnect()
-      if (document.title === title) document.title = defaultDocumentTitle
-    }
+    return () => observer.disconnect()
   }, [title])
 }
 

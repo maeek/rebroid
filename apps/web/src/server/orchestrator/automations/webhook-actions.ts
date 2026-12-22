@@ -7,6 +7,7 @@ import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
+import { pagePath } from '@/shared/navigation/path'
 import {
   requireAutomationUser,
   assertAutomationPermission,
@@ -87,8 +88,8 @@ const change = <T>(action: string, fn: (owner: string) => Promise<{ value: T; id
       const user = await requireAutomationUser('automations:manage')
       const { id, value } = await fn(user.ownerUserId)
       recordAutomationAudit(user.ownerUserId, action, id, 'Webhook')
-      revalidatePath('/automations/webhooks')
-      revalidatePath('/automations/webhooks/' + encodeURIComponent(id))
+      revalidatePath(pagePath('/automations/webhooks'))
+      revalidatePath(pagePath('/automations/webhooks/[id]', { id }))
       return value
     },
     { fallbackMessage: 'Could not save the webhook change.', logLabel: action }
@@ -182,8 +183,8 @@ export const addWebhookListenerAction = async (endpointId: string, request: NewW
         workflowId: input.workflowId,
         targetDeviceId: input.targetDeviceId
       })
-      revalidatePath('/automations/webhooks')
-      revalidatePath('/automations/webhooks/' + encodeURIComponent(id))
+      revalidatePath(pagePath('/automations/webhooks'))
+      revalidatePath(pagePath('/automations/webhooks/[id]', { id }))
       return result
     },
     { fallbackMessage: 'Could not add the webhook listener.', logLabel: 'webhook.listener.add' }

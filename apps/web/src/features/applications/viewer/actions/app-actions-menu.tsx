@@ -15,6 +15,7 @@ import {
 import { useExportDeviceDefinition } from '@/features/applications/definition/export-device-definition'
 import type { RuntimeMenuAction } from '@/features/applications/viewer/actions/app-viewer-power-action/types'
 import type { AppDeletionTrigger } from '@/features/applications/viewer/actions/use-app-deletion'
+import type { Route } from 'next'
 
 /** Lays out the device header's actions, shared by the live header and its loading skeleton. */
 export const AppHeaderActionsRow = ({ children }: { children: ReactNode }) => (
@@ -36,7 +37,7 @@ export const AppActionsMenu = ({
 }: {
   /** Offers the definition export. The loading skeleton leaves everything out, which disables the menu. */
   deviceId?: string
-  profilesHref?: string
+  profilesHref?: Route
   runtimeActions?: RuntimeMenuAction[]
   /** Disables every runtime action while the app is busy or a runtime action is pending. */
   runtimeDisabled?: boolean

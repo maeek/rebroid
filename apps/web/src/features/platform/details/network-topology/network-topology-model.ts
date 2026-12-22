@@ -2,9 +2,11 @@ import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { outboundAccessLabel, outboundEnforcement } from '@/shared/model/network/outbound-policy'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { pagePath } from '@/shared/navigation/path'
 import { readNetworkInspect } from '../inspect/docker-inspect'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { PlatformContainer, PlatformNetwork, PlatformNetworkDetails } from '@/shared/contracts/platform'
+import type { Route } from 'next'
 import type { useTranslations } from 'next-intl'
 
 /**
@@ -17,12 +19,12 @@ type TopologyTranslator = ReturnType<typeof useTranslations<'platformDetails.top
 
 type TopologySide = 'left' | 'right' | 'top' | 'bottom'
 
-export type TopologyMember = { key: string; name: string; address: string | null; href: string }
+export type TopologyMember = { key: string; name: string; address: string | null; href: Route }
 
 /** The device's saved outbound policy and whether the firewall enforces it, as its network settings word them. */
 export type TopologyPolicy = {
   access: string
-  href: string
+  href: Route
   enforcement: string
   tone: 'success' | 'neutral' | 'warning' | 'danger'
   description: string
@@ -33,15 +35,15 @@ export type TopologyNodeData =
       kind: 'container'
       title: string
       detail: string | null
-      href: string | null
+      href: Route | null
       focused: boolean
       running: boolean
     }
-  | { kind: 'network'; title: string; detail: string; href: string | null; focused: boolean }
+  | { kind: 'network'; title: string; detail: string; href: Route | null; focused: boolean }
   | { kind: 'gateway'; address: string }
   | { kind: 'outbound'; title: string; detail: string; blocked: boolean; policy: TopologyPolicy | null }
   | { kind: 'host'; bindings: string[] }
-  | { kind: 'members'; title: string; members: TopologyMember[]; hiddenCount: number; href: string | null }
+  | { kind: 'members'; title: string; members: TopologyMember[]; hiddenCount: number; href: Route | null }
 
 type TopologyNode = { id: string; x: number; y: number; width: number; height: number; data: TopologyNodeData }
 
@@ -113,7 +115,7 @@ const containerDisplayName = (container: Pick<PlatformContainer, 'names' | 'shor
 
 const withoutPrefix = (address: string | null) => address?.split('/')[0] ?? null
 
-const networkHref = (id: string) => `/runtime/networks/${encodeURIComponent(id)}`
+const networkHref = (id: string) => pagePath('/admin/docker/networks/[id]', { id })
 
 const noNetworking = (network: TopologyNetwork) => network.driver === 'null' || network.driver === 'none'
 
@@ -193,7 +195,7 @@ const normalise = (nodes: TopologyNode[], edges: TopologyEdge[]): Topology => {
   }
 }
 
-type Route = {
+type NetworkRoute = {
   network: TopologyNetwork
   gateway: string | null
   members: TopologyMember[] | null
@@ -229,7 +231,12 @@ const membersNode = (
  * Lays out each network as one route: network, then gateway, then the shared way out. Routes stack downward, each
  * with the network's other members listed under it. Returns the centre of each network for the caller's nodes.
  */
-const layoutRoutes = (t: TopologyTranslator, routes: Route[], networkX: number, policy: TopologyPolicy | null) => {
+const layoutRoutes = (
+  t: TopologyTranslator,
+  routes: NetworkRoute[],
+  networkX: number,
+  policy: TopologyPolicy | null
+) => {
   const gatewayX = networkX + size.network.width + columnGap
   const outboundX = gatewayX + size.gateway.width + columnGap
   const nodes: TopologyNode[] = []

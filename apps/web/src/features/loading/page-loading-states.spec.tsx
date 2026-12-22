@@ -17,7 +17,6 @@ import { DockerOverviewLoading } from '@/features/platform/pages/docker-overview
 import { OrchestratorServiceSkeleton } from '@/features/platform/services/infrastructure-service-skeleton'
 import { ActivityPageSkeleton } from '@/features/settings/activity/activity-page-skeleton'
 import { GroupsPageSkeleton, UsersPageSkeleton } from '@/features/settings/users/user-page-skeletons'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 
 vi.mock('next/navigation', () => ({
@@ -110,7 +109,7 @@ describe('feature-owned page loading states', () => {
   it('does not fetch runtime data for the inert app creation form', () => {
     const fetch = vi.spyOn(globalThis, 'fetch')
     renderLoading(<CreateAppPageLoading />)
-    expect(screen.getByRole('heading', { name: inventoryLabels.create })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Android device' })).toBeVisible()
     expect(screen.getAllByLabelText('New device summary')[0]).toBeInTheDocument()
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(fetch).not.toHaveBeenCalled()

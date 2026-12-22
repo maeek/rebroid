@@ -1,21 +1,21 @@
 import type { ReactElement, ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import AndroidDefaultsPage from '@/app/(protected)/(standard)/admin/(area)/android/defaults/page'
+import CastingPage from '@/app/(protected)/(standard)/admin/(area)/android/display/page'
+import ExternalAdbPage from '@/app/(protected)/(standard)/admin/(area)/android/external-devices/page'
+import ViewerDefaultsPage from '@/app/(protected)/(standard)/admin/(area)/android/viewer/page'
+import DockerLayout from '@/app/(protected)/(standard)/admin/(area)/docker/layout'
+import OcrPage from '@/app/(protected)/(standard)/admin/(area)/integrations/ocr/page'
+import FirewallPage from '@/app/(protected)/(standard)/admin/(area)/networking/firewall/page'
+import HostPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/hosts/[hostId]/page'
+import HostsPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/hosts/page'
+import RawMachinesPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/machines/page'
+import NetworksPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/networks/page'
+import StoragePoolVolumesPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/storage-pools/[hostId]/[poolUuid]/page'
+import StoragePoolsPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/storage-pools/page'
 import ManagedDeviceLayout from '@/app/(protected)/(standard)/machines/android/[slug]/layout'
 import ExternalDeviceLayout from '@/app/(protected)/(standard)/machines/external/layout'
 import VirtualMachinePage from '@/app/(protected)/(standard)/machines/vm/[hostId]/[uuid]/page'
-import CastingPage from '@/app/(protected)/(standard)/platform/casting/page'
-import ViewerDefaultsPage from '@/app/(protected)/(standard)/platform/console/page'
-import ExternalAdbPage from '@/app/(protected)/(standard)/platform/external-adb/page'
-import OcrPage from '@/app/(protected)/(standard)/platform/ocr/page'
-import AndroidDefaultsPage from '@/app/(protected)/(standard)/platform/runtime/page'
-import RuntimeLayout from '@/app/(protected)/(standard)/runtime/layout'
-import FirewallPage from '@/app/(protected)/(standard)/security/firewall/page'
-import HostPage from '@/app/(protected)/(standard)/virtual-machines/hosts/[hostId]/page'
-import HostsPage from '@/app/(protected)/(standard)/virtual-machines/hosts/page'
-import RawMachinesPage from '@/app/(protected)/(standard)/virtual-machines/machines/page'
-import NetworksPage from '@/app/(protected)/(standard)/virtual-machines/networks/page'
-import StoragePoolVolumesPage from '@/app/(protected)/(standard)/virtual-machines/storage-pools/[hostId]/[poolUuid]/page'
-import StoragePoolsPage from '@/app/(protected)/(standard)/virtual-machines/storage-pools/page'
 import DeviceViewerPage from '@/app/(protected)/viewer/devices/[id]/page'
 import VmViewerPage from '@/app/(protected)/viewer/vm/[hostId]/[uuid]/page'
 import { ApplicationViewerRouteLayout } from '@/features/applications/pages/application-viewer/page-layout.server'
@@ -32,7 +32,6 @@ import { StoragePoolsPageEntry } from '@/features/virtual-machines/admin/storage
 import { VolumesPageEntry } from '@/features/virtual-machines/admin/volumes-page-entry'
 import { HostPageEntry } from '@/features/virtual-machines/hosts/host-page-entry'
 import { HostsPageEntry } from '@/features/virtual-machines/hosts/hosts-page-entry'
-import { VirtualMachinePageEntry } from '@/features/virtual-machines/machine/machine-page-entry'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
@@ -46,7 +45,6 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/server/orchestrator/settings/client', () => ({ orchestratorSettingsClient: { getFeatures: vi.fn() } }))
 vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn(), requireAdmin: vi.fn() }))
 vi.mock('next/server', () => ({ connection: vi.fn() }))
-vi.mock('@/features/virtual-machines/machine/machine-page-entry', () => ({ VirtualMachinePageEntry: () => null }))
 vi.mock('@/features/virtual-machines/hosts/hosts-page-entry', () => ({ HostsPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/hosts/host-page-entry', () => ({ HostPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/raw-machines-page-entry', () => ({ RawMachinesPageEntry: () => null }))
@@ -106,13 +104,13 @@ describe('feature-gated routes', () => {
   it('only serves the Docker pages when Docker is on', async () => {
     const docker = { ...gatedFeature('feature.docker', 'docker'), enabled: false, effective: false }
     serveManifest({ revision: 1, features: [docker] })
-    await expect(RuntimeLayout({ children: 'Containers' })).rejects.toThrow('not-found')
+    await expect(DockerLayout({ children: 'Containers' })).rejects.toThrow('not-found')
 
     serveManifest({
       revision: 2,
       features: [{ ...docker, enabled: true, effective: true }]
     })
-    await expect(RuntimeLayout({ children: 'Containers' })).resolves.toBe('Containers')
+    await expect(DockerLayout({ children: 'Containers' })).resolves.toBe('Containers')
   })
 
   it.each([
@@ -124,7 +122,7 @@ describe('feature-gated routes', () => {
     ['Device viewer', () => DeviceViewerPage({ params: Promise.resolve({ id: 'phone' }) }), DisplayViewerPageEntry],
     ['Android defaults', AndroidDefaultsPage, PlatformRuntimePageEntry],
     ['Display sessions', CastingPage, CastingPageEntry],
-    ['Viewer defaults', ViewerDefaultsPage, ConsoleDefaultsPageEntry]
+    ['Viewer', ViewerDefaultsPage, ConsoleDefaultsPageEntry]
   ] as const)('only serves %s when Android is on', async (_name, page, entry) => {
     const android = { ...gatedFeature('feature.android', 'android-apps'), enabled: false, effective: false }
     serveManifest({ revision: 1, features: [android] })
@@ -141,18 +139,6 @@ describe('feature-gated routes', () => {
     ['External ADB', ExternalAdbPage, ExternalAdbPageEntry, 'feature.external-devices', 'android-apps', 'stop_active'],
     ['Firewall', FirewallPage, FirewallPageEntry, 'feature.firewall', 'network-policy', 'block_new'],
     ['OCR perception', OcrPage, OcrPageEntry, 'feature.ocr', 'automations', 'block_new'],
-    [
-      'Virtual machine page',
-      () =>
-        VirtualMachinePage({
-          params: Promise.resolve({ hostId: 'local', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' }),
-          searchParams: Promise.resolve({})
-        }),
-      VirtualMachinePageEntry,
-      'feature.virtual-machines',
-      'virtual-machines',
-      'block_new'
-    ],
     ['Virtual machine hosts', HostsPage, HostsPageEntry, 'feature.virtual-machines', 'virtual-machines', 'block_new'],
     [
       'Virtual machine host',
@@ -226,6 +212,16 @@ describe('feature-gated routes', () => {
       await expect(page()).resolves.toMatchObject({ type: entry })
     }
   )
+
+  it('blocks a virtual machine page when the feature is absent', async () => {
+    serveManifest({ revision: 1, features: [] })
+    await expect(
+      VirtualMachinePage({
+        params: Promise.resolve({ hostId: 'local', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' }),
+        searchParams: Promise.resolve({})
+      })
+    ).rejects.toThrow('not-found')
+  })
 
   it('blocks the full-page virtual machine console when the feature is absent', async () => {
     vi.mocked(getCurrentUser).mockResolvedValueOnce({ effectivePermissions: [], isPlatformAdmin: true } as never)

@@ -20,8 +20,7 @@ export const AiProvidersPageLayout = ({
   return (
     <StandardPage className='gap-2'>
       <PageHeader
-        section={{ label: t('section'), href: '/admin' }}
-        title={t('ai.title')}
+        page='/admin/integrations/ai-providers'
         leading={<GradientSparklesIcon className='size-8 max-sm:size-5' />}
         description={t('ai.description')}
         actions={actions}

@@ -91,7 +91,7 @@ describe('resource outage scope', () => {
       'Docker did not report its storage.'
     )
     expect(screen.getByRole('heading', { name: /24 device containers · 2 running · 22 stopped/ })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Containers' })).toHaveAttribute('href', '/runtime/containers')
+    expect(screen.getByRole('link', { name: 'Containers' })).toHaveAttribute('href', '/admin/docker/containers')
   })
 
   it('keeps the container retry available while the host retry is pending', () => {

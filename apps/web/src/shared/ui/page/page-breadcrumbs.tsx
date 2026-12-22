@@ -15,12 +15,14 @@ import {
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { pagePath } from '@/shared/navigation/path'
 import { WorkspaceSearchSlot } from '@/shared/ui/workspace-search/header-slot'
+import type { Route } from 'next'
 
 export type PageBreadcrumbItem = {
   label: ReactNode
   badge?: ReactNode
-  href?: string
+  href?: Route
 }
 
 // Extend the hit area into the gutter while keeping the icon on the content edge.
@@ -37,7 +39,11 @@ export const PageBreadcrumbRow = ({ className, children, ...props }: ComponentPr
   </div>
 )
 
-const homeHref = '/machines'
+interface LinkedBreadcrumbItem extends PageBreadcrumbItem {
+  href: Route
+}
+
+const homeHref = pagePath('/machines')
 
 // The hit area spills into the gutter on both sides, so the icon box is 16px wide and every trail spaces its chevron the same.
 export const PageHomeLink = ({ className }: { className?: string }) => {
@@ -60,7 +66,7 @@ export const PageHomeLink = ({ className }: { className?: string }) => {
 }
 
 /** A chevron link back to the parent page, aligned like the breadcrumb home link. */
-export const PageBackLink = ({ href, label, className }: { href: string; label: string; className?: string }) => (
+export const PageBackLink = ({ href, label, className }: { href: Route; label: string; className?: string }) => (
   <Button
     asChild
     size='icon-md'
@@ -92,7 +98,7 @@ export const PageBreadcrumbs = ({
   const [collapsedCount, setCollapsedCount] = useState<number>()
   const ancestors = items
     .slice(0, -1)
-    .filter((item): item is PageBreadcrumbItem & { href: string } => Boolean(item.href && item.href !== homeHref))
+    .filter((item): item is LinkedBreadcrumbItem => Boolean(item.href && item.href !== homeHref))
   const ancestorCount = ancestors.length
   const earlierLinks = ancestors.slice(0, collapsedCount ?? ancestorCount)
   const showInlineAncestors = earlierLinks.length < ancestorCount

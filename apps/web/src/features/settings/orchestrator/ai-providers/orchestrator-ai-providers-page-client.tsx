@@ -19,6 +19,7 @@ import {
   updateAutomationAiProviderAction
 } from '@/server/orchestrator/settings/actions'
 import { saveAiUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
+import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
@@ -71,7 +72,7 @@ export const OrchestratorAiProvidersPageClient = ({
   }
 
   const openEditDialog = (provider: AutomationAiProvider) => {
-    router.push(`/platform/ai/${encodeURIComponent(provider.id)}`)
+    router.push(pagePath('/admin/integrations/ai-providers/[providerId]', { providerId: provider.id }))
   }
 
   const saveProvider = async () => {
@@ -98,7 +99,7 @@ export const OrchestratorAiProvidersPageClient = ({
       })
       setEditingProvider(null)
       toast({ title: t('create.created'), variant: 'success' })
-      router.push(`/platform/ai/${encodeURIComponent(saved.id)}`)
+      router.push(pagePath('/admin/integrations/ai-providers/[providerId]', { providerId: saved.id }))
     } catch (error) {
       setCreationError(failureText.message(error))
     } finally {

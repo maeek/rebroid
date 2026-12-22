@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { ConsolePlayer, type ConsolePlayerProps } from './console-player'
 import { consoleHeightKey, consoleScalingKey } from './console-preferences'
 import { FakeConsoleSocket } from './console-socket.test-support'
@@ -663,7 +664,9 @@ describe('ConsolePlayer height', () => {
 
 describe('ConsolePlayer toolbar', () => {
   it('links to the full page', async () => {
-    const { player } = renderPlayer({ fullPageHref: '/viewer/vm/local/abc' })
+    const { player } = renderPlayer({
+      fullPageHref: pagePath('/viewer/vm/[hostId]/[uuid]', { hostId: 'local', uuid: 'abc' })
+    })
     await connected(player)
     expect(screen.getByRole('link', { name: 'Open full page' })).toHaveAttribute('href', '/viewer/vm/local/abc')
   })

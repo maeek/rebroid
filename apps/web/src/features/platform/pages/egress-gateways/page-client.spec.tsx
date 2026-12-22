@@ -23,7 +23,7 @@ vi.mock('@/server/orchestrator/egress-gateways/actions', () => ({
   rebuildEgressGatewayAction: vi.fn()
 }))
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/security/egress-gateways',
+  usePathname: () => '/admin/networking/egress-gateways',
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams()
 }))
@@ -221,7 +221,7 @@ describe('EgressGatewaysPageClient', () => {
     expect(screen.getByText('Egress gateways are unavailable')).toBeVisible()
     expect(screen.getByText(/Firewall enforcement is turned off\./)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Add gateway' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Open Feature management' })).toHaveAttribute('href', '/platform/features')
+    expect(screen.getByRole('link', { name: 'Open Features' })).toHaveAttribute('href', '/admin/system/features')
   })
 
   it('points a host that cannot route at the host requirements', () => {
@@ -325,7 +325,7 @@ describe('EgressGatewaysPageClient', () => {
     const refusal = await screen.findByRole('dialog', { name: 'Sweden VPN is still in use' })
     expect(within(refusal).getByRole('link', { name: 'Signal' })).toHaveAttribute(
       'href',
-      '/machines/android/app-signal?view=network'
+      '/machines/android/app-signal/network'
     )
     expect(within(refusal).getByRole('link', { name: 'Wallet' })).toBeVisible()
     fireEvent.click(within(refusal).getByRole('button', { name: 'Close' }))
@@ -720,7 +720,7 @@ describe('EgressGatewaysPageClient', () => {
     const details = await screen.findByRole('dialog', { name: 'Sweden VPN' })
     expect(within(details).getByRole('link', { name: 'gluetun-se' })).toHaveAttribute(
       'href',
-      '/runtime/containers/c0ffee'
+      '/admin/docker/containers/c0ffee'
     )
   })
 

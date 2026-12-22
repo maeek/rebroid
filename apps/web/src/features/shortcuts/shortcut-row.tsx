@@ -30,8 +30,9 @@ import type {
   ShortcutInputReview,
   WorkflowShortcut
 } from '@/shared/contracts/workflow-shortcut'
+import type { Route } from 'next'
 
-type Invocation = { key: string; runId?: string; viewerHref?: string | null }
+type Invocation = { key: string; runId?: string; viewerHref?: Route | null }
 
 function runOutcomeKey(completed: boolean, failed: boolean) {
   if (completed) return 'completed'
@@ -71,7 +72,7 @@ function readInvocation(key: string): Invocation | null {
         new URL(viewerHref, window.location.origin).origin !== window.location.origin)
     )
       return null
-    return { key: invocationKey, runId, viewerHref }
+    return { key: invocationKey, runId, viewerHref: viewerHref as Route | null | undefined }
   } catch {
     return null
   }
@@ -240,7 +241,6 @@ export function ShortcutRow({
     .join(' · ')
   const completed = feed.status === 'success'
   const targetHref = shortcut.target.kind === 'managed' ? appResourceHref : externalDeviceHref
-  const historyHref = targetHref(shortcut.target.targetDeviceId, 'workflows')
   const closeReview = () => {
     if (pending) return
     setReview(undefined)
@@ -356,7 +356,7 @@ export function ShortcutRow({
                 className='min-h-11 px-0'
               >
                 <Link
-                  href={historyHref + '&' + new URLSearchParams({ run: runId }).toString()}
+                  href={targetHref(shortcut.target.targetDeviceId, 'workflows', { run: runId })}
                   prefetch={false}
                 >
                   {t('viewRun')}

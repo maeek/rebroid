@@ -75,8 +75,8 @@ describe('getPlatformOperations', () => {
       pendingCount: 0,
       activeRunCount: 2,
       activeRuns: [
-        { name: 'Inventory', impact: 'Queued', href: '/automations/workflow/traces?run=queued' },
-        { name: 'Inventory', impact: 'Running', href: '/automations/workflow/traces?run=running' }
+        { name: 'Inventory', impact: 'Queued', href: '/automations/workflows/workflow/runs/queued' },
+        { name: 'Inventory', impact: 'Running', href: '/automations/workflows/workflow/runs/running' }
       ]
     })
     expect(orchestratorAutomationsClient.listActiveRuns).toHaveBeenCalledWith('owner')

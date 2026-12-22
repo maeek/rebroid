@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ServiceId } from './service-definitions'
 import type { BadgeTone } from '@/components/ui/badge'
+import type { Route } from 'next'
 
 export type ServiceRow = {
   id: ServiceId | 'display' | 'orchestrator' | 'docker' | `libvirt:${string}`
@@ -18,5 +19,5 @@ export type ServiceRow = {
     tone: BadgeTone
     description?: string
   }
-  href: string
+  href: Route
 }

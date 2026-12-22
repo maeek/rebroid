@@ -12,7 +12,7 @@ const push = vi.fn()
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
   useParams: () => ({}),
-  usePathname: () => '/virtual-machines/networks',
+  usePathname: () => '/admin/virtual-machines/networks',
   useRouter: () => ({ push, refresh, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams()
 }))
@@ -123,7 +123,9 @@ describe('StoragePoolsPageClient', () => {
     expect(screen.getByText(/Host Lab 2 is unreachable\. States are from/)).toBeTruthy()
     expect(screen.getByText('Host Lab 3 is connecting. Its machines are not known yet.')).toBeTruthy()
     fireEvent.click(within(row('fast')).getByText('ZFS'))
-    expect(push).toHaveBeenCalledWith('/virtual-machines/storage-pools/local/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d')
+    expect(push).toHaveBeenCalledWith(
+      '/admin/virtual-machines/storage-pools/local/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
+    )
   })
 
   it('filters to one host from ?host=', () => {

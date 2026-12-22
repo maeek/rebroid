@@ -4,7 +4,7 @@ import { buildAutomationGridHref } from './grid-query-utils'
 
 describe('grid query utils', () => {
   it('preserves literal searches and tags named all across workflow and trigger pagination', () => {
-    for (const path of ['/automations', '/automations/triggers'] as const) {
+    for (const path of ['/automations/workflows', '/automations/schedules'] as const) {
       const href = buildAutomationGridHref(path, {
         gridQuery: { q: ' all ', tag: 'all', lastRun: 'all' },
         patch: { page: 2 },

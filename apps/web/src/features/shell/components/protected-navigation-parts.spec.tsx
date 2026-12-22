@@ -12,9 +12,9 @@ describe('administration navigation group', () => {
           label='Device settings'
           variant='sidebar'
           Icon={IconSettings}
-          items={[{ name: 'Runtime defaults', href: '/platform/runtime', Icon: IconSettings }]}
+          items={[{ name: 'Runtime defaults', href: '/admin/android/defaults', Icon: IconSettings }]}
           isOpen
-          isActivePath={href => href === '/platform/runtime'}
+          isActivePath={href => href === '/admin/android/defaults'}
           onToggle={onToggle}
         />
       </ul>
@@ -31,19 +31,19 @@ describe('administration navigation group', () => {
       <ul>
         <NestedNavigationMenu
           label='Docker'
-          href='/runtime/docker'
+          href='/admin/docker'
           variant='sidebar'
           Icon={IconSettings}
-          items={[{ name: 'Containers', href: '/runtime/containers', Icon: IconSettings }]}
+          items={[{ name: 'Containers', href: '/admin/docker/containers', Icon: IconSettings }]}
           isOpen
-          isActivePath={href => href === '/runtime/docker'}
+          isActivePath={href => href === '/admin/docker'}
           onToggle={onToggle}
         />
       </ul>
     )
 
     const docker = screen.getByRole('link', { name: 'Docker' })
-    expect(docker).toHaveAttribute('href', '/runtime/docker')
+    expect(docker).toHaveAttribute('href', '/admin/docker')
     expect(docker).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Containers' })).not.toHaveAttribute('aria-current')
     fireEvent.click(screen.getByRole('button', { name: 'Collapse Docker menu', expanded: true }))

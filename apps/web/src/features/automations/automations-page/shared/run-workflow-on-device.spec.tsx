@@ -16,8 +16,8 @@ const workflow = { id: 'my-workflow', name: 'Check inventory' }
 beforeEach(() => vi.resetAllMocks())
 
 it.each([
-  ['managed', '/machines/android/phone?view=workflows&launchWorkflow=my-workflow'],
-  ['external', '/machines/external/phone?view=workflows&launchWorkflow=my-workflow']
+  ['managed', '/machines/android/phone/workflows?launchWorkflow=my-workflow'],
+  ['external', '/machines/external/phone/workflows?launchWorkflow=my-workflow']
 ])('opens the %s run form only after the operator chooses a target', async (kind, href) => {
   vi.mocked(getBff).mockResolvedValue({ workflows: [workflow], targets: [{ id: 'phone', name: 'Shop phone', kind }] })
   render(

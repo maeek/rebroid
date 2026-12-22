@@ -16,26 +16,23 @@ import { PermissionEditor } from './components/permission-editor'
 import { EffectiveQuotaFields, QuotaFields } from './components/quota-fields'
 import { GroupsSettings } from './groups-settings'
 import { UsersSettings } from './users-settings'
+import type { AppPath } from '@/shared/navigation/pages'
 
 const UsersHeaderSkeleton = ({
-  title,
+  page,
   description,
-  trail = [],
   withAvatar = false
 }: {
-  title: string
+  page: AppPath
   description: string
-  trail?: Array<{ label: string; href?: string }>
   withAvatar?: boolean
 }) => {
   const t = useTranslations('settingsUsers')
   return (
     <CompactPageHeader
       inlineActions
-      section={{ label: t('page.section') }}
-      trail={trail}
+      page={page}
       title={<Skeleton className='h-9 w-48 max-w-[50vw] max-sm:h-7' />}
-      breadcrumbLabel={title}
       actions={
         <MutationButton
           pendingLabel={withAvatar ? t('userEditor.saving') : t('groupEditor.saving')}
@@ -78,8 +75,7 @@ export const UserEditPageSkeleton = () => {
   return (
     <EditorPage className='gap-2'>
       <UsersHeaderSkeleton
-        trail={[{ label: t('page.users'), href: '/security/users' }]}
-        title={t('page.user')}
+        page='/admin/security/users/[id]'
         description={t('userEditor.description')}
         withAvatar
       />
@@ -93,8 +89,7 @@ export const GroupEditPageSkeleton = () => {
   return (
     <EditorPage className='gap-2'>
       <UsersHeaderSkeleton
-        trail={[{ label: t('page.groups'), href: '/security/groups' }]}
-        title={t('page.group')}
+        page='/admin/security/groups/[id]'
         description={t('groupEditor.description')}
       />
       <EditBodySkeleton variant='group' />

@@ -92,8 +92,8 @@ describe('overview alerts', () => {
       now
     )
     expect(alerts.map(({ title, detail, href }) => [title, detail, href])).toEqual([
-      ['Display service offline', 'connect ECONNREFUSED', '/platform/casting'],
-      ['OCR service unhealthy', 'Model is loading.', '/platform/ocr']
+      ['Display service offline', 'connect ECONNREFUSED', '/admin/android/display'],
+      ['OCR service unhealthy', 'Model is loading.', '/admin/integrations/ocr']
     ])
   })
 
@@ -117,7 +117,7 @@ describe('overview alerts', () => {
 
     const failed = job({ status: 'failed', error: 'Disk full.' })
     expect(buildOverviewAlerts(inputs({ backupJobs: [failed] }), now)).toMatchObject([
-      { tone: 'danger', title: 'Last backup failed', detail: 'Disk full.', href: '/platform/backups' }
+      { tone: 'danger', title: 'Last backup failed', detail: 'Disk full.', href: '/admin/system/backups' }
     ])
     expect(titles(inputs({ backupJobs: [failed] }))).toHaveLength(1)
     expect(buildOverviewAlerts(inputs({ backupJobs: [failed] }), now + 2 * 24 * 60 * 60_000)).toEqual([])

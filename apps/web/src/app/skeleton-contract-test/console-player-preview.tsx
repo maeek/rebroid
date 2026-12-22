@@ -2,6 +2,7 @@
 
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { actionOk } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { ConsolePlayer, type ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
 import type { ConsoleSession } from '@/shared/ui/console-player/console-session'
 
@@ -287,7 +288,14 @@ export const ConsolePlayerPreview = ({
           clipboard={{ state: 'agent-connected', reason: null }}
           capabilities={{ control: state !== 'view-only', clipboard: state !== 'view-only' }}
           keyboardLayout='pl'
-          fullPageHref={fullPage ? undefined : '/viewer/vm/local/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'}
+          fullPageHref={
+            fullPage
+              ? undefined
+              : pagePath('/viewer/vm/[hostId]/[uuid]', {
+                  hostId: 'local',
+                  uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
+                })
+          }
           fill={fullPage}
           {...props}
         />

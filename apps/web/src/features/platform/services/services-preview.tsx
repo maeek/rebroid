@@ -2,36 +2,17 @@ import { FeaturesPage, FeaturesPageLoading } from '@/features/platform/features/
 import { DockerOverviewPageClient } from '@/features/platform/pages/docker-overview/page-client'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { previewFeature, usagePreviewFeatures } from '@/shared/testing/preview-features'
 import { OrchestratorServicePage } from './infrastructure-service-page'
 import { ServiceSettingsPage } from './service-settings-page'
 import { PlatformServicesPage } from './services-page'
-import { PlatformServicesPageSkeleton } from './services-page-skeleton'
+import { ServicesInventorySkeleton } from './services-page-skeleton'
 import type { OrchestratorHealth, ServiceHealth } from '@/shared/contracts/diagnostics'
-import type { FeatureFlagState, FeatureFlagManifest } from '@/shared/contracts/feature-flags'
-
-const previewFeature = (key: FeatureFlagState['key']): FeatureFlagState => ({
-  key,
-  owner: 'display',
-  description: 'Preview service.',
-  control: 'runtime',
-  mutable: true,
-  enabled: true,
-  supported: true,
-  support: { status: 'available', message: '' },
-  effective: true,
-  syncStatus: 'applied',
-  syncErrorCode: null,
-  disablePolicy: 'block_new',
-  lifecycle: 'permanent',
-  removalCondition: null,
-  revision: 1,
-  dependencies: [],
-  conflicts: []
-})
+import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 
 export const inventoryPreviewManifest: FeatureFlagManifest = {
   revision: 1,
-  features: [{ ...previewFeature('feature.external-devices'), owner: 'android-apps' }]
+  features: [...usagePreviewFeatures, previewFeature('feature.external-devices', 'android-apps')]
 }
 
 const vmDescription =
@@ -40,12 +21,11 @@ const vmDescription =
 export const servicesPreviewManifest = (all = false, noVmHost = false): FeatureFlagManifest => ({
   revision: 1,
   features: [
+    ...usagePreviewFeatures,
     ...(noVmHost
       ? [
           {
-            ...previewFeature('feature.virtual-machines'),
-            owner: 'virtual-machines' as const,
-            description: vmDescription,
+            ...previewFeature('feature.virtual-machines', 'virtual-machines', vmDescription),
             enabled: false,
             supported: true,
             effective: false
@@ -53,61 +33,48 @@ export const servicesPreviewManifest = (all = false, noVmHost = false): FeatureF
         ]
       : []),
     {
-      ...previewFeature('feature.ocr'),
-      owner: 'automations',
-      description: 'OCR-backed automation perception.',
+      ...previewFeature('feature.ocr', 'automations', 'OCR-backed automation perception.'),
       enabled: all,
       supported: all,
+      ...(!all && {
+        support: { status: 'not_configured' as const, message: 'OCR URL not configured. Set OCR_SIDECAR_BASE_URL.' }
+      }),
       effective: all
     },
     {
-      ...previewFeature('feature.firewall'),
-      owner: 'network-policy',
-      description: 'Host firewall policy enforcement.',
+      ...previewFeature('feature.firewall', 'network-policy', 'Host firewall policy enforcement.'),
       enabled: all,
       effective: all
     },
     {
-      ...previewFeature('feature.egress-gateways'),
-      owner: 'network-policy',
-      description: 'Route device internet traffic through VPN containers on the host.',
+      ...previewFeature(
+        'feature.egress-gateways',
+        'network-policy',
+        'Route device internet traffic through VPN containers on the host.'
+      ),
       enabled: all,
       effective: all,
       dependencies: ['feature.firewall']
     },
+    previewFeature('feature.image-builder', 'container-images', 'Custom managed container image builds.'),
     {
-      ...previewFeature('feature.image-builder'),
-      owner: 'container-images',
-      description: 'Custom managed container image builds.'
-    },
-    {
-      ...previewFeature('feature.display-virtual'),
-      description: 'Extra virtual displays in the device viewer.',
+      ...previewFeature('feature.display-virtual', 'display', 'Extra virtual displays in the device viewer.'),
       enabled: false,
       effective: false,
       syncStatus: 'failed' as const
     },
     {
-      ...previewFeature('feature.ai'),
-      owner: 'automations',
-      description: 'AI providers, device-agent tasks, and workflow drafting.',
+      ...previewFeature('feature.ai', 'automations', 'AI providers, device-agent tasks, and workflow drafting.'),
       enabled: false,
       effective: false
     },
     {
-      ...previewFeature('feature.workflows'),
-      owner: 'automations',
-      description: 'Workflow editing, manual runs, and scheduled triggers.',
+      ...previewFeature('feature.workflows', 'automations', 'Workflow editing, manual runs, and scheduled triggers.'),
       disablePolicy: 'drain_active'
     },
+    previewFeature('feature.resource-quota', 'android-apps', 'Per-user open app, CPU, memory, and session limits.'),
     {
-      ...previewFeature('feature.resource-quota'),
-      owner: 'android-apps',
-      description: 'Per-user open app, CPU, memory, and session limits.'
-    },
-    {
-      ...previewFeature('feature.display-webrtc'),
-      description: 'Live viewer streaming over WebRTC.',
+      ...previewFeature('feature.display-webrtc', 'display', 'Live viewer streaming over WebRTC.'),
       disablePolicy: 'drain_active'
     }
   ]
@@ -153,7 +120,7 @@ export const ServicesPreview = ({
 }) => (
   <FeatureFlagsProvider manifest={servicesPreviewManifest(all)}>
     {loading ? (
-      <PlatformServicesPageSkeleton />
+      <ServicesInventorySkeleton />
     ) : (
       <PlatformServicesPage
         initialHealth={servicesPreviewHealthFor(unavailable, vmHosts)}

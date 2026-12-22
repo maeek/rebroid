@@ -7,6 +7,7 @@ import { RuntimeContainerDetailPageEntry } from './runtime-container-detail/page
 
 const refresh = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
   useRouter: () => ({ refresh }),
   unstable_rethrow: vi.fn()
 }))
@@ -18,7 +19,7 @@ vi.mock('./runtime-container-detail/page-data.server', () => ({
 const loadPage = () =>
   RuntimeContainerDetailPageEntry({
     params: Promise.resolve({ id: 'app' }),
-    searchParams: Promise.resolve({ view: 'logs' })
+    view: 'logs'
   })
 
 describe('runtime detail failures', () => {
@@ -40,7 +41,7 @@ describe('runtime detail failures', () => {
     vi.mocked(loadRuntimeContainerDetailPageData).mockRejectedValueOnce(new OrchestratorRequestError('missing', 404))
     render(await loadPage())
     expect(screen.getByRole('heading', { name: 'Container not found' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Back to containers' })).toHaveAttribute('href', '/runtime/containers')
+    expect(screen.getByRole('link', { name: 'Back to containers' })).toHaveAttribute('href', '/admin/docker/containers')
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
   })
 

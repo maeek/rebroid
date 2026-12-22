@@ -77,7 +77,6 @@ export const SkeletonContractFixture = ({ Charts }: { Charts: ComponentType<{ lo
       <div data-testid='contract-standard-editor'>
         <EditorPage width='form'>
           <PageHeader
-            section={{ label: 'Apps' }}
             title='Editor preview'
             actions={<Button>Save changes</Button>}
           />

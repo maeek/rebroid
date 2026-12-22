@@ -1,7 +1,5 @@
 {
   "page": {
-    "title": "Backups",
-    "section": "Administration",
     "description": "Back up accounts, devices, workflows and settings to a file on the host. To restore a backup, choose Restore in its row actions.",
     "unavailableDescription": "Back up accounts, devices, workflows and settings to a file on the host, and download it.",
     "upload": "Upload",

@@ -8,7 +8,7 @@ import type { ServiceLogs } from '@/shared/contracts/service-logs'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
-  usePathname: () => '/platform/logging'
+  usePathname: () => '/admin/system/logs'
 }))
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn(), getBff: vi.fn() }))
 
@@ -50,7 +50,7 @@ const logs: ServiceLogs = {
   ]
 }
 
-describe('Service logs page', () => {
+describe('Logs page', () => {
   beforeEach(() => {
     vi.mocked(getBff).mockResolvedValue(logs)
     vi.mocked(sendBff).mockResolvedValue({
@@ -61,7 +61,7 @@ describe('Service logs page', () => {
 
   it('points to the audit log and lists every service with its level control or a reason', async () => {
     render(<LoggingPageClient initialSettings={settings} />)
-    expect(screen.getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/security/audit-log')
+    expect(screen.getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/admin/security/audit-log')
     expect(screen.getByRole('radiogroup', { name: 'Web console log level' })).toBeVisible()
     expect(screen.getByText('Services start at Warnings')).toBeVisible()
     expect(screen.getByRole('region', { name: 'Set at deployment' })).toHaveTextContent(/OCR.*Warnings/)
@@ -115,7 +115,7 @@ describe('Service logs page', () => {
     expect(rows[1]).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('link', { name: 'rebroid-display-sidecar' })).toHaveAttribute(
       'href',
-      '/runtime/containers/display'
+      '/admin/docker/containers/display'
     )
     expect(screen.getByText(/"deviceId"/)).toBeVisible()
   })

@@ -112,7 +112,7 @@ describe('platform health navigation', () => {
     rerender(sidebar())
     expect(screen.getByRole('button', { name: 'Expand System menu' })).toHaveAccessibleDescription('Degraded')
     expect(screen.queryByRole('link', { name: 'Firewall' })).toBeNull()
-    navigation.pathname = '/security/firewall'
+    navigation.pathname = '/admin/networking/firewall'
     rerender(sidebar())
     const firewall = screen.getByRole('link', { name: 'Firewall' })
     expect(within(firewall).getByText('Offline')).toBeVisible()
@@ -122,13 +122,12 @@ describe('platform health navigation', () => {
     expect(firewall).not.toHaveAccessibleDescription()
   })
   it('distinguishes an unavailable check and hides disabled service links', () => {
-    navigation.pathname = '/platform/services'
+    navigation.pathname = '/admin/system/health'
     mockPoll(summary, new Error('Unavailable'))
     render(sidebar(false))
-    expect(screen.getByRole('link', { name: 'System metrics' })).toHaveAccessibleDescription('Unknown')
-    fireEvent.click(screen.getByRole('button', { name: 'Expand Docker menu' }))
+    expect(screen.getByRole('link', { name: 'Health' })).toHaveAccessibleDescription('Unknown')
     expect(screen.getByRole('button', { name: 'Collapse System menu' })).not.toHaveAccessibleDescription()
     expect(screen.queryByRole('link', { name: 'Firewall' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Docker overview' })).toHaveAccessibleDescription('Unknown')
+    expect(screen.getByRole('link', { name: 'Docker' })).toHaveAccessibleDescription('Unknown')
   })
 })

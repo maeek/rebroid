@@ -18,6 +18,7 @@ import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/s
 import type { DeviceDisplayValues } from '@/features/applications/components/device-form/display-values'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { PlatformImage } from '@/shared/contracts/platform'
+import type { Route } from 'next'
 
 type AppManageEnvironmentSectionProps = {
   app: AppDefinition
@@ -33,7 +34,7 @@ type AppManageEnvironmentSectionProps = {
   canChangeBaseImage: boolean
   canChangeContainerArgs: boolean
   canViewBackendDetails: boolean
-  networkHref: string
+  networkHref: Route
   disabled: boolean
   onContainerImageChange: (value: string) => void
   onContainerArgsChange: (value: string) => void

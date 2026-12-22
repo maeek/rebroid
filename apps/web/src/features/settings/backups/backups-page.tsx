@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { sendBff } from '@/lib/http/bff'
-import { authPageHref } from '@/shared/model/auth-return-path'
+import { authPageHref, loginPath } from '@/shared/model/auth-return-path'
 import { recentBackupOutcome } from '@/shared/model/backups/backup-presentation'
+import { pagePath } from '@/shared/navigation/path'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -27,7 +28,7 @@ const loadEstimate: LoadBackupEstimate = (options, signal) =>
   sendBff<BackupEstimate>('/api/bff/backups/estimate', options, 'POST', signal)
 
 /** After the restart every session is gone; sign-in returns here, where the restore result waits. */
-const signInAfterRestore = () => window.location.assign(authPageHref('/login', '/platform/backups'))
+const signInAfterRestore = () => window.location.assign(authPageHref(loginPath, pagePath('/admin/system/backups')))
 
 export function BackupsPage({
   loading = false,
@@ -66,9 +67,8 @@ export function BackupsPage({
   return (
     <StandardPage className='gap-2'>
       <CompactPageHeader
+        page='/admin/system/backups'
         inlineActions
-        section={{ label: t('section') }}
-        title={t('title')}
         description={t('description')}
         actions={
           <>

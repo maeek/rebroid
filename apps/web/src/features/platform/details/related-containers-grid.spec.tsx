@@ -31,10 +31,13 @@ describe('related container references', () => {
         relation='image'
       />
     )
-    expect(screen.getByRole('link', { name: 'Worker' })).toHaveAttribute('href', '/runtime/containers/container-id')
+    expect(screen.getByRole('link', { name: 'Worker' })).toHaveAttribute(
+      'href',
+      '/admin/docker/containers/container-id'
+    )
     expect(screen.getByRole('link', { name: 'runtime:latest' })).toHaveAttribute(
       'href',
-      '/runtime/images/sha256%3Aimage'
+      '/admin/docker/images/sha256%3Aimage'
     )
   })
 

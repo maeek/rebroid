@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Administration",
-    "title": "Feature management",
     "description": "Turn platform capabilities on or off. Each switch applies immediately.",
     "checkAgain": "Check again",
     "checkAgainPending": "Checking…"

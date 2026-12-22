@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { OperatorApksClient } from '@/features/applications/apks/pages/catalog/operator-client'
+import { RegistryApksFrame } from '@/features/applications/apks/pages/registry/registry-apks-frame'
 import { CreateAppPageLoading } from '@/features/applications/create/create-app-page-loading'
 import { CreateAppPreview } from '@/features/applications/create/create-app-preview'
 import { AppLoadingDisplayContext } from '@/features/applications/detail/app-loading-display-context'
@@ -52,10 +53,12 @@ import {
   type RuntimeVolumesPreviewState
 } from '@/features/platform/components/runtime-volumes-preview'
 import { NetworkDetachPreview } from '@/features/platform/details/network-detach/network-detach-preview'
+import { DockerOverviewLoading } from '@/features/platform/pages/docker-overview/page-loading'
 import { EgressGatewaysPreview } from '@/features/platform/pages/egress-gateways/egress-gateways-preview'
 import { FirewallPageClient } from '@/features/platform/pages/firewall/page-client'
 import { FirewallPageLoading } from '@/features/platform/pages/firewall/page-loading'
 import { ImageBuilderPreview } from '@/features/platform/pages/runtime-image-builder/image-builder-preview'
+import { OrchestratorServiceSkeleton } from '@/features/platform/services/infrastructure-service-skeleton'
 import { ServicesInventorySkeleton } from '@/features/platform/services/services-page-skeleton'
 import {
   FeaturesPreview,
@@ -99,6 +102,8 @@ import { RawMachinesPreview } from '@/features/virtual-machines/admin/raw-machin
 import { HostsPreview, type HostsPreviewVariant } from '@/features/virtual-machines/hosts/hosts-preview'
 import { actionOk } from '@/shared/actions/action-result'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
+import { appResourceViews } from '@/shared/model/applications/app-resource-links'
+import { readContainerResourceView } from '@/shared/model/container-resource-href'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { readPlatformResourceView } from '@/shared/model/platform/platform-resource-view'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -115,6 +120,7 @@ import { FeedbackPreview } from '@/shared/testing/feedback-preview'
 import { FieldFeedbackPreview } from '@/shared/testing/field-feedback-preview'
 import { ImmediateFeedbackPreview } from '@/shared/testing/immediate-feedback-preview'
 import { PageFailurePreview } from '@/shared/testing/page-failure-preview'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { ResourceNavigationPreview } from '@/shared/testing/resource-navigation-preview'
 import { SearchMenuLogPreview } from '@/shared/testing/search-menu-log-preview'
 import { BackupsPreview } from './backups-preview'
@@ -137,6 +143,9 @@ import { VmMiniPlayerPreview } from './vm-mini-player-preview'
 import { WorkspaceSearchPreview } from './workspace-search-preview'
 
 export const dynamic = 'force-dynamic'
+
+/** What the `workflows=1` shell turns on; the rest stays off to keep its navigation short. */
+const workflowsShellFeatures = new Set(['feature.docker', 'feature.android', 'feature.workflows'])
 
 const virtualMachinesPreview: Record<string, 'ready' | 'outage'> = {
   'device-inventory-vm': 'ready',
@@ -198,12 +207,14 @@ export default async function SkeletonContractPage({
   if (editor === 'apk-library-empty')
     return (
       <ConsoleShellPreview>
-        <OperatorApksClient
-          entries={[]}
-          canCreate
-          canUpload
-          canPublish
-        />
+        <RegistryApksFrame>
+          <OperatorApksClient
+            entries={[]}
+            canCreate
+            canUpload
+            canPublish
+          />
+        </RegistryApksFrame>
       </ConsoleShellPreview>
     )
   if (editor?.startsWith('backups-')) return <BackupsPreview state={editor.slice('backups-'.length)} />
@@ -286,7 +297,10 @@ export default async function SkeletonContractPage({
               display === 'tablet' ? { width: 1600, height: 1000 } : { width: 1080, height: 2340 }
             )}
           >
-            <AppPageSkeleton activity={<AppActivityLoading />} />
+            <AppPageSkeleton
+              activity={<AppActivityLoading />}
+              view={appResourceViews.find(view => view === params.view)}
+            />
           </AppLoadingDisplayContext>
         </FeatureFlagsProvider>
       </main>
@@ -597,7 +611,8 @@ export default async function SkeletonContractPage({
   if (editor === 'triggers-loading') return <AutomationTriggersPageSkeleton />
   if (editor === 'run-history-loading') return <AutomationTracesPageSkeleton />
   if (editor === 'overview-loading') return <PlatformOverviewPageSkeleton />
-  if (editor === 'container-loading') return <RuntimeContainerDetailPageLoading />
+  if (editor === 'container-loading')
+    return <RuntimeContainerDetailPageLoading view={readContainerResourceView(params.view)} />
   if (editor === 'image-loading') return <RuntimeImageDetailPageLoading />
   if (editor === 'network-loading') return <RuntimeNetworkDetailPageLoading />
   if (editor === 'activity') return <AuditLogPreview />
@@ -617,7 +632,18 @@ export default async function SkeletonContractPage({
 
   if (editor === 'console-shell') {
     const requestCookies = await cookies()
-    const manifest = workflows === '1' ? servicesPreviewManifest() : undefined
+    const allFeatures = servicesPreviewManifest(true)
+    const workflowsShell = {
+      ...allFeatures,
+      features: allFeatures.features.filter(feature => workflowsShellFeatures.has(feature.key))
+    }
+    let manifest = workflows === '1' ? workflowsShell : undefined
+    const everyFeature = params.view === 'all-features'
+    if (everyFeature)
+      manifest = {
+        ...allFeatures,
+        features: [...allFeatures.features, previewFeature('feature.external-devices', 'android-apps')]
+      }
     return (
       <ConsoleShellPreview
         initialSidebarCollapsed={parseSidebarCollapsed(requestCookies.get(sidebarCollapsedCookie)?.value)}
@@ -636,12 +662,8 @@ export default async function SkeletonContractPage({
               ]
             : undefined
         }
-        manifest={
-          manifest && {
-            ...manifest,
-            features: manifest.features.filter(feature => feature.key === 'feature.workflows')
-          }
-        }
+        canEnrollExternalDevices={everyFeature}
+        manifest={manifest}
       />
     )
   }
@@ -784,7 +806,8 @@ export default async function SkeletonContractPage({
   if (editor === 'features-vm') return <FeaturesPreview noVmHost />
   if (editor === 'services-vm') return <ServicesPreview vmHosts />
   if (editor === 'features-loading') return <FeaturesPreview loading />
-  if (editor === 'service-route-loading') return <ServicesPreview loading />
+  if (editor === 'service-docker-loading') return <DockerOverviewLoading />
+  if (editor === 'service-orchestrator-loading') return <OrchestratorServiceSkeleton />
   if (editor === 'services-loading') return <ServicesPreview loading />
   if (editor === 'services-all-loading')
     return (

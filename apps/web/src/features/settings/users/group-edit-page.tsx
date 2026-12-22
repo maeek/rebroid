@@ -67,10 +67,9 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
     >
       <EditorPage className='gap-2'>
         <CompactPageHeader
+          page='/admin/security/groups/[id]'
+          resource={group.name}
           inlineActions
-          section={{ label: t('page.section') }}
-          trail={[{ label: t('page.groups'), href: '/security/groups' }]}
-          breadcrumbLabel={group.name}
           title={draft.name || group.name}
           description={t('groupEditor.description')}
           actions={

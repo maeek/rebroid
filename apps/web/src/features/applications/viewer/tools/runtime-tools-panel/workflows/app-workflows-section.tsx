@@ -8,11 +8,13 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AppAutomationRunAction } from '@/features/applications/viewer/actions/app-automation-run-action'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
+import { withQuery } from '@/shared/navigation/path'
 import { useWorkflowStepTools, type WorkflowStepToolsTarget } from '@/shared/ui/automation/workflow-step-tools'
 import { AppWorkflowRunDetails } from './app-workflow-run-details'
 import { AppWorkflowRunHistory } from './app-workflow-run-history'
 import { RunHistoryBackButton } from './run-history-back-button'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
+import type { Route } from 'next'
 
 type WorkflowsMode = 'runs' | 'try' | 'record'
 type StepToolMode = Exclude<WorkflowsMode, 'runs'>
@@ -85,7 +87,7 @@ export function AppWorkflowsSection({
     query.delete('launchWorkflow')
     if (id) query.set('run', id)
     else query.delete('run')
-    return query.size ? `${pathname}?${query}` : pathname
+    return withQuery(pathname as Route, query)
   }
   const selectRun = (id: string) => {
     afterClosingBackEntry(() => {

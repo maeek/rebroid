@@ -24,7 +24,6 @@ export function ScheduledTasksPage({ loading = false, ...props }: ScheduledTasks
 
 const ScheduledTasksPageContent = ({ loading }: { loading: boolean }) => {
   const t = useTranslations('settingsScheduledTasks.page')
-  const tShell = useTranslations('shell.navigation.sections')
   const controller = useScheduledTasksControllerContext()
   const { enabledCount, failedCount, tasks } = controller
 
@@ -34,9 +33,8 @@ const ScheduledTasksPageContent = ({ loading }: { loading: boolean }) => {
       className='gap-2'
     >
       <CompactPageHeader
+        page='/admin/system/maintenance-tasks'
         inlineActions
-        section={{ label: tShell('administration') }}
-        title={t('title')}
         description={
           loading
             ? t('description')

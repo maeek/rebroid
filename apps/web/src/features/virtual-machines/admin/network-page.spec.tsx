@@ -17,7 +17,7 @@ import { NetworksPageClient } from './networks-page-client'
 const push = vi.fn()
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/virtual-machines/networks',
+  usePathname: () => '/admin/virtual-machines/networks',
   useRouter: () => ({ push, refresh }),
   useSearchParams: () => new URLSearchParams()
 }))
@@ -325,10 +325,10 @@ describe('NetworksPageClient actions', () => {
     render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
     expect(within(row('host-bridge')).getByRole('link', { name: 'host-bridge' })).toHaveAttribute(
       'href',
-      '/virtual-machines/networks/lab-1/n-4'
+      '/admin/virtual-machines/networks/lab-1/n-4'
     )
     fireEvent.click(within(row('host-bridge')).getByText('br0'))
-    expect(push).toHaveBeenCalledWith('/virtual-machines/networks/lab-1/n-4')
+    expect(push).toHaveBeenCalledWith('/admin/virtual-machines/networks/lab-1/n-4')
   })
 
   it('starts an inactive network from its row action', async () => {

@@ -30,7 +30,7 @@ Read by Compose, not by the containers.
 | ---------------------------------- | --------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
 | `COMPOSE_FILE`                     | `compose.yaml`, and `compose.override.yaml` if it exists  | File names separated by `:` | Compose files to run, such as `compose.yaml:compose.proxy.yaml:compose.usb.yaml`.    |
 | `REBROID_IMAGE_TAG`                | `latest`                                                  | Release tag, such as `v1.0.0` | Release whose images Compose pulls and runs. Set it to the release you checked out. |
-| `REBROID_LOG_LEVEL`                | `warn`                                                    | `error`, `warn`, `info`, `debug` | Log level services start with. **UI** under **Service logs** overrides it for the orchestrator, web console, display service and external devices broker, each on its own. nginx logs every request only at `debug`. |
+| `REBROID_LOG_LEVEL`                | `warn`                                                    | `error`, `warn`, `info`, `debug` | Log level services start with. **UI** under **Administration → System → Logs** overrides it for the orchestrator, web console, display service and external devices broker, each on its own. nginx logs every request only at `debug`. |
 | `REBROID_HTTPS_PORT`               | `3443`                                                    | Port                        | Host port of the HTTPS console.                                                      |
 | `REBROID_AGENT_PORT`               | `3444`                                                    | Port                        | Host port [host agents](deployment.md#virtual-machine-hosts) connect to. Also added to an agent address entered without a port. |
 | `CONTAINER_ENGINE_SOCKET`          | `/var/run/docker.sock`                                    | Host path                   | Socket of the rootful container engine, such as `/run/podman/podman.sock`.           |
@@ -202,7 +202,7 @@ The agent runs on another libvirt host. It does not read `deploy/.env`: its vari
 
 ## Default language
 
-The default language is an instance setting, not a variable. An administrator sets it in the console under **Administration → Account policy → Default language**. It applies to new accounts and to signed-out pages such as the sign-in page. Existing accounts keep their own language, and a reset of the account policy keeps the stored default.
+The default language is an instance setting, not a variable. An administrator sets it in the console under **Administration → Security → Account policy → Default language**. It applies to new accounts and to signed-out pages such as the sign-in page. Existing accounts keep their own language, and a reset of the account policy keeps the stored default.
 
 ## Generated secrets
 

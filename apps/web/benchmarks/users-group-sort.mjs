@@ -39,7 +39,7 @@ function observeSort(expected) {
             rows.length === expected.length &&
             rows.every(
               (row, i) =>
-                row.querySelector('a')?.getAttribute('href') === '/security/users/' + expected[i] &&
+                row.querySelector('a')?.getAttribute('href') === '/admin/security/users/' + expected[i] &&
                 row.getBoundingClientRect().height > 0 &&
                 row.querySelector('[role="checkbox"][aria-label="Select row"]:not([aria-disabled="true"])')
             )
@@ -55,7 +55,7 @@ function observeSort(expected) {
 }
 
 async function selectUser(page, userId) {
-  const row = page.getByRole('row').filter({ has: page.locator('a[href="/security/users/' + userId + '"]') })
+  const row = page.getByRole('row').filter({ has: page.locator('a[href="/admin/security/users/' + userId + '"]') })
   await row.getByRole('checkbox', { name: 'Select row' }).press('Space')
   return page.evaluate(
     id =>
@@ -63,7 +63,8 @@ async function selectUser(page, userId) {
         const frame = () => {
           if (performance.now() > 90000) return reject(new Error('Selected row did not paint'))
           if (
-            document.querySelector('a[href="/security/users/' + id + '"]')?.closest('tr')?.dataset.state === 'selected'
+            document.querySelector('a[href="/admin/security/users/' + id + '"]')?.closest('tr')?.dataset.state ===
+            'selected'
           ) {
             requestAnimationFrame(() => resolve(performance.now()))
           } else requestAnimationFrame(frame)
@@ -95,7 +96,7 @@ await withDeviceBenchmark({}, async ({ browser, origin, signedIn, databasePath }
         try {
           const page = await session.newPage()
           await page.addInitScript(observeSort, expected)
-          await page.goto('/security/users', { waitUntil: 'domcontentloaded', timeout: 90000 })
+          await page.goto('/admin/security/users', { waitUntil: 'domcontentloaded', timeout: 90000 })
           if (coldSelection) {
             const elapsed = await selectUser(page, 'operator-00000')
             if (run > 0) samples.coldToSelection.push(elapsed)

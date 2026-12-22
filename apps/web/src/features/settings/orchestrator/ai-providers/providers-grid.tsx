@@ -3,6 +3,7 @@ import { IconPencil, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
+import { pagePath } from '@/shared/navigation/path'
 import { useAiModelLabels } from '@/shared/ui/ai/use-ai-model-labels'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -56,7 +57,7 @@ export const ProvidersGrid = ({
         cell: ({ row }) => (
           <div className={`grid min-h-10 min-w-0 content-center ${styles.settingsStack}`}>
             <ResourceLink
-              href={`/platform/ai/${encodeURIComponent(row.original.id)}`}
+              href={pagePath('/admin/integrations/ai-providers/[providerId]', { providerId: row.original.id })}
               className='block truncate font-medium'
             >
               {row.original.label}
@@ -131,7 +132,7 @@ export const ProvidersGrid = ({
     title: provider.label,
     detail: provider.baseUrl,
     keywords: `${provider.label} ${provider.id} ${provider.baseUrl} ${provider.models.map(model => `${model.label} ${model.id}`).join(' ')}`,
-    href: `/platform/ai/${encodeURIComponent(provider.id)}`
+    href: pagePath('/admin/integrations/ai-providers/[providerId]', { providerId: provider.id })
   }))
 
   return (

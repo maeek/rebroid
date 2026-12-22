@@ -29,6 +29,7 @@ import {
 import { dismissRecentAppAction } from '@/server/recent-apps/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { canShowLiveSnapshot, isAppStartable } from '@/shared/model/applications/app-gallery-status'
+import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppSnapshotPreview } from '@/shared/ui/app-icon/app-snapshot-preview'
@@ -87,8 +88,8 @@ export const RecentAppLink = ({
   const rail = variant === 'rail'
   const canPreviewSnapshot = variant !== 'drawer' && canShowLiveSnapshot(app)
   const highlighted = isActive || contextOpen
-  const href = app.href ?? `/machines/android/${encodeURIComponent(app.id)}`
-  const detailHref = app.connectionHref ?? `${href}?view=configuration`
+  const href = app.href ?? appResourceHref(app.id)
+  const detailHref = app.connectionHref ?? appResourceHref(app.id, 'configuration')
   let openLabel = app.ownerDisplayName ? t('viewDevice') : t('openDevice')
   if (app.vm) openLabel = t('openMachine')
   const label = app.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : app.name

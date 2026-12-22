@@ -1,3 +1,4 @@
+import { pagePath } from '@/shared/navigation/path'
 import type { HostReadStatus } from '@/shared/contracts/virtual-machines'
 import type { MachineStateTone } from '@/shared/model/machines/machine-state-tone'
 import type { SortingState } from '@tanstack/react-table'
@@ -57,12 +58,14 @@ export const poolAllocationShare = (pool: { capacityBytes: number; allocationByt
 /** Allocation at or above this share draws the bar in the warning tone. */
 export const poolWarningShare = 0.9
 
+export const poolPage = '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]'
+
 export const poolHref = (pool: { hostId: string; uuid: string }) =>
-  `/virtual-machines/storage-pools/${encodeURIComponent(pool.hostId)}/${encodeURIComponent(pool.uuid)}`
+  pagePath(poolPage, { hostId: pool.hostId, poolUuid: pool.uuid })
 
 /** The sections of a storage pool's page. */
 export const poolViews = ['overview', 'volumes'] as const
 export type PoolView = (typeof poolViews)[number]
 
 export const poolViewHref = (pool: { hostId: string; uuid: string }, view: PoolView) =>
-  view === 'overview' ? poolHref(pool) : `${poolHref(pool)}/${view}`
+  view === 'overview' ? poolHref(pool) : pagePath(`${poolPage}/${view}`, { hostId: pool.hostId, poolUuid: pool.uuid })

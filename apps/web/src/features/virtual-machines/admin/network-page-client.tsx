@@ -17,6 +17,7 @@ import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { formatBytes } from '@/lib/format-bytes'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
+import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
@@ -33,7 +34,6 @@ import { XmlViewer } from '@/shared/ui/xml-viewer'
 import { VmResourceTile, vmResourceIcons } from '../grid/vm-grid-cells'
 import {
   BadgesSkeleton,
-  BreadcrumbSkeleton,
   CodePanelSkeleton,
   FieldsPanelSkeleton,
   SettingsSkeleton,
@@ -52,7 +52,8 @@ import {
   type NetworkView,
   networkPowerAction,
   networkRangeAddress,
-  networkStateTone
+  networkStateTone,
+  networkPage
 } from './network-model'
 import { StopNetworksDialog } from './network-stop-dialog'
 import { networkXmlFacts, type NetworkXmlFacts } from './network-xml-facts'
@@ -328,7 +329,7 @@ const DangerSection = ({
           void actions.remove([network], { refresh: false }).then(removed => {
             if (removed.length === 0) return
             setConfirming(false)
-            router.replace('/virtual-machines/networks')
+            router.replace(pagePath('/admin/virtual-machines/networks'))
           })
         }
         onOpenChange={open => {
@@ -416,7 +417,6 @@ const ConfigurationView = ({
 const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) => {
   const t = useTranslations('virtualMachines.admin.networks')
   const tGrid = useTranslations('virtualMachines.admin.networks.grid')
-  const navigation = useTranslations('shell.navigation')
   const refresh = useInventoryRefresh(data)
   const actions = useNetworkActions()
   const [confirmingStop, setConfirmingStop] = useState(false)
@@ -428,8 +428,7 @@ const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) =
 
   const header = (
     <CompactPageHeader
-      section={{ label: navigation('groups.virtualMachines') }}
-      trail={[{ label: t('detail.section'), href: '/virtual-machines/networks' }]}
+      page={view === 'overview' ? networkPage : `${networkPage}/${view}`}
       title={network?.name ?? host.name}
       leading={
         <VmResourceTile
@@ -570,7 +569,6 @@ const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) =
 /** The network page before its read: the heading, the tabs and the skeleton of the tab the address opens. */
 const NetworkLoading = ({ view: fallback }: { view: NetworkView }) => {
   const t = useTranslations('virtualMachines.admin.networks.detail')
-  const navigation = useTranslations('shell.navigation')
   const params = useParams<{ hostId?: string; networkUuid?: string }>()
   const last = usePathname().split('/').at(-1)
   const view = networkViews.find(item => item !== 'overview' && item === last) ?? fallback
@@ -578,10 +576,8 @@ const NetworkLoading = ({ view: fallback }: { view: NetworkView }) => {
   return (
     <StandardPage className='gap-2'>
       <CompactPageHeader
-        section={{ label: navigation('groups.virtualMachines') }}
-        trail={[{ label: t('section'), href: '/virtual-machines/networks' }]}
+        page={view === 'overview' ? networkPage : `${networkPage}/${view}`}
         title={<PageTitleSkeleton />}
-        breadcrumbLabel={<BreadcrumbSkeleton />}
         leading={
           <VmResourceTile
             icon={vmResourceIcons.network}
@@ -640,7 +636,6 @@ export const NetworkPageClient = ({
   requestId?: string
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.detail')
-  const navigation = useTranslations('shell.navigation')
   if (data)
     return (
       <Content
@@ -652,10 +647,8 @@ export const NetworkPageClient = ({
   return (
     <StandardPage className='gap-2'>
       <CompactPageHeader
-        section={{ label: navigation('groups.virtualMachines') }}
-        trail={[{ label: t('section'), href: '/virtual-machines/networks' }]}
+        page={view === 'overview' ? networkPage : `${networkPage}/${view}`}
         title={<PageTitleSkeleton />}
-        breadcrumbLabel={t('overview')}
         leading={
           <VmResourceTile
             icon={vmResourceIcons.network}

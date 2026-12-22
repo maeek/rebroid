@@ -3,21 +3,20 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { authPageHref, mfaSetupPath, requiredPasswordChangePath } from '@/shared/model/auth-return-path'
+import { pagePath } from '@/shared/navigation/path'
 import { mfaSetupRequired } from './account-policy'
 import { isCurrentAccountSession } from './account-sessions'
 import { getServerAuthSession } from './auth'
 import { assertPlatformAdmin } from './permission-errors'
 import { readAccountSessionIdentity } from './session-identity'
 import { userService } from './user'
+import type { Route } from 'next'
 
 export { assertPlatformAdmin }
 
 type AuthResponse = 'redirect' | 'api'
 
-const accountUnavailable = async (
-  response: AuthResponse,
-  path: '/login' | typeof requiredPasswordChangePath | typeof mfaSetupPath
-): Promise<never> => {
+const accountUnavailable = async (response: AuthResponse, path: Route): Promise<never> => {
   if (response === 'api') {
     throw new PublicActionError('Sign in to continue.', {
       messageKey: 'errors.auth.signInRequired',
@@ -40,7 +39,7 @@ const findAuthenticatedAccount = cache(async () => {
 })
 
 export const getAuthenticatedAccount = async (response: AuthResponse = 'redirect') =>
-  (await findAuthenticatedAccount()) ?? accountUnavailable(response, '/login')
+  (await findAuthenticatedAccount()) ?? accountUnavailable(response, pagePath('/login'))
 
 const getCurrentAccount = cache(async (response: AuthResponse = 'redirect') => {
   const account = await getAuthenticatedAccount(response)
@@ -65,6 +64,6 @@ export const getCurrentSessionIdentity = async () => (await getCurrentAccount())
 export const requireAdmin = async (response?: 'api') => {
   const user = await getCurrentUser(response)
   if (response === 'api') assertPlatformAdmin(user)
-  else if (!user.isPlatformAdmin) redirect('/machines')
+  else if (!user.isPlatformAdmin) redirect(pagePath('/machines'))
   return user
 }

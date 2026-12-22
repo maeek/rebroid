@@ -109,8 +109,7 @@ export const RawMachinesPageClient = ({
   const refresh = useQueriesRefresh(refreshedQueries, list)
   return (
     <VmInventoryPage
-      section={{ label: t('section') }}
-      title={t('title')}
+      page='/admin/virtual-machines/machines'
       description={t('description')}
       refresh={loading ? undefined : refresh}
     >

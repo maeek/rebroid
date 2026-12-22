@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -41,7 +42,7 @@ export function WebhookListenersGrid({
       enableHiding: false,
       meta: { label: t('listeners.workflow'), compactSlot: 'title', skeleton: { kind: 'text' } },
       cell: ({ getValue, row }) => (
-        <ResourceLink href={'/automations/' + encodeURIComponent(row.original.workflowId)}>
+        <ResourceLink href={pagePath('/automations/workflows/[id]', { id: row.original.workflowId })}>
           {getValue<string>()}
         </ResourceLink>
       )

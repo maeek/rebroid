@@ -32,8 +32,7 @@ export const PreferencesSecurityPageClient = ({
   return (
     <StandardPage className='gap-2'>
       <PageHeader
-        section={{ label: t('section') }}
-        title={t('title')}
+        page='/account/security'
         description={t('description')}
       />
       <PageContent>

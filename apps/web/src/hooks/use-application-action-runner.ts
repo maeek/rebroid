@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { signOut } from 'next-auth/react'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 
 export const useApplicationActionRunner = () => {
   const failureText = useFailureText()
@@ -19,7 +20,7 @@ export const useApplicationActionRunner = () => {
       return true
     } catch (error) {
       if (error instanceof ActionResultError && error.failure.code === 'unauthenticated') {
-        await signOut({ callbackUrl: '/login', redirect: true })
+        await signOut({ callbackUrl: pagePath('/login'), redirect: true })
         return false
       }
 

@@ -25,6 +25,7 @@ import {
   deviceScreenProps
 } from '@/shared/ui/device-frame/device-frame'
 import { ExternalDeviceFrame, externalDeviceDetail } from '@/shared/ui/device-frame/external-device-frame'
+import type { Route } from 'next'
 
 const refreshIntervalMs = 60_000
 
@@ -70,7 +71,7 @@ export function ExternalDeviceInventoryTile({
   device: ExternalDevice
   canUse: boolean
   canPreview: boolean
-  primaryAction?: { label: string; href: string }
+  primaryAction?: { label: string; href: Route }
   identifier?: string
   /** Steps aside while virtual devices are being selected, since external ones cannot join a bulk action. */
   inactive?: boolean

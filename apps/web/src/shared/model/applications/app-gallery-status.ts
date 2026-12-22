@@ -1,7 +1,8 @@
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import type { AndroidApplicationLifecycleStage, AndroidApplicationStatus } from '@/shared/contracts/application'
 
-export const appsNeedingAttentionHref = '/machines?status=error'
-export const appsInProgressHref = '/machines?status=working'
+export const appsNeedingAttentionHref = withQuery(pagePath('/machines'), { status: 'error' })
+export const appsInProgressHref = withQuery(pagePath('/machines'), { status: 'working' })
 
 export const isAppInProgress = (status: AndroidApplicationStatus, stage: AndroidApplicationLifecycleStage) =>
   status === 'provisioning' || status === 'removing' || stage === 'stopping'

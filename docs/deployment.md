@@ -75,7 +75,7 @@ To remove one, delete its service from `deploy/compose.yaml` and the `rebroid` e
 docker compose up -d --remove-orphans
 ```
 
-Its feature then shows as unavailable under **Administration → Features & integrations → Feature management**, with what Rebroid found missing, for example `Firewall agent socket not configured. Set FIREWALL_AGENT_SOCKET.` Rebroid checks each feature at startup, every minute and when you choose **Check again** on that page. To add it back, restore both parts from the `compose.yaml` of your release and run the same command. Keep your edit when you update to a new release.
+Its feature then shows as unavailable under **Administration → System → Features**, with what Rebroid found missing, for example `Firewall agent socket not configured. Set FIREWALL_AGENT_SOCKET.` Rebroid checks each feature at startup, every minute and when you choose **Check again** on that page. To add it back, restore both parts from the `compose.yaml` of your release and run the same command. Keep your edit when you update to a new release.
 
 ### First sign-in
 
@@ -98,7 +98,7 @@ Android and Docker start selected when Docker is available. A tile Rebroid canno
 | `Docker socket not found at <path>. Mount the Docker socket there.` | Mount the container engine socket into the `rebroid` service, then choose **Check again**. |
 | `Docker socket found, but the engine is not responding.`            | Start the Docker or Podman daemon, then choose **Check again**.                            |
 
-The choice only sets features. Change it later under **Administration → Features & integrations → Feature management**. Only the first administrator sees this step, once. Updated installs and restored backups skip it and keep their features.
+The choice only sets features. Change it later under **Administration → System → Features**. Only the first administrator sees this step, once. Updated installs and restored backups skip it and keep their features.
 
 ## HTTPS
 
@@ -226,8 +226,8 @@ Request `/edge-health` through the proxy and expect `200`. Then sign in, upload 
 
 Rebroid can connect USB phones and TCP-reachable Android devices or VMs through the optional `external-adb` service, which runs by default. See [Components](#components).
 
-1. Enable **External devices** under **Administration → Features & integrations → Feature management**.
-2. For TCP devices, open **Administration → Device settings → External devices (ADB)** and choose **Allow network** to approve an IPv4 CIDR such as `10.20.0.0/24` (use `/32` for a single address), or choose **Edit as text** to paste the whole list, one range per line. Nothing is allowed by default.
+1. Enable **External devices** under **Administration → System → Features**.
+2. For TCP devices, open **Administration → Android → External devices** and choose **Allow network** to approve an IPv4 CIDR such as `10.20.0.0/24` (use `/32` for a single address), or choose **Edit as text** to paste the whole list, one range per line. Nothing is allowed by default.
 3. Add the device from **Devices → Add device → Connect existing device**. See the [user guide](user-guide.md#external-android-devices).
 
 **Device LAN.** The broker blocks its own Compose networks. If phones sit on a directly attached LAN, set `EXTERNAL_ADB_DEVICE_INTERFACE` in `deploy/.env` to that interface's name as seen inside the broker container.
@@ -248,7 +248,7 @@ The broker's ADB keys live in the `external-adb-keys` volume. Deleting the volum
 
 ## Virtual machine hosts
 
-Rebroid runs virtual machines on libvirt hosts. A host needs libvirt 8.0 and QEMU 6.2 or later. Turn on virtual machines under **Administration → Features & integrations → Feature management**, then add each host in one of two ways:
+Rebroid runs virtual machines on libvirt hosts. A host needs libvirt 8.0 and QEMU 6.2 or later. Turn on virtual machines under **Administration → System → Features**, then add each host in one of two ways:
 
 | Connection | How it works                                                                    |                                         |
 | ---------- | ------------------------------------------------------------------------------- | --------------------------------------- |
@@ -333,7 +333,7 @@ Each device adds iptables rules inside Android that keep its own apps away from 
 | Module                                                         | Needed for                                                                                                                                                        |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ip_tables`, `ip6_tables`, `iptable_filter`, `ip6table_filter` | Required. Without them, devices fail to start with "Could not block apps on the device from connecting to it".                                                    |
-| `xt_owner`, `xt_addrtype`                                      | Recommended. Without them, devices still start, but apps are blocked only from the ADB port rather than from every local port. **System health** shows a warning. |
+| `xt_owner`, `xt_addrtype`                                      | Recommended. Without them, devices still start, but apps are blocked only from the ADB port rather than from every local port. **Health** shows a warning. |
 
 Load them and keep them loaded after a reboot:
 
@@ -350,7 +350,7 @@ Rebroid is tested with ReDroid 13 to 16 images. Other images may work.
 
 ## Android container profiles
 
-Choose how Android containers start under **Administration → Device settings → Android defaults → Container security**. `REDROID_CONTAINER_PROFILE` and `REDROID_CGROUPNS_MODE` in `deploy/.env` only set the starting value until an administrator saves this section. **Review and audit → Security audit** shows the result of the current settings and what the host still exposes.
+Choose how Android containers start under **Administration → Android → Defaults → Container security**. `REDROID_CONTAINER_PROFILE` and `REDROID_CGROUPNS_MODE` in `deploy/.env` only set the starting value until an administrator saves this section. **Administration → Security → Security audit** shows the result of the current settings and what the host still exposes.
 
 | Profile    | How Android starts                                                                                                                     |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -385,11 +385,11 @@ A stopped device created with another profile or cgroup namespace is replaced wi
 Android uses software rendering by default. To render with the host GPU:
 
 1. On the Docker host, find the GPU's render node with `ls -l /dev/dri/renderD*` (use `ls -l /dev/dri/by-path` to tell several GPUs apart).
-2. Under **Administration → Device settings → Android defaults → Hardware Acceleration**, choose **Host GPU**, enter the node (for example `/dev/dri/renderD128`) and save.
+2. Under **Administration → Android → Defaults → Hardware Acceleration**, choose **Host GPU**, enter the node (for example `/dev/dri/renderD128`) and save.
 3. Stop and start a device to apply it. Persistent profiles are kept.
 4. Confirm that Android reports the GPU, for example in the GLES line of `adb shell dumpsys SurfaceFlinger`. A renderer such as SwiftShader or llvmpipe means rendering is still in software.
 
-If Android fails to boot, switch back to **Software**, save, and start the device again. If a device starts but reports an ADB timeout, use **Restart display service** under **Administration → Device settings → Display service** (this interrupts open viewers) and retry.
+If Android fails to boot, switch back to **Software**, save, and start the device again. If a device starts but reports an ADB timeout, use **Restart display service** under **Administration → Android → Display** (this interrupts open viewers) and retry.
 
 ## Updates
 
@@ -416,7 +416,7 @@ git pull
 docker compose up -d --build
 ```
 
-After updating, check **Administration → Server → System health**: every service should be healthy and **This host** should show the new version. Then [update the agents](operations.md#update-an-agent) of your virtual machine hosts.
+After updating, check **Administration → System → Health**: every service should be healthy and **This host** should show the new version. Then [update the agents](operations.md#update-an-agent) of your virtual machine hosts.
 
 Releases with [egress gateways](egress-gateways.md) create new device networks with IPv6 off. Existing device networks keep their settings.
 

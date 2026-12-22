@@ -10,6 +10,7 @@ import {
   readStoragePools
 } from '@/server/orchestrator/virtual-machines/reads'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { pagePath } from '@/shared/navigation/path'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { HostPageClient, type HostView } from './host-page-client'
 import { HostPageLoading } from './host-page-loading'
@@ -45,18 +46,13 @@ const HostPageContent = async ({ params, view }: { params: Promise<{ hostId: str
     }
   })
   if (!result.ok) {
-    const [t, navigation] = await Promise.all([
-      getTranslations('virtualMachines.hosts'),
-      getTranslations('shell.navigation')
-    ])
+    const t = await getTranslations('virtualMachines.hosts')
     return (
       <PlatformRouteUnavailable
-        title={t('title')}
+        page='/admin/virtual-machines/hosts/[hostId]'
         description={t('description')}
         requestId={result.failure.requestId}
-        section={{ label: navigation('groups.virtualMachines') }}
-        trail={[{ label: t('title'), href: '/virtual-machines/hosts' }]}
-        backAction={{ label: t('title'), href: '/virtual-machines/hosts' }}
+        backAction={{ label: t('title'), href: pagePath('/admin/virtual-machines/hosts') }}
       />
     )
   }

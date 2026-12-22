@@ -10,10 +10,10 @@ import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { landingPath } from '@/lib/navigation/landing-path'
 import { beginLoginAction } from '@/server/users/actions/begin-login-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { authPageHref, requiredPasswordChangePath, safeReturnPath } from '@/shared/model/auth-return-path'
+import { pagePath } from '@/shared/navigation/path'
 import { AuthPanel } from './auth-panel'
 
 export default function LoginCard({
@@ -58,7 +58,7 @@ export default function LoginCard({
     navigate(
       passwordChangeRequired
         ? authPageHref(requiredPasswordChangePath, returnTo)
-        : (safeReturnPath(returnTo) ?? landingPath)
+        : (safeReturnPath(returnTo) ?? pagePath('/machines'))
     )
   }
 

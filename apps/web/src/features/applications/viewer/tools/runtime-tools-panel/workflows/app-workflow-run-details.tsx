@@ -12,6 +12,7 @@ import { TabsList, TabsPanel, TabsRoot, TabsTrigger } from '@/components/ui/tabs
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
+import { pagePath } from '@/shared/navigation/path'
 import { AutomationRunEventsPanel } from '@/shared/ui/automation/automation-run-live-events'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
@@ -21,6 +22,7 @@ import { StateView } from '@/shared/ui/state-view'
 import { AppWorkflowRunSummary, useRecentWorkflowRuns } from './app-workflow-run-summary'
 import { AppWorkflowRunDetailsLoading } from './app-workflows-loading'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
+import type { Route } from 'next'
 
 export function AppWorkflowRunDetails({
   endpoint,
@@ -35,7 +37,7 @@ export function AppWorkflowRunDetails({
   runId: string
   canViewFullTrace: boolean
   canEditWorkflow?: boolean
-  href: (runId: string) => string
+  href: (runId: string) => Route
   onOpenRun: (runId: string) => void
   /** Opens the run dialog for the same workflow; omitted where this tab cannot start runs. */
   onRunAgain?: (workflowId: string) => void
@@ -100,7 +102,7 @@ export function AppWorkflowRunDetails({
               size='sm'
               asChild
             >
-              <ResourceLink href={`/automations/${encodeURIComponent(run.automationId)}`}>
+              <ResourceLink href={pagePath('/automations/workflows/[id]', { id: run.automationId })}>
                 <IconEdit />
                 {run.status === 'failed' ? t('details.fixInEditor') : t('details.openInEditor')}
               </ResourceLink>

@@ -17,16 +17,10 @@
     "anyRun": "Any run",
     "lastRunValue": "{value, select, never {Never run} 7d {Last 7 days} 30d {Last 30 days} 90d {Last 90 days} other {{value}}}"
   },
-  "section": "Automations",
   "unavailable": {
     "description": "Automation data is temporarily unavailable.",
     "failureTitle": "Automation service unavailable",
     "failureDescription": "The page could not load automation data from the orchestrator."
-  },
-  "triggerTypes": {
-    "label": "Trigger type",
-    "schedules": "Schedules",
-    "webhooks": "Incoming webhooks"
   },
   "tags": {
     "label": "Tags",

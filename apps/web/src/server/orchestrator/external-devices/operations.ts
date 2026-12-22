@@ -271,7 +271,7 @@ const externalMessage = (key: string, text: string): ExternalMessage => ({
 })
 const externalDevicesUnavailable = externalMessage(
   'unavailable',
-  'External devices are unavailable. Check Feature management and the broker deployment.'
+  'External devices are unavailable. Check System → Features and the broker deployment.'
 )
 
 /**

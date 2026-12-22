@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import type { VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
+import type { Route } from 'next'
 
 /** The tab switch of a machine's page. */
 export const MachineViewNavigation = ({
@@ -14,7 +15,7 @@ export const MachineViewNavigation = ({
 }: {
   views: readonly VirtualMachineView[]
   view: VirtualMachineView
-  hrefFor: (view: VirtualMachineView) => string
+  hrefFor: (view: VirtualMachineView) => Route
   leadingAction?: ReactNode
 }) => {
   const t = useTranslations('virtualMachines.machine')
@@ -29,7 +30,7 @@ export const MachineViewNavigation = ({
           id: item,
           label: t(`views.${item}`),
           href: hrefFor(item),
-          current: view === item || (view === 'xml' && item === 'devices')
+          current: view === item || (view === 'xml' && item === 'hardware')
         }))}
     />
   )

@@ -1,11 +1,13 @@
+import { pagePath } from '@/shared/navigation/path'
+
 /** The machine page of a virtual machine. */
 export const virtualMachineHref = (hostId: string, uuid: string) =>
-  `/machines/vm/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}`
+  pagePath('/machines/vm/[hostId]/[uuid]', { hostId, uuid })
 
 /** The sections of a machine's page, in tab order. Activity is for administrators. */
 export const virtualMachineViews = [
   'overview',
-  'devices',
+  'hardware',
   'health',
   'snapshots',
   'recovery',
@@ -16,38 +18,17 @@ export const virtualMachineViews = [
 
 export type VirtualMachineView = (typeof virtualMachineViews)[number]
 
-/** The sections with a route of their own below the machine page. */
-const virtualMachineSubpages = ['console', 'xml', 'devices'] as const
-
-/** The sections that share the overview's route and are named by its `?view=` query. */
-const virtualMachineQueryViews = ['activity', 'snapshots', 'recovery', 'health'] as const
-
-export type VirtualMachineQueryView = (typeof virtualMachineQueryViews)[number]
-
-/** The section a `?view=` value names on the overview's route, if it names one that lives there. */
-export const virtualMachineQueryView = (value: string | undefined): VirtualMachineQueryView | undefined =>
-  virtualMachineQueryViews.find(view => view === value)
-
-const isVirtualMachineSubpage = (view: VirtualMachineView): view is (typeof virtualMachineSubpages)[number] =>
-  (virtualMachineSubpages as readonly string[]).includes(view)
+/** The page of each section of a machine. */
+export const virtualMachinePage = (view: VirtualMachineView) =>
+  view === 'overview' ? '/machines/vm/[hostId]/[uuid]' : (`/machines/vm/[hostId]/[uuid]/${view}` as const)
 
 /** One section of the machine page. */
-export const virtualMachineViewHref = (hostId: string, uuid: string, view: VirtualMachineView = 'overview') => {
-  const base = virtualMachineHref(hostId, uuid)
-  if (view === 'overview') return base
-  if (isVirtualMachineSubpage(view)) return `${base}/${view}`
-  return `${base}?view=${view}`
-}
-
-/** The section an old `?view=` value or removed route stands for. */
-export const legacyVirtualMachineView = (value: string | undefined): VirtualMachineView | undefined => {
-  if (value === 'hardware' || value === 'edit' || value === 'settings') return 'devices'
-  return virtualMachineViews.find(view => view === value)
-}
+export const virtualMachineViewHref = (hostId: string, uuid: string, view: VirtualMachineView = 'overview') =>
+  pagePath(virtualMachinePage(view), { hostId, uuid })
 
 /** The full-page console of a machine, outside the shell. */
 export const virtualMachineFullPageHref = (hostId: string, uuid: string) =>
-  `/viewer/vm/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}`
+  pagePath('/viewer/vm/[hostId]/[uuid]', { hostId, uuid })
 
 /**
  * The screen shape a virtual machine's tile takes, as the width and height `displaySize` carries. It matches the

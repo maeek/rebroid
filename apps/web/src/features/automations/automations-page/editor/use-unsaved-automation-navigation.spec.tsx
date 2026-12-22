@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useUnsavedNavigation } from '@/hooks/use-unsaved-navigation'
+import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { AutomationEditorActions } from './automation-editor-actions'
 
 vi.mock(import('@/hooks/use-desktop-viewport'), async importOriginal => ({
@@ -15,7 +16,7 @@ function Navigation({ dirty = true }: { dirty?: boolean }) {
   const navigation = useUnsavedNavigation({ hasUnsavedChanges: dirty, push })
   return (
     <>
-      <a href='/automations'>Back to workflows</a>
+      <a href='/automations/workflows'>Back to workflows</a>
       <AutomationEditorActions
         busy={false}
         canDraftFromPrompt={false}
@@ -26,7 +27,7 @@ function Navigation({ dirty = true }: { dirty?: boolean }) {
         onDraftFromPrompt={noop}
         onExport={noop}
         onImport={noop}
-        onRunHistory={() => navigation.requestNavigation('/automations/workflow-1/traces')}
+        onRunHistory={() => navigation.requestNavigation(workflowTraceHref('workflow-1'))}
         onSave={noop}
         onToggleYaml={noop}
       />
@@ -48,14 +49,14 @@ describe('workflow resource navigation guard', () => {
     render(<Navigation />)
     openHistory()
     fireEvent.click(await screen.findByRole('button', { name: 'Discard and leave' }))
-    expect(push).toHaveBeenCalledExactlyOnceWith('/automations/workflow-1/traces')
+    expect(push).toHaveBeenCalledExactlyOnceWith('/automations/workflows/workflow-1/runs')
   })
 
   it('opens run history directly from a clean editor', async () => {
     push.mockClear()
     render(<Navigation dirty={false} />)
     openHistory()
-    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/automations/workflow-1/traces'))
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/automations/workflows/workflow-1/runs'))
     expect(screen.queryByRole('button', { name: 'Discard and leave' })).toBeNull()
   })
 
@@ -65,6 +66,6 @@ describe('workflow resource navigation guard', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Back to workflows' }))
     expect(push).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Discard and leave' }))
-    expect(push).toHaveBeenCalledExactlyOnceWith('/automations')
+    expect(push).toHaveBeenCalledExactlyOnceWith('/automations/workflows')
   })
 })

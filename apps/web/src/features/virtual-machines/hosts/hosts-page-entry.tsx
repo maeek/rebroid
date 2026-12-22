@@ -14,16 +14,12 @@ const HostsPageContent = async () => {
     return { hosts, featureEnabled: isFeatureEffective(features, 'feature.virtual-machines') }
   })
   if (!result.ok) {
-    const [t, navigation] = await Promise.all([
-      getTranslations('virtualMachines.hosts'),
-      getTranslations('shell.navigation')
-    ])
+    const t = await getTranslations('virtualMachines.hosts')
     return (
       <PlatformRouteUnavailable
-        title={t('title')}
+        page='/admin/virtual-machines/hosts'
         description={t('description')}
         requestId={result.failure.requestId}
-        section={{ label: navigation('groups.virtualMachines') }}
         backAction={null}
       />
     )

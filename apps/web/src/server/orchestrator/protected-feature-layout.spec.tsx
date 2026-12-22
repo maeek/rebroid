@@ -15,7 +15,8 @@ vi.mock('next/headers', () => ({ headers: vi.fn() }))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   usePathname: () => '/machines',
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() })
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams()
 }))
 vi.mock('next/server', () => ({ connection: vi.fn() }))
 vi.mock('@/server/auth/authorization', () => ({ getAuthenticatedUser: vi.fn() }))

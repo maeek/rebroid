@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { runShortcutAction } from '@/server/shortcuts/actions'
 import { actionOk } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { ShortcutRow } from './shortcut-row'
 import type { AutomationRunStatus } from '@/shared/contracts/automation'
 import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
@@ -40,7 +41,7 @@ const shortcut: WorkflowShortcut = {
     startPolicy: 'start-if-needed'
   }
 }
-const viewer = '/viewer/devices/selgros'
+const viewer = pagePath('/viewer/devices/[id]', { id: 'selgros' })
 const actions = { onEdit: vi.fn(), onRemove: vi.fn(), onToggle: vi.fn(), selected: false, selecting: false }
 const row = (
   <ShortcutRow
@@ -72,7 +73,7 @@ it('allows one activation, follows its terminal outcome and opens the viewer aft
   expect(state.push).not.toHaveBeenCalled()
   expect(screen.getByRole('link', { name: 'View run' })).toHaveAttribute(
     'href',
-    '/machines/android/selgros?view=workflows&run=run'
+    '/machines/android/selgros/workflows?run=run'
   )
   state.status = 'success'
   rerender(

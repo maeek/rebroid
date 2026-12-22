@@ -18,6 +18,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/compon
 import { RowActionButton } from '@/components/ui/row-actions'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
+import type { Route } from 'next'
 
 export interface ShortcutItemActions {
   selected: boolean
@@ -43,7 +44,7 @@ export function ShortcutItemButton({
   onRemove,
   onRun
 }: ShortcutItemActions & {
-  href?: string
+  href?: Route
   artwork?: ReactNode
   current?: boolean
   buttonRef: RefObject<HTMLButtonElement | null>

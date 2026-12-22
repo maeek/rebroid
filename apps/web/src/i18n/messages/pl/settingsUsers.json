@@ -4,7 +4,6 @@
       "label": "Język domyślny",
       "description": "Nowe konta otrzymują ten język. Istniejące konta zachowują swój język."
     },
-    "title": "Zasady kont",
     "description": "Reguły logowania, haseł i sesji dla wszystkich kont oraz ustawienia domyślne dla nowych użytkowników.",
     "saveFailed": "Nie udało się zapisać zasad kont",
     "restored": "Przywrócono domyślne zasady kont",
@@ -61,7 +60,7 @@
     },
     "sessions": {
       "title": "Sesje",
-      "description": "Użytkownicy przeglądają i kończą swoje sesje w <link>ustawieniach zabezpieczeń</link>.",
+      "description": "Użytkownicy przeglądają i kończą swoje sesje w sekcji <link>Bezpieczeństwo</link> w menu konta.",
       "lifetime": "Czas trwania sesji",
       "lifetimeHint": "Każda wizyta przedłuża sesję do tego czasu. Dotyczy nowych logowań i następnej wizyty.",
       "idle": "Wyloguj przy bezczynności",
@@ -519,12 +518,7 @@
     "delete": "Usuń"
   },
   "page": {
-    "section": "Użytkownicy i grupy",
-    "groups": "Grupy",
-    "groupsDescription": "Grupy określają uprawnienia i limity dziedziczone przez członków.",
-    "users": "Użytkownicy",
-    "user": "Użytkownik",
-    "group": "Grupa"
+    "groupsDescription": "Grupy określają uprawnienia i limity dziedziczone przez członków."
   },
   "groupEditor": {
     "saveFailed": "Nie udało się zapisać grupy",

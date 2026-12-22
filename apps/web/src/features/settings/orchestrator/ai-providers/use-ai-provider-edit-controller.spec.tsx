@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('next/navigation', () => {
   const router = { refresh: mocks.refresh, replace: mocks.replace, push: mocks.push }
-  return { useRouter: () => router }
+  return { usePathname: () => '/admin/integrations/ai-providers/local', useRouter: () => router }
 })
 vi.mock('@/lib/http/bff', () => ({ getBff: mocks.lookup }))
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }))
@@ -53,7 +53,7 @@ describe('provider editor persistence', () => {
     fireEvent.change(screen.getByLabelText('Base URL'), { target: { value: 'http://draft:11434' } })
     expect(screen.getByRole('region', { name: 'Unsaved changes' })).toBeInTheDocument()
 
-    const leave = () => fireEvent.click(screen.getByRole('link', { name: 'AI' }))
+    const leave = () => fireEvent.click(screen.getByRole('link', { name: 'AI providers' }))
     leave()
     fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }))
     expect(screen.getByLabelText('Base URL')).toHaveValue('http://draft:11434')
@@ -61,7 +61,7 @@ describe('provider editor persistence', () => {
 
     leave()
     fireEvent.click(await screen.findByRole('button', { name: 'Leave page' }))
-    expect(mocks.push).toHaveBeenCalledExactlyOnceWith('/platform/ai')
+    expect(mocks.push).toHaveBeenCalledExactlyOnceWith('/admin/integrations/ai-providers')
     expect(screen.getByLabelText('Base URL')).toHaveValue(provider.baseUrl)
   })
 

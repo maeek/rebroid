@@ -17,6 +17,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Textarea } from '@/components/ui/textarea'
 import { selectCatalogModel } from '@/shared/model/ai-model-catalog'
+import { pagePath } from '@/shared/navigation/path'
 import { AiModelPicker } from '@/shared/ui/ai/ai-model-picker'
 import { AiPromptComposer } from '@/shared/ui/ai/ai-prompt-composer'
 import type { AiDraftLogItem, AiDraftStatus } from './use-automation-ai-draft'
@@ -124,7 +125,7 @@ export const AiDraftDialog = ({
                   size='sm'
                   asChild
                 >
-                  <Link href='/platform/ai'>{t('openAiSettings')}</Link>
+                  <Link href={pagePath('/admin/integrations/ai-providers')}>{t('openAiSettings')}</Link>
                 </Button>
               ) : null
             }

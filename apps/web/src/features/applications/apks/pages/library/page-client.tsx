@@ -17,6 +17,7 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ApkListEmptyState } from '../apk-list-empty-state'
 import { useApkUploadControls } from '../catalog/apk-upload-controls'
+import { useInspectedApk } from '../registry/use-inspected-apk'
 import {
   availableBlockScopes,
   entryLabel,
@@ -62,7 +63,6 @@ export const ApkLibraryPageClient = ({
   loading?: boolean
 }) => {
   const t = useTranslations('applications.apks.library')
-  const tRegistry = useTranslations('applications.apks.registry')
   const tFilter = useTranslations('applications.apks.filter')
   const failureText = useFailureText()
   const formatters = useFormatters()
@@ -80,7 +80,7 @@ export const ApkLibraryPageClient = ({
   const usage = readLibraryFilter(params.get('usage'), usageFilters, 'all')
   const linkedAppId = params.get('app')
   const hasLinkedApp = isApplicationId(linkedAppId)
-  const inspectedId = params.get('apk')
+  const { inspectedId, inspect } = useInspectedApk()
   const [data, setData] = useState(initialData)
   const [search, setSearch] = useState(query)
   const [action, setAction] = useState<PendingLibraryAction | null>(null)
@@ -131,15 +131,13 @@ export const ApkLibraryPageClient = ({
   const closeInspector = () => {
     const updated = new URLSearchParams(window.location.search)
     updated.delete('app')
-    updated.delete('apk')
-    afterClosingBackEntry(() => replaceLibraryQuery(updated))
+    afterClosingBackEntry(() => inspect(null, updated))
   }
 
-  const inspect = (entry: ApkLibraryEntry) => {
+  const inspectEntry = (entry: ApkLibraryEntry) => {
     const updated = new URLSearchParams(window.location.search)
     updated.delete('app')
-    updated.set('apk', entry.id)
-    replaceLibraryQuery(updated)
+    inspect(entry.id, updated)
   }
 
   const openAction = (next: ApkLibraryAction, entries: ApkLibraryEntry[]) => {
@@ -193,6 +191,7 @@ export const ApkLibraryPageClient = ({
       })
       await refresh()
       setAction(null)
+      if (action.action === 'delete' && inspectedId && changedIds.has(inspectedId)) closeInspector()
     } catch (error) {
       setActionError(failureText.message(error, t('actionFailed')))
     } finally {
@@ -204,7 +203,6 @@ export const ApkLibraryPageClient = ({
   return (
     <>
       <DataGridWorkspace
-        sectionTitle={tRegistry('sections.apks')}
         actions={upload.button}
         search={{
           value: search,
@@ -218,7 +216,7 @@ export const ApkLibraryPageClient = ({
               artwork: apkSearchArtwork(entry.id),
               detail: entry.packageName ?? entry.originalName,
               keywords: [entry.displayName, entry.originalName, entry.packageName, entry.sha256].join(' '),
-              open: () => inspect(entry)
+              open: () => inspectEntry(entry)
             })),
           onChange: setSearch,
           onSubmit: value => updateFilters({ q: value.trim() })
@@ -322,7 +320,7 @@ export const ApkLibraryPageClient = ({
           loading={loading ? { selectable: true } : false}
           columns={columns}
           data={filtered}
-          virtualized={{ label: t('title'), resetKey: JSON.stringify([query, status, usage]) }}
+          virtualized={{ fillPage: true, label: t('title'), resetKey: JSON.stringify([query, status, usage]) }}
           getRowId={getRowId}
           selection={
             canManage
@@ -331,7 +329,7 @@ export const ApkLibraryPageClient = ({
           }
           rowActivation={{
             getLabel: entry => t('review', { name: entryLabel(entry) }),
-            onActivate: inspect
+            onActivate: inspectEntry
           }}
           emptyState={
             <ApkListEmptyState

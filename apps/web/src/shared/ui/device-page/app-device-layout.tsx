@@ -15,15 +15,9 @@ import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
-import {
-  PageBreadcrumbRow,
-  PageBreadcrumbs,
-  PageHomeLink,
-  pageBackButtonClassName,
-  type PageBreadcrumbItem
-} from '@/shared/ui/page/page-breadcrumbs'
+import { PageBreadcrumbRow, PageHomeLink, pageBackButtonClassName } from '@/shared/ui/page/page-breadcrumbs'
+import { PageTrail } from '@/shared/ui/page/page-trail'
 import { AppIconSkeleton } from './app-icon-skeleton'
-import { AppResourceBreadcrumbs } from './app-resource-breadcrumbs'
 import { AppViewerPlacementButton } from './app-viewer-placement-button'
 import { DisplayViewerVisibility } from './display-viewer-visibility'
 import { MobileDeviceActionSlot, MobileDeviceViewerButton } from './mobile-device-action-slot'
@@ -31,6 +25,7 @@ import { MobileViewerHeaderSlot } from './mobile-viewer-header-slot'
 import { useSideViewerFits } from './use-side-viewer-fits'
 import type { AndroidApplicationLifecycleStage, AndroidApplicationStatus } from '@/shared/contracts/application'
 import type { AppResourceView } from '@/shared/model/applications/app-resource-links'
+import type { AppPath } from '@/shared/navigation/pages'
 
 type WorkspaceView = AppResourceView | 'connection' | (string & {})
 
@@ -41,8 +36,6 @@ export type MachineLayoutIdentity = {
   name: string
   icon: ReactNode
   status: ReactNode
-  /** The desktop trail up to the machine, after the home link; the machine's name closes it. */
-  breadcrumbs?: PageBreadcrumbItem[]
   /** A refresh control at the end of the breadcrumb row. */
   refresh?: ReactNode
   labels: {
@@ -61,6 +54,7 @@ export type MachineLayoutIdentity = {
 }
 
 export const AppDeviceLayout = ({
+  page,
   app,
   externalDevice,
   initialPane = 'section',
@@ -73,6 +67,7 @@ export const AppDeviceLayout = ({
   contained = false,
   loading = false
 }: {
+  page: AppPath
   app?: {
     name: string
     icon: string | null
@@ -250,11 +245,10 @@ export const AppDeviceLayout = ({
           />
         </div>
         <div className='hidden min-w-0 flex-1 lg:flex'>
-          {machine?.breadcrumbs ? (
-            <PageBreadcrumbs items={[...machine.breadcrumbs, { label: name ?? '' }]} />
-          ) : (
-            <AppResourceBreadcrumbs appName={name} />
-          )}
+          <PageTrail
+            page={page}
+            resource={name}
+          />
         </div>
         {machine?.refresh ? (
           <div className='flex min-h-(--page-header-control-size) shrink-0 items-center'>{machine.refresh}</div>

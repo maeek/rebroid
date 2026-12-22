@@ -145,7 +145,6 @@
     "quickAction": "{action} — {name}"
   },
   "chooser": {
-    "title": "New machine",
     "options": "Machine kinds",
     "managed": {
       "title": "Android device",

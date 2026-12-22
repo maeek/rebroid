@@ -1,19 +1,25 @@
-const appResourceLabels = {
-  overview: 'Overview',
-  configuration: 'Configuration',
-  network: 'Network',
-  activity: 'Activity',
-  diagnostics: 'Diagnostics',
-  'ai-agent': 'AI agent',
-  workflows: 'Workflows',
-  files: 'Files',
-  profiles: 'Profiles'
-} as const
-export type AppResourceView = keyof typeof appResourceLabels
-export const resolveAppResourceView = (view: string | null): AppResourceView =>
-  view && Object.hasOwn(appResourceLabels, view) ? (view as AppResourceView) : 'overview'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 
-export const appResourceHref = (appId: string, view: AppResourceView = 'overview') => {
-  const base = `/machines/android/${encodeURIComponent(appId)}`
-  return view === 'overview' ? base : `${base}?view=${view}`
-}
+/** The sections of a device's page. */
+export const appResourceViews = [
+  'overview',
+  'ai-agent',
+  'workflows',
+  'files',
+  'activity',
+  'diagnostics',
+  'configuration',
+  'network',
+  'profiles'
+] as const
+export type AppResourceView = (typeof appResourceViews)[number]
+
+/** The page of each section of a device. */
+export const appResourcePage = (view: AppResourceView) =>
+  view === 'overview' ? '/machines/android/[slug]' : (`/machines/android/[slug]/${view}` as const)
+
+export const appResourceHref = (
+  appId: string,
+  view: AppResourceView = 'overview',
+  query: Record<string, string | null | undefined> = {}
+) => withQuery(pagePath(appResourcePage(view), { slug: appId }), query)

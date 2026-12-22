@@ -3,25 +3,16 @@ import { getOrchestratorHealthSummaryAction } from '@/server/orchestrator/diagno
 import { getRequiredServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readServiceContainers } from '@/server/orchestrator/platform/service-containers'
-import { firstSearchParamValue } from '@/shared/model/search-params'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
-export type ServicesSearchParams = {
-  service?: string | string[]
-}
-
-export const loadPlatformServicesPageData = async (searchParams?: Promise<ServicesSearchParams>) => {
-  const [health, params] = await Promise.all([
-    readOrchestratorPage(getOrchestratorHealthSummaryAction),
-    searchParams ?? Promise.resolve<ServicesSearchParams>({})
-  ])
+export const loadPlatformServicesPageData = async () => {
+  const health = await readOrchestratorPage(getOrchestratorHealthSummaryAction)
   const checkedAt = health.ok ? new Date().toISOString() : undefined
-  const requestedServiceId = firstSearchParamValue(params.service)
   const fallbackSettings = { ...defaultOrchestratorUiSettings, orchestratorApiUrl: getOrchestratorBaseUrl() }
   let initialSettings = fallbackSettings
   let initialHealth = health.ok ? health.data : null
   let requestId = health.ok ? undefined : health.failure.requestId
-  if (initialHealth?.services.orchestrator.ok && requestedServiceId !== 'orchestrator') {
+  if (initialHealth?.services.orchestrator.ok) {
     const settings = await readOrchestratorPage(getRequiredServerOrchestratorUiSettings)
     if (settings.ok) initialSettings = settings.data
     else {
@@ -32,5 +23,19 @@ export const loadPlatformServicesPageData = async (searchParams?: Promise<Servic
   const pendingContainers = initialHealth?.services.docker?.ok
     ? readServiceContainers(initialHealth, { settings: initialSettings.services })
     : undefined
-  return { checkedAt, initialSettings, initialHealth, requestedServiceId, requestId, pendingContainers }
+  return { checkedAt, initialSettings, initialHealth, requestId, pendingContainers }
+}
+
+/** The orchestrator's own page does not depend on the connection settings, so it does not read them. */
+export const loadOrchestratorServicePageData = async () => {
+  const health = await readOrchestratorPage(getOrchestratorHealthSummaryAction)
+  const apiUrl = getOrchestratorBaseUrl()
+  if (!health.ok) return { initialHealth: null, requestId: health.failure.requestId, apiUrl }
+  return {
+    initialHealth: health.data,
+    apiUrl,
+    pendingContainers: health.data.services.docker?.ok
+      ? readServiceContainers(health.data, { settings: defaultOrchestratorUiSettings.services })
+      : undefined
+  }
 }

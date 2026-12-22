@@ -47,16 +47,16 @@ it('lists the first page of matching containers and networks with links to their
   })
   sources.networks.mockResolvedValue({ items: [{ id: 'n1', name: 'scanner-net', driver: 'bridge' }] })
 
-  await expect(searchWorkspacePage(admin, { pathname: '/runtime/containers', params: '', q: 'scan' })).resolves.toEqual(
-    [
-      { area: 'Containers', title: 'scanner', detail: 'redroid', href: '/runtime/containers/c%2F1' },
-      { area: 'Containers', title: 'c2', detail: 'redroid', href: '/runtime/containers/c2' }
-    ]
-  )
-  expect(sources.containers).toHaveBeenCalledWith(expect.objectContaining({ q: 'scan' }))
-  await expect(searchWorkspacePage(admin, { pathname: '/runtime/networks', params: '', q: 'scan' })).resolves.toEqual([
-    { area: 'Networks', title: 'scanner-net', detail: 'bridge', href: '/runtime/networks/n1' }
+  await expect(
+    searchWorkspacePage(admin, { pathname: '/admin/docker/containers', params: '', q: 'scan' })
+  ).resolves.toEqual([
+    { area: 'Containers', title: 'scanner', detail: 'redroid', href: '/admin/docker/containers/c%2F1' },
+    { area: 'Containers', title: 'c2', detail: 'redroid', href: '/admin/docker/containers/c2' }
   ])
+  expect(sources.containers).toHaveBeenCalledWith(expect.objectContaining({ q: 'scan' }))
+  await expect(
+    searchWorkspacePage(admin, { pathname: '/admin/docker/networks', params: '', q: 'scan' })
+  ).resolves.toEqual([{ area: 'Networks', title: 'scanner-net', detail: 'bridge', href: '/admin/docker/networks/n1' }])
 })
 
 it('links matching volumes to their own pages', async () => {
@@ -67,9 +67,11 @@ it('links matching volumes to their own pages', async () => {
     ]
   })
 
-  await expect(searchWorkspacePage(admin, { pathname: '/runtime/volumes', params: '', q: 'data' })).resolves.toEqual([
-    { area: 'Volumes', title: 'rebroid-data-1', detail: 'Pixel', href: '/runtime/volumes/rebroid-data-1' },
-    { area: 'Volumes', title: 'scratch', detail: 'local', href: '/runtime/volumes/scratch' }
+  await expect(
+    searchWorkspacePage(admin, { pathname: '/admin/docker/volumes', params: '', q: 'data' })
+  ).resolves.toEqual([
+    { area: 'Volumes', title: 'rebroid-data-1', detail: 'Pixel', href: '/admin/docker/volumes/rebroid-data-1' },
+    { area: 'Volumes', title: 'scratch', detail: 'local', href: '/admin/docker/volumes/scratch' }
   ])
   expect(sources.volumes).toHaveBeenCalledWith(expect.objectContaining({ q: 'data' }))
 })
@@ -78,8 +80,8 @@ it('searches the workflow catalog for the signed-in owner', async () => {
   sources.listGrid.mockResolvedValue({ items: [{ id: 'w 1', name: 'Scan', description: '' }] })
 
   await expect(
-    searchWorkspacePage(operator, { pathname: '/automations', params: 'tag=alpha&page=4', q: 'scan' })
-  ).resolves.toEqual([{ area: 'Workflows', title: 'Scan', detail: 'Workflow', href: '/automations/w%201' }])
+    searchWorkspacePage(operator, { pathname: '/automations/workflows', params: 'tag=alpha&page=4', q: 'scan' })
+  ).resolves.toEqual([{ area: 'Workflows', title: 'Scan', detail: 'Workflow', href: '/automations/workflows/w%201' }])
   expect(sources.listGrid).toHaveBeenCalledWith(
     'operator',
     expect.objectContaining({ q: 'scan', tag: 'alpha', page: 1, pageSize: 8 })
@@ -90,7 +92,7 @@ it('reports workflow search as unavailable when feature flags cannot load', asyn
   sources.manifest.mockResolvedValue(null)
 
   await expect(
-    searchWorkspacePage(operator, { pathname: '/automations', params: '', q: 'scan' })
+    searchWorkspacePage(operator, { pathname: '/automations/workflows', params: '', q: 'scan' })
   ).rejects.toMatchObject({
     code: 'upstream_unavailable',
     status: 503

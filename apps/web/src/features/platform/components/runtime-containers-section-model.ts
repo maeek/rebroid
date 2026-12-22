@@ -1,4 +1,5 @@
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { pagePath } from '@/shared/navigation/path'
 import { buildPlatformGridHref } from './runtime-grid-query-utils'
 import type { PlatformContainer, PlatformContainersGridQuery } from '@/shared/contracts/platform'
 
@@ -11,7 +12,7 @@ export type ContainerBulkActionType = 'start' | 'stop' | 'remove'
 
 export const buildContainersGridHref = ({ gridQuery, patch }: ContainersGridHrefInput) =>
   buildPlatformGridHref({
-    basePath: '/runtime/containers',
+    basePath: pagePath('/admin/docker/containers'),
     gridQuery,
     patch
   })

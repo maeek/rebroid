@@ -14,13 +14,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
+import { pagePath } from '@/shared/navigation/path'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
 import { useDeliveryStatusLabel } from '../../pages/webhooks/editor-grids'
 import { RemoveListener } from '../../pages/webhooks/endpoint-actions'
 import { WebhookListenerDialog } from '../../pages/webhooks/listener-dialog'
-import { webhookHref } from '../../pages/webhooks/webhook-href'
 import { useWebhookStateLabel, useWebhookStatusTime, webhookState } from '../../pages/webhooks/webhook-status'
 import { getScheduleCron } from '../triggers/automation-trigger-utils'
 import { AutomationTriggersPage, useInlineScheduleActions } from '../triggers/automation-triggers-page'
@@ -282,7 +282,7 @@ function WorkflowStartSummary({
                 />
                 <ResourceLink
                   className='px-2 py-1'
-                  href={webhookHref(endpoint.id)}
+                  href={pagePath('/automations/webhooks/[id]', { id: endpoint.id })}
                 >
                   {t('manageWebhook')}
                 </ResourceLink>

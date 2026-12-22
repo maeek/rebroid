@@ -21,6 +21,7 @@ import { xmlWellFormed } from './xml-well-formed'
 import type { domainXmlOutline } from './domain-xml-outline'
 import type { MachineHardwareLinks } from '../../admin/hardware-links'
 import type { VirtualMachineDefinition } from '@/shared/contracts/virtual-machines'
+import type { Route } from 'next'
 
 /** One row of the hardware navigation: a device of the definition or the draft, or one read from the domain XML. */
 export type HardwareRow = {
@@ -33,7 +34,7 @@ export type HardwareRow = {
   address: string | null
   detail: string | null
   /** The page of the pool volume or network the detail names. */
-  href?: string
+  href?: Route
   removed?: boolean
   modified?: boolean
   added?: boolean

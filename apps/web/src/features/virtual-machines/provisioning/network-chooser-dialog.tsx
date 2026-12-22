@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { controlHoverClassName, controlSurfaceClassName, focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { networkChoice } from './recipe-draft'
 import type { VirtualMachineCreationOptions } from '@/shared/contracts/virtual-machines'
@@ -232,7 +233,7 @@ export const NetworkChooserDialog = ({
                   variant='ghost'
                   asChild
                 >
-                  <Link href='/virtual-machines/networks'>{t('manage')}</Link>
+                  <Link href={pagePath('/admin/virtual-machines/networks')}>{t('manage')}</Link>
                 </Button>
               </div>
             }

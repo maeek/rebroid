@@ -32,6 +32,7 @@ import type { ConsoleAutomationStates } from '@/shared/model/virtual-machines/vi
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import type { ConsoleBlockKind, ConsoleSession } from '@/shared/ui/console-player/console-session'
 import type { StateViewAction } from '@/shared/ui/state-view'
+import type { Route } from 'next'
 
 type VmConsoleProps = {
   hostId: string
@@ -40,9 +41,9 @@ type VmConsoleProps = {
   initial: VirtualMachineDetailRead
   abilities: VirtualMachineAbilities
   /** Where the full page lives; omit it on the full page itself. */
-  fullPageHref?: string
+  fullPageHref?: Route
   /** The host's page, which an administrator gets when the host refuses the console channel. */
-  hostHref?: string
+  hostHref?: Route
   fill?: boolean
   variant?: ConsolePlayerProps['variant']
   onPin?: () => void

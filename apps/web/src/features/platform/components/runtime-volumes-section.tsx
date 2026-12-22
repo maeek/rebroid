@@ -22,6 +22,7 @@ import {
 } from '@/server/orchestrator/platform/volume-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
@@ -58,7 +59,7 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
   // The most volumes seen waiting at once in this measurement, so progress can show a share done.
   const [peak, setPeak] = useState(volumesGrid.summary.measuringCount)
   const grid = live.source === volumesGrid ? live.grid : volumesGrid
-  const search = buildVolumesGridHref({ gridQuery, patch: {} }).slice('/runtime/volumes'.length)
+  const search = buildVolumesGridHref({ gridQuery, patch: {} }).slice(pagePath('/admin/docker/volumes').length)
   const measuring = refreshQueued || grid.summary.measuringCount > 0
 
   useVisibilityAwareInterval({
@@ -265,7 +266,7 @@ export const RuntimeVolumesSection = ({
             title={t('volumes.measure.unmeasuredTitle', { count: unmeasured.length })}
             description={t.rich('volumes.measure.unmeasuredDescription', {
               strong: chunks => <strong className='font-medium'>{chunks}</strong>,
-              link: chunks => <ResourceLink href='/platform/scheduler'>{chunks}</ResourceLink>
+              link: chunks => <ResourceLink href={pagePath('/admin/system/maintenance-tasks')}>{chunks}</ResourceLink>
             })}
             actions={
               <Button
@@ -294,7 +295,7 @@ export const RuntimeVolumesSection = ({
                 ? t.rich('volumes.orphans.filteredDescription', {
                     ...orphanSizeValues,
                     strong: chunks => <strong className='font-medium'>{chunks}</strong>,
-                    link: chunks => <ResourceLink href='/platform/runtime'>{chunks}</ResourceLink>
+                    link: chunks => <ResourceLink href={pagePath('/admin/android/defaults')}>{chunks}</ResourceLink>
                   })
                 : t('volumes.orphans.description', orphanSizeValues)
             }

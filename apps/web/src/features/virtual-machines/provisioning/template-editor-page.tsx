@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ComponentProps, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -15,6 +15,7 @@ import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { saveVirtualMachineTemplateAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
@@ -85,7 +86,7 @@ const Editor = ({
       }
       await queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
       toast({ title: t('templates.form.saved', { name: result.data.name }), variant: 'success' })
-      router.push('/virtual-machines/templates')
+      router.push(pagePath('/admin/virtual-machines/templates'))
     } finally {
       setPending(false)
     }
@@ -176,18 +177,6 @@ const Editor = ({
   )
 }
 
-const TemplateHeader = (props: Pick<ComponentProps<typeof PageHeader>, 'title' | 'breadcrumbLabel'>) => {
-  const t = useTranslations('virtualMachines.templates')
-  const navigation = useTranslations('shell.navigation')
-  return (
-    <PageHeader
-      section={{ label: navigation('groups.virtualMachines') }}
-      trail={[{ label: t('title'), href: '/virtual-machines/templates' }]}
-      {...props}
-    />
-  )
-}
-
 /** A template's details and hardware, made or changed by an administrator. */
 export const TemplateEditorPage = ({
   template,
@@ -204,7 +193,10 @@ export const TemplateEditorPage = ({
   const query = useCreationOptions(hostId)
   return (
     <StandardPage>
-      <TemplateHeader title={template ? template.name : t('templates.new')} />
+      <PageHeader
+        page={template ? '/admin/virtual-machines/templates/[id]' : '/admin/virtual-machines/templates/new'}
+        title={template?.name}
+      />
       <PageContent>
         {query.isPending && hostId ? <Skeleton className='h-96 rounded-feature' /> : null}
         {query.isError ? (
@@ -249,20 +241,18 @@ const ProvisioningLoading = ({ children }: { children: ReactNode }) => (
   </StandardPage>
 )
 
-export const NewTemplateLoading = () => {
-  const t = useTranslations('virtualMachines.templates')
-  return (
-    <ProvisioningLoading>
-      <TemplateHeader title={t('new')} />
-    </ProvisioningLoading>
-  )
-}
+export const NewTemplateLoading = () => (
+  <ProvisioningLoading>
+    <PageHeader page='/admin/virtual-machines/templates/new' />
+  </ProvisioningLoading>
+)
 
 export const TemplateEditorLoading = () => (
   <ProvisioningLoading>
-    <TemplateHeader
+    <PageHeader
+      page='/admin/virtual-machines/templates/[id]'
       title={<PageTitleSkeleton />}
-      breadcrumbLabel={<BreadcrumbSkeleton />}
+      resource={<BreadcrumbSkeleton />}
     />
   </ProvisioningLoading>
 )

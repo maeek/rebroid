@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -14,24 +13,20 @@ import { getBff } from '@/lib/http/bff'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { useFormatters } from '@/lib/use-formatters'
 import { apkSearchArtwork } from '@/shared/contracts/workspace-search'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { ApkListEmptyState } from '../apk-list-empty-state'
 import { ApkLibraryFilter } from '../library/ui/library-filter'
+import { useInspectedApk } from '../registry/use-inspected-apk'
 import { useApkUploadControls } from './apk-upload-controls'
 import { useCatalogColumns } from './operator-columns'
 import type { ApkChoice } from '@/shared/contracts/apk-library'
 
 type Scope = 'all' | 'account' | 'shared'
 const getRowId = (row: ApkChoice) => row.id
-const inspect = (apk: string | null) => {
-  const url = new URL(window.location.href)
-  if (apk) url.searchParams.set('apk', apk)
-  else url.searchParams.delete('apk')
-  window.history.replaceState(null, '', url.pathname + url.search)
-}
 
 export function OperatorApksClient({
   entries,
@@ -48,7 +43,6 @@ export function OperatorApksClient({
 }) {
   const t = useTranslations('applications.apks.catalog')
   const tAudience = useTranslations('applications.apks.audience')
-  const tRegistry = useTranslations('applications.apks.registry')
   const failureText = useFailureText()
   const formatters = useFormatters()
   const columns = useCatalogColumns()
@@ -61,7 +55,7 @@ export function OperatorApksClient({
   const [search, setSearch] = useState('')
   const [scope, setScope] = useState<Scope>('all')
   const [error, setError] = useState<string>()
-  const selectedId = useSearchParams().get('apk')
+  const { inspectedId: selectedId, inspect } = useInspectedApk()
   const selected = rows.find(row => row.id === selectedId)
   const { payload, onOpenChangeComplete } = useDialogPayload(selected ?? null)
   const details = payload ?? selected
@@ -95,7 +89,7 @@ export function OperatorApksClient({
   const searchApks = (text: string) => {
     const query = text.trim().toLowerCase()
     return matchingApks(query).map(row => {
-      const href = `/registry?${new URLSearchParams({ apk: row.id })}`
+      const href = pagePath('/registry/apks/[id]', { id: row.id })
       const fields = [row.originalName, row.displayName, row.packageName, row.sha256]
       const title = row.displayName ?? row.originalName
       const match = fields.find(value => value && value !== title && value.toLowerCase().includes(query))
@@ -112,7 +106,6 @@ export function OperatorApksClient({
   return (
     <>
       <DataGridWorkspace
-        sectionTitle={tRegistry('sections.apks')}
         actions={upload.button}
         search={{
           value: search,
@@ -172,7 +165,7 @@ export function OperatorApksClient({
           data={filtered}
           getRowId={getRowId}
           loading={loading}
-          virtualized={{ label: t('title'), resetKey: JSON.stringify([scope, search]) }}
+          virtualized={{ fillPage: true, label: t('title'), resetKey: JSON.stringify([scope, search]) }}
           rowActivation={{ getLabel: row => t('view', { name: row.originalName }), onActivate: row => inspect(row.id) }}
           emptyState={
             <ApkListEmptyState
@@ -219,7 +212,7 @@ export function OperatorApksClient({
                   asChild
                   className='self-start'
                 >
-                  <Link href={`/machines/new/android?${new URLSearchParams({ kind: 'managed', apk: details.id })}`}>
+                  <Link href={withQuery(pagePath('/machines/new/android'), { apk: details.id })}>
                     {t('createWithApk')}
                   </Link>
                 </Button>

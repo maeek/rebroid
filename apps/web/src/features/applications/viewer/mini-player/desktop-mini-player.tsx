@@ -13,6 +13,7 @@ import { fitMiniPlayer, miniPlayerToolbarSpace, miniPlayerToolbarWidth } from '.
 import { useMiniPlayerPosition } from './use-mini-player-position'
 import { useMiniPlayerResize } from './use-mini-player-resize'
 import { useMiniPlayerViewport } from './use-mini-player-viewport'
+import type { Route } from 'next'
 
 const headerButtonClassName = 'size-6 [&_svg]:size-3.5'
 
@@ -29,7 +30,7 @@ type DesktopMiniPlayerProps = {
   onElement?: (element: HTMLDivElement | null) => void
   restoreLabel?: string
   onRestoreInline?: () => void
-  viewerHref: string
+  viewerHref: Route
   onExpandedChange: (expanded: boolean) => void
   onOpenViewer?: () => void
   onClose: () => void

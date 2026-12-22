@@ -1,6 +1,8 @@
 import { useTranslations } from 'next-intl'
 import { useFormatters } from '@/lib/use-formatters'
+import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { sessionOwnerId } from './casting-sidecar-utils'
@@ -90,7 +92,7 @@ const CastingSessionIdentity = ({
           href={
             session.provider === 'external'
               ? externalDeviceHref(session.applicationId, 'connection')
-              : `/machines/android/${session.applicationId}?view=configuration`
+              : appResourceHref(session.applicationId, 'configuration')
           }
         >
           {session.deviceName ?? app?.name ?? session.applicationId}
@@ -101,7 +103,7 @@ const CastingSessionIdentity = ({
       {ownerId ? (
         <ResourceLink
           className='block truncate text-xs'
-          href={`/security/users/${ownerId}`}
+          href={pagePath('/admin/security/users/[id]', { id: ownerId })}
         >
           {ownerNames.get(ownerId) ?? ownerId}
         </ResourceLink>

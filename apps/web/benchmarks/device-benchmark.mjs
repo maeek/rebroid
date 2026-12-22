@@ -78,13 +78,13 @@ export async function withDeviceBenchmark({ appOverrides, respond }, measure) {
       form: { csrfToken, username: 'admin', password, json: 'true' }
     })
     const setup = await context.newPage()
-    await setup.goto('/account/required-password-change')
+    await setup.goto('/setup/password')
     await setup.locator('#current-password').fill(password)
     const nextPassword = randomUUID()
     await setup.locator('#new-password').fill(nextPassword)
     await setup.locator('#confirm-password').fill(nextPassword)
     await setup.getByRole('button', { name: 'Update password' }).click()
-    await setup.waitForURL(url => !url.pathname.includes('required-password-change'))
+    await setup.waitForURL(url => !url.pathname.includes('/setup/password'))
     const signedIn = await context.storageState()
     await context.close()
 

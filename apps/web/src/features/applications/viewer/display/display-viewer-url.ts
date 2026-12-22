@@ -1,4 +1,5 @@
 import { defaultViewerSettings, type ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import type { ScrcpySession, ViewerStreamRequest } from '@/shared/contracts/application'
 
 type DisplaySession = NonNullable<ScrcpySession['displaySession']>
@@ -54,7 +55,7 @@ export const getProtectedViewerShellUrl = (
     query.set('transport', options.transport)
   }
 
-  return `/viewer/devices/${applicationId}${query.size > 0 ? `?${query.toString()}` : ''}`
+  return withQuery(pagePath('/viewer/devices/[id]', { id: applicationId }), query)
 }
 
 export const getProtectedDisplaySidecarSurfaceUrl = ({

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { pagePath } from '@/shared/navigation/path'
 import { OrchestratorRequestError } from '../request'
 import {
   assertAutomationPermission,
@@ -59,8 +60,8 @@ export const runAutomationAction = async (workflowId: string, request: RunAutoma
         throw error
       })
       if ('staleInputs' in run) return run
-      revalidatePath('/automations')
-      revalidatePath(`/automations/${id}`)
+      revalidatePath(pagePath('/automations/workflows'))
+      revalidatePath(pagePath('/automations/workflows/[id]', { id }))
       recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
         runId: run.id,
         targetDeviceId: run.targetDeviceId,
@@ -115,7 +116,7 @@ export const runAutomationFromEditorAction = async (workflowId: string, request:
           throw error
         })
       if ('staleInputs' in run) return run
-      revalidatePath(`/automations/${id}`)
+      revalidatePath(pagePath('/automations/workflows/[id]', { id }))
       recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
         runId: run.id,
         ...(yaml !== undefined && { draft: true }),
@@ -196,7 +197,7 @@ export const runAdHocAiAutomationAction = async (request: RunAdHocAiAutomationIn
         capabilities,
         rawShellPolicy: rawShellRequested ? 'allowlisted' : 'deny'
       })
-      revalidatePath('/automations')
+      revalidatePath(pagePath('/automations/workflows'))
       recordAutomationAudit(user.ownerUserId, 'automation.ai.run', run.automationId, 'Ad-hoc AI automation', {
         runId: run.id,
         targetDeviceId: run.targetDeviceId,
@@ -234,8 +235,8 @@ export const cancelAutomationRunAction = async (requestedRunId: string) =>
       const { runId } = parseActionInput(z.object({ runId: automationId }), { runId: requestedRunId })
       const user = await requireAutomationUser('automations:run')
       const run = await orchestratorAutomationsClient.cancelRun(user.ownerUserId, runId)
-      revalidatePath('/automations')
-      revalidatePath(`/automations/${run.automationId}`)
+      revalidatePath(pagePath('/automations/workflows'))
+      revalidatePath(pagePath('/automations/workflows/[id]', { id: run.automationId }))
       return run
     },
     { fallbackMessage: 'Workflow run could not be canceled.', logLabel: 'Cancel workflow run failed' }

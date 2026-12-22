@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Administracja",
-    "title": "Dziennik audytu",
     "description": "Przeglądaj działania administracyjne i aktywność aplikacji. Wybierz zdarzenie, aby zobaczyć jego szczegóły."
   },
   "loadingApplication": "Aplikacja",

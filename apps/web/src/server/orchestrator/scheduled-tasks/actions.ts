@@ -14,6 +14,7 @@ import {
   type SaveScheduledTaskInput,
   type ScheduledTask
 } from '@/shared/contracts/scheduled-task'
+import { pagePath } from '@/shared/navigation/path'
 import { orchestratorScheduledTasksClient } from './client'
 import { getWorkflowHistoryRetentionTask, toWorkflowHistoryRetention } from './workflow-history-retention'
 
@@ -106,8 +107,8 @@ async function updateTask(admin: Admin, id: string, input: Partial<SaveScheduled
       input.payload?.retentionDays !== undefined && { retentionDays: task.payload?.retentionDays })
   })
   if (workflowHistoryTask) {
-    revalidatePath('/automations')
-    revalidatePath('/platform/scheduler')
+    revalidatePath(pagePath('/automations/workflows'))
+    revalidatePath(pagePath('/admin/system/maintenance-tasks'))
   }
   return task
 }

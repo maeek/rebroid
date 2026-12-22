@@ -15,13 +15,14 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AuthPanel } from '@/features/auth/components/auth-panel'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { landingPath } from '@/lib/navigation/landing-path'
 import {
   completeRequiredPasswordChangeAction,
   skipRequiredPasswordChangeAction
 } from '@/server/users/actions/complete-required-password-change-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { authPageHref } from '@/shared/model/auth-return-path'
+import { authPageHref, loginPath } from '@/shared/model/auth-return-path'
+import { pagePath } from '@/shared/navigation/path'
+import type { Route } from 'next'
 
 type RequiredPasswordChangeProps =
   | { loading: true }
@@ -30,7 +31,7 @@ type RequiredPasswordChangeProps =
       displayName: string
       username: string
       passwordMinimumLength: number
-      returnTo?: string
+      returnTo?: Route
       canSkip: boolean
       /** Restore from backup, offered to the initial administrator of an empty instance. */
       restore?: ReactNode
@@ -50,7 +51,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
 
   const continueToConsole = () => {
     if (props.loading) return
-    router.replace(props.returnTo ?? landingPath)
+    router.replace(props.returnTo ?? pagePath('/machines'))
     router.refresh()
   }
 
@@ -90,7 +91,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
         redirect: false
       })
       if (!signInResult?.ok) {
-        await signOut({ callbackUrl: authPageHref('/login', props.returnTo), redirect: true })
+        await signOut({ callbackUrl: authPageHref(loginPath, props.returnTo), redirect: true })
         return
       }
       toast({ title: t('updated'), variant: 'success' })
@@ -193,7 +194,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
           type='button'
           variant='ghost'
           disabled={props.loading || pendingAction !== null}
-          onClick={() => void signOut({ callbackUrl: '/login', redirect: true })}
+          onClick={() => void signOut({ callbackUrl: pagePath('/login'), redirect: true })}
         >
           <IconLogout className='size-4' />
           {t('signOut')}

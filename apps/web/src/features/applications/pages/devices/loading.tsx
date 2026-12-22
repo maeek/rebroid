@@ -23,9 +23,8 @@ export function DevicesLoading() {
       renderPage={(toolbar, content) => (
         <StandardPage>
           <PageHeader
-            section={{ label: t('title') }}
+            page='/machines'
             compact
-            title={t('title')}
             subtitle={
               <div className='flex h-5 items-center'>
                 <Skeleton className='h-3 w-16' />

@@ -3,7 +3,9 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { usePhoneViewport } from '@/hooks/use-phone-viewport'
 import { getBff } from '@/lib/http/bff'
+import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { serializeSortParam } from '@/shared/model/search-params'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { useAppendedPages } from '@/shared/ui/data-grid/use-appended-pages'
 import { useRoutedGridQuery } from '@/shared/ui/data-grid/use-routed-grid-query'
 import { activityFilterEntries, compactActivityParams } from './activity-format'
@@ -31,8 +33,8 @@ export const useActivityQuery = ({
   const t = useTranslations('settingsActivity')
   const audit = useAuditMessages()
   const basePath = application
-    ? (application.href ?? `/machines/android/${encodeURIComponent(application.id)}`)
-    : '/security/audit-log'
+    ? (application.href ?? appResourceHref(application.id, 'activity'))
+    : pagePath('/admin/security/audit-log')
   const appScope = application ? { resourceType: application.resourceType ?? 'device', resourceId: application.id } : {}
 
   const paramsFor = (query: ActivityQuery) =>
@@ -46,11 +48,10 @@ export const useActivityQuery = ({
   const hrefFor = (query: ActivityQuery) => {
     const params = paramsFor(query)
     if (application) {
-      params.set('view', 'activity')
       params.delete('resourceType')
       params.delete('resourceId')
     }
-    return `${basePath}?${params}`
+    return withQuery(basePath, params)
   }
 
   const { query, searchDraft, setSearchDraft, isNavigating, submit } = useRoutedGridQuery<ActivityQuery>({
@@ -102,7 +103,7 @@ export const useActivityQuery = ({
   const resetFilters = () => {
     if (loading) return
     submit(() => ({ ...appScope, page: 1, pageSize: 20, sort: defaultSort }), {
-      href: application ? `${basePath}?view=activity` : basePath,
+      href: basePath,
       search: ''
     })
   }

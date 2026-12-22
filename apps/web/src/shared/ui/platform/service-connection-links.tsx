@@ -2,8 +2,9 @@ import { Fragment } from 'react'
 import { useTranslations } from 'next-intl'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import type { Route } from 'next'
 
-type ConnectionLink = { href: string; label: string; ariaLabel?: string; prefetch?: false }
+type ConnectionLink = { href: Route; label: string; ariaLabel?: string; prefetch?: false }
 
 export const ServiceConnectionLinks = ({
   containerId,

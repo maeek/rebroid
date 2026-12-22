@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
+import type { Route } from 'next'
 
 const hrefKey = (href: string) => {
   const [path, search] = href.split('?')
@@ -16,9 +17,9 @@ export const useRoutedGridQuery = <TQuery>({
   navigate
 }: {
   committedQuery: TQuery
-  hrefFor: (query: TQuery) => string
+  hrefFor: (query: TQuery) => Route
   searchFrom: (query: TQuery) => string | undefined
-  navigate: (href: string) => void
+  navigate: (href: Route) => void
 }) => {
   const committedSearch = searchFrom(committedQuery) ?? ''
   const committedKey = hrefKey(hrefFor(committedQuery))
@@ -59,7 +60,7 @@ export const useRoutedGridQuery = <TQuery>({
     setSearchDraft(draft => (!wasRequested || draft === submitted ? committedSearch : draft))
   }, [committedKey, committedQuery, committedSearch])
 
-  const submit = (update: (current: TQuery) => TQuery, options?: { href?: string; search?: string }) => {
+  const submit = (update: (current: TQuery) => TQuery, options?: { href?: Route; search?: string }) => {
     const next = update(intent.current.query)
     const href = hrefFor(next)
     const key = hrefKey(href)

@@ -139,7 +139,7 @@
   },
   "external": {
     "quotaReached": "Osiągnięto limit otwartych urządzeń. Najpierw rozłącz albo zatrzymaj urządzenie.",
-    "unavailable": "Urządzenia zewnętrzne są niedostępne. Sprawdź zarządzanie funkcjami i wdrożenie pośrednika.",
+    "unavailable": "Urządzenia zewnętrzne są niedostępne. Sprawdź System → Funkcje i wdrożenie pośrednika.",
     "endpointForbidden": "Administrator musi zezwolić na ten adres w ADB dla urządzeń zewnętrznych.",
     "alreadyRegistered": "To urządzenie jest już zarejestrowane.",
     "notFound": "Nie znaleziono urządzenia zewnętrznego.",

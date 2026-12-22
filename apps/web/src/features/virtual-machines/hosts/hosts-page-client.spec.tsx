@@ -16,6 +16,7 @@ import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
   useRouter: () => ({ push, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(window.location.search)
 }))
@@ -210,7 +211,7 @@ describe('adding a host', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('asks for the name and starts with the address of this page', async () => {
-    vi.stubGlobal('location', Object.assign(new URL('https://rebroid.example.com/virtual-machines/hosts'), {}))
+    vi.stubGlobal('location', Object.assign(new URL('https://rebroid.example.com/admin/virtual-machines/hosts'), {}))
     renderPage()
     const dialog = await open()
     expect(current(dialog)).toBe('details')
@@ -244,7 +245,7 @@ describe('adding a host', () => {
     expect(await within(dialog).findByText('kvm1 is connected from 192.0.2.10.')).toBeInTheDocument()
     expect(within(dialog).queryByLabelText(commandField)).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
-    expect(push).toHaveBeenCalledWith('/virtual-machines/hosts/lab-3')
+    expect(push).toHaveBeenCalledWith('/admin/virtual-machines/hosts/lab-3')
   })
 
   it('replaces an expired command with a new one', async () => {

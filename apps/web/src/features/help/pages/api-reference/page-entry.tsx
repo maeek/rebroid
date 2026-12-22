@@ -12,7 +12,7 @@ export default async function ApiReferencePage() {
   return (
     <StandardPage>
       <PageHeader
-        title={t('title')}
+        page='/help/api'
         actions={
           <Button
             asChild

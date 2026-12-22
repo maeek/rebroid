@@ -1,5 +1,6 @@
 {
   "apks": {
+    "description": "Pakiety aplikacji, z których można uruchamiać urządzenia.",
     "audience": {
       "account": "Tylko ja",
       "shared": "Wszyscy użytkownicy biblioteki"
@@ -138,14 +139,6 @@
         "block": "Zablokuj plik APK",
         "unblock": "Odblokuj plik APK",
         "delete": "Usuń plik"
-      }
-    },
-    "registry": {
-      "title": "Rejestr",
-      "description": "Szablony maszyn i pakiety aplikacji, z których można uruchamiać maszyny.",
-      "sections": {
-        "templates": "Szablony maszyn",
-        "apks": "Pliki APK"
       }
     },
     "catalog": {
@@ -470,7 +463,6 @@
     "form": {
       "title": "Utwórz urządzenie wirtualne",
       "description": "Osobne środowisko Androida. Dodaj plik APK teraz albo zainstaluj aplikacje później.",
-      "devicesSection": "Maszyny",
       "displayKind": {
         "phone": "Telefon",
         "tablet": "Tablet",
@@ -595,7 +587,7 @@
       "title": "Argumenty uruchomieniowe",
       "effective": "Obowiązujące argumenty",
       "copyEffective": "Kopiuj obowiązujące argumenty",
-      "effectiveHint": "Uwzględnia Twoje nadpisania. Renderowanie GPU ustawia się w Administracja → Ustawienia domyślne Androida i obowiązuje od uruchomienia.",
+      "effectiveHint": "Uwzględnia Twoje nadpisania. Renderowanie GPU ustawia się w Administracja → Android → Ustawienia domyślne i obowiązuje od uruchomienia.",
       "redroidLabel": "Dodatkowe argumenty ReDroid",
       "containerLabel": "Argumenty kontenera",
       "redroidHint": "Nadpisz pasujące wartości androidboot lub właściwości, np. FPS albo ustawienia proxy. Zarządzane ADB używa portu TCP 5555.",
@@ -723,10 +715,6 @@
     }
   },
   "detail": {
-    "breadcrumbs": {
-      "devices": "Maszyny",
-      "appFallback": "Aplikacja"
-    },
     "views": {
       "overview": "Przegląd",
       "configuration": "Konfiguracja",
@@ -823,8 +811,6 @@
       "adminViewTitle": "Widok administratora",
       "adminViewDescription": "Właściciel: {owner}. Interakcja ze środowiskiem jest ograniczona.",
       "anotherUser": "inny użytkownik",
-      "activityUnavailableTitle": "Aktywność niedostępna",
-      "activityUnavailableDescription": "Aktywność audytu jest dostępna dla administratorów platformy.",
       "logsTitle": "Logi aplikacji",
       "logsDescription": "Przeglądaj dane wyjściowe uruchamiania i logi Androida.",
       "diagnosticsUnavailableTitle": "Diagnostyka niedostępna",
@@ -865,13 +851,12 @@
       },
       "feature_disabled": {
         "title": "Urządzenia zewnętrzne są wyłączone",
-        "detail": "Włącz Urządzenia zewnętrzne w Zarządzaniu funkcjami, aby umożliwić rejestrację i połączenia."
+        "detail": "Włącz Urządzenia zewnętrzne w sekcji System → Funkcje, aby umożliwić rejestrację i połączenia."
       },
       "broker_unavailable": {
         "title": "Broker ADB jest niedostępny",
         "detail": "Rebroid nie mógł potwierdzić, że broker jest osiągalny i akceptuje swoją konfigurację. Sprawdź usługę brokera i wspólny sekret."
       },
-      "featureManagement": "Zarządzanie funkcjami",
       "checking": "Sprawdzanie…",
       "checkAgain": "Sprawdź brokera ponownie",
       "contactAdministrator": "Skontaktuj się z administratorem Rebroid, aby przywrócić dostęp do urządzeń zewnętrznych."
@@ -1099,7 +1084,6 @@
       "openConnection": "Otwórz Połączenie",
       "connectionRequired": "Połącz i zweryfikuj to urządzenie, aby użyć tego narzędzia.",
       "noWorkflows": "Utwórz zapisany przepływ pracy, aby uruchomić go na tym urządzeniu.",
-      "viewUnavailable": "Ten widok jest niedostępny dla tego urządzenia. Wyświetlany jest Przegląd.",
       "checkingConnection": "Sprawdzanie połączenia…"
     }
   },
@@ -1273,7 +1257,7 @@
       "trafficApproved": "{count, plural, =0 {Tylko zatwierdzone miejsca docelowe.} one {Tylko zatwierdzone miejsca docelowe oraz # dodatkowe.} few {Tylko zatwierdzone miejsca docelowe oraz # dodatkowe.} many {Tylko zatwierdzone miejsca docelowe oraz # dodatkowych.} other {Tylko zatwierdzone miejsca docelowe oraz # dodatkowego.}}",
       "network": "Sieć",
       "runtimeArguments": "Argumenty środowiska",
-      "argsRedroid": "Renderowanie GPU Androida ustawisz w Administracja → Ustawienia domyślne Androida.",
+      "argsRedroid": "Renderowanie GPU Androida ustawisz w Administracja → Android → Ustawienia domyślne.",
       "argsGeneric": "Opcjonalne nadpisanie polecenia Dockera. Użyj długo działającego polecenia, jeśli obraz w przeciwnym razie by się zakończył."
     },
     "network": {

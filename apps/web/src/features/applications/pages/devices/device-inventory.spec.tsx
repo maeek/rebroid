@@ -146,7 +146,7 @@ it('takes an enroll-only operator directly to enrollment and keeps viewing restr
   inventory(false, true)
   expect(screen.getByRole('link', { name: 'Connect existing device' })).toHaveAttribute(
     'href',
-    '/machines/new/android?kind=external'
+    '/machines?connect=external'
   )
   expect(screen.queryByRole('link', { name: 'Open live screen — Warehouse scanner' })).toBeNull()
 })

@@ -1,4 +1,5 @@
 import { formatBytes } from '@/lib/format-bytes'
+import { pagePath } from '@/shared/navigation/path'
 import { buildPlatformGridHref } from './runtime-grid-query-utils'
 import type { PlatformTranslator } from './platform-translator'
 import type { Locale } from '@/i18n/locales'
@@ -15,7 +16,7 @@ type VolumesGridHrefInput = {
 }
 
 export const buildVolumesGridHref = ({ gridQuery, patch }: VolumesGridHrefInput) =>
-  buildPlatformGridHref({ basePath: '/runtime/volumes', gridQuery, patch })
+  buildPlatformGridHref({ basePath: pagePath('/admin/docker/volumes'), gridQuery, patch })
 
 /**
  * - `current`: measured at `measuredAt`; the volume may have changed since.
@@ -54,7 +55,7 @@ export const volumeSizeSummary = (
 }
 
 /** The volume's own page. */
-export const volumeHref = (name: string) => `/runtime/volumes/${encodeURIComponent(name)}`
+export const volumeHref = (name: string) => pagePath('/admin/docker/volumes/[name]', { name })
 
 /** Volumes that have never been measured, so the page can say how to measure them. */
 export const unmeasuredVolumeNames = (volumes: Pick<PlatformVolume, 'name' | 'size'>[]) =>
@@ -101,7 +102,9 @@ export const volumeNameBatches = (names: readonly string[]) => {
 
 /** The device that owns the volume, while it still exists. */
 export const volumeDeviceHref = (volume: Pick<PlatformVolume, 'applicationId' | 'orphaned'>) =>
-  volume.applicationId && !volume.orphaned ? `/machines/android/${encodeURIComponent(volume.applicationId)}` : undefined
+  volume.applicationId && !volume.orphaned
+    ? pagePath('/machines/android/[slug]', { slug: volume.applicationId })
+    : undefined
 
 /** Progress of the running measurement; `peak` is the most volumes seen waiting at once. */
 export const volumeMeasurementProgress = (t: PlatformTranslator, left: number, peak: number) => {

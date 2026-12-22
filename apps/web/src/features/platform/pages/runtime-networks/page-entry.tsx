@@ -11,16 +11,12 @@ const RuntimeNetworksPageContent = async ({ searchParams }: { searchParams?: Pro
   const result = await readOrchestratorPage(() => loadRuntimeNetworksPageData(query))
 
   if (!result.ok) {
-    const [t, pages] = await Promise.all([
-      getTranslations('platformPages.runtimeInventory.networks'),
-      getTranslations('shell.navigation.pages')
-    ])
+    const t = await getTranslations('platformPages.runtimeInventory.networks')
     return (
       <PlatformRouteUnavailable
-        title={t('title')}
+        page='/admin/docker/networks'
         description={t('description')}
         requestId={result.failure.requestId}
-        section={{ label: pages('docker') }}
       />
     )
   }

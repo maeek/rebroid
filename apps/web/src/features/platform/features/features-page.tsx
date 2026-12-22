@@ -20,6 +20,7 @@ import {
 import { ActionResultError, unwrapActionResult, type ActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -43,8 +44,7 @@ const FeaturesPageLayout = ({ children, actions }: { children: ReactNode; action
   return (
     <StandardPage className='gap-2'>
       <PageHeader
-        section={{ label: t('section'), href: '/admin' }}
-        title={t('title')}
+        page='/admin/system/features'
         description={t('description')}
         actions={actions}
       />
@@ -64,7 +64,7 @@ const DisplayServiceWaitingNotice = ({ features }: { features: FeatureFlagState[
       tone='warning'
       title={t('displayWaiting.title', { count: waiting })}
       description={t('displayWaiting.description')}
-      actions={<ResourceLink href='/platform/casting'>{t('displayWaiting.action')}</ResourceLink>}
+      actions={<ResourceLink href={pagePath('/admin/android/display')}>{t('displayWaiting.action')}</ResourceLink>}
     />
   )
 }

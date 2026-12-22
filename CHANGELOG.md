@@ -15,6 +15,10 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 ### Changed
 
+- Pages have one name in the sidebar, breadcrumbs, heading, search and browser tab. Among others, **Feature management** is now **Features**, **System health** is **Health**, **Service logs** is **Logs** and **Run history** is **Runs**. **All triggers** is split into **Schedules** and **Webhooks**.
+- The sidebar has a **Registry** heading with **APKs** and **Machine templates**, each on its own page.
+- Every tab of a device or virtual machine has its own address, for example `/machines/android/<id>/files`. A virtual machine's **Devices** tab is now **Hardware**.
+- Administration pages moved under `/admin`. For example, Docker containers are at `/admin/docker/containers` and virtual machine hosts at `/admin/virtual-machines/hosts`. Workflows moved to `/automations/workflows`, schedules to `/automations/schedules`, and account pages to `/account`. The old addresses, and earlier ones such as `/apps`, `/devices` and `/apks`, no longer open or redirect.
 - Live screens now bundle scrcpy 5.1 and its adb 37.0.4.
 - WebRTC video no longer retries for several seconds when the containers resolve the console's host name slowly. If the name does not resolve at all, set `DISPLAY_WEBRTC_ICE_HOST`.
 - `/metrics` adds `rebroid_nodejs_eventloop_utilization_histogram` and `rebroid_nodejs_eventloop_utilization_summary`. Existing metrics are unchanged.

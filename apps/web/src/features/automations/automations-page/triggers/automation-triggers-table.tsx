@@ -8,6 +8,7 @@ import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { cn } from '@/lib/utils'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { pagePath } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
@@ -37,11 +38,11 @@ export function EmptySchedules({
 }) {
   const t = useTranslations('automationTriggers.empty')
   let action: StateViewAction | undefined
-  if (missingWorkflows) action = { label: t('newWorkflow'), href: '/automations/create' }
+  if (missingWorkflows) action = { label: t('newWorkflow'), href: pagePath('/automations/workflows/new') }
   else if (missingApps)
     action = canCreateApp
-      ? { label: t('createDevice'), href: '/machines/new/android?kind=managed' }
-      : { label: t('viewDevices'), href: '/machines' }
+      ? { label: t('createDevice'), href: pagePath('/machines/new/android') }
+      : { label: t('viewDevices'), href: pagePath('/machines') }
   let description = t('description')
   if (missingApps && missingWorkflows) description = t('missingBoth')
   else if (missingWorkflows) description = t('missingWorkflow')
@@ -183,7 +184,7 @@ export function AutomationTriggersTable({
                   <p className='line-clamp-2 text-xs text-foreground-muted'>{trigger.description}</p>
                 ) : null}
                 <ResourceLink
-                  href={`/automations/${encodeURIComponent(trigger.automationId)}`}
+                  href={pagePath('/automations/workflows/[id]', { id: trigger.automationId })}
                   className='truncate text-xs'
                 >
                   {automation?.name ?? trigger.automationId}
@@ -213,7 +214,7 @@ export function AutomationTriggersTable({
                 href={
                   application?.external
                     ? externalDeviceHref(trigger.targetDeviceId)
-                    : `/machines/android/${encodeURIComponent(trigger.targetDeviceId)}`
+                    : pagePath('/machines/android/[slug]', { slug: trigger.targetDeviceId })
                 }
                 className='truncate'
               >

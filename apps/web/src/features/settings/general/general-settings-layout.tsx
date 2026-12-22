@@ -5,12 +5,10 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 
 export const GeneralSettingsLayout = ({ children }: { children: ReactNode }) => {
   const t = useTranslations('settingsGeneral')
-  const tShell = useTranslations('shell')
   return (
     <StandardPage className='gap-2'>
       <PageHeader
-        section={{ label: tShell('account.preferences') }}
-        title={t('page.title')}
+        page='/account/preferences'
         description={t('page.description')}
       />
       <PageContent>{children}</PageContent>

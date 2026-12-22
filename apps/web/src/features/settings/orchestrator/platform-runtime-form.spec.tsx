@@ -10,7 +10,7 @@ import {
 import { PlatformRuntimePageClient } from './pages/platform-runtime/page-client'
 import { PlatformRuntimeForm } from './platform-runtime-form'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/shared/model/settings/use-orchestrator-ui-settings', () => ({
@@ -188,7 +188,7 @@ describe('Runtime defaults workflow', () => {
     const cleanup = screen.getByRole('region', { name: 'Docker cleanup' })
     expect(within(cleanup).getByRole('link', { name: 'Open maintenance tasks' })).toHaveAttribute(
       'href',
-      '/platform/scheduler'
+      '/admin/system/maintenance-tasks'
     )
     expect(screen.queryByRole('button', { name: /Clean up/ })).toBeNull()
   })

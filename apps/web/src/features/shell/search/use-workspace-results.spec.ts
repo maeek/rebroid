@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
+import { pagePath } from '@/shared/navigation/path'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { useWorkspaceResults } from './use-workspace-results'
 import type { WorkspaceSearchCandidate, WorkspaceSearchResponse } from '@/shared/contracts/workspace-search'
@@ -12,7 +13,7 @@ const scanner: WorkspaceSearchCandidate = {
   id: 'dev-1',
   title: 'Packing station',
   detail: 'Ready',
-  href: '/machines/android/dev-1',
+  href: pagePath('/machines/android/[slug]', { slug: 'dev-1' }),
   fields: [['Package', 'scanner']]
 }
 

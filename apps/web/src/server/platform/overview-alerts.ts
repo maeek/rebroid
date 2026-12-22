@@ -14,7 +14,7 @@ import type { OverviewAlertInputs, OverviewHostLoad } from '@/shared/contracts/o
 
 // Alerts are a glance: a source slower than this is left out of this round rather than holding the others.
 const sourceTimeoutMs = 2500
-// The System health page calls the CPU busy from the same window.
+// The Health page calls the CPU busy from the same window.
 const cpuAverageSamples = 10
 
 const settle = async <T>(source: string, read: (signal: AbortSignal) => Promise<T>): Promise<T | null> => {

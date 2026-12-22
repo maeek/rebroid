@@ -1,15 +1,6 @@
 {
-  "sections": {
-    "automations": "Automatyzacje",
-    "workflows": "Przepływy pracy"
-  },
   "routes": {
-    "workflows": "Przepływy pracy",
-    "newWorkflow": "Nowy przepływ pracy",
-    "workflow": "Przepływ pracy",
-    "schedules": "Harmonogramy",
-    "webhooks": "Webhooki",
-    "webhook": "Webhook"
+    "webhooks": "Webhooki"
   },
   "activeRuns": {
     "title": "Aktywne uruchomienia przepływów pracy",
@@ -30,7 +21,6 @@
     "emptyDescription": "Tutaj pojawiają się przepływy pracy oczekujące w kolejce i trwające."
   },
   "allRuns": {
-    "title": "Wszystkie uruchomienia",
     "description": "Przeglądaj uruchomienia przepływów pracy.",
     "emptyTitle": "Brak uruchomień",
     "emptyDescription": "Uruchomienia przepływów pracy pojawiają się tutaj po rozpoczęciu. Otwórz uruchomienie, aby zobaczyć jego kroki i wynik.",
@@ -38,8 +28,6 @@
     "newWorkflow": "Nowy przepływ pracy"
   },
   "traces": {
-    "runDetails": "Szczegóły uruchomienia",
-    "runHistory": "Historia uruchomień",
     "description": "Przeglądaj historię wykonania przepływu pracy."
   },
   "webhooks": {

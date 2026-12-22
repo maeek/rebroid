@@ -11,8 +11,7 @@ export const ActivityPageLayout = ({ children }: { children: ReactNode }) => {
       className='gap-2'
     >
       <PageHeader
-        section={{ label: t('section'), href: '/admin' }}
-        title={t('title')}
+        page='/admin/security/audit-log'
         description={t('description')}
       />
       <PageContent className='gap-3'>{children}</PageContent>

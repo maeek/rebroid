@@ -14,9 +14,9 @@ const urlRoots = (folder: string): string[] =>
 
 describe('sign-in destinations', () => {
   it('returns to every console page root, so a new one cannot be missed', () => {
-    // The account screens are part of signing in; only MFA setup is a destination.
-    const roots = urlRoots(protectedPages).filter(root => root !== 'account')
-    expect(roots).toEqual(expect.arrayContaining(['machines', 'registry', 'virtual-machines', 'viewer']))
+    // The setup screens are part of signing in; only MFA setup is a destination.
+    const roots = urlRoots(protectedPages).filter(root => root !== 'setup')
+    expect(roots).toEqual(expect.arrayContaining(['account', 'admin', 'machines', 'registry', 'viewer']))
     for (const root of roots) {
       expect(safeReturnPath(`/${root}`)).toBe(`/${root}`)
       expect(safeReturnPath(`/${root}/a/b?view=c`)).toBe(`/${root}/a/b?view=c`)
@@ -24,7 +24,7 @@ describe('sign-in destinations', () => {
   })
 
   it('carries the selected device and filters through both auth screens without framework query parameters', () => {
-    const target = '/automations/inventory/traces?status=failed&targetDeviceId=lab+phone#recent'
+    const target = '/automations/workflows/inventory/runs?status=failed&targetDeviceId=lab+phone#recent'
     expect(safeReturnPath(target.replace('#recent', '&_rsc=next#recent'))).toBe(target)
     for (const screen of ['/login', requiredPasswordChangePath] as const) {
       expect(new URL(authPageHref(screen, target), 'https://console.test').searchParams.get('returnTo')).toBe(target)

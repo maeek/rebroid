@@ -7,6 +7,7 @@ import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player
 import { ConsoleShellPreview } from '@/features/shell/components/console-shell-preview'
 import { previewDetail } from '@/features/virtual-machines/admin/raw-machines-preview'
 import { VmDockedConsole } from '@/features/virtual-machines/console/vm-docked-console'
+import { pagePath } from '@/shared/navigation/path'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { installConsolePreviewMint } from './console-player-preview'
 
@@ -41,7 +42,7 @@ export const VmMiniPlayerPreview = ({ abilities }: { abilities?: string }) => {
                 uuid={previewDetail.machine.uuid}
                 initial={previewDetail}
                 abilities={granted}
-                fullPageHref='/viewer/vm/local/preview'
+                fullPageHref={pagePath('/viewer/vm/[hostId]/[uuid]', { hostId: 'local', uuid: 'preview' })}
                 className='w-full'
               />
             ) : (

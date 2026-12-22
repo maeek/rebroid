@@ -31,6 +31,7 @@ import { ActionResultError, type ActionError } from '@/shared/actions/action-res
 import { orchestratorErrorMessageKey } from '@/shared/model/failures/orchestrator-error'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
+import { pagePath } from '@/shared/navigation/path'
 import { virtualMachineRoute } from '../console/use-console-info'
 import { volumeKey } from './recipe-draft'
 import type {
@@ -38,6 +39,7 @@ import type {
   VirtualMachineRemovalPlan,
   VirtualMachineSummary
 } from '@/shared/contracts/virtual-machines'
+import type { Route } from 'next'
 
 type Machine = Pick<VirtualMachineSummary, 'hostId' | 'uuid' | 'name' | 'displayName' | 'state'>
 
@@ -119,13 +121,13 @@ const DeleteMachineDialog = ({
   machine,
   open,
   onOpenChange,
-  afterDelete = '/machines'
+  afterDelete = pagePath('/machines')
 }: {
   machine: Machine
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Where to go once the machine is gone. */
-  afterDelete?: string
+  afterDelete?: Route
 }) => {
   const t = useTranslations('virtualMachines.delete')
   const tForceOff = useTranslations('virtualMachines.confirm.force-off')
@@ -343,7 +345,7 @@ export const MachineMoreMenu = ({
 }: {
   machine: Machine
   canDelete: boolean
-  afterDelete?: string
+  afterDelete?: Route
 }) => {
   const t = useTranslations('virtualMachines')
   const [deleting, setDeleting] = useState(false)

@@ -99,13 +99,13 @@ describe('RuntimeVolumesSection', () => {
     expect(screen.getByText('Profile work')).toBeVisible()
     expect(screen.getByRole('link', { name: 'pixel-runtime' })).toHaveAttribute(
       'href',
-      '/runtime/containers/container-1'
+      '/admin/docker/containers/container-1'
     )
     expect(screen.getByText('Measuring…')).toBeVisible()
     expect(screen.getByText('Untracked')).toBeVisible()
     expect(screen.getByText('3.00 MB')).toBeVisible()
     expect(screen.getByText('Measured')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'scratch' })).toHaveAttribute('href', '/runtime/volumes/scratch')
+    expect(screen.getByRole('link', { name: 'scratch' })).toHaveAttribute('href', '/admin/docker/volumes/scratch')
   })
 
   it('shows how many sizes are left while they are measured, and holds new measurements until they are', () => {
@@ -159,7 +159,10 @@ describe('RuntimeVolumesSection', () => {
     expect(screen.getByText('Not measured')).toBeVisible()
     const notice = statusWith('1 volume has not been measured')
     expect(notice).toHaveTextContent('Measure Docker volume sizes')
-    expect(screen.getByRole('link', { name: 'Maintenance tasks' })).toHaveAttribute('href', '/platform/scheduler')
+    expect(screen.getByRole('link', { name: 'Maintenance tasks' })).toHaveAttribute(
+      'href',
+      '/admin/system/maintenance-tasks'
+    )
     expect(measurePlatformVolumeSizesAction).not.toHaveBeenCalled()
     expect(fetch).not.toHaveBeenCalled()
   })
@@ -224,7 +227,7 @@ describe('RuntimeVolumesSection', () => {
     expect(screen.queryByText('3f1c9a52-7d0e-4c55-9a7e-0f6b2d1e8c44')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show only these' }))
-    expect(router.replace).toHaveBeenCalledWith('/runtime/volumes?ownership=all&deviceStatus=removed', {
+    expect(router.replace).toHaveBeenCalledWith('/admin/docker/volumes?ownership=all&deviceStatus=removed', {
       scroll: false
     })
   })

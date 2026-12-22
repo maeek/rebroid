@@ -22,10 +22,10 @@ import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { createWebhookAction, removeWebhookListenerAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { WebhookExpiryField, WebhookMethodField } from './method-field'
 import { useWebhookActions, type WebhookMenuAction } from './use-webhook-actions'
 import { WebhookChangeDialog, WebhookUrlDialog, type Issued } from './webhook-action-dialogs'
-import { webhookHref } from './webhook-href'
 import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 import type { WebhookMethod } from '@rebroid/core/automation/webhook'
 
@@ -137,7 +137,7 @@ export function CreateWebhookDialog({
         url={issued ? new URL('/hooks/' + encodeURIComponent(issued.capability), window.location.origin).href : ''}
         onClose={() => {
           if (issued && onCreated) onCreated(issued.endpoint)
-          else if (issued) router.push(webhookHref(issued.endpoint.id))
+          else if (issued) router.push(pagePath('/automations/webhooks/[id]', { id: issued.endpoint.id }))
           setIssued(null)
           router.refresh()
         }}

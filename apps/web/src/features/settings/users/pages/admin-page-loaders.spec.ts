@@ -12,7 +12,7 @@ import { getUsersListPageData } from './users-list/page-data.server'
 import type { PublicUser, UserGroup } from '@/shared/contracts/auth-user'
 
 vi.mock('next/headers', () => ({
-  headers: () => Promise.resolve(new Headers({ 'x-console-return-to': '/security/users' }))
+  headers: () => Promise.resolve(new Headers({ 'x-console-return-to': '/admin/security/users' }))
 }))
 vi.mock('@/server/auth/account-sessions', () => ({ isCurrentAccountSession: vi.fn() }))
 vi.mock('@/server/auth/auth', () => ({ getServerAuthSession: vi.fn() }))
@@ -121,7 +121,7 @@ describe.each(loaders)('administrative %s loader', (_name, load, expected) => {
   })
 
   it.each([
-    ['a caller without a session', null, '/login?returnTo=%2Fsecurity%2Fusers'],
+    ['a caller without a session', null, '/login?returnTo=%2Fadmin%2Fsecurity%2Fusers'],
     ['a non-administrator', session, '/machines']
   ] as const)('redirects %s before reading protected data', async (_caller, callerSession, path) => {
     vi.mocked(getServerAuthSession).mockResolvedValue(callerSession)

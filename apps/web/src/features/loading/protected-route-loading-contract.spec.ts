@@ -4,83 +4,116 @@ import { describe, expect, it } from 'vitest'
 
 const protectedRoot = resolve(process.cwd(), 'src/app/(protected)')
 
+/** Pages that only send on to another page show nothing of their own. */
+const indexRoutes = ['(standard)/automations', '(standard)/registry']
+
+/** Pages that wait behind the loading state of the page above them, because they show the same frame or list. */
+const coveredRoutes = [
+  '(standard)/admin/(area)/docker/containers/[id]/inspect',
+  '(standard)/admin/(area)/docker/containers/[id]/logs',
+  '(standard)/admin/(area)/docker/containers/[id]/terminal',
+  '(standard)/admin/(area)/docker/images/[id]/(image)/inspect',
+  '(standard)/admin/(area)/docker/networks/[id]/inspect',
+  '(standard)/admin/(area)/docker/volumes/[name]/inspect',
+  '(standard)/registry/apks/[id]',
+  '(standard)/machines/android/[slug]/(device)/activity',
+  '(standard)/machines/android/[slug]/(device)/ai-agent',
+  '(standard)/machines/android/[slug]/(device)/configuration',
+  '(standard)/machines/android/[slug]/(device)/diagnostics',
+  '(standard)/machines/android/[slug]/(device)/files',
+  '(standard)/machines/android/[slug]/(device)/network',
+  '(standard)/machines/android/[slug]/(device)/profiles',
+  '(standard)/machines/android/[slug]/(device)/workflows',
+  '(standard)/machines/external/[id]/(device)/activity',
+  '(standard)/machines/external/[id]/(device)/ai-agent',
+  '(standard)/machines/external/[id]/(device)/connection',
+  '(standard)/machines/external/[id]/(device)/diagnostics',
+  '(standard)/machines/external/[id]/(device)/workflows',
+  '(standard)/machines/vm/[hostId]/[uuid]/activity',
+  '(standard)/machines/vm/[hostId]/[uuid]/console',
+  '(standard)/machines/vm/[hostId]/[uuid]/hardware',
+  '(standard)/machines/vm/[hostId]/[uuid]/health',
+  '(standard)/machines/vm/[hostId]/[uuid]/recovery',
+  '(standard)/machines/vm/[hostId]/[uuid]/snapshots',
+  '(standard)/machines/vm/[hostId]/[uuid]/xml'
+]
+
 const renderableRoutes = [
-  '(standard)/admin',
-  '(standard)/registry',
-  '(standard)/machines/android/[slug]',
+  '(standard)/registry/apks',
+  '(standard)/registry/templates',
+  '(standard)/machines/android/[slug]/(device)',
+  '(standard)/machines/external/[id]/(device)',
   '(standard)/machines/new',
   '(standard)/machines/new/android',
   '(standard)/machines/new/vm',
   '(standard)/machines/new/vm/custom',
   '(standard)/machines/vm/[hostId]/[uuid]',
-  '(standard)/machines/vm/[hostId]/[uuid]/console',
-  '(standard)/machines/vm/[hostId]/[uuid]/devices',
-  '(standard)/machines/vm/[hostId]/[uuid]/xml',
   '(standard)/machines/(inventory)',
-  '(standard)/machines/external/[id]',
-  '(standard)/automations/(catalog)',
-  '(standard)/automations/[id]',
-  '(standard)/automations/[id]/traces',
-  '(standard)/automations/create',
+  '(standard)/automations/workflows/(catalog)',
+  '(standard)/automations/workflows/new',
+  '(standard)/automations/workflows/[id]',
+  '(standard)/automations/workflows/[id]/runs/(history)',
+  '(standard)/automations/workflows/[id]/runs/[run]',
   '(standard)/automations/runs',
   '(standard)/automations/runs/active',
-  '(standard)/automations/triggers',
+  '(standard)/automations/schedules',
   '(standard)/automations/webhooks/(inventory)',
   '(standard)/automations/webhooks/[id]',
   '(standard)/help/api',
-  '(standard)/(overview)/platform',
-  '(standard)/platform/ai/(providers)',
-  '(standard)/platform/ai/[providerId]',
-  '(standard)/platform/backups',
-  '(standard)/platform/casting',
-  '(standard)/platform/external-adb',
-  '(standard)/platform/features',
-  '(standard)/platform/logging',
-  '(standard)/platform/console',
-  '(standard)/platform/ocr',
-  '(standard)/platform/runtime',
-  '(standard)/platform/scheduler',
-  '(standard)/platform/services/(connections)',
-  '(standard)/preferences/general',
-  '(standard)/preferences/security',
-  '(standard)/runtime/containers',
-  '(standard)/runtime/containers/[id]',
-  '(standard)/runtime/docker',
-  '(standard)/runtime/images',
-  '(standard)/runtime/images/[id]',
-  '(standard)/runtime/images/build',
-  '(standard)/runtime/images/build/custom',
-  '(standard)/runtime/networks',
-  '(standard)/runtime/networks/[id]',
-  '(standard)/runtime/volumes',
-  '(standard)/runtime/volumes/[name]',
-  '(standard)/security/account-policy',
-  '(standard)/security/audit-log',
-  '(standard)/security/egress-gateways',
-  '(standard)/security/firewall',
-  '(standard)/security/groups',
-  '(standard)/security/groups/[id]',
-  '(standard)/security/security-audit',
-  '(standard)/security/users',
-  '(standard)/security/users/[id]',
-  '(standard)/virtual-machines/hosts',
-  '(standard)/virtual-machines/hosts/[hostId]',
-  '(standard)/virtual-machines/hosts/[hostId]/settings',
-  '(standard)/virtual-machines/machines',
-  '(standard)/virtual-machines/networks',
-  '(standard)/virtual-machines/networks/[hostId]/[networkUuid]',
-  '(standard)/virtual-machines/networks/[hostId]/[networkUuid]/configuration',
-  '(standard)/virtual-machines/networks/[hostId]/[networkUuid]/leases',
-  '(standard)/virtual-machines/networks/[hostId]/[networkUuid]/machines',
-  '(standard)/virtual-machines/networks/[hostId]/[networkUuid]/xml',
-  '(standard)/virtual-machines/storage-pools',
-  '(standard)/virtual-machines/storage-pools/[hostId]/[poolUuid]',
-  '(standard)/virtual-machines/templates',
-  '(standard)/virtual-machines/templates/[id]',
-  '(standard)/virtual-machines/templates/new',
-  '(standard)/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',
-  'account/required-password-change',
-  'account/usage-setup',
+  '(standard)/admin/(overview)',
+  '(standard)/admin/(area)/integrations/ai-providers/(providers)',
+  '(standard)/admin/(area)/integrations/ai-providers/[providerId]',
+  '(standard)/admin/(area)/system/backups',
+  '(standard)/admin/(area)/android/display',
+  '(standard)/admin/(area)/android/external-devices',
+  '(standard)/admin/(area)/system/features',
+  '(standard)/admin/(area)/system/logs',
+  '(standard)/admin/(area)/android/viewer',
+  '(standard)/admin/(area)/integrations/ocr',
+  '(standard)/admin/(area)/android/defaults',
+  '(standard)/admin/(area)/system/maintenance-tasks',
+  '(standard)/admin/(area)/system/health/(connections)',
+  '(standard)/admin/(area)/system/health/orchestrator',
+  '(standard)/account/preferences',
+  '(standard)/account/security',
+  '(standard)/admin/(area)/docker/containers',
+  '(standard)/admin/(area)/docker/containers/[id]',
+  '(standard)/admin/(area)/docker/(engine)',
+  '(standard)/admin/(area)/docker/images',
+  '(standard)/admin/(area)/docker/images/[id]/(image)',
+  '(standard)/admin/(area)/docker/images/build',
+  '(standard)/admin/(area)/docker/images/build/custom',
+  '(standard)/admin/(area)/docker/networks',
+  '(standard)/admin/(area)/docker/networks/[id]',
+  '(standard)/admin/(area)/docker/volumes',
+  '(standard)/admin/(area)/docker/volumes/[name]',
+  '(standard)/admin/(area)/security/account-policy',
+  '(standard)/admin/(area)/security/audit-log',
+  '(standard)/admin/(area)/networking/egress-gateways',
+  '(standard)/admin/(area)/networking/firewall',
+  '(standard)/admin/(area)/security/groups',
+  '(standard)/admin/(area)/security/groups/[id]',
+  '(standard)/admin/(area)/security/security-audit',
+  '(standard)/admin/(area)/security/users',
+  '(standard)/admin/(area)/security/users/[id]',
+  '(standard)/admin/(area)/virtual-machines/hosts',
+  '(standard)/admin/(area)/virtual-machines/hosts/[hostId]',
+  '(standard)/admin/(area)/virtual-machines/hosts/[hostId]/settings',
+  '(standard)/admin/(area)/virtual-machines/machines',
+  '(standard)/admin/(area)/virtual-machines/networks',
+  '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]',
+  '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/configuration',
+  '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/leases',
+  '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/machines',
+  '(standard)/admin/(area)/virtual-machines/networks/[hostId]/[networkUuid]/xml',
+  '(standard)/admin/(area)/virtual-machines/storage-pools',
+  '(standard)/admin/(area)/virtual-machines/storage-pools/[hostId]/[poolUuid]',
+  '(standard)/admin/(area)/virtual-machines/templates',
+  '(standard)/admin/(area)/virtual-machines/templates/[id]',
+  '(standard)/admin/(area)/virtual-machines/templates/new',
+  '(standard)/admin/(area)/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',
+  'setup/password',
+  'setup/usage',
   'viewer/devices/[id]',
   'viewer/vm/[hostId]/[uuid]'
 ] as const
@@ -90,38 +123,41 @@ describe('protected route loading contract', () => {
     const discoveredRoutes = readdirSync(protectedRoot, { recursive: true, encoding: 'utf8' })
       .filter(path => path.endsWith('/page.tsx'))
       .map(path => path.slice(0, -'/page.tsx'.length))
-    expect(discoveredRoutes.sort()).toEqual([...renderableRoutes].sort())
+    expect(discoveredRoutes.sort()).toEqual([...indexRoutes, ...coveredRoutes, ...renderableRoutes].sort())
 
-    for (const route of renderableRoutes) {
-      const pagePath = resolve(protectedRoot, route, 'page.tsx')
-      const loadingPath = resolve(protectedRoot, route, 'loading.tsx')
-
-      expect(existsSync(pagePath), `${route} page`).toBe(true)
-      if (route === '(standard)/machines/external/[id]') {
-        expect(existsSync(loadingPath)).toBe(false)
-        continue
-      }
-      expect(existsSync(loadingPath), `${route} loading state`).toBe(true)
-    }
+    for (const route of renderableRoutes)
+      expect(existsSync(resolve(protectedRoot, route, 'loading.tsx')), `${route} loading state`).toBe(true)
+    for (const route of coveredRoutes)
+      expect(existsSync(resolve(protectedRoot, route, '../loading.tsx')), `${route} loading state`).toBe(true)
   })
 
-  it('scopes platform loaders to their destination instead of inheriting an index page fallback', () => {
-    const platformRoutes = renderableRoutes.filter(route => route.startsWith('(standard)/platform/'))
+  it('scopes settings loaders to their destination instead of inheriting an index page fallback', () => {
+    const settingsRoutes = renderableRoutes.filter(route =>
+      /^\(standard\)\/admin\/\(area\)\/(?:android|networking|system|integrations)\//.test(route)
+    )
+    expect(settingsRoutes).not.toEqual([])
 
-    for (const route of platformRoutes) {
+    for (const route of settingsRoutes) {
       const segments = route.split('/')
       for (let depth = 2; depth < segments.length; depth++) {
         const ancestor = segments.slice(0, depth).join('/')
         expect(existsSync(resolve(protectedRoot, ancestor, 'loading.tsx')), `${route} inherits ${ancestor}`).toBe(false)
       }
     }
+  })
 
-    const layout = readFileSync(resolve(protectedRoot, '(standard)/platform/layout.tsx'), 'utf8')
+  it('keeps every administration page but the overview behind the administrator check', () => {
+    const outside = renderableRoutes.filter(
+      route => route.startsWith('(standard)/admin/') && !route.startsWith('(standard)/admin/(area)/')
+    )
+    expect(outside).toEqual(['(standard)/admin/(overview)'])
+
+    const layout = readFileSync(resolve(protectedRoot, '(standard)/admin/(area)/layout.tsx'), 'utf8')
     expect(layout).toContain('await requireAdmin()')
   })
 
-  it('scopes the workflow catalog fallback so it cannot replace the trigger switcher', () => {
-    const root = resolve(protectedRoot, '(standard)/automations')
+  it('scopes the workflow catalog fallback out of the workflow pages', () => {
+    const root = resolve(protectedRoot, '(standard)/automations/workflows')
     expect(existsSync(resolve(root, 'loading.tsx'))).toBe(false)
     expect(existsSync(resolve(root, '(catalog)/loading.tsx'))).toBe(true)
   })

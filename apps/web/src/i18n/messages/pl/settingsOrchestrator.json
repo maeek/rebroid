@@ -1,10 +1,8 @@
 {
-  "section": "Administracja",
   "saving": "Zapisywanie…",
   "save": "Zapisz",
   "runtime": {
-    "title": "Ustawienia domyślne Androida",
-    "description": "Dotyczą każdej aplikacji Android, która ich nie nadpisuje. Ustawienia podglądu i list znajdziesz w sekcji <link>Ustawienia domyślne podglądu</link>.",
+    "description": "Dotyczą każdej aplikacji Android, która ich nie nadpisuje. Ustawienia podglądu i list znajdziesz w sekcji <link>Podgląd</link>.",
     "formLabel": "Domyślne ustawienia środowiska",
     "image": {
       "title": "Obraz środowiska",
@@ -68,7 +66,7 @@
       "stopAfterDescription": "Aplikacje mogą to nadpisać.",
       "minutes": "min",
       "cleanupOnStop": "Zwalniaj zasoby Dockera po zatrzymaniu aplikacji",
-      "cleanupOnStopDescription": "Usuwa kontener, sieć i tymczasowe wolumeny aplikacji po ręcznym zatrzymaniu lub przekroczeniu limitu bezczynności. Trwałe profile zostaną zachowane."
+      "cleanupOnStopDescription": "Usuwa kontener, sieć i tymczasowe woluminy aplikacji po ręcznym zatrzymaniu lub przekroczeniu limitu bezczynności. Trwałe profile zostaną zachowane."
     },
     "uploads": {
       "title": "Przesyłanie",
@@ -79,7 +77,7 @@
     "dockerCleanup": {
       "title": "Czyszczenie Dockera",
       "description": "Porządki na hoście Dockera wykonują się automatycznie.",
-      "itemTitle": "Obrazy, kontenery, sieci i wolumeny",
+      "itemTitle": "Obrazy, kontenery, sieci i woluminy",
       "itemDescription": "Uruchom czyszczenie teraz lub zaplanuj je w Zadaniach konserwacyjnych.",
       "open": "Otwórz zadania konserwacyjne"
     },
@@ -101,7 +99,7 @@
       "title": "Zapisać zmiany renderowania Androida?",
       "description": "Zatrzymaj i uruchom odpowiednie aplikacje Redroid, aby zastosować nowe ustawienie. Zastąpienie kontenera może usunąć dane tymczasowe. Trwałe profile zostaną zachowane.",
       "detailsLabel": "Jak przywrócić ADB",
-      "details": "Jeśli po uruchomieniu aplikacja nie może połączyć się z ADB, użyj opcji Uruchom ponownie usługę wyświetlania w Administracja → Przesyłanie obrazu, a następnie ponów próbę. Ponowne uruchomienie usługi przerywa aktywne sesje wyświetlania.",
+      "details": "Jeśli po uruchomieniu aplikacja nie może połączyć się z ADB, użyj opcji Uruchom ponownie usługę wyświetlania w Administracja → Android → Ekran, a następnie ponów próbę. Ponowne uruchomienie usługi przerywa aktywne sesje wyświetlania.",
       "confirm": "Zapisz zmianę renderowania"
     },
     "securityConfirm": {

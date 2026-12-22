@@ -6,7 +6,7 @@ import { OrchestratorServicePage } from './infrastructure-service-page'
 import { servicesPreviewHealth } from './services-preview'
 
 const { refresh, limits, metrics } = vi.hoisted(() => ({ refresh: vi.fn(), limits: vi.fn(), metrics: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ refresh }) }))
 vi.mock('./docker-operation-limits-section', () => ({
   DockerOperationLimitsSection: () => {
     limits()
@@ -40,22 +40,22 @@ describe('infrastructure service availability', () => {
     await within(service).findByRole('link', { name: 'View logs' })
     expect(within(service).getByRole('link', { name: 'rebroid-orchestrator' })).toHaveAttribute(
       'href',
-      '/runtime/containers/orchestrator-id'
+      '/admin/docker/containers/orchestrator-id'
     )
     expect(within(service).getByRole('link', { name: 'View logs' })).toHaveAttribute(
       'href',
-      '/runtime/containers/orchestrator-id?view=logs'
+      '/admin/docker/containers/orchestrator-id/logs'
     )
     expect(
       within(screen.getByRole('region', { name: 'Related settings' }))
         .getAllByRole('link')
         .map(link => link.getAttribute('href'))
-    ).toEqual(['/runtime/docker', '/platform/runtime'])
+    ).toEqual(['/admin/docker', '/admin/android/defaults'])
   })
 
   it('shows one warning without mounting dependent requests and recovers after refresh', () => {
     const { rerender } = render(<DockerOverviewPageClient initialHealth={null} />)
-    expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerOverview')
+    expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('AdministrationDocker')
     expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'warning')
     expect(screen.getByRole('status')).toHaveTextContent('Unknown')
     expect(screen.queryByRole('alert')).toBeNull()

@@ -7,10 +7,12 @@ import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
-import { PageBackLink, PageBreadcrumbRow, PageBreadcrumbs } from '@/shared/ui/page/page-breadcrumbs'
+import { PageBackLink, PageBreadcrumbRow } from '@/shared/ui/page/page-breadcrumbs'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { PageTrail } from '@/shared/ui/page/page-trail'
 import { WorkflowListRefresh } from '../../automations-page/shared/workflow-list-refresh'
 import { DeliverySettings } from './delivery-settings'
 import { WebhookDeliveriesGrid, WebhookListenersGrid } from './editor-grids'
@@ -63,12 +65,9 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
     <StandardPage className='gap-2'>
       <header className='grid min-w-0 gap-3 px-(--page-inline-gutter) pt-(--page-header-top-inset) pb-4'>
         <PageBreadcrumbRow className='hidden sm:flex'>
-          <PageBreadcrumbs
-            items={[
-              { label: t('sections.automations') },
-              { label: t('routes.webhooks'), href: '/automations/webhooks' },
-              { label: name ?? t('routes.webhook') }
-            ]}
+          <PageTrail
+            page='/automations/webhooks/[id]'
+            resource={name}
           />
         </PageBreadcrumbRow>
         <PageHeadingRow
@@ -76,7 +75,7 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
           titleClassName='gap-2.5'
         >
           <PageBackLink
-            href='/automations/webhooks'
+            href={pagePath('/automations/webhooks')}
             label={t('webhooks.editor.back')}
             className='sm:hidden'
           />

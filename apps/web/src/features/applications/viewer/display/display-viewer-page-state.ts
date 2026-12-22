@@ -14,13 +14,14 @@ import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 import type { AndroidApplication, ScrcpySession } from '@/shared/contracts/application'
+import type { Route } from 'next'
 
 type ViewerSplashState = {
   kind: 'splash'
   title: string
   description: string
   detail?: string
-  appHref?: string
+  appHref?: Route
   retry?: boolean
   requestId?: string
 }

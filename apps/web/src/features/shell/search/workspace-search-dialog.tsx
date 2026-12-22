@@ -19,11 +19,8 @@ import { Button } from '@/components/ui/button'
 import { DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { sendBff } from '@/lib/http/bff'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
-import {
-  hasWorkspacePageSearch,
-  workspaceCatalogAreas,
-  type WorkspaceSearchItem
-} from '@/shared/contracts/workspace-search'
+import { workspaceCatalogAreas, type WorkspaceSearchItem } from '@/shared/contracts/workspace-search'
+import { hasSearchableList } from '@/shared/navigation/navigation'
 import {
   rankSearchItems,
   searchCategoryForArea,
@@ -75,7 +72,7 @@ function useRemoteResults(
   const context = JSON.stringify([pathname, params, scopeIndex, exclude, retry])
   const key = JSON.stringify([term, context])
   const global = useWorkspaceResults(includeWorkspace ? term : '', context, exclude)
-  const needLocal = Boolean(term && (loadItems || hasWorkspacePageSearch(pathname, params)))
+  const needLocal = Boolean(term && (loadItems || hasSearchableList(pathname)))
   const lastStarted = useRef(-Infinity)
   useEffect(() => {
     if (!needLocal) return

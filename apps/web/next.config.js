@@ -2,7 +2,6 @@ const fs = require('node:fs')
 const path = require('node:path')
 const createNextIntlPlugin = require('next-intl/plugin')
 const { devEdgeRewrites } = require('./src/lib/dev-edge-rewrites.cjs')
-const { legacyRedirects } = require('./src/lib/navigation/legacy-redirects.cjs')
 const { workspaceSourceAliases } = require('./src/lib/workspace-source-aliases.cjs')
 
 // Typed ICU arguments (experimental): next-intl writes a git-ignored `*.d.json.ts` beside each English namespace.
@@ -34,6 +33,8 @@ const nextConfig = {
   reactCompiler: true,
   reactStrictMode: true,
   poweredByHeader: false,
+  // Checks links against the pages that exist; `pagePath` in `shared/navigation` builds them.
+  typedRoutes: true,
   devIndicators: { position: 'bottom-right' },
   // Server Function traces include raw arguments such as login passwords.
   logging: { serverFunctions: false, incomingRequests: { ignore: [/^\/hooks\//] } },
@@ -80,35 +81,7 @@ const nextConfig = {
     beforeFiles: process.env.NODE_ENV === 'development' ? devEdgeRewrites(process.env.ORCHESTRATOR_API_URL) : [],
     afterFiles: [],
     fallback: []
-  }),
-  redirects: async () => {
-    return [
-      ...legacyRedirects,
-      // The machine page's Hardware and Edit subpages became Devices.
-      {
-        source: '/machines/vm/:hostId/:uuid/hardware',
-        destination: '/machines/vm/:hostId/:uuid/devices',
-        permanent: false
-      },
-      {
-        source: '/machines/vm/:hostId/:uuid/edit',
-        destination: '/machines/vm/:hostId/:uuid/devices',
-        permanent: false
-      },
-      { source: '/platform/apks', destination: '/registry?view=review', permanent: false },
-      {
-        source: '/security/network-policies',
-        destination: '/security/firewall',
-        permanent: true
-      },
-      { source: '/system/resources', destination: '/platform/services', permanent: true },
-      {
-        source: '/platform/services/display-sessions',
-        destination: '/platform/casting',
-        permanent: true
-      }
-    ]
-  }
+  })
 }
 
 module.exports = withNextIntl(nextConfig)

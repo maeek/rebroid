@@ -5,21 +5,15 @@ import { RuntimeGappsImageBuilderPageClient } from './gapps-page-client'
 import { loadRuntimeGappsBuilderPageData } from './gapps-page-data.server'
 
 export const RuntimeImageBuilderPageEntry = async ({ uploadedApkId }: { uploadedApkId?: string } = {}) => {
-  const [t, pages] = await Promise.all([
-    getTranslations('platformImageBuilder.page'),
-    getTranslations('shell.navigation.pages')
-  ])
+  const t = await getTranslations('platformImageBuilder.page')
   return (
     <OrchestratorPageBoundary
       load={loadRuntimeGappsBuilderPageData}
       fallback={requestId => (
         <PlatformRouteUnavailable
+          page='/admin/docker/images/build'
           requestId={requestId}
-          title={t('gappsTitle')}
           description={t('gappsUnavailableDescription')}
-          section={{ label: pages('docker') }}
-          trail={[{ label: pages('images'), href: '/runtime/images' }]}
-          breadcrumbLabel={t('breadcrumb')}
         />
       )}
     >

@@ -6,19 +6,15 @@ import { ExternalAdbPageClient, ExternalAdbPageLoading } from './page-client'
 import { loadExternalAdbPageData } from './page-data.server'
 
 const ExternalAdbPageContent = async () => {
-  const [t, tShell] = await Promise.all([
-    getTranslations('settingsCasting.externalAdb'),
-    getTranslations('shell.navigation.sections')
-  ])
+  const t = await getTranslations('settingsCasting.externalAdb')
   return (
     <OrchestratorPageBoundary
       load={loadExternalAdbPageData}
       fallback={requestId => (
         <PlatformRouteUnavailable
+          page='/admin/android/external-devices'
           requestId={requestId}
-          title={t('title')}
           description={t('unavailableDescription')}
-          section={{ label: tShell('administration'), href: '/admin' }}
         />
       )}
     >

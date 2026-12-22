@@ -26,6 +26,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { generateApiTokenAction, revokeApiTokenAction } from '@/server/users/actions/api-token-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { apiTokenExpiryDays, type ApiTokenSummary, type ApiTokenScope } from '@/shared/contracts/api-token'
+import { pagePath } from '@/shared/navigation/path'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
 import { SettingsBlock, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
@@ -255,7 +256,7 @@ export function AccountApiTokens({
       title={t('title')}
       description={
         <Link
-          href='/help/api'
+          href={pagePath('/help/api')}
           className='underline'
         >
           {t('reference')}

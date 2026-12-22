@@ -209,7 +209,7 @@ export const MachineViewSkeleton = ({
   view: VirtualMachineView
   administration?: boolean
 }) => {
-  if (view === 'devices' || (view === 'xml' && administration)) return <MachineHardwareSkeleton />
+  if (view === 'hardware' || (view === 'xml' && administration)) return <MachineHardwareSkeleton />
   if (view === 'xml') return <CodePanelSkeleton />
   if (view === 'health') return <HealthSkeleton />
   if (view === 'snapshots') return <SnapshotsSkeleton />

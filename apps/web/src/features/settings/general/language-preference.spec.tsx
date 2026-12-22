@@ -6,7 +6,10 @@ import { GeneralSettingsForm } from './general-settings-form'
 import type { Locale } from '@/i18n/locales'
 
 const mocks = vi.hoisted(() => ({ refresh: vi.fn(), saveLocale: vi.fn(), keepLocale: vi.fn(), toast: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/account/preferences',
+  useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() })
+}))
 vi.mock('@/server/users/actions/locale-actions', () => ({
   updateCurrentLocaleAction: mocks.saveLocale,
   keepCurrentLocaleAction: mocks.keepLocale

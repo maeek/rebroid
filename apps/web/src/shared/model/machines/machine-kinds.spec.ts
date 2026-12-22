@@ -28,7 +28,7 @@ describe('machine kinds', () => {
   it('links New straight to a single kind, to the chooser for several, and nowhere for none', () => {
     expect(newMachineDestination(availableMachineKinds({}))).toBeNull()
     expect(newMachineDestination(availableMachineKinds({ android: true }))).toBe('/machines/new/android')
-    expect(newMachineDestination(availableMachineKinds({ external: true }))).toBe('/machines/new/android?kind=external')
+    expect(newMachineDestination(availableMachineKinds({ external: true }))).toBe('/machines?connect=external')
     expect(newMachineDestination(availableMachineKinds({ android: true, external: true }))).toBe('/machines/new')
     expect(newMachineDestination(availableMachineKinds({ android: true, container: true }))).toBe(
       '/machines/new/android'
@@ -42,7 +42,7 @@ describe('machine kinds', () => {
   it.each([
     [false, false, false, null],
     [true, false, false, '/machines/new/android'],
-    [false, true, true, '/machines/new/android?kind=external'],
+    [false, true, true, '/machines?connect=external'],
     [false, true, false, null],
     [true, true, true, '/machines/new'],
     [true, true, false, '/machines/new/android']

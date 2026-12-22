@@ -88,7 +88,6 @@
     "header": {
       "startFromDevice": "Start from device",
       "moreActions": "More container actions",
-      "breadcrumb": "Container",
       "managed": "managed",
       "uptime": "up {uptime}"
     },
@@ -278,10 +277,6 @@
   },
   "containerCount": "{count, plural, one {# container} other {# containers}}",
   "header": {
-    "docker": "Docker",
-    "networks": "Networks",
-    "images": "Images",
-    "volumes": "Volumes",
     "containers": "Containers"
   },
   "badges": {

@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { purgeAllAuditEventsAction } from '@/server/audit/actions'
 import { actionOk, type ActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
 import { ActivityEventsTable } from './activity-events-table'
@@ -149,7 +150,10 @@ describe('audit log workspace', () => {
         application={{
           id: 'lab-1/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
           name: 'Build server',
-          href: '/machines/vm/lab-1/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+          href: pagePath('/machines/vm/[hostId]/[uuid]', {
+            hostId: 'lab-1',
+            uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
+          }),
           resourceType: 'virtual_machine'
         }}
       />

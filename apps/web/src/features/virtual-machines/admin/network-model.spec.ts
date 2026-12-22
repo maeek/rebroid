@@ -31,7 +31,7 @@ const network = (state: VirtualMachineNetwork['state'], overrides: Partial<Virtu
 
 describe('network model', () => {
   it('links a network by its encoded host and uuid', () => {
-    expect(networkHref(network('active'))).toBe('/virtual-machines/networks/lab%201/n-1')
+    expect(networkHref(network('active'))).toBe('/admin/virtual-machines/networks/lab%201/n-1')
   })
 
   it('writes a range with its prefix only when it has one', () => {

@@ -3,7 +3,9 @@
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { pagePath } from '@/shared/navigation/path'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
+import type { Route } from 'next'
 
 export const ViewerSplash = ({
   title,
@@ -17,7 +19,7 @@ export const ViewerSplash = ({
   title: string
   description: string
   detail?: string
-  appHref?: string
+  appHref?: Route
   retry?: boolean
   requestId?: string
   loading?: boolean
@@ -36,7 +38,9 @@ export const ViewerSplash = ({
     })
   }
   if (!loading) {
-    actions.push(appHref ? { label: t('openApp'), href: appHref } : { label: t('backToDevices'), href: '/machines' })
+    actions.push(
+      appHref ? { label: t('openApp'), href: appHref } : { label: t('backToDevices'), href: pagePath('/machines') }
+    )
   }
 
   return (

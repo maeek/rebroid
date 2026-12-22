@@ -28,7 +28,7 @@ const { push, refresh, topLoader } = vi.hoisted(() => ({
   refresh: vi.fn(),
   topLoader: { start: vi.fn(), setProgress: vi.fn(), done: vi.fn() }
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ push, refresh }) }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 vi.mock('nextjs-toploader', () => ({

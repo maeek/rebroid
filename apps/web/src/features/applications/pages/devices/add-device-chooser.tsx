@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { newVirtualMachineHref, type MachineKindId } from '@/shared/model/machines/machine-kinds'
+import { pagePath } from '@/shared/navigation/path'
 import { ConnectDeviceLink } from '@/shared/ui/device-frame/connect-device-link'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -73,7 +74,7 @@ const VirtualMachineArtwork = () => (
   </span>
 )
 
-const hrefOf = { managed: '/machines/new/android', virtualMachine: newVirtualMachineHref } as const
+const hrefOf = { managed: pagePath('/machines/new/android'), virtualMachine: newVirtualMachineHref } as const
 
 /** Each card opens its setup; connecting a phone opens the dialog over this page. */
 const AddDeviceChooserLink = ({ kind, children }: { kind: (typeof paths)[number]['kind']; children: ReactNode }) => {
@@ -108,10 +109,7 @@ export const AddDeviceChooser = ({
   const t = useTranslations('machines')
   return (
     <StandardPage>
-      <PageHeader
-        section={{ label: t('title'), href: '/machines' }}
-        title={t('chooser.title')}
-      />
+      <PageHeader page='/machines/new' />
       <PageContent>
         <div
           aria-busy={loading || undefined}

@@ -101,8 +101,8 @@ describe('workflow history retention settings', () => {
     })
     expect(orchestratorScheduledTasksClient.update).toHaveBeenCalledWith(builtIn.id, { payload: { retentionDays: 14 } })
     expect(requireAdmin).not.toHaveBeenCalled()
-    expect(revalidatePath).toHaveBeenCalledWith('/automations')
-    expect(revalidatePath).toHaveBeenCalledWith('/platform/scheduler')
+    expect(revalidatePath).toHaveBeenCalledWith('/automations/workflows')
+    expect(revalidatePath).toHaveBeenCalledWith('/admin/system/maintenance-tasks')
     expect(vi.mocked(recordAuditEvent).mock.lastCall?.[0]).toMatchObject({
       action: 'scheduled_task.update',
       details: { retentionDays: 14 }

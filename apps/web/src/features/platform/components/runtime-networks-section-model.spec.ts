@@ -28,7 +28,7 @@ describe('orchestrator networks section model', () => {
         gridQuery: { ownership: 'managed' },
         patch: { q: undefined }
       })
-    ).toBe('/runtime/networks')
+    ).toBe('/admin/docker/networks')
   })
 
   it('detects attached containers before danger network removal', () => {

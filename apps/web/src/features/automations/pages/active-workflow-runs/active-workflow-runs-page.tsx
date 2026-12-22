@@ -18,9 +18,8 @@ export const ActiveWorkflowRunsPage = ({
   return (
     <StandardPage gridToolbar>
       <PageHeader
-        title={t('activeRuns.title')}
+        page='/automations/runs/active'
         description={t('activeRuns.description')}
-        section={{ label: t('sections.automations') }}
       />
       <PageContent>
         <ActiveWorkflowRunsGrid
@@ -37,9 +36,8 @@ export const ActiveWorkflowRunsUnavailable = ({ requestId }: { requestId?: strin
   const t = useTranslations('automationPages')
   return (
     <PlatformRouteUnavailable
-      title={t('activeRuns.title')}
+      page='/automations/runs/active'
       description={t('activeRuns.description')}
-      section={{ label: t('sections.automations') }}
       requestId={requestId}
     />
   )

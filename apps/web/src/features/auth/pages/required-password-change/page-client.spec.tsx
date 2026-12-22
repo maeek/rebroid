@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { skipRequiredPasswordChangeAction } from '@/server/users/actions/complete-required-password-change-action'
 import { actionOk } from '@/shared/actions/action-result'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { renderWithLocale } from '@/test/i18n'
 import { RequiredPasswordChangePageClient } from './page-client'
 
@@ -11,7 +12,12 @@ vi.mock('@/server/users/actions/complete-required-password-change-action', () =>
   skipRequiredPasswordChangeAction: vi.fn()
 }))
 
-const props = { displayName: 'Admin', username: 'admin', passwordMinimumLength: 8, returnTo: '/machines?view=all' }
+const props = {
+  displayName: 'Admin',
+  username: 'admin',
+  passwordMinimumLength: 8,
+  returnTo: withQuery(pagePath('/machines'), { view: 'all' })
+}
 
 it('skips with empty password fields and returns to the requested console page', async () => {
   vi.mocked(skipRequiredPasswordChangeAction).mockResolvedValue(actionOk(undefined))

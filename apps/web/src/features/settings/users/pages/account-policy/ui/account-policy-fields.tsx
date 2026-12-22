@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { accountPolicyLimits, type AccountPolicy } from '@/shared/model/settings/account-policy'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
+import { pagePath } from '@/shared/navigation/path'
 import { LanguageSelect } from '@/shared/ui/language/language-select'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
@@ -203,7 +204,7 @@ export const AccountPolicyFields = ({
       <SettingsSection
         title={p('sessions.title')}
         description={p.rich('sessions.description', {
-          link: chunks => <ResourceLink href='/preferences/security'>{chunks}</ResourceLink>
+          link: chunks => <ResourceLink href={pagePath('/account/security')}>{chunks}</ResourceLink>
         })}
       >
         <SettingsField

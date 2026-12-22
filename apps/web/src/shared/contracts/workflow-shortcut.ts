@@ -5,6 +5,7 @@ import {
 } from '@rebroid/core/automation/workflow-inputs'
 import { z } from 'zod'
 import type { RunnableAutomationOption } from './automation'
+import type { Route } from 'next'
 
 const resourceId = z.string().min(1).max(120).regex(/^\S+$/)
 const label = (limit: number) =>
@@ -37,7 +38,7 @@ export interface ShortcutInputReview {
   values: Record<string, string>
   attachmentId?: string
 }
-export type ShortcutRunResult = { review: ShortcutInputReview } | { runId: string; viewerHref: string | null }
+export type ShortcutRunResult = { review: ShortcutInputReview } | { runId: string; viewerHref: Route | null }
 
 export const workflowShortcutInput = z.strictObject({
   name: label(60),

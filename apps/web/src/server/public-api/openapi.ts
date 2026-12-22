@@ -120,7 +120,7 @@ export function publicApiDocument() {
       title: 'Rebroid public API',
       version: '1.0.0',
       description:
-        'Use **Authorize** to enter a personal token from [Account security](/preferences/security). Choose an operation, select **Try it out**, and execute it against this installation. Mutations change real resources.'
+        'Use **Authorize** to enter a personal token from [Security](/account/security). Choose an operation, select **Try it out**, and execute it against this installation. Mutations change real resources.'
     },
     servers: [{ url: '/' }],
     paths,

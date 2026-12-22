@@ -22,6 +22,7 @@ const render = (ui: Parameters<typeof renderBase>[0], options?: Parameters<typeo
 const push = vi.fn<(href: string) => void>()
 
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
   useRouter: () => ({ push, refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(window.location.search)
 }))
@@ -97,7 +98,7 @@ describe('Triggers editor workflow', () => {
     expect(within(row).getByText('Queued', { exact: true })).toBeVisible()
     expect(within(row).getByRole('link', { name: 'Open run' })).toHaveAttribute(
       'href',
-      `/automations/${automationId}/traces?run=accepted-run`
+      `/automations/workflows/${automationId}/runs/accepted-run`
     )
   })
 
@@ -130,7 +131,7 @@ describe('Triggers editor workflow', () => {
   })
 
   it.each([
-    [true, inventoryLabels.create, '/machines/new/android?kind=managed'],
+    [true, inventoryLabels.create, '/machines/new/android'],
     [false, 'View machines', '/machines']
   ])('offers the missing app prerequisite with create permission %s', (canCreateApp, label, href) => {
     render(
@@ -152,7 +153,7 @@ describe('Triggers editor workflow', () => {
     const { rerender } = render(<AutomationTriggersPreview />)
     expect(screen.queryByRole('dialog')).toBeNull()
 
-    window.history.pushState(null, '', '/automations/triggers?create=1&tag=nightly')
+    window.history.pushState(null, '', '/automations/schedules?create=1&tag=nightly')
     rerender(<AutomationTriggersPreview />)
     const dialog = await screen.findByRole('dialog', { name: 'New schedule' })
     expect(within(dialog).getByRole('combobox', { name: /Workflow/ })).toHaveValue('')
@@ -165,7 +166,7 @@ describe('Triggers editor workflow', () => {
   })
 
   it('preselects the saved workflow when creating its schedule', async () => {
-    window.history.replaceState(null, '', '/automations/triggers?create=1&workflow=preview-workflow')
+    window.history.replaceState(null, '', '/automations/schedules?create=1&workflow=preview-workflow')
     render(<AutomationTriggersPreview />)
     const dialog = await screen.findByRole('dialog', { name: 'New schedule' })
     expect(within(dialog).getByRole('combobox', { name: /Workflow/ })).toHaveValue('Daily inventory check')

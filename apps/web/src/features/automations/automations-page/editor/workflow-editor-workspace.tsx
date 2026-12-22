@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { cn } from '@/lib/utils'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
-import { PageBreadcrumbs } from '@/shared/ui/page/page-breadcrumbs'
 import { PageContent } from '@/shared/ui/page/page-layout'
+import { PageTrail } from '@/shared/ui/page/page-trail'
 import { WorkspaceSearchSlot } from '@/shared/ui/workspace-search/header-slot'
 import { handleEditorHistoryShortcut, type useAutomationEditorHistory } from './use-automation-editor-history'
 import styles from './workflow-editor-workspace.module.css'
@@ -92,8 +92,9 @@ export const WorkflowEditorWorkspace = ({
             'xl:pointer-events-auto xl:flex xl:h-11 xl:max-w-[36rem] xl:flex-none xl:items-center xl:rounded-full xl:bg-surface-band xl:px-4'
           )}
         >
-          <PageBreadcrumbs
-            items={[{ label: t('breadcrumb'), href: '/automations' }, { label: title }]}
+          <PageTrail
+            page='/automations/workflows/[id]'
+            resource={title}
             className={cn(
               'lg:mt-0 [&>ol]:min-h-(--page-header-control-size) [&>ol]:flex-nowrap [&>ol]:items-center',
               // The trail stays on one line, so the parent links keep their width and only the title truncates.

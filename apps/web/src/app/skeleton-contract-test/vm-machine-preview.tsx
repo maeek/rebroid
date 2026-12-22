@@ -11,6 +11,7 @@ import {
 import { MachinePageClient } from '@/features/virtual-machines/machine/machine-page-client'
 import { MachinePageLoading } from '@/features/virtual-machines/machine/machine-page-loading'
 import { virtualMachineViews, type VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
+import { pagePath } from '@/shared/navigation/path'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { ConsolePlayerPreview, type PreviewState } from './console-player-preview'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
@@ -99,7 +100,7 @@ export const VmMachinePreview = ({
           application={{
             id: `${previewDetail.machine.hostId}/${previewDetail.machine.uuid}`,
             name: 'Build server',
-            href: `/machines/vm/${previewDetail.machine.hostId}/${previewDetail.machine.uuid}`,
+            href: pagePath('/machines/vm/[hostId]/[uuid]/activity', previewDetail.machine),
             resourceType: 'virtual_machine'
           }}
         />

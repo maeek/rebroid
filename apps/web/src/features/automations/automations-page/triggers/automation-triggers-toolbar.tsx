@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { pagePath, withHash } from '@/shared/navigation/path'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import { AutomationGridFilterControls, automationGridFilterSummary } from '../shared/automation-grid-filter-controls'
 import { allFilterValue } from '../shared/grid-query-utils'
@@ -65,9 +66,10 @@ export const AutomationTriggersToolbar = ({
             key: schedule.id,
             title: schedule.name,
             detail: schedule.description || t('searchDetail'),
-            href:
-              `/automations/${encodeURIComponent(schedule.automationId)}` +
-              `#schedule-${encodeURIComponent(schedule.id)}`
+            href: withHash(
+              pagePath('/automations/workflows/[id]', { id: schedule.automationId }),
+              `schedule-${schedule.id}`
+            )
           })),
         onChange: onSearchChange,
         onSubmit: onSearchSubmit

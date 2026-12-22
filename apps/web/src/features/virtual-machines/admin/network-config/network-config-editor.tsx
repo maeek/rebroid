@@ -63,6 +63,7 @@ import {
 } from './network-settings-model'
 import { NetworkSubnetMap } from './network-subnet-map'
 import type { VirtualMachineNetwork, VirtualMachineNetworkConfig } from '@/shared/contracts/virtual-machines'
+import type { Route } from 'next'
 
 const kindIcons = {
   nat: IconWorldShare,
@@ -1094,7 +1095,7 @@ export const NetworkConfigEditor = ({
 }
 
 /** Shown instead of the editor when the XML uses something only the XML editor changes. */
-export const NetworkConfigXmlOnly = ({ xmlHref }: { xmlHref: string }) => {
+export const NetworkConfigXmlOnly = ({ xmlHref }: { xmlHref: Route }) => {
   const t = useTranslations('virtualMachines.admin.networks.config')
   return (
     <Notice

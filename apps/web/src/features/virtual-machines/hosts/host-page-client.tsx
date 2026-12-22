@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
+import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
@@ -37,8 +38,10 @@ export type HostView = 'overview' | 'settings'
 
 const hostViews: readonly HostView[] = ['overview', 'settings']
 
+const hostPage = '/admin/virtual-machines/hosts/[hostId]'
+
 const hostViewHref = (hostId: string, view: HostView) =>
-  `/virtual-machines/hosts/${encodeURIComponent(hostId)}${view === 'overview' ? '' : `/${view}`}`
+  pagePath(view === 'overview' ? hostPage : `${hostPage}/${view}`, { hostId })
 
 /** Reads the page's inventory again once the host comes back, so it does not keep the reads from while it was down. */
 const useReloadOnConnect = (state: string | undefined) => {
@@ -78,7 +81,6 @@ const HostPage = ({
   inventory
 }: Omit<HostPageProps, 'view'> & { view: HostView }) => {
   const t = useTranslations('virtualMachines.hosts')
-  const navigation = useTranslations('shell.navigation')
   // A new key lives only in this page: leaving it drops the key for good.
   const [rekeyed, setRekeyed] = useState<RekeyedKey | null>(initialRekeyed ?? null)
   const [switching, setSwitching] = useState(initialSwitch !== undefined)
@@ -155,10 +157,8 @@ const HostPage = ({
   return (
     <StandardPage className='gap-2'>
       <PageHeader
-        section={{ label: navigation('groups.virtualMachines') }}
-        trail={[{ label: t('title'), href: '/virtual-machines/hosts' }]}
+        page={view === 'overview' ? hostPage : `${hostPage}/${view}`}
         title={host.name}
-        breadcrumbLabel={host.name}
         description={local ? t('local') : undefined}
         badges={
           <>

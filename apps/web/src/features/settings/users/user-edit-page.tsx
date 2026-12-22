@@ -88,10 +88,9 @@ export const UserEditPage = ({
     >
       <EditorPage className='gap-2'>
         <CompactPageHeader
+          page='/admin/security/users/[id]'
+          resource={user.username}
           inlineActions
-          section={{ label: t('page.section') }}
-          trail={[{ label: t('page.users'), href: '/security/users' }]}
-          breadcrumbLabel={user.username}
           title={draft.name || draft.username}
           leading={
             <Avatar className='size-12 max-sm:size-10'>

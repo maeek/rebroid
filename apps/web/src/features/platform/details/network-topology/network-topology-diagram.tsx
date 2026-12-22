@@ -39,6 +39,7 @@ import {
   type TopologyPolicy
 } from './network-topology-model'
 import styles from './network-topology.module.css'
+import type { Route } from 'next'
 import '@xyflow/react/dist/base.css'
 
 type TopologyFlowNode = Node<TopologyNodeData, 'topology'>
@@ -46,7 +47,7 @@ type TopologyFlowNode = Node<TopologyNodeData, 'topology'>
 const linkClassName =
   'nopan nodrag truncate rounded-control text-primary underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
-const Title = ({ href, children, mono = false }: { href: string | null; children: string; mono?: boolean }) =>
+const Title = ({ href, children, mono = false }: { href: Route | null; children: string; mono?: boolean }) =>
   href ? (
     <Link
       href={href}

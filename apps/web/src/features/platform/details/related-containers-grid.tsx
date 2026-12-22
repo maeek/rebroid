@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
 import { ContainerStateStatus } from '@/features/platform/components/runtime-containers-table-parts'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
@@ -41,7 +42,7 @@ export const RelatedContainersGrid = ({
     title: container.names[0] ?? container.shortId,
     detail: [container.image, container.applicationName].filter(Boolean).join(' · '),
     keywords: `${container.names.join(' ')} ${container.id} ${container.image} ${container.applicationId ?? ''} ${container.applicationName ?? ''}`,
-    href: `/runtime/containers/${encodeURIComponent(container.id)}`
+    href: pagePath('/admin/docker/containers/[id]', { id: container.id })
   }))
   const columns = useMemo<DataGridColumnDef<PlatformContainer>[]>(
     () => [
@@ -56,7 +57,7 @@ export const RelatedContainersGrid = ({
           <div className={`grid gap-1 ${styles.settingsStack}`}>
             <ResourceLink
               className='whitespace-normal break-words font-medium'
-              href={`/runtime/containers/${encodeURIComponent(row.original.id)}`}
+              href={pagePath('/admin/docker/containers/[id]', { id: row.original.id })}
             >
               {row.original.names[0] ?? row.original.shortId}
             </ResourceLink>
@@ -98,7 +99,7 @@ export const RelatedContainersGrid = ({
           if (relation === 'image' && container.imageId) {
             return (
               <ResourceLink
-                href={`/runtime/images/${encodeURIComponent(container.imageId)}`}
+                href={pagePath('/admin/docker/images/[id]', { id: container.imageId })}
                 className='whitespace-normal break-words'
               >
                 {container.image}
@@ -166,7 +167,7 @@ export const RelatedContainersGrid = ({
         rowContextMenu={row => (
           <>
             <ContextMenuItem asChild>
-              <Link href={`/runtime/containers/${row.original.id}`}>
+              <Link href={pagePath('/admin/docker/containers/[id]', { id: row.original.id })}>
                 <IconEye className='size-4' />
                 {t('details')}
               </Link>

@@ -1,264 +1,22 @@
-import type { ElementType } from 'react'
-import {
-  IconArchive,
-  IconBox,
-  IconBrandDocker,
-  IconBrowser,
-  IconCalendarTime,
-  IconCast,
-  IconChartHistogram,
-  IconDatabase,
-  IconDatabaseCog,
-  IconDeviceMobile,
-  IconDeviceDesktop,
-  IconDeviceMobileShare,
-  IconDevices,
-  IconHistory,
-  IconLogs,
-  IconNetwork,
-  IconPackage,
-  IconPuzzle,
-  IconSchema,
-  IconServer,
-  IconServer2,
-  IconServerSpark,
-  IconSettings,
-  IconShield,
-  IconShieldCheck,
-  IconShieldLock,
-  IconStack2,
-  IconTextRecognition,
-  IconToggleLeft,
-  IconTemplate,
-  IconTopologyStar3,
-  IconUser,
-  IconUsers,
-  IconWorld,
-  IconWorldShare
-} from '@tabler/icons-react'
-import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
-import type { NavigationHealthId } from './platform-health-context'
-import type shellMessages from '@/i18n/messages/en/shell.json'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
-import type { ShellUser } from '@/shared/contracts/shell-user'
-
-type NavigationPageKey = keyof (typeof shellMessages)['navigation']['pages']
-type NavigationGroupKey = keyof (typeof shellMessages)['navigation']['groups']
-/** Names a navigation page or group in the active language: `shell.navigation.pages.*` or `shell.navigation.groups.*`. */
-export type NavigationLabels = {
-  page: (key: NavigationPageKey) => string
-  group: (key: NavigationGroupKey) => string
-}
+import type { NavigationHealthId, NavigationIcon } from '@/shared/navigation/area'
+import type { NavigationPageGroup } from '@/shared/navigation/navigation'
+import type { Route } from 'next'
 
 export type NavigationVariant = 'sidebar' | 'rail' | 'drawer'
 
 export type NavigationItem = {
   name: string
-  href: string
-  Icon: ElementType<{ className?: string }>
-  feature?: FeatureFlagKey
+  href: Route
+  Icon: NavigationIcon
   healthId?: NavigationHealthId
-  /** The Administration entry in the workspace list, wherever it leads. */
-  administration?: true
-  shortcut?: { href: string; label: string; feature?: FeatureFlagKey }
+  shortcut?: { href: Route; label: string }
 }
 
-export function workspaceDestinations(
-  user: ShellUser,
-  workflowCatalogEnabled: boolean,
-  labels: NavigationLabels,
-  surface: 'all' | 'bottom-bar' = 'all'
-): NavigationItem[] {
-  const devices: NavigationItem = { name: labels.page('machines'), Icon: IconDevices, href: '/machines' }
-  const workflows: NavigationItem = { name: labels.page('workflows'), Icon: IconSchema, href: '/automations' }
-  const packages: NavigationItem = { name: labels.page('registry'), Icon: IconPackage, href: '/registry' }
-  const destinations = [devices]
-  if (surface === 'all' && (user.isPlatformAdmin || user.canBrowseApks || user.canReviewApks))
-    destinations.push(packages)
-  if (user.canManageWorkflows && workflowCatalogEnabled) destinations.push(workflows)
-  else if (user.canInspectRuns) destinations.push({ ...workflows, href: '/automations/runs/active' })
-  if (surface === 'bottom-bar') return destinations
-  if (user.isPlatformAdmin) {
-    destinations.push({
-      name: labels.page('administration'),
-      Icon: IconSettings,
-      href: '/admin',
-      healthId: 'system',
-      administration: true
-    })
-  }
-  return destinations
-}
-
-const inAdministration = (path: string) =>
-  ['/admin', '/platform', '/runtime', '/security', '/system'].some(root => isNavigationDestinationActive(path, root))
-
-export function workspaceDestinationActive(path: string, href: string) {
-  if (href === '/admin') return inAdministration(path)
-  return isNavigationDestinationActive(path, href)
-}
-
-export type NavigationGroup = {
-  /** Stable across languages, for remembering which groups are open. */
-  id: NavigationGroupKey
-  label: string
-  Icon: NavigationItem['Icon']
-  href?: string
-  items: NavigationItem[]
-  healthId?: NavigationHealthId
-  /** The group shows only while this feature is on; its items can carry their own flags too. */
-  feature?: FeatureFlagKey
-}
+export type NavigationGroup = Omit<NavigationPageGroup, 'items'> & { label: string; items: NavigationItem[] }
 
 export const hasChildWithSameHealth = (healthId: NavigationHealthId | undefined, items: NavigationItem[]) =>
   healthId !== undefined && items.some(item => item.healthId === healthId)
-
-type NavigationItemSource = Omit<NavigationItem, 'name'> & { name: NavigationPageKey }
-type NavigationGroupSource = Omit<NavigationGroup, 'label' | 'items'> & { items: NavigationItemSource[] }
-
-const adminSections: NavigationGroupSource[] = [
-  {
-    id: 'docker',
-    Icon: IconBrandDocker,
-    feature: 'feature.docker',
-    items: [
-      { name: 'dockerOverview', href: '/runtime/docker', Icon: IconBrandDocker, healthId: 'docker' },
-      { name: 'containers', href: '/runtime/containers', Icon: IconBox },
-      { name: 'images', href: '/runtime/images', Icon: IconStack2 },
-      { name: 'networks', href: '/runtime/networks', Icon: IconNetwork },
-      { name: 'volumes', href: '/runtime/volumes', Icon: IconDatabase }
-    ]
-  },
-  {
-    id: 'virtualMachines',
-    Icon: IconDeviceDesktop,
-    items: [
-      { name: 'vmHosts', href: '/virtual-machines/hosts', Icon: IconServer2, feature: 'feature.virtual-machines' },
-      {
-        name: 'vmMachines',
-        href: '/virtual-machines/machines',
-        Icon: IconDeviceDesktop,
-        feature: 'feature.virtual-machines'
-      },
-      {
-        name: 'vmNetworks',
-        href: '/virtual-machines/networks',
-        Icon: IconTopologyStar3,
-        feature: 'feature.virtual-machines'
-      },
-      {
-        name: 'vmStoragePools',
-        href: '/virtual-machines/storage-pools',
-        Icon: IconDatabaseCog,
-        feature: 'feature.virtual-machines'
-      },
-      {
-        name: 'vmTemplates',
-        href: '/virtual-machines/templates',
-        Icon: IconTemplate,
-        feature: 'feature.virtual-machines'
-      }
-    ]
-  },
-  {
-    id: 'android',
-    Icon: IconDeviceMobile,
-    feature: 'feature.android',
-    items: [
-      { name: 'androidDefaults', href: '/platform/runtime', Icon: IconDeviceMobile },
-      { name: 'sessions', href: '/platform/casting', Icon: IconCast, healthId: 'display' },
-      { name: 'viewerDefaults', href: '/platform/console', Icon: IconBrowser },
-      {
-        name: 'externalDevices',
-        href: '/platform/external-adb',
-        Icon: IconDeviceMobileShare,
-        feature: 'feature.external-devices'
-      }
-    ]
-  },
-  {
-    id: 'networking',
-    Icon: IconWorld,
-    items: [
-      {
-        name: 'firewall',
-        href: '/security/firewall',
-        Icon: IconShield,
-        feature: 'feature.firewall',
-        healthId: 'firewall'
-      },
-      {
-        name: 'egressGateways',
-        href: '/security/egress-gateways',
-        Icon: IconWorldShare,
-        feature: 'feature.egress-gateways'
-      }
-    ]
-  },
-  {
-    id: 'system',
-    Icon: IconServer,
-    healthId: 'system',
-    items: [
-      // Search only: the sidebar has its own Overview link.
-      { name: 'overview', href: '/platform', Icon: IconChartHistogram },
-      { name: 'systemMetrics', href: '/platform/services', Icon: IconServerSpark, healthId: 'system' },
-      { name: 'featureManagement', href: '/platform/features', Icon: IconToggleLeft },
-      { name: 'maintenanceTasks', href: '/platform/scheduler', Icon: IconCalendarTime },
-      { name: 'backups', href: '/platform/backups', Icon: IconArchive },
-      { name: 'serviceLogs', href: '/platform/logging', Icon: IconLogs }
-    ]
-  },
-  {
-    id: 'integrations',
-    Icon: IconPuzzle,
-    items: [
-      { name: 'aiProviders', href: '/platform/ai', Icon: GradientSparklesIcon, feature: 'feature.ai' },
-      {
-        name: 'ocrConfiguration',
-        href: '/platform/ocr',
-        Icon: IconTextRecognition,
-        feature: 'feature.ocr',
-        healthId: 'ocr'
-      }
-    ]
-  },
-  {
-    id: 'security',
-    Icon: IconUsers,
-    items: [
-      { name: 'users', href: '/security/users', Icon: IconUser },
-      { name: 'groups', href: '/security/groups', Icon: IconUsers },
-      { name: 'accountPolicy', href: '/security/account-policy', Icon: IconShieldLock },
-      { name: 'auditLog', href: '/security/audit-log', Icon: IconHistory },
-      { name: 'securityAudit', href: '/security/security-audit', Icon: IconShieldCheck }
-    ]
-  }
-]
-
-export function administrationSections(
-  user: Pick<ShellUser, 'isPlatformAdmin' | 'canReviewApks'>,
-  enabled: (feature: FeatureFlagKey) => boolean,
-  labels: NavigationLabels
-): NavigationGroup[] {
-  // Reviewers act on APKs straight from the Registry, so only administrators have a section here.
-  if (!user.isPlatformAdmin) return []
-  return adminSections
-    .filter(group => !group.feature || enabled(group.feature))
-    .map(group => ({
-      ...group,
-      label: labels.group(group.id),
-      items: [
-        ...group.items
-          .filter(item => !item.feature || enabled(item.feature))
-          .map(item => ({ ...item, name: labels.page(item.name) }))
-      ]
-    }))
-    .filter(group => group.items.length > 0)
-}
-
-export const adminDestinationActive = (path: string, href: string) =>
-  isNavigationDestinationActive(path, href, href === '/platform')
 
 export const variantStyles = {
   sidebar: {
@@ -323,11 +81,8 @@ export const variantStyles = {
   }
 } as const
 
-export const isNavigationDestinationActive = (pathname: string, href: string, exact = false) =>
-  exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
-
 /** A recent machine shows only while the feature of its kind is on: external devices or virtual machines. */
 export const isRecentAppVisible = (
-  app: { connectionHref?: string | null; vm?: unknown },
+  app: { connectionHref?: Route | null; vm?: unknown },
   enabled: (feature: FeatureFlagKey) => boolean
 ) => (!app.connectionHref || enabled('feature.external-devices')) && (!app.vm || enabled('feature.virtual-machines'))

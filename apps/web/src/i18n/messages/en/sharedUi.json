@@ -105,10 +105,6 @@
     "cpus": "{count, plural, one {# logical CPU} other {# logical CPUs}}",
     "total": "Host total <strong>{value}</strong>"
   },
-  "serviceDetail": {
-    "section": "Administration",
-    "trail": "System health"
-  },
   "liveResources": {
     "title": "Live resources",
     "statsFailed": "Could not collect live container stats.",

@@ -59,7 +59,7 @@ describe('neutral loading content', () => {
   it.each(['healthy', 'offline'] as const)('does not infer %s service status during loading', status => {
     const view = renderToStaticMarkup(
       <ServiceDetailLayout
-        title='Service'
+        page='/admin/docker'
         refresh={null}
         loading
         health={{ status, ok: status === 'healthy', message: 'Ready' }}

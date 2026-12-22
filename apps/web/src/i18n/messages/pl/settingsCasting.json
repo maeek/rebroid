@@ -1,7 +1,6 @@
 {
   "failureWithReference": "{message} Identyfikator: {requestId}.",
   "displayService": {
-    "title": "Usługa wyświetlania",
     "unavailableDescription": "Sprawdzaj usługę wyświetlania i zarządzaj sesjami podglądu.",
     "previousSessionsTitle": "Wyświetlane są wcześniej zgłoszone sesje",
     "sessionsUnavailableTitle": "Sesje podglądu są niedostępne",
@@ -92,13 +91,12 @@
     "statusValue": "{status, select, created {Utworzona} active {Aktywna} released {Zwolniona} expired {Wygasła} other {{status}}}"
   },
   "externalAdb": {
-    "title": "Urządzenia zewnętrzne (ADB)",
     "unavailableDescription": "Zarządzaj brokerem urządzeń zewnętrznych i dozwolonymi punktami końcowymi TCP.",
     "brokerStatus": {
       "available": "Dostępny",
       "availableDetail": "Broker jest gotowy do weryfikowania urządzeń zewnętrznych i obsługi ich sesji podglądu.",
       "feature_disabled": "Urządzenia zewnętrzne są wyłączone",
-      "feature_disabledDetail": "Włącz urządzenia zewnętrzne w zarządzaniu funkcjami, aby zezwolić na rejestrację i podłączanie.",
+      "feature_disabledDetail": "Włącz Urządzenia zewnętrzne w sekcji System → Funkcje, aby zezwolić na rejestrację i podłączanie.",
       "not_configured": "Broker nie jest skonfigurowany",
       "not_configuredDetail": "Skonfiguruj zewnętrzny broker ADB we wdrożeniu, aby zezwolić na połączenia urządzeń.",
       "broker_unavailable": "Broker jest niedostępny",
@@ -127,7 +125,6 @@
       "description": "Strony urządzeń i podglądów obsługiwanych przez brokera.",
       "devices": "Urządzenia",
       "devicesDescription": "Telefony i maszyny wirtualne Androida, w tym połączone przez brokera.",
-      "viewerDefaults": "Domyślne ustawienia podglądu",
       "viewerDefaultsDescription": "Jakość strumienia i sterowanie dla nowych sesji podglądu."
     }
   },

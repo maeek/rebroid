@@ -7,16 +7,12 @@ export async function PlatformSchedulerPageEntry() {
   const result = await loadPlatformSchedulerPageData()
 
   if (!result.ok) {
-    const [t, tShell] = await Promise.all([
-      getTranslations('settingsScheduledTasks.page'),
-      getTranslations('shell.navigation.sections')
-    ])
+    const t = await getTranslations('settingsScheduledTasks.page')
     return (
       <PlatformRouteUnavailable
+        page='/admin/system/maintenance-tasks'
         requestId={result.requestId}
-        title={t('title')}
         description={t('description')}
-        section={{ label: tShell('administration') }}
       />
     )
   }

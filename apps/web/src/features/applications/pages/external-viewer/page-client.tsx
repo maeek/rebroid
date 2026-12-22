@@ -45,6 +45,7 @@ import {
 import { ExternalViewerControls } from './viewer-controls'
 import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device'
 import type { DisplayFrameSize } from '@rebroid/core/android/viewer-stream'
+import type { Route } from 'next'
 
 export function ExternalViewerPane({
   device,
@@ -175,7 +176,7 @@ function ExternalViewerPlaceholder({
   size: DisplayFrameSize
   title: string
   description: string
-  connectionHref?: string
+  connectionHref?: Route
   retry?: () => void
   alert?: boolean
   Icon?: Icon

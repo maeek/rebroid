@@ -10,6 +10,7 @@ import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
+import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
@@ -24,7 +25,7 @@ import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-lay
 import { VmResourceTile, vmResourceIcons } from '../grid/vm-grid-cells'
 import { BadgesSkeleton, BreadcrumbSkeleton, FieldsPanelSkeleton } from '../loading/vm-skeletons'
 import { CapacityBreakdown } from './capacity-bar'
-import { poolStateTone, poolViewHref, poolViews, type PoolView } from './inventory-model'
+import { poolStateTone, poolViewHref, poolViews, type PoolView, poolPage } from './inventory-model'
 import { DeactivatePoolsDialog, RemovePoolDialog, usePoolActions, type PoolTarget } from './pool-actions'
 import { VolumesGrid } from './volumes-grid'
 import type { VirtualMachineStoragePoolList, VirtualMachineVolumeList } from '@/shared/contracts/virtual-machines'
@@ -173,7 +174,7 @@ const PoolDangerZone = ({ pool, hostName }: { pool: Pool; hostName: string }) =>
         pool={confirming}
         hostName={hostName}
         onClose={() => setConfirming(null)}
-        onRemoved={() => router.replace('/virtual-machines/storage-pools')}
+        onRemoved={() => router.replace(pagePath('/admin/virtual-machines/storage-pools'))}
       />
     </SettingsSection>
   )
@@ -195,7 +196,6 @@ export const VolumesPageClient = ({
 }) => {
   const t = useTranslations('virtualMachines.admin.volumes.page')
   const tPool = useTranslations('virtualMachines.admin.pools.grid')
-  const navigation = useTranslations('shell.navigation')
   const failed = !loading && !data
   const refresh = useInventoryRefresh(data)
   const searchParams = useSearchParams()
@@ -214,7 +214,6 @@ export const VolumesPageClient = ({
         }
       : null
   const name = pool?.name ?? poolUuid ?? t('title')
-  const nameCrumb = placeholder ? <BreadcrumbSkeleton /> : name
   const overviewTarget = pool ?? tabTarget
   return (
     <StandardPage
@@ -222,15 +221,9 @@ export const VolumesPageClient = ({
       className='gap-2'
     >
       <CompactPageHeader
-        section={{ label: navigation('groups.virtualMachines') }}
-        trail={[
-          { label: t('section'), href: '/virtual-machines/storage-pools' },
-          ...(view === 'overview'
-            ? []
-            : [{ label: nameCrumb, href: overviewTarget ? poolViewHref(overviewTarget, 'overview') : undefined }])
-        ]}
+        page={view === 'overview' ? poolPage : `${poolPage}/${view}`}
+        resource={placeholder ? <BreadcrumbSkeleton /> : name}
         title={placeholder?.title ?? name}
-        breadcrumbLabel={view === 'overview' ? nameCrumb : t(`views.${view}`)}
         leading={
           <VmResourceTile
             icon={vmResourceIcons.pool}

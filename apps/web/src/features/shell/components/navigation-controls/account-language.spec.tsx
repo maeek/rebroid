@@ -1,11 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { NavigationAccount } from './account'
 import { navigationPopupPositions } from './popup-position'
 
 const mocks = vi.hoisted(() => ({ refresh: vi.fn(), saveLocale: vi.fn(), keepLocale: vi.fn(), toast: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
+  useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() })
+}))
 vi.mock('@/server/users/actions/locale-actions', () => ({
   updateCurrentLocaleAction: mocks.saveLocale,
   keepCurrentLocaleAction: mocks.keepLocale
@@ -14,10 +18,12 @@ vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }))
 
 const renderAccount = (localeSource: 'default' | 'user' = 'user') =>
   render(
-    <NavigationAccount
-      initialUser={{ name: 'Ada', avatarDataUrl: null, isPlatformAdmin: false, localeSource }}
-      popupPosition={navigationPopupPositions.sidebar}
-    />
+    <FeatureFlagsProvider manifest={null}>
+      <NavigationAccount
+        initialUser={{ name: 'Ada', avatarDataUrl: null, isPlatformAdmin: false, localeSource }}
+        popupPosition={navigationPopupPositions.sidebar}
+      />
+    </FeatureFlagsProvider>
   )
 
 const openLanguageMenu = () => {

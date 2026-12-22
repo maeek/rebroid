@@ -15,9 +15,10 @@ import {
   type NavigationVariant
 } from './protected-navigation-config'
 import { handleShellLink, type ShellNavigationHandler } from './shell-navigation-handler'
+import type { Route } from 'next'
 
 type NavLinkProps = {
-  href: string
+  href: Route
   label: string
   Icon: NavigationItem['Icon']
   healthId?: NavigationItem['healthId']
@@ -30,7 +31,7 @@ type NavLinkProps = {
 type SectionHeaderProps = {
   title: string
   variant: NavigationVariant
-  actionHref?: string
+  actionHref?: Route
   actionLabel?: string
   onNavigate?: ShellNavigationHandler
 }
@@ -42,7 +43,7 @@ const NavigationAddLink = ({
   className,
   onNavigate
 }: {
-  href: string
+  href: Route
   label: string
   variant: NavigationVariant
   className?: string
@@ -148,13 +149,13 @@ export const NestedNavigationMenu = ({
   onToggle
 }: {
   label: string
-  href?: string
+  href?: Route
   healthId?: NavigationItem['healthId']
   variant: Exclude<NavigationVariant, 'rail'>
   items: NavigationItem[]
   isOpen: boolean
   Icon: NavigationItem['Icon']
-  isActivePath: (href: string) => boolean
+  isActivePath: (href: Route) => boolean
   onNavigate?: ShellNavigationHandler
   onToggle: () => void
 }) => {

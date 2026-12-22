@@ -47,6 +47,6 @@ it.each([true, false])('shows an external run with trace permission %s', async c
 
   expect(await screen.findByRole('heading', { name: run.automationName! })).toBeVisible()
   const trace = screen.queryByRole('link', { name: 'Open full trace' })
-  if (canViewFullTrace) expect(trace).toHaveAttribute('href', '/automations/workflow-id/traces?run=run-id')
+  if (canViewFullTrace) expect(trace).toHaveAttribute('href', '/automations/workflows/workflow-id/runs/run-id')
   else expect(trace).not.toBeInTheDocument()
 })

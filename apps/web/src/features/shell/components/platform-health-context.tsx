@@ -10,8 +10,8 @@ import {
   type DisplayServiceHealth
 } from '@/shared/model/diagnostics/service-health'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
+import type { NavigationHealthId } from '@/shared/navigation/area'
 
-export type NavigationHealthId = 'system' | 'display' | 'firewall' | 'docker' | 'ocr'
 type ServiceState = ReturnType<typeof serviceHealthState>
 type ServiceIssue = Exclude<ServiceState, { label: 'Healthy' }>
 export type NavigationHealthStatus = {

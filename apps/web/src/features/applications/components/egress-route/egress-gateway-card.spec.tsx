@@ -131,6 +131,9 @@ describe('EgressGatewayCard', () => {
         <Card options={[]} />
       </EgressRouteApiProvider>
     )
-    expect(screen.getByRole('link', { name: 'Add gateway' })).toHaveAttribute('href', '/security/egress-gateways')
+    expect(screen.getByRole('link', { name: 'Add gateway' })).toHaveAttribute(
+      'href',
+      '/admin/networking/egress-gateways'
+    )
   })
 })

@@ -88,7 +88,6 @@
     "header": {
       "startFromDevice": "Uruchom z urządzenia",
       "moreActions": "Więcej akcji kontenera",
-      "breadcrumb": "Kontener",
       "managed": "zarządzany",
       "uptime": "działa od {uptime}"
     },
@@ -278,10 +277,6 @@
   },
   "containerCount": "{count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}",
   "header": {
-    "docker": "Docker",
-    "networks": "Sieci",
-    "images": "Obrazy",
-    "volumes": "Woluminy",
     "containers": "Kontenery"
   },
   "badges": {

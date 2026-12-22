@@ -1,5 +1,7 @@
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { pagePath } from '@/shared/navigation/path'
 import type { PlatformContainer, PlatformNetwork } from '@/shared/contracts/platform'
+import type { Route } from 'next'
 import type { useTranslations } from 'next-intl'
 
 export type NetworkDetachNetwork = Pick<PlatformNetwork, 'id' | 'name' | 'driver' | 'labels'>
@@ -18,7 +20,7 @@ export type NetworkDetachContainer = Pick<
 >
 
 export type NetworkDetachPlan =
-  { kind: 'blocked'; reason: string; link?: { label: string; href: string } } | { kind: 'allowed'; warnings: string[] }
+  { kind: 'blocked'; reason: string; link?: { label: string; href: Route } } | { kind: 'allowed'; warnings: string[] }
 
 /** Translates the plan's copy; `platformDetails.networkDetach`. */
 export type NetworkDetachTranslator = ReturnType<typeof useTranslations<'platformDetails.networkDetach'>>
@@ -48,7 +50,7 @@ export const planNetworkDetach = (
     return {
       kind: 'blocked',
       reason: t('blocked.egressNetwork'),
-      link: { label: t('openEgressGateways'), href: '/security/egress-gateways' }
+      link: { label: t('openEgressGateways'), href: pagePath('/admin/networking/egress-gateways') }
     }
   }
   if (managedNetwork && component !== 'network') {
@@ -63,7 +65,7 @@ export const planNetworkDetach = (
       reason: container.applicationName
         ? t('blocked.device', { device: container.applicationName })
         : t('blocked.unnamedDevice'),
-      link: { label: t('openDevice'), href: `/machines/android/${encodeURIComponent(container.applicationId)}` }
+      link: { label: t('openDevice'), href: pagePath('/machines/android/[slug]', { slug: container.applicationId }) }
     }
   }
   if (container.managed) {

@@ -25,8 +25,10 @@ import {
 import { focusRingClassName } from '@/components/ui/surface'
 import { localeNames, locales } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
-import { AccountAvatar, accountDestinations } from './account-details'
+import { areaNavigation } from '@/shared/navigation/navigation'
+import { AccountAvatar } from './account-details'
 import { useAccountLanguage } from './account-language'
 import { AccountThemeSwatch, accountThemeOptions } from './account-theme'
 import type { NavigationPopupPosition } from './popup-position'
@@ -62,6 +64,8 @@ export const NavigationAccount = ({
   showName?: boolean
 }) => {
   const t = useTranslations('shell.account')
+  const pageName = useTranslations('shell.navigation.pages')
+  const { isFeatureEnabled } = useFeatureFlags()
   const tCommon = useTranslations('common')
   const { theme } = useTheme()
   const setTheme = useThemeTransition()
@@ -210,13 +214,13 @@ export const NavigationAccount = ({
         ) : null}
         {submenu === null ? (
           <>
-            {accountDestinations.map(({ href, labelKey, Icon }) => (
+            {areaNavigation('/account/preferences', initialUser, isFeatureEnabled).map(({ href, title, Icon }) => (
               <DropdownMenuItem
                 asChild
                 key={href}
               >
                 <Link href={href}>
-                  <Icon className='size-3.5 text-foreground-muted' /> {t(labelKey)}
+                  <Icon className='size-3.5 text-foreground-muted' /> {pageName(title)}
                 </Link>
               </DropdownMenuItem>
             ))}

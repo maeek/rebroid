@@ -13,7 +13,7 @@ export type ServicesTranslator = ReturnType<typeof useTranslations<'platformServ
 export const serviceMeta: Record<
   ServiceId,
   {
-    href: string
+    page: '/admin/integrations/ocr' | '/admin/networking/firewall'
     icon: ReactNode
     endpointPlaceholder: string
     featureKey: FeatureFlagKey
@@ -21,13 +21,13 @@ export const serviceMeta: Record<
 > = {
   ocr: {
     featureKey: 'feature.ocr',
-    href: '/platform/ocr',
+    page: '/admin/integrations/ocr',
     icon: <IconTextRecognition className='size-5' />,
     endpointPlaceholder: 'http://ocr-sidecar:4300'
   },
   firewall: {
     featureKey: 'feature.firewall',
-    href: '/security/firewall',
+    page: '/admin/networking/firewall',
     icon: <IconShield className='size-5' />,
     endpointPlaceholder: '/run/rebroid-firewall/agent.sock'
   }

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { DefinitionFileButton } from './definition-file-button'
 import { describeDefinitionError } from './device-definition'
 import { readDeviceDefinitionFile, storeImportDraft } from './import-draft'
@@ -30,7 +31,7 @@ export const ImportDefinitionButton = () => {
         return
       }
       const key = storeImportDraft({ fileName: result.fileName, text: result.text })
-      router.push(`/machines/new/android?${new URLSearchParams({ kind: 'managed', import: key })}`)
+      router.push(withQuery(pagePath('/machines/new/android'), new URLSearchParams({ kind: 'managed', import: key })))
     } catch {
       toast({ title: t('importFailed', { file: file.name }), description: t('error.unreadable'), variant: 'danger' })
     } finally {

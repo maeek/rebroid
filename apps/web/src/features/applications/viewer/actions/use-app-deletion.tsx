@@ -10,6 +10,7 @@ import { requestApplicationDeletionAction } from '@/server/orchestrator/applicat
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
+import { pagePath } from '@/shared/navigation/path'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
@@ -38,7 +39,7 @@ export const useAppDeletion = (app: AppDefinition | undefined, initialSettings: 
       unwrapActionResult(await requestApplicationDeletionAction(app.id))
       notifyRecentAppsUpdated()
       setOpen(false)
-      router.push('/machines')
+      router.push(pagePath('/machines'))
     } catch (error) {
       toast({
         title: isProvisioning ? t('cancelFailed') : t('deleteFailed'),

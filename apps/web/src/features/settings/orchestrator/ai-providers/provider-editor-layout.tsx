@@ -27,11 +27,10 @@ export const ProviderEditorLayout = ({
   return (
     <EditorPage className='gap-2'>
       <CompactPageHeader
+        page='/admin/integrations/ai-providers/[providerId]'
+        resource={provider.label}
         inlineActions
-        section={{ label: t('section'), href: '/admin' }}
-        trail={[{ label: t('ai.title'), href: '/platform/ai' }]}
         title={loading ? <Skeleton className='h-9 w-48 max-w-[50vw] max-sm:h-7' /> : provider.label}
-        breadcrumbLabel={provider.label}
         leading={<GradientSparklesIcon className='size-8 max-sm:size-5' />}
         meta={loading ? <Skeleton className='h-4 w-40' /> : availability}
         actions={actions}

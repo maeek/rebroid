@@ -1,7 +1,5 @@
 {
   "page": {
-    "title": "Kopie zapasowe",
-    "section": "Administracja",
     "description": "Twórz kopie zapasowe kont, urządzeń, przepływów pracy i ustawień w pliku na hoście. Aby przywrócić kopię, wybierz Przywróć w menu jej wiersza.",
     "unavailableDescription": "Twórz kopie zapasowe kont, urządzeń, przepływów pracy i ustawień w pliku na hoście i pobieraj je.",
     "upload": "Prześlij",

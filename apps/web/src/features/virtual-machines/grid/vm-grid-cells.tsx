@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { MachineStateTone } from '@/shared/model/machines/machine-state-tone'
+import type { Route } from 'next'
 
 /**
  * The first cell of a row sets its height, as Docker's two-line name cells do. Single-line cells would otherwise
@@ -35,7 +36,7 @@ export const VmStateStatus = ({ tone, label }: { tone: MachineStateTone; label: 
 )
 
 /** The chevron at the end of a row that opens the row's page. */
-export const VmRowOpenAction = ({ label, href }: { label: string; href: string }) => {
+export const VmRowOpenAction = ({ label, href }: { label: string; href: Route }) => {
   const router = useRouter()
   return (
     <RowActionButton
@@ -48,7 +49,7 @@ export const VmRowOpenAction = ({ label, href }: { label: string; href: string }
 }
 
 /** The row menu's entry that opens the row's page. */
-export const VmOpenMenuItem = ({ label, href }: { label: string; href: string }) => (
+export const VmOpenMenuItem = ({ label, href }: { label: string; href: Route }) => (
   <ContextMenuItem asChild>
     <Link href={href}>
       <IconEye className='size-4' />
@@ -81,7 +82,7 @@ export const VmResourceTile = ({ icon: Glyph, size = 'row' }: { icon: Icon; size
 )
 
 /** A row's name as a link to its page, after its icon tile, as the machines grid shows machines. */
-export const VmNameCell = ({ icon, href, name }: { icon: Icon; href: string; name: string }) => (
+export const VmNameCell = ({ icon, href, name }: { icon: Icon; href: Route; name: string }) => (
   <span className='flex min-w-0 items-center gap-2'>
     <VmResourceTile icon={icon} />
     <ResourceLink

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { pagePath } from '@/shared/navigation/path'
 import { DesktopMiniPlayer } from './desktop-mini-player'
 
 it('offers compact and expanded actions without replacing the player frame', () => {
@@ -11,7 +12,7 @@ it('offers compact and expanded actions without replacing the player frame', () 
     <TooltipProvider>
       <DesktopMiniPlayer
         name='Maps'
-        viewerHref='/viewer/devices/maps'
+        viewerHref={pagePath('/viewer/devices/[id]', { id: 'maps' })}
         expanded={expanded}
         canExpand={canExpand}
         inlineStyle={inlineStyle}
@@ -71,7 +72,7 @@ it('snaps a drag from the collapsed display to the nearest edge and keeps the ed
     <TooltipProvider>
       <DesktopMiniPlayer
         name='Maps'
-        viewerHref='/viewer/devices/maps'
+        viewerHref={pagePath('/viewer/devices/[id]', { id: 'maps' })}
         expanded={false}
         canExpand
         onExpandedChange={onExpandedChange}
@@ -145,7 +146,7 @@ it('resizes the expanded display with a fixed aspect ratio and places tools inwa
     <TooltipProvider>
       <DesktopMiniPlayer
         name='Maps'
-        viewerHref='/viewer/devices/maps'
+        viewerHref={pagePath('/viewer/devices/[id]', { id: 'maps' })}
         expanded
         canExpand
         aspectRatio={0.5}

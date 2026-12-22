@@ -17,7 +17,10 @@ import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const refresh = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh }) }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh })
+}))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({
   acceptHostKeyAction: vi.fn(),

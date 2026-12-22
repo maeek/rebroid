@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { afterClosingBackEntry, previousPageUrl } from '@/lib/navigation/back-layers'
 import { useBackLayer } from './use-back-layer'
+import type { Route } from 'next'
 
 type PendingNavigation = { href: string } | { back: true }
 
@@ -36,7 +37,7 @@ export const useUnsavedNavigation = ({
   onDiscard
 }: {
   hasUnsavedChanges: boolean
-  push: (href: string) => void
+  push: (href: Route) => void
   preservesDraft?: (destination: URL, current: URL) => boolean
   onDiscard?: () => void
 }) => {
@@ -52,7 +53,7 @@ export const useUnsavedNavigation = ({
     'guard'
   )
 
-  const requestNavigation = (href: string) => {
+  const requestNavigation = (href: Route) => {
     if (hasUnsavedChanges) setPendingNavigation({ href })
     else push(href)
   }
@@ -70,7 +71,7 @@ export const useUnsavedNavigation = ({
       }
       const url = new URL(pendingNavigation.href, window.location.href)
       if (url.origin === window.location.origin) {
-        push(`${url.pathname}${url.search}${url.hash}`)
+        push(`${url.pathname}${url.search}${url.hash}` as Route)
         return
       }
       window.location.assign(url.href)

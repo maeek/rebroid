@@ -15,7 +15,7 @@ async function inspectNewestMatch(browser, origin, signedIn, expected) {
   })
   try {
     const page = await context.newPage()
-    await page.goto('/security/audit-log?action=' + rareAction, { waitUntil: 'commit' })
+    await page.goto('/admin/security/audit-log?action=' + rareAction, { waitUntil: 'commit' })
     const rows = page.getByRole('row', { name: /^Inspect Update trigger by / })
     await rows.first().waitFor()
     assert.equal(await rows.count(), expected / interval + 1)

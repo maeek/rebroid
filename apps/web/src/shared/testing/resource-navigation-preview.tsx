@@ -9,6 +9,7 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { ResourceNavigationMotionScope } from '@/shared/ui/resource-navigation-motion-scope'
+import type { Route } from 'next'
 
 const sections = [
   { id: 'overview', label: 'Overview', Icon: IconLayoutDashboard },
@@ -40,7 +41,7 @@ export const ResourceNavigationPreview = () => {
                 label,
                 icon: <Icon className='size-3.5' />,
                 current: id === current,
-                href: `/skeleton-contract-test?editor=resource-navigation&section=${id}`
+                href: `/skeleton-contract-test?editor=resource-navigation&section=${id}` as Route
               }))}
             />
           </ResourceNavigationMotionScope>

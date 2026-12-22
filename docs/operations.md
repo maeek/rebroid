@@ -4,7 +4,7 @@ Run `docker compose` commands from the `deploy` directory, where `.env` selects 
 
 ## Health and logs
 
-**Administration → Server → System health** shows the state of every service and the Rebroid version under **This host**. For the managed display service and the external device broker, **View logs** opens the container's recent output.
+**Administration → System → Health** shows the state of every service and the Rebroid version under **This host**. For the managed display service and the external device broker, **View logs** opens the container's recent output.
 
 From the host:
 
@@ -17,7 +17,7 @@ Service names are `rebroid` (the orchestrator, web console and nginx), `display-
 
 ### Log level
 
-Rebroid logs at **Info** by default: errors, warnings, and events such as services starting, devices starting and stopping, and backups. Individual requests are not logged. To troubleshoot, open **Administration → Server → Service logs**, set **Debug** for the service you are looking at and read its entries on the same page; switch back afterwards, because debug logs grow quickly. The orchestrator, web console, display service and external devices broker each have their own level and apply a change within 30 seconds. Service logs are diagnostic output; what people did is in the **Audit log**.
+Rebroid logs at **Info** by default: errors, warnings, and events such as services starting, devices starting and stopping, and backups. Individual requests are not logged. To troubleshoot, open **Administration → System → Logs**, set **Debug** for the service you are looking at and read its entries on the same page; switch back afterwards, because debug logs grow quickly. The orchestrator, web console, display service and external devices broker each have their own level and apply a change within 30 seconds. Service logs are diagnostic output; what people did is in the **Audit log**.
 
 `REBROID_LOG_LEVEL` in `deploy/.env` (`error`, `warn`, `info` or `debug`) sets the level services start with until a level is saved in the console. nginx and the OCR service follow only `REBROID_LOG_LEVEL`, after a restart: below `debug`, nginx logs only server errors.
 
@@ -27,10 +27,10 @@ Rebroid logs at **Info** by default: errors, warnings, and events such as servic
 
 - Check the device's **Diagnostics** tab for logs and **Startup timings**.
 - If the container exits immediately, check binder support with the [ReDroid host checks](deployment.md#redroid-host-checks).
-- If you enabled GPU rendering, switch back to **Software** under **Administration → Device settings → Android defaults** and start the device again.
+- If you enabled GPU rendering, switch back to **Software** under **Administration → Android → Defaults** and start the device again.
 - If startup fails with "Could not block apps on the device from connecting to it", Android's `iptables` could not add a rule inside the device. On privileged devices, Rebroid adds that rule so apps cannot reach the device's root ADB service. Load the iptables filter modules on the host as described in [ReDroid host checks](deployment.md#redroid-host-checks), then start the device again.
-- If **System health** reports reduced ADB protection for privileged devices, load `xt_owner` and `xt_addrtype` the same way and restart those devices.
-- If Android boots but ADB times out, use **Restart display service** under **Administration → Device settings → Display service** (this interrupts open viewers) and retry.
+- If **Health** reports reduced ADB protection for privileged devices, load `xt_owner` and `xt_addrtype` the same way and restart those devices.
+- If Android boots but ADB times out, use **Restart display service** under **Administration → Android → Display** (this interrupts open viewers) and retry.
 - If Start and Restart both fail, stop the device and choose **Runtime actions → Recreate runtime**.
 
 ### Viewer problems
@@ -45,7 +45,7 @@ Open **Streaming settings** in the viewer to see the transport, Android image an
 
 ### Container engine problems
 
-Open **Administration → Server → Docker → Infrastructure diagnostics** to see failed and slow requests. **Operation limits → Edit limits** adjusts concurrency and timeouts. On the host:
+Open **Administration → Docker → Infrastructure diagnostics** to see failed and slow requests. **Operation limits → Edit limits** adjusts concurrency and timeouts. On the host:
 
 ```bash
 docker info
@@ -69,7 +69,7 @@ The upload shows its speed while it runs. If it stays far below your upload band
 
 ## Backups
 
-Administrators back up and restore Rebroid under **Administration → Server → Backups**. A backup is one zip file with accounts, devices, workflows, run history, settings and the keys for workflow secrets and MFA. Device data, uploaded APKs and the external ADB key are optional.
+Administrators back up and restore Rebroid under **Administration → System → Backups**. A backup is one zip file with accounts, devices, workflows, run history, settings and the keys for workflow secrets and MFA. Device data, uploaded APKs and the external ADB key are optional.
 
 Backups are kept in the `backups` volume, at `/app/backups` in the `rebroid` container. To keep them on another disk, mount a host directory there instead, for example in `deploy/compose.override.yaml`:
 
@@ -84,7 +84,7 @@ services:
 
 ### Create a backup
 
-1. Open **Administration → Server → Backups** and choose **Create backup**.
+1. Open **Administration → System → Backups** and choose **Create backup**.
 2. Choose what to include:
    - **Device data** copies each device's Android data. Without it, restored devices start empty. **Skip user files** leaves out Downloads, photos, videos and music, and keeps app data.
    - **Running devices**: skip them, or stop them for the copy and start them again afterwards. Devices can't start while their data is being copied. A device whose owner has reached their open-device limit in the meantime stays stopped; the finished backup lists it.
@@ -113,7 +113,7 @@ After a restore:
 
 The restore refuses to run when `deploy/.env` sets `WORKFLOW_INPUT_ENCRYPTION_KEYS` or `MFA_ENCRYPTION_KEY`, because the backup brings its own keys. Remove them first.
 
-**From the console.** Under **Administration → Server → Backups**, choose **Restore** on a backup, or **Upload** a backup from another host first. Rebroid checks the backup while it keeps running and shows what will change. When you confirm, it waits for running workflows, image builds and image pulls to finish, stops every device, restarts and applies the restore. If that work is still running after five minutes, the restore stops, names it, and nothing changes: cancel it or let it finish, then restore again. **Keep current device data** keeps a copy of the devices' current data, so a failed restore can put it back; turn it off only when there isn't enough space. A console restore needs the default `rebroid` service. If you run the orchestrator and web console as separate containers, use the command line.
+**From the console.** Under **Administration → System → Backups**, choose **Restore** on a backup, or **Upload** a backup from another host first. Rebroid checks the backup while it keeps running and shows what will change. When you confirm, it waits for running workflows, image builds and image pulls to finish, stops every device, restarts and applies the restore. If that work is still running after five minutes, the restore stops, names it, and nothing changes: cancel it or let it finish, then restore again. **Keep current device data** keeps a copy of the devices' current data, so a failed restore can put it back; turn it off only when there isn't enough space. A console restore needs the default `rebroid` service. If you run the orchestrator and web console as separate containers, use the command line.
 
 **On a new host.** Install Rebroid, sign in with the initial administrator password and choose **Restore from backup**. It's offered only while the new instance is still empty.
 
@@ -146,7 +146,7 @@ Android profile data is stored in separate volumes created per device and profil
 
 ## Docker volume sizes
 
-**Administration → Server → Volumes** shows each volume's size from its last measurement. Measuring reads every file in a volume, so Rebroid measures only when you ask: choose **Measure sizes** for the volumes the search and filters show, select volumes and choose **Measure selected**, or open a volume and choose **Measure**. Choose **Stop** on the progress notice to stop a measurement; volumes measured so far keep their new sizes. To keep sizes current, add a task with the **Measure Docker volume sizes** job under **Maintenance tasks** and schedule it for a quiet time. Backup size estimates use the same sizes.
+**Administration → Docker → Volumes** shows each volume's size from its last measurement. Measuring reads every file in a volume, so Rebroid measures only when you ask: choose **Measure sizes** for the volumes the search and filters show, select volumes and choose **Measure selected**, or open a volume and choose **Measure**. Choose **Stop** on the progress notice to stop a measurement; volumes measured so far keep their new sizes. To keep sizes current, add a task with the **Measure Docker volume sizes** job under **Maintenance tasks** and schedule it for a quiet time. Backup size estimates use the same sizes.
 
 A volume that can't be measured shows **Couldn't measure** and the reason on its page, for example a volume backed by a host folder that no longer exists. The other volumes are still measured.
 
@@ -182,7 +182,7 @@ docker compose up -d
 
 ## Turn off Android or Docker
 
-Turning off **Android** or **Docker** under **Administration → Features & integrations → Feature management** first shows what it stops. Turning off Docker turns off Android too.
+Turning off **Android** or **Docker** under **Administration → System → Features** first shows what it stops. Turning off Docker turns off Android too.
 
 While Android turns off, its row reads **Turning off…**. Rebroid lets each device's running work finish, ends its viewers, stops it and removes its container and its own network with that network's firewall and egress rules. It detaches connected phones and VMs. Device profiles, records and external device enrollments stay, so turning Android back on brings the devices back stopped. If a step fails, the row reads **Sync failed**: fix the cause, for example a stopped container engine, and choose **Retry**. Turning Android back on cancels a teardown that is still running. A teardown cut short by a restart resumes when the orchestrator starts.
 
@@ -198,7 +198,7 @@ To rotate, add a new random 32-byte key (64 hex digits) at the start of the comm
 
 **Broker ADB key** (trusted by your phones and VMs):
 
-1. Turn off **External devices** under **Administration → Features & integrations → Feature management**.
+1. Turn off **External devices** under **Administration → System → Features**.
 2. Back up and then delete the `external-adb-keys` volume, and recreate the broker with `docker compose up -d external-adb`.
 3. On each device, revoke USB debugging authorizations and approve the new key.
 4. Turn **External devices** back on and verify each device. Remembered devices verify automatically again once they accept the new key.
@@ -245,7 +245,7 @@ docker logs --tail 50 rebroid-host-agent
 | `Could not connect to Rebroid`                                          | Check that the `address` in the entry leads to Rebroid's agent port from this host, and that no proxy ends TLS on the way.          |
 | `This host is not enrolled` or `A new enrolment command is needed`      | [Create a new command](#replace-an-agent). Each works once, within an hour.                                                        |
 | `Rebroid refused the connection` with `unknown-host`                    | The host was removed, or has a newer agent. Create a new command, or stop this agent.                                              |
-| `Rebroid refused the connection` with `not-accepted`                    | Turn the host on, on its **Settings** page, and virtual machines under **Feature management**.                                     |
+| `Rebroid refused the connection` with `not-accepted`                    | Turn the host on, on its **Settings** page, and virtual machines under **Administration → System → Features**.                                     |
 | `Rebroid refused the connection` with `duplicate`                       | Another agent uses the same key, for example on a copy of this host. Stop the one that does not belong, or create a new command.   |
 | `Rebroid refused the connection` with `incompatible`                    | [Update the agent](#update-an-agent).                                                                                              |
 | `Rebroid refused the connection` with `not-ready`                       | The new agent does not reach libvirt. Check that libvirt runs on the host, which stays on SSH until then.                          |
@@ -276,7 +276,7 @@ The keys Rebroid uses to prove itself to agents are sealed with the [keyring](#w
 
 ## Google Play images
 
-Open **Administration → Server → Images → Google Play builder**. Choose an Android version and review its source and **Build steps**. The builder needs at least 10 GB free disk and 3 GB of memory for Docker. Only one build runs at a time.
+Open **Administration → Docker → Images → Google Play builder**. Choose an Android version and review its source and **Build steps**. The builder needs at least 10 GB free disk and 3 GB of memory for Docker. Only one build runs at a time.
 
 - **Android 16** uses a pinned [Android-Generic](https://gitlab.com/android-generic/vendor_gapps/-/tree/dev/baklava) package set for x86-64. The console shows the versions included in a new image. Play Store updates on a device can change them.
 - **Android 13–15** use [MindTheGapps](https://github.com/MindTheGapps).
@@ -293,7 +293,7 @@ If a device with a Google Play image shows a black home screen or fails to start
 
 ## AI providers
 
-1. Enable **AI** under **Administration → Features & integrations → Feature management**.
+1. Enable **AI** under **Administration → System → Features**.
 2. Open **AI providers** and add a provider: OpenAI with an API key, Ollama, or any OpenAI-compatible endpoint. The URL must be reachable from the orchestrator container.
 3. Pick a model and assign it a role: **Device control** for the device agent, **Planning** for workflow drafts, and optionally **Screen understanding** for image interpretation.
 4. Run the provider diagnostic. Device control needs a model with structured output or tool calling; screen understanding needs a vision model.

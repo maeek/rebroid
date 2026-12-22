@@ -8,6 +8,7 @@ import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Surface } from '@/components/ui/surface'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { pagePath } from '@/shared/navigation/path'
 import { setupRestoreApi } from './model/restore-api'
 import { uploadBackupFile } from './model/upload-backup-file'
 import { RestoreBackupDialog } from './restore-backup-dialog'
@@ -63,7 +64,7 @@ export const SetupRestore = () => {
           <RestoringScreen
             observe={setupRestoreApi.observe}
             // The restored accounts replace this one, so sign in with an account from the backup.
-            onBack={() => window.location.assign('/login')}
+            onBack={() => window.location.assign(pagePath('/login'))}
             onBlockedClose={() => setRestoring(false)}
             blockedCloseLabel={tRestoring('backToSetup')}
           />

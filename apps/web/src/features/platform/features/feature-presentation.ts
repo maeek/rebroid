@@ -14,6 +14,7 @@ import {
   IconWorldShare
 } from '@tabler/icons-react'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
+import { pagePath } from '@/shared/navigation/path'
 import type { FeatureFlagKey, FeatureFlagState } from '@/shared/contracts/feature-flags'
 import type { useTranslations } from 'next-intl'
 
@@ -101,23 +102,26 @@ export const featureDestination = (feature: FeatureFlagState, t: FeaturesTransla
   if (!feature.supported) return null
 
   if (feature.key === 'feature.docker' && feature.enabled)
-    return { label: t('destinations.docker'), href: '/runtime/docker' }
+    return { label: t('destinations.docker'), href: pagePath('/admin/docker') }
   if (feature.key === 'feature.android' && feature.enabled)
-    return { label: t('destinations.android'), href: '/platform/runtime' }
-  if (feature.key === 'feature.ocr' && feature.enabled) return { label: t('destinations.ocr'), href: '/platform/ocr' }
+    return { label: t('destinations.android'), href: pagePath('/admin/android/defaults') }
+  if (feature.key === 'feature.ocr' && feature.enabled)
+    return { label: t('destinations.ocr'), href: pagePath('/admin/integrations/ocr') }
   if (feature.key === 'feature.firewall' && feature.enabled)
-    return { label: t('destinations.firewall'), href: '/security/firewall' }
+    return { label: t('destinations.firewall'), href: pagePath('/admin/networking/firewall') }
   if (feature.key === 'feature.egress-gateways' && feature.enabled)
-    return { label: t('destinations.egressGateways'), href: '/security/egress-gateways' }
+    return { label: t('destinations.egressGateways'), href: pagePath('/admin/networking/egress-gateways') }
   if (feature.key === 'feature.display-virtual' || feature.key === 'feature.display-webrtc')
-    return { label: t('destinations.casting'), href: '/platform/casting' }
-  if (feature.key === 'feature.ai' && feature.enabled) return { label: t('destinations.ai'), href: '/platform/ai' }
+    return { label: t('destinations.casting'), href: pagePath('/admin/android/display') }
+  if (feature.key === 'feature.ai' && feature.enabled)
+    return { label: t('destinations.ai'), href: pagePath('/admin/integrations/ai-providers') }
   if (feature.key === 'feature.workflows' && feature.enabled)
-    return { label: t('destinations.workflows'), href: '/automations' }
+    return { label: t('destinations.workflows'), href: pagePath('/automations/workflows') }
   if (feature.key === 'feature.external-devices' && feature.enabled)
-    return { label: t('destinations.externalDevices'), href: '/machines' }
-  if (feature.key === 'feature.resource-quota') return { label: t('destinations.users'), href: '/security/users' }
+    return { label: t('destinations.externalDevices'), href: pagePath('/machines') }
+  if (feature.key === 'feature.resource-quota')
+    return { label: t('destinations.users'), href: pagePath('/admin/security/users') }
   if (feature.key === 'feature.image-builder' && feature.enabled)
-    return { label: t('destinations.imageBuilder'), href: '/runtime/images/build' }
+    return { label: t('destinations.imageBuilder'), href: pagePath('/admin/docker/images/build') }
   return null
 }

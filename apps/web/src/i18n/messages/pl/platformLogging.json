@@ -1,10 +1,8 @@
 {
   "page": {
-    "section": "Administracja",
-    "title": "Logi usług",
     "description": "Dane diagnostyczne z usług Rebroid, pomocne przy rozwiązywaniu problemów. Działania użytkowników znajdziesz w <link>dzienniku audytu</link>.",
     "saveFailed": "Nie udało się zapisać poziomów logowania",
-    "unavailableTitle": "Logi usług są niedostępne",
+    "unavailableTitle": "Logi są niedostępne",
     "unavailableDescription": "Nie udało się wczytać poziomów logowania z orkiestratora."
   },
   "services": {

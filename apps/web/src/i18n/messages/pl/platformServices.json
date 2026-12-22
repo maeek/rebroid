@@ -1,7 +1,5 @@
 {
   "page": {
-    "section": "Administracja",
-    "title": "Stan systemu",
     "description": "Zasoby hosta, pojemność kontenerów i usługi, od których zależy Rebroid."
   },
   "section": {
@@ -43,7 +41,6 @@
   },
   "docker": {
     "title": "Docker",
-    "breadcrumb": "Przegląd",
     "description": "Silnik kontenerów, środowisko uruchomieniowe i diagnostyka operacji.",
     "endpoint": "Zarządzane przez wdrożenie",
     "summary": "Diagnostyka infrastruktury i limity operacji"

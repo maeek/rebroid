@@ -29,7 +29,6 @@ export const CastingSettingsPageClient = ({
   owners: Array<{ id: string; name: string }>
 }) => {
   const t = useTranslations('settingsCasting.displayService')
-  const tShell = useTranslations('shell.navigation.sections')
   const [refreshKey, setRefreshKey] = useState(0)
   const { refreshing: isRefreshing, refreshResult, start: startRefresh, complete: completeRefresh } = useRefreshResult()
   const { isRefreshing: isRefreshingPage, refresh: refreshPage } = useRouterRefresh()
@@ -49,8 +48,7 @@ export const CastingSettingsPageClient = ({
 
   return (
     <ServiceDetailLayout
-      title={t('title')}
-      navigation={{ section: { label: tShell('administration'), href: '/admin' } }}
+      page='/admin/android/display'
       health={controller.health}
       loading={loading}
       gridToolbar

@@ -16,6 +16,7 @@ import {
 } from '@/server/orchestrator/platform/container-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { waitForApplicationStop } from '@/shared/model/applications/wait-for-application-stop'
+import { pagePath } from '@/shared/navigation/path'
 import type { ContainerPendingAction } from '@/features/platform/details/runtime-container-detail/container-detail-utils'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
 
@@ -52,7 +53,7 @@ export const useContainerDetailController = (container: PlatformContainerSummary
       remove: async () => {
         unwrapActionResult(await removePlatformContainerAction(container.id, forceRemove))
         toast({ title: t(forceRemove ? 'forceRemove.done' : 'remove.done') })
-        router.push('/runtime/containers')
+        router.push(pagePath('/admin/docker/containers'))
       }
     }
 

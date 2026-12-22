@@ -19,6 +19,7 @@ import { removeHostAction, updateHostAction } from '@/server/orchestrator/virtua
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
@@ -484,7 +485,7 @@ export const HostRemoveSection = ({
       )
       setConfirming(false)
       toast({ title: t('toasts.removed'), variant: 'success' })
-      router.replace('/virtual-machines/hosts')
+      router.replace(pagePath('/admin/virtual-machines/hosts'))
     } finally {
       setPending(false)
     }

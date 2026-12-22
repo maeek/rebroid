@@ -1,8 +1,10 @@
+import type { Route } from 'next'
+
 interface PlatformOperationItem {
   id: string
   name: string
   impact: string
-  href: string
+  href: Route
 }
 
 export interface PlatformOperationsSnapshot {

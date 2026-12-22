@@ -11,12 +11,13 @@ import { listPlatformContainersGridAction } from '@/server/orchestrator/platform
 import { listPlatformImagesGridAction } from '@/server/orchestrator/platform/image-actions'
 import { listPlatformNetworksGridAction } from '@/server/orchestrator/platform/network-actions'
 import { readPlatformVolumesGrid } from '@/server/orchestrator/platform/volume-reads'
-import { hasWorkspacePageSearch, workflowHistoryPath } from '@/shared/contracts/workspace-search'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { platformGridQueryFromSearchParams } from '@/shared/model/platform/platform-grid-search'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { historyQueryFromSearchParams, workflowGridQueryFromSearchParams } from '@/shared/model/workflow-grid-query'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { hasSearchableList } from '@/shared/navigation/navigation'
+import { pagePath, withHash } from '@/shared/navigation/path'
 import type { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import type { WorkspacePageSearchQuery, WorkspaceSearchItem } from '@/shared/contracts/workspace-search'
 
@@ -27,31 +28,31 @@ type User = Awaited<ReturnType<typeof getCurrentUserContext>>
 async function runtimeItems(path: string, params: PageParams, user: User): Promise<WorkspaceSearchItem[]> {
   assertPlatformAdmin(user)
   const query = platformGridQueryFromSearchParams(params)
-  if (path === '/runtime/containers') {
+  if (path === pagePath('/admin/docker/containers')) {
     const { items } = await listPlatformContainersGridAction(query)
     return items.slice(0, resultLimit).map(container => ({
       area: 'Containers',
       title: container.names[0] ?? container.shortId,
       detail: container.image,
-      href: `/runtime/containers/${encodeURIComponent(container.id)}`
+      href: pagePath('/admin/docker/containers/[id]', { id: container.id })
     }))
   }
-  if (path === '/runtime/images') {
+  if (path === pagePath('/admin/docker/images')) {
     const { items } = await listPlatformImagesGridAction(query)
     return items.slice(0, resultLimit).map(image => ({
       area: 'Images',
       title: imageDisplayName(image),
       detail: image.shortId,
-      href: `/runtime/images/${encodeURIComponent(image.id)}`
+      href: pagePath('/admin/docker/images/[id]', { id: image.id })
     }))
   }
-  if (path === '/runtime/volumes') {
+  if (path === pagePath('/admin/docker/volumes')) {
     const { items } = await readPlatformVolumesGrid(query)
     return items.slice(0, resultLimit).map(volume => ({
       area: 'Volumes',
       title: volume.name,
       detail: volume.applicationName ?? volume.driver,
-      href: `/runtime/volumes/${encodeURIComponent(volume.name)}`
+      href: pagePath('/admin/docker/volumes/[name]', { name: volume.name })
     }))
   }
   const { items } = await listPlatformNetworksGridAction(query)
@@ -59,7 +60,7 @@ async function runtimeItems(path: string, params: PageParams, user: User): Promi
     area: 'Networks',
     title: network.name,
     detail: network.driver,
-    href: `/runtime/networks/${encodeURIComponent(network.id)}`
+    href: pagePath('/admin/docker/networks/[id]', { id: network.id })
   }))
 }
 
@@ -71,7 +72,7 @@ async function workflowItems(path: string, params: PageParams, user: User): Prom
   if (!isFeatureEffective(flags, 'feature.workflows'))
     throw new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
   const t = await getTranslations('shell.search.server')
-  if (path === '/automations') {
+  if (path === pagePath('/automations/workflows')) {
     const { items } = await orchestratorAutomationsClient.listGrid(
       user.ownerUserId,
       workflowGridQueryFromSearchParams(params)
@@ -80,10 +81,10 @@ async function workflowItems(path: string, params: PageParams, user: User): Prom
       area: 'Workflows',
       title: workflow.name,
       detail: workflow.description || t('workflowDetail'),
-      href: `/automations/${encodeURIComponent(workflow.id)}`
+      href: pagePath('/automations/workflows/[id]', { id: workflow.id })
     }))
   }
-  if (path === '/automations/triggers') {
+  if (path === pagePath('/automations/schedules')) {
     const { items } = await orchestratorAutomationsClient.listTriggersGrid(user.ownerUserId, {
       ...workflowGridQueryFromSearchParams(params),
       enabled: params.enabled === 'true' || params.enabled === 'false' ? params.enabled : undefined
@@ -92,10 +93,10 @@ async function workflowItems(path: string, params: PageParams, user: User): Prom
       area: 'Schedules',
       title: schedule.name,
       detail: schedule.description || t('scheduleDetail'),
-      href: `/automations/${encodeURIComponent(schedule.automationId)}#schedule-${encodeURIComponent(schedule.id)}`
+      href: withHash(pagePath('/automations/workflows/[id]', { id: schedule.automationId }), `schedule-${schedule.id}`)
     }))
   }
-  const workflowId = workflowHistoryPath.exec(path)?.[1]
+  const workflowId = /^\/automations\/workflows\/([^/]+)\/runs$/.exec(path)?.[1]
   const targets = await listWorkflowDeviceNames(user)
   const { items } = await searchWorkflowRunHistory(user, workflowId, historyQueryFromSearchParams(params), targets)
   const targetNames = new Map(targets.map(target => [target.id, target.name]))
@@ -109,13 +110,13 @@ async function workflowItems(path: string, params: PageParams, user: User): Prom
 
 /** Searches the list on the current page, with that page's filters, for the workspace search menu. */
 export async function searchWorkspacePage(user: User, { pathname, params, q }: WorkspacePageSearchQuery) {
-  if (!hasWorkspacePageSearch(pathname, params))
+  if (!hasSearchableList(pathname))
     throw new PublicActionError('This page has no searchable list.', { code: 'not_found', status: 404 })
   const query = new URLSearchParams(params)
   query.set('q', q)
   query.set('page', '1')
   query.set('pageSize', String(resultLimit))
   const current = Object.fromEntries([...query.keys()].map(key => [key, query.get(key) ?? '']))
-  if (pathname.startsWith('/runtime/')) return runtimeItems(pathname, current, user)
+  if (pathname.startsWith(`${pagePath('/admin/docker')}/`)) return runtimeItems(pathname, current, user)
   return workflowItems(pathname, current, user)
 }

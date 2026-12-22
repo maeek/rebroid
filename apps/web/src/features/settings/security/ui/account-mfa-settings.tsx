@@ -10,6 +10,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { disableMfaAction } from '@/server/users/actions/mfa-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 
 export const AccountMfaSettings = ({
@@ -37,7 +38,7 @@ export const AccountMfaSettings = ({
         description: t('disabledDescription'),
         variant: 'success'
       })
-      await signOut({ callbackUrl: '/login', redirect: true })
+      await signOut({ callbackUrl: pagePath('/login'), redirect: true })
     } catch (error) {
       toast({ title: t('disableFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
@@ -63,7 +64,7 @@ export const AccountMfaSettings = ({
             disabled={loading}
             asChild={!loading}
           >
-            {loading ? t('setUp') : <a href='/account/mfa-setup'>{t('setUp')}</a>}
+            {loading ? t('setUp') : <a href={pagePath('/setup/mfa')}>{t('setUp')}</a>}
           </Button>
         )}
       </SettingsItem>

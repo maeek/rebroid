@@ -31,6 +31,7 @@ import { ActionResultError, type ActionError } from '@/shared/actions/action-res
 import { virtualMachineViewHref } from '@/shared/model/machines/virtual-machine-links'
 import { machineIconFor } from '@/shared/model/virtual-machines/os-preset-icons'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
+import { pagePath } from '@/shared/navigation/path'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -265,8 +266,7 @@ export const TemplateGallery = ({ initial, isAdmin }: { initial: VirtualMachineT
   return (
     <StandardPage>
       <PageHeader
-        section={{ label: t('provisioning.machines'), href: '/machines' }}
-        title={t('newMachine.title')}
+        page='/machines/new/vm'
         description={templates.length > 0 ? t('newMachine.templatesDescription') : undefined}
         actions={
           isAdmin ? (
@@ -274,7 +274,7 @@ export const TemplateGallery = ({ initial, isAdmin }: { initial: VirtualMachineT
               variant='secondary'
               asChild
             >
-              <Link href='/virtual-machines/templates'>
+              <Link href={pagePath('/admin/virtual-machines/templates')}>
                 <IconTemplate aria-hidden />
                 {t('newMachine.manageTemplates')}
               </Link>
@@ -296,7 +296,7 @@ export const TemplateGallery = ({ initial, isAdmin }: { initial: VirtualMachineT
           <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
             {isAdmin ? (
               <Link
-                href='/machines/new/vm/custom'
+                href={pagePath('/machines/new/vm/custom')}
                 className={cardClassName}
               >
                 <span className='flex min-w-0 items-center gap-3'>
@@ -336,13 +336,9 @@ export const TemplateGallery = ({ initial, isAdmin }: { initial: VirtualMachineT
 }
 
 export const TemplateGalleryLoading = () => {
-  const t = useTranslations('virtualMachines')
   return (
     <StandardPage>
-      <PageHeader
-        section={{ label: t('provisioning.machines'), href: '/machines' }}
-        title={t('newMachine.title')}
-      />
+      <PageHeader page='/machines/new/vm' />
       <PageContent>
         <div
           aria-hidden

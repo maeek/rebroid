@@ -24,8 +24,7 @@ export const GroupsSettings = ({
       className='gap-2'
     >
       <CompactPageHeader
-        section={{ label: t('section') }}
-        title={t('groups')}
+        page='/admin/security/groups'
         description={t('groupsDescription')}
         actions={
           <CreateGroupDialog

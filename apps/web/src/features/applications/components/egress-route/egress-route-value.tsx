@@ -3,9 +3,10 @@ import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { useEgressGatewayText } from './use-egress-gateway-text'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
+import type { Route } from 'next'
 
 /** How a device reaches the internet, as one line: Direct, or the gateway's name and state. */
-export const EgressRouteValue = ({ route, href }: { route: AndroidEgressRoute | null; href?: string }) => {
+export const EgressRouteValue = ({ route, href }: { route: AndroidEgressRoute | null; href?: Route }) => {
   const t = useTranslations('applications.components.egressRoute')
   const text = useEgressGatewayText()
   const name = route?.gatewayName ?? t('direct')

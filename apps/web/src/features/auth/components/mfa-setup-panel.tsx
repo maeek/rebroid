@@ -12,6 +12,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { beginMfaSetupAction, confirmMfaSetupAction } from '@/server/users/actions/mfa-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { pagePath } from '@/shared/navigation/path'
 import { AuthPanel } from './auth-panel'
 
 /** `required` explains that the account policy requires setup before the console opens. */
@@ -64,7 +65,7 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
           value={recoveryCodes.join('\n')}
           label={t('recovery.copy')}
         />
-        <Button onClick={() => window.location.replace('/login')}>{t('recovery.done')}</Button>
+        <Button onClick={() => window.location.replace(pagePath('/login'))}>{t('recovery.done')}</Button>
       </AuthPanel>
     )
 
@@ -129,7 +130,7 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
             type='button'
             variant='ghost'
             disabled={isUpdatingMfa}
-            onClick={() => void signOut({ callbackUrl: '/login', redirect: true })}
+            onClick={() => void signOut({ callbackUrl: pagePath('/login'), redirect: true })}
           >
             {t('signOut')}
           </Button>

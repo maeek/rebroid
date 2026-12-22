@@ -1,4 +1,5 @@
 import type { AuditEventPage, AuditEventSort, AuditFilterValues } from '@/shared/contracts/audit'
+import type { Route } from 'next'
 
 export type ActivityFacets = {
   actors: Array<{ id: string; label: string }>
@@ -16,7 +17,7 @@ export type ActivityFilterEntry = {
 export type ActivityEventsTableProps = {
   loading?: boolean
   /** The resource the table is scoped to; `resourceType` is a device unless set. */
-  application?: { id: string; name: string; href?: string; resourceType?: string }
+  application?: { id: string; name: string; href?: Route; resourceType?: string }
   result: AuditEventPage
   filters: AuditFilterValues
   sorting: AuditEventSort[]

@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { buildPlatformGridHref } from '../components/runtime-grid-query-utils'
 
@@ -29,7 +30,7 @@ const buildHref = ({
   }
   params.set('page', String(query.page ?? 1))
   params.set('pageSize', String(query.pageSize ?? pageSize))
-  return `/runtime/items?${params}`
+  return withQuery(pagePath('/admin/docker/containers'), params)
 }
 const requestedParams = () => new URL(replace.mock.lastCall![0], 'https://example.test').searchParams
 
@@ -42,7 +43,7 @@ describe('useResourceGridController', () => {
         items: [],
         gridQuery: { sort: 'name:asc' },
         parseSort,
-        buildHref: input => buildPlatformGridHref({ basePath: '/runtime/items', ...input })
+        buildHref: input => buildPlatformGridHref({ basePath: pagePath('/admin/docker/containers'), ...input })
       })
     )
 

@@ -73,7 +73,6 @@
     }
   },
   "overview": {
-    "unavailableTitle": "Przegląd",
     "unavailableDescription": "Stan urządzeń, ostatnia aktywność, uruchomienia przepływów pracy i zasoby.",
     "addDevice": {
       "chooser": "Dodaj urządzenie",
@@ -140,19 +139,15 @@
   },
   "runtimeInventory": {
     "containers": {
-      "title": "Kontenery",
       "description": "Przeglądaj kontenery zarządzane przez Rebroid lub przełącz się na wszystkie zasoby Dockera na tym hoście."
     },
     "networks": {
-      "title": "Sieci",
       "description": "Sieci Dockera widoczne dla platformy, w tym sieci izolujące aplikacje."
     },
     "volumes": {
-      "title": "Wolumeny",
-      "description": "Wolumeny Dockera, w tym dane profili urządzeń przechowywane przez Rebroid. Rozmiary pochodzą z ostatniego pomiaru."
+      "description": "Woluminy Dockera, w tym dane profili urządzeń przechowywane przez Rebroid. Rozmiary pochodzą z ostatniego pomiaru."
     },
     "images": {
-      "title": "Obrazy",
       "description": "Lokalne obrazy dostępne dla kontenerów aplikacji, własnych środowisk uruchomieniowych i usług pomocniczych platformy."
     }
   },
@@ -181,11 +176,11 @@
       "back": "Wróć do sieci"
     },
     "volume": {
-      "title": "Wolumen",
-      "headerDescription": "Nie udało się wczytać szczegółów wolumenu.",
-      "notFound": "Nie znaleziono wolumenu",
-      "unavailable": "Szczegóły wolumenu są niedostępne",
-      "back": "Wróć do wolumenów"
+      "title": "Wolumin",
+      "headerDescription": "Nie udało się wczytać szczegółów woluminu.",
+      "notFound": "Nie znaleziono woluminu",
+      "unavailable": "Szczegóły woluminu są niedostępne",
+      "back": "Wróć do woluminów"
     }
   }
 }

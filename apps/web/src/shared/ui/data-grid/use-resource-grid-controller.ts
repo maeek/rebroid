@@ -6,6 +6,7 @@ import { serializeSortParam } from '@/shared/model/search-params'
 import { useRoutedGridQuery } from '@/shared/ui/data-grid/use-routed-grid-query'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { OnChangeFn, SortingState } from '@tanstack/react-table'
+import type { Route } from 'next'
 
 interface ResourceGridQuery {
   page?: number
@@ -33,7 +34,7 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
   pageSize?: number
   parseSort: (sort: string | undefined) => SortingState
   history?: 'replace' | 'push'
-  buildHref: (input: ResourceGridHrefInput<TQuery>) => string
+  buildHref: (input: ResourceGridHrefInput<TQuery>) => Route
 }) => {
   const router = useRouter()
   const resetPage = pageSize === undefined ? {} : { page: 1 }

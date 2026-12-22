@@ -200,7 +200,7 @@ describe('automation triggers page model', () => {
 
   it('builds compact trigger grid hrefs', () => {
     expect(
-      buildAutomationGridHref('/automations/triggers', {
+      buildAutomationGridHref('/automations/schedules', {
         gridQuery: {
           q: 'smoke',
           tag: 'nightly',
@@ -216,13 +216,13 @@ describe('automation triggers page model', () => {
         patch: { q: '', enabled: 'true', page: 1 }
       })
     ).toBe(
-      '/automations/triggers?tag=nightly&targetDeviceId=app-1&enabled=true&sort=updatedAt%3Adesc&page=1&pageSize=50'
+      '/automations/schedules?tag=nightly&targetDeviceId=app-1&enabled=true&sort=updatedAt%3Adesc&page=1&pageSize=50'
     )
   })
 
   it('removes cleared filters from the URL while keeping unrelated state', () => {
     const url = new URL(
-      buildAutomationGridHref('/automations/triggers', {
+      buildAutomationGridHref('/automations/schedules', {
         gridQuery: {
           q: 'night',
           tag: 'nightly',

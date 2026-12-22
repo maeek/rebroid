@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { pagePath } from '@/shared/navigation/path'
 import { StateView } from '@/shared/ui/state-view'
 
 export default function ViewerErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -15,7 +16,7 @@ export default function ViewerErrorPage({ error, reset }: { error: Error & { dig
         requestId={error.digest}
         actions={[
           { label: t('retry'), onClick: reset, retry: true },
-          { label: t('backToDevices'), href: '/machines', variant: 'ghost' }
+          { label: t('backToDevices'), href: pagePath('/machines'), variant: 'ghost' }
         ]}
       />
     </main>

@@ -126,11 +126,11 @@ describe('Network policies workflow', () => {
     )
     expect(screen.getByRole('link', { name: 'Inventory worker · alice' })).toHaveAttribute(
       'href',
-      '/machines/android/preview-app?view=network'
+      '/machines/android/preview-app/network'
     )
     expect(screen.getByRole('link', { name: 'Inventory worker · bob' })).toHaveAttribute(
       'href',
-      '/machines/android/other-app?view=network'
+      '/machines/android/other-app/network'
     )
     const row = within(screen.getByRole('row', { name: /Inventory worker · alice/ }))
     expect(row.getByText('· alice')).toBeVisible()

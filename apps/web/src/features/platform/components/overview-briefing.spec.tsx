@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { OverviewStatus } from './overview-status'
 import { groupActivityByDay, PlatformActivityContent } from './platform-activity'
 import { PlatformWorkflowRunsContent } from './platform-workflow-runs'
@@ -104,7 +105,7 @@ describe('overview activity', () => {
     render(<PlatformActivityContent items={[event(1, new Date().toISOString(), { outcome: 'failure' })]} />)
     expect(screen.getByText(/Start application/)).toBeVisible()
     expect(screen.getByText('Failed · by Admin')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/security/audit-log')
+    expect(screen.getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/admin/security/audit-log')
   })
 })
 
@@ -115,12 +116,15 @@ describe('overview workflow runs', () => {
         snapshot={{
           ...snapshot,
           activeRunCount: 1,
-          activeRuns: [{ id: 'r', name: 'Set wallpaper', impact: 'Running', href: '/automations/w/traces?run=r' }]
+          activeRuns: [{ id: 'r', name: 'Set wallpaper', impact: 'Running', href: workflowTraceHref('w', 'r') }]
         }}
       />
     )
     expect(screen.getByText('run active')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Set wallpaper' })).toHaveAttribute('href', '/automations/w/traces?run=r')
+    expect(screen.getByRole('link', { name: 'Set wallpaper' })).toHaveAttribute(
+      'href',
+      '/automations/workflows/w/runs/r'
+    )
   })
 
   it('says when nothing runs', () => {

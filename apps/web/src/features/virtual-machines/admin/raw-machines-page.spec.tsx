@@ -28,7 +28,7 @@ vi.mock('@/hooks/use-toast', async importOriginal => ({
   toastFailure: vi.fn()
 }))
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/virtual-machines/machines',
+  usePathname: () => '/admin/virtual-machines/machines',
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams()
 }))

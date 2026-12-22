@@ -1,15 +1,6 @@
 {
-  "sections": {
-    "automations": "Automations",
-    "workflows": "Workflows"
-  },
   "routes": {
-    "workflows": "Workflows",
-    "newWorkflow": "New workflow",
-    "workflow": "Workflow",
-    "schedules": "Schedules",
-    "webhooks": "Webhooks",
-    "webhook": "Webhook"
+    "webhooks": "Webhooks"
   },
   "activeRuns": {
     "title": "Active workflow runs",
@@ -30,7 +21,6 @@
     "emptyDescription": "Queued and running workflows appear here."
   },
   "allRuns": {
-    "title": "All runs",
     "description": "Review workflow executions.",
     "emptyTitle": "No runs yet",
     "emptyDescription": "Workflow runs appear here when they start. Open a run to see its steps and outcome.",
@@ -38,8 +28,6 @@
     "newWorkflow": "New workflow"
   },
   "traces": {
-    "runDetails": "Run details",
-    "runHistory": "Run history",
     "description": "Inspect workflow execution history."
   },
   "webhooks": {

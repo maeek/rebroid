@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Visible } from '@/components/ui/visible'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridId } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceFlagPill } from './resource-flag-pill'
@@ -16,7 +17,7 @@ const NetworkNameCell = ({ network, showManaged }: { network: PlatformNetwork; s
         <Tooltip>
           <TooltipTrigger asChild>
             <ResourceLink
-              href={`/runtime/networks/${network.id}`}
+              href={pagePath('/admin/docker/networks/[id]', { id: network.id })}
               className='block min-w-0 whitespace-normal break-words font-medium'
             >
               {network.name}

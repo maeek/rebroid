@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { pagePath } from '@/shared/navigation/path'
 import { RuntimeImagePullForm } from './runtime-image-pull-form'
 import { RuntimeImagesSection } from './runtime-images-section'
 import { createImageColumns } from './runtime-images-table-parts'
@@ -50,7 +51,7 @@ const RuntimeImagesPage = ({
       actions={
         isFeatureEnabled('feature.image-builder') && (
           <Button asChild>
-            <Link href='/runtime/images/build'>
+            <Link href={pagePath('/admin/docker/images/build')}>
               <IconPlus className='size-4' />
               {t('buildImage')}
             </Link>

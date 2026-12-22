@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
@@ -17,11 +18,7 @@ export default async function GroupDetailPageEntry({ params }: GroupDetailPageEn
   if (!group) {
     return (
       <StandardPage className='gap-2'>
-        <PageHeader
-          section={{ label: t('page.section') }}
-          trail={[{ label: t('page.groups'), href: '/security/groups' }]}
-          title={t('page.group')}
-        />
+        <PageHeader page='/admin/security/groups/[id]' />
         <PageContent>
           <StateView
             scope='page'
@@ -31,7 +28,7 @@ export default async function GroupDetailPageEntry({ params }: GroupDetailPageEn
             actions={[
               {
                 label: t('notFound.groupBack'),
-                href: '/security/groups'
+                href: pagePath('/admin/security/groups')
               }
             ]}
           />

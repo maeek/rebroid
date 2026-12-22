@@ -9,6 +9,7 @@ import { CappedCodeBlock } from '@/features/platform/details/runtime-container-d
 import { useFormatters } from '@/lib/use-formatters'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { pagePath } from '@/shared/navigation/path'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/platform/platform-detail-panel'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -102,7 +103,7 @@ const RuntimePanel = ({ details, inspect }: { details: PlatformContainerDetails;
           {
             label: t('runtime.device'),
             value: (
-              <ResourceLink href={`/machines/android/${encodeURIComponent(container.applicationId)}`}>
+              <ResourceLink href={pagePath('/machines/android/[slug]', { slug: container.applicationId })}>
                 {container.applicationName || container.applicationId}
               </ResourceLink>
             )
@@ -115,7 +116,7 @@ const RuntimePanel = ({ details, inspect }: { details: PlatformContainerDetails;
       value: relatedImage ? (
         <ResourceLink
           className='whitespace-normal break-words'
-          href={`/runtime/images/${encodeURIComponent(relatedImage.id)}`}
+          href={pagePath('/admin/docker/images/[id]', { id: relatedImage.id })}
         >
           {container.image}
         </ResourceLink>
@@ -228,7 +229,7 @@ const NetworkPanel = ({
                   <span className='flex flex-wrap items-center gap-x-3 gap-y-1'>
                     <ResourceLink
                       className='whitespace-normal break-words'
-                      href={`/runtime/networks/${encodeURIComponent(related.id)}`}
+                      href={pagePath('/admin/docker/networks/[id]', { id: related.id })}
                     >
                       {endpoint.network}
                     </ResourceLink>

@@ -1,0 +1,68 @@
+import { globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import en from '@/i18n/messages/en/shell.json'
+import { appPages, pageAncestors, type AppPath } from './pages'
+
+const appRoot = join(__dirname, '../../app')
+const routeOf = (file: string) =>
+  `/${file
+    .split('/')
+    .slice(0, -1)
+    .filter(segment => !segment.startsWith('('))
+    .join('/')}`
+
+/** The last is for tests; the others only send on to a page of the account. */
+const unnamed = ['/', '/automations', '/registry', '/skeleton-contract-test']
+const pageFiles = globSync('**/page.tsx', { cwd: appRoot })
+  .map(file => ({ route: routeOf(file), source: readFileSync(join(appRoot, file), 'utf8') }))
+  .filter(({ route }) => !unnamed.includes(route))
+
+const registered = appPages.map(page => page.path)
+
+describe('the page registry', () => {
+  it('has exactly the pages of the app', () => {
+    expect(registered.toSorted()).toEqual(pageFiles.map(file => file.route).toSorted())
+  })
+
+  it.each(pageFiles)('names the browser tab of $route', ({ route, source }) => {
+    expect(source).toContain(`pageMetadata('${route}')`)
+  })
+
+  it('refers only to pages and names that exist', () => {
+    const references = appPages.flatMap(({ navInsteadOf, area }) => [navInsteadOf, area.index])
+    for (const reference of references) if (reference) expect(registered).toContain(reference)
+    for (const { title } of appPages) expect(en.navigation.pages).toHaveProperty(title)
+  })
+
+  it('uses every page name it has', () => {
+    expect(Object.keys(en.navigation.pages).toSorted()).toEqual(
+      [...new Set(appPages.map(page => page.title))].toSorted()
+    )
+  })
+
+  it.each<[AppPath, AppPath[]]>([
+    ['/machines', []],
+    ['/machines/new/vm/custom', ['/machines', '/machines/new', '/machines/new/vm']],
+    ['/machines/vm/[hostId]/[uuid]/xml', ['/machines', '/machines/vm/[hostId]/[uuid]']],
+    ['/registry/apks/[id]', ['/registry/apks']],
+    ['/automations/schedules', []],
+    ['/automations/runs/active', ['/automations/runs']],
+    [
+      '/automations/workflows/[id]/runs/[run]',
+      ['/automations/workflows', '/automations/workflows/[id]', '/automations/workflows/[id]/runs']
+    ],
+    ['/admin/networking/firewall', ['/admin']],
+    ['/admin/system/health/orchestrator', ['/admin', '/admin/system/health']],
+    [
+      '/admin/docker/containers/[id]/logs',
+      ['/admin', '/admin/docker', '/admin/docker/containers', '/admin/docker/containers/[id]']
+    ],
+    [
+      '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',
+      ['/admin', '/admin/virtual-machines/storage-pools', '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]']
+    ]
+  ])('knows the pages above %s', (path, expected) => {
+    expect(pageAncestors(path).map(page => page.path)).toEqual(expected)
+  })
+})

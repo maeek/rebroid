@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
+import { pagePath } from '@/shared/navigation/path'
 import { SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import type { AndroidContainerSecuritySettings } from '@rebroid/core/android/redroid-runtime'
 
-const securityAuditHref = '/security/security-audit'
+const securityAuditHref = pagePath('/admin/security/security-audit')
 
 export const AndroidContainerSecuritySection = ({
   settings,
@@ -79,20 +80,18 @@ export const AndroidContainerSecuritySection = ({
           />
         )}
       </SettingsField>
-      {loading ? null : (
-        <SettingsItem
-          description={t.rich('applyHint', {
-            link: chunks => (
-              <Link
-                className='text-primary underline-offset-2 hover:underline'
-                href={securityAuditHref}
-              >
-                {chunks}
-              </Link>
-            )
-          })}
-        />
-      )}
+      <SettingsItem
+        description={t.rich('applyHint', {
+          link: chunks => (
+            <Link
+              className='text-primary underline-offset-2 hover:underline'
+              href={securityAuditHref}
+            >
+              {chunks}
+            </Link>
+          )
+        })}
+      />
     </SettingsSection>
   )
 }

@@ -17,13 +17,14 @@ import { AiAgentPreview } from '@/features/applications/viewer/tools/runtime-too
 import { DownloadsToolsSection } from '@/features/applications/viewer/tools/runtime-tools-panel/files/downloads-tools-section'
 import { RuntimeToolPanelLayout } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tool-panel-layout'
 import { pollingQueryKey } from '@/hooks/use-polling-query'
+import { appResourcePage } from '@/shared/model/applications/app-resource-links'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
 import { ResourceNavigationMotionScope } from '@/shared/ui/resource-navigation-motion-scope'
 import { AppNetworkPage } from './app-network-page'
-import { AppResourceHome } from './app-resource-home'
+import { AppResourceHome, AppTechnicalDetails } from './app-resource-home'
 import { appResourcePreviewFeatures, dockedViewerPreviewFeatures, previewApp } from './app-resource-preview-data'
 import { AppViewerPane } from './app-viewer-pane'
 import { AppWorkspaceContent, AppWorkspaceLayout } from './app-workspace-content'
@@ -146,12 +147,7 @@ const PreviewWorkspaceContent = ({
       </AppWorkspaceLayout>
     )
   }
-  return (
-    <AppResourceHome
-      view={view}
-      activity={activity}
-    />
-  )
+  return <AppResourceHome view={view}>{view === 'activity' ? activity : <AppTechnicalDetails />}</AppResourceHome>
 }
 
 type AppResourcePreviewProps = { activity?: ReactNode; agent?: boolean; docked?: boolean }
@@ -231,6 +227,7 @@ const AppResourcePreviewContent = ({ activity, agent = false, docked = false }: 
               className={docked ? undefined : mainClassName}
             >
               <AppDeviceLayout
+                page={appResourcePage(layoutView)}
                 view={layoutView}
                 app={app}
                 liveScreenAvailable={previewLiveViewer || app?.status === 'running'}

@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { AllRunsUnavailable } from '@/features/automations/pages/active-workflow-runs/all-runs-content'
+import { RuntimeContainerDetailPageLoading } from '@/features/platform/components/platform-page-skeletons/platform-container-detail-page-skeleton'
 import { ImageBuilderLayout } from '@/features/platform/pages/runtime-image-builder/ui/image-builder-layout'
 import { SecurityAuditPageClient } from '@/features/platform/pages/security-audit/page-client'
 import { VolumesPageClient } from '@/features/virtual-machines/admin/volumes-page-client'
@@ -50,54 +50,55 @@ describe('page trails', () => {
           view='volumes'
         />
       ).text
-    ).toEqual(['Virtual machines', 'Storage pools', 'pool-1', 'Volumes'])
+    ).toEqual(['Administration', 'Storage pools', 'pool-1', 'Volumes'])
   })
 
   it('ends at the pool on its overview', () => {
-    expect(trailOf(<VolumesPageClient poolUuid='pool-1' />).text).toEqual([
-      'Virtual machines',
-      'Storage pools',
-      'pool-1'
-    ])
+    expect(trailOf(<VolumesPageClient poolUuid='pool-1' />).text).toEqual(['Administration', 'Storage pools', 'pool-1'])
   })
 
-  it('keeps templates under Virtual machines, before and after loading', () => {
+  it('keeps new templates under Templates', () => {
     const editor = trailOf(
       <TemplateEditorPage
         template={null}
         hosts={[]}
       />
     )
-    expect(editor.text).toEqual(['Virtual machines', 'Templates', 'New template'])
-    expect(editor.links).toMatchObject({ Templates: '/virtual-machines/templates' })
+    expect(editor.text).toEqual(['Administration', 'Templates', 'New template'])
+    expect(editor.links).toMatchObject({ Templates: '/admin/virtual-machines/templates' })
   })
 
   it('shows the same trail while a new template loads', () => {
-    expect(trailOf(<NewTemplateLoading />).text).toEqual(['Virtual machines', 'Templates', 'New template'])
+    expect(trailOf(<NewTemplateLoading />).text).toEqual(['Administration', 'Templates', 'New template'])
   })
 
   it('does not call an existing template new while it loads', () => {
-    expect(trailOf(<TemplateEditorLoading />).text).toEqual(['Virtual machines', 'Templates'])
+    expect(trailOf(<TemplateEditorLoading />).text).toEqual(['Administration', 'Templates'])
   })
 
   it('shows the whole trail while the new machine page loads', () => {
     const { text, links } = trailOf(<NewMachineLoading />)
-    expect(text).toHaveLength(3)
-    expect(text.slice(0, 2)).toEqual(['Machines', 'New virtual machine'])
-    expect(links).toMatchObject({ Machines: '/machines', 'New virtual machine': '/machines/new/vm' })
+    expect(text).toEqual(['Machines', 'New machine', 'Virtual machine', 'Custom virtual machine'])
+    expect(links).toMatchObject({ 'New machine': '/machines/new', 'Virtual machine': '/machines/new/vm' })
   })
 
-  it('puts the run pages under Automations', () => {
-    expect(trailOf(<AllRunsUnavailable />).text[0]).toBe('Automations')
+  it('gives each section of a container its own crumb', () => {
+    expect(trailOf(<RuntimeContainerDetailPageLoading view='logs' />).text).toEqual([
+      'Administration',
+      'Docker',
+      'Containers',
+      'Container',
+      'Logs'
+    ])
   })
 
-  it('puts the security audit under Security', () => {
-    expect(trailOf(<SecurityAuditPageClient audit={null} />).text).toEqual(['Security', 'Security audit'])
+  it('puts the security audit under Administration', () => {
+    expect(trailOf(<SecurityAuditPageClient audit={null} />).text).toEqual(['Administration', 'Security audit'])
   })
 
   it.each([
-    ['gapps', ['Docker', 'Images', 'Image builder']],
-    ['custom', ['Docker', 'Images', 'Image builder', 'Custom builder']]
+    ['gapps', ['Administration', 'Docker', 'Images', 'Image builder']],
+    ['custom', ['Administration', 'Docker', 'Images', 'Image builder', 'Custom image']]
   ] as const)('gives the %s image builder its own crumb', (mode, crumbs) => {
     const { text } = trailOf(
       <ImageBuilderLayout

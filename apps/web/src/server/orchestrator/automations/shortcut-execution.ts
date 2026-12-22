@@ -2,6 +2,7 @@ import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
 import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
 import { externalDeviceClient } from '../external-devices/client'
@@ -132,7 +133,10 @@ export async function executeShortcut(
   let viewerHref = null
   if (shortcut.presentation === 'open-viewer-on-success') {
     if (shortcut.target.kind === 'managed')
-      viewerHref = `/viewer/devices/${encodeURIComponent(run.targetDeviceId)}?${new URLSearchParams({ run: run.id })}`
+      viewerHref = withQuery(
+        pagePath('/viewer/devices/[id]', { id: run.targetDeviceId }),
+        new URLSearchParams({ run: run.id })
+      )
     else if (run.targetAttachmentId) viewerHref = externalDeviceViewerHref(run.targetDeviceId, run.targetAttachmentId)
   }
   return { runId: run.id, viewerHref }

@@ -17,16 +17,10 @@
     "anyRun": "Dowolne uruchomienie",
     "lastRunValue": "{value, select, never {Nigdy nie uruchomiono} 7d {Ostatnie 7 dni} 30d {Ostatnie 30 dni} 90d {Ostatnie 90 dni} other {{value}}}"
   },
-  "section": "Automatyzacje",
   "unavailable": {
     "description": "Dane automatyzacji są chwilowo niedostępne.",
     "failureTitle": "Usługa automatyzacji jest niedostępna",
     "failureDescription": "Strona nie mogła wczytać danych automatyzacji z orkiestratora."
-  },
-  "triggerTypes": {
-    "label": "Rodzaj wyzwalacza",
-    "schedules": "Harmonogramy",
-    "webhooks": "Przychodzące webhooki"
   },
   "tags": {
     "label": "Tagi",

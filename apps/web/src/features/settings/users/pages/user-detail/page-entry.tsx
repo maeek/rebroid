@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
@@ -18,11 +19,7 @@ export default async function UserDetailPageEntry({ params }: UserDetailPageEntr
   if (!user) {
     return (
       <StandardPage className='gap-2'>
-        <PageHeader
-          section={{ label: t('page.section') }}
-          trail={[{ label: t('page.users'), href: '/security/users' }]}
-          title={t('page.user')}
-        />
+        <PageHeader page='/admin/security/users/[id]' />
         <PageContent>
           <StateView
             scope='page'
@@ -32,7 +29,7 @@ export default async function UserDetailPageEntry({ params }: UserDetailPageEntr
             actions={[
               {
                 label: t('notFound.userBack'),
-                href: '/security/users'
+                href: pagePath('/admin/security/users')
               }
             ]}
           />

@@ -4,7 +4,7 @@ import { getRequiredServerOrchestratorUiSettings } from '@/server/orchestrator/g
 import { readServiceContainers } from '@/server/orchestrator/platform/service-containers'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
-import { loadPlatformServicesPageData } from './page-data.server'
+import { loadOrchestratorServicePageData, loadPlatformServicesPageData } from './page-data.server'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 
 vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }))
@@ -37,7 +37,7 @@ describe('Services page data availability', () => {
 
   it('keeps infrastructure diagnostics independent from connection settings', async () => {
     vi.mocked(getOrchestratorHealthSummaryAction).mockResolvedValue(health(true))
-    const result = await loadPlatformServicesPageData(Promise.resolve({ service: 'orchestrator' }))
+    const result = await loadOrchestratorServicePageData()
     expect(result.initialHealth?.services.orchestrator.ok).toBe(true)
     expect(getRequiredServerOrchestratorUiSettings).not.toHaveBeenCalled()
   })

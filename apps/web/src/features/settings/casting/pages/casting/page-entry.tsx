@@ -7,19 +7,15 @@ import { loadCastingPageData } from './page-data.server'
 import { CastingPageLoading } from './page-skeleton'
 
 const CastingPageContent = async () => {
-  const [t, tShell] = await Promise.all([
-    getTranslations('settingsCasting.displayService'),
-    getTranslations('shell.navigation.sections')
-  ])
+  const t = await getTranslations('settingsCasting.displayService')
   return (
     <OrchestratorPageBoundary
       load={loadCastingPageData}
       fallback={requestId => (
         <PlatformRouteUnavailable
+          page='/admin/android/display'
           requestId={requestId}
-          title={t('title')}
           description={t('unavailableDescription')}
-          section={{ label: tShell('administration'), href: '/admin' }}
         />
       )}
     >

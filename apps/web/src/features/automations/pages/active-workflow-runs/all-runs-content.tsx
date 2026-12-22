@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -59,14 +60,15 @@ export function AllRunsContent({
       renderPage={(toolbar, content) => (
         <StandardPage gridToolbar>
           <PageHeader
-            title={t('allRuns.title')}
-            section={{ label: t('sections.automations'), href: '/automations' }}
+            page='/automations/runs'
             breadcrumbTools={toolbar}
             actions={
               <>
                 {empty && (
                   <Button asChild>
-                    <Link href={hasWorkflows ? '/automations' : '/automations/create'}>
+                    <Link
+                      href={hasWorkflows ? pagePath('/automations/workflows') : pagePath('/automations/workflows/new')}
+                    >
                       {hasWorkflows ? t('allRuns.viewWorkflows') : t('allRuns.newWorkflow')}
                     </Link>
                   </Button>
@@ -94,10 +96,9 @@ export function AllRunsUnavailable({ requestId }: { requestId?: string }) {
   const t = useTranslations('automationPages')
   return (
     <PlatformRouteUnavailable
-      title={t('allRuns.title')}
+      page='/automations/runs'
       description={t('allRuns.description')}
       requestId={requestId}
-      section={{ label: t('sections.automations'), href: '/automations' }}
     />
   )
 }

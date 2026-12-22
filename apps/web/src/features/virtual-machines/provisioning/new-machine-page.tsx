@@ -311,13 +311,9 @@ const CreateForm = ({
 
 export const NewMachineHeader = () => {
   const t = useTranslations('virtualMachines.provisioning')
-  const tNew = useTranslations('virtualMachines.newMachine')
   return (
     <PageHeader
-      section={{ label: t('machines'), href: '/machines' }}
-      trail={[{ label: t('title'), href: '/machines/new/vm' }]}
-      breadcrumbLabel={tNew('scratch')}
-      title={t('title')}
+      page='/machines/new/vm/custom'
       description={t('description')}
     />
   )

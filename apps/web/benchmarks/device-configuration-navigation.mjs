@@ -45,7 +45,7 @@ function observeNavigation() {
   const ready = view =>
     active(view) &&
     (view === 'overview' || document.querySelector('button[aria-label="More configuration actions"]:enabled'))
-  const coldView = new URLSearchParams(location.search).get('view') ?? 'overview'
+  const coldView = location.pathname.endsWith('/configuration') ? 'configuration' : 'overview'
   window.menuPaint = () =>
     observe(() => {
       const item = [...document.querySelectorAll('[role="menuitem"]')].find(el => el.textContent.trim() === 'Profiles')
@@ -92,7 +92,7 @@ await withDeviceBenchmark(
             try {
               const page = await session.newPage()
               await page.addInitScript(observeNavigation)
-              await page.goto('/apps/' + app.id + (direct ? '?view=configuration' : ''), {
+              await page.goto('/machines/android/' + app.id + (direct ? '/configuration' : ''), {
                 waitUntil: 'domcontentloaded'
               })
               const ready = await page.evaluate(() => window.coldReady)

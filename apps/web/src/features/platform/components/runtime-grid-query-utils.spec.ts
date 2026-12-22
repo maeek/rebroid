@@ -18,14 +18,14 @@ describe('orchestrator grid query utils', () => {
           filters.resetFilters()
           expect(
             buildPlatformGridHref({
-              basePath: '/runtime/containers',
+              basePath: '/admin/docker/containers',
               gridQuery: { ownership, application, q: 'new search', sort: 'name:desc' },
               patch: patches[patches.length - 1]
             })
           ).toBe(
             ownership === 'all'
-              ? '/runtime/containers?ownership=all&q=new+search&sort=name%3Adesc'
-              : '/runtime/containers?q=new+search&sort=name%3Adesc'
+              ? '/admin/docker/containers?ownership=all&q=new+search&sort=name%3Adesc'
+              : '/admin/docker/containers?q=new+search&sort=name%3Adesc'
           )
         }
       }
@@ -35,10 +35,10 @@ describe('orchestrator grid query utils', () => {
   it('builds platform grid hrefs from current query and patch values', () => {
     expect(
       buildPlatformGridHref({
-        basePath: '/runtime/images',
+        basePath: '/admin/docker/images',
         gridQuery: { q: 'redroid', ownership: 'managed', sort: 'createdAt:desc' },
         patch: { q: 'base' }
       })
-    ).toBe('/runtime/images?q=base&sort=createdAt%3Adesc')
+    ).toBe('/admin/docker/images?q=base&sort=createdAt%3Adesc')
   })
 })

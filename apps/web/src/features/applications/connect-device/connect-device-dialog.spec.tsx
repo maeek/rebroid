@@ -9,7 +9,10 @@ import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 
 const { push, replace, toast } = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), toast: vi.fn() }))
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }), usePathname: () => '/machines' }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push, replace }),
+  useSearchParams: () => new URLSearchParams(window.location.search)
+}))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ toast }))
 vi.mock('@/server/orchestrator/external-devices/broker-actions', () => ({ allowExternalDeviceAddressAction: vi.fn() }))

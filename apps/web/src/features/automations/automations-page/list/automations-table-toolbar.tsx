@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import { IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import { AutomationGridFilterControls, automationGridFilterSummary } from '../shared/automation-grid-filter-controls'
 import { WorkflowListRefresh } from '../shared/workflow-list-refresh'
@@ -51,7 +52,7 @@ export const AutomationsTableToolbar = ({
             title: workflow.name,
             detail: workflow.description || t('list.searchDetail'),
             keywords: workflow.id,
-            href: '/automations/' + encodeURIComponent(workflow.id)
+            href: pagePath('/automations/workflows/[id]', { id: workflow.id })
           })),
         onChange: onSearchChange,
         onSubmit: onSearchSubmit

@@ -128,8 +128,6 @@
   },
   "page": {
     "itemPlural": "harmonogramy",
-    "section": "Automatyzacje",
-    "title": "Harmonogramy",
     "description": "Automatycznie uruchamiaj przepływ na urządzeniu docelowym.",
     "newSchedule": "Nowy harmonogram",
     "deleteTitle": "Usunąć {name}?",

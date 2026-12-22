@@ -1,4 +1,6 @@
-export const workflowTraceHref = (workflowId: string, runId?: string | null) => {
-  const history = `/automations/${encodeURIComponent(workflowId)}/traces`
-  return runId ? `${history}?${new URLSearchParams({ run: runId })}` : history
-}
+import { pagePath } from '@/shared/navigation/path'
+
+export const workflowTraceHref = (workflowId: string, runId?: string | null) =>
+  runId
+    ? pagePath('/automations/workflows/[id]/runs/[run]', { id: workflowId, run: runId })
+    : pagePath('/automations/workflows/[id]/runs', { id: workflowId })

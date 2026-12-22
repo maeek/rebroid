@@ -5,7 +5,7 @@ import { actionError, actionOk } from '@/shared/actions/action-result'
 import { WebhookEditorPage, WebhookEditorPageSkeleton } from './editor'
 
 const { refresh, toast } = vi.hoisted(() => ({ refresh: vi.fn(), toast: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ refresh }) }))
 vi.mock('@/hooks/use-toast', () => ({ toast }))
 vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
   renameWebhookAction: vi.fn(),
@@ -126,7 +126,7 @@ it('keeps listener actions, mappings and multiple delivery outcomes in their own
   expect(first.getByText('Run queued')).toBeVisible()
   expect(first.getByRole('link', { name: 'Open run' })).toHaveAttribute(
     'href',
-    '/automations/workflow-a/traces?run=run-a'
+    '/automations/workflows/workflow-a/runs/run-a'
   )
   expect(deliveries.getByRole('row', { name: /delivery-b/ })).toHaveTextContent('No active listeners')
 })

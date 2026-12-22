@@ -8,6 +8,7 @@ import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { adHocAiRunPrompt, finalAiRunEvent } from '@/shared/model/ad-hoc-ai-run-events'
 import { readAutomationDraftStream } from '@/shared/model/automation-draft/read-automation-draft-stream'
+import { pagePath } from '@/shared/navigation/path'
 import {
   assertAutomationPermission,
   assertDefinitionPermissions,
@@ -171,8 +172,8 @@ export const saveAutomationAction = async (workflowId: string | null, input: Sav
       const automation = id
         ? await orchestratorAutomationsClient.update(user.ownerUserId, id, payload)
         : await orchestratorAutomationsClient.create(user.ownerUserId, payload)
-      revalidatePath('/automations')
-      revalidatePath('/automations/' + encodeURIComponent(automation.id))
+      revalidatePath(pagePath('/automations/workflows'))
+      revalidatePath(pagePath('/automations/workflows/[id]', { id: automation.id }))
       recordAutomationAudit(
         user.ownerUserId,
         id ? 'automation.update' : 'automation.create',
@@ -191,7 +192,7 @@ export const deleteAutomationAction = async (workflowId: string) =>
       const { id } = parseActionInput(workflowTarget, { id: workflowId })
       const user = await requireAutomationUser('automations:manage')
       const automation = await orchestratorAutomationsClient.remove(user.ownerUserId, id)
-      revalidatePath('/automations')
+      revalidatePath(pagePath('/automations/workflows'))
       recordAutomationAudit(user.ownerUserId, 'automation.delete', automation.id, automation.name)
       return automation
     },

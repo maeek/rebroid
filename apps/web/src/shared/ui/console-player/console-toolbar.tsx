@@ -34,6 +34,7 @@ import { ConsoleSendKeysPanel } from './console-send-keys-panel'
 import { scalingModes, type ConsoleScalingMode } from './console-session'
 import { ConsoleToolbarPanel } from './console-toolbar-panel'
 import type { ConsoleChord } from './console-keys'
+import type { Route } from 'next'
 
 type ConsoleToolbarProps = {
   /** The console is connected: input actions need a live session. */
@@ -49,7 +50,7 @@ type ConsoleToolbarProps = {
   resizeDisabled: boolean
   keyboardLayout?: string
   fullscreen: boolean
-  fullPageHref?: string
+  fullPageHref?: Route
   onPin?: () => void
   onSendChord: (chord: ConsoleChord) => void
   onSendClipboard: (text: string) => void

@@ -14,16 +14,12 @@ const RuntimeContainersPageContent = async ({ searchParams }: { searchParams?: P
   const result = await readOrchestratorPage(() => loadRuntimeContainersPageData(query))
 
   if (!result.ok) {
-    const [t, pages] = await Promise.all([
-      getTranslations('platformPages.runtimeInventory.containers'),
-      getTranslations('shell.navigation.pages')
-    ])
+    const t = await getTranslations('platformPages.runtimeInventory.containers')
     return (
       <PlatformRouteUnavailable
-        title={t('title')}
+        page='/admin/docker/containers'
         description={t('description')}
         requestId={result.failure.requestId}
-        section={{ label: pages('docker') }}
       />
     )
   }

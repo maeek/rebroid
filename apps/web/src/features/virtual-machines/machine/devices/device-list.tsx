@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import type { Route } from 'next'
 
 type DeviceGroup = 'resources' | 'disk' | 'interface' | 'graphics'
 
@@ -22,7 +23,7 @@ export type DeviceItem = {
   /** The source, network or socket. */
   detail: string | null
   /** The page of the pool volume or network the detail names. */
-  href?: string
+  href?: Route
 }
 
 const groupIcons = {

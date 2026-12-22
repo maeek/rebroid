@@ -10,6 +10,7 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
 import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
@@ -110,7 +111,7 @@ export const RuntimeNetworksSection = ({
                 title: network.name,
                 detail: network.driver,
                 keywords: network.id,
-                href: `/runtime/networks/${encodeURIComponent(network.id)}`
+                href: pagePath('/admin/docker/networks/[id]', { id: network.id })
               })),
             onChange: setSearch,
             onSubmit: onSearch
@@ -187,7 +188,7 @@ export const RuntimeNetworksSection = ({
                     </ContextMenuItem>
                   ) : null}
                   <ContextMenuItem asChild>
-                    <Link href={`/runtime/networks/${row.original.id}`}>
+                    <Link href={pagePath('/admin/docker/networks/[id]', { id: row.original.id })}>
                       <IconEye className='size-4' />
                       {t('inventory.details')}
                     </Link>

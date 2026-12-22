@@ -1,15 +1,17 @@
+import { withQuery } from '@/shared/navigation/path'
 import { poolHref, poolViewHref } from './inventory-model'
 import { networkHref } from './network-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
+import type { Route } from 'next'
 
 type Machine = VirtualMachineDetailRead['machine']
 
 /** Where a machine's disks and networks live in the administration pages, keyed by disk target and network name. */
 export type MachineHardwareLinks = {
   /** The pool page for a disk image, with the volume the page should show first. */
-  disks: Record<string, { href: string; pool: string; volume: string | null }>
+  disks: Record<string, { href: Route; pool: string; volume: string | null }>
   /** The network page for a network name. */
-  networks: Record<string, string>
+  networks: Record<string, Route>
 }
 
 export const noHardwareLinks: MachineHardwareLinks = { disks: {}, networks: {} }
@@ -62,9 +64,7 @@ export const machineHardwareLinks = (
     const link = diskLink(disk.source, inventory.pools, inventory.volumesOf)
     if (!link) continue
     disks[disk.target] = {
-      href: link.volume
-        ? `${poolViewHref(link.pool, 'volumes')}?volume=${encodeURIComponent(link.volume)}`
-        : poolHref(link.pool),
+      href: link.volume ? withQuery(poolViewHref(link.pool, 'volumes'), { volume: link.volume }) : poolHref(link.pool),
       pool: link.pool.name,
       volume: link.volume
     }

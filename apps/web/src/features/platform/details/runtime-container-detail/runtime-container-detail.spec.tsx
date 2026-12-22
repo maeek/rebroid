@@ -67,6 +67,7 @@ const { details } = vi.hoisted(() => ({
 
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
+  usePathname: () => '/admin/docker/containers/container-1',
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() })
 }))
 vi.mock('@/server/orchestrator/platform/container-actions', () => ({
@@ -125,15 +126,15 @@ describe('container resource details', () => {
     expect(screen.getByRole('button', { name: 'More container actions' })).toBeEnabled()
     expect(
       within(screen.getByRole('region', { name: 'Runtime' })).getByRole('link', { name: 'runtime:latest' })
-    ).toHaveAttribute('href', '/runtime/images/image-id')
+    ).toHaveAttribute('href', '/admin/docker/images/image-id')
     expect(
       within(screen.getByRole('region', { name: 'Network' })).getByRole('link', { name: 'private-network' })
-    ).toHaveAttribute('href', '/runtime/networks/network-id')
+    ).toHaveAttribute('href', '/admin/docker/networks/network-id')
     expect(within(screen.getByRole('region', { name: 'Labels' })).getByText('runtime')).toBeVisible()
     expect(screen.queryByRole('textbox', { name: 'Filter keys and values' })).toBeNull()
     expect(screen.getByRole('link', { name: /Full Docker JSON/ })).toHaveAttribute(
       'href',
-      '/runtime/containers/container-id?view=inspect'
+      '/admin/docker/containers/container-id/inspect'
     )
   })
 
@@ -219,7 +220,7 @@ describe('container resource details', () => {
     expect(screen.queryByRole('region', { name: 'Overview' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Logs' })).toHaveAttribute(
       'href',
-      '/runtime/containers/container-id?view=logs'
+      '/admin/docker/containers/container-id/logs'
     )
     expect(screen.getByRole('link', { name: 'Logs' })).toHaveAttribute('aria-current', 'page')
   })
@@ -265,7 +266,7 @@ describe('container resource details', () => {
     expect(screen.getByRole('link', { name: 'Terminal' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Terminal' })).toHaveAttribute(
       'href',
-      '/runtime/containers/container-id?view=terminal'
+      '/admin/docker/containers/container-id/terminal'
     )
     expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
     expect(screen.getByText('Container must be running to open a terminal.')).toBeVisible()

@@ -7,6 +7,7 @@ import { getRevalidatedBff, sendBff } from '@/lib/http/bff'
 import { requestApplicationStopAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { actionOk } from '@/shared/actions/action-result'
 import * as recentApps from '@/shared/model/recent-apps/recent-apps'
+import { pagePath } from '@/shared/navigation/path'
 import { RecentAppLink } from './recent-app-link'
 import type { NavigationVariant } from './protected-navigation-config'
 import type { RecentApp } from '@/shared/contracts/recent-app'
@@ -171,7 +172,7 @@ describe('recent machine kind glyph', () => {
     ['a managed device', { id: 'app-1', name: 'Test', openedAt: 1 }, 'android'],
     [
       'an external device',
-      { id: 'ext-1', name: 'Phone', openedAt: 1, connectionHref: '/machines/external/ext-1' },
+      { id: 'ext-1', name: 'Phone', openedAt: 1, connectionHref: pagePath('/machines/external/[id]', { id: 'ext-1' }) },
       'external'
     ],
     [
@@ -180,7 +181,10 @@ describe('recent machine kind glyph', () => {
         id: 'vm:local:6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
         name: 'Build server',
         openedAt: 1,
-        href: '/machines/vm/local/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+        href: pagePath('/machines/vm/[hostId]/[uuid]', {
+          hostId: 'local',
+          uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
+        }),
         vm: {
           hostId: 'local',
           uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
@@ -213,7 +217,7 @@ describe('recent virtual machine', () => {
     id: 'vm:local:6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
     name: 'Build server',
     openedAt: 1,
-    href: '/machines/vm/local/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+    href: pagePath('/machines/vm/[hostId]/[uuid]', { hostId: 'local', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' }),
     vm: {
       hostId: 'local',
       uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',

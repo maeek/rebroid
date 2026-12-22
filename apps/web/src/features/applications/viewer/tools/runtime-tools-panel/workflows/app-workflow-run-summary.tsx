@@ -28,6 +28,7 @@ import type {
   ApplicationWorkflowRunPage,
   ApplicationWorkflowRunRow
 } from '@/shared/contracts/application-workflow-history'
+import type { Route } from 'next'
 
 const recentRunCount = 10
 
@@ -57,7 +58,7 @@ export const AppWorkflowRunSummary = ({
   run: ApplicationWorkflowRun
   recent: ApplicationWorkflowRunRow[] | undefined
   canViewFullTrace: boolean
-  href: (runId: string) => string
+  href: (runId: string) => Route
   onOpenRun: (runId: string) => void
 }) => {
   const t = useTranslations('viewer.workflows')

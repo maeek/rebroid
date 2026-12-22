@@ -9,10 +9,12 @@ import { useTheme } from 'next-themes'
 import { focusRingClassName } from '@/components/ui/surface'
 import { localeNames, locales } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
+import { areaNavigation } from '@/shared/navigation/navigation'
 import { variantStyles } from '../protected-navigation-config'
 import { handleShellLink, type ShellNavigationHandler } from '../shell-navigation-handler'
-import { AccountAvatar, accountDestinations } from './account-details'
+import { AccountAvatar } from './account-details'
 import { useAccountLanguage } from './account-language'
 import { AccountThemeSwatch, accountThemeOptions } from './account-theme'
 import type { ShellUser } from '@/shared/contracts/shell-user'
@@ -72,6 +74,8 @@ export const MobileAccount = ({
   onNavigate: ShellNavigationHandler
 }) => {
   const t = useTranslations('shell.account')
+  const pageName = useTranslations('shell.navigation.pages')
+  const { isFeatureEnabled } = useFeatureFlags()
   const tCommon = useTranslations('common')
   const { theme } = useTheme()
   const setTheme = useThemeTransition()
@@ -89,8 +93,8 @@ export const MobileAccount = ({
         <span className='min-w-0 truncate'>{user.name || t('title')}</span>
       </p>
       <ul className='flex flex-col'>
-        {accountDestinations.map(({ href, labelKey, Icon }) => {
-          const label = t(labelKey)
+        {areaNavigation('/account/preferences', user, isFeatureEnabled).map(({ href, title, Icon }) => {
+          const label = pageName(title)
           return (
             <li key={href}>
               <Link

@@ -11,6 +11,7 @@ import { getBff } from '@/lib/http/bff'
 import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-status'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import { recentAppsUpdatedEvent } from '@/shared/model/recent-apps/recent-apps'
+import { pagePath } from '@/shared/navigation/path'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
 import { AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
 import { DeviceGallery, DeviceGalleryTile, type DeviceGalleryItem } from '@/shared/ui/app-icon/device-gallery'
@@ -18,6 +19,7 @@ import { desktopFrameRatio } from '@/shared/ui/desktop-frame/desktop-frame'
 import { AddDeviceTile } from '@/shared/ui/device-frame/add-device-tile'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { RecentApp } from '@/shared/contracts/recent-app'
+import type { Route } from 'next'
 
 export const recentlyOpenedAppsQueryKey = (ownerId: string) => ['applications', 'recently-opened', ownerId] as const
 
@@ -40,7 +42,7 @@ export const useRecentApps = (ownerId: string) => {
   return query
 }
 
-export type OverviewAddDevice = { href: string; label: string }
+export type OverviewAddDevice = { href: Route; label: string }
 
 export const PlatformRecentAppsContent = ({
   apps,
@@ -130,7 +132,7 @@ export const PlatformRecentAppsContent = ({
       titleClassName='items-center'
       actions={
         <ResourceLink
-          href='/machines'
+          href={pagePath('/machines')}
           className='inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-sm'
         >
           {t('allDevices')}

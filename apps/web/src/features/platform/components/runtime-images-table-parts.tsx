@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useFormatters } from '@/lib/use-formatters'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { imageUsage, imageUsageSummary, type ImageUsageTranslator } from '@/shared/model/runtime-image/image-usage'
+import { pagePath } from '@/shared/navigation/path'
 import { DataGridId, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { RuntimeImageBadges } from './runtime-image-badges'
@@ -21,7 +22,7 @@ const ImageNameCell = ({ image }: { image: PlatformInventoryImage }) => {
       <Tooltip>
         <TooltipTrigger asChild>
           <ResourceLink
-            href={`/runtime/images/${encodeURIComponent(image.id)}`}
+            href={pagePath('/admin/docker/images/[id]', { id: image.id })}
             className='block min-w-0 whitespace-normal break-words font-medium'
           >
             {name}

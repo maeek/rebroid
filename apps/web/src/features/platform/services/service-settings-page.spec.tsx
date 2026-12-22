@@ -7,7 +7,7 @@ import { ServiceSettingsPage } from './service-settings-page'
 import { servicesPreviewManifest } from './services-preview'
 import type { ServiceId } from './service-definitions'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/shared/model/settings/use-orchestrator-ui-settings', () => ({
   saveOrchestratorUiSettings: vi.fn()
 }))
@@ -113,11 +113,11 @@ describe('Service settings detail', () => {
     const containerName = `rebroid-${serviceId}`
     expect(screen.getByRole('link', { name: containerName })).toHaveAttribute(
       'href',
-      `/runtime/containers/${serviceId}-id`
+      `/admin/docker/containers/${serviceId}-id`
     )
     expect(screen.getByRole('link', { name: 'View logs' })).toHaveAttribute(
       'href',
-      `/runtime/containers/${serviceId}-id?view=logs`
+      `/admin/docker/containers/${serviceId}-id/logs`
     )
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Endpoint' }), { target: { value: 'http://draft.test' } })
@@ -133,7 +133,7 @@ describe('Service settings detail', () => {
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Manage feature' })).toHaveAttribute(
       'href',
-      `/platform/features#feature.${serviceId}`
+      `/admin/system/features#feature.${serviceId}`
     )
   })
 })

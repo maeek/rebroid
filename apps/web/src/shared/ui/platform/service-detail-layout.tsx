@@ -1,5 +1,4 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -7,19 +6,19 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ServiceHealthNotice } from './service-health-notice'
 import { useServiceHealthState } from './use-service-health-state'
 import type { DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
+import type { AppPath } from '@/shared/navigation/pages'
 
 export const ServiceDetailLayout = ({
-  title,
+  page,
   refresh,
   actions,
   children,
   health,
   healthNotice,
   loading = false,
-  gridToolbar = false,
-  navigation
+  gridToolbar = false
 }: {
-  title: string
+  page: AppPath
   refresh: ReactNode
   actions?: ReactNode
   children: ReactNode
@@ -27,9 +26,7 @@ export const ServiceDetailLayout = ({
   healthNotice?: Omit<ComponentProps<typeof ServiceHealthNotice>, 'health'>
   loading?: boolean
   gridToolbar?: boolean
-  navigation?: Pick<ComponentProps<typeof PageHeader>, 'section' | 'trail' | 'breadcrumbLabel'>
 }) => {
-  const t = useTranslations('sharedUi.serviceDetail')
   const healthState = useServiceHealthState()
   const healthy = health?.status === 'healthy'
   let titleBadge
@@ -54,12 +51,8 @@ export const ServiceDetailLayout = ({
       gridToolbar={gridToolbar}
     >
       <PageHeader
-        {...(navigation ?? {
-          section: { label: t('section'), href: '/admin' },
-          trail: [{ label: t('trail'), href: '/platform/services' }]
-        })}
+        page={page}
         compact={false}
-        title={title}
         titleBadge={titleBadge}
         breadcrumbRefresh={refresh}
         actions={actions}

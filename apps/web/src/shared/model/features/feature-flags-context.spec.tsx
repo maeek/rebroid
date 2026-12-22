@@ -10,7 +10,7 @@ const Preferences = () => {
       <label>
         Display name <input defaultValue='Operator' />
       </label>
-      {isFeatureEnabled('feature.workflows') ? <a href='/automations'>Workflows</a> : null}
+      {isFeatureEnabled('feature.workflows') ? <a href='/automations/workflows'>Workflows</a> : null}
       {isLoading ? <span role='status'>Checking features</span> : null}
     </>
   )
