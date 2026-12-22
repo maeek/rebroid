@@ -6,7 +6,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { type ActionResult, unwrapActionResult } from '@/shared/actions/action-result'
 import { successfulBulkIds } from '@/shared/actions/bulk-action-results'
-import { reportBulkResults, runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
+import { needsRefreshAfterBulk, reportBulkResults, runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 import type { BulkItemResult } from '@/shared/actions/bulk-action-results'
 
 export const useRuntimeRemoval = <T extends { id: string }>({
@@ -44,10 +44,8 @@ export const useRuntimeRemoval = <T extends { id: string }>({
     setBusyId(pendingRemove.length === 1 ? pendingRemove[0].id : 'bulk')
     try {
       const results = await runBulkItems(pendingRemove, items => remove(items.map(item => item.id)))
-      const removedIds = successfulBulkIds(pendingRemove, results)
-      deselectItems(removedIds)
-      // A removal refreshes the page itself. A failed request may have removed items without saying so.
-      if (removedIds.size < pendingRemove.length) refresh()
+      deselectItems(successfulBulkIds(pendingRemove, results))
+      if (needsRefreshAfterBulk(results)) refresh()
       if (pendingRemove.length === 1) {
         if (reportSingleRemoval(results[0])) setPendingRemove(null)
         return

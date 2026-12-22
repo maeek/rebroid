@@ -47,7 +47,8 @@ it('keeps the items that were not removed selected, and names the resource', asy
     expect.objectContaining({ title: 'Some networks could not be removed', variant: 'danger' })
   )
   expect(deselected).toEqual(['a'])
-  expect(refresh).toHaveBeenCalledOnce()
+  // The removal that worked refreshes the page itself.
+  expect(refresh).not.toHaveBeenCalled()
   expect(pendingRemove).toBeNull()
 })
 

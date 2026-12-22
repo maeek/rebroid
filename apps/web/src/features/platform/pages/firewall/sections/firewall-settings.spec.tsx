@@ -10,7 +10,10 @@ import { applicationPreview } from '@/shared/testing/application-preview'
 import { FirewallSettings } from './firewall-settings'
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh })
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/applications/actions/configuration/network-policy-actions', () => ({
   applyNetworkPoliciesAction: vi.fn(),
@@ -74,7 +77,17 @@ describe('Network policies workflow', () => {
       title: 'Some firewall rules could not be confirmed',
       description: expect.stringMatching(/^1 succeeded, 1 failed\. .*Unavailable$/) as string
     })
-    expect(refresh).toHaveBeenCalledOnce()
+    // The sync that worked refreshes the page itself.
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('rereads the page after a lost request, which may have applied rules', async () => {
+    vi.mocked(applyNetworkPoliciesAction).mockRejectedValue(new Error('Offline'))
+    render(<FirewallSettings initialApplications={applications} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all matching rows' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sync 2 selected' }))
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+    expect(screen.getByRole('button', { name: 'Sync 2 selected' })).toBeVisible()
   })
 
   it('keeps a failed policy selected when its new enforcement state falls outside the filter', async () => {

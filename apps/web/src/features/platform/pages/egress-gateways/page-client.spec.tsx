@@ -25,7 +25,8 @@ vi.mock('@/server/orchestrator/egress-gateways/actions', () => ({
   rebuildEgressGatewayAction: vi.fn(),
   rebuildEgressGatewaysAction: vi.fn()
 }))
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
   usePathname: () => '/admin/networking/egress-gateways',
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams()

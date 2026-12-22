@@ -19,7 +19,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { AutomationTagBadge } from '../shared/automation-tag-badge'
@@ -103,7 +103,7 @@ export function AutomationsTable({
     deleting.current = true
     setBusy(true)
     try {
-      const { succeededIds: deletedIds } = await runBulkAction(
+      const { results, succeededIds: deletedIds } = await runBulkAction(
         failureText,
         items,
         targets => deleteAutomationsAction(targets.map(item => item.id)),
@@ -115,8 +115,7 @@ export function AutomationsTable({
       grid.deselectItems(deletedIds)
       setPendingDelete(null)
       setBulkDeleteOpen(false)
-      // A deletion refreshes the page itself. A failed request may have deleted workflows without saying so.
-      if (deletedIds.size < items.length) router.refresh()
+      if (needsRefreshAfterBulk(results)) router.refresh()
     } finally {
       deleting.current = false
       setBusy(false)

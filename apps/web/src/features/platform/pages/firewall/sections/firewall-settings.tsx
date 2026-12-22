@@ -21,7 +21,7 @@ import {
   dataGridFilterValueOptions
 } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { reportBulkResults, runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
+import { needsRefreshAfterBulk, reportBulkResults, runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import {
@@ -158,8 +158,7 @@ export const FirewallSettings = ({
     }
     setApplications(current => mergeFirewallApplications(current, updated))
     setSelectedIds(new Set(targets.flatMap(({ id }) => (syncedIds.has(id) ? [] : [id]))))
-    // A failed request may have applied rules without saying so.
-    if (updated.length < targets.length) refreshPage()
+    if (needsRefreshAfterBulk(results)) refreshPage()
   }
 
   const syncRules = async () => {

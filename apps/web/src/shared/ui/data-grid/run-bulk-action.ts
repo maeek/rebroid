@@ -1,6 +1,6 @@
 import { unstable_rethrow } from 'next/navigation'
 import { toast } from '@/hooks/use-toast'
-import { actionError } from '@/shared/actions/action-result'
+import { actionError, unwrapActionResult } from '@/shared/actions/action-result'
 import { bulkRequestLimit, successfulBulkIds, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
 import type { FailureText } from '@/hooks/use-failure-text'
 import type { ActionResult } from '@/shared/actions/action-result'
@@ -26,20 +26,20 @@ export const reportBulkResults = (
   return successfulBulkIds(items, results)
 }
 
+/** What an answer without results counts as. Asking again could go on forever. */
+const emptyAnswer = actionError({
+  message: 'The action failed. Try again or check the server logs.',
+  messageKey: 'errors.action.failed'
+})
+
 /** One request's item results, or the failure that counts for every item without a result. */
 const requestResults = async <Item, Value>(
   items: Item[],
   perform: BulkRequest<Item, Value>
-): Promise<ActionResult<Value>[] | BulkItemResult<never>> => {
+): Promise<ActionResult<Value>[] | PromiseRejectedResult> => {
   try {
     const outcome = await perform(items)
-    if (!outcome.ok) return outcome
-    if (outcome.data.length) return outcome.data.slice(0, items.length)
-    // Asking again could go on forever.
-    return actionError({
-      message: 'The action failed. Try again or check the server logs.',
-      messageKey: 'errors.action.failed'
-    })
+    return unwrapActionResult(outcome.ok && !outcome.data.length ? emptyAnswer : outcome).slice(0, items.length)
   } catch (error) {
     // Next rejects the action when the server redirects, such as to sign-in, and is already leaving the page.
     unstable_rethrow(error)
@@ -49,8 +49,8 @@ const requestResults = async <Item, Value>(
 
 /**
  * Sends items in as few requests as the server needs and returns one result per item, in order. A failed request
- * ends the work and counts against its items and all unsent ones. The server may still have changed them, so refresh
- * the page's data unless every item succeeded.
+ * ends the work and counts against its items and all unsent ones. The server may still have changed them: see
+ * `needsRefreshAfterBulk`.
  */
 export const runBulkItems = async <Item, Value>(
   items: readonly Item[],
@@ -69,6 +69,13 @@ export const runBulkItems = async <Item, Value>(
   }
   return results
 }
+
+/**
+ * Whether the browser must refresh the page after a bulk action that refreshes it for each item that succeeds: when
+ * none did, or when a whole request failed, which says nothing about its items.
+ */
+export const needsRefreshAfterBulk = (results: readonly BulkItemResult<unknown>[]) =>
+  results.some(result => 'status' in result) || !results.some(result => 'ok' in result && result.ok)
 
 /** Runs a bulk action like `runBulkItems` and reports the outcome in one toast. */
 export const runBulkAction = async <Item extends { id: string }, Value>(

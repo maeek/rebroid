@@ -12,7 +12,11 @@ import { renderWithLocale } from '@/test/i18n'
 import { WebhooksPage, WebhooksPageSkeleton } from './page'
 
 const { push, refresh } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
-vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ push, refresh }) }))
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  usePathname: () => '/',
+  useRouter: () => ({ push, refresh })
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
   createWebhookAction: vi.fn(),
@@ -192,7 +196,6 @@ it('disables and deletes the selected webhooks together and keeps the failures s
     expect.objectContaining({ title: 'Some webhooks could not be updated', variant: 'danger' })
   )
   expect(isSelected('Deploy')).toBe(true)
-  expect(refresh).toHaveBeenCalledOnce()
 
   select('Old')
   fireEvent.click(
@@ -206,8 +209,23 @@ it('disables and deletes the selected webhooks together and keeps the failures s
   expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Selected webhooks deleted' }))
   expect(isSelected('Deploy')).toBe(false)
   expect(isSelected('Old')).toBe(false)
-  // The deletion refreshes the page itself.
-  expect(refresh).toHaveBeenCalledOnce()
+  // The changes that worked refresh the page themselves.
+  expect(refresh).not.toHaveBeenCalled()
+})
+
+it('keeps the webhooks of a lost request selected and rereads the page', async () => {
+  vi.mocked(setWebhooksEnabledAction).mockRejectedValueOnce(new Error('Offline'))
+  refresh.mockClear()
+  render(
+    <WebhooksPage
+      enabled
+      endpoints={[summary('old', 'Old', false)]}
+    />
+  )
+  selectRow('Old')
+  fireEvent.click(within(selectionBar()).getByRole('button', { name: 'Enable' }))
+  await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+  expect(isRowSelected('Old')).toBe(true)
 })
 
 it('acts only on the selected webhooks that the search still shows', async () => {

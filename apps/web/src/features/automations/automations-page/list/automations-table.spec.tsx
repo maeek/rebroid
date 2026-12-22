@@ -9,7 +9,8 @@ import { AutomationsTable } from './automations-table'
 
 const refresh = vi.fn()
 
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
   usePathname: () => '/automations/workflows',
   useRouter: () => ({ push: vi.fn(), refresh }),
   useSearchParams: () => new URLSearchParams()
@@ -61,7 +62,7 @@ it('deletes the selected workflows in one request and leaves the refresh to the 
   expect(refresh).not.toHaveBeenCalled()
 })
 
-it('keeps a workflow that was not deleted selected and rereads the page', async () => {
+it('keeps a workflow that was not deleted selected', async () => {
   vi.mocked(deleteAutomationsAction).mockResolvedValue(
     actionOk([actionOk(previewWorkflow), actionError({ message: 'In use.', code: 'conflict' })])
   )
@@ -71,5 +72,13 @@ it('keeps a workflow that was not deleted selected and rereads the page', async 
   )
   expect(within(screen.getByRole('row', { name: /Backup/ })).getByRole('checkbox')).not.toBeChecked()
   expect(within(screen.getByRole('row', { name: /Cleanup/ })).getByRole('checkbox')).toBeChecked()
+  // The deletion that worked refreshes the page itself.
+  expect(refresh).not.toHaveBeenCalled()
+})
+
+it('rereads the page after a lost request, which may have deleted workflows', async () => {
+  vi.mocked(deleteAutomationsAction).mockRejectedValue(new Error('Offline'))
+  await deleteBoth()
+  expect(within(screen.getByRole('row', { name: /Backup/ })).getByRole('checkbox')).toBeChecked()
   expect(refresh).toHaveBeenCalledOnce()
 })

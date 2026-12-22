@@ -3,9 +3,9 @@ import { redirect } from 'next/navigation'
 import { expect, it, vi } from 'vitest'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { actionError, actionOk } from '@/shared/actions/action-result'
+import { actionError, ActionResultError, actionOk } from '@/shared/actions/action-result'
 import { bulkRequestLimit } from '@/shared/actions/bulk-action-results'
-import { runBulkAction, runBulkItems } from './run-bulk-action'
+import { needsRefreshAfterBulk, runBulkAction, runBulkItems } from './run-bulk-action'
 import type { ActionResult } from '@/shared/actions/action-result'
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
@@ -58,14 +58,16 @@ it('fails the items when an answer holds no results, without asking again', asyn
   const perform = vi.fn(() => Promise.resolve(actionOk(saved())))
   const results = await runBulkItems(['a', 'b'], perform)
   expect(perform).toHaveBeenCalledOnce()
-  expect(results).toMatchObject([
-    { ok: false, error: { messageKey: 'errors.action.failed' } },
-    { ok: false, error: { messageKey: 'errors.action.failed' } }
-  ])
+  const failure = { status: 'rejected', reason: { failure: { messageKey: 'errors.action.failed' } } }
+  expect(results).toMatchObject([failure, failure])
 })
 
 it.each([
-  ['is refused', () => Promise.resolve(refused), refused],
+  [
+    'is refused',
+    () => Promise.resolve(refused),
+    { status: 'rejected', reason: new ActionResultError({ message: 'In use.', code: 'conflict', requestId: 'local' }) }
+  ],
   ['is lost', () => Promise.reject(new Error('offline')), { status: 'rejected', reason: new Error('offline') }]
 ])('keeps the first results when a later request %s, and sends no more', async (_, answer, failure) => {
   const perform = vi
@@ -76,6 +78,16 @@ it.each([
   await expect(runBulkItems(['a', 'b', 'c'], perform, onResult)).resolves.toEqual([actionOk('a'), failure, failure])
   expect(perform).toHaveBeenCalledTimes(2)
   expect(onResult).toHaveBeenCalledTimes(3)
+})
+
+const lost = { status: 'rejected' as const, reason: new Error('offline') }
+it.each([
+  ['every item succeeded', saved('a', 'b'), false],
+  ['one item was refused', [actionOk('a'), refused], false],
+  ['every item was refused', [refused, refused], true],
+  ['a later request failed', [actionOk('a'), lost], true]
+])('says whether the page needs a refresh when %s', (_, results, expected) => {
+  expect(needsRefreshAfterBulk(results)).toBe(expected)
 })
 
 it('passes a redirect on instead of reporting it as a failure', async () => {

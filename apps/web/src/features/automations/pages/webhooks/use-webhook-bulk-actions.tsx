@@ -7,7 +7,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useValueChange } from '@/hooks/use-value-change'
 import { deleteWebhooksAction, setWebhooksEnabledAction } from '@/server/orchestrator/automations/webhook-actions'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { WebhookEndpointSummary } from '@/shared/contracts/webhooks'
@@ -52,7 +52,7 @@ export function useWebhookBulkActions(rows: readonly WebhookEndpointSummary[], e
     pendingRef.current = true
     setPending(kind)
     try {
-      const { succeededIds } = await runBulkAction(
+      const { results, succeededIds } = await runBulkAction(
         failureText,
         targets,
         items => action(items.map(endpoint => endpoint.id)),
@@ -62,8 +62,7 @@ export function useWebhookBulkActions(rows: readonly WebhookEndpointSummary[], e
       const failed = new Set(targets.filter(endpoint => !succeededIds.has(endpoint.id)).map(endpoint => endpoint.id))
       deselect(new Set(selected.map(endpoint => endpoint.id).filter(id => !failed.has(id))))
       setConfirmation(null)
-      // A change refreshes the page itself. A failed request may have changed webhooks without saying so.
-      if (failed.size) router.refresh()
+      if (needsRefreshAfterBulk(results)) router.refresh()
     } finally {
       pendingRef.current = false
       setPending(null)

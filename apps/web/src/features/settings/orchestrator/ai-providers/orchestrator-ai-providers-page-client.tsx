@@ -21,7 +21,7 @@ import {
 import { saveAiUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { SettingsField } from '@/shared/ui/settings/settings-layout'
 import { AiProvidersPageLayout } from './ai-providers-page-layout'
@@ -107,18 +107,13 @@ export const OrchestratorAiProvidersPageClient = ({
     }
   }
 
-  // The actions refresh the page themselves. A failed request may have changed providers without saying so.
-  const refreshUnlessAll = (succeededIds: ReadonlySet<string>, targets: AutomationAiProvider[]) => {
-    if (succeededIds.size < targets.length) refresh()
-  }
-
   const updateSelectedProviders = async (enabled: boolean) => {
     const selected = providers.filter(provider => selectedProviderIds.has(provider.id))
     if (selected.length === 0) return
 
     setBusyId('bulk')
     try {
-      const { values, succeededIds } = await runBulkAction(
+      const { results, values, succeededIds } = await runBulkAction(
         failureText,
         selected,
         items =>
@@ -133,7 +128,7 @@ export const OrchestratorAiProvidersPageClient = ({
       )
       setProviders(current => current.map(provider => values.get(provider.id) ?? provider))
       deselectProviders(succeededIds)
-      refreshUnlessAll(succeededIds, selected)
+      if (needsRefreshAfterBulk(results)) refresh()
     } finally {
       setBusyId(null)
     }
@@ -144,7 +139,7 @@ export const OrchestratorAiProvidersPageClient = ({
     setBusyId(pendingDeleteProviders.length === 1 ? pendingDeleteProviders[0].id : 'bulk')
     try {
       const single = pendingDeleteProviders.length === 1
-      const { succeededIds: deletedIds } = await runBulkAction(
+      const { results, succeededIds: deletedIds } = await runBulkAction(
         failureText,
         pendingDeleteProviders,
         items => deleteAutomationAiProvidersAction(items.map(provider => provider.id)),
@@ -156,7 +151,7 @@ export const OrchestratorAiProvidersPageClient = ({
       setProviders(current => current.filter(provider => !deletedIds.has(provider.id)))
       deselectProviders(deletedIds)
       if (!single || deletedIds.size) setPendingDeleteProviders([])
-      refreshUnlessAll(deletedIds, pendingDeleteProviders)
+      if (needsRefreshAfterBulk(results)) refresh()
     } finally {
       setBusyId(null)
     }

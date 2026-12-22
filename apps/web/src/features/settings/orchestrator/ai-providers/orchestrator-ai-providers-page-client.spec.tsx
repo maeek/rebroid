@@ -12,7 +12,8 @@ import { createProviderDraft } from './provider-form-model'
 
 const refresh = vi.fn()
 
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
   usePathname: () => '/admin/integrations/ai-providers',
   useRouter: () => ({ push: vi.fn(), refresh }),
   useSearchParams: () => new URLSearchParams()
@@ -48,7 +49,7 @@ const renderSelected = () => {
 
 beforeEach(() => vi.clearAllMocks())
 
-it('disables the selected providers in one request and rereads the page when one fails', async () => {
+it('disables the selected providers in one request and keeps the one that failed selected', async () => {
   vi.mocked(setAutomationAiProvidersEnabledAction).mockResolvedValue(
     actionOk([actionOk({ ...providers[0], enabled: false }), actionError({ message: 'In use.', code: 'conflict' })])
   )
@@ -59,7 +60,17 @@ it('disables the selected providers in one request and rereads the page when one
   expect(checkbox('Bravo')).toBeChecked()
   expect(setAutomationAiProvidersEnabledAction).toHaveBeenCalledExactlyOnceWith(['alpha', 'bravo'], false)
   expect(toast).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ variant: 'danger' }))
-  expect(refresh).toHaveBeenCalledOnce()
+  // The change that worked refreshes the page itself.
+  expect(refresh).not.toHaveBeenCalled()
+})
+
+it('rereads the page after a lost request, which may have changed providers', async () => {
+  vi.mocked(setAutomationAiProvidersEnabledAction).mockRejectedValue(new Error('Offline'))
+  renderSelected()
+  fireEvent.click(screen.getByRole('button', { name: 'Disable selected' }))
+
+  await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+  expect(checkbox('Alpha')).toBeChecked()
 })
 
 it('deletes the selected providers in one request and leaves the refresh to the server', async () => {

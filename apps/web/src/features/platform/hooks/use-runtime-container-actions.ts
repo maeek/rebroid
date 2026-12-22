@@ -13,7 +13,7 @@ import {
   stopPlatformContainersAction
 } from '@/server/orchestrator/platform/container-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import {
   canStartPlatformContainer,
   shouldStopContainerInBulkAction,
@@ -113,7 +113,7 @@ export const useRuntimeContainerActions = ({
     setBusyId('bulk')
     try {
       const { perform } = bulkContainerActions[type]
-      const { succeededIds } = await runBulkAction(
+      const { results, succeededIds } = await runBulkAction(
         failureText,
         targets,
         containers => perform(containers.map(container => container.id)),
@@ -124,8 +124,7 @@ export const useRuntimeContainerActions = ({
       )
       deselectItems(succeededIds)
       setPendingBulkAction(null)
-      // A change refreshes the page itself. A failed request may have changed containers without saying so.
-      if (succeededIds.size < targets.length) refresh()
+      if (needsRefreshAfterBulk(results)) refresh()
     } finally {
       setBusyId(null)
     }
