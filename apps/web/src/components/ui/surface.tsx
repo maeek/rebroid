@@ -5,15 +5,25 @@ import { cn } from '@/lib/utils'
 export const focusRingClassName =
   'focus-visible:border-ring focus-visible:ring-ring/40 focus-visible:ring-2 focus-visible:outline-none'
 
+/** For a control that fills with the accent, where a ring in the same colour would not show. */
+export const filledFocusRingClassName =
+  'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+
 export const triggerResetClassName =
   'inline-flex items-center justify-center border-0 bg-transparent p-0 text-current transition-colors hover:text-primary disabled:pointer-events-none disabled:opacity-50'
 
-export const controlSurfaceClassName = 'border border-control-border/35 bg-control text-foreground shadow-none'
+export const controlSurfaceClassName = 'border border-control-edge bg-control text-foreground shadow-none'
 
-export const controlHoverClassName = 'hover:border-control-border-strong/50 hover:bg-control-hover'
+/** The same fill with a soft edge, for what its content already identifies: an outline button, a block of code. */
+export const quietControlSurfaceClassName = 'border border-control-border/70 bg-control text-foreground shadow-none'
+
+export const controlHoverClassName = 'hover:border-foreground-muted hover:bg-control-hover'
 
 export const chipInputSurfaceClassName =
-  'border border-control-border/35 bg-control text-foreground shadow-none transition-colors focus-within:border-ring focus-within:ring-ring/40 focus-within:ring-2 hover:border-control-border-strong/50 hover:bg-control-hover'
+  'border border-control-edge bg-control text-foreground shadow-none transition-colors hover:border-foreground-muted hover:bg-control-hover focus-within:border-ring focus-within:ring-ring/40 focus-within:ring-2'
+
+/** The empty part of a slider, meter or progress bar. */
+export const trackClassName = 'bg-control-edge/25'
 
 export const floatingLayerClassName = 'z-[70]'
 // Stage the focus: the page behind a modal dims and softens so only the dialog reads as active.

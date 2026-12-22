@@ -152,7 +152,7 @@ const SizePicker = ({
   const fits = (size: { vcpus: number; memoryMib: number }) =>
     size.vcpus <= maxVcpus && size.memoryMib <= options.capabilities.memoryMib
   return (
-    <div className='grid gap-5'>
+    <div className='@container/sizes grid gap-5'>
       <ChoiceTiles<MachineSize>
         label={t('title')}
         value={draft.size}
@@ -160,7 +160,7 @@ const SizePicker = ({
           if (size === 'custom') onChange({ ...draft, size })
           else onChange({ ...draft, size, ...sizes[size] })
         }}
-        className='grid-cols-2 lg:grid-cols-4'
+        className='grid-cols-2 @min-[44rem]/sizes:grid-cols-4'
         options={[
           ...(['small', 'medium', 'large'] as const).map(size => ({
             value: size,

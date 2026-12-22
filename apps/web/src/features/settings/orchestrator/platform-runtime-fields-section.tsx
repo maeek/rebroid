@@ -137,7 +137,7 @@ export const PlatformRuntimeFieldsSection = ({
             description={t('lifecycle.keepRunningDescription')}
           >
             {loading ? (
-              <Skeleton className='h-5 w-9 rounded-full' />
+              <Skeleton className='h-6 w-10 rounded-full' />
             ) : (
               <Switch
                 checked={keepRunning(settings)}
@@ -197,7 +197,7 @@ export const PlatformRuntimeFieldsSection = ({
             description={t('lifecycle.cleanupOnStopDescription')}
           >
             {loading ? (
-              <Skeleton className='h-5 w-9 rounded-full' />
+              <Skeleton className='h-6 w-10 rounded-full' />
             ) : (
               <Switch
                 checked={settings.removeRuntimeOnStop}
@@ -270,7 +270,7 @@ export const PlatformRuntimeFieldsSection = ({
             description={t('danger.removeDataDescription')}
           >
             {loading ? (
-              <Skeleton className='h-5 w-9 rounded-full' />
+              <Skeleton className='h-6 w-10 rounded-full' />
             ) : (
               <Switch
                 checked={settings.removeDataOnDelete}

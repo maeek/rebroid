@@ -112,7 +112,6 @@ export const StreamingToolsSection = ({
             layout='horizontal'
           >
             <Switch
-              className='relative touch:after:absolute touch:after:-inset-x-1 touch:after:-inset-y-3'
               checked={viewerSettings.soundEnabled}
               onCheckedChange={enabled => onViewerSettingsChange({ soundEnabled: Boolean(enabled) })}
               aria-label={t('soundLabel')}

@@ -154,7 +154,7 @@ export const ConsoleDefaultsFields = ({
           description={t('viewerStart.keyboardCapture.description')}
         >
           {loading ? (
-            <Skeleton className='h-5 w-9 rounded-full' />
+            <Skeleton className='h-6 w-10 rounded-full' />
           ) : (
             <Switch
               checked={settings.defaultViewerKeyboardCaptureEnabled}
@@ -168,7 +168,7 @@ export const ConsoleDefaultsFields = ({
           description={t('viewerStart.sound.description')}
         >
           {loading ? (
-            <Skeleton className='h-5 w-9 rounded-full' />
+            <Skeleton className='h-6 w-10 rounded-full' />
           ) : (
             <Switch
               checked={settings.defaultViewerSoundEnabled}

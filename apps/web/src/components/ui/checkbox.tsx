@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { Checkbox as CheckboxPrimitive } from '@base-ui/react/checkbox'
 import { IconCheck, IconMinus } from '@tabler/icons-react'
-import { controlHoverClassName, controlSurfaceClassName, focusRingClassName } from '@/components/ui/surface'
+import { controlHoverClassName, controlSurfaceClassName, filledFocusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 
 const Checkbox = React.forwardRef<
@@ -18,9 +18,9 @@ const Checkbox = React.forwardRef<
       'peer relative size-4 shrink-0 rounded-[0.4rem] after:absolute after:-inset-1 after:content-[""] touch:after:-inset-3.5 transition-[background-color,border-color,color,box-shadow] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50',
       controlSurfaceClassName,
       controlHoverClassName,
-      focusRingClassName,
-      'data-[checked]:!border-primary/60 data-[checked]:!bg-primary data-[checked]:!text-primary-foreground',
-      'data-[indeterminate]:border-primary/60 data-[indeterminate]:text-primary',
+      filledFocusRingClassName,
+      'data-[checked]:!border-primary data-[checked]:!bg-primary data-[checked]:!text-primary-foreground',
+      'data-[indeterminate]:border-primary data-[indeterminate]:text-primary',
       className
     )}
     {...props}

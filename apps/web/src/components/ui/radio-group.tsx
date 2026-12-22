@@ -16,7 +16,7 @@ const RadioOption = <Value,>({ children, className, ...props }: Radio.Root.Props
   >
     <span
       aria-hidden='true'
-      className='grid size-4 shrink-0 place-items-center rounded-full border border-control-border-strong/65 bg-control group-data-[checked]:border-primary'
+      className='grid size-4 shrink-0 place-items-center rounded-full border border-control-edge bg-control group-data-[checked]:border-primary'
     >
       <Radio.Indicator className='size-2 rounded-full border-4 border-primary' />
     </span>

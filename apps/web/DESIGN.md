@@ -7,12 +7,14 @@ colors:
   accent-wash: 'hsl(154 58% 93%)'
   accent-wash-dark: 'hsl(154 52% 17%)'
   ink: 'hsl(240 10% 3.9%)'
-  ink-muted: 'hsl(220 6% 42%)'
+  ink-muted: 'hsl(220 6% 40%)'
   paper: 'hsl(0 0% 100%)'
   surface-panel: 'hsl(220 10% 97%)'
   surface-editor: 'hsl(220 10% 94%)'
+  surface-band: 'hsl(220 9% 89%)'
   surface-border: 'hsl(220 8% 86%)'
   control-border: 'hsl(220 6% 76%)'
+  control-edge: 'hsl(220 8% 51%)'
   night: 'hsl(220 10% 10%)'
   night-surface: 'hsl(220 9% 14%)'
   night-raised: 'hsl(220 9% 18%)'
@@ -72,7 +74,7 @@ components:
     padding: '8px 16px'
     height: '36px'
   button-secondary:
-    backgroundColor: '{colors.surface-editor}'
+    backgroundColor: '{colors.surface-band}'
     textColor: '{colors.ink}'
     rounded: '{rounded.pill}'
     padding: '8px 16px'
@@ -87,7 +89,7 @@ components:
     backgroundColor: '{colors.surface-editor}'
     rounded: '{rounded.panel}'
   badge-neutral:
-    backgroundColor: '{colors.surface-editor}'
+    backgroundColor: '{colors.surface-band}'
     textColor: '{colors.ink}'
     rounded: '{rounded.control}'
     padding: '2px 10px'
@@ -130,9 +132,11 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 - **Ink** (`ink`): primary text in light theme.
 - **Slate Muted** (`ink-muted`): secondary text, placeholders and metadata.
 - **Paper** (`paper`): page background and control fill in light theme.
-- **Panel Grey** (`surface-panel`) and **Editor Grey** (`surface-editor`): the two tonal steps that hold sections, panels and bands.
+- **Panel Grey** (`surface-panel`) and **Editor Grey** (`surface-editor`): the two tonal steps that hold sections and panels.
+- **Band Grey** (`surface-band`; hover: `surface-band-hover`): one step past a panel in every theme, so secondary buttons, badges and section frames show on it.
 - **Hairline** (`surface-border`): default border colour, usually at reduced opacity.
-- **Control Edge** (`control-border`): field and outline-button edges, applied at 35% and strengthened on hover.
+- **Control Edge** (`control-edge`): the edge of everything a person sets: fields, checkboxes, radios, switches. At least 3:1 against every surface in every theme, always at full strength.
+- **Quiet Edge** (`control-border`): the edge of what its content already identifies, such as outline buttons, radio cards and code blocks, applied at 70%.
 - **Night** (`night`, `night-surface`, `night-raised`): dark theme background and the raised steps above it.
 - **True Black** (`oled-black`): OLED background; surfaces lift by only a few percent of lightness.
 
@@ -143,6 +147,8 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 ### Named Rules
 
 **The User's Accent Rule.** The accent belongs to the user. Never hard-code a hue where `primary`, `accent` or `ring` belongs, and check every new accent-coloured element against all seven accents in all three themes.
+
+**The Visible Control Rule.** A control's edge, and whether it is on, must reach 3:1 against what is behind it. On and selected are a solid accent, never a tint alone.
 
 **The Status Is Not Decoration Rule.** Info, success, warning and danger appear only when they report state. A green badge means something succeeded.
 
@@ -202,14 +208,28 @@ Soft pills that only shout when they are the primary action.
 
 - **Shape:** full pill, with superellipse smoothing on text buttons.
 - **Primary:** accent fill, white text (dark-on-light in dark themes), 36px tall (32px small, 40px large), 44px minimum on touch.
-- **Outline:** control fill with a 35% control-edge border; hover strengthens the border and moves to `control-hover`.
-- **Secondary:** band grey fill, no border.
+- **Outline:** control fill with a quiet edge; hover strengthens the border and moves to `control-hover`.
+- **Secondary:** band grey fill, no border; hover takes `surface-band-hover`.
 - **Ghost:** transparent; hover takes the accent wash.
 - **Danger / Danger ghost:** solid red or red text only, for destructive actions.
-- **Focus:** 2px ring in the accent at 40%, border switches to the ring colour.
+- **Focus:** 2px ring in the accent at 40%, border switches to the ring colour. Controls that fill with the accent use a 2px outline with a 2px gap (`filledFocusRingClassName`).
 - **Disabled:** 50% opacity, no pointer events.
 - **Progress:** mutation buttons swap label and spinner in place (opacity and a 2px blur over 160ms) without changing width.
 - **Press:** buttons settle to 97% scale while pressed (150ms ease-out), only when motion is allowed.
+
+### Switches
+
+- **Shape:** a 40 by 24px track with an 18px thumb. Off is an empty track with a grey thumb, on fills with the accent.
+- **Motion:** the thumb slides for 180ms on `ease-out-strong`. Tailwind moves it with the `translate` property, so transitions name `translate` and `scale`, not `transform`.
+- **Hit area:** an invisible extension reaches 44px on touch screens.
+
+### Segmented controls
+
+- **Style:** a control-coloured pill; one accent highlight slides between the options over 200ms.
+
+### Sliders, meters and progress
+
+- One empty track (`trackClassName`) and a solid fill. The slider's thumb has an accent edge and shows the focus outline of the input inside it.
 
 ### Checkboxes
 
@@ -218,7 +238,7 @@ Soft pills that only shout when they are the primary action.
 
 ### Inputs / Fields
 
-- **Style:** control fill, 35% control-edge border, `rounded-control`, 36px tall, 16px inline padding.
+- **Style:** control fill, control-edge border, `rounded-control`, 36px tall, 16px inline padding.
 - **Focus:** the same accent ring as buttons.
 - **Error:** danger border and a faint danger ring; feedback text fades in over 120ms.
 - **Disabled:** 50% opacity, not-allowed cursor.
@@ -268,7 +288,7 @@ The machine page can pin its console into the mini-player that Android viewers u
 
 ### Do:
 
-- **Do** use the semantic tokens (`bg-surface-editor`, `text-foreground-muted`, `border-control-border/35`) instead of raw colours.
+- **Do** use the semantic tokens (`bg-surface-editor`, `text-foreground-muted`, `border-control-edge`) instead of raw colours.
 - **Do** use the `rounded-*` utilities so every corner gets the superellipse.
 - **Do** add `touch-control` to anything tappable so it reaches 44px on touch screens.
 - **Do** check light, dark and OLED, and at least one non-default accent, before calling UI work done.

@@ -117,9 +117,11 @@
   --palette-neutral-0: 0 0% 100%;
   --palette-neutral-50: 220 10% 97%;
   --palette-neutral-100: 220 10% 94%;
+  --palette-neutral-150: 220 9% 89%;
   --palette-neutral-200: 220 8% 86%;
   --palette-neutral-300: 220 6% 76%;
-  --palette-neutral-500: 220 6% 42%;
+  --palette-neutral-500: 220 6% 40%;
+  --palette-neutral-600: 220 8% 51%;
   --palette-neutral-650: 220 14% 56%;
   --palette-neutral-950: 240 10% 3.9%;
   --palette-blue-35: 206 100% 35%;
@@ -137,7 +139,8 @@
   --surface: var(--palette-neutral-0);
   --surface-panel: var(--palette-neutral-50);
   --surface-editor: var(--palette-neutral-100);
-  --surface-band: var(--palette-neutral-100);
+  --surface-band: var(--palette-neutral-150);
+  --surface-band-hover: 220 9% 84%;
   --surface-elevated: var(--palette-neutral-0);
   --surface-floating-control: var(--palette-neutral-0);
   --surface-menu: var(--palette-neutral-0);
@@ -163,6 +166,8 @@
   --control-hover: var(--palette-neutral-50);
   --control-border: var(--palette-neutral-300);
   --control-border-strong: var(--palette-neutral-650);
+  /* Reaches 3:1 against every surface a control sits on. */
+  --control-edge: var(--palette-neutral-600);
   --ring: 154 68% 30%;
   --chart-1: 12 76% 48%;
   --chart-2: 173 58% 32%;
@@ -203,6 +208,7 @@
   --surface-panel: var(--palette-neutral-100);
   --surface-editor: var(--palette-neutral-100);
   --surface-band: var(--palette-neutral-125);
+  --surface-band-hover: var(--palette-neutral-200);
   --surface-elevated: var(--palette-neutral-125);
   --surface-floating-control: 220 10% 5%;
   --surface-menu: 0 0% 0%;
@@ -227,6 +233,7 @@
   --control-hover: var(--palette-neutral-200);
   --control-border: var(--palette-neutral-300);
   --control-border-strong: var(--palette-neutral-560);
+  --control-edge: 220 8% 52%;
   --ring: 154 70% 52%;
   --chart-1: 220 70% 60%;
   --chart-2: 160 60% 55%;
@@ -268,6 +275,7 @@
   --surface-panel: var(--palette-neutral-75);
   --surface-editor: var(--palette-neutral-75);
   --surface-band: var(--palette-neutral-100);
+  --surface-band-hover: var(--palette-neutral-180);
   --surface-elevated: var(--palette-neutral-100);
   --surface-floating-control: var(--palette-neutral-180);
   --surface-menu: var(--palette-neutral-10);
@@ -292,6 +300,7 @@
   --control-hover: var(--palette-neutral-125);
   --control-border: var(--palette-neutral-220);
   --control-border-strong: var(--palette-neutral-580);
+  --control-edge: 220 6% 46%;
   --ring: 154 70% 54%;
   --chart-1: 207 90% 64%;
   --chart-2: 160 65% 54%;
@@ -496,6 +505,7 @@
   --color-surface-panel: hsl(var(--surface-panel));
   --color-surface-editor: hsl(var(--surface-editor));
   --color-surface-band: hsl(var(--surface-band));
+  --color-surface-band-hover: hsl(var(--surface-band-hover));
   --color-surface-elevated: hsl(var(--surface-elevated));
   --color-surface-floating-control: hsl(var(--surface-floating-control));
   --color-surface-menu: hsl(var(--surface-menu));
@@ -519,6 +529,7 @@
   --color-control-hover: hsl(var(--control-hover));
   --color-control-border: hsl(var(--control-border));
   --color-control-border-strong: hsl(var(--control-border-strong));
+  --color-control-edge: hsl(var(--control-edge));
   --color-ring: hsl(var(--ring));
   --color-chart-1: hsl(var(--chart-1));
   --color-chart-2: hsl(var(--chart-2));
@@ -550,6 +561,8 @@
   --shadow-floating: var(--elevation-floating);
   --shadow-floating-control: var(--elevation-floating-control);
   --shadow-emphasis: var(--elevation-emphasis);
+  /* Movement a person starts, such as a switch thumb: quick off the mark, then settles. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --spacing-form-column: 2rem;
   /* Compact labels: tab captions, count badges and chart axes. */
   --text-2xs: 0.6875rem;

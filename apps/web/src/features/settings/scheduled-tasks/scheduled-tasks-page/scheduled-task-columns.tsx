@@ -145,7 +145,7 @@ export const scheduledTaskColumns = ({
     meta: {
       label: t('enabled'),
       compactSlot: 'control',
-      skeleton: { kind: 'custom', render: () => <Skeleton className='h-5 w-9 rounded-full' /> }
+      skeleton: { kind: 'custom', render: () => <Skeleton className='h-6 w-10 rounded-full' /> }
     },
     cell: ScheduledTaskEnabledCell
   },

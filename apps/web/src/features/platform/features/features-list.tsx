@@ -104,7 +104,7 @@ const FeatureRow = ({
         </ResourceLink>
       ) : null}
       <div className='flex justify-end [grid-area:switch] @max-[34rem]/settings-panel:self-start @max-[34rem]/settings-panel:pt-0.5'>
-        {loading ? <Skeleton className='h-5 w-9 rounded-full' /> : null}
+        {loading ? <Skeleton className='h-6 w-10 rounded-full' /> : null}
         {!loading && feature.supported ? (
           <MutationSwitch
             checked={feature.enabled}

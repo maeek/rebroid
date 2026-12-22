@@ -85,7 +85,7 @@ export const AccountPolicyFields = ({
 
   const toggle = (key: BooleanKey) =>
     loading ? (
-      <Skeleton className='h-5 w-9 rounded-full' />
+      <Skeleton className='h-6 w-10 rounded-full' />
     ) : (
       <Switch
         checked={policy[key]}

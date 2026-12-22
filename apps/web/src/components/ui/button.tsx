@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { PrimitiveSlot } from '@/components/ui/primitive-slot'
-import { controlHoverClassName, controlSurfaceClassName, focusRingClassName } from '@/components/ui/surface'
+import { controlHoverClassName, focusRingClassName, quietControlSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
@@ -13,9 +13,9 @@ const buttonVariants = cva(
         danger: 'border-danger/30 bg-danger text-danger-foreground shadow-none hover:bg-danger/88',
         'danger-ghost':
           'border-transparent bg-transparent text-danger shadow-none hover:bg-danger/10 hover:text-danger',
-        outline: cn(controlSurfaceClassName, controlHoverClassName, 'hover:text-foreground'),
+        outline: cn(quietControlSurfaceClassName, controlHoverClassName, 'hover:text-foreground'),
         secondary:
-          'border-transparent bg-surface-band text-foreground shadow-none hover:bg-control-hover hover:text-foreground',
+          'border-transparent bg-surface-band text-foreground shadow-none hover:bg-surface-band-hover hover:text-foreground',
         ghost: 'border-transparent shadow-none hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/60',
         link: 'text-primary underline-offset-4 hover:underline border-none',
         bare: 'border-transparent bg-transparent p-0 text-current shadow-none hover:text-primary'

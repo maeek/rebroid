@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl'
+import { trackClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import styles from './action-motion.module.css'
 
@@ -25,7 +26,8 @@ export const OperationProgress = ({
       aria-valuenow={percent ?? undefined}
       aria-valuetext={percent === null ? t('progress.inProgress') : undefined}
       className={cn(
-        'h-1.5 w-full overflow-hidden rounded-full bg-surface-band transition-opacity duration-150 motion-reduce:transition-none',
+        'h-1.5 w-full overflow-hidden rounded-full transition-opacity duration-150 motion-reduce:transition-none',
+        trackClassName,
         !active && 'opacity-0',
         className
       )}

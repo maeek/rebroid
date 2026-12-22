@@ -48,7 +48,7 @@ export const AiProvidersPageSkeleton = () => (
           <Skeleton className='h-4 w-36' />
           <Skeleton className='h-3 w-72 max-w-full' />
         </div>
-        <Skeleton className='h-5 w-9' />
+        <Skeleton className='h-6 w-10 rounded-full' />
       </SettingsBlock>
     }
   />

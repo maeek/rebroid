@@ -1,3 +1,4 @@
+import { trackClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 
 export type MeterTone = 'primary' | 'warning' | 'danger'
@@ -34,7 +35,7 @@ export const Meter = ({
       aria-valuemax={100}
       aria-valuenow={percent}
       aria-valuetext={valueText}
-      className={cn('h-1.5 w-full overflow-hidden rounded-full bg-surface-band', className)}
+      className={cn('h-1.5 w-full overflow-hidden rounded-full', trackClassName, className)}
     >
       <span
         className={cn('block h-full rounded-full', toneClassName[tone])}
