@@ -15,7 +15,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { MACHINE_NAME_PATTERN } from '../../libvirt/contracts/libvirt-machine-provisioning';
+import { MACHINE_NAME_PATTERN } from '@rebroid/libvirt-adapter/contracts';
 import {
   cpuModes,
   diskBuses,

@@ -31,7 +31,7 @@ import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machi
 export function VirtualMachineInventoryRow({
   item,
   abilities,
-  busy,
+  isBlocked,
   shuttingDown,
   showOwner,
   selection,
@@ -39,7 +39,8 @@ export function VirtualMachineInventoryRow({
 }: {
   item: VirtualMachineListItem
   abilities: VirtualMachineAbilities
-  busy: boolean
+  /** Whether a request in flight keeps this action from running. */
+  isBlocked: (action: VirtualMachineLifecycleAction) => boolean
   shuttingDown: boolean
   /** Administrators see whose machine it is. */
   showOwner: boolean
@@ -130,7 +131,7 @@ export function VirtualMachineInventoryRow({
           <Button
             size='sm'
             variant='secondary'
-            disabled={busy}
+            disabled={isBlocked(quick)}
             aria-label={rowT('tile.quickAction', { action: actionLabel(quick), name: item.name })}
             onClick={() => onAction(quick)}
           >
@@ -163,7 +164,7 @@ export function VirtualMachineInventoryRow({
               return (
                 <DropdownMenuItem
                   key={action}
-                  disabled={busy}
+                  disabled={isBlocked(action)}
                   onSelect={() => onAction(action)}
                 >
                   <ActionIcon aria-hidden /> {actionLabel(action)}

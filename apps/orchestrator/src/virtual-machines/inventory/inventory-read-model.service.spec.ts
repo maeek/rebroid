@@ -1,14 +1,16 @@
 import { ForbiddenException } from '@nestjs/common';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import {
+  LibvirtAdapterError,
+  type MachineRef,
+} from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import type { Caller } from '../scope/caller';
 import {
   InventoryReadModel,
   objectDebounceMs,
 } from './inventory-read-model.service';
 import type { InventoryReadEvent } from './inventory-read-types';
+import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const web = seedA.machines[0];
@@ -31,7 +33,7 @@ const setup = async ({ connected = true, owners = {} }: Options = {}) => {
     { id: 'b', seed: seedB, connected },
   ]);
   const model = new InventoryReadModel(
-    fake.hostsPort,
+    inMemoryHostsPort(fake),
     fake.inventoryPort,
     fake.eventsPort,
     {
@@ -88,7 +90,7 @@ describe('InventoryReadModel', () => {
     const port = fake.inventoryPort;
     const snapshots: string[] = [];
     const model = new InventoryReadModel(
-      fake.hostsPort,
+      inMemoryHostsPort(fake),
       {
         ...port,
         readHostSnapshot: (hostId, signal) => {
@@ -222,7 +224,7 @@ describe('InventoryReadModel', () => {
 
     it('retries a build that failed, with backoff, and stays unavailable meanwhile', async () => {
       const { fake, model } = await setup({ connected: false });
-      fake.failNext('listMachines', new LibvirtAdapterError('Timeout'), {
+      fake.failNext('readHostSnapshot', new LibvirtAdapterError('Timeout'), {
         hostId: 'a',
       });
 
@@ -289,7 +291,7 @@ describe('InventoryReadModel', () => {
       const releases: (() => void)[] = [];
       let hold = false;
       const model = new InventoryReadModel(
-        fake.hostsPort,
+        inMemoryHostsPort(fake),
         new Proxy(port, {
           get: (target, key) => {
             if (key !== 'getMachine') {

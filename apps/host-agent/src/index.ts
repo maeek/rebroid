@@ -1,0 +1,64 @@
+import { hostIdOf, runAgent } from "@rebroid/agent-protocol";
+import {
+  createLocalLibvirt,
+  libvirtAgentService,
+  useAdapterLog,
+} from "@rebroid/libvirt-adapter";
+import { hostAgentConfig } from "./config";
+import { obtainIdentity } from "./identity";
+import { createLog } from "./log";
+
+/** `docker run` gets `--stop-timeout 30`. */
+const STOP_GRACE_MS = 25_000;
+/** EX_CONFIG: a restart does not help. */
+const NOT_CONFIGURED = 78;
+
+const main = async (): Promise<void> => {
+  const config = hostAgentConfig();
+  const log = createLog(config.logLevel);
+  useAdapterLog(log);
+
+  const stopping = new AbortController();
+  const stop = () => {
+    if (stopping.signal.aborted) process.exit(1);
+    stopping.abort();
+  };
+  process.on("SIGTERM", stop);
+  process.on("SIGINT", stop);
+  const { signal } = stopping;
+
+  const identity = await obtainIdentity(config, log, signal);
+  if (!identity) {
+    log.error(
+      "This host is not enrolled. Set REBROID_AGENT_TOKEN to an enrolment token.",
+    );
+    process.exitCode = NOT_CONFIGURED;
+    return;
+  }
+  signal.throwIfAborted();
+  const hostId = hostIdOf(identity.certificate);
+  log.info("Starting", { hostId, version: config.version });
+  const host = createLocalLibvirt({
+    hostId,
+    socketDir: config.socketDir,
+    consoleSocketDirs: config.consoleSocketDirs,
+  });
+  host.start();
+  const agent = runAgent({
+    identity,
+    version: config.version,
+    service: libvirtAgentService(host),
+    log,
+  });
+  await new Promise((resolve) => signal.addEventListener("abort", resolve));
+  log.info("Stopping");
+  await agent.stop(STOP_GRACE_MS);
+  await host.stop();
+  process.exit(0);
+};
+
+main().catch((error: unknown) => {
+  if (error instanceof Error && error.name === "AbortError") process.exit(0);
+  createLog("error").error("The agent stopped", { err: error });
+  process.exit(1);
+});

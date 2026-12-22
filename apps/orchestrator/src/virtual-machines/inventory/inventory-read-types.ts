@@ -1,5 +1,9 @@
-import type { HostId, HostKind } from '../../libvirt/contracts/libvirt-host';
-import type { MachineSummary } from '../../libvirt/contracts/libvirt-machine';
+import type {
+  HostId,
+  HostKind,
+  HostState,
+  MachineSummary,
+} from '@rebroid/libvirt-adapter/contracts';
 
 /**
  * What every read says about a host's inventory: whether there is one
@@ -12,13 +16,7 @@ export interface HostReadStatus {
   hostId: HostId;
   name: string;
   kind: HostKind;
-  state:
-    | 'disabled'
-    | 'connecting'
-    | 'connected'
-    | 'unreachable'
-    | 'unsupported'
-    | 'host-key-changed';
+  state: HostState['state'];
   available: boolean;
   stale: boolean;
   refreshedAt: Date | null;

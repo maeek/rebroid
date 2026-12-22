@@ -1,10 +1,10 @@
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { NetworkRef } from '../../libvirt/contracts/libvirt-network';
-import type {
-  LibvirtNetworkConfigPort,
-  LibvirtNetworkConfigXml,
-  NetworkSettings,
-} from '../../libvirt/contracts/libvirt-network-config';
+import {
+  LibvirtAdapterError,
+  type NetworkRef,
+  type LibvirtNetworkConfigPort,
+  type LibvirtNetworkConfigXml,
+  type NetworkSettings,
+} from '@rebroid/libvirt-adapter/contracts';
 
 /** `a-nat` of `seedHosts(['a', 'b'])`, which hands out 192.168.151.10–200. */
 export const natNetwork: NetworkRef = {

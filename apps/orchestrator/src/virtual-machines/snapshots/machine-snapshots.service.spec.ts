@@ -1,4 +1,4 @@
-import type { LibvirtMachineSnapshotsPort } from '../../libvirt/contracts/libvirt-machine-snapshots';
+import type { LibvirtMachineSnapshotsPort } from '@rebroid/libvirt-adapter/contracts';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { MachineClaims } from '../lifecycle/machine-claims.service';
 import type { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';

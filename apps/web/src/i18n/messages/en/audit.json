@@ -269,6 +269,14 @@
       "console_opened": "Open virtual machine console",
       "create": "Create virtual machine",
       "delete": "Delete virtual machine"
+    },
+    "virtual_machine_host": {
+      "create": "Add virtual machine host",
+      "enrol": "Create enrolment command for virtual machine host",
+      "update": "Update virtual machine host",
+      "delete": "Remove virtual machine host",
+      "accept_host_key": "Accept new key of virtual machine host",
+      "rekey": "Generate new key for virtual machine host"
     }
   },
   "value": {
@@ -288,6 +296,7 @@
     "settings": "Settings",
     "user": "User",
     "virtual_machine": "Virtual machine",
+    "virtual_machine_host": "Virtual machine host",
     "account_policy": "Account policy",
     "ai_provider": "AI provider",
     "android_rendering": "Android rendering",

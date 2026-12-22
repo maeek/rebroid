@@ -5,11 +5,12 @@ import {
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import type { HostKind } from '../contracts/libvirt-host';
+import type { HostKind } from '@rebroid/libvirt-adapter/contracts';
 
 /**
  * A libvirt host Rebroid manages. The local host has the fixed id `local`
- * and is kept in step with deployment config; the remote columns are null on it.
+ * and is kept in step with deployment config. Only an SSH host has the columns
+ * from `address` to `keyAuthorized`.
  */
 @Entity({ name: 'libvirt_hosts' })
 export class LibvirtHost {
@@ -26,11 +27,7 @@ export class LibvirtHost {
   @Column({ type: 'boolean', default: true })
   enabled!: boolean;
 
-  /** Call connections for this host, 1 to 4. The event connection is extra. */
-  @Column({ type: 'integer', default: 3 })
-  poolSize!: number;
-
-  /** Remote (SSH) hosts only: where to connect. */
+  /** Where Rebroid connects over SSH. */
   @Column({ type: 'text', nullable: true })
   address!: string | null;
 

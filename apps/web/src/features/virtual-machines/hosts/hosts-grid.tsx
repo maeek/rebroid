@@ -22,42 +22,49 @@ import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-gri
 import {
   allHostsFilter,
   filterHosts,
-  hostConsoleSession,
-  hostConsoleSessions,
+  hostActions,
   hostFiltersFromParams,
   hostFiltersSearch,
   hostIsRetrying,
   hostKinds,
   hostStates,
   hostStateTone,
+  isLocalHost,
   noHostFilters,
   type HostAction,
   type HostFilters
 } from './host-model'
 import { useHostActions } from './use-host-actions'
-import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+
+const hostHref = (host: VirtualMachineHost) => `/virtual-machines/hosts/${encodeURIComponent(host.id)}`
+
+/** Where a host is: the address its agent connects from, or the one Rebroid connects to over SSH. */
+const hostEndpoint = ({ agent, ssh }: VirtualMachineHost) =>
+  ssh ? `${ssh.username}@${ssh.address}:${ssh.port}` : agent?.address
 
 const rowLabelKey = (host: VirtualMachineHost, action: HostAction) => {
   if (action !== 'reconnect') return `${action}Row` as const
   return hostIsRetrying(host) ? 'tryNowRow' : 'reconnectRow'
 }
 
-const hostHref = (host: VirtualMachineHost) => `/virtual-machines/hosts/${encodeURIComponent(host.id)}`
+/** The one action a row offers without its menu; the local host has none. */
+const quickAction = (host: VirtualMachineHost): HostAction | null => {
+  if (isLocalHost(host)) return null
+  if (!host.enabled) return 'enable'
+  return host.kind === 'ssh' ? 'reconnect' : 'disable'
+}
 
 export const HostsGrid = ({
   hosts,
   machineCounts,
-  consoles = {},
   loading = false,
   onAdd
 }: {
   hosts: VirtualMachineHost[]
   /** Machines per host id, known once the live stream has read the host. */
   machineCounts: ReadonlyMap<string, number>
-  /** The console channel state per host id, from the diagnostics. */
-  consoles?: HostConsoleStates
   loading?: boolean
   onAdd: () => void
 }) => {
@@ -100,10 +107,8 @@ export const HostsGrid = ({
             >
               {row.original.name}
             </ResourceLink>
-            {row.original.remote ? (
-              <span className='truncate text-xs text-foreground-muted'>
-                {`${row.original.remote.username}@${row.original.remote.address}:${row.original.remote.port}`}
-              </span>
+            {hostEndpoint(row.original) ? (
+              <span className='truncate text-xs text-foreground-muted'>{hostEndpoint(row.original)}</span>
             ) : null}
           </div>
         )
@@ -229,45 +234,17 @@ export const HostsGrid = ({
           const count = machineCounts.get(row.original.id)
           return count === undefined ? <DataGridEmpty /> : count
         }
-      },
-      {
-        id: 'console',
-        accessorFn: host => hostConsoleSession(consoles[host.id]),
-        header: t('columns.console'),
-        size: 180,
-        meta: {
-          compactSlot: 'details',
-          showCompactLabel: true,
-          label: t('columns.console'),
-          skeleton: { kind: 'stacked' }
-        },
-        cell: ({ row }) => {
-          const status = consoles[row.original.id]
-          return (
-            <div className='grid min-w-0'>
-              <span className='text-sm'>{t(`console.${hostConsoleSession(status)}`)}</span>
-              {status?.failure ? (
-                <span
-                  className='truncate text-xs text-foreground-muted'
-                  title={t(`console.failure.${status.failure.reason}`)}
-                >
-                  {t(`console.failure.${status.failure.reason}`)}
-                </span>
-              ) : null}
-            </div>
-          )
-        }
       }
     ],
-    [consoles, machineCounts, states, t]
+    [machineCounts, states, t]
   )
 
-  const filtered = useMemo(() => filterHosts(hosts, filters, consoles), [consoles, filters, hosts])
+  const filtered = useMemo(() => filterHosts(hosts, filters), [filters, hosts])
   const { rows, searchItems } = useLocalGridSearch(filtered, search, host => ({
     key: host.id,
     title: host.name,
-    detail: host.remote?.address ?? t('kind.local'),
-    keywords: `${host.name} ${host.id} ${host.remote?.address ?? ''} ${host.remote?.username ?? ''}`,
+    detail: hostEndpoint(host) ?? t(`kind.${host.kind}`),
+    keywords: `${host.name} ${host.id} ${hostEndpoint(host) ?? ''}`,
     href: hostHref(host)
   }))
 
@@ -291,10 +268,12 @@ export const HostsGrid = ({
     disable: actions.disableable,
     reconnect: actions.reconnectable
   } as const
+  const selectedActions = (['reconnect', 'enable', 'disable'] as const).filter(action =>
+    selected.some(host => hostActions(host).includes(action))
+  )
 
   const kindOptions = hostKinds.map(kind => ({ value: kind, label: t(`kind.${kind}`) }))
   const stateOptions = hostStates.map(state => ({ value: state, label: states(state) }))
-  const consoleOptions = hostConsoleSessions.map(session => ({ value: session, label: t(`console.${session}`) }))
 
   const menuItem = (host: VirtualMachineHost, action: HostAction, targets: readonly VirtualMachineHost[]) => {
     const Icon = actionIcons[action]
@@ -317,9 +296,6 @@ export const HostsGrid = ({
       </ContextMenuItem>
     )
   }
-
-  const quickAction = (host: VirtualMachineHost): HostAction =>
-    host.state.state === 'disabled' && actions.block(host, 'enable') === null ? 'enable' : 'reconnect'
 
   return (
     <Section
@@ -355,13 +331,6 @@ export const HostsGrid = ({
                 allLabel={t('filters.anyState')}
                 options={stateOptions}
               />
-              <DataGridFilterSelect
-                label={t('filters.console')}
-                value={filters.console}
-                onChange={setFilter('console')}
-                allLabel={t('filters.anyConsole')}
-                options={consoleOptions}
-              />
             </>
           ),
           active: dataGridFilterChips([
@@ -378,13 +347,6 @@ export const HostsGrid = ({
               value: filters.state,
               valueLabel: stateOptions.find(option => option.value === filters.state)?.label,
               onClear: () => setFilter('state')(allHostsFilter)
-            },
-            {
-              id: 'console',
-              label: t('filters.console'),
-              value: filters.console,
-              valueLabel: consoleOptions.find(option => option.value === filters.console)?.label,
-              onClear: () => setFilter('console')(allHostsFilter)
             }
           ]),
           onReset: () => setFilters(noHostFilters)
@@ -393,7 +355,7 @@ export const HostsGrid = ({
           count: selected.length,
           actions: (
             <>
-              {(['reconnect', 'enable', 'disable'] as const).map(action => {
+              {selectedActions.map(action => {
                 const Icon = actionIcons[action]
                 return (
                   <Button
@@ -424,7 +386,7 @@ export const HostsGrid = ({
           virtualized={{
             fillPage: true,
             label: t('gridLabel'),
-            resetKey: `${search}|${filters.kind}|${filters.state}|${filters.console}`
+            resetKey: `${search}|${filters.kind}|${filters.state}`
           }}
           getRowId={host => host.id}
           selection={{
@@ -446,14 +408,13 @@ export const HostsGrid = ({
           }
           rowQuickAction={({ original: host }) => {
             const action = quickAction(host)
+            if (!action) return null
             const Icon = actionIcons[action]
-            const reason = blockedReason(host, action)
-            const label = actionLabel(host, action)
             return (
               <RowActionButton
                 label={tActions(rowLabelKey(host, action), { name: host.name })}
-                disabled={actions.busy || reason !== null}
-                title={reason ?? label}
+                disabled={actions.busy}
+                title={actionLabel(host, action)}
                 onClick={() => runOrAsk(action, [host])}
               >
                 {actions.isBusy(host.id) ? (
@@ -472,7 +433,7 @@ export const HostsGrid = ({
                   label={t('open', { name: host.name })}
                   href={hostHref(host)}
                 />
-                {(['reconnect', 'enable', 'disable'] as const).map(action =>
+                {(bulk ? selectedActions : hostActions(host)).map(action =>
                   menuItem(host, action, bulk ? selectedTargets[action] : [host])
                 )}
               </>

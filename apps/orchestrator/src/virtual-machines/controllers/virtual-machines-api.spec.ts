@@ -15,12 +15,13 @@ import {
   FeatureDisabledException,
   FeatureFlagsService,
 } from '../../feature-flags/feature-flags.service';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
+import {
+  LibvirtAdapterError,
+  LIBVIRT_INVENTORY_EVENTS,
+  LIBVIRT_INVENTORY,
+} from '@rebroid/libvirt-adapter/contracts';
 import { LIBVIRT_HOSTS } from '../../libvirt/contracts/libvirt-hosts.port';
-import { LIBVIRT_INVENTORY_EVENTS } from '../../libvirt/contracts/libvirt-inventory-events.port';
-import { LIBVIRT_INVENTORY } from '../../libvirt/contracts/libvirt-inventory.port';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { MACHINE_OWNERSHIP } from '../inventory/machine-ownership';
 import { newRecord } from '../metadata/machine-metadata.rules';
@@ -33,6 +34,7 @@ import { HostsController } from './hosts.controller';
 import { MachineOwnersController } from './machine-owners.controller';
 import { MachinesController } from './machines.controller';
 import { VirtualMachineEventsController } from './events.controller';
+import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const web = seedA.machines[0];
@@ -124,7 +126,7 @@ describe('virtual machines read API', () => {
         InventoryReadModel,
         VirtualMachineEventStreamService,
         ConsoleAutomationState,
-        { provide: LIBVIRT_HOSTS, useValue: fake.hostsPort },
+        { provide: LIBVIRT_HOSTS, useValue: inMemoryHostsPort(fake) },
         { provide: LIBVIRT_INVENTORY, useValue: fake.inventoryPort },
         { provide: LIBVIRT_INVENTORY_EVENTS, useValue: fake.eventsPort },
         metadataDb.repositoryProvider,
@@ -383,6 +385,11 @@ describe('virtual machines read API', () => {
         const response = await get(detail);
         expect([kind, response.statusCode]).toEqual([kind, status]);
         expect(response.json()).toMatchObject({ message: expect.any(String) });
+        // A read may always be sent again once the host answers.
+        expect([kind, response.json().retryable]).toEqual([
+          kind,
+          status === 503 ? true : undefined,
+        ]);
       }
     });
 
@@ -770,14 +777,14 @@ describe('virtual machines read API', () => {
         method: 'GET',
         url: '/virtual-machines/hosts',
       });
-      const key = await server.inject({
-        method: 'GET',
-        url: '/virtual-machines/hosts/a/public-key',
+      const removal = await server.inject({
+        method: 'DELETE',
+        url: '/virtual-machines/hosts/a',
       });
 
       expect(list.statusCode).toBe(409);
       expect(list.json()).toMatchObject({ code: 'feature_disabled' });
-      expect(key.statusCode).toBe(409);
+      expect(removal.statusCode).toBe(409);
     });
   });
 });

@@ -1,6 +1,6 @@
 import { Body, Get, Put } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
-import type { NetworkRef } from '../../libvirt/contracts/libvirt-network';
+import type { NetworkRef } from '@rebroid/libvirt-adapter/contracts';
 import {
   NetworkConfigDto,
   NetworkConfigUpdateResponseDto,

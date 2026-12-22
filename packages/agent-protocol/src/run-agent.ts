@@ -1,0 +1,166 @@
+import { randomUUID } from "node:crypto";
+import { constants, type Http2Session } from "node:http2";
+import { backoffMs, pause } from "./backoff";
+import { type Channel, channelProtocol, serverSession } from "./connection";
+import { connectionProblem, dial } from "./dial";
+import { PROTOCOL_VERSION } from "./limits";
+import { type AgentWork, serveOperations } from "./serve-operations";
+import type { AgentIdentity, AgentLog, AgentService } from "./types";
+
+const REFUSED_DELAY_MS = 30_000;
+const REFUSED_DELAYS_MS: Readonly<Record<string, number>> = {
+  "no-calls": 1_000,
+  misbehaved: 60_000,
+};
+/** Short, so that hosts are back within seconds of the orchestrator's restart. */
+const MAX_RECONNECT_MS = 5_000;
+/** A session this long shows that the link works, so the next loss starts from 1 s. */
+const STEADY_MS = 60_000;
+const CLOSE_TIMEOUT_MS = 1_000;
+
+const closed = (session: Http2Session): Promise<void> =>
+  new Promise((resolve) => {
+    if (session.destroyed) resolve();
+    else session.once("close", () => resolve());
+  });
+
+/** Resolves when `work` is done or `ms` have passed. */
+const within = async (ms: number, work: Promise<unknown>): Promise<void> => {
+  const done = new AbortController();
+  await Promise.race([work, pause(ms, done.signal)]);
+  done.abort();
+};
+
+/**
+ * Keeps this host connected to the orchestrator and serves `service` to it.
+ * Every connection is made by the agent and answered by it: the orchestrator
+ * sends the requests.
+ */
+export const runAgent = (options: {
+  identity: AgentIdentity;
+  version: string;
+  service: AgentService;
+  log: AgentLog;
+}): { stop(graceMs: number): Promise<void> } => {
+  const { identity, service, log } = options;
+  const hello = {
+    protocol: PROTOCOL_VERSION,
+    version: options.version,
+    instance: randomUUID(),
+  };
+  const stopping = new AbortController();
+  const ended = new AbortController();
+  const work: AgentWork = { stopping: stopping.signal, running: new Set() };
+  const sessions = new Set<Http2Session>();
+
+  /** One connection from start to end. Returns how long to wait when the orchestrator refused it. */
+  const connectOnce = async (
+    channel: Channel,
+    signals: { stop: AbortSignal; drop: AbortSignal },
+    onHello: (session: Http2Session) => void,
+  ): Promise<number | null> => {
+    const socket = await dial(
+      identity.address,
+      {
+        protocol: channelProtocol(channel),
+        ca: identity.ca,
+        cert: identity.certificate,
+        key: identity.privateKey,
+      },
+      signals.stop,
+    );
+    const session = serverSession(socket, channel);
+    let refusal: string | null = null;
+    session.on("goaway", (code: number, _last: number, data?: Buffer) => {
+      const reason = data?.toString("latin1") ?? "";
+      if (
+        code === constants.NGHTTP2_NO_ERROR &&
+        /^[a-z-]{1,32}$/.test(reason)
+      ) {
+        refusal = reason;
+      }
+    });
+    const drop = () => session.destroy();
+    signals.drop.addEventListener("abort", drop, { once: true });
+    sessions.add(session);
+    serveOperations(session, {
+      service,
+      hello,
+      onHello: () => onHello(session),
+      work,
+      log,
+    });
+    await closed(session);
+    sessions.delete(session);
+    signals.drop.removeEventListener("abort", drop);
+    if (refusal === null) return null;
+    log[channel === "calls" ? "warn" : "debug"](
+      "Rebroid refused the connection",
+      { channel, reason: refusal },
+    );
+    return REFUSED_DELAYS_MS[refusal] ?? REFUSED_DELAY_MS;
+  };
+
+  /** Connects again and again until `lost` or a stop. Only `lost` and the end of a stop drop a session. */
+  const stayConnected = async (
+    channel: Channel,
+    lost: AbortSignal | null,
+    onHello: (session: Http2Session) => void = () => undefined,
+  ): Promise<void> => {
+    const drop = AbortSignal.any(lost ? [ended.signal, lost] : [ended.signal]);
+    const stop = AbortSignal.any([drop, stopping.signal]);
+    let failures = 0;
+    let problem: string | null = null;
+    while (!stop.aborted) {
+      const startedAt = performance.now();
+      let refusedMs: number | null = null;
+      try {
+        refusedMs = await connectOnce(channel, { stop, drop }, onHello);
+        problem = null;
+        if (refusedMs === null && channel === "calls" && !stop.aborted) {
+          log.warn("The connection to Rebroid was lost");
+        }
+      } catch (error) {
+        if (!stop.aborted) {
+          const reason = connectionProblem(error);
+          log[reason === problem ? "debug" : "warn"](
+            "Could not connect to Rebroid",
+            { channel, address: identity.address, reason },
+          );
+          problem = reason;
+        }
+      }
+      if (performance.now() - startedAt >= STEADY_MS) failures = 0;
+      failures += 1;
+      const longestMs = Math.min(backoffMs(failures), MAX_RECONNECT_MS);
+      await pause(refusedMs ?? Math.random() * longestMs, stop);
+    }
+  };
+
+  const connected = stayConnected("calls", null, (session) => {
+    log.info("Connected to Rebroid", { address: identity.address });
+    // The orchestrator lets the others in only while this session lasts.
+    const lost = new AbortController();
+    session.once("close", () => lost.abort());
+    for (const channel of ["streams", "uploads"] as const) {
+      stayConnected(channel, lost.signal).catch((error: unknown) =>
+        log.error("A connection to Rebroid was given up", {
+          channel,
+          err: error,
+        }),
+      );
+    }
+  });
+
+  return {
+    stop: async (graceMs) => {
+      stopping.abort();
+      await within(graceMs, Promise.allSettled(work.running));
+      const open = [...sessions];
+      for (const session of open) session.close();
+      await within(CLOSE_TIMEOUT_MS, Promise.all(open.map(closed)));
+      ended.abort();
+      await connected;
+    },
+  };
+};

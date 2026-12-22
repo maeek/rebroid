@@ -48,7 +48,7 @@ export const previewList: VirtualMachineList = {
     {
       hostId: 'lab-2',
       name: 'lab-2',
-      kind: 'ssh',
+      kind: 'agent',
       state: 'unreachable',
       available: true,
       stale: true,

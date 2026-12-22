@@ -8,8 +8,11 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { KeyboardLayoutId } from '@rebroid/rfb/keyboard';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { HostId, MachineRef } from '../../libvirt/contracts/libvirt-host';
+import {
+  LibvirtAdapterError,
+  type HostId,
+  type MachineRef,
+} from '@rebroid/libvirt-adapter/contracts';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type {
   HostReadStatus,
@@ -52,13 +55,13 @@ const isLive = (host: HostReadStatus) =>
  * nothing. A count is made when a host's snapshot is built, when it stops
  * being live, when a machine disappears (its last sighting is that moment) and
  * on every sweep. A row on a removed host never counts; it is deleted once the
- * grace period has passed since its last count (a host added again within it
- * keeps its rows).
+ * grace period has passed since its last count.
  *
  * Host removal. When a host is removed its rows are marked (`hostRemovedAt`)
  * and the machines are for administrators only, as machines without an owner
- * are; the owner stays on the row. Adding the host again, or the host's
- * snapshot showing the machines, clears the mark.
+ * are; the owner stays on the row. Only a host that comes back with its id
+ * clears the mark: the local host once it is configured again. An agent or SSH
+ * host that is added again is a new host.
  */
 @Injectable()
 export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
@@ -329,8 +332,8 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * The host was removed: its machines are for administrators only until the
-   * host is added again. The rows stay for the grace period.
+   * The host was removed: its machines are for administrators only. The rows
+   * stay for the grace period.
    */
   private suspendHost(hostId: HostId, now: Date) {
     return this.store.updateWhere(

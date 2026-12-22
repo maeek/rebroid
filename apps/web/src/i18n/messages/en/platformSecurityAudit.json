@@ -56,7 +56,7 @@
     },
     "virtualMachines": {
       "title": "Virtual machines",
-      "description": "How Rebroid reaches remote libvirt hosts and limits machine consoles."
+      "description": "How Rebroid reaches libvirt hosts over SSH and limits machine consoles."
     }
   },
   "checks": {
@@ -137,20 +137,20 @@
     },
     "vm_host_key_pinning": {
       "title": "Pinned host keys",
-      "attention": "A remote host presents a different SSH key than the one pinned. Rebroid refuses to connect to it until the new key is confirmed.",
-      "review": "A remote host has no pinned SSH key yet. The first connection pins whatever key the host presents, so a host reached through a hijacked address could be pinned by mistake.",
-      "in_place": "Every remote host has a pinned SSH key, and Rebroid refuses a host that presents another.",
+      "attention": "An SSH host presents a different SSH key than the one pinned. Rebroid refuses to connect to it until the new key is confirmed.",
+      "review": "An SSH host has no pinned SSH key yet. The first connection pins whatever key the host presents, so a host reached through a hijacked address could be pinned by mistake.",
+      "in_place": "Every SSH host has a pinned SSH key, and Rebroid refuses a host that presents another.",
       "change": "Enter the host key fingerprint when adding a host, or compare the fingerprint shown after the first connection with ssh-keygen -lf on the host before relying on it. Confirm a changed key only when the host was rebuilt on purpose."
     },
     "vm_host_key_storage": {
       "title": "Sealed host credentials",
-      "attention": "The private key of a remote host cannot be opened with the orchestrator keyring, so Rebroid cannot connect to it.",
-      "in_place": "The private keys of remote hosts are kept sealed with the orchestrator keyring and open for every host.",
+      "attention": "The private key of an SSH host cannot be opened with the orchestrator keyring, so Rebroid cannot connect to it.",
+      "in_place": "The private keys of SSH hosts are kept sealed with the orchestrator keyring and open for every host.",
       "change": "Restore the keyring the orchestrator started with, or re-key the host and install the new public key on it."
     },
     "vm_ssh_access": {
-      "title": "Restricted SSH key on remote hosts",
-      "review": "Rebroid cannot see how each remote host limits its key. Without a restricted authorized_keys entry, the key opens a shell for the SSH users listed above.",
+      "title": "Restricted SSH key on SSH hosts",
+      "review": "Rebroid cannot see how each SSH host limits its key. Without a restricted authorized_keys entry, the key opens a shell for the SSH users listed above.",
       "change": "Install the key with restrict, port-forwarding and a forced virt-ssh-helper command, and limit it to Rebroid's address with from=. The host page shows the exact line for each host."
     },
     "vm_console_limits": {

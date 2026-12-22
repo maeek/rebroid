@@ -49,7 +49,9 @@ describe('orchestrator error catalog', () => {
       "Console setup applies at the machine's next start."
     )
     expect(orchestratorErrorMessage('open_machine_quota_exceeded', 'Limit 2')).toBe('Open machine limit reached.')
-    expect(orchestratorErrorMessage('host_unavailable', 'ssh: kvm1.internal refused')).toBe('The host is unavailable.')
+    expect(orchestratorErrorMessage('host_unavailable', 'agent on kvm1.internal refused')).toBe(
+      'The host is unavailable.'
+    )
     expect(orchestratorErrorMessage('unsupported', 'Transient machine')).toBe(
       'The host or machine does not support that.'
     )

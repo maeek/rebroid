@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
-import type { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
+import type { InMemoryLibvirt } from '@rebroid/libvirt-adapter/testing';
 import { OpenMachineLedger } from '../../open-machine-ledger/open-machine-ledger';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import {
@@ -16,6 +16,7 @@ import { newRecord } from '../metadata/machine-metadata.rules';
 import { MachineMetadataStore } from '../metadata/machine-metadata.store';
 import { openMetadataDatabase } from './metadata-database';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
 
 /**
  * The machines the lifecycle specs act on, as `seedHosts(['a', 'b'])` seeds
@@ -64,7 +65,7 @@ export const openLifecycleWorld = async (
   );
   await store.onModuleInit();
   const model = new InventoryReadModel(
-    fake.hostsPort,
+    inMemoryHostsPort(fake),
     fake.inventoryPort,
     fake.eventsPort,
     store,
@@ -80,7 +81,7 @@ export const openLifecycleWorld = async (
     ledger,
     features as never,
     model,
-    fake.hostsPort,
+    inMemoryHostsPort(fake),
     fake.eventsPort,
   );
   const admission = new InstanceAdmissionService();

@@ -1,179 +1,170 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module, type FactoryProvider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
-import { MetricsModule } from '../metrics/metrics.module';
-import { HostConnectionHooks } from './connection/host-connection-hooks';
+import type { AgentLog } from '@rebroid/agent-protocol';
 import {
-  defaultHostTransports,
-  LIBVIRT_HOST_TRANSPORTS,
-} from './connection/host-transport';
-import { LibvirtMetrics } from './connection/libvirt-metrics';
-import { LIBVIRT_CONSOLE } from './contracts/libvirt-console.port';
-import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
-import { LIBVIRT_INVENTORY_EVENTS } from './contracts/libvirt-inventory-events.port';
-import { LIBVIRT_INVENTORY } from './contracts/libvirt-inventory.port';
-import { LIBVIRT_MACHINE_DEFINITION } from './contracts/libvirt-machine-definition';
-import { LIBVIRT_MACHINE_INSIGHTS } from './contracts/libvirt-machine-insights';
-import { LIBVIRT_MACHINE_SNAPSHOTS } from './contracts/libvirt-machine-snapshots';
-import { LIBVIRT_MACHINE_LIFECYCLE } from './contracts/libvirt-machine-lifecycle.port';
-import { LIBVIRT_STORAGE_POOL_LIFECYCLE } from './contracts/libvirt-storage-pool-lifecycle.port';
-import { LIBVIRT_MACHINE_PROVISIONING } from './contracts/libvirt-machine-provisioning';
-import { LIBVIRT_NETWORK_LIFECYCLE } from './contracts/libvirt-network-lifecycle.port';
-import { LIBVIRT_MACHINE_STORAGE } from './contracts/libvirt-machine-storage';
-import { LIBVIRT_MACHINE_TUNING } from './contracts/libvirt-machine-tuning';
+  createLocalLibvirt,
+  createRemoteLibvirt,
+  NetworkConfigXmlCodec,
+  routedLibvirtPorts,
+  useAdapterLog,
+  type LibvirtPorts,
+} from '@rebroid/libvirt-adapter';
 import {
+  LIBVIRT_CONSOLE,
+  LIBVIRT_INVENTORY,
+  LIBVIRT_INVENTORY_EVENTS,
+  LIBVIRT_MACHINE_DEFINITION,
+  LIBVIRT_MACHINE_INSIGHTS,
+  LIBVIRT_MACHINE_LIFECYCLE,
+  LIBVIRT_MACHINE_PROVISIONING,
+  LIBVIRT_MACHINE_SNAPSHOTS,
+  LIBVIRT_MACHINE_STORAGE,
+  LIBVIRT_MACHINE_TUNING,
   LIBVIRT_NETWORK_CONFIG,
   LIBVIRT_NETWORK_CONFIG_XML,
-} from './contracts/libvirt-network-config';
-import { LibvirtConsoleService } from './console/libvirt-console.service';
-import { SshConsoleSessions } from './console/ssh-console-sessions';
-import { LibvirtInventoryEvents } from './events/libvirt-inventory-events.service';
+  LIBVIRT_NETWORK_LIFECYCLE,
+  LIBVIRT_STORAGE_POOL_LIFECYCLE,
+} from '@rebroid/libvirt-adapter/contracts';
+import { createSshLibvirt } from '@rebroid/libvirt-adapter/ssh';
+import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
+import {
+  HOST_AGENTS,
+  type HostAgentsPort,
+} from '../host-agents/contracts/host-agents.port';
+import { HostAgentsModule } from '../host-agents/host-agents.module';
+import { MetricsModule } from '../metrics/metrics.module';
+import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
 import { HostKeyPins } from './hosts/host-key-pins';
 import { HostPrivateKeys } from './hosts/host-private-keys';
-import { LibvirtHostRegistry } from './hosts/libvirt-host-registry.service';
-import { LibvirtInventoryService } from './inventory/libvirt-inventory.service';
-import { LibvirtMachineDefinitionService } from './definition/libvirt-machine-definition.service';
-import { LibvirtMachineInsightsService } from './insights/libvirt-machine-insights.service';
-import { LibvirtMachineSnapshotsService } from './snapshots/libvirt-machine-snapshots.service';
-import { LibvirtMachineLifecycleService } from './lifecycle/libvirt-machine-lifecycle.service';
-import { LibvirtStoragePoolLifecycleService } from './lifecycle/libvirt-storage-pool-lifecycle.service';
-import { LibvirtMachineProvisioningService } from './provisioning/libvirt-machine-provisioning.service';
-import { LibvirtNetworkLifecycleService } from './lifecycle/libvirt-network-lifecycle.service';
-import { LibvirtNetworkConfigService } from './networks/libvirt-network-config.service';
-import { LibvirtNetworkConfigXmlService } from './networks/libvirt-network-config-xml.service';
-import { LibvirtMachineStorageService } from './storage/libvirt-machine-storage.service';
-import { LibvirtMachineTuningService } from './tuning/libvirt-machine-tuning.service';
+import { sshAddressOf, sshHostKeys } from './hosts/ssh-host-keys';
+import {
+  LIBVIRT_HOST_FACTORY,
+  LibvirtHostsService,
+  type LibvirtHostFactory,
+} from './hosts/libvirt-hosts.service';
+import { LibvirtMetrics } from './metrics/libvirt-metrics';
 import { LibvirtHostsRepository } from './persistence/libvirt-hosts.repository';
 import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.module';
 
+const LIBVIRT_PORTS = Symbol('LIBVIRT_PORTS');
+
+const portTokens = {
+  inventory: LIBVIRT_INVENTORY,
+  console: LIBVIRT_CONSOLE,
+  machineLifecycle: LIBVIRT_MACHINE_LIFECYCLE,
+  machineDefinition: LIBVIRT_MACHINE_DEFINITION,
+  machineInsights: LIBVIRT_MACHINE_INSIGHTS,
+  machineProvisioning: LIBVIRT_MACHINE_PROVISIONING,
+  machineSnapshots: LIBVIRT_MACHINE_SNAPSHOTS,
+  machineStorage: LIBVIRT_MACHINE_STORAGE,
+  machineTuning: LIBVIRT_MACHINE_TUNING,
+  networkConfig: LIBVIRT_NETWORK_CONFIG,
+  networkLifecycle: LIBVIRT_NETWORK_LIFECYCLE,
+  storagePools: LIBVIRT_STORAGE_POOL_LIFECYCLE,
+} satisfies Record<keyof LibvirtPorts, symbol>;
+
+const portProviders = Object.entries(portTokens).map(
+  ([port, provide]): FactoryProvider => ({
+    provide,
+    inject: [LIBVIRT_PORTS],
+    useFactory: (ports: LibvirtPorts) => ports[port as keyof LibvirtPorts],
+  }),
+);
+
+const adapterLog: AgentLog = {
+  debug: (message, fields) => Logger.debug(message, fields?.context),
+  info: (message, fields) => Logger.log(message, fields?.context),
+  warn: (message, fields) => Logger.warn(message, fields?.context),
+  error: (message, fields) => Logger.error(message, undefined, fields?.context),
+};
+
 /**
- * The adapter between Rebroid and libvirt hosts. Other modules use `LIBVIRT_HOSTS`
- * and the contracts folder; everything else here is internal.
+ * The hosts Rebroid manages, and the ports of `@rebroid/libvirt-adapter`
+ * routed to them. Other modules use `LIBVIRT_HOSTS` and the tokens of the
+ * adapter's contracts; everything else here is internal.
  */
 @Module({
-  imports: [FeatureFlagsModule, MetricsModule, LibvirtPersistenceModule],
+  imports: [
+    FeatureFlagsModule,
+    HostAgentsModule,
+    MetricsModule,
+    LibvirtPersistenceModule,
+  ],
   providers: [
-    HostConnectionHooks,
     LibvirtMetrics,
-    HostPrivateKeys,
     HostKeyPins,
-    LibvirtHostRegistry,
-    { provide: LIBVIRT_HOSTS, useExisting: LibvirtHostRegistry },
-    LibvirtInventoryEvents,
-    { provide: LIBVIRT_INVENTORY_EVENTS, useExisting: LibvirtInventoryEvents },
-    LibvirtInventoryService,
-    { provide: LIBVIRT_INVENTORY, useExisting: LibvirtInventoryService },
+    HostPrivateKeys,
+    LibvirtHostsService,
+    { provide: LIBVIRT_HOSTS, useExisting: LibvirtHostsService },
     {
-      provide: SshConsoleSessions,
-      inject: [LibvirtHostRegistry, LibvirtMetrics],
-      useFactory: (registry: LibvirtHostRegistry, metrics: LibvirtMetrics) =>
-        new SshConsoleSessions(registry, metrics),
-    },
-    LibvirtConsoleService,
-    { provide: LIBVIRT_CONSOLE, useExisting: LibvirtConsoleService },
-    LibvirtMachineLifecycleService,
-    {
-      provide: LIBVIRT_MACHINE_LIFECYCLE,
-      useExisting: LibvirtMachineLifecycleService,
-    },
-    LibvirtMachineDefinitionService,
-    {
-      provide: LIBVIRT_MACHINE_DEFINITION,
-      useExisting: LibvirtMachineDefinitionService,
-    },
-    LibvirtMachineInsightsService,
-    LibvirtMachineSnapshotsService,
-    {
-      provide: LIBVIRT_MACHINE_SNAPSHOTS,
-      useExisting: LibvirtMachineSnapshotsService,
+      provide: LIBVIRT_INVENTORY_EVENTS,
+      inject: [LibvirtHostsService],
+      useFactory: (hosts: LibvirtHostsService) => hosts.inventoryEvents,
     },
     {
-      provide: LIBVIRT_MACHINE_INSIGHTS,
-      useExisting: LibvirtMachineInsightsService,
+      provide: LIBVIRT_PORTS,
+      inject: [LibvirtHostsService],
+      useFactory: (hosts: LibvirtHostsService) =>
+        routedLibvirtPorts((hostId) => hosts.portsOf(hostId)),
     },
-    LibvirtMachineProvisioningService,
-    {
-      provide: LIBVIRT_MACHINE_PROVISIONING,
-      useExisting: LibvirtMachineProvisioningService,
-    },
-    LibvirtStoragePoolLifecycleService,
-    {
-      provide: LIBVIRT_STORAGE_POOL_LIFECYCLE,
-      useExisting: LibvirtStoragePoolLifecycleService,
-    },
-    LibvirtNetworkLifecycleService,
-    {
-      provide: LIBVIRT_NETWORK_LIFECYCLE,
-      useExisting: LibvirtNetworkLifecycleService,
-    },
-    LibvirtNetworkConfigService,
-    {
-      provide: LIBVIRT_NETWORK_CONFIG,
-      useExisting: LibvirtNetworkConfigService,
-    },
-    LibvirtNetworkConfigXmlService,
+    ...portProviders,
     {
       provide: LIBVIRT_NETWORK_CONFIG_XML,
-      useExisting: LibvirtNetworkConfigXmlService,
-    },
-    LibvirtMachineTuningService,
-    {
-      provide: LIBVIRT_MACHINE_TUNING,
-      useExisting: LibvirtMachineTuningService,
-    },
-    LibvirtMachineStorageService,
-    {
-      provide: LIBVIRT_MACHINE_STORAGE,
-      useExisting: LibvirtMachineStorageService,
+      useValue: new NetworkConfigXmlCodec(),
     },
     {
-      provide: LIBVIRT_HOST_TRANSPORTS,
+      provide: LIBVIRT_HOST_FACTORY,
       inject: [
         ConfigService,
-        HostPrivateKeys,
-        HostKeyPins,
+        LibvirtMetrics,
+        HOST_AGENTS,
         LibvirtHostsRepository,
+        HostKeyPins,
+        HostPrivateKeys,
       ],
-      useFactory: (
-        config: ConfigService,
-        keys: HostPrivateKeys,
-        pins: HostKeyPins,
-        hosts: LibvirtHostsRepository,
-      ) =>
-        defaultHostTransports(
-          config.getOrThrow<string>('app.libvirt.socketDir'),
-          {
-            pins,
-            storedKeys: async (hostId) => {
-              const host = await hosts.findById(hostId);
-              return {
-                current: host?.sealedPrivateKey ?? null,
-                pending: host?.pendingSealedPrivateKey ?? null,
-              };
-            },
-            openKey: (hostId, sealed) => keys.open(hostId, sealed),
-            promote: (hostId, sealedPending) =>
-              hosts.promotePendingKey(hostId, sealedPending),
-          },
-        ),
+      useFactory:
+        (
+          config: ConfigService,
+          metrics: LibvirtMetrics,
+          agents: HostAgentsPort,
+          repository: LibvirtHostsRepository,
+          pins: HostKeyPins,
+          privateKeys: HostPrivateKeys,
+        ): LibvirtHostFactory =>
+        (record) => {
+          const hostId = record.id;
+          switch (record.kind) {
+            case 'local':
+              return createLocalLibvirt({
+                hostId,
+                socketDir: config.getOrThrow('app.libvirt.socketDir'),
+                consoleSocketDirs: config.getOrThrow(
+                  'app.libvirt.consoleSocketDirs',
+                ),
+                metrics,
+              });
+            case 'agent':
+              return createRemoteLibvirt({ hostId, agents });
+            case 'ssh':
+              return createSshLibvirt({
+                hostId,
+                address: sshAddressOf(record),
+                keys: sshHostKeys(record, { repository, pins, privateKeys }),
+                metrics,
+              });
+          }
+        },
     },
   ],
   exports: [
-    LIBVIRT_CONSOLE,
     LIBVIRT_HOSTS,
-    LIBVIRT_INVENTORY,
     LIBVIRT_INVENTORY_EVENTS,
-    LIBVIRT_MACHINE_DEFINITION,
-    LIBVIRT_MACHINE_INSIGHTS,
-    LIBVIRT_MACHINE_SNAPSHOTS,
-    LIBVIRT_MACHINE_LIFECYCLE,
-    LIBVIRT_STORAGE_POOL_LIFECYCLE,
-    LIBVIRT_MACHINE_PROVISIONING,
-    LIBVIRT_NETWORK_LIFECYCLE,
-    LIBVIRT_NETWORK_CONFIG,
     LIBVIRT_NETWORK_CONFIG_XML,
-    LIBVIRT_MACHINE_TUNING,
-    LIBVIRT_MACHINE_STORAGE,
+    ...Object.values(portTokens),
   ],
 })
-export class LibvirtModule {}
+export class LibvirtModule {
+  constructor() {
+    useAdapterLog(adapterLog);
+  }
+}

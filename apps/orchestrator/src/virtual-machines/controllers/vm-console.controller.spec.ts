@@ -12,10 +12,11 @@ import {
   FeatureDisabledException,
   FeatureFlagsService,
 } from '../../feature-flags/feature-flags.service';
-import { LIBVIRT_CONSOLE } from '../../libvirt/contracts/libvirt-console.port';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import {
+  LIBVIRT_CONSOLE,
+  LibvirtAdapterError,
+} from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import { VmConsoleService } from '../console/vm-console.service';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';

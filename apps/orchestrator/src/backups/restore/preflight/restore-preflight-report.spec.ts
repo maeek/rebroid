@@ -43,6 +43,7 @@ const staging = {
     externalDevices: [],
     interruptedRuns: 0,
     egressRoutes: [],
+    agentHosts: [],
   },
   stagedChecksums: {},
 } satisfies RestoreStagingResult;
@@ -111,7 +112,7 @@ describe('buildRestorePreflightReport space', () => {
 });
 
 describe('buildRestorePreflightReport warnings', () => {
-  it('names the routed devices and the gateway container each one needs on this host', () => {
+  it('names the routed devices with their gateway container, and the agent hosts', () => {
     const report = buildRestorePreflightReport(
       'backup.zip',
       {
@@ -126,6 +127,7 @@ describe('buildRestorePreflightReport warnings', () => {
               containerName: 'gluetun-nl',
             },
           ],
+          agentHosts: [{ id: 'far', name: 'Lab server' }],
         },
       },
       current,
@@ -138,6 +140,9 @@ describe('buildRestorePreflightReport warnings', () => {
         gatewayName: 'Netherlands',
         containerName: 'gluetun-nl',
       },
+    ]);
+    expect(report.warnings.agentHosts).toEqual([
+      { id: 'far', name: 'Lab server' },
     ]);
   });
 });

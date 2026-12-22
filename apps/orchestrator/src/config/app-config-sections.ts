@@ -8,7 +8,7 @@ import {
 import {
   consoleSocketDirsOf,
   defaultConsoleSocketDir,
-} from './console-socket-dirs';
+} from '@rebroid/libvirt-adapter/contracts';
 import { redroidContainerProfileFromEnvironment } from './redroid-container-profile';
 
 type Environment = NodeJS.ProcessEnv;
@@ -40,6 +40,7 @@ export const buildAppConfigSections = (
     exitIpUrl: env.EGRESS_EXIT_IP_URL?.trim() || 'https://ipinfo.io/json',
   },
   libvirt: libvirtSection(env),
+  hostAgents: hostAgentsSection(env),
   virtualMachines: virtualMachinesSection(env),
   ocr: ocrSection(env),
   backups: backupsSection(env),
@@ -161,16 +162,29 @@ const gappsPatcherSection = (env: Environment) => {
 const releaseTag = /^v\d+\.\d+\.\d+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$/;
 
 /**
- * The published adapter image: a release uses its own tag, any other build
+ * An image published with Rebroid: a release uses its own tag, any other build
  * (dev, or images built from a checkout) uses latest.
  */
-const egressAdapterSection = (env: Environment) => {
+const publishedImage = (env: Environment, name: string) => {
   const version = env.REBROID_VERSION?.trim() ?? '';
   const tag = releaseTag.test(version) ? version : 'latest';
+  return `ghcr.io/maeek/rebroid/${name}:${tag}`;
+};
+
+const egressAdapterSection = (env: Environment) => ({
+  image:
+    env.EGRESS_ADAPTER_IMAGE?.trim() || publishedImage(env, 'egress-adapter'),
+});
+
+const hostAgentsSection = (env: Environment) => {
+  const port = environmentNumber(env.HOST_AGENT_PORT, 3444);
   return {
-    image:
-      env.EGRESS_ADAPTER_IMAGE?.trim() ||
-      `ghcr.io/maeek/rebroid/egress-adapter:${tag}`,
+    // Not ORCHESTRATOR_BIND_HOST: that one is loopback in the app image, and agents connect from other hosts.
+    bindHost: env.HOST_AGENT_BIND_HOST?.trim() || '0.0.0.0',
+    port,
+    // The port agents reach it at.
+    publicPort: environmentNumber(env.REBROID_AGENT_PORT, port),
+    image: publishedImage(env, 'host-agent'),
   };
 };
 

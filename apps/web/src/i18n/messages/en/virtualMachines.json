@@ -1,6 +1,7 @@
 {
   "hostState": {
     "disabled": "Disabled",
+    "not-enrolled": "Waiting for agent",
     "connecting": "Connecting",
     "connected": "Connected",
     "unreachable": "Unreachable",
@@ -18,6 +19,9 @@
     "protocol-error": "The host sent an unexpected response.",
     "host-key-changed": "The host's key changed.",
     "key_unavailable": "The host's private key cannot be opened.",
+    "agent-disconnected": "The agent on the host is not connected.",
+    "agent-incompatible": "The agent's version does not work with this version of Rebroid.",
+    "agent-link-unavailable": "Rebroid cannot accept agent connections.",
     "unknown": "The host could not be reached."
   },
   "action": {
@@ -39,24 +43,22 @@
     "shutdown": {
       "title": "Shut down {name}?",
       "description": "The guest is asked to shut down and may take a moment. Unsaved data in the guest can be lost if it does not close its programs.",
-      "confirm": "Shut down",
-      "pending": "Shutting down"
+      "confirm": "Shut down"
     },
     "force-off": {
       "title": "Force off {name}?",
       "description": "The machine is powered off at once, like pulling the plug. Unsaved data in the guest is lost.",
-      "confirm": "Force off",
-      "pending": "Forcing off"
+      "confirm": "Force off"
     },
     "reset": {
       "title": "Reset {name}?",
       "description": "The machine restarts at once, without shutting the guest down. Unsaved data in the guest is lost.",
-      "confirm": "Reset",
-      "pending": "Resetting"
+      "confirm": "Reset"
     }
   },
   "hostNotice": {
     "unknown": {
+      "not-enrolled": "Host {name} is waiting for its agent. Its machines are not known yet.",
       "connecting": "Host {name} is connecting. Its machines are not known yet.",
       "unreachable": "Host {name} is unreachable. Its machines are not known yet.",
       "unsupported": "Host {name} is not supported. Its machines are not known yet.",
@@ -64,6 +66,7 @@
       "disabled": "Host {name} is disabled."
     },
     "stale": {
+      "not-enrolled": "Host {name} is waiting for its agent. States are from {time}.",
       "connecting": "Host {name} is reconnecting. States are from {time}.",
       "unreachable": "Host {name} is unreachable. States are from {time}.",
       "unsupported": "Host {name} is not supported. States are from {time}.",
@@ -1077,7 +1080,7 @@
     "gridLabel": "Hosts",
     "add": "Add host",
     "emptyTitle": "No hosts",
-    "emptyDescription": "Add a remote host to run virtual machines on it.",
+    "emptyDescription": "Add a host to run virtual machines on it.",
     "columns": {
       "name": "Name",
       "kind": "Kind",
@@ -1086,13 +1089,13 @@
       "qemu": "QEMU",
       "kvm": "KVM",
       "machines": "Machines",
-      "console": "Console",
       "cpuUse": "CPU use",
       "memoryUse": "Memory use"
     },
     "kind": {
       "local": "Local",
-      "ssh": "SSH"
+      "ssh": "SSH",
+      "agent": "Agent"
     },
     "kvm": {
       "yes": "Yes",
@@ -1101,13 +1104,12 @@
     "console": {
       "open": "Open",
       "idle": "Idle",
-      "notApplicable": "Not applicable",
-      "unknown": "Unknown",
       "failure": {
         "console_forwarding_refused": "The host refused the console channel."
       }
     },
     "open": "Open {name}",
+    "copy": "Copy {what}",
     "accessKey": {
       "intro": "Rebroid signs in to the host with a key, never a password. The key goes into the authorized_keys file of the user {user} on the host: ~{user}/.ssh/authorized_keys.",
       "command": "Run this on the host as {user}",
@@ -1121,7 +1123,6 @@
       "restrict": "Restrict this account further (optional)",
       "sshd": "sshd_config block",
       "sshdDescription": "Add it to /etc/ssh/sshd_config on the host and reload sshd. It limits what {user} can open over SSH.",
-      "copy": "Copy {what}",
       "loadFailed": "Could not load the key",
       "pendingTitle": "A new key is waiting",
       "pending": "Rebroid keeps signing in with the old key until the host accepts the new one. Add the new line to authorized_keys; Rebroid tries the new key on each reconnect, at most 30 seconds apart. The old line can stay until then.",
@@ -1163,6 +1164,8 @@
       "libvirt": "Libvirt version",
       "qemu": "QEMU version",
       "kvm": "KVM",
+      "agentVersion": "Agent version",
+      "agentAddress": "Agent address",
       "machines": "Machines",
       "console": "Console channel",
       "consoleFailure": "Last console failure",
@@ -1187,15 +1190,15 @@
     },
     "connection": {
       "title": "Connection",
-      "description": "Where and how Rebroid reaches the host.",
+      "description": "The host's name and whether Rebroid uses it.",
+      "sshDescription": "Where and how Rebroid reaches the host.",
       "name": "Name",
       "address": "Address",
       "port": "Port",
       "username": "User",
       "enabled": "Enabled",
-      "enabledDescription": "A disabled host is not connected to.",
-      "poolSize": "Call pool size",
-      "poolSizeDescription": "Parallel libvirt calls to the host, 1 to 4.",
+      "enabledDescription": "The agent of a disabled host is not let in.",
+      "sshEnabledDescription": "A disabled host is not connected to.",
       "save": "Save",
       "saving": "Saving",
       "usernameDescription": "The SSH user Rebroid signs in as.",
@@ -1215,6 +1218,34 @@
       "rekeyedDescription": "Copy what you need before you leave. Rebroid does not show this key again.",
       "rekeyDescription": "Rebroid generates a new key and shows it until you leave this page. The old key stays in use until a connection with the new key succeeds.",
       "rekeyDescriptionAuthorized": "Rebroid generates a new key and shows it until you leave this page, then never again. The old key stays in use until a connection with the new key succeeds."
+    },
+    "agent": {
+      "title": "Agent",
+      "description": "The agent connects to Rebroid from the host.",
+      "command": "Run this on the host",
+      "commandDescription": "Starts the agent in Docker. The command works once, until <time></time>.",
+      "expired": "The command has expired.",
+      "waiting": "Waiting for the agent to connect. This updates by itself.",
+      "connected": "{hostname} is connected from {address}.",
+      "duplicate": "Another agent with the identity of this host was refused. Last attempt: <time></time>, from {address}.",
+      "refused": {
+        "incompatible": "The agent from {address} was refused. Its version does not work with this version of Rebroid.",
+        "not-ready": "The agent from {address} connected, but it does not reach libvirt.",
+        "other-host": "The agent from {address} was refused. It runs on another machine than this SSH host."
+      },
+      "renew": "New enrolment command",
+      "renewTitle": "Create a new command for {name}?",
+      "renewDescription": "The current agent works until the new command runs on the host and replaces it.",
+      "renewPending": "Creating",
+      "renewFailed": "Could not create the command"
+    },
+    "ssh": {
+      "title": "This host uses SSH",
+      "description": "Not recommended. Slower, and some features need an agent.",
+      "switch": "Switch to an agent",
+      "dialogTitle": "Switch {name} to an agent",
+      "dialogDescription": "The host stays on SSH until the agent connects. Its machines keep their owners, tags and notes.",
+      "create": "Create command"
     },
     "links": {
       "networks": "Networks",
@@ -1248,7 +1279,7 @@
       "confirm": "Remove",
       "pending": "Removing",
       "section": "Danger zone",
-      "dialogDescription": "Removing {name} closes its connections. Machines and apps that use this host become unusable and are visible to administrators only. Their records stay for the grace period, and adding the host again gives them back.",
+      "dialogDescription": "Removing {name} closes its connections. Machines and apps that use this host become unusable and are visible to administrators only. Their records are deleted after the grace period.",
       "impact": {
         "title": "{count, plural, one {# machine becomes unusable} other {# machines become unusable}}",
         "none": "No machines were found on this host.",
@@ -1263,35 +1294,36 @@
       "removed": "Host removed",
       "createFailed": "Could not add the host",
       "saveFailed": "Could not save the host",
-      "acceptFailed": "Could not accept the host key",
-      "rekeyFailed": "Could not generate a new key",
       "removeFailed": "Could not remove the host"
     },
     "addDialog": {
       "title": "Add host",
-      "description": "Rebroid connects to the host over SSH and uses its libvirt daemon. Rebroid saves the host and generates its key; the next step shows where the key goes.",
+      "description": "Add a libvirt host to run virtual machines on.",
       "stepsLabel": "Add host steps",
       "stepOf": "Step {current} of {total}: {name}",
       "steps": {
         "details": "Details",
         "authorize": "Authorize",
-        "connect": "Connect"
+        "connect": "Connect",
+        "agent": "Agent"
       },
+      "connection": "Connection",
+      "agentDescription": "A Rebroid agent runs on the host and manages its libvirt.",
       "name": "Name",
-      "address": "Address",
+      "address": "Rebroid address",
       "port": "Port",
       "username": "User",
-      "usernameDescription": "The SSH user on the host that Rebroid signs in as.",
       "advanced": "Advanced",
-      "poolSize": "Call pool size",
-      "poolSizeDescription": "Parallel libvirt calls to the host, 1 to 4.",
       "fingerprint": "Expected host key fingerprint",
       "fingerprintDescription": "Optional. Rebroid refuses a host that presents another key. Without it, the first connection pins the key the host presents.",
-      "submit": "Add host and continue",
+      "addressDescription": "The agent connects to this address. Without a port, Rebroid adds the port of its agent listener.",
+      "sshAddress": "Address",
+      "submit": "Add host",
       "pending": "Adding",
       "authorizeTitle": "Authorize Rebroid on {name}",
       "authorizeDescription": "Add Rebroid's key to the host. Nothing connects until it is there.",
       "keyAdded": "I added the key",
+      "agentTitle": "Start the agent on {name}",
       "finishLater": "Close",
       "back": "Back",
       "connectTitle": "Connect to {name}",
@@ -1345,10 +1377,8 @@
       "title": "Filter hosts",
       "kind": "Type",
       "state": "State",
-      "console": "Console",
       "anyKind": "Any type",
-      "anyState": "Any state",
-      "anyConsole": "Any console"
+      "anyState": "Any state"
     },
     "actions": {
       "enable": "Enable",
@@ -1456,6 +1486,8 @@
       "unreachable": "Rebroid cannot reach {name}",
       "connecting": "Connecting to {name}",
       "since": "In this state since",
+      "not-enrolled": "{name} is waiting for its agent",
+      "unsupported": "{name} is not supported",
       "disabled": "{name} is turned off"
     }
   },
@@ -2941,6 +2973,7 @@
     "running": "The machine is running.",
     "forceOff": "Turn it off first",
     "forceOffDescription": "Like pulling the power: unsaved work in the guest is lost.",
+    "forceOffPending": "Turning off…",
     "confirm": "Delete machine",
     "pending": "Deleting…",
     "done": "{name} was deleted.",

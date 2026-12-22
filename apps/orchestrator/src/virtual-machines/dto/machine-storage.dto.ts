@@ -24,7 +24,7 @@ import {
   type CheckpointRequest,
   type MachineJobOperation,
   type MachineJobType,
-} from '../../libvirt/contracts/libvirt-machine-storage';
+} from '@rebroid/libvirt-adapter/contracts';
 import { DiskSourceDto } from './machine.dto';
 import type { MachineStorageView } from '../storage/machine-storage.service';
 

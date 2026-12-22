@@ -31,12 +31,12 @@ const translatedHealthState = (
   return { ...state, status: health.status, label: t(`health.${health.status}`) }
 }
 
-const vmConsoleLine = (host: VmHostHealth, t: ServicesTranslator) => {
+/** The console channel of an SSH host, the only kind that reports one, or what the row is about. */
+const vmHostDescription = (host: VmHostHealth, t: ServicesTranslator) => {
   if (host.consoleFailure) return t('libvirt.consoleRefused')
   if (host.sshSession === 'open') return t('libvirt.consoleOpen')
   if (host.sshSession === 'idle') return t('libvirt.consoleIdle')
-  if (host.sshSession === 'n/a') return t('libvirt.consoleLocal')
-  return t('libvirt.consoleUnknown')
+  return t('libvirt.listDescription')
 }
 
 /** One row per virtual machine host, or one for the whole backend when its hosts could not be read. */
@@ -59,7 +59,7 @@ const virtualMachineRows = (contribution: unknown, t: ServicesTranslator): Servi
   return vmHostHealth(contribution).map(host => ({
     id: `libvirt:${host.hostId}`,
     title: host.name,
-    description: vmConsoleLine(host, t),
+    description: vmHostDescription(host, t),
     icon: <IconDeviceDesktop className='size-5' />,
     endpoint: host.kind === 'local' ? t('libvirt.local') : t('libvirt.remote'),
     timeoutMs: null,

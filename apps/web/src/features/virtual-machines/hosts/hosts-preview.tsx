@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { actionOk } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { AddHostDialog } from './add-host-dialog'
-import { connectedState, hostKey, localHost, sshHost } from './host-fixtures'
+import { agentHost, connectedState, hostEnrolment, hostKey, localHost, sshHost } from './host-fixtures'
 import { hostPublicKeyQueryKey, virtualMachineHostsQueryKey } from './host-model'
 import { HostPageClient } from './host-page-client'
 import { HostsPageClient } from './hosts-page-client'
@@ -15,112 +15,158 @@ import type { VirtualMachineHost, VirtualMachineList } from '@/shared/contracts/
 export type HostsPreviewVariant =
   | 'list'
   | 'host'
-  | 'host-key-changed'
-  | 'host-key-unavailable'
   | 'host-local'
-  | 'host-waiting-key'
-  | 'host-rekeyed'
+  | 'host-not-enrolled'
+  | 'host-duplicate'
   | 'host-unreachable'
   | 'host-connecting'
   | 'host-disabled'
+  | 'host-ssh'
+  | 'host-ssh-settings'
+  | 'host-ssh-key-changed'
+  | 'host-ssh-key-unavailable'
+  | 'host-ssh-waiting-key'
+  | 'host-ssh-unreachable'
+  | 'host-ssh-rekeyed'
+  | 'host-ssh-switch'
   | 'add-details'
-  | 'add-authorize'
-  | 'add-connecting'
-  | 'add-waiting-key'
-  | 'add-unreachable'
-  | 'add-key-changed'
+  | 'add-agent'
+  | 'add-expired'
   | 'add-connected'
+  | 'add-ssh-details'
+  | 'add-ssh-authorize'
+  | 'add-ssh-connecting'
+  | 'add-ssh-waiting-key'
+  | 'add-ssh-unreachable'
+  | 'add-ssh-key-changed'
+  | 'add-ssh-connected'
 
-const lab1 = sshHost('lab-1', connectedState, { keyAuthorized: true }, 'Lab 1')
+const pinnedFingerprint = 'SHA256:q3Zx0lJt9rVbYhM2wKfN8uDcE5aPoGsXi1TnLmR7vHk'
+const changedFingerprint = 'SHA256:Wb4eAyU6jFdZc9PqHnS1oXtGkL2vRmI8rNxCs3TuYa0'
+const keyChanged: VirtualMachineHost['state'] = {
+  state: 'host-key-changed',
+  since: '2026-12-17T10:12:00Z',
+  reason: { code: 'host-key-changed', message: "The host's key changed." }
+}
+const keyNotAccepted: VirtualMachineHost['state'] = {
+  state: 'unreachable',
+  since: '2026-12-17T10:25:00Z',
+  reason: { code: 'authentication-failed', message: 'The host did not accept the credentials.' }
+}
+
+const lab1 = agentHost('lab-1', connectedState, { name: 'Lab 1' })
 const hosts: VirtualMachineHost[] = [
   localHost,
   lab1,
+  agentHost('lab-2', connectedState, {
+    name: 'Lab 2',
+    agent: {
+      version: '0.9.0',
+      address: '192.0.2.12',
+      duplicate: { at: '2026-12-17T10:12:00Z', address: '192.0.2.40' }
+    }
+  }),
+  agentHost(
+    'lab-3',
+    {
+      state: 'unreachable',
+      since: '2026-12-17T09:58:00Z',
+      reason: { code: 'agent-disconnected', message: 'The agent is not connected.' }
+    },
+    { name: 'Lab 3' }
+  ),
+  agentHost('lab-4', { state: 'connecting', since: '2026-12-17T10:20:00Z' }, { name: 'Lab 4' }),
+  agentHost('lab-5', { state: 'disabled' }, { name: 'Lab 5' }),
+  agentHost('lab-6', { state: 'not-enrolled', since: '2026-12-17T10:25:00Z' }, { name: 'Lab 6' }),
+  sshHost('attic-1', connectedState, { pinnedFingerprint, keyAuthorized: true }, 'Attic 1'),
   sshHost(
-    'lab-2',
-    {
-      state: 'host-key-changed',
-      since: '2026-12-17T10:12:00Z',
-      reason: { code: 'host-key-changed', message: "The host's key changed." }
-    },
-    {
-      pinnedFingerprint: 'SHA256:q3Zx0lJt9rVbYhM2wKfN8uDcE5aPoGsXi1TnLmR7vHk',
-      presentedFingerprint: 'SHA256:Wb4eAyU6jFdZc9PqHnS1oXtGkL2vRmI8rNxCs3TuYa0',
-      keyAuthorized: true
-    },
-    'Lab 2'
+    'attic-2',
+    keyChanged,
+    { pinnedFingerprint, presentedFingerprint: changedFingerprint, keyAuthorized: true },
+    'Attic 2'
   ),
   sshHost(
-    'lab-3',
+    'attic-3',
     {
       state: 'unreachable',
       since: '2026-12-17T09:58:00Z',
       reason: { code: 'key_unavailable', message: "The host's private key cannot be opened." }
     },
     { keyAuthorized: true },
-    'Lab 3'
+    'Attic 3'
   ),
-  sshHost('lab-4', { state: 'connecting', since: '2026-12-17T10:20:00Z' }, {}, 'Lab 4'),
-  sshHost('lab-5', { state: 'disabled' }, { enabled: false, keyAuthorized: true }, 'Lab 5'),
+  sshHost('attic-4', keyNotAccepted, { username: 'rebroid' }, 'Attic 4'),
   sshHost(
-    'lab-6',
-    {
-      state: 'unreachable',
-      since: '2026-12-17T10:25:00Z',
-      reason: { code: 'authentication-failed', message: 'The host did not accept the credentials.' }
-    },
-    { username: 'rebroid' },
-    'Lab 6'
-  ),
-  sshHost(
-    'lab-7',
+    'attic-5',
     {
       state: 'unreachable',
       since: '2026-12-17T10:26:00Z',
       reason: { code: 'connect-timeout', message: 'Connecting to the host timed out.' }
     },
     {},
-    'Lab 7'
+    'Attic 5'
   )
 ]
 
-/** The host an add-host preview has just created, in the state its variant shows. */
-const addedStates: Partial<Record<HostsPreviewVariant, VirtualMachineHost['state']>> = {
-  'add-authorize': { state: 'connecting', since: '2026-12-17T10:30:00Z' },
-  'add-connecting': { state: 'connecting', since: '2026-12-17T10:30:00Z' },
-  'add-waiting-key': {
-    state: 'unreachable',
-    since: '2026-12-17T10:30:00Z',
-    reason: { code: 'authentication-failed', message: 'The host did not accept the credentials.' }
-  },
-  'add-unreachable': {
+const consoles: HostConsoleStates = {
+  'attic-1': { session: 'open', failure: null },
+  'attic-2': { session: 'idle', failure: { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00Z' } }
+}
+
+const notEnrolled = agentHost('lab-new', { state: 'not-enrolled', since: '2026-12-17T10:30:00Z' }, { name: 'Lab new' })
+
+/** The SSH host an add-host preview has just created, in the state its variant shows. */
+const addedSshStates: Partial<Record<HostsPreviewVariant, VirtualMachineHost['state']>> = {
+  'add-ssh-authorize': { state: 'connecting', since: '2026-12-17T10:30:00Z' },
+  'add-ssh-connecting': { state: 'connecting', since: '2026-12-17T10:30:00Z' },
+  'add-ssh-waiting-key': keyNotAccepted,
+  'add-ssh-unreachable': {
     state: 'unreachable',
     since: '2026-12-17T10:30:00Z',
     reason: { code: 'connection-refused', message: 'The host refused the connection.' }
   },
-  'add-key-changed': {
-    state: 'host-key-changed',
-    since: '2026-12-17T10:30:00Z',
-    reason: { code: 'host-key-changed', message: "The host's key changed." }
-  },
-  'add-connected': connectedState
+  'add-ssh-key-changed': keyChanged,
+  'add-ssh-connected': connectedState
 }
-const addedHost = (variant: HostsPreviewVariant) =>
-  sshHost(
-    'lab-new',
-    addedStates[variant] ?? { state: 'connecting' },
-    {
-      username: 'rebroid',
-      pinnedFingerprint: 'SHA256:q3Zx0lJt9rVbYhM2wKfN8uDcE5aPoGsXi1TnLmR7vHk',
-      presentedFingerprint: variant === 'add-key-changed' ? 'SHA256:Wb4eAyU6jFdZc9PqHnS1oXtGkL2vRmI8rNxCs3TuYa0' : null
-    },
-    'Lab new'
-  )
-const addStep = (variant: HostsPreviewVariant) => (variant === 'add-authorize' ? 'authorize' : 'connect')
 
-const consoles: HostConsoleStates = {
-  local: { session: 'n/a', failure: null },
-  'lab-1': { session: 'open', failure: null },
-  'lab-2': { session: 'idle', failure: { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00Z' } }
+/** What an add-host preview opens with: the host it added, or only the connection chosen. */
+const addPreview = (
+  variant: HostsPreviewVariant
+): { added?: VirtualMachineHost; initial?: ComponentProps<typeof AddHostDialog>['initial'] } => {
+  if (variant === 'add-details') return {}
+  if (variant === 'add-ssh-details') return { initial: { kind: 'ssh' } }
+  const sshState = addedSshStates[variant]
+  if (sshState) {
+    const added = sshHost(
+      'lab-new',
+      sshState,
+      {
+        username: 'rebroid',
+        pinnedFingerprint,
+        presentedFingerprint: variant === 'add-ssh-key-changed' ? changedFingerprint : null
+      },
+      'Lab new'
+    )
+    return {
+      added,
+      initial: {
+        kind: 'ssh',
+        created: { host: added, enrolment: null, publicKey: hostKey },
+        step: variant === 'add-ssh-authorize' ? 'authorize' : 'connect'
+      }
+    }
+  }
+  return {
+    added: variant === 'add-connected' ? agentHost('lab-new', connectedState, { name: 'Lab new' }) : notEnrolled,
+    initial: {
+      kind: 'agent',
+      created: {
+        host: notEnrolled,
+        enrolment: hostEnrolment(variant === 'add-expired' ? '2026-12-17T10:45:00Z' : undefined),
+        publicKey: null
+      }
+    }
+  }
 }
 
 const machines = (hostId: string, count: number): VirtualMachineList['machines'] =>
@@ -157,6 +203,15 @@ const list: VirtualMachineList = {
     {
       hostId: 'lab-1',
       name: 'Lab 1',
+      kind: 'agent',
+      state: 'connected',
+      available: true,
+      stale: false,
+      refreshedAt: null
+    },
+    {
+      hostId: 'attic-1',
+      name: 'Attic 1',
       kind: 'ssh',
       state: 'connected',
       available: true,
@@ -164,7 +219,7 @@ const list: VirtualMachineList = {
       refreshedAt: null
     }
   ],
-  machines: [...machines('local', 2), ...machines('lab-1', 5)]
+  machines: [...machines('local', 2), ...machines('lab-1', 5), ...machines('attic-1', 3)]
 }
 
 /** Answers the live-resources reads with counters that advance 4 CPUs by 5 s per read at a wandering load. */
@@ -211,56 +266,60 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false, staleTime: Infinity } } })
     queryClient.setQueryData(virtualMachineHostsQueryKey, hosts)
     queryClient.setQueryData(virtualMachineListQueryKey, list)
-    for (const host of [...hosts, sshHost('lab-new', { state: 'connecting' })])
-      queryClient.setQueryData(hostPublicKeyQueryKey(host.id, ''), hostKey)
+    for (const id of [...hosts.map(host => host.id), 'lab-new'])
+      queryClient.setQueryData(hostPublicKeyQueryKey(id, ''), hostKey)
     return queryClient
   })
   const hostId = {
     host: 'lab-1',
-    'host-key-changed': 'lab-2',
-    'host-key-unavailable': 'lab-3',
     'host-local': 'local',
-    'host-waiting-key': 'lab-6',
-    'host-rekeyed': 'lab-1',
-    'host-unreachable': 'lab-7',
+    'host-not-enrolled': 'lab-6',
+    'host-duplicate': 'lab-2',
+    'host-unreachable': 'lab-3',
     'host-connecting': 'lab-4',
-    'host-disabled': 'lab-5'
+    'host-disabled': 'lab-5',
+    'host-ssh': 'attic-1',
+    'host-ssh-settings': 'attic-1',
+    'host-ssh-key-changed': 'attic-2',
+    'host-ssh-key-unavailable': 'attic-3',
+    'host-ssh-waiting-key': 'attic-4',
+    'host-ssh-unreachable': 'attic-5',
+    'host-ssh-rekeyed': 'attic-1',
+    'host-ssh-switch': 'attic-1'
   }[variant as 'host']
   if (variant.startsWith('add-')) {
-    const added = addedHost(variant)
-    const withAdded = [...hosts, added]
+    const { added, initial } = addPreview(variant)
     return (
       <QueryClientProvider client={client}>
         <HostsPageClient
           initialHosts={hosts}
-          initialConsoles={consoles}
           featureEnabled
         />
         <AddHostDialog
           open
-          hosts={withAdded}
+          hosts={added ? [...hosts, added] : hosts}
           onOpenChange={() => undefined}
-          initial={
-            variant === 'add-details' ? undefined : { created: { ...added, ...hostKey }, step: addStep(variant) }
-          }
+          initial={initial}
         />
       </QueryClientProvider>
     )
   }
+  const host = hostId ? hostById(hostId) : null
   return (
     <QueryClientProvider client={client}>
-      {hostId ? (
+      {host ? (
         <HostPageClient
-          hostId={hostById(hostId).id}
+          hostId={host.id}
           initialHosts={hosts}
           initialConsoles={consoles}
           featureEnabled
-          initialRekeyed={variant === 'host-rekeyed' ? { ...hostKey, pending: true } : undefined}
+          view={variant === 'host-ssh-settings' || variant === 'host-ssh-rekeyed' ? 'settings' : 'overview'}
+          initialRekeyed={variant === 'host-ssh-rekeyed' ? { ...hostKey, pending: true } : undefined}
+          initialSwitch={variant === 'host-ssh-switch' ? hostEnrolment() : undefined}
         />
       ) : (
         <HostsPageClient
           initialHosts={hosts}
-          initialConsoles={consoles}
           featureEnabled
         />
       )}

@@ -1,0 +1,158 @@
+import { DataSource } from 'typeorm';
+import { orchestratorMigrations } from '../../database/migrations';
+import { AgentAuthority } from './agent-authority.entity';
+import { HostAgent } from './host-agent.entity';
+import { HostAgentsRepository } from './host-agents.repository';
+
+const minute = 60_000;
+
+describe('HostAgentsRepository', () => {
+  let db: DataSource;
+  let repository: HostAgentsRepository;
+
+  beforeEach(async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    db = await new DataSource({
+      type: 'better-sqlite3',
+      database: ':memory:',
+      entities: [AgentAuthority, HostAgent],
+      migrations: orchestratorMigrations,
+      migrationsRun: true,
+    }).initialize();
+    await db.query(
+      `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('far', 'agent', 'Far')`,
+    );
+    repository = new HostAgentsRepository(db.getRepository(HostAgent));
+  });
+
+  afterEach(async () => {
+    jest.useRealTimers();
+    await db.destroy();
+  });
+
+  const issue = (secretHash: string, hostId = 'far') =>
+    repository.storeToken({
+      hostId,
+      secretHash,
+      expiresAt: new Date(Date.now() + 60 * minute),
+    });
+
+  it('knows no agent before a token was made', async () => {
+    expect(await repository.find('far')).toBeNull();
+  });
+
+  it('lets one key use a token, again after a lost reply, and makes it the host’s key', async () => {
+    await issue('token');
+
+    expect(await repository.claimToken('token', 'key')).toEqual({
+      hostId: 'far',
+    });
+    expect(await repository.claimToken('token', 'key')).toEqual({
+      hostId: 'far',
+    });
+    expect(await repository.claimToken('token', 'other')).toBeNull();
+    expect(await repository.find('far')).toEqual({
+      keyHash: null,
+      enrolmentKeyHash: 'key',
+    });
+
+    await repository.promote('far', 'key');
+
+    expect(await repository.find('far')).toEqual({
+      keyHash: 'key',
+      enrolmentKeyHash: null,
+    });
+    expect(await repository.claimToken('token', 'key')).toBeNull();
+  });
+
+  it('refuses an unknown and an expired token', async () => {
+    await issue('token');
+    expect(await repository.claimToken('guess', 'key')).toBeNull();
+
+    jest.advanceTimersByTime(60 * minute);
+
+    expect(await repository.claimToken('token', 'key')).toBeNull();
+  });
+
+  it('keeps a claimed key for ten minutes after its token expired', async () => {
+    await issue('token');
+    await repository.claimToken('token', 'key');
+
+    jest.advanceTimersByTime(70 * minute - 1);
+    expect(await repository.find('far')).toMatchObject({
+      enrolmentKeyHash: 'key',
+    });
+
+    jest.advanceTimersByTime(1);
+    expect(await repository.find('far')).toMatchObject({
+      enrolmentKeyHash: null,
+    });
+  });
+
+  it('ends an older token and its claim with a new one, and keeps the host’s key', async () => {
+    await issue('first');
+    await repository.claimToken('first', 'key');
+    await repository.promote('far', 'key');
+    await issue('second');
+    await repository.claimToken('second', 'stolen');
+
+    await issue('third');
+
+    expect(await repository.claimToken('second', 'stolen')).toBeNull();
+    expect(await repository.find('far')).toEqual({
+      keyHash: 'key',
+      enrolmentKeyHash: null,
+    });
+    // A claim that ended meanwhile does not become the host's key.
+    expect(await repository.promote('far', 'stolen')).toBe(false);
+    expect(await repository.find('far')).toMatchObject({ keyHash: 'key' });
+  });
+
+  it('turns an SSH host into an agent host with the first use of the key, and not before', async () => {
+    await db.query(
+      `INSERT INTO libvirt_hosts
+         (id, kind, name, address, port, username, pinnedFingerprint, publicKey,
+          sealedPrivateKey, pendingPublicKey, pendingSealedPrivateKey, keyAuthorized)
+       VALUES ('kvm', 'ssh', 'KVM', 'kvm.example.com', 22, 'root', 'pin', 'key',
+               'sealed', 'next', 'sealed-next', 1)`,
+    );
+    const read = async () =>
+      (await db.query(`SELECT * FROM libvirt_hosts WHERE id = 'kvm'`))[0];
+    const before = await read();
+    await issue('token', 'kvm');
+    await repository.claimToken('token', 'key');
+    await repository.promote('kvm', 'other');
+    expect(await read()).toEqual(before);
+
+    expect(await repository.promote('kvm', 'key')).toBe(true);
+
+    expect(await read()).toEqual({
+      ...before,
+      kind: 'agent',
+      address: null,
+      port: null,
+      username: null,
+      pinnedFingerprint: null,
+      publicKey: null,
+      sealedPrivateKey: null,
+      pendingPublicKey: null,
+      pendingSealedPrivateKey: null,
+      keyAuthorized: 0,
+      updatedAt: expect.any(String),
+    });
+  });
+
+  it('drops the authority only when no host has a token or a key', async () => {
+    await repository.replaceAuthority(
+      { certificate: 'pem', sealedPrivateKey: '{}' },
+      { hostId: 'far', secretHash: 'token', expiresAt: new Date() },
+    );
+
+    await repository.dropUnusedAuthority();
+    expect(await repository.authority()).toMatchObject({ certificate: 'pem' });
+
+    await db.query(`DELETE FROM libvirt_hosts WHERE id = 'far'`);
+    await repository.dropUnusedAuthority();
+    expect(await repository.authority()).toBeNull();
+  });
+});

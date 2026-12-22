@@ -1,4 +1,4 @@
-import type { LibvirtMachineInsightsPort } from '../../libvirt/contracts/libvirt-machine-insights';
+import type { LibvirtMachineInsightsPort } from '@rebroid/libvirt-adapter/contracts';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { MachineInsightsService } from './machine-insights.service';
 

@@ -1,4 +1,4 @@
-import type { NetworkDefinition } from '../../libvirt/contracts/libvirt-network';
+import type { NetworkDefinition } from '@rebroid/libvirt-adapter/contracts';
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/;
 /** Linux interface names stop at 15 characters. */

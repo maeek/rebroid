@@ -5,9 +5,9 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { errorBody } from '../../common/errors/error-body';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
+  LibvirtAdapterError,
+  type MachineRef,
   LIBVIRT_MACHINE_DEFINITION,
   diskLimitFields,
   supportsDeviceFields,
@@ -17,11 +17,9 @@ import {
   type LibvirtMachineDefinitionPort,
   type MachineDefinition,
   type MachineDefinitionChange,
-} from '../../libvirt/contracts/libvirt-machine-definition';
-import {
   LIBVIRT_MACHINE_INSIGHTS,
   type LibvirtMachineInsightsPort,
-} from '../../libvirt/contracts/libvirt-machine-insights';
+} from '@rebroid/libvirt-adapter/contracts';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { ownerSeesAllPending } from '../insights/machine-insights.service';
 import type { MachineActionContext } from '../lifecycle/machine-actions';

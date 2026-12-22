@@ -14,10 +14,12 @@ import {
   FeatureDisabledException,
   FeatureFlagsService,
 } from '../../feature-flags/feature-flags.service';
-import { LIBVIRT_CONSOLE } from '../../libvirt/contracts/libvirt-console.port';
+import {
+  LIBVIRT_CONSOLE,
+  LIBVIRT_INVENTORY_EVENTS,
+} from '@rebroid/libvirt-adapter/contracts';
 import { LIBVIRT_HOSTS } from '../../libvirt/contracts/libvirt-hosts.port';
-import { LIBVIRT_INVENTORY_EVENTS } from '../../libvirt/contracts/libvirt-inventory-events.port';
-import type { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
+import type { InMemoryLibvirt } from '@rebroid/libvirt-adapter/testing';
 import { MetricsService } from '../../metrics/metrics.service';
 import { ActivityOutboxSender } from '../activity/activity-outbox.sender';
 import type { ActivityReport } from '../activity/activity-rules';
@@ -41,6 +43,7 @@ import { ConsoleViewer } from './console-viewer';
 import { makeConsoleReady, useFakeRfbServers } from './fake-rfb-consoles';
 import { lifecycleMachines, openLifecycleWorld } from './lifecycle-world';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
 
 /** The machines the console specs use: `lifecycleMachines`, plus a paused transient one nobody owns. */
 export const consoleMachines = {
@@ -247,7 +250,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       { provide: InventoryReadModel, useValue: world.model },
       { provide: LIBVIRT_CONSOLE, useValue: consolePort },
       { provide: LIBVIRT_INVENTORY_EVENTS, useValue: fake.eventsPort },
-      { provide: LIBVIRT_HOSTS, useValue: fake.hostsPort },
+      { provide: LIBVIRT_HOSTS, useValue: inMemoryHostsPort(fake) },
       { provide: FeatureFlagsService, useValue: features },
       { provide: MachineActivityRecorder, useValue: recorder },
       { provide: MachineMetadataService, useValue: world.metadata },

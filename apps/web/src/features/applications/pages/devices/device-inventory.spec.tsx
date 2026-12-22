@@ -16,11 +16,11 @@ const machineActions = vi.hoisted(() => ({
   forceOff: vi.fn(),
   reset: vi.fn()
 }))
+vi.mock('@/lib/http/force-off-virtual-machine', () => ({ forceOffVirtualMachine: machineActions.forceOff }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
   startVirtualMachineAction: machineActions.start,
   resumeVirtualMachineAction: vi.fn(),
   shutdownVirtualMachineAction: machineActions.shutdown,
-  forceOffVirtualMachineAction: machineActions.forceOff,
   pauseVirtualMachineAction: vi.fn(),
   rebootVirtualMachineAction: vi.fn(),
   resetVirtualMachineAction: machineActions.reset,

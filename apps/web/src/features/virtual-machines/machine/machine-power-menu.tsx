@@ -64,7 +64,7 @@ export const MachinePowerMenu = ({
         variant={action === 'start' || action === 'resume' ? 'primary' : 'secondary'}
         pending={pending === action}
         pendingLabel={label(action)}
-        disabled={pending !== undefined}
+        disabled={runner.blocks(machine, action)}
         onClick={() => run(action)}
       >
         <Icon className='size-4' />
@@ -81,7 +81,7 @@ export const MachinePowerMenu = ({
           aria-label={t('powerActions')}
           title={t('powerActions')}
           aria-busy={pending !== undefined || undefined}
-          disabled={pending !== undefined}
+          disabled={actions.every(action => runner.blocks(machine, action))}
         >
           {pending !== undefined ? (
             <IconLoader2
@@ -106,6 +106,7 @@ export const MachinePowerMenu = ({
           return (
             <DropdownMenuItem
               key={action}
+              disabled={runner.blocks(machine, action)}
               onClick={() => run(action)}
             >
               <Icon className='size-4' />

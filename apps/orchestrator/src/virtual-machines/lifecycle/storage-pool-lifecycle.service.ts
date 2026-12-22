@@ -1,15 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Readable } from 'node:stream';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { HostId } from '../../libvirt/contracts/libvirt-host';
-import type { StoragePoolSummary } from '../../libvirt/contracts/libvirt-storage';
 import {
+  LibvirtAdapterError,
+  type HostId,
+  type StoragePoolSummary,
   LIBVIRT_STORAGE_POOL_LIFECYCLE,
   type LibvirtStoragePoolLifecyclePort,
   type StoragePoolCreateSpec,
   type StoragePoolRef,
   type VolumeUploadSpec,
-} from '../../libvirt/contracts/libvirt-storage-pool-lifecycle.port';
+} from '@rebroid/libvirt-adapter/contracts';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { HostReadStatus } from '../inventory/inventory-read-types';
 import type { Caller } from '../scope/caller';

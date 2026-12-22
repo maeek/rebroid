@@ -1,17 +1,16 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { CopyButton } from '@/components/ui/copy-button'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Textarea } from '@/components/ui/textarea'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
+import { CopyBlock } from './copy-block'
 import { authorizedKeysCommand, authorizedKeyWithFrom, hostPublicKeyQueryKey, parseFromList } from './host-model'
 import type { VirtualMachineHostPublicKey } from '@/shared/contracts/virtual-machines'
 
@@ -24,50 +23,6 @@ const useDebounced = (value: string, delayMs: number) => {
     return () => clearTimeout(timer)
   }, [value, delayMs])
   return debounced
-}
-
-const CopyBlock = ({
-  label,
-  description,
-  value,
-  rows,
-  children
-}: {
-  label: string
-  description?: string
-  value: string
-  rows?: number
-  children?: ReactNode
-}) => {
-  const t = useTranslations('virtualMachines.hosts.accessKey')
-  return (
-    <div className='grid min-w-0 gap-2'>
-      <div className='flex min-w-0 items-end justify-between gap-3'>
-        <div className='grid min-w-0 gap-0.5'>
-          <p className='text-sm font-medium'>{label}</p>
-          {description ? <p className='text-xs text-foreground-muted'>{description}</p> : null}
-        </div>
-        <CopyButton
-          value={value}
-          label={t('copy', { what: label })}
-          variant='ghost'
-          size='sm'
-          iconOnly
-        />
-      </div>
-      {children}
-      <Textarea
-        readOnly
-        aria-label={label}
-        rows={rows ?? Math.min(value.split('\n').length + 1, 8)}
-        spellCheck={false}
-        wrap='soft'
-        className='min-h-0 font-mono text-xs leading-5'
-        value={value}
-        onFocus={event => event.currentTarget.select()}
-      />
-    </div>
-  )
 }
 
 const securingParts = ['restrict', 'command', 'from', 'pin', 'sshd', 'rekey'] as const
@@ -109,14 +64,12 @@ export const HostAccessKey = ({
   hostId,
   username,
   seed,
-  fixed,
-  className
+  fixed
 }: {
   hostId: string
   username: string
   seed?: VirtualMachineHostPublicKey
   fixed?: VirtualMachineHostPublicKey
-  className?: string
 }) => {
   const t = useTranslations('virtualMachines.hosts.accessKey')
   const failureText = useFailureText()
@@ -151,7 +104,7 @@ export const HostAccessKey = ({
       ? { ...fixed, authorizedKey: authorizedKeyWithFrom(fixed.authorizedKey, parsedFrom.addresses) }
       : (fixed ?? key.data)
   return (
-    <div className={className ?? 'grid min-w-0 gap-5'}>
+    <div className='grid min-w-0 gap-5'>
       <p className='text-sm leading-relaxed'>{t('intro', { user: username })}</p>
       {data?.pending ? (
         <Notice

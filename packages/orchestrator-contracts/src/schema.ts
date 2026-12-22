@@ -2467,8 +2467,25 @@ export interface paths {
         /** List libvirt hosts with their state. */
         get: operations["HostsController_list"];
         put?: never;
-        /** Add a remote host. Generates its key and returns the public key and a suggested authorized_keys line. */
+        /** Add a host. Answers with the command that starts its agent, or with the key to authorize on an SSH host. */
         post: operations["HostsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/enrolment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a new command that starts the agent of a host. An older command stops working; the agent it has, or its SSH connection, works until the new command is used. An SSH host turns into an agent host then. */
+        post: operations["HostsController_enrol"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2485,11 +2502,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove a remote host and close its connections. */
+        /** Remove a host and close its connections. */
         delete: operations["HostsController_remove"];
         options?: never;
         head?: never;
-        /** Rename, move, enable or disable a remote host. */
+        /** Rename, enable or disable a host, or move an SSH host. */
         patch: operations["HostsController_update"];
         trace?: never;
     };
@@ -2517,27 +2534,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A remote host's newest public key and suggested authorized_keys line. Answers 409 once the host has connected with its key. */
+        /** An SSH host's newest public key and suggested authorized_keys line. Answers 409 once the host has connected with its key. */
         get: operations["HostsController_publicKey"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/virtual-machines/hosts/{hostId}/reconnect": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Connect to a remote host now instead of after the retry wait. Returns the host once the attempt ended. */
-        post: operations["HostsController_reconnect"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2553,8 +2553,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Generate a new key pair. The old key stays in use until a connect with the new one succeeds. */
+        /** Generate a new key pair for an SSH host. The old key stays in use until a connect with the new one succeeds. */
         post: operations["HostsController_rekey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/reconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect to an SSH host now instead of after the retry wait. Returns the host once the attempt ended. */
+        post: operations["HostsController_reconnect"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2570,7 +2587,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pin the host key the admin confirmed. */
+        /** Pin the key of an SSH host that the admin confirmed. */
         post: operations["HostsController_acceptHostKey"];
         delete?: never;
         options?: never;
@@ -6778,6 +6795,43 @@ export interface components {
             completedAt: string | null;
             ownerLabel: string;
         };
+        HostAgentDuplicateDto: {
+            /** Format: date-time */
+            at: string;
+            address: string;
+        };
+        HostAgentDto: {
+            version: string;
+            /** @description Where the connection of the agent comes from. */
+            address: string;
+            /** @description The last other agent refused because this one is connected. */
+            duplicate: components["schemas"]["HostAgentDuplicateDto"] | null;
+        };
+        HostEnrolmentRefusalDto: {
+            /**
+             * @description incompatible: it speaks a protocol this version does not. not-ready: it did not reach libvirt. other-host: it runs on another machine than the SSH host.
+             * @enum {string}
+             */
+            reason: "incompatible" | "not-ready" | "other-host";
+            /** Format: date-time */
+            at: string;
+            address: string;
+        };
+        HostOpenEnrolmentDto: {
+            /** @description The last agent that used the command and did not get the host. */
+            refusal: components["schemas"]["HostEnrolmentRefusalDto"] | null;
+        };
+        HostSshDto: {
+            address: string;
+            port: number;
+            username: string;
+            /** @description Null until the first connect pins the key of the host. */
+            pinnedFingerprint: string | null;
+            /** @description The key the host presents while its state is host-key-changed. */
+            presentedFingerprint: string | null;
+            /** @description True once the host has connected with its key. The key is then never returned again; generate a new one instead. */
+            keyAuthorized: boolean;
+        };
         HostReasonDto: {
             /** @example connection-refused */
             code: string;
@@ -6793,70 +6847,101 @@ export interface components {
         };
         HostStateDto: {
             /** @enum {string} */
-            state: "disabled" | "connecting" | "connected" | "unreachable" | "unsupported" | "host-key-changed";
+            state: "disabled" | "not-enrolled" | "connecting" | "connected" | "unreachable" | "unsupported" | "host-key-changed";
             /** Format: date-time */
             since?: string;
             reason?: components["schemas"]["HostReasonDto"];
             info?: components["schemas"]["HostInfoDto"];
         };
-        RemoteHostDetailsDto: {
-            address: string;
-            port: number;
-            username: string;
-            enabled: boolean;
-            poolSize: number;
-            pinnedFingerprint: string | null;
-            /** @description The key the host presents while its state is host-key-changed. */
-            presentedFingerprint: string | null;
-            /** @description True once the host has connected with its key. The key is then never returned again; generate a new one instead. */
-            keyAuthorized: boolean;
-        };
         HostDto: {
             id: string;
             name: string;
             /** @enum {string} */
-            kind: "local" | "ssh";
+            kind: "local" | "agent" | "ssh";
+            enabled: boolean;
+            /** @description Null while no agent is connected, and always for a host of another kind. */
+            agent: components["schemas"]["HostAgentDto"] | null;
+            /** @description Set while no agent has taken the host over with its newest enrolment command. */
+            openEnrolment: components["schemas"]["HostOpenEnrolmentDto"] | null;
+            /** @description Null for a host of another kind. */
+            ssh: components["schemas"]["HostSshDto"] | null;
             state: components["schemas"]["HostStateDto"];
-            remote?: components["schemas"]["RemoteHostDetailsDto"];
         };
-        CreateRemoteHostDto: {
+        CreateAgentHostDto: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "agent";
             name: string;
-            /** @example kvm1.example.com */
+            /**
+             * @description Where the agent reaches Rebroid: a host name, IPv4 address or bracketed IPv6 address, with an optional port. Without one it gets the port of the agent listener.
+             * @example rebroid.example.com
+             */
+            address: string;
+        };
+        CreateSshHostDto: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ssh";
+            name: string;
+            /**
+             * @description Where Rebroid reaches the host.
+             * @example kvm1.example.com
+             */
             address: string;
             /** @default 22 */
             port: number;
             /** @example root */
             username: string;
-            /** @default true */
-            enabled: boolean;
-            /** @default 3 */
-            poolSize: number;
             /**
              * @description The host key fingerprint, when known. Without it the first connect pins the key the host presents.
              * @example SHA256:...
              */
             hostKeyFingerprint?: string;
         };
-        CreatedHostDto: {
-            id: string;
-            name: string;
-            /** @enum {string} */
-            kind: "local" | "ssh";
-            state: components["schemas"]["HostStateDto"];
-            remote?: components["schemas"]["RemoteHostDetailsDto"];
+        HostEnrolmentDto: {
+            /** @description Shell command that starts the agent on the host in Docker. It holds a secret and works once. */
+            command: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        HostPublicKeyDto: {
+            /** @example ssh-ed25519 AAAA... */
             publicKey: string;
+            /** @description A suggested authorized_keys line: restrict,port-forwarding, an optional from= list and the forced virt-ssh-helper command. */
             authorizedKey: string;
+            /** @description Optional hardening: a suggested sshd_config Match block for the host’s SSH user. It closes reverse forwards, X11 and the tty. Local TCP forwarding stays open, because OpenSSH refuses the Unix-socket channels consoles use when it is closed. */
             suggestedSshdConfig: string;
+            /** @description True for a re-keyed key that has not connected yet; the old key stays in use until it does. */
             pending: boolean;
         };
-        UpdateRemoteHostDto: {
+        CreatedHostDto: {
+            host: components["schemas"]["HostDto"];
+            /** @description Null for an SSH host. */
+            enrolment: components["schemas"]["HostEnrolmentDto"] | null;
+            /** @description The key to authorize on an SSH host. Null for an agent host. */
+            publicKey: components["schemas"]["HostPublicKeyDto"] | null;
+        };
+        EnrolHostDto: {
+            /**
+             * @description Where the agent reaches Rebroid: a host name, IPv4 address or bracketed IPv6 address, with an optional port. Without one it gets the port of the agent listener.
+             * @example rebroid.example.com
+             */
+            address: string;
+        };
+        UpdateHostDto: {
             name?: string;
-            address?: string;
-            port?: number;
-            username?: string;
             enabled?: boolean;
-            poolSize?: number;
-            /** @description Pins this host key fingerprint. */
+            /** @description SSH hosts only. */
+            address?: string;
+            /** @description SSH hosts only. */
+            port?: number;
+            /** @description SSH hosts only. */
+            username?: string;
+            /** @description SSH hosts only. Pins this host key fingerprint. */
             hostKeyFingerprint?: string;
         };
         HostCpuDto: {
@@ -6887,16 +6972,6 @@ export interface components {
             cpu: components["schemas"]["HostCpuDto"];
             memory: components["schemas"]["HostMemoryDto"];
         };
-        HostPublicKeyDto: {
-            /** @example ssh-ed25519 AAAA... */
-            publicKey: string;
-            /** @description A suggested authorized_keys line: restrict,port-forwarding, an optional from= list and the forced virt-ssh-helper command. */
-            authorizedKey: string;
-            /** @description Optional hardening: a suggested sshd_config Match block for the host’s SSH user. It closes reverse forwards, X11 and the tty. Local TCP forwarding stays open, because OpenSSH refuses the Unix-socket channels consoles use when it is closed. */
-            suggestedSshdConfig: string;
-            /** @description True for a re-keyed key that has not connected yet; the old key stays in use until it does. */
-            pending: boolean;
-        };
         AcceptHostKeyDto: {
             /**
              * @description The fingerprint the admin confirmed.
@@ -6908,9 +6983,9 @@ export interface components {
             hostId: string;
             name: string;
             /** @enum {string} */
-            kind: "local" | "ssh";
+            kind: "local" | "agent" | "ssh";
             /** @enum {string} */
-            state: "disabled" | "connecting" | "connected" | "unreachable" | "unsupported" | "host-key-changed";
+            state: "disabled" | "not-enrolled" | "connecting" | "connected" | "unreachable" | "unsupported" | "host-key-changed";
             /** @description False until the host has been read once since Rebroid started (and after it is disabled): an empty list then means "not known yet", not "no machines". */
             available: boolean;
             /** @description True when the inventory is the last known one, because the host is down or is being read again. */
@@ -8660,6 +8735,8 @@ export interface components {
             reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
             /** @description Devices that keep their egress gateway. They have no internet until the gateway container runs on this host. */
             egressRoutes?: components["schemas"]["RestoreEgressRouteDto"][];
+            /** @description Libvirt hosts that return with the agent they had at the time of the backup. */
+            agentHosts?: components["schemas"]["RestoreNamedDeviceDto"][];
         };
         RestorePreflightReportDto: {
             backup: components["schemas"]["RestorePreflightBackupDto"];
@@ -8728,6 +8805,8 @@ export interface components {
             reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
             /** @description Devices that keep their egress gateway. They have no internet until the gateway container runs on this host. */
             egressRoutes?: components["schemas"]["RestoreEgressRouteDto"][];
+            /** @description Libvirt hosts that return with the agent they had at the time of the backup. */
+            agentHosts?: components["schemas"]["RestoreNamedDeviceDto"][];
             untrackedVolumes: string[];
         };
         RestoreResultDto: {
@@ -9347,7 +9426,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "snapshot_exists" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "snapshot_exists" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -14465,7 +14544,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateRemoteHostDto"];
+                "application/json": components["schemas"]["CreateAgentHostDto"] | components["schemas"]["CreateSshHostDto"];
             };
         };
         responses: {
@@ -14475,6 +14554,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreatedHostDto"];
+                };
+            };
+        };
+    };
+    HostsController_enrol: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrolHostDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostEnrolmentDto"];
                 };
             };
         };
@@ -14509,7 +14613,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateRemoteHostDto"];
+                "application/json": components["schemas"]["UpdateHostDto"];
             };
         };
         responses: {
@@ -14568,27 +14672,6 @@ export interface operations {
             };
         };
     };
-    HostsController_reconnect: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HostDto"];
-                };
-            };
-        };
-    };
     HostsController_rekey: {
         parameters: {
             query?: {
@@ -14609,6 +14692,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HostPublicKeyDto"];
+                };
+            };
+        };
+    };
+    HostsController_reconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostDto"];
                 };
             };
         };

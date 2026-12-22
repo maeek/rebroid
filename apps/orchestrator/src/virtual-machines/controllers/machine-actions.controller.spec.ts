@@ -12,9 +12,8 @@ import {
   FeatureDisabledException,
   FeatureFlagsService,
 } from '../../feature-flags/feature-flags.service';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { machinePowerActions } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
@@ -250,8 +249,23 @@ describe('virtual machine action routes', () => {
 
       expect(response.statusCode).toBe(status);
       expect(response.json()).toMatchObject({ code });
-      const retryable = kind === 'ConnectionLost' || kind === 'Timeout';
-      expect(response.json().retryable).toBe(retryable ? true : undefined);
+      // The action may have run, so nothing says it can be sent again.
+      expect(response.json()).not.toHaveProperty('retryable');
+    });
+
+    it('answers 503 host_busy, to be sent again, for an action that never ran', async () => {
+      world.fake.failNext(
+        'reboot',
+        new LibvirtAdapterError('Timeout', undefined, 'host_busy'),
+      );
+
+      const response = await post(machines.web, 'reboot');
+
+      expect(response.statusCode).toBe(503);
+      expect(response.json()).toMatchObject({
+        code: 'host_busy',
+        retryable: true,
+      });
     });
 
     it('answers 503 host_unavailable while the host is down', async () => {

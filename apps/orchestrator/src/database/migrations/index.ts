@@ -10,6 +10,7 @@ import { AddVirtualMachineDisplayNameAndIcon1800000017000 } from './180000001700
 import { AddVirtualMachineHostRemoved1800000018000 } from './1800000018000-add-virtual-machine-host-removed';
 import { AddLibvirtHostKeyAuthorized1800000019000 } from './1800000019000-add-libvirt-host-key-authorized';
 import { AddVirtualMachineTemplates1800000020000 } from './1800000020000-add-virtual-machine-templates';
+import { AddHostAgents1800000021000 } from './1800000021000-add-host-agents';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -28,6 +29,7 @@ export const orchestratorMigrations = [
   AddVirtualMachineHostRemoved1800000018000,
   AddLibvirtHostKeyAuthorized1800000019000,
   AddVirtualMachineTemplates1800000020000,
+  AddHostAgents1800000021000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

@@ -10,6 +10,7 @@ import {
   consoleSettingsSchema,
   consoleSetupResultSchema,
   createdHostSchema,
+  hostEnrolmentSchema,
   hostListSchema,
   hostPublicKeySchema,
   hostResourcesSchema,
@@ -47,9 +48,9 @@ import {
 } from './schemas'
 import type {
   VirtualMachinePulsesRequest,
-  CreateRemoteHostInput,
   CreateStoragePoolInput,
-  UpdateRemoteHostInput,
+  CreateVirtualMachineHostInput,
+  UpdateVirtualMachineHostInput,
   VirtualMachineConsoleSessionMint,
   VirtualMachineDefinitionChange,
   VirtualMachineKeyboardLayout,
@@ -267,11 +268,11 @@ export const orchestratorVirtualMachinesClient = {
     return emptyRequest(`${hostPath(hostId)}/public-key${query}`, hostPublicKeySchema)
   },
 
-  createHost(input: CreateRemoteHostInput) {
+  createHost(input: CreateVirtualMachineHostInput) {
     return jsonRequest('/virtual-machines/hosts', 'POST', input, createdHostSchema)
   },
 
-  updateHost(hostId: string, input: UpdateRemoteHostInput) {
+  updateHost(hostId: string, input: UpdateVirtualMachineHostInput) {
     return jsonRequest(hostPath(hostId), 'PATCH', input, hostSchema)
   },
 
@@ -288,6 +289,11 @@ export const orchestratorVirtualMachinesClient = {
   /** Connects now instead of after the retry wait; answers with the host once that attempt ended. */
   reconnectHost(hostId: string) {
     return request(`${hostPath(hostId)}/reconnect`, { method: 'POST' }, hostSchema)
+  },
+
+  /** A new command for the host's agent. The current agent, or SSH, works until the new agent connects. */
+  enrolHost(hostId: string, address: string) {
+    return jsonRequest(`${hostPath(hostId)}/enrolment`, 'POST', { address }, hostEnrolmentSchema)
   },
 
   removeHost(hostId: string) {

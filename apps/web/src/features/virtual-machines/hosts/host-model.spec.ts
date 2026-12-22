@@ -1,15 +1,17 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { connectedState, localHost as localHostFixture, sshHost } from './host-fixtures'
+import { agentHost, connectedState, localHost, sshHost } from './host-fixtures'
 import {
   authorizedKeysCommand,
   connectStages,
+  filterHosts,
   hostActionBlock,
   hostFiltersFromParams,
   hostFiltersSearch,
+  hostsFor,
   noHostFilters
 } from './host-model'
 
@@ -26,6 +28,7 @@ describe('authorizedKeysCommand', () => {
     const mode = (path: string) => execFileSync('sh', ['-c', `ls -ld ${path}`], { encoding: 'utf8' }).slice(0, 10)
     expect(mode(join(home, '.ssh'))).toBe('drwx------')
     expect(mode(join(home, '.ssh', 'authorized_keys'))).toBe('-rw-------')
+    rmSync(home, { recursive: true })
   })
 
   it('quotes a single quote so the line stays one argument', () => {
@@ -50,21 +53,35 @@ describe('connectStages', () => {
 })
 
 describe('host filters and actions', () => {
-  const lab = sshHost('lab', connectedState)
-  const off = sshHost('off', { state: 'disabled' }, { enabled: false })
+  const lab = agentHost('lab', connectedState)
+  const off = agentHost('off', { state: 'disabled' })
 
   it('reads known filters from the URL and ignores unknown values', () => {
-    const filters = hostFiltersFromParams(new URLSearchParams('kind=ssh&state=bogus'))
-    expect(filters).toEqual({ kind: 'ssh', state: 'all', console: 'all' })
-    expect(hostFiltersSearch('a=1&kind=ssh', noHostFilters)).toBe('a=1')
-    expect(hostFiltersSearch('', { ...noHostFilters, state: 'connected' })).toBe('state=connected')
+    const filters = hostFiltersFromParams(new URLSearchParams('kind=agent&state=bogus'))
+    expect(filters).toEqual({ kind: 'agent', state: 'all' })
+    expect(hostFiltersSearch('a=1&kind=agent', noHostFilters)).toBe('a=1')
+    expect(hostFiltersSearch('', { ...noHostFilters, state: 'not-enrolled' })).toBe('state=not-enrolled')
+  })
+
+  it('filters by kind and state together', () => {
+    const hosts = [localHost, lab, off]
+    expect(filterHosts(hosts, noHostFilters)).toEqual(hosts)
+    expect(filterHosts(hosts, { ...noHostFilters, kind: 'agent' })).toEqual([lab, off])
+    expect(filterHosts(hosts, { kind: 'agent', state: 'connected' })).toEqual([lab])
+  })
+
+  it('reconnects only SSH hosts that are enabled', () => {
+    const ssh = sshHost('ssh', connectedState)
+    const sshOff = sshHost('ssh-off', { state: 'disabled' })
+    expect(hostActionBlock(sshOff, 'reconnect')).toBe('disabled')
+    expect(hostsFor([localHost, lab, ssh, sshOff], 'reconnect')).toEqual([ssh])
+    expect(filterHosts([localHost, lab, ssh], { ...noHostFilters, kind: 'ssh' })).toEqual([ssh])
   })
 
   it('names why an action cannot run', () => {
-    expect(hostActionBlock(localHostFixture, 'disable')).toBe('local')
+    expect(hostActionBlock(localHost, 'disable')).toBe('local')
     expect(hostActionBlock(lab, 'enable')).toBe('alreadyEnabled')
     expect(hostActionBlock(off, 'disable')).toBe('alreadyDisabled')
-    expect(hostActionBlock(off, 'reconnect')).toBe('disabled')
-    expect(hostActionBlock(lab, 'reconnect')).toBeNull()
+    expect(hostActionBlock(lab, 'disable')).toBeNull()
   })
 })

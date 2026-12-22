@@ -134,7 +134,7 @@ export const HostConnectStatus = ({
       : host
   const stages = connectStages(shown)
   const next = nextKey(shown)
-  const remote = host.remote
+  const { ssh } = host
   const retries = next === 'authorize' || next === 'retrying' || next === 'connecting'
   const canTryNow = next === 'authorize' || next === 'retrying'
 
@@ -167,9 +167,9 @@ export const HostConnectStatus = ({
                 {stage.status === 'failed' ? (
                   <p className='text-xs leading-relaxed text-foreground-muted [overflow-wrap:anywhere]'>
                     {t(`failure.${failureCode(stage, host)}`, {
-                      address: remote?.address ?? '',
-                      port: String(remote?.port ?? 22),
-                      user: remote?.username ?? ''
+                      address: ssh?.address ?? '',
+                      port: String(ssh?.port ?? 22),
+                      user: ssh?.username ?? ''
                     })}
                   </p>
                 ) : null}

@@ -1,6 +1,6 @@
 import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import { ApiParam } from '@nestjs/swagger';
-import type { HostId } from '../../libvirt/contracts/libvirt-host';
+import type { HostId } from '@rebroid/libvirt-adapter/contracts';
 
 /** Nest documents only its own `@Param`, so the reference documents the path parameters it reads. */
 const documentsPathParams =

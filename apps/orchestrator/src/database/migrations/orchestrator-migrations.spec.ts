@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { knownOrchestratorMigrationNames, orchestratorMigrations } from '.';
 import { InitializeSqliteSchema1800000009000 } from './1800000009000-initialize-sqlite-schema';
+import { AddHostAgents1800000021000 } from './1800000021000-add-host-agents';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
@@ -61,6 +62,12 @@ const schemaOf = async (db: DataSource) => {
   }
   return schema;
 };
+
+/** Every table and index exactly as SQLite stores it. */
+const tableSql = (db: DataSource) =>
+  db.query<unknown[]>(
+    `SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name`,
+  );
 
 const appliedMigrations = async (db: DataSource) =>
   (
@@ -292,37 +299,156 @@ describe('orchestrator migrations', () => {
     }
   });
 
-  it('stores libvirt hosts with their defaults and accepts only known kinds and pool sizes', async () => {
+  it('stores libvirt hosts with their defaults and accepts only known kinds', async () => {
     const db = await open(join(directory, 'libvirt-hosts.sqlite'), true);
     try {
       await db.query(
         `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('local', 'local', 'This host')`,
       );
-      expect(
-        await db.query(
-          'SELECT id, kind, name, enabled, poolSize FROM libvirt_hosts',
-        ),
-      ).toEqual([
+      expect(await db.query('SELECT * FROM libvirt_hosts')).toEqual([
         {
           id: 'local',
           kind: 'local',
           name: 'This host',
           enabled: 1,
-          poolSize: 3,
+          address: null,
+          port: null,
+          username: null,
+          pinnedFingerprint: null,
+          publicKey: null,
+          sealedPrivateKey: null,
+          pendingPublicKey: null,
+          pendingSealedPrivateKey: null,
+          keyAuthorized: 0,
+          createdAt: expect.any(String),
+          updatedAt: expect.any(String),
         },
       ]);
       await expect(
         db.query(
-          `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('x', 'tls', 'X')`,
+          `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('x', 'tcp', 'X')`,
         ),
       ).rejects.toThrow('CHECK constraint failed');
-      for (const poolSize of [0, 5]) {
-        await expect(
-          db.query(
-            `INSERT INTO libvirt_hosts (id, kind, name, poolSize) VALUES ('p${poolSize}', 'ssh', 'P', ${poolSize})`,
-          ),
-        ).rejects.toThrow('CHECK constraint failed');
-      }
+      await expect(
+        db.query(
+          `INSERT INTO libvirt_hosts (id, kind, name, port) VALUES ('x', 'ssh', 'X', 65536)`,
+        ),
+      ).rejects.toThrow('CHECK constraint failed');
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('keeps one agent authority, and an agent only for a host that exists', async () => {
+    const db = await open(join(directory, 'host-agents.sqlite'), true);
+    try {
+      await db.query(
+        `INSERT INTO agent_authority (id, certificate, sealedPrivateKey) VALUES (1, 'pem', '{}')`,
+      );
+      await expect(
+        db.query(
+          `INSERT INTO agent_authority (id, certificate, sealedPrivateKey) VALUES (2, 'pem', '{}')`,
+        ),
+      ).rejects.toThrow('CHECK constraint failed');
+      await expect(
+        db.query(`INSERT INTO host_agents (hostId) VALUES ('far')`),
+      ).rejects.toThrow('FOREIGN KEY constraint failed');
+      await db.query(
+        `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('far', 'agent', 'Far')`,
+      );
+      await db.query(`INSERT INTO host_agents (hostId) VALUES ('far')`);
+      await db.query(`DELETE FROM libvirt_hosts WHERE id = 'far'`);
+      expect(await db.query('SELECT hostId FROM host_agents')).toEqual([]);
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('keeps local and SSH hosts, allows agent hosts and restores the older table exactly', async () => {
+    const path = join(directory, 'ssh-hosts.sqlite');
+    const added = orchestratorMigrations.indexOf(AddHostAgents1800000021000);
+    const older = await open(
+      path,
+      true,
+      orchestratorMigrations.slice(0, added),
+    );
+    const olderTables = await tableSql(older);
+    await older.query(
+      `INSERT INTO libvirt_hosts (id, kind, name, enabled, poolSize, createdAt, updatedAt)
+       VALUES ('local', 'local', 'This host', 1, 3, '2026-01-01 10:00:00', '2026-01-02 10:00:00')`,
+    );
+    await older.query(
+      `INSERT INTO libvirt_hosts
+         (id, kind, name, enabled, poolSize, address, port, username, pinnedFingerprint,
+          publicKey, sealedPrivateKey, pendingPublicKey, pendingSealedPrivateKey,
+          keyAuthorized, createdAt, updatedAt)
+       VALUES ('far', 'ssh', 'Far', 0, 4, 'kvm.example.com', 2222, 'root', 'SHA256:pin',
+               'key', '{"sealed":1}', 'next', '{"sealed":2}',
+               1, '2026-02-01 10:00:00.123', '2026-02-02 10:00:00.456')`,
+    );
+    await older.destroy();
+
+    const db = await open(
+      path,
+      true,
+      orchestratorMigrations.slice(0, added + 1),
+    );
+    const local = {
+      id: 'local',
+      kind: 'local',
+      name: 'This host',
+      enabled: 1,
+      address: null,
+      port: null,
+      username: null,
+      pinnedFingerprint: null,
+      publicKey: null,
+      sealedPrivateKey: null,
+      pendingPublicKey: null,
+      pendingSealedPrivateKey: null,
+      keyAuthorized: 0,
+      createdAt: '2026-01-01 10:00:00',
+      updatedAt: '2026-01-02 10:00:00',
+    };
+    const far = {
+      id: 'far',
+      kind: 'ssh',
+      name: 'Far',
+      enabled: 0,
+      address: 'kvm.example.com',
+      port: 2222,
+      username: 'root',
+      pinnedFingerprint: 'SHA256:pin',
+      publicKey: 'key',
+      sealedPrivateKey: '{"sealed":1}',
+      pendingPublicKey: 'next',
+      pendingSealedPrivateKey: '{"sealed":2}',
+      keyAuthorized: 1,
+      createdAt: '2026-02-01 10:00:00.123',
+      updatedAt: '2026-02-02 10:00:00.456',
+    };
+    try {
+      expect(await db.query('SELECT * FROM libvirt_hosts ORDER BY id')).toEqual(
+        [far, local],
+      );
+      expect(await db.query('SELECT * FROM host_agents')).toEqual([]);
+      expect(await db.query('SELECT * FROM agent_authority')).toEqual([]);
+      await db.query(
+        `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('new', 'agent', 'New')`,
+      );
+      await db.query(
+        `INSERT INTO host_agents (hostId) VALUES ('far'), ('new')`,
+      );
+
+      await db.undoLastMigration();
+
+      expect(await tableSql(db)).toEqual(olderTables);
+      expect(await db.query('SELECT * FROM libvirt_hosts ORDER BY id')).toEqual(
+        [
+          { ...far, poolSize: 3 },
+          { ...local, poolSize: 3 },
+        ],
+      );
     } finally {
       await db.destroy();
     }

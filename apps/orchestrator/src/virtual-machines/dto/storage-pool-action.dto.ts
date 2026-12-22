@@ -15,7 +15,7 @@ import {
 import {
   isStoragePoolTargetPath,
   STORAGE_POOL_NAME_PATTERN,
-} from '../../libvirt/contracts/libvirt-storage-pool-lifecycle.port';
+} from '@rebroid/libvirt-adapter/contracts';
 import { StoragePoolDto } from './host-inventory.dto';
 import { HostReadStatusDto } from './host-read-status.dto';
 

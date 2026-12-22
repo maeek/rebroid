@@ -6,39 +6,29 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type {
-  HostId,
-  HostSummary,
-  MachineRef,
-} from '../../libvirt/contracts/libvirt-host';
+import {
+  LibvirtAdapterError,
+  type HostId,
+  type HostSummary,
+  type MachineRef,
+  type InventoryChange,
+  LIBVIRT_INVENTORY_EVENTS,
+  type LibvirtInventoryEventsPort,
+  LIBVIRT_INVENTORY,
+  type LibvirtInventoryPort,
+  summaryOf,
+  type MachineDetail,
+  type MachineSummary,
+  type MachineStats,
+  type NetworkRef,
+  type NetworkSummary,
+  type StoragePoolSummary,
+  type VolumeSummary,
+} from '@rebroid/libvirt-adapter/contracts';
 import {
   LIBVIRT_HOSTS,
   type LibvirtHostsPort,
 } from '../../libvirt/contracts/libvirt-hosts.port';
-import {
-  type InventoryChange,
-  LIBVIRT_INVENTORY_EVENTS,
-  type LibvirtInventoryEventsPort,
-} from '../../libvirt/contracts/libvirt-inventory-events.port';
-import {
-  LIBVIRT_INVENTORY,
-  type LibvirtInventoryPort,
-} from '../../libvirt/contracts/libvirt-inventory.port';
-import {
-  summaryOf,
-  type MachineDetail,
-  type MachineSummary,
-} from '../../libvirt/contracts/libvirt-machine';
-import type { MachineStats } from '../../libvirt/contracts/libvirt-machine-stats';
-import type {
-  NetworkRef,
-  NetworkSummary,
-} from '../../libvirt/contracts/libvirt-network';
-import type {
-  StoragePoolSummary,
-  VolumeSummary,
-} from '../../libvirt/contracts/libvirt-storage';
 import type { MachineAnnotation } from '../metadata/machine-metadata.rules';
 import { type Caller, canSeeMachine } from '../scope/caller';
 import { KeyedDebounce } from './keyed-debounce';
@@ -324,11 +314,12 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     const detail = await this.inventory.getMachine(ref, signal);
     const machine = summaryOf(detail);
     const entry = this.entries.get(ref.hostId);
-    if (
-      entry?.live &&
-      !entry.changedDuringBuild &&
-      (entry !== startEntry || (claim ? claim() : true))
-    ) {
+    if (entry?.live && !entry.changedDuringBuild) {
+      if (entry === startEntry && claim && !claim()) {
+        // A read that started later was faster, so its answer is the fresh one.
+        const newer = entry.machines.get(machine.uuid) ?? machine;
+        return { host: this.statusOfHost(ref.hostId), machine: newer };
+      }
       entry.machines.set(machine.uuid, machine);
       entry.hardware.set(machine.uuid, hardwareOf(detail));
       entry.refreshedAt = new Date();

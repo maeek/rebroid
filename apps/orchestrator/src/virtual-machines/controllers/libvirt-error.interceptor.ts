@@ -9,7 +9,7 @@ import { catchError, type Observable, throwError } from 'rxjs';
 import {
   LibvirtAdapterError,
   type LibvirtErrorKind,
-} from '../../libvirt/contracts/libvirt-error';
+} from '@rebroid/libvirt-adapter/contracts';
 
 export const statusOf: Readonly<Record<LibvirtErrorKind, number>> = {
   NotFound: 404,
@@ -38,6 +38,7 @@ const reasonCodes: ReadonlySet<string> = new Set([
   'machine_exists',
   'volume_exists',
   'machine_running',
+  'host_busy',
 ]);
 
 const responseCode = (error: LibvirtAdapterError) =>
@@ -45,20 +46,20 @@ const responseCode = (error: LibvirtAdapterError) =>
     ? error.reason
     : codeOf[error.kind];
 
-/** Failures that may pass: repeating the request is safe once the host answers again. */
-const retryable: ReadonlySet<LibvirtErrorKind> = new Set([
-  'ConnectionLost',
-  'Timeout',
-  'HostUnavailable',
-]);
+/**
+ * Whether the request may be sent again without asking anyone: it never
+ * reached the host, or it only read. A change whose answer was lost may have run.
+ */
+const isRetryable = ({ kind, reason }: LibvirtAdapterError, method: string) =>
+  kind === 'HostUnavailable' ||
+  reason === 'host_busy' ||
+  (method === 'GET' && (kind === 'ConnectionLost' || kind === 'Timeout'));
 
 /** Maps the adapter's closed error set to the HTTP statuses of the spec. The message is already safe. */
 @Injectable()
 export class LibvirtErrorInterceptor implements NestInterceptor {
-  intercept(
-    _context: ExecutionContext,
-    next: CallHandler,
-  ): Observable<unknown> {
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    const { method } = context.switchToHttp().getRequest<{ method: string }>();
     return next.handle().pipe(
       catchError((error: unknown) =>
         throwError(() =>
@@ -67,7 +68,7 @@ export class LibvirtErrorInterceptor implements NestInterceptor {
                 {
                   code: responseCode(error),
                   message: error.message,
-                  ...(retryable.has(error.kind) && { retryable: true }),
+                  ...(isRetryable(error, method) && { retryable: true }),
                 },
                 statusOf[error.kind],
               )

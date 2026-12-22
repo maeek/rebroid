@@ -100,7 +100,7 @@ it('shows a throwing probe as offline with the safe message', async () => {
   const { diagnostics, registry } = setup();
   registry.register(
     contribution(async () => {
-      throw new Error('ssh: /home/secret/key denied');
+      throw new Error('open /home/secret/key: denied');
     }),
   );
   const reading = await diagnostics.read(false);

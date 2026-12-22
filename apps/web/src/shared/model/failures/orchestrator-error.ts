@@ -125,6 +125,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   host_unavailable: 'The host is unavailable.',
   denied: 'The host refused that request.',
   failed: 'The host could not complete that.',
+  host_busy: 'The request waited for other work on the host and was not run.',
   host_key_unavailable: 'The encryption keyring is unavailable, so the host key cannot be read or stored.'
 }
 

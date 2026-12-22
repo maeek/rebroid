@@ -1,7 +1,13 @@
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { LibvirtMachineProvisioningPort } from '../../libvirt/contracts/libvirt-machine-provisioning';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import {
+  LibvirtAdapterError,
+  type LibvirtMachineProvisioningPort,
+  type MachineRef,
+} from '@rebroid/libvirt-adapter/contracts';
+import {
+  InMemoryLibvirt,
+  seedHosts,
+  type SeedHost,
+} from '@rebroid/libvirt-adapter/testing';
 import {
   noMachineActionJournal,
   userContext,
@@ -11,11 +17,16 @@ import {
   FakeNetworkConfig,
   fakeNetworkConfigXml,
 } from '../testing/fake-network-config';
-import { openLifecycleWorld } from '../testing/lifecycle-world';
+import {
+  lifecycleMachines,
+  openLifecycleWorld,
+} from '../testing/lifecycle-world';
 import { MachineProvisioningService } from './machine-provisioning.service';
+import { MachineTemplatesService } from './machine-templates.service';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const context = userContext({ userId: 'admin', scope: 'all' });
+const alice = userContext({ userId: 'alice', scope: 'owner' });
 const mac = '52:54:00:aa:bb:01';
 
 const input = (overrides: Record<string, unknown> = {}) => ({
@@ -88,7 +99,20 @@ describe('MachineProvisioningService create with a fixed address', () => {
       world.store,
       world.claims,
       world.lifecycle,
-      {} as never,
+      {
+        usable: () => ({
+          id: 'template',
+          name: 'Lab',
+          hostId: 'a',
+          maxPerUser: 1,
+          recipe: JSON.stringify(input({ network: null }).recipe),
+        }),
+        countOwned: (...args: [string, string]) =>
+          MachineTemplatesService.prototype.countOwned.apply(
+            { store: world.store } as never,
+            args,
+          ),
+      } as never,
       new NetworkConfigService(
         network,
         fakeNetworkConfigXml,
@@ -174,7 +198,7 @@ describe('MachineProvisioningService create with a fixed address', () => {
     expect(network.reserved()).toEqual([mac]);
   });
 
-  it('keeps the address of a machine whose record could not be stored', async () => {
+  it('creates nothing when the record could not be stored', async () => {
     jest
       .spyOn(world.store, 'update')
       .mockRejectedValueOnce(new Error('disk full'));
@@ -183,7 +207,281 @@ describe('MachineProvisioningService create with a fixed address', () => {
       'disk full',
     );
 
-    expect(created).toEqual(['lab']);
-    expect(network.reserved()).toEqual([mac]);
+    expect(created).toEqual([]);
+    expect(network.reserved()).toEqual([]);
+  });
+
+  describe('with an uncertain outcome', () => {
+    const minutes = (count: number) => count * 60_000;
+    let uuid: string;
+
+    beforeEach(() => {
+      jest.useFakeTimers({
+        doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+      });
+      service.onModuleInit();
+      define = (_hostId, blueprint) => {
+        uuid = blueprint.uuid;
+        return Promise.reject(new LibvirtAdapterError('ConnectionLost'));
+      };
+    });
+
+    afterEach(() => {
+      service.onModuleDestroy();
+      jest.useRealTimers();
+    });
+
+    const loseReply = async (overrides = {}) => {
+      await expect(
+        service.createFromRecipe(context, input(overrides)),
+      ).rejects.toMatchObject({ kind: 'ConnectionLost' });
+    };
+    const ref = () => ({ hostId: 'a', uuid });
+    const pass = async (ms: number) => {
+      await jest.advanceTimersByTimeAsync(ms);
+      await world.flush();
+    };
+
+    it('keeps the record and the address until the create can no longer run, then gives them back', async () => {
+      await loseReply();
+
+      await pass(minutes(2));
+      expect(world.store.ownerOf(ref())).toBe('alice');
+      expect(network.reserved()).toEqual([mac]);
+
+      await pass(minutes(1));
+      expect(world.store.get(ref())).toBeUndefined();
+      expect(network.reserved()).toEqual([]);
+    });
+
+    it('keeps both when the machine did appear', async () => {
+      await loseReply();
+      fake.defineMachine('a', { name: 'lab', uuid });
+
+      await pass(minutes(4));
+
+      expect(world.store.ownerOf(ref())).toBe('alice');
+      expect(network.reserved()).toEqual([mac]);
+    });
+
+    it('waits for the host when it is away at that time', async () => {
+      await loseReply();
+      fake.drop('a');
+      await pass(minutes(10));
+      expect(world.store.ownerOf(ref())).toBe('alice');
+
+      fake.connect('a');
+      await pass(1_000);
+
+      expect(world.store.get(ref())).toBeUndefined();
+      expect(network.reserved()).toEqual([]);
+    });
+
+    it('lets the owner create from a template again once the lost machine is settled', async () => {
+      const fromTemplate = () =>
+        service.createFromTemplate(alice, {
+          templateId: 'template',
+          displayName: null,
+          start: false,
+        });
+      await expect(fromTemplate()).rejects.toMatchObject({
+        kind: 'ConnectionLost',
+      });
+      define = (hostId, blueprint) => {
+        fake.defineMachine(hostId, blueprint);
+        return Promise.resolve({ uuid: blueprint.uuid });
+      };
+      await expect(fromTemplate()).rejects.toMatchObject({
+        response: { code: 'template_limit_reached' },
+      });
+
+      await pass(minutes(3));
+
+      await expect(fromTemplate()).resolves.toMatchObject({ incomplete: [] });
+    });
+
+    it('waits longer for a create that copies a disk', async () => {
+      await loseReply({
+        disk: {
+          kind: 'clone',
+          poolUuid: '11111111-1111-1111-1111-111111111111',
+          from: {
+            poolUuid: '11111111-1111-1111-1111-111111111111',
+            volume: 'base.qcow2',
+          },
+          mode: 'copy',
+          sizeBytes: null,
+        },
+      });
+
+      await pass(minutes(120));
+      expect(world.store.ownerOf(ref())).toBe('alice');
+      await pass(minutes(1));
+      expect(world.store.get(ref())).toBeUndefined();
+    });
+  });
+});
+
+describe('MachineProvisioningService on machines that exist', () => {
+  let fake: InMemoryLibvirt;
+  let world: Awaited<ReturnType<typeof openLifecycleWorld>>;
+  let removed: { ref: MachineRef; forceOff: boolean }[];
+  let service: MachineProvisioningService;
+
+  const open = async (seeds: { id: string; seed: SeedHost }[]) => {
+    fake = new InMemoryLibvirt(seeds);
+    world = await openLifecycleWorld(fake);
+    removed = [];
+    service = new MachineProvisioningService(
+      world.changes,
+      {
+        removalDisks: () => Promise.resolve([]),
+        remove: (ref: MachineRef, options: { forceOff: boolean }) => {
+          removed.push({ ref, forceOff: options.forceOff });
+          return Promise.resolve({ deleted: [], failed: [] });
+        },
+      } as unknown as LibvirtMachineProvisioningPort,
+      fake.lifecyclePort,
+      world.model,
+      world.store,
+      world.claims,
+      world.lifecycle,
+      {} as never,
+      {} as never,
+      noMachineActionJournal,
+    );
+  };
+
+  afterEach(() => world.close());
+
+  const both = [
+    { id: 'a', seed: seedA },
+    { id: 'b', seed: seedB },
+  ];
+
+  it('deletes a machine by force while another change of it hangs', async () => {
+    await open(both);
+    const release = fake.hold('reboot');
+    const hanging = world.lifecycle
+      .perform(context, lifecycleMachines.web, 'reboot')
+      .catch((error: unknown) => error);
+    await world.flush();
+
+    const removal = service.remove(context, lifecycleMachines.web, {
+      volumes: [],
+      forceOff: true,
+    });
+    await world.flush();
+    expect(fake.callCount('forceOff')).toBe(1);
+    expect(removed).toEqual([]);
+
+    // Turning the machine off is what ends the hanging change.
+    release();
+    await removal;
+    await hanging;
+    expect(removed).toEqual([{ ref: lifecycleMachines.web, forceOff: true }]);
+  });
+
+  it('deletes a machine that is off with forceOff, and leaves a running one on without it', async () => {
+    await open(both);
+
+    await service.remove(context, lifecycleMachines.db, {
+      volumes: [],
+      forceOff: true,
+    });
+    await service.remove(context, lifecycleMachines.web, {
+      volumes: [],
+      forceOff: false,
+    });
+
+    expect(removed.map(({ ref }) => ref)).toEqual([
+      lifecycleMachines.db,
+      lifecycleMachines.web,
+    ]);
+    // Once, refused, for the machine that is off.
+    expect(fake.callCount('forceOff')).toBe(1);
+  });
+
+  it('leaves turning off to the deletion of a transient machine, which is gone once it is off', async () => {
+    await open(both);
+    const scratch = {
+      hostId: 'a',
+      uuid: 'a0000000-0000-4000-8000-000000000003',
+    };
+
+    await service.remove(context, scratch, { volumes: [], forceOff: true });
+
+    expect(fake.callCount('forceOff')).toBe(0);
+    expect(removed).toEqual([{ ref: scratch, forceOff: true }]);
+  });
+
+  it('refuses a deletion by force while a restore runs', async () => {
+    await open(both);
+    await world.admission.close();
+
+    await expect(
+      service.remove(context, lifecycleMachines.web, {
+        volumes: [],
+        forceOff: true,
+      }),
+    ).rejects.toMatchObject({ response: { code: 'restore_in_progress' } });
+
+    expect(fake.callCount('forceOff')).toBe(0);
+    expect(removed).toEqual([]);
+  });
+
+  it('does not turn a machine off when a volume may not be deleted with it', async () => {
+    await open(both);
+
+    await expect(
+      service.remove(context, lifecycleMachines.web, {
+        volumes: [{ poolUuid: seedA.pools[0].uuid, volume: 'other.qcow2' }],
+        forceOff: true,
+      }),
+    ).rejects.toMatchObject({ response: { code: 'volume_not_deletable' } });
+
+    expect(fake.callCount('forceOff')).toBe(0);
+    expect(removed).toEqual([]);
+  });
+
+  it('refuses to copy the disk of a running machine, whatever another host says of the same UUID', async () => {
+    const pool = seedA.pools[0];
+    const [source] = seedA.machines;
+    await open([
+      {
+        id: 'a',
+        seed: {
+          ...seedA,
+          machines: [
+            {
+              ...source,
+              disks: [{ ...source.disks[0], file: `${pool.path}/a-web.qcow2` }],
+            },
+          ],
+        },
+      },
+      {
+        id: 'b',
+        seed: {
+          ...seedB,
+          machines: [{ ...source, name: 'b-web', state: 'shutoff' }],
+        },
+      },
+    ]);
+
+    await expect(
+      service.createFromRecipe(
+        context,
+        input({
+          disk: {
+            kind: 'clone',
+            poolUuid: pool.uuid,
+            from: { poolUuid: pool.uuid, volume: 'a-web.qcow2' },
+            mode: 'copy',
+            sizeBytes: null,
+          },
+        }),
+      ),
+    ).rejects.toMatchObject({ response: { code: 'clone_source_in_use' } });
   });
 });

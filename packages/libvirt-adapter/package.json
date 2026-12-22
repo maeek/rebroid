@@ -1,0 +1,67 @@
+{
+  "name": "@rebroid/libvirt-adapter",
+  "license": "AGPL-3.0-or-later",
+  "version": "0.1.0",
+  "description": "Rebroid's view of one libvirt host: the contracts, the adapter over libvirt's RPC and its remote counterpart behind a host agent.",
+  "private": true,
+  "type": "commonjs",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@rebroid/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./contracts": {
+      "@rebroid/source": "./src/contracts/index.ts",
+      "types": "./dist/contracts/index.d.ts",
+      "default": "./dist/contracts/index.js"
+    },
+    "./ssh": {
+      "@rebroid/source": "./src/ssh/index.ts",
+      "types": "./dist/ssh/index.d.ts",
+      "default": "./dist/ssh/index.js"
+    },
+    "./testing": {
+      "@rebroid/source": "./src/testing/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "format:check": "prettier --check \"src/**/*.ts\"",
+    "lint": "oxlint src",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:console-integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.console-integration.config.ts",
+    "test:libvirt-integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.integration.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@rebroid/agent-protocol": "workspace:*",
+    "@rebroid/libvirt-rpc": "workspace:*",
+    "@rebroid/rfb": "workspace:*",
+    "@xmldom/xmldom": "catalog:",
+    "p-limit": "^7.3.3",
+    "saxes": "catalog:",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "ssh2": "^2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "ssh2": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "catalog:",
+    "@types/ssh2": "catalog:",
+    "jest": "^30.5.2",
+    "oxlint": "catalog:",
+    "prettier": "catalog:",
+    "ssh2": "catalog:",
+    "ts-jest": "^29.4.15",
+    "ts-node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

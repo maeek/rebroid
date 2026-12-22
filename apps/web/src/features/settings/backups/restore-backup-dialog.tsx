@@ -106,7 +106,8 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
     ...warnings.imagesToRebuild.map(device => t('imageRebuild', { name: device.name, image: device.image })),
     ...warnings.skippedDevices.map(device => t('skippedDevice', { name: device.name, message: device.message })),
     ...warnings.reattachDevices.map(device => t('reattach', { name: device.name })),
-    ...(warnings.egressRoutes ?? []).map(route => egressRouteWarning(tBackups, route, 'before'))
+    ...(warnings.egressRoutes ?? []).map(route => egressRouteWarning(tBackups, route, 'before')),
+    ...(warnings.agentHosts ?? []).map(host => tBackups('restoreResult.agentHost', { name: host.name }))
   ]
   return (
     <div className='grid gap-5'>

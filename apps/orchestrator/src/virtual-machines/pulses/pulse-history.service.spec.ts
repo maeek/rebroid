@@ -1,5 +1,7 @@
-import type { LibvirtInventoryPort } from '../../libvirt/contracts/libvirt-inventory.port';
-import type { MachineStats } from '../../libvirt/contracts/libvirt-machine-stats';
+import type {
+  LibvirtInventoryPort,
+  MachineStats,
+} from '@rebroid/libvirt-adapter/contracts';
 import type { ConsoleSessionService } from '../console/sessions/console-session.service';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { Caller } from '../scope/caller';
@@ -33,7 +35,7 @@ const setup = () => {
     async (_ref: { hostId: string; uuid: string }) => statsAt(clock, cpu),
   );
   const readHostResources = jest.fn(async () => ({
-    collectedAt: new Date(clock),
+    collectedAtMs: clock,
     cpuCount: 4,
     cpu: { userNs: cpu * 1e9, kernelNs: 0, idleNs: cpu * 1e9, iowaitNs: 0 },
     memory: { totalKib: 8, freeKib: 2, buffersKib: 1, cachedKib: 1 },

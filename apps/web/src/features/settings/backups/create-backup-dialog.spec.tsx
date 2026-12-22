@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderWithLocale } from '@/test/i18n'
 import { CreateBackupDialog, type LoadBackupEstimate } from './create-backup-dialog'
 import type { BackupEstimate } from '@/shared/contracts/backups'
+import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const estimate: BackupEstimate = {
   estimatedBytes: 2 * 1024 * 1024,
@@ -14,7 +15,10 @@ const estimate: BackupEstimate = {
   ]
 }
 
-const renderDialog = (load: LoadBackupEstimate = vi.fn().mockResolvedValue(estimate), remoteHostExists = false) => {
+const renderDialog = (
+  load: LoadBackupEstimate = vi.fn().mockResolvedValue(estimate),
+  hostKinds: VirtualMachineHost['kind'][] = []
+) => {
   const onCreate = vi.fn().mockResolvedValue(undefined)
   const onOpenChange = vi.fn()
   render(
@@ -23,7 +27,7 @@ const renderDialog = (load: LoadBackupEstimate = vi.fn().mockResolvedValue(estim
       onOpenChange={onOpenChange}
       loadEstimate={load}
       onCreate={onCreate}
-      remoteHostExists={remoteHostExists}
+      hostKinds={hostKinds}
     />
   )
   return { onCreate, onOpenChange, load }
@@ -124,8 +128,11 @@ describe('CreateBackupDialog', () => {
     expect(onOpenChange).not.toHaveBeenCalledWith(false)
   })
 
-  it('says the keyring also opens remote host keys only while a remote host exists', () => {
-    const line = 'The keyring in a backup also opens the keys of remote virtual machine hosts.'
+  const sshLine = 'The keyring in a backup also opens the SSH keys of virtual machine hosts.'
+
+  it('says what the backup holds for agents only while a host has one', () => {
+    const line =
+      'The backup holds the authority that agents trust, and the keyring in it opens that authority. Agents enrolled before the backup reconnect after a restore when their address leads to this instance.'
     const { unmount } = render(
       <CreateBackupDialog
         open
@@ -137,10 +144,17 @@ describe('CreateBackupDialog', () => {
     expect(screen.queryByText(line)).toBeNull()
     unmount()
 
-    renderDialog(undefined, true)
+    renderDialog(undefined, ['local', 'agent'])
     expect(screen.getByText(line)).toBeInTheDocument()
+    expect(screen.queryByText(sshLine)).toBeNull()
     // The passphrase stays optional.
     expect(screen.getByText('No passphrase: keep the backup file private')).toBeInTheDocument()
+  })
+
+  it('says the keyring also opens SSH keys only while an SSH host exists', () => {
+    renderDialog(undefined, ['local', 'ssh'])
+    expect(screen.getByText(sshLine)).toBeInTheDocument()
+    expect(screen.queryByText(/authority that agents trust/)).toBeNull()
   })
 
   it('says it in Polish', () => {
@@ -150,12 +164,17 @@ describe('CreateBackupDialog', () => {
         onOpenChange={vi.fn()}
         loadEstimate={vi.fn().mockResolvedValue(estimate)}
         onCreate={vi.fn()}
-        remoteHostExists
+        hostKinds={['agent', 'ssh']}
       />,
       'pl'
     )
     expect(
-      screen.getByText('Pęk kluczy w kopii zapasowej otwiera także klucze zdalnych hostów maszyn wirtualnych.')
+      screen.getByText(
+        'Kopia zawiera urząd certyfikacji, któremu ufają agenci, a pęk kluczy w kopii go otwiera. Agenci zarejestrowani przed utworzeniem kopii łączą się po przywróceniu, gdy ich adres prowadzi do tej instancji.'
+      )
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Pęk kluczy w kopii zapasowej otwiera także klucze SSH hostów maszyn wirtualnych.')
     ).toBeInTheDocument()
   })
 })

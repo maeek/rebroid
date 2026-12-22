@@ -6,8 +6,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { errorBody } from '../../common/errors/error-body';
-import type { NetworkRef } from '../../libvirt/contracts/libvirt-network';
 import {
+  type NetworkRef,
   LIBVIRT_NETWORK_CONFIG,
   LIBVIRT_NETWORK_CONFIG_XML,
   NetworkXmlInvalidError,
@@ -15,7 +15,7 @@ import {
   type LibvirtNetworkConfigXml,
   type NetworkDhcpLease,
   type NetworkSettings,
-} from '../../libvirt/contracts/libvirt-network-config';
+} from '@rebroid/libvirt-adapter/contracts';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { HostChangeRunner } from '../lifecycle/host-change-runner';
 import type { Caller } from '../scope/caller';

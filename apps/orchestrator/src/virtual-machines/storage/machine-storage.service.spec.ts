@@ -1,8 +1,8 @@
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type {
-  LibvirtMachineStoragePort,
-  MachineJobStats,
-} from '../../libvirt/contracts/libvirt-machine-storage';
+import {
+  LibvirtAdapterError,
+  type LibvirtMachineStoragePort,
+  type MachineJobStats,
+} from '@rebroid/libvirt-adapter/contracts';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { userContext } from '../lifecycle/machine-actions';
 import type { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
@@ -32,10 +32,8 @@ const world = () => {
     listDisks: jest.fn(async () => []),
     resizeDisk: jest.fn(async () => undefined),
     startBlockJob: jest.fn(async () => null),
-    blockJobInfo: jest.fn(async () => null),
     abortBlockJob: jest.fn(async () => undefined),
     setBlockJobSpeed: jest.fn(async () => undefined),
-    setBlockThreshold: jest.fn(async () => undefined),
     jobStats: jest.fn(async () => idle),
     abortJob: jest.fn(async () => undefined),
     listCheckpoints: jest.fn(async () => []),

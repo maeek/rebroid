@@ -16,22 +16,20 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { BrowserCredentials } from '../../../browser-access/browser-credentials';
 import { errorBody } from '../../../common/errors/error-body';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
-import { LibvirtAdapterError } from '../../../libvirt/contracts/libvirt-error';
+import {
+  LibvirtAdapterError,
+  type MachineRef,
+  LIBVIRT_CONSOLE,
+  type LibvirtConsolePort,
+  type MachineConsoleInfo,
+  LIBVIRT_INVENTORY_EVENTS,
+  type InventoryChange,
+  type LibvirtInventoryEventsPort,
+} from '@rebroid/libvirt-adapter/contracts';
 import {
   LIBVIRT_HOSTS,
   type LibvirtHostsPort,
 } from '../../../libvirt/contracts/libvirt-hosts.port';
-import type { MachineRef } from '../../../libvirt/contracts/libvirt-host';
-import {
-  LIBVIRT_CONSOLE,
-  type LibvirtConsolePort,
-  type MachineConsoleInfo,
-} from '../../../libvirt/contracts/libvirt-console.port';
-import {
-  LIBVIRT_INVENTORY_EVENTS,
-  type InventoryChange,
-  type LibvirtInventoryEventsPort,
-} from '../../../libvirt/contracts/libvirt-inventory-events.port';
 import { MachineActivityRecorder } from '../../activity/machine-activity.recorder';
 import { ConsoleAutomationState } from '../automation/console-automation-state';
 import { InventoryReadModel } from '../../inventory/inventory-read-model.service';
@@ -371,12 +369,12 @@ export class ConsoleSessionService
   }
 
   /**
-   * A host whose sshd recently refused the console channel answers 502
+   * An SSH host whose sshd recently refused the console channel answers 502
    * `console_forwarding_refused` instead of a console that would not open.
    * After a minute a mint passes again, so the next open tries the host.
    */
   private refuseWhileForwardingRefused(ref: MachineRef) {
-    const failure = this.consoles.hostConsoleStatus(ref.hostId).lastFailure;
+    const failure = this.hosts.consoleStatus(ref.hostId).lastFailure;
     if (
       !failure ||
       Date.now() - failure.at.getTime() >= forwardingRefusedRetryMs

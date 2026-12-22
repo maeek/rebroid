@@ -52,21 +52,20 @@ const snapshotInput = target.extend({
 const snapshotTarget = target.extend({ name: snapshotName })
 const keyboardLayoutInput = target.extend({ keyboardLayout: z.enum(keyboardLayouts) })
 
-/** What each lifecycle action needs, and the fallback text when it fails. */
+/** What each lifecycle action needs, and the fallback text when it fails. Force off is a route (`forceOffMachine`). */
 const lifecycle = {
   start: { requirement: 'start', failure: 'Could not start the virtual machine.' },
   resume: { requirement: 'start', failure: 'Could not resume the virtual machine.' },
   shutdown: { requirement: 'stop', failure: 'Could not shut down the virtual machine.' },
-  'force-off': { requirement: 'stop', failure: 'Could not force off the virtual machine.' },
   pause: { requirement: 'stop', failure: 'Could not pause the virtual machine.' },
   reboot: { requirement: 'restart', failure: 'Could not reboot the virtual machine.' },
   reset: { requirement: 'restart', failure: 'Could not reset the virtual machine.' }
 } as const satisfies Record<
-  VirtualMachineLifecycleAction,
+  Exclude<VirtualMachineLifecycleAction, 'force-off'>,
   { requirement: 'start' | 'stop' | 'restart'; failure: string }
 >
 
-const runLifecycle = (action: VirtualMachineLifecycleAction, hostId: string, uuid: string) =>
+const runLifecycle = (action: keyof typeof lifecycle, hostId: string, uuid: string) =>
   runSafeAction<VirtualMachineActionResponse>(
     async () => {
       const { caller, maxOpenMachines } = await authorizeVirtualMachines(lifecycle[action].requirement)
@@ -82,9 +81,6 @@ export const startVirtualMachineAction = async (hostId: string, uuid: string) =>
 /** Asks the guest to shut down. The machine usually still runs when this returns; the stop arrives later. */
 export const shutdownVirtualMachineAction = async (hostId: string, uuid: string) =>
   runLifecycle('shutdown', hostId, uuid)
-
-export const forceOffVirtualMachineAction = async (hostId: string, uuid: string) =>
-  runLifecycle('force-off', hostId, uuid)
 
 export const rebootVirtualMachineAction = async (hostId: string, uuid: string) => runLifecycle('reboot', hostId, uuid)
 

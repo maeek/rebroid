@@ -9,16 +9,16 @@ import {
 import { getErrorMessage } from '../../common/error-message';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import {
+  type MachineRef,
+  LIBVIRT_INVENTORY_EVENTS,
+  type LibvirtInventoryEventsPort,
+  type MachineSummary,
+} from '@rebroid/libvirt-adapter/contracts';
 import {
   LIBVIRT_HOSTS,
   type LibvirtHostsPort,
 } from '../../libvirt/contracts/libvirt-hosts.port';
-import {
-  LIBVIRT_INVENTORY_EVENTS,
-  type LibvirtInventoryEventsPort,
-} from '../../libvirt/contracts/libvirt-inventory-events.port';
-import type { MachineSummary } from '../../libvirt/contracts/libvirt-machine';
 import {
   OPEN_MACHINE_LEDGER,
   type OpenMachineLedgerPort,

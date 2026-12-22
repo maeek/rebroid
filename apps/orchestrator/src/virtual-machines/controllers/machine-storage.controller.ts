@@ -17,13 +17,13 @@ import {
   ApiOperation,
   ApiQuery,
 } from '@nestjs/swagger';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
-import { errorBody } from '../../common/errors/error-body';
 import {
+  type MachineRef,
   CHECKPOINT_NAME_PATTERN,
   DISK_TARGET_PATTERN,
   type CheckpointDeleteScope,
-} from '../../libvirt/contracts/libvirt-machine-storage';
+} from '@rebroid/libvirt-adapter/contracts';
+import { errorBody } from '../../common/errors/error-body';
 import {
   BeginBackupDto,
   BlockJobResponseDto,

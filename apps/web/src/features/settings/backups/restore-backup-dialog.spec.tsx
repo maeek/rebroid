@@ -185,6 +185,20 @@ describe('RestoreBackupDialog', () => {
     ).toBeInTheDocument()
   })
 
+  it('names the hosts whose agent may need a new command, before restoring', async () => {
+    const withAgents: RestorePreflight = {
+      ...passed,
+      report: { ...report, warnings: { ...report.warnings, agentHosts: [{ id: 'lab-1', name: 'Lab server' }] } }
+    }
+    renderDialog(fakeApi({ getPreflight: vi.fn().mockResolvedValue(withAgents) }))
+    await checkBackup()
+    expect(
+      await screen.findByText(
+        'Host Lab server returns with the agent it had at the time of the backup. An agent enrolled later needs a new command.'
+      )
+    ).toBeVisible()
+  })
+
   it('asks for the passphrase again when it is wrong', async () => {
     const api = fakeApi({
       getPreflight: vi.fn().mockResolvedValue({

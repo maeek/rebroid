@@ -12,7 +12,7 @@ import {
   ApiOkResponse,
   ApiOperation,
 } from '@nestjs/swagger';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { MachineActionResponseDto } from '../dto/machine-action.dto';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { machineSummaryDto } from '../dto/machine.dto';

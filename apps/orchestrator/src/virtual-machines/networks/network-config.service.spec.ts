@@ -1,5 +1,5 @@
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
-import type { LibvirtNetworkLifecyclePort } from '../../libvirt/contracts/libvirt-network-lifecycle.port';
+import type { LibvirtNetworkLifecyclePort } from '@rebroid/libvirt-adapter/contracts';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { HostChangeRunner } from '../lifecycle/host-change-runner';
 import { NetworkActionsService } from '../lifecycle/network-actions.service';

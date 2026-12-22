@@ -1,7 +1,9 @@
 import type { HostReadStatus } from '../inventory/inventory-read-types';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
-import type { ConsoleSetupAppliesAt } from '../../libvirt/contracts/libvirt-console.port';
-import type { MachineSummary } from '../../libvirt/contracts/libvirt-machine';
+import type {
+  MachineRef,
+  ConsoleSetupAppliesAt,
+  MachineSummary,
+} from '@rebroid/libvirt-adapter/contracts';
 import type { Caller } from '../scope/caller';
 
 /** The power actions of a machine, named as in the action routes. */

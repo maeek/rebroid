@@ -3,24 +3,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import {
   createHostAction,
+  enrolHostAction,
   reconnectHostAction,
   updateHostAction
 } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
-import { connectedState, hostKey, localHost, sshHost } from './host-fixtures'
+import { agentHost, connectedState, hostEnrolment, localHost, sshHost } from './host-fixtures'
 import { HostsPageClient } from './hosts-page-client'
-import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
+const push = vi.fn()
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(window.location.search)
 }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({
   createHostAction: vi.fn(),
+  enrolHostAction: vi.fn(),
   reconnectHostAction: vi.fn(),
   updateHostAction: vi.fn()
 }))
@@ -28,31 +30,21 @@ vi.mock('@/shared/model/virtual-machines/use-virtual-machine-events', () => ({
   VirtualMachineEventsProvider: ({ children }: { children: React.ReactNode }) => children
 }))
 
-const lab1 = sshHost('lab-1', connectedState, {}, 'Lab 1')
-const lab2 = sshHost(
+const lab1 = agentHost('lab-1', connectedState, { name: 'Lab 1' })
+const lab2 = agentHost(
   'lab-2',
-  { state: 'unreachable', reason: { code: 'connection-refused', message: 'The host refused the connection.' } },
-  {},
-  'Lab 2'
+  { state: 'unreachable', reason: { code: 'agent-disconnected', message: 'The agent is not connected.' } },
+  { name: 'Lab 2' }
 )
 const hosts = [localHost, lab1, lab2]
-const consoles: HostConsoleStates = {
-  local: { session: 'n/a', failure: null },
-  'lab-1': { session: 'open', failure: null },
-  'lab-2': { session: 'idle', failure: { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00Z' } }
-}
 
 let serverHosts: VirtualMachineHost[] = hosts
 
 beforeEach(() => {
+  vi.clearAllMocks()
   serverHosts = hosts
   vi.mocked(getBff).mockImplementation((url: string) => {
-    if (url.includes('/public-key')) {
-      const from = new URL(url, 'https://localhost').searchParams.get('from')
-      return Promise.resolve(from ? { ...hostKey, authorizedKey: `from="${from}" ${hostKey.authorizedKey}` } : hostKey)
-    }
     if (url.endsWith('/hosts')) return Promise.resolve(serverHosts)
-    if (url.endsWith('/host-consoles')) return Promise.resolve(consoles)
     return Promise.resolve({ hosts: [], machines: [] })
   })
 })
@@ -61,7 +53,6 @@ const renderPage = (featureEnabled = true, initial = hosts) =>
   render(
     <HostsPageClient
       initialHosts={initial}
-      initialConsoles={consoles}
       featureEnabled={featureEnabled}
     />,
     { wrapper: QueryClientWrapper }
@@ -76,7 +67,7 @@ const row = (name: string) => {
 }
 
 describe('HostsPageClient', () => {
-  it('lists each host with its state, versions, KVM and console', () => {
+  it('lists each host with its state, versions and KVM', () => {
     renderPage()
     const local = row('This server')
     expect(local).toHaveTextContent('Local')
@@ -84,14 +75,10 @@ describe('HostsPageClient', () => {
     expect(local).toHaveTextContent('10.2.0')
     expect(local).toHaveTextContent('8.2.0')
     expect(local).toHaveTextContent('Yes')
-    expect(local).toHaveTextContent('Not applicable')
-    expect(row('Lab 1')).toHaveTextContent('Open')
-    expect(row('Lab 1')).toHaveTextContent('SSH')
+    expect(row('Lab 1')).toHaveTextContent('Agent')
+    expect(row('Lab 1')).toHaveTextContent('192.0.2.10')
     expect(row('Lab 1')).toHaveTextContent('No')
-    const unreachable = row('Lab 2')
-    expect(unreachable).toHaveTextContent('Unreachable')
-    expect(unreachable).toHaveTextContent('Idle')
-    expect(unreachable).toHaveTextContent('The host refused the console channel.')
+    expect(row('Lab 2')).toHaveTextContent('Unreachable')
   })
 
   it('shows no feature notice', () => {
@@ -131,15 +118,59 @@ describe('hosts grid filters and actions', () => {
     expect(await screen.findByText('Filter hosts')).toBeInTheDocument()
   })
 
-  it('tries a host now from its row action', async () => {
-    vi.mocked(reconnectHostAction).mockResolvedValue(actionOk(lab2))
-    renderPage()
-    fireEvent.click(within(row('Lab 2')).getByRole('button', { name: 'Try Lab 2 now' }))
-    await waitFor(() => expect(reconnectHostAction).toHaveBeenCalledWith('lab-2'))
+  it('enables a disabled host from its row, and offers the local host nothing', async () => {
+    const off = agentHost('lab-2', { state: 'disabled' }, { name: 'Lab 2' })
+    vi.mocked(updateHostAction).mockResolvedValue(actionOk({ ...off, enabled: true, state: { state: 'connecting' } }))
+    serverHosts = [localHost, lab1, off]
+    renderPage(true, serverHosts)
+    expect(within(row('This server')).queryByRole('button', { name: /^(Enable|Disable)/ })).toBeNull()
+    fireEvent.click(within(row('Lab 2')).getByRole('button', { name: 'Enable Lab 2' }))
+    await waitFor(() => expect(updateHostAction).toHaveBeenCalledWith('lab-2', { enabled: true }))
+  })
+
+  describe('with an SSH host', () => {
+    const attic = sshHost('attic', connectedState, { username: 'rebroid', port: 2222 }, 'Attic')
+    const attic2 = sshHost(
+      'attic-2',
+      { state: 'unreachable', reason: { code: 'connection-refused', message: 'The host refused the connection.' } },
+      {},
+      'Attic 2'
+    )
+    const select = (name: string) => fireEvent.click(within(row(name)).getByRole('checkbox'))
+
+    const renderWithSsh = () => {
+      serverHosts = [...hosts, attic, attic2]
+      renderPage(true, serverHosts)
+    }
+
+    it('shows its kind and where Rebroid connects', () => {
+      renderWithSsh()
+      expect(row('Attic')).toHaveTextContent('SSH')
+      expect(row('Attic')).toHaveTextContent('rebroid@attic.example.com:2222')
+    })
+
+    it('tries a host now, or reconnects one that is connected, from its row action', async () => {
+      vi.mocked(reconnectHostAction).mockResolvedValue(actionOk(attic2))
+      renderWithSsh()
+      expect(within(row('Attic')).getByRole('button', { name: 'Reconnect Attic' })).toBeInTheDocument()
+      fireEvent.click(within(row('Attic 2')).getByRole('button', { name: 'Try Attic 2 now' }))
+      await waitFor(() => expect(reconnectHostAction).toHaveBeenCalledWith('attic-2'))
+    })
+
+    it('offers Reconnect for a selection only when it holds an SSH host, and leaves agents out', async () => {
+      vi.mocked(reconnectHostAction).mockResolvedValue(actionOk(attic))
+      renderWithSsh()
+      select('Lab 1')
+      expect(screen.queryByRole('button', { name: 'Reconnect' })).toBeNull()
+      select('Attic')
+      fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }))
+      await waitFor(() => expect(reconnectHostAction).toHaveBeenCalledWith('attic'))
+      expect(reconnectHostAction).toHaveBeenCalledOnce()
+    })
   })
 
   it('asks before disabling the selected hosts and leaves the local host out', async () => {
-    vi.mocked(updateHostAction).mockImplementation(async id => actionOk(sshHost(id, { state: 'disabled' })))
+    vi.mocked(updateHostAction).mockImplementation(async id => actionOk(agentHost(id, { state: 'disabled' })))
     renderPage()
     for (const name of ['This server', 'Lab 1', 'Lab 2']) fireEvent.click(within(row(name)).getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
@@ -153,131 +184,103 @@ describe('hosts grid filters and actions', () => {
 })
 
 describe('adding a host', () => {
-  const fill = async () => {
+  const waiting = agentHost('lab-3', { state: 'not-enrolled', since: '2026-12-17T10:30:00Z' }, { name: 'Lab 3' })
+  const created = (expiresAt?: string) =>
+    actionOk({ host: waiting, enrolment: hostEnrolment(expiresAt), publicKey: null })
+  const commandField = 'Run this on the host'
+
+  const open = async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add host' }))
-    const dialog = await screen.findByRole('dialog')
+    return screen.findByRole('dialog')
+  }
+  const submit = async (expiresAt?: string) => {
+    vi.mocked(createHostAction).mockResolvedValue(created(expiresAt))
+    const dialog = await open()
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Lab 3' } })
-    fireEvent.change(within(dialog).getByLabelText(/^Address/), { target: { value: 'lab-3.example.com' } })
-    fireEvent.change(within(dialog).getByLabelText(/^User/), { target: { value: 'root' } })
+    fireEvent.change(within(dialog).getByLabelText(/^Rebroid address/), { target: { value: 'rebroid.example.com' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add host' }))
     return dialog
   }
-  const created = { ...sshHost('lab-3', { state: 'connecting' }, {}, 'Lab 3'), ...hostKey }
-  const submit = (dialog: HTMLElement) =>
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add host and continue' }))
   const current = (dialog: HTMLElement) =>
     within(dialog)
       .getAllByRole('listitem', { hidden: true })
       .find(item => item.hasAttribute('data-current'))
       ?.getAttribute('data-step')
 
-  it('asks for the connection details first and keeps the submit disabled until they are filled', async () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('asks for the name and starts with the address of this page', async () => {
+    vi.stubGlobal('location', Object.assign(new URL('https://rebroid.example.com/virtual-machines/hosts'), {}))
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Add host' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await open()
     expect(current(dialog)).toBe('details')
-    expect(within(dialog).getByText('Step 1 of 3: Details')).toBeInTheDocument()
-    expect(within(dialog).getByLabelText(/^Port/)).toHaveValue(22)
-    expect(within(dialog).getByRole('button', { name: 'Add host and continue' })).toBeDisabled()
-    fireEvent.click(within(dialog).getByText('Advanced'))
-    expect(within(dialog).getByLabelText('Call pool size')).toHaveValue(3)
-    expect(within(dialog).getByLabelText('Expected host key fingerprint')).toBeInTheDocument()
+    expect(within(dialog).getByText('Step 1 of 2: Details')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText(/^Rebroid address/)).toHaveValue('rebroid.example.com')
+    expect(within(dialog).getByRole('button', { name: 'Add host' })).toBeDisabled()
   })
 
-  it('sends the details, then says where the key goes and gives one command for the host', async () => {
-    vi.mocked(createHostAction).mockResolvedValue(actionOk(created))
-    serverHosts = [...hosts, sshHost('lab-3', { state: 'connecting' }, {}, 'Lab 3')]
+  it('leaves the address empty when the page is open on loopback', async () => {
     renderPage()
-    const dialog = await fill()
-    submit(dialog)
-
-    await within(dialog).findByText('Authorize Rebroid on Lab 3')
-    expect(createHostAction).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Lab 3', address: 'lab-3.example.com', username: 'root', port: 22, poolSize: 3 })
-    )
-    expect(current(dialog)).toBe('authorize')
-    expect(dialog).toHaveTextContent('a key, never a password')
-    expect(dialog).toHaveTextContent('~root/.ssh/authorized_keys')
-    const command = within(dialog).getByLabelText('Run this on the host as root') as HTMLTextAreaElement
-    expect(command.value).toContain('mkdir -p ~/.ssh && chmod 700 ~/.ssh')
-    expect(command.value).toContain('grep -qxF --')
-    expect(command.value).toContain(hostKey.authorizedKey)
-    expect(within(dialog).getByRole('button', { name: 'Copy Run this on the host as root' })).toBeInTheDocument()
-    // The raw line, the public key and the sshd block stay behind their disclosures.
-    expect(within(dialog).getByLabelText('authorized_keys line')).toHaveValue(hostKey.authorizedKey)
-    expect(within(dialog).getByLabelText('sshd_config block')).toHaveValue(hostKey.suggestedSshdConfig)
-    expect(within(dialog).getByText('Restrict this account further (optional)')).toBeInTheDocument()
+    expect(within(await open()).getByLabelText(/^Rebroid address/)).toHaveValue('')
   })
 
-  it('puts the from addresses into the line and the command', async () => {
-    vi.mocked(createHostAction).mockResolvedValue(actionOk(created))
-    renderPage()
-    const dialog = await fill()
-    submit(dialog)
-    const from = await within(dialog).findByLabelText('Restrict by address')
-    fireEvent.change(from, { target: { value: '10.0.0.5' } })
-    await waitFor(() =>
-      expect(within(dialog).getByLabelText('authorized_keys line')).toHaveValue(
-        `from="10.0.0.5" ${hostKey.authorizedKey}`
-      )
-    )
-    expect((within(dialog).getByLabelText('Run this on the host as root') as HTMLTextAreaElement).value).toContain(
-      'from="10.0.0.5"'
-    )
-  })
-
-  it('moves to the connection step on request and goes back', async () => {
-    vi.mocked(createHostAction).mockResolvedValue(actionOk(created))
-    serverHosts = [...hosts, sshHost('lab-3', { state: 'connecting' }, {}, 'Lab 3')]
-    renderPage()
-    const dialog = await fill()
-    submit(dialog)
-    fireEvent.click(await within(dialog).findByRole('button', { name: 'I added the key' }))
-    expect(current(dialog)).toBe('connect')
-    expect(within(dialog).getByRole('list', { name: 'Connection progress' })).toBeInTheDocument()
-    expect(dialog).toHaveTextContent('Rebroid is connecting now.')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Back' }))
-    expect(current(dialog)).toBe('authorize')
-  })
-
-  it('explains a key the host has not accepted and tries again on request', async () => {
-    vi.mocked(createHostAction).mockResolvedValue(actionOk(created))
-    const waiting = sshHost(
-      'lab-3',
-      { state: 'unreachable', reason: { code: 'authentication-failed', message: 'x' } },
-      {},
-      'Lab 3'
-    )
+  it('saves the host and then shows its command until the agent connects', async () => {
     serverHosts = [...hosts, waiting]
-    vi.mocked(reconnectHostAction).mockResolvedValue(actionOk(sshHost('lab-3', connectedState, {}, 'Lab 3')))
     renderPage()
-    const dialog = await fill()
-    submit(dialog)
-    fireEvent.click(await within(dialog).findByRole('button', { name: 'I added the key' }))
-    await within(dialog).findByText(/did not accept Rebroid's key for root/)
-    expect(dialog).toHaveTextContent('retries by itself')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Try now' }))
-    await waitFor(() => expect(reconnectHostAction).toHaveBeenCalledWith('lab-3'))
+    const dialog = await submit()
+    const command = await within(dialog).findByLabelText(commandField)
+    expect(createHostAction).toHaveBeenCalledWith({ kind: 'agent', name: 'Lab 3', address: 'rebroid.example.com' })
+    expect(command).toHaveValue(hostEnrolment().command)
+    expect(current(dialog)).toBe('agent')
+    expect(within(dialog).getByRole('button', { name: `Copy ${commandField}` })).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('The command works once, until')
+    expect(dialog).toHaveTextContent('Waiting for the agent to connect.')
   })
 
-  it('ends on a success state with Done once the host is connected', async () => {
-    vi.mocked(createHostAction).mockResolvedValue(actionOk(created))
-    serverHosts = [...hosts, sshHost('lab-3', connectedState, {}, 'Lab 3')]
+  it('says which host connected and from where, and opens its page', async () => {
+    serverHosts = [...hosts, agentHost('lab-3', connectedState, { name: 'Lab 3' })]
     renderPage()
-    const dialog = await fill()
-    submit(dialog)
-    await within(dialog).findByText('Host Lab 3 is connected.')
-    expect(current(dialog)).toBe('connect')
-    expect(within(dialog).getByRole('button', { name: 'Done' })).toBeInTheDocument()
-    expect(within(dialog).queryByRole('button', { name: 'Try now' })).toBeNull()
+    const dialog = await submit()
+    expect(await within(dialog).findByText('kvm1 is connected from 192.0.2.10.')).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText(commandField)).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
+    expect(push).toHaveBeenCalledWith('/virtual-machines/hosts/lab-3')
+  })
+
+  it('replaces an expired command with a new one', async () => {
+    serverHosts = [...hosts, waiting]
+    vi.mocked(enrolHostAction).mockResolvedValue(actionOk({ ...hostEnrolment(), command: 'docker run second' }))
+    renderPage()
+    const dialog = await submit(new Date(Date.now() - 1000).toISOString())
+    expect(await within(dialog).findByText('The command has expired.')).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText(commandField)).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'New enrolment command' }))
+    expect(await within(dialog).findByLabelText(commandField)).toHaveValue('docker run second')
+    expect(enrolHostAction).toHaveBeenCalledWith('lab-3', 'rebroid.example.com')
+  })
+
+  it('drops the command when it closes and starts empty again', async () => {
+    serverHosts = [...hosts, waiting]
+    renderPage()
+    const dialog = await submit()
+    await within(dialog).findByLabelText(commandField)
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'Close' })[0])
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(document.body.innerHTML).not.toContain('example-command')
+    const again = await open()
+    expect(within(again).queryByLabelText(commandField)).toBeNull()
+    expect(within(again).getByLabelText(/^Name/)).toHaveValue('')
   })
 
   it('keeps the form open with the failure when the host is refused', async () => {
+    renderPage()
     vi.mocked(createHostAction).mockResolvedValue(
       actionError({ message: 'A host named Lab 3 already exists.', code: 'conflict' })
     )
-    renderPage()
-    const dialog = await fill()
-    submit(dialog)
+    const dialog = await open()
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Lab 3' } })
+    fireEvent.change(within(dialog).getByLabelText(/^Rebroid address/), { target: { value: 'rebroid.example.com' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add host' }))
     await within(dialog).findByText('A host named Lab 3 already exists.')
     expect(current(dialog)).toBe('details')
   })

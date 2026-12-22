@@ -32,7 +32,7 @@ export const virtualMachineTileRatio = desktopFrameRatio
 export function VirtualMachineInventoryTile({
   item,
   abilities,
-  busy,
+  isBlocked,
   shuttingDown,
   identifier,
   selection,
@@ -41,8 +41,8 @@ export function VirtualMachineInventoryTile({
 }: {
   item: VirtualMachineListItem
   abilities: VirtualMachineAbilities
-  /** A request for this machine is in flight. */
-  busy: boolean
+  /** Whether a request in flight keeps this action from running. */
+  isBlocked: (action: VirtualMachineLifecycleAction) => boolean
   /** A shutdown the machine accepted has yet to finish. */
   shuttingDown: boolean
   identifier?: string
@@ -105,7 +105,7 @@ export function VirtualMachineInventoryTile({
         return (
           <ContextMenuItem
             key={action}
-            disabled={busy}
+            disabled={isBlocked(action)}
             onSelect={() => onAction(action)}
           >
             <ActionIcon aria-hidden /> {actionLabel(action)}
@@ -187,7 +187,7 @@ export function VirtualMachineInventoryTile({
             <DesktopFrameSlot>
               <button
                 type='button'
-                disabled={busy}
+                disabled={isBlocked(quick)}
                 aria-label={tileT('quickAction', { action: actionLabel(quick), name: item.name })}
                 className={cn(focusRingClassName, deviceQuickActionClassName, 'pointer-events-auto translate-y-[150%]')}
                 onClick={() => onAction(quick)}

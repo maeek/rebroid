@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// Runs the console integration suite (apps/orchestrator, files named
-// *.console-integration.ts) against libvirtd with the QEMU driver, in two
+// Runs the console integration suite (packages/libvirt-adapter, files
+// named *.console-integration.ts) against libvirtd with the QEMU driver, in two
 // containers:
 //
 //   pnpm test:console-integration [--no-build] [--remove-images] [--capture-fixtures] [-- jest arguments]
 //
 // The daemon container runs libvirtd (the pinned release, QEMU driver), QEMU with
 // TCG (no KVM), sshd and a tiny guest. The runner container runs jest from the
-// orchestrator workspace; it shares the daemon's network and its
-// /var/run/libvirt and /var/lib/libvirt/qemu volumes, as the deployment mounts
-// them (Unix sockets cannot cross the podman VM boundary through a bind mount).
+// adapter's workspace; it shares the daemon's network and its /var/run/libvirt
+// and /var/lib/libvirt/qemu volumes, as the deployment mounts them (Unix sockets
+// cannot cross the podman VM boundary through a bind mount).
 // CONTAINER_ENGINE picks the engine (docker or podman). The daemon image is built
 // when it is missing (--no-build requires it; CI builds it with a layer cache);
 // the runner image is rebuilt every run, which is fast once its dependency layer
@@ -25,7 +25,7 @@ import { join } from "node:path";
 import { resolveContainerEngine } from "./container-engine.mjs";
 
 const root = join(import.meta.dirname, "..");
-const harnessDir = join(root, "apps/orchestrator/integration/console");
+const harnessDir = join(root, "packages/libvirt-adapter/integration/console");
 const release = JSON.parse(
   readFileSync(join(root, "packages/libvirt-rpc/libvirt-release.json"), "utf8"),
 );

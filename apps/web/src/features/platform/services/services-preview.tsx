@@ -194,21 +194,12 @@ export const servicesPreviewHealth: OrchestratorHealth = {
 const vmHostEntry = (
   hostId: string,
   name: string,
-  kind: 'local' | 'ssh',
+  kind: 'local' | 'agent' | 'ssh',
   health: Pick<ServiceHealth, 'ok' | 'status' | 'message'>,
-  sshSession: 'open' | 'idle' | 'n/a',
-  refused = false
+  console?: { sshSession: 'open' | 'idle'; lastFailure: { reason: string; at: string } | null }
 ): ServiceHealth => ({
   ...health,
-  details: {
-    hostId,
-    name,
-    kind,
-    console: {
-      sshSession,
-      lastFailure: refused ? { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00.000Z' } : null
-    }
-  }
+  details: { hostId, name, kind, ...(console && { console }) }
 })
 
 const servicesPreviewHealthWithHosts: OrchestratorHealth = {
@@ -216,21 +207,26 @@ const servicesPreviewHealthWithHosts: OrchestratorHealth = {
   services: {
     ...servicesPreviewHealth.services,
     libvirt: {
-      local: vmHostEntry('local', 'This host', 'local', { ok: true, status: 'healthy', message: 'Connected' }, 'n/a'),
-      lab: vmHostEntry(
-        'lab',
-        'Lab server',
+      local: vmHostEntry('local', 'This host', 'local', { ok: true, status: 'healthy', message: 'Connected' }),
+      lab: vmHostEntry('lab', 'Lab server', 'agent', {
+        ok: false,
+        status: 'offline',
+        message: 'The host is unreachable.'
+      }),
+      rack: vmHostEntry('rack', 'Rack server', 'agent', {
+        ok: true,
+        status: 'healthy',
+        message: 'Connected without KVM'
+      }),
+      attic: vmHostEntry(
+        'attic',
+        'Attic server',
         'ssh',
-        { ok: false, status: 'offline', message: 'The host is unreachable.' },
-        'idle'
-      ),
-      rack: vmHostEntry(
-        'rack',
-        'Rack server',
-        'ssh',
-        { ok: true, status: 'healthy', message: 'Connected without KVM' },
-        'open',
-        true
+        { ok: true, status: 'healthy', message: 'Connected' },
+        {
+          sshSession: 'open',
+          lastFailure: { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00.000Z' }
+        }
       )
     }
   }

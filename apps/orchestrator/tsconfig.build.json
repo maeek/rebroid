@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "customConditions": [] },
-  "exclude": ["node_modules", "test", "dist", "**/*spec.ts", "**/*.integration.ts", "**/*.console-integration.ts", "**/testing/**"]
+  "exclude": ["node_modules", "test", "dist", "**/*spec.ts", "**/testing/**"]
 }

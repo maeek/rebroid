@@ -422,6 +422,7 @@ describe('RestoreService', () => {
         imagesToRebuild: [],
         reattachDevices: [],
         egressRoutes: [],
+        agentHosts: [],
         untrackedVolumes: [],
       },
     } satisfies RestoreResult;

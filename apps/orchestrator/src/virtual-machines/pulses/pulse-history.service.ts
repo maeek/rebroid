@@ -8,9 +8,9 @@ import {
 import {
   LIBVIRT_INVENTORY,
   type LibvirtInventoryPort,
-} from '../../libvirt/contracts/libvirt-inventory.port';
-import type { HostResources } from '../../libvirt/contracts/libvirt-host-resources';
-import type { MachineStats } from '../../libvirt/contracts/libvirt-machine-stats';
+  type HostResources,
+  type MachineStats,
+} from '@rebroid/libvirt-adapter/contracts';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { Caller } from '../scope/caller';
@@ -45,7 +45,7 @@ const machineSample = (stats: MachineStats): PulseSample | null => {
 };
 
 const hostSample = ({
-  collectedAt,
+  collectedAtMs,
   cpu,
   memory,
 }: HostResources): PulseSample => {
@@ -53,7 +53,7 @@ const hostSample = ({
   const used =
     memory.totalKib - memory.freeKib - memory.buffersKib - memory.cachedKib;
   return {
-    at: collectedAt.getTime(),
+    at: collectedAtMs,
     busy: busy / 1e6,
     capacity: (busy + cpu.idleNs) / 1e6,
     memoryUsedBytes: Math.max(0, used) * 1024,

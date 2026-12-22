@@ -7,7 +7,7 @@ import type { HostReadStatus } from '@/shared/contracts/virtual-machines'
 const host = (overrides: Partial<HostReadStatus>): HostReadStatus => ({
   hostId: 'lab-2',
   name: 'lab-2',
-  kind: 'ssh',
+  kind: 'agent',
   state: 'connected',
   available: true,
   stale: false,
@@ -48,8 +48,20 @@ describe('HostReadStatusNotices', () => {
   })
 
   it('marks a changed host key as an alert', () => {
-    render(<HostReadStatusNotices hosts={[host({ state: 'host-key-changed', stale: true })]} />)
+    render(<HostReadStatusNotices hosts={[host({ kind: 'ssh', state: 'host-key-changed', stale: true })]} />)
     expect(screen.getByRole('alert')).toHaveTextContent('The key of host lab-2 changed. States are from 14:02.')
+  })
+
+  it('says a host without an agent is waiting for it', () => {
+    const { rerender } = render(
+      <HostReadStatusNotices hosts={[host({ state: 'not-enrolled', available: false, refreshedAt: null })]} />
+    )
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Host lab-2 is waiting for its agent. Its machines are not known yet.'
+    )
+    expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'info')
+    rerender(<HostReadStatusNotices hosts={[host({ state: 'not-enrolled', stale: true })]} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Host lab-2 is waiting for its agent. States are from 14:02.')
   })
 
   it('falls back to the unknown wording when a stale host has no read time', () => {

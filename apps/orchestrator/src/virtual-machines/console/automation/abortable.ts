@@ -3,7 +3,7 @@
  * aborts (an already aborted signal throws at once). The work itself carries
  * on and its outcome is dropped. Without a signal it is `promise`.
  *
- * Unlike `libvirt/connection/abortable`, a value that arrives after the abort
+ * Unlike the libvirt adapter's `connection/abortable`, a value that arrives after the abort
  * is not handed back: automation steps have nothing to release.
  */
 export const abortable = <T>(

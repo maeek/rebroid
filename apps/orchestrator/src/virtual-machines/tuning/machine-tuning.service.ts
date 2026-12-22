@@ -4,9 +4,9 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { errorBody } from '../../common/errors/error-body';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
+  LibvirtAdapterError,
+  type MachineRef,
   LIBVIRT_MACHINE_TUNING,
   MachineTuningInputError,
   type BlockIoTuneChange,
@@ -21,7 +21,7 @@ import {
   type SchedulerParameters,
   type TuningScope,
   type VcpuPin,
-} from '../../libvirt/contracts/libvirt-machine-tuning';
+} from '@rebroid/libvirt-adapter/contracts';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { MachineActionContext } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';

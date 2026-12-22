@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
-import { supportsDeviceFields } from '../../libvirt/contracts/libvirt-machine-definition';
 import {
+  LibvirtAdapterError,
+  type MachineRef,
+  supportsDeviceFields,
   LIBVIRT_MACHINE_INSIGHTS,
   type LibvirtMachineInsightsPort,
   type MachineCompatibility,
@@ -10,7 +10,7 @@ import {
   type MachineHealth,
   type MachinePendingChanges,
   type PendingChange,
-} from '../../libvirt/contracts/libvirt-machine-insights';
+} from '@rebroid/libvirt-adapter/contracts';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { Caller } from '../scope/caller';
 

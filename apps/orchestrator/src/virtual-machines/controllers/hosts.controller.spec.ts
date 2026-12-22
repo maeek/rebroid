@@ -4,18 +4,19 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { HostSummary } from '../../libvirt/contracts/libvirt-host';
+import {
+  LibvirtAdapterError,
+  type HostSummary,
+  LIBVIRT_INVENTORY,
+} from '@rebroid/libvirt-adapter/contracts';
 import { LIBVIRT_HOSTS } from '../../libvirt/contracts/libvirt-hosts.port';
-import { LIBVIRT_INVENTORY } from '../../libvirt/contracts/libvirt-inventory.port';
 import { HostsController } from './hosts.controller';
 
 const since = new Date('2026-12-16T10:00:00.000Z');
-const fingerprint = `SHA256:${'B'.repeat(43)}`;
 const host: HostSummary = {
   id: 'host-1',
   name: 'KVM 1',
-  kind: 'ssh',
+  kind: 'agent',
   state: {
     state: 'unreachable',
     since,
@@ -24,12 +25,26 @@ const host: HostSummary = {
       message: 'The host refused the connection.',
     },
   },
-  remote: {
+  enabled: true,
+  agent: {
+    version: '0.8.0',
+    address: '192.0.2.10',
+    duplicate: { at: since, address: '192.0.2.11' },
+  },
+  openEnrolment: {
+    refusal: { reason: 'incompatible', at: since, address: '192.0.2.12' },
+  },
+  ssh: null,
+};
+const fingerprint = `SHA256:${'B'.repeat(43)}`;
+const sshHost: HostSummary = {
+  ...host,
+  kind: 'ssh',
+  agent: null,
+  ssh: {
     address: 'kvm1.example.com',
     port: 22,
     username: 'root',
-    enabled: true,
-    poolSize: 3,
     pinnedFingerprint: fingerprint,
     presentedFingerprint: null,
     keyAuthorized: false,
@@ -37,10 +52,8 @@ const host: HostSummary = {
 };
 const key = {
   publicKey: 'ssh-ed25519 AAAA',
-  authorizedKey:
-    'restrict,port-forwarding,command="virt-ssh-helper qemu:///system" ssh-ed25519 AAAA rebroid-KVM-1',
-  suggestedSshdConfig:
-    'Match User root\n  AllowTcpForwarding local\n  AllowStreamLocalForwarding local\n  PermitListen none\n  X11Forwarding no\n  PermitTTY no\n',
+  authorizedKey: 'restrict,port-forwarding ssh-ed25519 AAAA rebroid-KVM-1',
+  suggestedSshdConfig: 'Match User root',
   pending: false,
 };
 
@@ -48,7 +61,9 @@ describe('HostsController', () => {
   let server: NestFastifyApplication;
   const hosts = {
     list: jest.fn(),
-    create: jest.fn(),
+    createAgentHost: jest.fn(),
+    createSshHost: jest.fn(),
+    enrol: jest.fn(),
     update: jest.fn(),
     remove: jest.fn(),
     acceptHostKey: jest.fn(),
@@ -97,6 +112,17 @@ describe('HostsController', () => {
     expect(response.json()).toEqual([
       {
         ...host,
+        agent: {
+          ...host.agent,
+          duplicate: { at: since.toISOString(), address: '192.0.2.11' },
+        },
+        openEnrolment: {
+          refusal: {
+            reason: 'incompatible',
+            at: since.toISOString(),
+            address: '192.0.2.12',
+          },
+        },
         state: {
           state: 'unreachable',
           since: since.toISOString(),
@@ -108,7 +134,7 @@ describe('HostsController', () => {
 
   it('reads the live resources of a host', async () => {
     inventory.readHostResources.mockResolvedValue({
-      collectedAt: since,
+      collectedAtMs: since.getTime(),
       cpuCount: 4,
       cpu: { userNs: 1, kernelNs: 2, idleNs: 3, iowaitNs: 4 },
       memory: { totalKib: 10, freeKib: 5, buffersKib: 1, cachedKib: 2 },
@@ -142,32 +168,81 @@ describe('HostsController', () => {
     expect(response.statusCode).toBe(503);
   });
 
-  it('creates a host and returns the public key and the suggested line', async () => {
-    hosts.create.mockResolvedValue({ ...host, ...key });
+  const enrolment = { command: 'docker run ...', expiresAt: since };
+  const enrolmentDto = {
+    command: 'docker run ...',
+    expiresAt: since.toISOString(),
+  };
+
+  it('adds a host and answers with its enrolment command', async () => {
+    hosts.createAgentHost.mockResolvedValue({ host, enrolment });
 
     const response = await server.inject({
       method: 'POST',
       url: '/virtual-machines/hosts',
-      payload: { name: 'KVM 1', address: 'kvm1.example.com', username: 'root' },
+      payload: {
+        kind: 'agent',
+        name: 'KVM 1',
+        address: 'rebroid.example.com',
+      },
     });
 
     expect(response.statusCode).toBe(201);
-    expect(response.json()).toMatchObject({ id: 'host-1', ...key });
-    expect(response.body).not.toContain('PRIVATE KEY');
-    expect(hosts.create).toHaveBeenCalledWith({
+    expect(response.json()).toMatchObject({
+      host: { id: 'host-1', kind: 'agent' },
+      enrolment: enrolmentDto,
+      publicKey: null,
+    });
+    expect(hosts.createAgentHost).toHaveBeenCalledWith({
+      name: 'KVM 1',
+      address: 'rebroid.example.com',
+    });
+  });
+
+  it('adds an SSH host and answers with the key to authorize', async () => {
+    hosts.createSshHost.mockResolvedValue({ host: sshHost, publicKey: key });
+
+    const response = await server.inject({
+      method: 'POST',
+      url: '/virtual-machines/hosts',
+      payload: {
+        kind: 'ssh',
+        name: 'KVM 1',
+        address: 'kvm1.example.com',
+        username: 'root',
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({
+      host: { id: 'host-1', kind: 'ssh', agent: null, ssh: sshHost.ssh },
+      enrolment: null,
+      publicKey: key,
+    });
+    expect(hosts.createSshHost).toHaveBeenCalledWith({
       name: 'KVM 1',
       address: 'kvm1.example.com',
       username: 'root',
     });
   });
 
-  it('rejects a bad address, port, pool size, fingerprint and unknown fields', async () => {
+  it('rejects a new host of no known kind, with bad fields or with fields of the other kind', async () => {
+    const ssh = { kind: 'ssh', name: 'x', address: 'a', username: 'root' };
     for (const payload of [
-      { name: 'x', address: 'a b', username: 'root' },
-      { name: 'x', address: 'a', username: 'root', port: 70000 },
-      { name: 'x', address: 'a', username: 'root', poolSize: 5 },
-      { name: 'x', address: 'a', username: 'root', hostKeyFingerprint: 'abc' },
-      { name: 'x', address: 'a', username: 'root', privateKey: 'x' },
+      { name: 'x', address: 'rebroid.example.com' },
+      { kind: 'local', name: 'x', address: 'rebroid.example.com' },
+      {
+        kind: 'agent',
+        name: 'x',
+        address: 'rebroid.example.com',
+        username: 'root',
+      },
+      { ...ssh, address: 'a b' },
+      { ...ssh, port: 70000 },
+      { ...ssh, poolSize: 3 },
+      { ...ssh, hostKeyFingerprint: 'abc' },
+      { ...ssh, username: undefined },
+      { ...ssh, privateKey: 'x' },
     ]) {
       const response = await server.inject({
         method: 'POST',
@@ -175,70 +250,71 @@ describe('HostsController', () => {
         payload,
       });
       expect(response.statusCode).toBe(400);
+      expect(response.json()).toHaveProperty('fields');
     }
-    expect(hosts.create).not.toHaveBeenCalled();
+    expect(hosts.createAgentHost).not.toHaveBeenCalled();
+    expect(hosts.createSshHost).not.toHaveBeenCalled();
   });
 
-  it('updates, removes and accepts a host key', async () => {
-    hosts.update.mockResolvedValue(host);
-    expect(
-      (
-        await server.inject({
-          method: 'PATCH',
-          url: '/virtual-machines/hosts/host-1',
-          payload: { name: 'Renamed', enabled: false },
-        })
-      ).statusCode,
-    ).toBe(200);
-    expect(hosts.update).toHaveBeenCalledWith('host-1', {
-      name: 'Renamed',
-      enabled: false,
+  it('answers 503 when the key of an SSH host cannot be sealed', async () => {
+    hosts.createSshHost.mockRejectedValue(new ServiceUnavailableException());
+    hosts.rekey.mockRejectedValue(new ServiceUnavailableException());
+    const created = await server.inject({
+      method: 'POST',
+      url: '/virtual-machines/hosts',
+      payload: { kind: 'ssh', name: 'x', address: 'a', username: 'root' },
     });
-
-    expect(
-      (
-        await server.inject({
-          method: 'POST',
-          url: '/virtual-machines/hosts/host-1/accept-host-key',
-          payload: { fingerprint },
-        })
-      ).statusCode,
-    ).toBe(204);
-    expect(hosts.acceptHostKey).toHaveBeenCalledWith('host-1', fingerprint);
-
-    expect(
-      (
-        await server.inject({
-          method: 'POST',
-          url: '/virtual-machines/hosts/host-1/accept-host-key',
-          payload: { fingerprint: 'nope' },
-        })
-      ).statusCode,
-    ).toBe(400);
-
-    expect(
-      (
-        await server.inject({
-          method: 'DELETE',
-          url: '/virtual-machines/hosts/host-1',
-        })
-      ).statusCode,
-    ).toBe(204);
-    expect(hosts.remove).toHaveBeenCalledWith('host-1');
+    const rekeyed = await server.inject({
+      method: 'POST',
+      url: '/virtual-machines/hosts/host-1/rekey',
+    });
+    expect([created.statusCode, rekeyed.statusCode]).toEqual([503, 503]);
   });
 
-  it('connects to a host now and returns the host', async () => {
-    hosts.reconnect.mockResolvedValue(host);
+  it('refuses null for a field of an update, which would clear it', async () => {
+    for (const field of [
+      'name',
+      'enabled',
+      'address',
+      'port',
+      'username',
+      'hostKeyFingerprint',
+    ]) {
+      const response = await server.inject({
+        method: 'PATCH',
+        url: '/virtual-machines/hosts/host-1',
+        payload: { [field]: null },
+      });
+      expect([field, response.statusCode]).toEqual([field, 400]);
+    }
+    expect(hosts.update).not.toHaveBeenCalled();
+  });
+
+  it('accepts a host key', async () => {
+    const accept = (value: string) =>
+      server.inject({
+        method: 'POST',
+        url: '/virtual-machines/hosts/host-1/accept-host-key',
+        payload: { fingerprint: value },
+      });
+
+    expect((await accept(fingerprint)).statusCode).toBe(204);
+    expect(hosts.acceptHostKey).toHaveBeenCalledWith('host-1', fingerprint);
+    expect((await accept('nope')).statusCode).toBe(400);
+  });
+
+  it('connects to an SSH host now and returns it', async () => {
+    hosts.reconnect.mockResolvedValue(sshHost);
     const response = await server.inject({
       method: 'POST',
       url: '/virtual-machines/hosts/host-1/reconnect',
     });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ id: host.id, kind: 'ssh' });
+    expect(response.json()).toMatchObject({ id: 'host-1', kind: 'ssh' });
     expect(hosts.reconnect).toHaveBeenCalledWith('host-1');
   });
 
-  it('passes the from= addresses of the request to the public-key response and the re-key', async () => {
+  it('passes the from= addresses to the public key and the new key', async () => {
     hosts.getPublicKey.mockResolvedValue(key);
     hosts.rekey.mockResolvedValue({ ...key, pending: true });
 
@@ -247,9 +323,10 @@ describe('HostsController', () => {
       url: '/virtual-machines/hosts/host-1/public-key?from=192.0.2.10,198.51.100.0/24',
     });
     expect(read.json()).toEqual(key);
-    expect(hosts.getPublicKey).toHaveBeenCalledWith('host-1', {
-      from: ['192.0.2.10', '198.51.100.0/24'],
-    });
+    expect(hosts.getPublicKey).toHaveBeenCalledWith('host-1', [
+      '192.0.2.10',
+      '198.51.100.0/24',
+    ]);
 
     const rekey = await server.inject({
       method: 'POST',
@@ -257,7 +334,7 @@ describe('HostsController', () => {
     });
     expect(rekey.statusCode).toBe(200);
     expect(rekey.json()).toMatchObject({ pending: true });
-    expect(hosts.rekey).toHaveBeenCalledWith('host-1', { from: undefined });
+    expect(hosts.rekey).toHaveBeenCalledWith('host-1', undefined);
 
     const bad = await server.inject({
       method: 'GET',
@@ -266,42 +343,117 @@ describe('HostsController', () => {
     expect(bad.statusCode).toBe(400);
   });
 
+  it('makes a new enrolment command', async () => {
+    hosts.enrol.mockResolvedValue(enrolment);
+
+    const response = await server.inject({
+      method: 'POST',
+      url: '/virtual-machines/hosts/host-1/enrolment',
+      payload: { address: '[2001:db8::1]:8444' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(enrolmentDto);
+    expect(hosts.enrol).toHaveBeenCalledWith('host-1', '[2001:db8::1]:8444');
+  });
+
+  it.each([
+    ['rebroid', 200],
+    ['Rebroid.example.com:3444', 200],
+    ['192.0.2.1', 200],
+    ['192.0.2.1:65535', 200],
+    ['[2001:db8::1]', 200],
+    ['', 400],
+    ['2001:db8::1', 400],
+    ['rebroid.example.com:', 400],
+    ['rebroid.example.com:0', 400],
+    ['rebroid.example.com:65536', 400],
+    ['admin@rebroid.example.com', 400],
+    ['rebroid.example.com/agents', 400],
+    ['rebroid.example.com?x=1', 400],
+    ['https://rebroid.example.com', 400],
+    ['rebroid.example.com;reboot', 400],
+    ['rebroid\n.example.com', 400],
+    ['a'.repeat(256), 400],
+    [3444, 400],
+  ])('answers the address %j with %i', async (address, status) => {
+    hosts.enrol.mockResolvedValue(enrolment);
+
+    const response = await server.inject({
+      method: 'POST',
+      url: '/virtual-machines/hosts/host-1/enrolment',
+      payload: { address },
+    });
+
+    expect(response.statusCode).toBe(status);
+  });
+
+  it('updates and removes a host', async () => {
+    hosts.update.mockResolvedValue(host);
+    const updated = await server.inject({
+      method: 'PATCH',
+      url: '/virtual-machines/hosts/host-1',
+      payload: { name: 'Renamed', enabled: false },
+    });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json()).toMatchObject({ id: 'host-1', kind: 'agent' });
+    expect(hosts.update).toHaveBeenCalledWith('host-1', {
+      name: 'Renamed',
+      enabled: false,
+    });
+
+    await server.inject({
+      method: 'PATCH',
+      url: '/virtual-machines/hosts/host-1',
+      payload: { address: 'kvm2.example.com', port: 2222, username: 'admin' },
+    });
+    expect(hosts.update).toHaveBeenLastCalledWith('host-1', {
+      address: 'kvm2.example.com',
+      port: 2222,
+      username: 'admin',
+    });
+
+    const removed = await server.inject({
+      method: 'DELETE',
+      url: '/virtual-machines/hosts/host-1',
+    });
+    expect(removed.statusCode).toBe(204);
+    expect(hosts.remove).toHaveBeenCalledWith('host-1');
+  });
+
+  it('rejects an update without a change, with a bad name or with an unknown field', async () => {
+    for (const payload of [
+      {},
+      { name: ' x' },
+      { enabled: 'no' },
+      { address: 'a b' },
+      { port: 0 },
+      { hostKeyFingerprint: 'abc' },
+      { name: 'x', poolSize: 3 },
+    ]) {
+      const response = await server.inject({
+        method: 'PATCH',
+        url: '/virtual-machines/hosts/host-1',
+        payload,
+      });
+      expect(response.statusCode).toBe(400);
+    }
+    expect(hosts.update).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['NotFound', 404],
     ['Unsupported', 422],
     ['ConnectionLost', 503],
     ['Denied', 502],
   ] as const)('maps %s to %i', async (kind, status) => {
-    hosts.getPublicKey.mockRejectedValue(new LibvirtAdapterError(kind));
+    hosts.remove.mockRejectedValue(new LibvirtAdapterError(kind));
 
     const response = await server.inject({
-      method: 'GET',
-      url: '/virtual-machines/hosts/host-1/public-key',
+      method: 'DELETE',
+      url: '/virtual-machines/hosts/host-1',
     });
 
     expect(response.statusCode).toBe(status);
-  });
-
-  it('answers 503 for a create or re-key without a keyring', async () => {
-    hosts.create.mockRejectedValue(new ServiceUnavailableException());
-    hosts.rekey.mockRejectedValue(new ServiceUnavailableException());
-
-    expect(
-      (
-        await server.inject({
-          method: 'POST',
-          url: '/virtual-machines/hosts',
-          payload: { name: 'x', address: 'a', username: 'root' },
-        })
-      ).statusCode,
-    ).toBe(503);
-    expect(
-      (
-        await server.inject({
-          method: 'POST',
-          url: '/virtual-machines/hosts/host-1/rekey',
-        })
-      ).statusCode,
-    ).toBe(503);
   });
 });

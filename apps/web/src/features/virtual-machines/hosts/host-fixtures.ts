@@ -1,11 +1,17 @@
-import type { VirtualMachineHost, VirtualMachineHostPublicKey } from '@/shared/contracts/virtual-machines'
-
-type RemoteOverrides = Partial<NonNullable<VirtualMachineHost['remote']>>
+import type {
+  VirtualMachineHost,
+  VirtualMachineHostEnrolment,
+  VirtualMachineHostPublicKey
+} from '@/shared/contracts/virtual-machines'
 
 export const localHost: VirtualMachineHost = {
   id: 'local',
   name: 'This server',
   kind: 'local',
+  enabled: true,
+  agent: null,
+  openEnrolment: null,
+  ssh: null,
   state: {
     state: 'connected',
     since: '2026-12-17T08:00:00Z',
@@ -13,34 +19,60 @@ export const localHost: VirtualMachineHost = {
   }
 }
 
+export const connectedState: VirtualMachineHost['state'] = {
+  state: 'connected',
+  since: '2026-12-17T09:30:00Z',
+  info: { hostname: 'kvm1', libvirtVersion: '9.0.0', qemuVersion: '7.2.0', kvm: false }
+}
+
+/** A host with an agent. Its agent data exists only while it is connected, as in the API. */
+export const agentHost = (
+  id: string,
+  state: VirtualMachineHost['state'],
+  overrides: Partial<VirtualMachineHost> = {}
+): VirtualMachineHost => ({
+  id,
+  name: id,
+  kind: 'agent',
+  enabled: state.state !== 'disabled',
+  agent: state.state === 'connected' ? { version: '0.9.0', address: '192.0.2.10', duplicate: null } : null,
+  openEnrolment: state.state === 'not-enrolled' ? { refusal: null } : null,
+  ssh: null,
+  state,
+  ...overrides
+})
+
+export const hostEnrolment = (
+  expiresAt = new Date(Date.now() + 15 * 60_000).toISOString()
+): VirtualMachineHostEnrolment => ({
+  command: "docker run -d --name rebroid-host-agent --restart unless-stopped rebroid/host-agent 'example-command'",
+  expiresAt
+})
+
+/** A host Rebroid reaches over SSH. */
 export const sshHost = (
   id: string,
   state: VirtualMachineHost['state'],
-  remote: RemoteOverrides = {},
+  ssh: Partial<NonNullable<VirtualMachineHost['ssh']>> = {},
   name = id
 ): VirtualMachineHost => ({
   id,
   name,
   kind: 'ssh',
-  state,
-  remote: {
+  enabled: state.state !== 'disabled',
+  agent: null,
+  openEnrolment: null,
+  ssh: {
     address: `${id}.example.com`,
     port: 22,
     username: 'root',
-    enabled: true,
-    poolSize: 3,
     pinnedFingerprint: 'SHA256:pinned',
     presentedFingerprint: null,
     keyAuthorized: false,
-    ...remote
-  }
+    ...ssh
+  },
+  state
 })
-
-export const connectedState: VirtualMachineHost['state'] = {
-  state: 'connected',
-  since: '2026-12-17T09:30:00Z',
-  info: { hostname: 'lab-1', libvirtVersion: '9.0.0', qemuVersion: '7.2.0', kvm: false }
-}
 
 export const hostKey: VirtualMachineHostPublicKey = {
   publicKey: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA rebroid',

@@ -32,13 +32,14 @@ export function workflowEncryptionKeys(): readonly string[] | null {
 }
 
 async function provisionFile(file: string, manager: EntityManager) {
-  // A replacement key would strand existing encrypted workflow, webhook or remote host key data.
+  // A replacement key would strand existing encrypted workflow, webhook, SSH host or agent authority data.
   const [stored] = await manager.query<{ encrypted: number }[]>(
     `SELECT EXISTS(SELECT 1 FROM workflow_webhooks WHERE sealedCapability IS NOT NULL)
          OR EXISTS(SELECT 1 FROM automations WHERE inputSecretsJson <> '{}')
          OR EXISTS(SELECT 1 FROM automation_triggers WHERE inputSecretsJson <> '{}')
          OR EXISTS(SELECT 1 FROM workflow_webhook_listeners WHERE inputSecretsJson <> '{}')
-         OR EXISTS(SELECT 1 FROM libvirt_hosts WHERE sealedPrivateKey IS NOT NULL) AS encrypted`,
+         OR EXISTS(SELECT 1 FROM libvirt_hosts WHERE sealedPrivateKey IS NOT NULL)
+         OR EXISTS(SELECT 1 FROM agent_authority) AS encrypted`,
   );
   if (stored.encrypted) throw new WorkflowKeyringUnavailable();
   await mkdir(dirname(file), { recursive: true, mode: 0o700 });

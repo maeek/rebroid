@@ -22,11 +22,11 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn()
 }))
 
+vi.mock('@/lib/http/force-off-virtual-machine', () => ({ forceOffVirtualMachine: mocks.forceOff }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
   startVirtualMachineAction: mocks.start,
   resumeVirtualMachineAction: mocks.resume,
   shutdownVirtualMachineAction: mocks.shutdown,
-  forceOffVirtualMachineAction: mocks.forceOff,
   pauseVirtualMachineAction: mocks.pause,
   rebootVirtualMachineAction: mocks.reboot,
   resetVirtualMachineAction: mocks.reset,
@@ -44,7 +44,7 @@ const target = { hostId: 'lab-1', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' }
 const host = {
   hostId: 'lab-1',
   name: 'Lab',
-  kind: 'ssh',
+  kind: 'agent',
   state: 'connected',
   available: true,
   stale: false,
@@ -165,6 +165,67 @@ describe('lifecycle results', () => {
     })
     expect(mocks.autostart).toHaveBeenCalledWith(target.hostId, target.uuid, true)
     expect(machines()?.[0]?.autostart).toBe(true)
+  })
+})
+
+describe('Force off while another action is pending', () => {
+  const startHanging = (result: { current: ReturnType<typeof useVirtualMachineActionRunner> }) => {
+    let finish: (value: unknown) => void = () => undefined
+    mocks.start.mockReturnValue(new Promise(resolve => (finish = resolve)))
+    let pending: Promise<unknown> = Promise.resolve()
+    act(() => {
+      pending = result.current.run(target, 'start')
+    })
+    return async () => {
+      finish(actionOk({ host, machine: summary('running') }))
+      await pending
+    }
+  }
+
+  it('runs at once, and the overtaken action does not put its older state back', async () => {
+    const { result } = renderHook(() => useVirtualMachineActionRunner(), { wrapper })
+    const finishStart = startHanging(result)
+    expect(result.current.blocks(target, 'force-off')).toBe(false)
+    expect(result.current.blocks(target, 'reboot')).toBe(true)
+
+    mocks.forceOff.mockResolvedValue(actionOk({ host, machine: summary('crashed') }))
+    await act(async () => {
+      await result.current.run(target, 'force-off')
+    })
+    expect(mocks.forceOff).toHaveBeenCalledWith(target.hostId, target.uuid)
+    expect(machines()?.[0]?.state).toBe('crashed')
+    expect(result.current.pending(target)).toBe('start')
+
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    await act(finishStart)
+    expect(machines()?.[0]?.state).toBe('crashed')
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: virtualMachineListQueryKey })
+    expect(result.current.pending(target)).toBeUndefined()
+  })
+
+  it('keeps the result of the other action when Force off fails', async () => {
+    const { result } = renderHook(() => useVirtualMachineActionRunner(), { wrapper })
+    const finishStart = startHanging(result)
+    mocks.forceOff.mockResolvedValue(actionError({ message: 'No.', code: 'conflict' }))
+    await act(async () => {
+      await result.current.run(target, 'force-off')
+    })
+    await act(finishStart)
+    expect(machines()?.[0]?.state).toBe('running')
+  })
+
+  it('runs one Force off at a time and lets nothing else start beside it', async () => {
+    const { result } = renderHook(() => useVirtualMachineActionRunner(), { wrapper })
+    mocks.forceOff.mockReturnValue(new Promise(() => undefined))
+    act(() => void result.current.run(target, 'force-off'))
+    expect(result.current.pending(target)).toBe('force-off')
+    expect(result.current.blocks(target, 'force-off')).toBe(true)
+    await act(async () => {
+      expect(await result.current.run(target, 'force-off')).toMatchObject({ ok: false, error: { code: 'conflict' } })
+      expect(await result.current.run(target, 'start')).toMatchObject({ ok: false, error: { code: 'conflict' } })
+    })
+    expect(mocks.forceOff).toHaveBeenCalledTimes(1)
+    expect(mocks.start).not.toHaveBeenCalled()
   })
 })
 

@@ -1,15 +1,15 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { definitionDeviceKinds } from '../../libvirt/contracts/libvirt-machine-definition';
-import type { DefinitionDeviceKind } from '../../libvirt/contracts/libvirt-machine-definition';
-import type {
-  GuestAddressSource,
-  MachineCompatibility,
-  MachineGuestInfo,
-  MachineHealth,
-  MachineHealthMessage,
-  MachinePendingChanges,
-  SupportStatus,
-} from '../../libvirt/contracts/libvirt-machine-insights';
+import {
+  definitionDeviceKinds,
+  type DefinitionDeviceKind,
+  type GuestAddressSource,
+  type MachineCompatibility,
+  type MachineGuestInfo,
+  type MachineHealth,
+  type MachineHealthMessage,
+  type MachinePendingChanges,
+  type SupportStatus,
+} from '@rebroid/libvirt-adapter/contracts';
 
 const nullableNumber = { type: Number, nullable: true } as const;
 const nullableString = { type: String, nullable: true } as const;

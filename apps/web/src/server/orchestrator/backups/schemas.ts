@@ -69,7 +69,8 @@ const restoreWarningsSchema = z.looseObject({
     .array(
       z.looseObject({ deviceId: z.string(), name: z.string(), gatewayName: z.string(), containerName: z.string() })
     )
-    .optional()
+    .optional(),
+  agentHosts: z.array(namedDeviceSchema).optional()
 })
 
 const restorePreflightReportSchema = z.looseObject({

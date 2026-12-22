@@ -8,6 +8,8 @@ import { resolveContainerEngine } from "./container-engine.mjs";
 const engine = resolveContainerEngine();
 const defaultEnvironment = { ...process.env };
 for (const name of [
+  "REBROID_AGENT_BIND_ADDRESS",
+  "REBROID_AGENT_PORT",
   "REBROID_IMAGE_TAG",
   "REBROID_HTTPS_PORT",
   "REBROID_PORT",
@@ -24,6 +26,7 @@ for (const name of [
   "EXTERNAL_DISPLAY_WEBRTC_UDP_PORT",
   "TEST_EXTERNAL_DISPLAY_WEBRTC_UDP_PORT",
   "CONTAINER_ENGINE_SOCKET",
+  "TEST_AGENT_PORT",
   "TEST_LIBVIRT_DIR",
   "TEST_LIBVIRT_QEMU_DIR",
 ]) {
@@ -77,7 +80,13 @@ function assertUnprivileged(service) {
   assert(!service.cap_add?.length);
 }
 
-function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
+function checkStack(
+  { services },
+  httpsPort,
+  mediaPort,
+  engineSocket,
+  agentPort = "3444",
+) {
   const { rebroid } = services;
   const display = services["display-sidecar"];
   const firewall = services["firewall-agent"];
@@ -116,9 +125,14 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
       `${service.image} needs the platform network`,
     );
   }
-  assert.equal(rebroid.ports.length, 1, "rebroid publishes only HTTPS");
-  assert.equal(String(rebroid.ports[0].published), httpsPort);
-  assert.equal(rebroid.ports[0].target, 3443);
+  assert.deepEqual(
+    rebroid.ports.map(({ published, target }) => [String(published), target]),
+    [
+      [httpsPort, 3443],
+      [agentPort, 3444],
+    ],
+    "rebroid publishes only HTTPS and the port for host agents",
+  );
 
   // The image starts as root and runs `all` with its own health check.
   assert(rebroid.user == null && rebroid.command == null);
@@ -247,7 +261,7 @@ assert.equal(
   "shared-secrets",
 );
 assert.equal(
-  checkStack(test, "3001", "40101", dockerSocket),
+  checkStack(test, "3001", "40101", dockerSocket, "3445"),
   "shared-test-secrets",
 );
 // The libvirt override is test-stack only: it mounts the libvirt directory and
@@ -319,6 +333,45 @@ assert.deepEqual(
   Object.keys(withAdapter.services).sort(),
   [...Object.keys(imageOf), "egress-adapter"].sort(),
 );
+// host-agent names the image libvirt hosts run; its profile keeps `up` from
+// starting it here.
+const withAgent = loadCompose(productionFiles, { COMPOSE_PROFILES: "host-agent" });
+const agentService = withAgent.services["host-agent"];
+assert(agentService, "compose.yaml needs the host-agent image entry");
+assert.deepEqual(agentService.profiles, ["host-agent"]);
+assert.equal(agentService.image, "ghcr.io/maeek/rebroid/host-agent:latest");
+assert(agentService.build, "host-agent needs a build");
+assert.equal(agentService.platform, "linux/amd64");
+assert(!agentService.ports?.length && agentService.network_mode == null);
+// Directories, not sockets, so a libvirt restart does not break the agent.
+assert.deepEqual(
+  agentService.volumes.map(({ type, source, target, read_only = false }) => ({
+    type,
+    source,
+    target,
+    read_only,
+  })),
+  [
+    {
+      type: "volume",
+      source: "host-agent",
+      target: "/var/lib/rebroid-agent",
+      read_only: false,
+    },
+    {
+      type: "bind",
+      source: "/var/run/libvirt",
+      target: "/var/run/libvirt",
+      read_only: false,
+    },
+    {
+      type: "bind",
+      source: "/var/lib/libvirt/qemu",
+      target: "/var/lib/libvirt/qemu",
+      read_only: true,
+    },
+  ],
+);
 // Plain published names: `up --build` builds them, `pull` fetches a release.
 for (const [serviceName, service] of Object.entries(production.services)) {
   assert.equal(
@@ -382,7 +435,10 @@ for (const [, list] of bakeSource.matchAll(/^\s*inherits\s*=\s*\[([^\]]*)\]/gm))
     );
   }
 }
-const localImages = Object.values(withAdapter.services).map(({ image }) => {
+const localImages = Object.values({
+  ...withAdapter.services,
+  ...withAgent.services,
+}).map(({ image }) => {
   const name = /^ghcr\.io\/maeek\/rebroid\/([a-z-]+):latest$/.exec(image)?.[1];
   assert(name, `${image} needs a ghcr.io/maeek/rebroid/<name>:latest name`);
   return name;
@@ -398,17 +454,27 @@ assert.match(
   ),
   /'localhost\/rebroid\/gapps-patcher:local'/,
 );
-// Releases run the adapter image published with their own tag.
-assert.match(
-  readFileSync(
-    new URL(
-      "../apps/orchestrator/src/config/app-config-sections.ts",
-      import.meta.url,
-    ),
-    "utf8",
+// Releases run the adapter and agent images published with their own tag.
+const appConfigSections = readFileSync(
+  new URL(
+    "../apps/orchestrator/src/config/app-config-sections.ts",
+    import.meta.url,
   ),
-  /`ghcr\.io\/maeek\/rebroid\/egress-adapter:\$\{tag\}`/,
+  "utf8",
 );
+assert.match(
+  appConfigSections,
+  /`ghcr\.io\/maeek\/rebroid\/\$\{name\}:\$\{tag\}`/,
+);
+for (const name of ["egress-adapter", "host-agent"]) {
+  assert(appConfigSections.includes(`publishedImage(env, '${name}')`));
+}
+// The enrolment command names the port the stack publishes.
+assert.match(
+  appConfigSections,
+  /publicPort: environmentNumber\(env\.REBROID_AGENT_PORT, port\)/,
+);
+assert.equal(test.services.rebroid.environment.REBROID_AGENT_PORT, "3445");
 assert.equal(production.networks.platform.name, "rebroid-platform");
 assert.equal(test.networks.platform.name, "rebroid-test-platform");
 assert.equal(
@@ -430,16 +496,20 @@ for (const service of Object.values(test.services)) {
 }
 checkStack(
   loadCompose(productionFiles, {
+    REBROID_AGENT_PORT: "4445",
     REBROID_HTTPS_PORT: "4443",
     DISPLAY_WEBRTC_UDP_PORT: "42000",
   }),
   "4443",
   "42000",
   dockerSocket,
+  "4445",
 );
 checkStack(
   loadCompose(testFiles, {
     REBROID_PORT: "4444",
+    TEST_AGENT_PORT: "4446",
+    REBROID_AGENT_PORT: "4445",
     TEST_DISPLAY_WEBRTC_UDP_PORT: "42001",
     DISPLAY_WEBRTC_UDP_PORT: "42000",
     CONTAINER_ENGINE_SOCKET: "/run/podman/podman.sock",
@@ -447,6 +517,7 @@ checkStack(
   "4444",
   "42001",
   "/run/podman/podman.sock",
+  "4446",
 );
 function checkBroker({ services }, port, keyVolume) {
   const broker = services["external-adb"];
@@ -517,11 +588,14 @@ const behindProxy = loadCompose(proxyFiles);
 checkStack(behindProxy, "3443", "40000", dockerSocket);
 checkBroker(behindProxy, 40002, "external-adb-keys");
 for (const name of ["rebroid", "display-sidecar", "external-adb"]) {
-  assert.equal(behindProxy.services[name].ports.length, 1);
   assert.equal(behindProxy.services[name].ports[0].host_ip, "127.0.0.1");
 }
+// Host agents connect past the proxy.
+assert.equal(behindProxy.services.rebroid.ports[1].host_ip, "0.0.0.0");
 
 const proxiedRelease = loadCompose(proxyFiles, {
+  REBROID_AGENT_BIND_ADDRESS: "192.0.2.12",
+  REBROID_AGENT_PORT: "4445",
   REBROID_PROXY_BIND_ADDRESS: "192.0.2.10",
   REBROID_HTTPS_PORT: "4443",
   REBROID_TRUSTED_PROXIES: "192.0.2.20,2001:db8:1::/64",
@@ -529,9 +603,10 @@ const proxiedRelease = loadCompose(proxyFiles, {
   DISPLAY_WEBRTC_UDP_PORT: "42000",
   EXTERNAL_DISPLAY_WEBRTC_UDP_PORT: "42002",
 });
-checkStack(proxiedRelease, "4443", "42000", dockerSocket);
+checkStack(proxiedRelease, "4443", "42000", dockerSocket, "4445");
 checkBroker(proxiedRelease, 42002, "external-adb-keys");
 assert.equal(proxiedRelease.services.rebroid.ports[0].host_ip, "192.0.2.10");
+assert.equal(proxiedRelease.services.rebroid.ports[1].host_ip, "192.0.2.12");
 // Settings reach containers only through .env, not the shell.
 assert.equal(
   proxiedRelease.services.rebroid.environment.REBROID_TRUSTED_PROXIES,
@@ -596,12 +671,12 @@ assert.equal(
 // Only rebroid reads deploy/.env, when it exists, and needs none of it. The
 // others get only the variables listed under their environment, so secrets in
 // .env stay out of the sidecars and the host-network agent. The egress-adapter
-// entry never runs from Compose.
+// and host-agent entries never run from Compose.
 const composeDocument = parseDocument(
   readFileSync(new URL("../deploy/compose.yaml", import.meta.url), "utf8"),
 ).toJS();
 for (const [name, service] of Object.entries(composeDocument.services)) {
-  if (name === "egress-adapter") continue;
+  if (name === "egress-adapter" || name === "host-agent") continue;
   assert.deepEqual(
     service.env_file,
     name === "rebroid" ? [{ path: ".env", required: false }] : undefined,
@@ -689,6 +764,16 @@ assert.match(
   /^HEALTHCHECK [^\n]*\\\n\s+CMD \["egress-adapter", "health"\]$/m,
 );
 assert.match(egressAdapterDockerfile, /^ENTRYPOINT \["egress-adapter"\]$/m);
+const hostAgentDockerfile = readFileSync(
+  new URL("../apps/host-agent/Dockerfile", import.meta.url),
+  "utf8",
+);
+assert.match(
+  hostAgentDockerfile,
+  /^ENTRYPOINT \["\/sbin\/tini", "--", "node", "dist\/index\.js"\]$/m,
+);
+assert.doesNotMatch(hostAgentDockerfile, /^(EXPOSE|HEALTHCHECK) /m);
+assert.match(appDockerfile, /^EXPOSE 3102 3443 3444$/m);
 const orchestratorEntrypoint = readFileSync(
   new URL("../apps/orchestrator/docker-entrypoint.sh", import.meta.url),
   "utf8",

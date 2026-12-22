@@ -1,8 +1,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { InventoryReadEvent } from '../inventory/inventory-read-types';
 import type { Caller } from '../scope/caller';
@@ -10,6 +9,7 @@ import { openMetadataDatabase } from '../testing/metadata-database';
 import { machineMetadataLimits } from './machine-metadata.rules';
 import { MachineMetadataService } from './machine-metadata.service';
 import { MachineMetadataStore } from './machine-metadata.store';
+import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const web = { hostId: 'a', uuid: seedA.machines[0].uuid };
@@ -43,7 +43,7 @@ const setup = async ({ graceDays = 30 }: { graceDays?: number } = {}) => {
     const store = new MachineMetadataStore(database.repository);
     await store.onModuleInit();
     const model = new InventoryReadModel(
-      fake.hostsPort,
+      inMemoryHostsPort(fake),
       fake.inventoryPort,
       fake.eventsPort,
       store,

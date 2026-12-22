@@ -1,109 +1,171 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
-import { DialogFooter, DialogHeader } from '@/components/ui/dialog'
+import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
+import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
-  ResponsiveDialogTitle,
-  useResponsiveDialogMode
+  ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
 import { toast } from '@/hooks/use-toast'
-import { cn } from '@/lib/utils'
 import { createHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
-import { HostAccessKey } from './host-access-key'
-import { HostConnectStatus } from './host-connect-status'
-import { hostKeyUnavailable, virtualMachineHostsQueryKey } from './host-model'
-import { KeyChangedNotice, KeyUnavailableNotice } from './host-sections'
+import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
+import { AddHostStepper, type AddedHostKind } from './add-host-stepper'
+import { AddSshHostSteps, type SshStep } from './add-ssh-host-steps'
+import { AgentAddressField, HostDialogBody, HostEnrolmentStep } from './host-dialog-parts'
+import { useHostEnrolment } from './host-enrolment'
+import { virtualMachineHostsQueryKey } from './host-model'
 import type { ActionError } from '@/shared/actions/action-result'
 import type {
+  CreateVirtualMachineHostInput,
   VirtualMachineCreatedHost,
-  VirtualMachineHost,
-  VirtualMachineHostPublicKey
+  VirtualMachineHost
 } from '@/shared/contracts/virtual-machines'
 
-type Draft = { name: string; address: string; port: string; username: string; poolSize: string; fingerprint: string }
-
-const emptyDraft: Draft = { name: '', address: '', port: '22', username: '', poolSize: '3', fingerprint: '' }
-
-const Body = ({ children }: { children: React.ReactNode }) => {
-  const mode = useResponsiveDialogMode()
-  return <div className={cn('grid gap-4', mode === 'drawer' && 'min-h-0 overflow-y-auto px-5 pb-5')}>{children}</div>
+type Draft = {
+  kind: AddedHostKind
+  name: string
+  /** Null until the admin edits it, so the field starts with this page's own host name. */
+  agentAddress: string | null
+  address: string
+  port: string
+  username: string
+  fingerprint: string
 }
 
-const toInput = (draft: Draft) => ({
-  name: draft.name.trim(),
-  address: draft.address.trim(),
-  username: draft.username.trim(),
-  port: Number(draft.port),
-  poolSize: Number(draft.poolSize),
-  ...(draft.fingerprint.trim() ? { hostKeyFingerprint: draft.fingerprint.trim() } : {})
-})
+const emptyDraft: Draft = {
+  kind: 'agent',
+  name: '',
+  agentAddress: null,
+  address: '',
+  port: '22',
+  username: '',
+  fingerprint: ''
+}
 
-export type Step = 'details' | 'authorize' | 'connect'
-const steps: Step[] = ['details', 'authorize', 'connect']
+const toInput = (draft: Draft): CreateVirtualMachineHostInput =>
+  draft.kind === 'agent'
+    ? { kind: 'agent', name: draft.name.trim(), address: (draft.agentAddress ?? defaultAgentAddress()).trim() }
+    : {
+        kind: 'ssh',
+        name: draft.name.trim(),
+        address: draft.address.trim(),
+        port: Number(draft.port),
+        username: draft.username.trim(),
+        ...(draft.fingerprint.trim() ? { hostKeyFingerprint: draft.fingerprint.trim() } : {})
+      }
 
-/** The three steps, with the current one marked for assistive technology. */
-const Stepper = ({ current }: { current: Step }) => {
+const KindOption = ({ kind, title, description }: { kind: AddedHostKind; title: string; description: string }) => (
+  <RadioOption value={kind}>
+    <span className='grid min-w-0 gap-0.5 py-2'>
+      <span className='font-medium'>{title}</span>
+      <span className='text-xs text-foreground-muted'>{description}</span>
+    </span>
+  </RadioOption>
+)
+
+const SshFields = ({
+  draft,
+  fieldError,
+  onChange
+}: {
+  draft: Draft
+  fieldError: (field: string) => string | undefined
+  onChange: (patch: Partial<Draft>) => void
+}) => {
   const t = useTranslations('virtualMachines.hosts.addDialog')
-  const index = steps.indexOf(current)
   return (
-    <nav aria-label={t('stepsLabel')}>
-      <p className='sr-only'>
-        {t('stepOf', { current: String(index + 1), total: String(steps.length), name: t(`steps.${current}`) })}
-      </p>
-      <ol
-        aria-hidden='true'
-        className='flex min-w-0 items-center gap-2 text-xs'
+    <>
+      <div className='grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]'>
+        <FormField
+          layout='vertical'
+          label={t('sshAddress')}
+          required
+          error={fieldError('address')}
+        >
+          <Input
+            name='address'
+            required
+            autoComplete='off'
+            autoCapitalize='none'
+            spellCheck={false}
+            value={draft.address}
+            onChange={event => onChange({ address: event.target.value })}
+          />
+        </FormField>
+        <FormField
+          layout='vertical'
+          label={t('port')}
+          error={fieldError('port')}
+        >
+          <Input
+            name='port'
+            type='number'
+            inputMode='numeric'
+            min={1}
+            max={65_535}
+            value={draft.port}
+            onChange={event => onChange({ port: event.target.value })}
+          />
+        </FormField>
+      </div>
+      <FormField
+        layout='vertical'
+        label={t('username')}
+        required
+        error={fieldError('username')}
       >
-        {steps.map((step, position) => (
-          <li
-            key={step}
-            data-step={step}
-            data-current={step === current || undefined}
-            className={cn(
-              'flex min-w-0 items-center gap-2',
-              step === current ? 'font-medium text-foreground' : 'text-foreground-muted',
-              step !== current && 'max-sm:hidden'
-            )}
+        <Input
+          name='username'
+          required
+          autoComplete='off'
+          autoCapitalize='none'
+          spellCheck={false}
+          value={draft.username}
+          onChange={event => onChange({ username: event.target.value })}
+        />
+      </FormField>
+      <Disclosure className='grid gap-4'>
+        <DisclosureSummary className='flex items-center gap-2 text-sm font-medium'>
+          <DisclosureChevron direction='right' />
+          {t('advanced')}
+        </DisclosureSummary>
+        <div className='grid min-w-0 gap-4 pt-4'>
+          <FormField
+            layout='vertical'
+            label={t('fingerprint')}
+            description={t('fingerprintDescription')}
+            error={fieldError('hostKeyFingerprint')}
           >
-            <span
-              className={cn(
-                'grid size-5 shrink-0 place-items-center rounded-full border text-[0.6875rem] tabular-nums',
-                step === current ? 'border-primary bg-primary text-primary-foreground' : 'border-surface-border',
-                position < index && 'border-success/40 bg-success/12 text-success'
-              )}
-            >
-              {position + 1}
-            </span>
-            <span className='truncate'>{t(`steps.${step}`)}</span>
-            {position < steps.length - 1 ? (
-              <span
-                aria-hidden='true'
-                className='h-px w-6 shrink-0 bg-surface-border max-sm:hidden'
-              />
-            ) : null}
-          </li>
-        ))}
-      </ol>
-    </nav>
+            <Input
+              name='hostKeyFingerprint'
+              autoComplete='off'
+              autoCapitalize='none'
+              spellCheck={false}
+              className='font-mono'
+              value={draft.fingerprint}
+              onChange={event => onChange({ fingerprint: event.target.value })}
+            />
+          </FormField>
+        </div>
+      </Disclosure>
+    </>
   )
 }
 
 /**
- * Three steps that end when the first connection succeeds: the connection details, the key to authorize on the host,
- * and the live connection status. The host is saved when the first step is submitted, because that is when its key
- * exists; after that the dialog follows the host's state.
+ * The connection and its details first, which saves the host. Then what the admin does on the host: run the agent's
+ * command, or authorize the SSH key. Each follows the host's state until it is connected. Closing drops the command.
  */
 export const AddHostDialog = ({
   open,
@@ -114,37 +176,40 @@ export const AddHostDialog = ({
   open: boolean
   hosts: VirtualMachineHost[]
   onOpenChange: (open: boolean) => void
-  /** Opens past the first step with a host already added, for previews. */
-  initial?: { created: VirtualMachineCreatedHost; step: Step }
+  /** Opens with a connection chosen or with a host already added, for previews. */
+  initial?: { kind: AddedHostKind; created?: VirtualMachineCreatedHost; step?: SshStep }
 }) => {
   const t = useTranslations('virtualMachines.hosts.addDialog')
+  const agent = useTranslations('virtualMachines.hosts.agent')
+  const kinds = useTranslations('virtualMachines.hosts.kind')
+  const ssh = useTranslations('virtualMachines.hosts.ssh')
+  const connectionLabel = useId()
   const queryClient = useQueryClient()
   const router = useRouter()
-  const nameRef = useRef<HTMLInputElement>(null)
-  const [draft, setDraft] = useState(emptyDraft)
+  const [draft, setDraft] = useState<Draft>({ ...emptyDraft, kind: initial?.kind ?? emptyDraft.kind })
   const [pending, setPending] = useState(false)
-  /** A key generated from this dialog; it replaces the one the host came with and is not read back. */
-  const [freshKey, setFreshKey] = useState<VirtualMachineHostPublicKey | null>(null)
   const [failure, setFailure] = useState<ActionError | null>(null)
   const [created, setCreated] = useState<VirtualMachineCreatedHost | null>(initial?.created ?? null)
-  const [step, setStep] = useState<Step>(initial?.step ?? 'details')
-  const set = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }))
-  const ready = draft.name.trim() !== '' && draft.address.trim() !== '' && draft.username.trim() !== ''
+  const enrol = useHostEnrolment(initial?.created?.enrolment ?? undefined)
+  const input = toInput(draft)
+  const ready = input.name !== '' && input.address !== '' && (input.kind === 'agent' || input.username !== '')
 
+  const change = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }))
   const submit = async () => {
     if (!ready || pending) return
     setPending(true)
     setFailure(null)
     try {
-      const result = await createHostAction(toInput(draft))
+      const result = await createHostAction(input)
       if (!result.ok) {
         setFailure(result.error)
         return
       }
+      const { host, enrolment } = result.data
+      if (enrolment) enrol.open(enrolment)
       setCreated(result.data)
-      setStep('authorize')
       await queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
-      toast({ title: t('toastCreated', { name: result.data.name }), variant: 'success' })
+      toast({ title: t('toastCreated', { name: host.name }), variant: 'success' })
     } finally {
       setPending(false)
     }
@@ -152,93 +217,142 @@ export const AddHostDialog = ({
 
   const fieldError = (field: string) => failure?.fieldErrors?.[field]?.[0]
   const general = failure && !failure.fieldErrors ? failure : null
-  const liveHost: VirtualMachineHost | undefined = created
-    ? (hosts.find(host => host.id === created.id) ?? created)
-    : undefined
-  const connected = liveHost?.state.state === 'connected'
-  const current: Step = created && connected ? 'connect' : step
-
-  let stepContent: React.ReactNode = null
-  let stepFooter: React.ReactNode = null
-  if (created && liveHost) {
-    if (current === 'authorize') {
-      stepContent = (
-        <HostAccessKey
-          hostId={created.id}
-          username={created.remote?.username ?? ''}
-          seed={created}
-          fixed={freshKey ?? undefined}
-        />
-      )
-      stepFooter = (
-        <>
-          <Button
-            type='button'
-            variant='secondary'
-            onClick={() => onOpenChange(false)}
-          >
-            {t('finishLater')}
-          </Button>
-          <Button
-            type='button'
-            onClick={() => setStep('connect')}
-          >
-            {t('keyAdded')}
-          </Button>
-        </>
-      )
-    } else if (connected) {
-      stepContent = (
-        <Notice
-          tone='success'
-          title={t('connected')}
-          description={t('connectedDescription', { name: created.name })}
-        />
-      )
-      stepFooter = (
-        <Button
-          type='button'
-          onClick={() => {
-            onOpenChange(false)
-            router.push(`/virtual-machines/hosts/${encodeURIComponent(created.id)}`)
-          }}
-        >
-          {t('done')}
-        </Button>
-      )
-    } else {
-      stepContent = (
-        <div className='grid min-w-0 gap-4'>
-          {liveHost.state.state === 'host-key-changed' ? <KeyChangedNotice host={liveHost} /> : null}
-          {hostKeyUnavailable(liveHost) ? (
-            <KeyUnavailableNotice
-              host={liveHost}
-              onRekeyed={setFreshKey}
-            />
-          ) : null}
-          <HostConnectStatus host={liveHost} />
-        </div>
-      )
-      stepFooter = (
-        <>
-          <Button
-            type='button'
-            variant='secondary'
-            onClick={() => setStep('authorize')}
-          >
-            {t('back')}
-          </Button>
-          <Button
-            type='button'
-            variant='secondary'
-            onClick={() => onOpenChange(false)}
-          >
-            {t('finishLater')}
-          </Button>
-        </>
-      )
-    }
+  const host = created ? (hosts.find(candidate => candidate.id === created.host.id) ?? created.host) : null
+  const close = () => onOpenChange(false)
+  const openHost = () => {
+    onOpenChange(false)
+    if (host) router.push(`/virtual-machines/hosts/${encodeURIComponent(host.id)}`)
   }
+
+  let content = (
+    <>
+      <AddHostStepper
+        kind={draft.kind}
+        current='details'
+      />
+      <DialogHeader>
+        <ResponsiveDialogTitle className='pe-8'>{t('title')}</ResponsiveDialogTitle>
+        <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
+      </DialogHeader>
+      <form
+        className='grid min-w-0 gap-4'
+        onSubmit={event => {
+          event.preventDefault()
+          void submit()
+        }}
+      >
+        <fieldset
+          disabled={pending}
+          className='grid min-w-0 gap-4'
+        >
+          <div className='grid min-w-0 gap-1.5'>
+            <p
+              id={connectionLabel}
+              className='text-sm font-medium'
+            >
+              {t('connection')}
+            </p>
+            <RadioGroup<AddedHostKind>
+              aria-labelledby={connectionLabel}
+              disabled={pending}
+              value={draft.kind}
+              onValueChange={kind => {
+                setFailure(null)
+                change({ kind })
+              }}
+              className='grid gap-1'
+            >
+              <KindOption
+                kind='agent'
+                title={kinds('agent')}
+                description={t('agentDescription')}
+              />
+              <KindOption
+                kind='ssh'
+                title={kinds('ssh')}
+                description={ssh('description')}
+              />
+            </RadioGroup>
+          </div>
+          <FormField
+            layout='vertical'
+            label={t('name')}
+            required
+            error={fieldError('name')}
+          >
+            <Input
+              name='name'
+              required
+              maxLength={80}
+              autoComplete='off'
+              value={draft.name}
+              onChange={event => change({ name: event.target.value })}
+            />
+          </FormField>
+          {draft.kind === 'agent' ? (
+            <AgentAddressField
+              value={draft.agentAddress ?? defaultAgentAddress()}
+              error={fieldError('address')}
+              onChange={agentAddress => change({ agentAddress })}
+            />
+          ) : (
+            <SshFields
+              draft={draft}
+              fieldError={fieldError}
+              onChange={change}
+            />
+          )}
+        </fieldset>
+        {general ? (
+          <Notice
+            tone='danger'
+            title={general.message}
+            requestId={general.requestId}
+          />
+        ) : null}
+        <DialogActions
+          onCancel={close}
+          cancelDisabled={pending}
+          disabled={!ready}
+          pending={pending}
+          pendingLabel={t('pending')}
+          submitLabel={t('submit')}
+        />
+      </form>
+    </>
+  )
+  if (host && created?.publicKey)
+    content = (
+      <AddSshHostSteps
+        host={host}
+        publicKey={created.publicKey}
+        initialStep={initial?.step}
+        onClose={close}
+        onDone={openHost}
+      />
+    )
+  else if (host)
+    content = (
+      <>
+        <AddHostStepper
+          kind='agent'
+          current='agent'
+        />
+        <DialogHeader>
+          <ResponsiveDialogTitle className='min-w-0 pe-8 [overflow-wrap:anywhere]'>
+            {t('agentTitle', { name: host.name })}
+          </ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>{agent('description')}</ResponsiveDialogDescription>
+        </DialogHeader>
+        <HostEnrolmentStep
+          host={host}
+          enrol={enrol}
+          address={input.address}
+          onClose={close}
+          onDone={openHost}
+        />
+      </>
+    )
 
   return (
     <ResponsiveDialog
@@ -251,169 +365,14 @@ export const AddHostDialog = ({
         setDraft(emptyDraft)
         setFailure(null)
         setCreated(null)
-        setStep('details')
+        enrol.clear()
       }}
     >
       <ResponsiveDialogContent
         dialogClassName='sm:max-w-2xl'
         drawerClassName='max-h-[92dvh]'
       >
-        {created && liveHost ? (
-          <Body>
-            <Stepper current={current} />
-            <DialogHeader>
-              <ResponsiveDialogTitle className='min-w-0 pe-8 [overflow-wrap:anywhere]'>
-                {t(current === 'authorize' ? 'authorizeTitle' : 'connectTitle', { name: created.name })}
-              </ResponsiveDialogTitle>
-              <ResponsiveDialogDescription>
-                {t(current === 'authorize' ? 'authorizeDescription' : 'connectDescription')}
-              </ResponsiveDialogDescription>
-            </DialogHeader>
-            {stepContent}
-            <DialogFooter>{stepFooter}</DialogFooter>
-          </Body>
-        ) : (
-          <Body>
-            <Stepper current='details' />
-            <DialogHeader>
-              <ResponsiveDialogTitle className='pe-8'>{t('title')}</ResponsiveDialogTitle>
-              <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>
-            </DialogHeader>
-            <form
-              className='grid min-w-0 gap-4'
-              onSubmit={event => {
-                event.preventDefault()
-                void submit()
-              }}
-            >
-              <fieldset
-                disabled={pending}
-                className='grid min-w-0 gap-4'
-              >
-                <FormField
-                  layout='vertical'
-                  label={t('name')}
-                  required
-                  error={fieldError('name')}
-                >
-                  <Input
-                    ref={nameRef}
-                    name='name'
-                    required
-                    maxLength={80}
-                    autoComplete='off'
-                    value={draft.name}
-                    onChange={event => set({ name: event.target.value })}
-                  />
-                </FormField>
-                <div className='grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]'>
-                  <FormField
-                    layout='vertical'
-                    label={t('address')}
-                    required
-                    error={fieldError('address')}
-                  >
-                    <Input
-                      name='address'
-                      required
-                      autoComplete='off'
-                      autoCapitalize='none'
-                      spellCheck={false}
-                      value={draft.address}
-                      onChange={event => set({ address: event.target.value })}
-                    />
-                  </FormField>
-                  <FormField
-                    layout='vertical'
-                    label={t('port')}
-                    error={fieldError('port')}
-                  >
-                    <Input
-                      name='port'
-                      type='number'
-                      inputMode='numeric'
-                      min={1}
-                      max={65_535}
-                      value={draft.port}
-                      onChange={event => set({ port: event.target.value })}
-                    />
-                  </FormField>
-                </div>
-                <FormField
-                  layout='vertical'
-                  label={t('username')}
-                  required
-                  error={fieldError('username')}
-                >
-                  <Input
-                    name='username'
-                    required
-                    autoComplete='off'
-                    autoCapitalize='none'
-                    spellCheck={false}
-                    value={draft.username}
-                    onChange={event => set({ username: event.target.value })}
-                  />
-                </FormField>
-                <Disclosure className='grid gap-4'>
-                  <DisclosureSummary className='flex items-center gap-2 text-sm font-medium'>
-                    <DisclosureChevron direction='right' />
-                    {t('advanced')}
-                  </DisclosureSummary>
-                  <div className='grid min-w-0 gap-4 pt-4'>
-                    <FormField
-                      layout='vertical'
-                      label={t('poolSize')}
-                      description={t('poolSizeDescription')}
-                      error={fieldError('poolSize')}
-                    >
-                      <Input
-                        name='poolSize'
-                        type='number'
-                        inputMode='numeric'
-                        min={1}
-                        max={4}
-                        value={draft.poolSize}
-                        onChange={event => set({ poolSize: event.target.value })}
-                      />
-                    </FormField>
-                    <FormField
-                      layout='vertical'
-                      label={t('fingerprint')}
-                      description={t('fingerprintDescription')}
-                      error={fieldError('hostKeyFingerprint')}
-                    >
-                      <Input
-                        name='hostKeyFingerprint'
-                        autoComplete='off'
-                        autoCapitalize='none'
-                        spellCheck={false}
-                        className='font-mono'
-                        value={draft.fingerprint}
-                        onChange={event => set({ fingerprint: event.target.value })}
-                      />
-                    </FormField>
-                  </div>
-                </Disclosure>
-              </fieldset>
-              {general ? (
-                <Notice
-                  tone='danger'
-                  title={general.message}
-                  requestId={general.requestId}
-                />
-              ) : null}
-              <DialogActions
-                onCancel={() => onOpenChange(false)}
-                cancelDisabled={pending}
-                disabled={!ready}
-                pending={pending}
-                pendingLabel={t('pending')}
-                submitLabel={t('submit')}
-              />
-            </form>
-          </Body>
-        )}
+        <HostDialogBody>{content}</HostDialogBody>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

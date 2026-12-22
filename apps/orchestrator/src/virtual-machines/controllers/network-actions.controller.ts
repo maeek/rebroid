@@ -15,7 +15,7 @@ import {
   ApiOperation,
   ApiParam,
 } from '@nestjs/swagger';
-import type { NetworkRef } from '../../libvirt/contracts/libvirt-network';
+import type { NetworkRef } from '@rebroid/libvirt-adapter/contracts';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { networkDto } from '../dto/host-inventory.dto';
 import {

@@ -1,6 +1,7 @@
 {
   "hostState": {
     "disabled": "Wyłączony",
+    "not-enrolled": "Oczekuje na agenta",
     "connecting": "Łączenie",
     "connected": "Połączony",
     "unreachable": "Nieosiągalny",
@@ -18,6 +19,9 @@
     "protocol-error": "Host wysłał nieoczekiwaną odpowiedź.",
     "host-key-changed": "Klucz hosta się zmienił.",
     "key_unavailable": "Nie można otworzyć klucza prywatnego hosta.",
+    "agent-disconnected": "Agent na hoście nie jest połączony.",
+    "agent-incompatible": "Wersja agenta nie działa z tą wersją Rebroid.",
+    "agent-link-unavailable": "Rebroid nie może przyjmować połączeń agentów.",
     "unknown": "Nie udało się połączyć z hostem."
   },
   "action": {
@@ -39,24 +43,22 @@
     "shutdown": {
       "title": "Zamknąć system {name}?",
       "description": "System gościa zostanie poproszony o zamknięcie i może to chwilę potrwać. Niezapisane dane w gościu mogą zostać utracone, jeśli nie zamknie swoich programów.",
-      "confirm": "Zamknij system",
-      "pending": "Zamykanie systemu"
+      "confirm": "Zamknij system"
     },
     "force-off": {
       "title": "Wymusić wyłączenie {name}?",
       "description": "Maszyna zostanie wyłączona natychmiast, jak po odłączeniu zasilania. Niezapisane dane w systemie gościa zostaną utracone.",
-      "confirm": "Wymuś wyłączenie",
-      "pending": "Wymuszanie wyłączenia"
+      "confirm": "Wymuś wyłączenie"
     },
     "reset": {
       "title": "Zresetować {name}?",
       "description": "Maszyna uruchomi się ponownie natychmiast, bez zamykania systemu gościa. Niezapisane dane w systemie gościa zostaną utracone.",
-      "confirm": "Resetuj",
-      "pending": "Resetowanie"
+      "confirm": "Resetuj"
     }
   },
   "hostNotice": {
     "unknown": {
+      "not-enrolled": "Host {name} oczekuje na agenta. Jego maszyny nie są jeszcze znane.",
       "connecting": "Łączenie z hostem {name}. Jego maszyny nie są jeszcze znane.",
       "unreachable": "Host {name} jest nieosiągalny. Jego maszyny nie są jeszcze znane.",
       "unsupported": "Host {name} nie jest obsługiwany. Jego maszyny nie są jeszcze znane.",
@@ -64,6 +66,7 @@
       "disabled": "Host {name} jest wyłączony."
     },
     "stale": {
+      "not-enrolled": "Host {name} oczekuje na agenta. Stany z {time}.",
       "connecting": "Ponowne łączenie z hostem {name}. Stany z {time}.",
       "unreachable": "Host {name} jest nieosiągalny. Stany z {time}.",
       "unsupported": "Host {name} nie jest obsługiwany. Stany z {time}.",
@@ -1077,7 +1080,7 @@
     "gridLabel": "Hosty",
     "add": "Dodaj hosta",
     "emptyTitle": "Brak hostów",
-    "emptyDescription": "Dodaj zdalnego hosta, aby uruchamiać na nim maszyny wirtualne.",
+    "emptyDescription": "Dodaj hosta, aby uruchamiać na nim maszyny wirtualne.",
     "columns": {
       "name": "Nazwa",
       "kind": "Rodzaj",
@@ -1086,13 +1089,13 @@
       "qemu": "QEMU",
       "kvm": "KVM",
       "machines": "Maszyny",
-      "console": "Konsola",
       "cpuUse": "Użycie CPU",
       "memoryUse": "Użycie pamięci"
     },
     "kind": {
       "local": "Lokalny",
-      "ssh": "SSH"
+      "ssh": "SSH",
+      "agent": "Agent"
     },
     "kvm": {
       "yes": "Tak",
@@ -1101,13 +1104,12 @@
     "console": {
       "open": "Otwarta",
       "idle": "Bezczynna",
-      "notApplicable": "Nie dotyczy",
-      "unknown": "Nieznany",
       "failure": {
         "console_forwarding_refused": "Host odrzucił kanał konsoli."
       }
     },
     "open": "Otwórz {name}",
+    "copy": "Kopiuj: {what}",
     "accessKey": {
       "intro": "Rebroid loguje się do hosta kluczem, nigdy hasłem. Klucz trafia do pliku authorized_keys użytkownika {user} na hoście: ~{user}/.ssh/authorized_keys.",
       "command": "Uruchom na hoście jako {user}",
@@ -1121,7 +1123,6 @@
       "restrict": "Dodatkowo ogranicz to konto (opcjonalnie)",
       "sshd": "Blok sshd_config",
       "sshdDescription": "Dodaj go do /etc/ssh/sshd_config na hoście i przeładuj sshd. Ogranicza to, co {user} może otworzyć przez SSH.",
-      "copy": "Kopiuj: {what}",
       "loadFailed": "Nie udało się wczytać klucza",
       "pendingTitle": "Nowy klucz czeka",
       "pending": "Rebroid loguje się starym kluczem, dopóki host nie zaakceptuje nowego. Dodaj nową linię do authorized_keys; Rebroid próbuje nowego klucza przy każdym ponownym łączeniu, co najwyżej co 30 sekund. Stara linia może zostać do tego czasu.",
@@ -1163,6 +1164,8 @@
       "libvirt": "Wersja libvirt",
       "qemu": "Wersja QEMU",
       "kvm": "KVM",
+      "agentVersion": "Wersja agenta",
+      "agentAddress": "Adres agenta",
       "machines": "Maszyny",
       "console": "Kanał konsoli",
       "consoleFailure": "Ostatni błąd konsoli",
@@ -1187,15 +1190,15 @@
     },
     "connection": {
       "title": "Połączenie",
-      "description": "Gdzie i jak Rebroid łączy się z hostem.",
+      "description": "Nazwa hosta i to, czy Rebroid go używa.",
+      "sshDescription": "Gdzie i jak Rebroid łączy się z hostem.",
       "name": "Nazwa",
       "address": "Adres",
       "port": "Port",
       "username": "Użytkownik",
       "enabled": "Włączony",
-      "enabledDescription": "Z wyłączonym hostem Rebroid się nie łączy.",
-      "poolSize": "Rozmiar puli wywołań",
-      "poolSizeDescription": "Równoległe wywołania libvirt do hosta, od 1 do 4.",
+      "enabledDescription": "Agent wyłączonego hosta nie jest wpuszczany.",
+      "sshEnabledDescription": "Z wyłączonym hostem Rebroid się nie łączy.",
       "save": "Zapisz",
       "saving": "Zapisywanie",
       "usernameDescription": "Użytkownik SSH, jako który loguje się Rebroid.",
@@ -1215,6 +1218,34 @@
       "rekeyedDescription": "Skopiuj, czego potrzebujesz, zanim wyjdziesz. Rebroid nie pokaże tego klucza ponownie.",
       "rekeyDescription": "Rebroid generuje nowy klucz i pokazuje go, dopóki nie opuścisz tej strony. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie.",
       "rekeyDescriptionAuthorized": "Rebroid generuje nowy klucz i pokazuje go, dopóki nie opuścisz tej strony, potem już nigdy. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie."
+    },
+    "agent": {
+      "title": "Agent",
+      "description": "Agent łączy się z Rebroid z hosta.",
+      "command": "Uruchom to na hoście",
+      "commandDescription": "Uruchamia agenta w Dockerze. Polecenie działa raz, do <time></time>.",
+      "expired": "Polecenie wygasło.",
+      "waiting": "Oczekiwanie na połączenie agenta. Widok odświeża się sam.",
+      "connected": "Host {hostname} jest połączony z adresu {address}.",
+      "duplicate": "Odrzucono innego agenta z tożsamością tego hosta. Ostatnia próba: <time></time>, z adresu {address}.",
+      "refused": {
+        "incompatible": "Odrzucono agenta z adresu {address}. Jego wersja nie działa z tą wersją Rebroid.",
+        "not-ready": "Agent z adresu {address} połączył się, ale nie ma dostępu do libvirt.",
+        "other-host": "Odrzucono agenta z adresu {address}. Działa na innej maszynie niż ten host SSH."
+      },
+      "renew": "Nowe polecenie rejestracji",
+      "renewTitle": "Utworzyć nowe polecenie dla hosta {name}?",
+      "renewDescription": "Obecny agent działa, dopóki nowe polecenie uruchomione na hoście go nie zastąpi.",
+      "renewPending": "Tworzenie",
+      "renewFailed": "Nie udało się utworzyć polecenia"
+    },
+    "ssh": {
+      "title": "Ten host używa SSH",
+      "description": "Niezalecane. Działa wolniej, a niektóre funkcje wymagają agenta.",
+      "switch": "Przełącz na agenta",
+      "dialogTitle": "Przełącz hosta {name} na agenta",
+      "dialogDescription": "Host pozostaje na SSH, dopóki agent się nie połączy. Jego maszyny zachowują właścicieli, tagi i notatki.",
+      "create": "Utwórz polecenie"
     },
     "links": {
       "networks": "Sieci",
@@ -1248,7 +1279,7 @@
       "confirm": "Usuń",
       "pending": "Usuwanie",
       "section": "Strefa zagrożenia",
-      "dialogDescription": "Usunięcie hosta {name} zamyka jego połączenia. Maszyny i aplikacje, które z niego korzystają, przestają działać i są widoczne tylko dla administratorów. Ich rekordy zostają na okres karencji, a ponowne dodanie hosta je przywraca.",
+      "dialogDescription": "Usunięcie hosta {name} zamyka jego połączenia. Maszyny i aplikacje, które z niego korzystają, przestają działać i są widoczne tylko dla administratorów. Ich rekordy są usuwane po okresie karencji.",
       "impact": {
         "title": "{count, plural, one {# maszyna przestaje działać} few {# maszyny przestają działać} many {# maszyn przestaje działać} other {# maszyny przestają działać}}",
         "none": "Nie znaleziono maszyn na tym hoście.",
@@ -1263,35 +1294,36 @@
       "removed": "Usunięto hosta",
       "createFailed": "Nie udało się dodać hosta",
       "saveFailed": "Nie udało się zapisać hosta",
-      "acceptFailed": "Nie udało się zaakceptować klucza hosta",
-      "rekeyFailed": "Nie udało się wygenerować nowego klucza",
       "removeFailed": "Nie udało się usunąć hosta"
     },
     "addDialog": {
       "title": "Dodaj hosta",
-      "description": "Rebroid łączy się z hostem przez SSH i korzysta z jego demona libvirt. Rebroid zapisuje hosta i generuje jego klucz; następny krok pokazuje, gdzie ten klucz trafia.",
+      "description": "Dodaj hosta libvirt, aby uruchamiać na nim maszyny wirtualne.",
       "stepsLabel": "Kroki dodawania hosta",
       "stepOf": "Krok {current} z {total}: {name}",
       "steps": {
         "details": "Dane",
         "authorize": "Autoryzacja",
-        "connect": "Połączenie"
+        "connect": "Połączenie",
+        "agent": "Agent"
       },
+      "connection": "Połączenie",
+      "agentDescription": "Na hoście działa agent Rebroid, który zarządza jego libvirt.",
       "name": "Nazwa",
-      "address": "Adres",
+      "address": "Adres Rebroid",
       "port": "Port",
       "username": "Użytkownik",
-      "usernameDescription": "Użytkownik SSH na hoście, jako który loguje się Rebroid.",
       "advanced": "Zaawansowane",
-      "poolSize": "Rozmiar puli wywołań",
-      "poolSizeDescription": "Równoległe wywołania libvirt do hosta, od 1 do 4.",
       "fingerprint": "Oczekiwany odcisk klucza hosta",
       "fingerprintDescription": "Opcjonalnie. Rebroid odrzuca hosta, który przedstawi inny klucz. Bez niego pierwsze połączenie przypina klucz przedstawiony przez hosta.",
-      "submit": "Dodaj hosta i przejdź dalej",
+      "addressDescription": "Agent łączy się z tym adresem. Bez portu Rebroid dodaje port, na którym przyjmuje agentów.",
+      "sshAddress": "Adres",
+      "submit": "Dodaj hosta",
       "pending": "Dodawanie",
       "authorizeTitle": "Autoryzuj Rebroid na hoście {name}",
       "authorizeDescription": "Dodaj klucz Rebroid do hosta. Dopóki go tam nie ma, nic się nie połączy.",
-      "keyAdded": "Dodałem klucz",
+      "keyAdded": "Klucz został dodany",
+      "agentTitle": "Uruchom agenta na hoście {name}",
       "finishLater": "Zamknij",
       "back": "Wstecz",
       "connectTitle": "Połącz z hostem {name}",
@@ -1333,7 +1365,7 @@
         "retrying": "Rebroid próbuje dalej; wybierz Spróbuj teraz, aby połączyć od razu.",
         "hostKeyChanged": "Rebroid nie połączy się, dopóki nowy klucz hosta nie zostanie zaakceptowany.",
         "keyUnavailable": "Wygeneruj nowy klucz, a potem autoryzuj go na hoście.",
-        "disabled": "Host jest wyłączony, więc Rebroid się nie łączy. Włącz Włączony w sekcji Połączenie."
+        "disabled": "Host jest wyłączony, więc Rebroid się nie łączy. Włącz go w sekcji Połączenie."
       },
       "autoRetry": "Rebroid ponawia próby też sam, co kilka sekund i nie rzadziej niż co 30 sekund, a ten widok odświeża się sam.",
       "tryNow": "Spróbuj teraz",
@@ -1345,10 +1377,8 @@
       "title": "Filtruj hosty",
       "kind": "Typ",
       "state": "Stan",
-      "console": "Konsola",
       "anyKind": "Dowolny typ",
-      "anyState": "Dowolny stan",
-      "anyConsole": "Dowolna konsola"
+      "anyState": "Dowolny stan"
     },
     "actions": {
       "enable": "Włącz",
@@ -1456,6 +1486,8 @@
       "unreachable": "Rebroid nie może połączyć się z {name}",
       "connecting": "Łączenie z {name}",
       "since": "W tym stanie od",
+      "not-enrolled": "{name} oczekuje na agenta",
+      "unsupported": "{name} nie jest obsługiwany",
       "disabled": "Host {name} jest wyłączony"
     }
   },
@@ -2941,6 +2973,7 @@
     "running": "Maszyna jest uruchomiona.",
     "forceOff": "Najpierw ją wyłącz",
     "forceOffDescription": "Jak odłączenie zasilania: niezapisana praca w gościu przepadnie.",
+    "forceOffPending": "Wyłączanie…",
     "confirm": "Usuń maszynę",
     "pending": "Usuwanie…",
     "done": "Usunięto {name}.",

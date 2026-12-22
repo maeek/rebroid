@@ -3,13 +3,13 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast, toastFailure } from '@/hooks/use-toast'
+import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import {
   adoptVirtualMachineAction,
   assignVirtualMachineOwnerAction,
   releaseVirtualMachineAction
 } from '@/server/orchestrator/virtual-machines/actions/adoption-actions'
 import {
-  forceOffVirtualMachineAction,
   shutdownVirtualMachineAction,
   startVirtualMachineAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
@@ -37,11 +37,11 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () =>
   assignVirtualMachineOwnerAction: vi.fn(),
   releaseVirtualMachineAction: vi.fn()
 }))
+vi.mock('@/lib/http/force-off-virtual-machine', () => ({ forceOffVirtualMachine: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
   startVirtualMachineAction: vi.fn(),
   resumeVirtualMachineAction: vi.fn(),
   shutdownVirtualMachineAction: vi.fn(),
-  forceOffVirtualMachineAction: vi.fn(),
   pauseVirtualMachineAction: vi.fn(),
   rebootVirtualMachineAction: vi.fn(),
   resetVirtualMachineAction: vi.fn(),
@@ -359,15 +359,33 @@ describe('lifecycle from the list', () => {
   })
 
   it('asks before forcing a machine off', async () => {
-    vi.mocked(forceOffVirtualMachineAction).mockResolvedValue(
+    vi.mocked(forceOffVirtualMachine).mockResolvedValue(
       actionOk({ host: previewList.hosts[0], machine: { ...build, state: 'shutoff' as const } })
     )
     renderPage()
     await openMenu('build-ubuntu', 'Force off…')
     const dialog = await screen.findByRole('dialog', { name: 'Force off Build server?' })
-    expect(forceOffVirtualMachineAction).not.toHaveBeenCalled()
+    expect(forceOffVirtualMachine).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Force off' }))
-    await waitFor(() => expect(forceOffVirtualMachineAction).toHaveBeenCalledWith('local', build.uuid))
+    await waitFor(() => expect(forceOffVirtualMachine).toHaveBeenCalledWith('local', build.uuid))
+  })
+
+  it('offers only Force off while another action on the machine hangs', async () => {
+    vi.mocked(shutdownVirtualMachineAction).mockReturnValue(new Promise(() => undefined))
+    vi.mocked(forceOffVirtualMachine).mockResolvedValue(
+      actionOk({ host: previewList.hosts[0], machine: { ...build, state: 'shutoff' as const } })
+    )
+    renderPage()
+    fireEvent.click(within(row('build-ubuntu')).getByRole('button', { name: 'Shut down build-ubuntu' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Shut down' }))
+    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    fireEvent.contextMenu(row('build-ubuntu'))
+    expect(await screen.findByRole('menuitem', { name: 'Reboot' })).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Force off…' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Force off' }))
+    await waitFor(() => expect(forceOffVirtualMachine).toHaveBeenCalledWith('local', build.uuid))
   })
 })
 

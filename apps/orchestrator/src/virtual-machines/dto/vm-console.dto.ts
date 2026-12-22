@@ -7,7 +7,7 @@ import { IsIn, IsString } from 'class-validator';
 import type {
   ConsoleSetupAppliesAt,
   MachineConsoleInfo,
-} from '../../libvirt/contracts/libvirt-console.port';
+} from '@rebroid/libvirt-adapter/contracts';
 import type { VmConsoleInfo } from '../console/vm-console.service';
 
 const vncStates = [

@@ -1,6 +1,6 @@
 import { Body, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import {
   AssignMachineOwnerDto,
   MachineAnnotationDto,

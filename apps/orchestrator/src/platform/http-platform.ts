@@ -1,5 +1,4 @@
-import { BadRequestException, ValidationPipe, type Type } from '@nestjs/common';
-import type { ValidationError } from 'class-validator';
+import type { Type } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import {
@@ -10,6 +9,7 @@ import fastifyHelmet from '@fastify/helmet';
 import { LogController } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
+import { HttpValidationPipe } from '../common/http-validation.pipe';
 import { HttpErrorEnvelopeFilter } from './http-error-envelope.filter';
 import { PinoNestLogger } from './pino-nest-logger';
 import { secretHeaders } from '@rebroid/core/access/headers';
@@ -23,19 +23,6 @@ const redactedLogPaths = [
   ...secretHeaders.map((name) => `req.headers["${name}"]`),
   'res.headers["set-cookie"]',
 ];
-
-class HttpValidationPipe extends ValidationPipe {
-  override createExceptionFactory() {
-    const defaultFactory = super.createExceptionFactory();
-    return (errors: ValidationError[] = []) => {
-      const exception = defaultFactory(errors) as BadRequestException;
-      return new BadRequestException({
-        ...(exception.getResponse() as object),
-        fields: errors.map(({ property }) => property),
-      });
-    };
-  }
-}
 
 const shouldDisableResponseCache = (url: string) => {
   const path = url.split('?')[0] ?? url;

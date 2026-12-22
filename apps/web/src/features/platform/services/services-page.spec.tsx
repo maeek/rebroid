@@ -182,7 +182,7 @@ describe('PlatformServicesPage', () => {
     const hostEntry = (
       hostId: string,
       name: string,
-      kind: 'local' | 'ssh',
+      kind: 'local' | 'agent' | 'ssh',
       state: string,
       extra: Record<string, unknown> = {}
     ): ServiceHealth => ({
@@ -196,13 +196,13 @@ describe('PlatformServicesPage', () => {
       services: {
         ...servicesPreviewHealth.services,
         libvirt: {
-          local: hostEntry('local', 'This host', 'local', 'connected', {
-            console: { lastFailure: null, sshSession: 'n/a' }
-          }),
-          lab: hostEntry('lab', 'Lab server', 'ssh', 'unreachable', {
+          local: hostEntry('local', 'This host', 'local', 'connected'),
+          lab: hostEntry('lab', 'Lab server', 'agent', 'unreachable'),
+          rack: hostEntry('rack', 'Rack server', 'agent', 'connected'),
+          attic: hostEntry('attic', 'Attic server', 'ssh', 'connected', {
             console: { lastFailure: null, sshSession: 'idle' }
           }),
-          rack: hostEntry('rack', 'Rack server', 'ssh', 'connected', {
+          cellar: hostEntry('cellar', 'Cellar server', 'ssh', 'connected', {
             console: {
               lastFailure: { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00Z' },
               sshSession: 'open'
@@ -223,31 +223,39 @@ describe('PlatformServicesPage', () => {
       return locale ? renderWithLocale(ui, locale) : render(ui)
     }
 
-    it('lists one row per host with its state and console line', () => {
+    it('lists one row per host with its state and kind', () => {
       renderPage(withHosts)
 
       const local = screen.getByRole('row', { name: 'View details for This host' })
       expect(local).toHaveTextContent('Healthy')
-      expect(local).toHaveTextContent('Console: local socket')
       expect(local).toHaveTextContent('Local host')
       const lab = screen.getByRole('row', { name: 'View details for Lab server' })
       expect(lab).toHaveTextContent('Offline')
-      expect(lab).toHaveTextContent('Console: SSH session idle')
       expect(within(lab).getByRole('link', { name: 'Lab server' })).toHaveAttribute(
         'href',
         '/virtual-machines/hosts/lab'
       )
       const rack = screen.getByRole('row', { name: 'View details for Rack server' })
-      expect(rack).toHaveTextContent('Console: last channel was refused')
       expect(rack).toHaveTextContent('Remote host')
+      expect(rack).not.toHaveTextContent('Console')
+    })
+
+    it('shows the console line of SSH hosts', () => {
+      renderPage(withHosts)
+      expect(screen.getByRole('row', { name: 'View details for Attic server' })).toHaveTextContent(
+        'Console: SSH session idle'
+      )
+      expect(screen.getByRole('row', { name: 'View details for Cellar server' })).toHaveTextContent(
+        'Console: last channel was refused'
+      )
     })
 
     it('lists them in Polish', () => {
       renderPage(withHosts, 'pl')
 
       const lab = screen.getByRole('row', { name: /Lab server/ })
-      expect(lab).toHaveTextContent('Konsola: sesja SSH bezczynna')
       expect(lab).toHaveTextContent('Host zdalny')
+      expect(screen.getByRole('row', { name: /Attic server/ })).toHaveTextContent('Konsola: sesja SSH bezczynna')
     })
 
     it('shows one row for the backend when the hosts could not be read', () => {

@@ -372,6 +372,7 @@ describe('RestoreCoordinator', () => {
             expect.objectContaining({ deviceId: expect.any(String) }),
           ],
           egressRoutes: [],
+          agentHosts: [],
           untrackedVolumes: [UNTRACKED],
         },
       }),

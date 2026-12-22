@@ -19,6 +19,7 @@ import type {
   VirtualMachineGuestInfo,
   VirtualMachineHealth,
   VirtualMachineHost,
+  VirtualMachineHostEnrolment,
   VirtualMachineHostPublicKey,
   VirtualMachineHostResources,
   VirtualMachineList,
@@ -46,8 +47,16 @@ import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 type Schemas = OrchestratorApiSchemas
 
-const hostStateName = z.enum(['disabled', 'connecting', 'connected', 'unreachable', 'unsupported', 'host-key-changed'])
-const hostKind = z.enum(['local', 'ssh'])
+const hostStateName = z.enum([
+  'disabled',
+  'not-enrolled',
+  'connecting',
+  'connected',
+  'unreachable',
+  'unsupported',
+  'host-key-changed'
+])
+const hostKind = z.enum(['local', 'agent', 'ssh'])
 
 const warningSchema = z.object({ code: z.literal('xml-unreadable'), message: z.string() })
 
@@ -401,26 +410,37 @@ const hostStateSchema = z.object({
     .optional()
 })
 
-const hostShape = {
+export const hostSchema = contractObject<VirtualMachineHost>()({
   id: z.string(),
   name: z.string(),
   kind: hostKind,
-  state: hostStateSchema,
-  remote: z
+  enabled: z.boolean(),
+  agent: z
+    .object({
+      version: z.string(),
+      address: z.string(),
+      duplicate: z.object({ at: z.string(), address: z.string() }).nullable()
+    })
+    .nullable(),
+  openEnrolment: z
+    .object({
+      refusal: z
+        .object({ reason: z.enum(['incompatible', 'not-ready', 'other-host']), at: z.string(), address: z.string() })
+        .nullable()
+    })
+    .nullable(),
+  ssh: z
     .object({
       address: z.string(),
       port: z.number(),
       username: z.string(),
-      enabled: z.boolean(),
-      poolSize: z.number(),
       pinnedFingerprint: z.string().nullable(),
       presentedFingerprint: z.string().nullable(),
       keyAuthorized: z.boolean()
     })
-    .optional()
-}
-
-export const hostSchema = contractObject<VirtualMachineHost>()(hostShape)
+    .nullable(),
+  state: hostStateSchema
+})
 
 export const hostResourcesSchema = contractObject<VirtualMachineHostResources>()({
   collectedAt: z.string(),
@@ -441,12 +461,9 @@ export const hostResourcesSchema = contractObject<VirtualMachineHostResources>()
 
 export const hostListSchema = z.array(hostSchema)
 
-export const createdHostSchema = contractObject<VirtualMachineCreatedHost>()({
-  ...hostShape,
-  publicKey: z.string(),
-  authorizedKey: z.string(),
-  suggestedSshdConfig: z.string(),
-  pending: z.boolean()
+export const hostEnrolmentSchema = contractObject<VirtualMachineHostEnrolment>()({
+  command: z.string(),
+  expiresAt: z.string()
 })
 
 export const hostPublicKeySchema = contractObject<VirtualMachineHostPublicKey>()({
@@ -454,6 +471,12 @@ export const hostPublicKeySchema = contractObject<VirtualMachineHostPublicKey>()
   authorizedKey: z.string(),
   suggestedSshdConfig: z.string(),
   pending: z.boolean()
+})
+
+export const createdHostSchema = contractObject<VirtualMachineCreatedHost>()({
+  host: hostSchema,
+  enrolment: hostEnrolmentSchema.nullable(),
+  publicKey: hostPublicKeySchema.nullable()
 })
 
 export const networkSchema = contractObject<Schemas['NetworkDto']>()({

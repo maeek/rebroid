@@ -4,7 +4,7 @@ import {
   type NetworkBandwidth,
   type NetworkRate,
   type NetworkSettings,
-} from '../../libvirt/contracts/libvirt-network-config';
+} from '@rebroid/libvirt-adapter/contracts';
 import { isHostOf, parseIp, subnetOf, type IpAddress } from './ip-address';
 
 /** Linux interface names stop at 15 characters. */

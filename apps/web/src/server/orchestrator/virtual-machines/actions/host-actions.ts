@@ -3,74 +3,134 @@
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
+import { auditActorLabel } from '@/server/audit/actor-label'
+import { recordAuditEvent } from '@/server/audit/events'
+import { requireAdmin } from '@/server/auth/authorization'
 import { routeResourceId } from '@/server/http/route-input'
+import { isAgentAddress } from '@/shared/model/virtual-machines/agent-address'
 import { authorizeVirtualMachines } from '../caller'
 import { orchestratorVirtualMachinesClient as client } from '../client'
 import { readHost } from '../reads'
 import type {
-  CreateRemoteHostInput,
-  UpdateRemoteHostInput,
+  CreateVirtualMachineHostInput,
+  UpdateVirtualMachineHostInput,
   VirtualMachineCreatedHost,
   VirtualMachineHost,
+  VirtualMachineHostEnrolment,
   VirtualMachineHostPublicKey
 } from '@/shared/contracts/virtual-machines'
 
 const hostId = routeResourceId
 const hostName = z.string().trim().min(1).max(80)
-const address = z.string().trim().min(1).max(255).regex(/^\S+$/)
+/** Where an agent reaches this instance. */
+const agentAddress = z.string().trim().refine(isAgentAddress)
+const agentAddressMessages = {
+  fieldMessages: { address: 'Enter a host name or an IP address, with a port if needed.' }
+}
+/** Where Rebroid reaches an SSH host. These accept what the orchestrator does, so that a mistake shows at its field. */
+const sshAddress = z
+  .string()
+  .trim()
+  .min(1)
+  .max(253)
+  .regex(/^[A-Za-z0-9._:%-]+$/)
 const port = z.number().int().min(1).max(65_535)
-const username = z.string().trim().min(1).max(64).regex(/^\S+$/)
-const poolSize = z.number().int().min(1).max(4)
+const username = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9._][A-Za-z0-9._-]*$/)
+const knownFingerprint = z
+  .string()
+  .trim()
+  .regex(/^SHA256:[A-Za-z0-9+/]{43}$/)
+const sshMessages = {
+  fieldMessages: {
+    address: 'Enter a host name or an IP address.',
+    username: 'Use letters, digits, dots, dashes and underscores.',
+    hostKeyFingerprint: 'Enter the fingerprint as ssh-keygen prints it, starting with SHA256:.'
+  }
+}
 const fingerprint = z.string().trim().min(1).max(200)
 
-const createInput = z.strictObject({
+const createAgentInput = z.strictObject({ kind: z.literal('agent'), name: hostName, address: agentAddress })
+const createSshInput = z.strictObject({
+  kind: z.literal('ssh'),
   name: hostName,
-  address,
-  port: port.optional(),
+  address: sshAddress,
+  port,
   username,
-  enabled: z.boolean().optional(),
-  poolSize: poolSize.optional(),
-  hostKeyFingerprint: fingerprint.optional()
+  hostKeyFingerprint: knownFingerprint.optional()
 })
-
-const updateInput = z.strictObject({
-  hostId,
-  changes: z
-    .strictObject({
-      name: hostName,
-      address,
-      port,
-      username,
-      enabled: z.boolean(),
-      poolSize,
-      hostKeyFingerprint: fingerprint
-    })
-    .partial()
-    .refine(changes => Object.keys(changes).length > 0, 'Change at least one field.')
-})
-
+const enrolInput = z.strictObject({ hostId, address: agentAddress })
+const hostChanges = z
+  .strictObject({ name: hostName, enabled: z.boolean(), address: sshAddress, port, username })
+  .partial()
+  .refine(changes => Object.keys(changes).length > 0, 'Change at least one field.')
 const acceptInput = z.strictObject({ hostId, fingerprint })
 const hostOnly = z.strictObject({ hostId })
 
-const authorizeAdmin = () => authorizeVirtualMachines('admin')
+const authorizeAdmin = async () => {
+  await authorizeVirtualMachines('admin')
+  return requireAdmin('api')
+}
 
-/** Adds a remote host. The answer carries the new key, which the admin authorizes on the host. */
-export const createHostAction = async (input: CreateRemoteHostInput) =>
+const recordHostEvent = (
+  admin: Awaited<ReturnType<typeof authorizeAdmin>>,
+  action: 'create' | 'enrol' | 'update' | 'accept_host_key' | 'rekey' | 'delete',
+  host: { id: string; name?: string },
+  details?: Record<string, unknown>
+) =>
+  recordAuditEvent({
+    actorUserId: admin.id,
+    actorLabel: auditActorLabel(admin),
+    category: 'virtual_machine',
+    action: `virtual_machine_host.${action}`,
+    resourceType: 'virtual_machine_host',
+    resourceId: host.id,
+    resourceLabel: host.name,
+    details
+  })
+
+/** Adds a host. The answer carries the command that starts its agent, or the key to authorize for SSH. */
+export const createHostAction = async (input: CreateVirtualMachineHostInput) =>
   runSafeAction<VirtualMachineCreatedHost>(
     async () => {
-      await authorizeAdmin()
-      const parsed = parseActionInput(createInput, input)
-      return client.createHost(parsed)
+      const admin = await authorizeAdmin()
+      const parsed =
+        input.kind === 'ssh'
+          ? parseActionInput(createSshInput, input, sshMessages)
+          : parseActionInput(createAgentInput, input, agentAddressMessages)
+      const created = await client.createHost(parsed)
+      recordHostEvent(admin, 'create', created.host, { kind: created.host.kind })
+      return created
     },
     { fallbackMessage: 'Could not add the host.' }
   )
 
-export const updateHostAction = async (id: string, changes: UpdateRemoteHostInput) =>
+/** Makes a new command for the host's agent. An older command stops working at once; the current agent or SSH does not. */
+export const enrolHostAction = async (id: string, address: string) =>
+  runSafeAction<VirtualMachineHostEnrolment>(
+    async () => {
+      const admin = await authorizeAdmin()
+      const parsed = parseActionInput(enrolInput, { hostId: id, address }, agentAddressMessages)
+      const enrolment = await client.enrolHost(parsed.hostId, parsed.address)
+      recordHostEvent(admin, 'enrol', { id: parsed.hostId })
+      return enrolment
+    },
+    { fallbackMessage: 'Could not create the command.' }
+  )
+
+export const updateHostAction = async (id: string, changes: UpdateVirtualMachineHostInput) =>
   runSafeAction<VirtualMachineHost>(
     async () => {
-      await authorizeAdmin()
-      const parsed = parseActionInput(updateInput, { hostId: id, changes })
-      return client.updateHost(parsed.hostId, parsed.changes)
+      const admin = await authorizeAdmin()
+      const parsed = parseActionInput(hostOnly, { hostId: id })
+      const input = parseActionInput(hostChanges, changes, sshMessages)
+      const host = await client.updateHost(parsed.hostId, input)
+      recordHostEvent(admin, 'update', host, { fields: Object.keys(input) })
+      return host
     },
     { fallbackMessage: 'Could not save the host.' }
   )
@@ -79,9 +139,10 @@ export const updateHostAction = async (id: string, changes: UpdateRemoteHostInpu
 export const acceptHostKeyAction = async (id: string, fingerprintValue: string) =>
   runSafeAction<VirtualMachineHost>(
     async () => {
-      await authorizeAdmin()
+      const admin = await authorizeAdmin()
       const parsed = parseActionInput(acceptInput, { hostId: id, fingerprint: fingerprintValue })
       await client.acceptHostKey(parsed.hostId, parsed.fingerprint)
+      recordHostEvent(admin, 'accept_host_key', { id: parsed.hostId }, { fingerprint: parsed.fingerprint })
       return readHost(parsed.hostId)
     },
     { fallbackMessage: 'Could not accept the host key.' }
@@ -91,9 +152,11 @@ export const acceptHostKeyAction = async (id: string, fingerprintValue: string) 
 export const rekeyHostAction = async (id: string) =>
   runSafeAction<VirtualMachineHostPublicKey>(
     async () => {
-      await authorizeAdmin()
+      const admin = await authorizeAdmin()
       const parsed = parseActionInput(hostOnly, { hostId: id })
-      return client.rekeyHost(parsed.hostId)
+      const key = await client.rekeyHost(parsed.hostId)
+      recordHostEvent(admin, 'rekey', { id: parsed.hostId })
+      return key
     },
     { fallbackMessage: 'Could not generate a new key.' }
   )
@@ -112,9 +175,10 @@ export const reconnectHostAction = async (id: string) =>
 export const removeHostAction = async (id: string) =>
   runSafeAction<void>(
     async () => {
-      await authorizeAdmin()
+      const admin = await authorizeAdmin()
       const parsed = parseActionInput(hostOnly, { hostId: id })
       await client.removeHost(parsed.hostId)
+      recordHostEvent(admin, 'delete', { id: parsed.hostId })
     },
     { fallbackMessage: 'Could not remove the host.' }
   )

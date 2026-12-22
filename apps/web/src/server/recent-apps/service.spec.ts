@@ -209,7 +209,7 @@ describe('recent virtual machines', () => {
     tags: [],
     note: ''
   } as unknown as Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.listMachines>>['machines'][number]
-  const host = { hostId: 'lab-2', name: 'Lab 2', kind: 'ssh', state: 'connected', available: true, stale: false }
+  const host = { hostId: 'lab-2', name: 'Lab 2', kind: 'agent', state: 'connected', available: true, stale: false }
 
   beforeEach(async () => {
     const user = await getCurrentUserContext()

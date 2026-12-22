@@ -1,10 +1,12 @@
 # Behind a reverse proxy on this host: publishes HTTPS and the WebRTC ports on
 # loopback only. Add it to COMPOSE_FILE in .env. Not needed when the proxy
-# joins Rebroid's network instead (docs/deployment.md#reverse-proxy).
+# joins Rebroid's network instead (docs/deployment.md#reverse-proxy). The port
+# for host agents stays public: they need to reach Rebroid's own TLS.
 services:
   rebroid:
     ports: !override
       - "${REBROID_PROXY_BIND_ADDRESS:-127.0.0.1}:${REBROID_HTTPS_PORT:-3443}:3443"
+      - "${REBROID_AGENT_BIND_ADDRESS:-0.0.0.0}:${REBROID_AGENT_PORT:-3444}:3444"
 
   display-sidecar:
     ports: !override

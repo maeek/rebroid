@@ -5,9 +5,9 @@ import {
   type ConsoleSetupResult,
   type LibvirtConsolePort,
   type MachineConsoleInfo,
-} from '../../libvirt/contracts/libvirt-console.port';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+  LibvirtAdapterError,
+  type MachineRef,
+} from '@rebroid/libvirt-adapter/contracts';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { MachineActionContext } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';

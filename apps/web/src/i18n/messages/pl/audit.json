@@ -269,6 +269,14 @@
       "console_opened": "Otwarcie konsoli maszyny wirtualnej",
       "create": "Utworzenie maszyny wirtualnej",
       "delete": "Usunięcie maszyny wirtualnej"
+    },
+    "virtual_machine_host": {
+      "create": "Dodanie hosta maszyn wirtualnych",
+      "enrol": "Utworzenie polecenia rejestracji hosta maszyn wirtualnych",
+      "update": "Aktualizacja hosta maszyn wirtualnych",
+      "delete": "Usunięcie hosta maszyn wirtualnych",
+      "accept_host_key": "Zaakceptowanie nowego klucza hosta maszyn wirtualnych",
+      "rekey": "Wygenerowanie nowego klucza hosta maszyn wirtualnych"
     }
   },
   "value": {
@@ -288,6 +296,7 @@
     "settings": "Ustawienia",
     "user": "Użytkownik",
     "virtual_machine": "Maszyna wirtualna",
+    "virtual_machine_host": "Host maszyn wirtualnych",
     "account_policy": "Zasady kont",
     "ai_provider": "Dostawca AI",
     "android_rendering": "Renderowanie Androida",

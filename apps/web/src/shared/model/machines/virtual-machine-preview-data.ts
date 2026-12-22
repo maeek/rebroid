@@ -5,7 +5,7 @@ const owner = 'preview-owner'
 const previewHost = (hostId: string, overrides: Partial<HostReadStatus> = {}): HostReadStatus => ({
   hostId,
   name: hostId,
-  kind: hostId === 'local' ? 'local' : 'ssh',
+  kind: hostId === 'local' ? 'local' : 'agent',
   state: 'connected',
   available: true,
   stale: false,

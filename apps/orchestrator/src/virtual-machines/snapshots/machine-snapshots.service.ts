@@ -1,13 +1,13 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { errorBody } from '../../common/errors/error-body';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
+  LibvirtAdapterError,
+  type MachineRef,
   LIBVIRT_MACHINE_SNAPSHOTS,
   type LibvirtMachineSnapshotsPort,
   type MachineSnapshot,
   type SnapshotRequest,
-} from '../../libvirt/contracts/libvirt-machine-snapshots';
+} from '@rebroid/libvirt-adapter/contracts';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type {
   MachineActionContext,

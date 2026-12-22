@@ -147,6 +147,67 @@ describe('appConfig', () => {
     });
   });
 
+  describe('host agents', () => {
+    const keys = [
+      'HOST_AGENT_BIND_HOST',
+      'HOST_AGENT_PORT',
+      'REBROID_AGENT_PORT',
+      'REBROID_VERSION',
+    ];
+    const previous = keys.map((key) => process.env[key]);
+    const set = (values: Record<string, string>) => {
+      for (const key of keys) delete process.env[key];
+      Object.assign(process.env, values);
+    };
+    afterEach(() => {
+      keys.forEach((key, index) => {
+        if (previous[index] === undefined) delete process.env[key];
+        else process.env[key] = previous[index];
+      });
+    });
+
+    it('listens on every address on port 3444 by default', () => {
+      set({});
+      expect(load()).toMatchObject({
+        hostAgents: {
+          bindHost: '0.0.0.0',
+          port: 3444,
+          publicPort: 3444,
+          image: 'ghcr.io/maeek/rebroid/host-agent:latest',
+        },
+      });
+    });
+
+    it('takes an address, a port, the published port and the image of the release', () => {
+      set({
+        HOST_AGENT_BIND_HOST: '192.0.2.1',
+        HOST_AGENT_PORT: '4444',
+        REBROID_VERSION: 'v1.2.3',
+      });
+      expect(load()).toMatchObject({
+        hostAgents: {
+          bindHost: '192.0.2.1',
+          port: 4444,
+          publicPort: 4444,
+          image: 'ghcr.io/maeek/rebroid/host-agent:v1.2.3',
+        },
+      });
+      set({ REBROID_AGENT_PORT: '13444' });
+      expect(load()).toMatchObject({
+        hostAgents: { port: 3444, publicPort: 13444 },
+      });
+    });
+
+    it.each([
+      ['HOST_AGENT_BIND_HOST', 'rebroid'],
+      ['HOST_AGENT_PORT', '0'],
+      ['REBROID_AGENT_PORT', '65536'],
+    ])('rejects %s=%s at startup', (key, value) => {
+      set({ [key]: value });
+      expect(() => load()).toThrow();
+    });
+  });
+
   describe('virtual machine record cleanup', () => {
     const withGrace = (value: string | undefined, check: () => void) => {
       const previous = process.env.VM_ORPHAN_GRACE_DAYS;

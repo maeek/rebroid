@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { recordAuditEvent } from '@/server/audit/events'
+import { requireAdmin } from '@/server/auth/authorization'
 import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
   acceptHostKeyAction,
   createHostAction,
+  enrolHostAction,
   reconnectHostAction,
   rekeyHostAction,
   removeHostAction,
@@ -13,26 +16,36 @@ import {
 
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
+vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
+vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
 vi.mock('../../current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../../features', () => ({ requireFeature: vi.fn() }))
 
 const host = {
   id: 'lab-1',
   name: 'Lab',
+  kind: 'agent',
+  enabled: true,
+  agent: null,
+  openEnrolment: { refusal: null },
+  ssh: null,
+  state: { state: 'not-enrolled' }
+}
+const ssh = {
+  ...host,
   kind: 'ssh',
-  state: { state: 'host-key-changed' },
-  remote: {
+  ssh: {
     address: 'kvm.example.com',
     port: 22,
     username: 'root',
-    enabled: true,
-    poolSize: 3,
     pinnedFingerprint: 'SHA256:old',
     presentedFingerprint: 'SHA256:new',
     keyAuthorized: false
-  }
+  },
+  state: { state: 'host-key-changed' }
 }
 const key = { publicKey: 'ssh-ed25519 AAAA', authorizedKey: 'line', suggestedSshdConfig: 'Match', pending: true }
+const enrolment = { command: 'docker run rebroid-host-agent example-token', expiresAt: '2026-12-22T10:15:00.000Z' }
 const fetchMock = vi.fn()
 
 const signIn = (admin: boolean) =>
@@ -55,29 +68,130 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.stubGlobal('fetch', fetchMock)
   vi.mocked(requireFeature).mockResolvedValue(undefined)
+  vi.mocked(requireAdmin).mockResolvedValue({ id: 'user-1', username: 'admin' } as never)
   signIn(true)
 })
 afterEach(() => vi.unstubAllGlobals())
 
-const newHost = { name: ' Lab ', address: 'kvm.example.com', username: 'root', port: 22, poolSize: 3 }
+const newHost = { kind: 'agent' as const, name: ' Lab ', address: 'rebroid.example.com' }
+const newSshHost = { kind: 'ssh' as const, name: ' Lab ', address: 'kvm.example.com', port: 22, username: 'root' }
+const audited = () => vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event)
 
 describe('host actions', () => {
-  it('creates a host and returns its key', async () => {
-    answer({ ...host, ...key }, 201)
-    const result = await createHostAction(newHost)
-    expect(result).toMatchObject({ ok: true, data: { id: 'lab-1', publicKey: 'ssh-ed25519 AAAA', pending: true } })
+  it('creates a host, returns its command and records it without the command', async () => {
+    answer({ host, enrolment, publicKey: null }, 201)
+    expect(await createHostAction(newHost)).toMatchObject({ ok: true, data: { host: { id: 'lab-1' }, enrolment } })
     expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts')
     expect(lastCall().init.method).toBe('POST')
-    expect(JSON.parse(String(lastCall().init.body))).toMatchObject({ name: 'Lab', address: 'kvm.example.com' })
+    expect(JSON.parse(String(lastCall().init.body))).toEqual({
+      kind: 'agent',
+      name: 'Lab',
+      address: 'rebroid.example.com'
+    })
+    expect(audited()).toEqual([
+      expect.objectContaining({
+        actorUserId: 'user-1',
+        category: 'virtual_machine',
+        action: 'virtual_machine_host.create',
+        resourceType: 'virtual_machine_host',
+        resourceId: 'lab-1',
+        resourceLabel: 'Lab',
+        details: { kind: 'agent' }
+      })
+    ])
+    expect(JSON.stringify(audited())).not.toContain('example-token')
   })
 
-  it('refuses a pool larger than four and an address with spaces before calling the orchestrator', async () => {
-    expect(await createHostAction({ ...newHost, poolSize: 5 })).toMatchObject({
+  it('refuses an address that is not one before calling the orchestrator', async () => {
+    expect(await createHostAction({ ...newHost, address: 'kvm 1' })).toMatchObject({
       ok: false,
-      error: { code: 'validation' }
+      error: {
+        code: 'validation',
+        fieldErrors: { address: ['Enter a host name or an IP address, with a port if needed.'] }
+      }
     })
-    expect(await createHostAction({ ...newHost, address: 'kvm 1' })).toMatchObject({ ok: false })
+    expect(await enrolHostAction('lab-1', 'https://rebroid.example.com')).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
+    expect(recordAuditEvent).not.toHaveBeenCalled()
+  })
+
+  it('creates an SSH host and returns its key', async () => {
+    answer({ host: ssh, enrolment: null, publicKey: key }, 201)
+    expect(await createHostAction(newSshHost)).toMatchObject({
+      ok: true,
+      data: { host: { kind: 'ssh' }, publicKey: key }
+    })
+    expect(JSON.parse(String(lastCall().init.body))).toEqual({ ...newSshHost, name: 'Lab' })
+    expect(audited()).toEqual([expect.objectContaining({ details: { kind: 'ssh' } })])
+  })
+
+  it.each([
+    { address: 'kvm 1' },
+    { address: 'root@kvm1' },
+    { username: 'two words' },
+    { username: '-oProxyCommand' },
+    { hostKeyFingerprint: 'MD5:00:11' },
+    { port: 0 },
+    { port: 65_536 }
+  ])('refuses an SSH host with %o before calling the orchestrator', async wrong => {
+    expect(await createHostAction({ ...newSshHost, ...wrong })).toMatchObject({
+      ok: false,
+      error: { code: 'validation', fieldErrors: { [Object.keys(wrong)[0]]: expect.any(Array) } }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('pins the confirmed fingerprint, records it and returns the host read again', async () => {
+    answer(null, 204)
+    answer([ssh])
+    expect(await acceptHostKeyAction('lab-1', 'SHA256:new')).toMatchObject({ ok: true, data: { id: 'lab-1' } })
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(new URL(url).pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/accept-host-key')
+    expect(JSON.parse(String(init.body))).toEqual({ fingerprint: 'SHA256:new' })
+    expect(audited()).toEqual([
+      expect.objectContaining({
+        action: 'virtual_machine_host.accept_host_key',
+        resourceId: 'lab-1',
+        details: { fingerprint: 'SHA256:new' }
+      })
+    ])
+  })
+
+  it('asks the orchestrator to connect now and returns the host', async () => {
+    answer(ssh)
+    expect(await reconnectHostAction('lab-1')).toMatchObject({ ok: true, data: { id: 'lab-1' } })
+    expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/reconnect')
+    expect(lastCall().init.method).toBe('POST')
+  })
+
+  it('re-keys a host and records it', async () => {
+    answer(key)
+    expect(await rekeyHostAction('lab-1')).toMatchObject({ ok: true, data: { pending: true } })
+    expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/rekey')
+    expect(audited()).toEqual([expect.objectContaining({ action: 'virtual_machine_host.rekey', resourceId: 'lab-1' })])
+  })
+
+  it('answers the 503 key_unavailable of the keyring as an unavailable failure', async () => {
+    answer({ statusCode: 503, code: 'host_key_unavailable', message: 'The keyring is unavailable.' }, 503)
+    expect(await rekeyHostAction('lab-1')).toMatchObject({
+      ok: false,
+      error: {
+        code: 'upstream_unavailable',
+        status: 503,
+        message: 'The encryption keyring is unavailable, so the host key cannot be read or stored.',
+        messageKey: 'errors.orchestrator.host_key_unavailable'
+      }
+    })
+    expect(recordAuditEvent).not.toHaveBeenCalled()
+  })
+
+  it('makes a new command and records it without the command', async () => {
+    answer(enrolment)
+    expect(await enrolHostAction('lab-1', 'rebroid.example.com:7443')).toMatchObject({ ok: true, data: enrolment })
+    expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/enrolment')
+    expect(JSON.parse(String(lastCall().init.body))).toEqual({ address: 'rebroid.example.com:7443' })
+    expect(audited()).toEqual([expect.objectContaining({ action: 'virtual_machine_host.enrol', resourceId: 'lab-1' })])
+    expect(JSON.stringify(audited())).not.toContain('example-token')
   })
 
   it('updates only the fields given', async () => {
@@ -88,54 +202,28 @@ describe('host actions', () => {
     expect(lastCall().init.method).toBe('PATCH')
     expect(JSON.parse(String(lastCall().init.body))).toEqual({ enabled: false })
     expect(await updateHostAction('lab-1', {})).toMatchObject({ ok: false, error: { code: 'validation' } })
-  })
-
-  it('pins the confirmed fingerprint and returns the host read again', async () => {
-    answer(null, 204)
-    answer([host])
-    const result = await acceptHostKeyAction('lab-1', 'SHA256:new')
-    expect(result).toMatchObject({ ok: true, data: { id: 'lab-1' } })
-    const [accept] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(new URL(accept).pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/accept-host-key')
-    expect(JSON.parse(String((fetchMock.mock.calls[0] as [string, RequestInit])[1].body))).toEqual({
-      fingerprint: 'SHA256:new'
+    expect(await updateHostAction('lab-1', { username: 'two words' })).toMatchObject({
+      ok: false,
+      error: { fieldErrors: { username: ['Use letters, digits, dots, dashes and underscores.'] } }
     })
   })
 
-  it('asks the orchestrator to connect now and returns the host', async () => {
+  it('records which fields changed, and a removal', async () => {
     answer(host)
-    expect(await reconnectHostAction('lab-1')).toMatchObject({ ok: true, data: { id: 'lab-1' } })
-    expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/reconnect')
-    expect(lastCall().init.method).toBe('POST')
-  })
-
-  it('re-keys and removes a host', async () => {
-    answer(key)
-    expect(await rekeyHostAction('lab-1')).toMatchObject({ ok: true, data: { pending: true } })
-    expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/rekey')
+    await updateHostAction('lab-1', { name: 'Lab', enabled: false })
     answer(null, 204)
     expect(await removeHostAction('lab-1')).toMatchObject({ ok: true })
     expect(lastCall().init.method).toBe('DELETE')
+    expect(audited()).toEqual([
+      expect.objectContaining({ action: 'virtual_machine_host.update', details: { fields: ['name', 'enabled'] } }),
+      expect.objectContaining({ action: 'virtual_machine_host.delete', resourceId: 'lab-1' })
+    ])
   })
 
-  it('answers the 503 key_unavailable of the keyring as an unavailable failure', async () => {
-    answer(
-      {
-        statusCode: 503,
-        code: 'host_key_unavailable',
-        message: 'The encryption keyring is unavailable, so a host key cannot be stored.'
-      },
-      503
-    )
-    expect(await rekeyHostAction('lab-1')).toMatchObject({
-      ok: false,
-      error: {
-        code: 'upstream_unavailable',
-        status: 503,
-        message: 'The encryption keyring is unavailable, so the host key cannot be read or stored.',
-        messageKey: 'errors.orchestrator.host_key_unavailable'
-      }
-    })
+  it('records nothing when the orchestrator refuses', async () => {
+    answer({ statusCode: 409, code: 'conflict', message: 'The host is in use.' }, 409)
+    expect(await removeHostAction('lab-1')).toMatchObject({ ok: false, error: { code: 'conflict' } })
+    expect(recordAuditEvent).not.toHaveBeenCalled()
   })
 
   it('is refused while the feature is off', async () => {
@@ -152,6 +240,7 @@ describe('host actions for an account that is not an administrator', () => {
   it.each([
     ['createHost', () => createHostAction(newHost)],
     ['updateHost', () => updateHostAction('lab-1', { enabled: false })],
+    ['enrolHost', () => enrolHostAction('lab-1', 'rebroid.example.com')],
     ['acceptHostKey', () => acceptHostKeyAction('lab-1', 'SHA256:new')],
     ['rekeyHost', () => rekeyHostAction('lab-1')],
     ['reconnectHost', () => reconnectHostAction('lab-1')],

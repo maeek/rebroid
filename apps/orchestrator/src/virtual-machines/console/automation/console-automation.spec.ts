@@ -10,9 +10,8 @@ import {
 } from '@rebroid/rfb';
 import type { FakeRfbServer, FakeRfbServerOptions } from '@rebroid/rfb/testing';
 import { inflateSync } from 'node:zlib';
-import type { MachineRef } from '../../../libvirt/contracts/libvirt-host';
-import { InMemoryLibvirt } from '../../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../../libvirt/testing/inventory-seed';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import {
   VmConsoleAutomationError,
   type VmConsoleAcquireOptions,
@@ -1002,7 +1001,7 @@ describe('automation console (Seam 1)', () => {
       expect(opens).not.toHaveBeenCalled();
     });
 
-    it('offers Raw first to a local machine and ZRLE first over SSH', async () => {
+    it('offers Raw first to a local machine and ZRLE first through an agent', async () => {
       const fake = server();
       const lease = await acquire();
       const offered = fake.messages.flatMap((message) =>
@@ -1018,13 +1017,13 @@ describe('automation console (Seam 1)', () => {
       const remote = server({}, machines.ci);
       open.mockImplementationOnce(async (...args) => ({
         ...(await w.consolePort.openVnc(...args)),
-        transport: 'ssh',
+        transport: 'agent',
       }));
       await acquire({}, machines.ci);
-      const sshOffered = remote.messages.flatMap((message) =>
+      const agentOffered = remote.messages.flatMap((message) =>
         message.type === 'setEncodings' ? [message.encodings] : [],
       );
-      expect(sshOffered[0]?.[0]).toBe(encoding.zrle);
+      expect(agentOffered[0]?.[0]).toBe(encoding.zrle);
     });
 
     it('stops a screenshot that waits when its signal aborts', async () => {

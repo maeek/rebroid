@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import type { KeyboardLayoutId } from '@rebroid/rfb/keyboard';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import type { MachineOwnership } from '../inventory/machine-ownership';
 import type { MachineMetadata } from '../persistence/machine-metadata.entity';
 import { MachineMetadataRepository } from '../persistence/machine-metadata.repository';

@@ -3,11 +3,11 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Readable } from 'node:stream';
 import { z } from 'zod';
 import { getErrorMessage } from '../../common/error-message';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
 import {
+  LibvirtAdapterError,
   MAX_VOLUME_UPLOAD_BYTES,
   volumeUploadFormat,
-} from '../../libvirt/contracts/libvirt-storage-pool-lifecycle.port';
+} from '@rebroid/libvirt-adapter/contracts';
 import { codeOf, statusOf } from '../controllers/libvirt-error.interceptor';
 import type { StoragePoolLifecycleService } from '../lifecycle/storage-pool-lifecycle.service';
 import {

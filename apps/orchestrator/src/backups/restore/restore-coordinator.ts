@@ -799,6 +799,7 @@ export class RestoreCoordinator {
       egressRoutes: staging.orchestrator.egressRoutes.map(
         ({ id, ...route }) => ({ deviceId: id, ...route }),
       ),
+      agentHosts: staging.orchestrator.agentHosts,
       untrackedVolumes,
     };
   }
@@ -859,6 +860,7 @@ const emptyWarnings = (
   imagesToRebuild: [],
   reattachDevices: [],
   egressRoutes: [],
+  agentHosts: [],
   untrackedVolumes: [],
 });
 

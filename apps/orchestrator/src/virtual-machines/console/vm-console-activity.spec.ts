@@ -1,6 +1,5 @@
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import type { ActivityOutboxSender } from '../activity/activity-outbox.sender';
 import type { ActivityReport } from '../activity/activity-rules';
 import { MachineActivityRecorder } from '../activity/machine-activity.recorder';

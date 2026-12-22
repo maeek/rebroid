@@ -1,6 +1,6 @@
 import { Body, Post } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOperation } from '@nestjs/swagger';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import {
   consoleSessionDto,

@@ -4,7 +4,7 @@ import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
-import type { HostId } from '../../libvirt/contracts/libvirt-host';
+import type { HostId } from '@rebroid/libvirt-adapter/contracts';
 
 /** What a change is about; a `create` kind covers the objects of a host that have no UUID yet. */
 type HostObject =
@@ -38,6 +38,14 @@ export class HostChangeRunner {
     return this.admission.admit('vm_change', () =>
       this.runAdmitted(object, work),
     );
+  }
+
+  /**
+   * Runs a change that waits for no other: turning a machine off by force is
+   * what ends the change that would hold it up.
+   */
+  runAtOnce<T>(work: () => Promise<T>): Promise<T> {
+    return this.admission.admit('vm_change', work);
   }
 
   /**

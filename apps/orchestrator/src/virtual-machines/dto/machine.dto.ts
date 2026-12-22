@@ -14,7 +14,7 @@ import type {
   MachineStateReason,
   MachineSummary,
   NetworkAttachment,
-} from '../../libvirt/contracts/libvirt-machine';
+} from '@rebroid/libvirt-adapter/contracts';
 import type { MachineAnnotation } from '../metadata/machine-metadata.rules';
 import { machineIconForOs } from './machine-os-icon';
 import { HostReadStatusDto } from './host-read-status.dto';

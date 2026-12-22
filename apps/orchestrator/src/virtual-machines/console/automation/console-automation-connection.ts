@@ -11,7 +11,7 @@ import {
 import type { KeyboardLayoutId } from '@rebroid/rfb/keyboard';
 import { setTimeout as delay } from 'node:timers/promises';
 import { abortable } from './abortable';
-import type { MachineRef } from '../../../libvirt/contracts/libvirt-host';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import {
   VmConsoleAutomationError,
   type VmConsoleClipboard,

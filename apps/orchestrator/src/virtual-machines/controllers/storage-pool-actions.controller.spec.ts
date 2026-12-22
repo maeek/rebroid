@@ -7,8 +7,7 @@ import {
 import { Test } from '@nestjs/testing';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { StoragePoolLifecycleService } from '../lifecycle/storage-pool-lifecycle.service';
 import { openLifecycleWorld } from '../testing/lifecycle-world';
 import { StoragePoolActionsController } from './storage-pool-actions.controller';

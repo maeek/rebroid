@@ -13,7 +13,7 @@ import {
   ApiOperation,
   ApiParam,
 } from '@nestjs/swagger';
-import type { StoragePoolRef } from '../../libvirt/contracts/libvirt-storage-pool-lifecycle.port';
+import type { StoragePoolRef } from '@rebroid/libvirt-adapter/contracts';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { storagePoolDto } from '../dto/host-inventory.dto';
 import {

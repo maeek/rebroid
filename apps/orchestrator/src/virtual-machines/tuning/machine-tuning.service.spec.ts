@@ -3,7 +3,7 @@ import {
   MachineTuningInputError,
   type LibvirtMachineTuningPort,
   type MachineTuning,
-} from '../../libvirt/contracts/libvirt-machine-tuning';
+} from '@rebroid/libvirt-adapter/contracts';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { userContext } from '../lifecycle/machine-actions';
 import type { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';

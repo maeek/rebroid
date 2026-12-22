@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Runs the libvirt adapter integration suite (apps/orchestrator, files named
-// *.integration.ts) against libvirtd in a container:
+// Runs the libvirt adapter integration suite (packages/libvirt-adapter, files
+// named *.integration.ts) against libvirtd in a container:
 //
 //   pnpm test:libvirt-adapter [--no-build] [--remove-image]
 //
@@ -51,7 +51,7 @@ if (!present) {
   ]);
 }
 try {
-  step("pnpm", ["--filter", "rebroid-orchestrator", "test:libvirt-integration"], {
+  step("pnpm", ["--filter", "@rebroid/libvirt-adapter", "test:libvirt-integration"], {
     ...process.env,
     LIBVIRT_TEST_CONTAINER_ENGINE: engine,
     LIBVIRT_TEST_DAEMON_IMAGE: image,

@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import {
-  forceOffVirtualMachineAction,
   pauseVirtualMachineAction,
   rebootVirtualMachineAction,
   resetVirtualMachineAction,
@@ -45,11 +45,15 @@ const lifecycleActions = {
   start: startVirtualMachineAction,
   resume: resumeVirtualMachineAction,
   shutdown: shutdownVirtualMachineAction,
-  'force-off': forceOffVirtualMachineAction,
+  'force-off': forceOffVirtualMachine,
   pause: pauseVirtualMachineAction,
   reboot: rebootVirtualMachineAction,
   reset: resetVirtualMachineAction
 } as const satisfies Record<VirtualMachineLifecycleAction, (hostId: string, uuid: string) => Promise<unknown>>
+
+/** Force off has a slot of its own: it is the way out of an action that hangs. */
+type RequestSlot = 'request' | 'force-off'
+const slotOf = (request: VirtualMachineRequest): RequestSlot => (request === 'force-off' ? 'force-off' : 'request')
 
 const keyOf = ({ hostId, uuid }: VirtualMachineTarget) => `${hostId}/${uuid}`
 
@@ -67,10 +71,11 @@ const patchMachine = (
 }
 
 /**
- * Runs the machine Server Actions and keeps the cached machine list current: the summary an action returns replaces
+ * Runs the machine actions and keeps the cached machine list current: the summary an action returns replaces
  * the cached one, and the live stream corrects it afterwards. A shutdown stays "in flight" until the stream reports
  * the machine stopped or `shutdownInFlightTimeoutMs` pass, because libvirt accepts the request long before the guest
- * stops. A failure shows a toast, and the result is returned either way.
+ * stops. A machine takes one request at a time, except Force off, which may join another one. A failure shows a toast,
+ * and the result is returned either way.
  */
 export const useVirtualMachineActionRunner = () => {
   const queryClient = useQueryClient()
@@ -79,7 +84,10 @@ export const useVirtualMachineActionRunner = () => {
   const [busy, setBusy] = useState<ReadonlyMap<string, VirtualMachineRequest>>(new Map())
   const [shuttingDown, setShuttingDown] = useState<ReadonlySet<string>>(new Set())
   const [expired, setExpired] = useState<ReadonlySet<string>>(new Set())
-  const requests = useRef(new Set<string>())
+  const [forcingOff, setForcingOff] = useState<ReadonlySet<string>>(new Set())
+  const requests = useRef({ request: new Set<string>(), 'force-off': new Set<string>() })
+  /** Requests a Force off overtook: what they return about the machine is older than its result. */
+  const overtaken = useRef(new Set<string>())
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const pendingShutdowns = useRef(new Map<string, VirtualMachineTarget>())
 
@@ -151,31 +159,47 @@ export const useVirtualMachineActionRunner = () => {
       onSuccess: (data: T) => void
     ) => {
       const key = keyOf(target)
+      const slot = slotOf(request)
       // The controls disable while a request runs; a caller that skips them does not start an overlapping one.
-      if (requests.current.has(key))
+      if (requests.current['force-off'].has(key) || (slot === 'request' && requests.current.request.has(key)))
         return actionError({
           message: 'A request for this machine is still running.',
           code: 'conflict',
           messageKey: 'errors.virtualMachines.requestInFlight'
         })
-      requests.current.add(key)
+      requests.current[slot].add(key)
       clearExpired(key)
-      setBusy(current => new Map(current).set(key, request))
+      if (slot === 'force-off') setForcingOff(current => new Set(current).add(key))
+      else setBusy(current => new Map(current).set(key, request))
       try {
         const result = await operation()
-        if (result.ok) onSuccess(result.data)
-        else failure.toast(t(`failure.${request}`), new ActionResultError(result.error))
+        if (!result.ok) failure.toast(t(`failure.${request}`), new ActionResultError(result.error))
+        else if (slot === 'request' && overtaken.current.has(key))
+          void queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
+        else {
+          onSuccess(result.data)
+          if (slot === 'force-off' && requests.current.request.has(key)) overtaken.current.add(key)
+        }
         return result
       } finally {
-        requests.current.delete(key)
-        setBusy(current => {
-          const next = new Map(current)
-          next.delete(key)
-          return next
-        })
+        requests.current[slot].delete(key)
+        if (slot === 'force-off')
+          setForcingOff(current => {
+            const next = new Set(current)
+            next.delete(key)
+            return next
+          })
+        else {
+          overtaken.current.delete(key)
+          setBusy(current => {
+            const next = new Map(current)
+            next.delete(key)
+            return next
+          })
+        }
       }
     },
-    [clearExpired, failure, t]
+    [clearExpired, failure, queryClient, t]
   )
 
   const applyResponse = useCallback(
@@ -194,8 +218,10 @@ export const useVirtualMachineActionRunner = () => {
     [queryClient]
   )
 
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const pending = (target: VirtualMachineTarget): VirtualMachineRequest | undefined =>
+      forcingOff.has(keyOf(target)) ? 'force-off' : busy.get(keyOf(target))
+    return {
       /** Runs a lifecycle action. A shutdown that libvirt accepts stays in flight until the machine stops. */
       run: (target: VirtualMachineTarget, action: VirtualMachineLifecycleAction) =>
         track(
@@ -240,12 +266,14 @@ export const useVirtualMachineActionRunner = () => {
           () => undefined
         ),
       /** What the machine is busy with until its request returns, if anything. */
-      pending: (target: VirtualMachineTarget) => busy.get(keyOf(target)),
+      pending,
+      /** Whether the pending request keeps this action from running. Only a Force off keeps Force off from running. */
+      blocks: (target: VirtualMachineTarget, action: VirtualMachineLifecycleAction) =>
+        action === 'force-off' ? pending(target) === 'force-off' : pending(target) !== undefined,
       /** Whether a shutdown the machine accepted has yet to finish. */
       shutdownInFlight: (target: VirtualMachineTarget) => shuttingDown.has(keyOf(target)),
       /** Whether an accepted shutdown ran out `shutdownInFlightTimeoutMs` without the machine stopping. */
       shutdownExpired: (target: VirtualMachineTarget) => expired.has(keyOf(target))
-    }),
-    [applyResponse, beginShutdown, busy, endShutdown, expired, queryClient, shuttingDown, track]
-  )
+    }
+  }, [applyResponse, beginShutdown, busy, endShutdown, expired, forcingOff, queryClient, shuttingDown, track])
 }

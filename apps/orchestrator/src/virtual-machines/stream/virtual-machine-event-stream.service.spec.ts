@@ -7,9 +7,8 @@ import {
 import { serverPushFrameLimit } from '../../common/websocket-frame-limit';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import {
   InventoryReadModel,
@@ -20,6 +19,7 @@ import {
   virtualMachineStreamPath,
   VirtualMachineEventStreamService,
 } from './virtual-machine-event-stream.service';
+import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const web = seedA.machines[0];
@@ -59,7 +59,7 @@ const setup = async () => {
     { id: 'b', seed: seedB },
   ]);
   const model = new InventoryReadModel(
-    fake.hostsPort,
+    inMemoryHostsPort(fake),
     fake.inventoryPort,
     fake.eventsPort,
     {
@@ -355,6 +355,10 @@ describe('VirtualMachineEventStreamService', () => {
       await settle();
 
       expect(events(forAlice).slice(1)).toEqual([
+        {
+          kind: 'host',
+          host: expect.objectContaining({ hostId: 'a', stale: true }),
+        },
         { kind: 'machine-removed', hostId: 'a', uuid: web.uuid },
         {
           kind: 'host',
@@ -370,6 +374,10 @@ describe('VirtualMachineEventStreamService', () => {
         },
       ]);
       expect(events(forBob).slice(1)).toEqual([
+        {
+          kind: 'host',
+          host: expect.objectContaining({ hostId: 'a', stale: true }),
+        },
         {
           kind: 'host',
           host: expect.objectContaining({ hostId: 'a', state: 'disabled' }),

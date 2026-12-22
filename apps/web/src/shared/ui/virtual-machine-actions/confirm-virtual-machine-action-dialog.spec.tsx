@@ -19,20 +19,22 @@ describe('ConfirmVirtualMachineActionDialog', () => {
   it.each([
     ['force-off', 'Force off build?', 'Force off'],
     ['reset', 'Reset build?', 'Reset']
-  ] as const)('asks before %s and says unsaved guest data is lost', (action, title, confirm) => {
+  ] as const)('asks before %s, says unsaved guest data is lost and closes once confirmed', (action, title, confirm) => {
     const onConfirm = vi.fn()
+    const onOpenChange = vi.fn()
     render(
       <ConfirmVirtualMachineActionDialog
         action={action}
         machineName='build'
         onConfirm={onConfirm}
-        onOpenChange={vi.fn()}
+        onOpenChange={onOpenChange}
       />
     )
     expect(screen.getByRole('dialog', { name: title })).toHaveTextContent('Unsaved data in the guest is lost.')
     expect(onConfirm).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: confirm }))
     expect(onConfirm).toHaveBeenCalledWith(action)
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
   it('closes on cancel without confirming', () => {

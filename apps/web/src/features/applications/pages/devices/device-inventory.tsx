@@ -379,7 +379,8 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
       const props = {
         item: device,
         abilities: vmAbilities,
-        busy: vmRunner.pending(target) !== undefined || vmBulkWorking,
+        isBlocked: (action: VirtualMachineLifecycleAction) =>
+          vmRunner.blocks(target, action) || (vmBulkWorking && action !== 'force-off'),
         shuttingDown: vmRunner.shutdownInFlight(target),
         selection,
         onAction: (action: VirtualMachineLifecycleAction) => requestVmAction(device, action)
@@ -804,14 +805,11 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
       <ConfirmVirtualMachineActionDialog
         action={confirming?.action ?? null}
         machineName={confirming?.item.name ?? ''}
-        pending={confirming ? vmRunner.pending(vmTarget(confirming.item)) !== undefined : false}
         onOpenChange={open => {
           if (!open) setConfirming(null)
         }}
         onConfirm={action => {
-          if (!confirming) return
-          const { item } = confirming
-          void vmRunner.run(vmTarget(item), action).then(() => setConfirming(null))
+          if (confirming) void vmRunner.run(vmTarget(confirming.item), action)
         }}
       />
     </AppsListProvider>

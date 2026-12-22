@@ -1,41 +1,36 @@
-import type { HostConsoleState } from '@/shared/contracts/virtual-machine-host-console'
+import type { BadgeTone } from '@/components/ui/badge'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
-import type { MachineStateTone } from '@/shared/model/machines/machine-state-tone'
 
 type HostStateName = VirtualMachineHost['state']['state']
 
-const stateTones: Record<HostStateName, MachineStateTone> = {
+const stateTones: Record<HostStateName, BadgeTone> = {
   connected: 'success',
   connecting: 'info',
   unreachable: 'danger',
   unsupported: 'warning',
+  'not-enrolled': 'info',
   'host-key-changed': 'danger',
   disabled: 'neutral'
 }
 
-export const hostStateTone = (state: HostStateName): MachineStateTone => stateTones[state]
+export const hostStateTone = (state: HostStateName): BadgeTone => stateTones[state]
 
 export const isLocalHost = (host: Pick<VirtualMachineHost, 'kind'>) => host.kind === 'local'
 
-/** The console channel's state as the cell and section word it: the orchestrator's session, else unknown. */
-export const hostConsoleSession = (state: HostConsoleState | undefined) => {
-  if (state?.session === 'n/a') return 'notApplicable'
-  return state?.session ?? 'unknown'
-}
-
-/** Whether the host's private key cannot be opened, which only a new key repairs. */
+/** Whether the private key of an SSH host cannot be opened, which only a new key repairs. */
 export const hostKeyUnavailable = (host: VirtualMachineHost) => host.state.reason?.code === 'key_unavailable'
 
 /** A changed key can be accepted when the host presented one and Rebroid has the pin it replaces. */
 export const hostKeyChange = (host: VirtualMachineHost) =>
   host.state.state === 'host-key-changed'
-    ? { pinned: host.remote?.pinnedFingerprint ?? null, presented: host.remote?.presentedFingerprint ?? null }
+    ? { pinned: host.ssh?.pinnedFingerprint ?? null, presented: host.ssh?.presentedFingerprint ?? null }
     : null
 
 export const hostConsolesQueryKey = ['virtual-machines', 'host-consoles'] as const
+/** Without `from`, the key of a host for any address list. */
+export const hostPublicKeyQueryKey = (hostId: string, from?: string) =>
+  ['virtual-machines', 'host-key', hostId, ...(from === undefined ? [] : [from])] as const
 export const virtualMachineHostsQueryKey = ['virtual-machines', 'hosts'] as const
-export const hostPublicKeyQueryKey = (hostId: string, from: string) =>
-  ['virtual-machines', 'host-key', hostId, from] as const
 
 /** The reason code the orchestrator reports for the host, or null. */
 export const hostReasonCode = (host: VirtualMachineHost) => host.state.reason?.code ?? null
@@ -116,12 +111,11 @@ export const connectStages = (host: VirtualMachineHost): ConnectStage[] => {
 }
 
 export const hostStates = Object.keys(stateTones) as HostStateName[]
-export const hostKinds = ['local', 'ssh'] as const
-export const hostConsoleSessions = ['open', 'idle', 'notApplicable', 'unknown'] as const
+export const hostKinds = ['local', 'agent', 'ssh'] as const
 
 export const allHostsFilter = 'all'
-export type HostFilters = { kind: string; state: string; console: string }
-export const noHostFilters: HostFilters = { kind: allHostsFilter, state: allHostsFilter, console: allHostsFilter }
+export type HostFilters = { kind: string; state: string }
+export const noHostFilters: HostFilters = { kind: allHostsFilter, state: allHostsFilter }
 
 const isOneOf = (values: readonly string[], value: string | null): value is string =>
   value !== null && values.includes(value)
@@ -130,51 +124,48 @@ const isOneOf = (values: readonly string[], value: string | null): value is stri
 export const hostFiltersFromParams = (params: { get: (name: string) => string | null }): HostFilters => {
   const kind = params.get('kind')
   const state = params.get('state')
-  const consoleSession = params.get('console')
   return {
     kind: isOneOf(hostKinds, kind) ? kind : allHostsFilter,
-    state: isOneOf(hostStates, state) ? state : allHostsFilter,
-    console: isOneOf(hostConsoleSessions, consoleSession) ? consoleSession : allHostsFilter
+    state: isOneOf(hostStates, state) ? state : allHostsFilter
   }
 }
 
 /** `search` with the host filters replaced by `filters`; other parameters stay. */
 export const hostFiltersSearch = (search: string, filters: HostFilters) => {
   const params = new URLSearchParams(search)
-  for (const key of ['kind', 'state', 'console'] as const) {
+  for (const key of ['kind', 'state'] as const) {
     if (filters[key] === allHostsFilter) params.delete(key)
     else params.set(key, filters[key])
   }
   return params.toString()
 }
 
-export const filterHosts = (
-  hosts: readonly VirtualMachineHost[],
-  filters: HostFilters,
-  consoles: Record<string, HostConsoleState | undefined>
-) =>
-  hosts.filter(host => {
-    if (filters.kind !== allHostsFilter && host.kind !== filters.kind) return false
-    if (filters.state !== allHostsFilter && host.state.state !== filters.state) return false
-    return filters.console === allHostsFilter || hostConsoleSession(consoles[host.id]) === filters.console
-  })
+export const filterHosts = (hosts: readonly VirtualMachineHost[], filters: HostFilters) =>
+  hosts.filter(
+    host =>
+      (filters.kind === allHostsFilter || host.kind === filters.kind) &&
+      (filters.state === allHostsFilter || host.state.state === filters.state)
+  )
 
 export type HostAction = 'enable' | 'disable' | 'reconnect'
 export type HostActionBlock = 'local' | 'alreadyEnabled' | 'alreadyDisabled' | 'disabled'
 
+/** The actions a kind of host has. Rebroid connects to an SSH host; an agent connects by itself. */
+export const hostActions = (host: VirtualMachineHost): readonly HostAction[] =>
+  host.kind === 'ssh' ? ['reconnect', 'enable', 'disable'] : ['enable', 'disable']
+
 /** Why an action cannot run on the host, or null when it can. */
 export const hostActionBlock = (host: VirtualMachineHost, action: HostAction): HostActionBlock | null => {
-  if (action === 'reconnect') return host.state.state === 'disabled' ? 'disabled' : null
   if (isLocalHost(host)) return 'local'
-  const enabled = host.remote?.enabled ?? host.state.state !== 'disabled'
-  if (action === 'enable') return enabled ? 'alreadyEnabled' : null
-  return enabled ? null : 'alreadyDisabled'
+  if (action === 'reconnect') return host.enabled ? null : 'disabled'
+  if (action === 'enable') return host.enabled ? 'alreadyEnabled' : null
+  return host.enabled ? null : 'alreadyDisabled'
 }
 
-/** A host that is retrying or waiting for its key to be authorized, where a connection attempt is "Try now". */
+/** An SSH host that Rebroid is trying to reach, where a connection attempt is "Try now". */
 export const hostIsRetrying = (host: VirtualMachineHost) =>
   host.state.state === 'connecting' || host.state.state === 'unreachable'
 
 /** The hosts an action applies to. */
 export const hostsFor = (hosts: readonly VirtualMachineHost[], action: HostAction) =>
-  hosts.filter(host => hostActionBlock(host, action) === null)
+  hosts.filter(host => hostActions(host).includes(action) && hostActionBlock(host, action) === null)

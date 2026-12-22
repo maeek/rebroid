@@ -4,13 +4,11 @@ import type {
   NetworkForwardMode,
   NetworkIpRange,
   NetworkSummary,
-} from '../../libvirt/contracts/libvirt-network';
-import type {
   StoragePoolState,
   StoragePoolSummary,
   StoragePoolType,
   VolumeSummary,
-} from '../../libvirt/contracts/libvirt-storage';
+} from '@rebroid/libvirt-adapter/contracts';
 import { HostReadStatusDto } from './host-read-status.dto';
 import { InventoryWarningDto } from './machine.dto';
 

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { HostResources } from '../../libvirt/contracts/libvirt-host-resources';
+import type { HostResources } from '@rebroid/libvirt-adapter/contracts';
 
 class HostCpuDto {
   @ApiProperty({ description: 'Cumulative user CPU time in nanoseconds.' })
@@ -32,7 +32,7 @@ export class HostResourcesDto {
 export const hostResourcesDto = (
   resources: HostResources,
 ): HostResourcesDto => ({
-  collectedAt: resources.collectedAt.toISOString(),
+  collectedAt: new Date(resources.collectedAtMs).toISOString(),
   cpuCount: resources.cpuCount,
   cpu: { ...resources.cpu },
   memory: { ...resources.memory },

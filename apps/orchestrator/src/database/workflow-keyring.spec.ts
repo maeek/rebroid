@@ -34,7 +34,7 @@ describe('workflow keyring provisioning', () => {
     await rm(directory, { recursive: true, force: true });
   });
 
-  it('does not create a new keyring while a remote host has a sealed private key', async () => {
+  it('does not create a new keyring while an SSH host has a sealed private key', async () => {
     await db.query(
       `INSERT INTO libvirt_hosts (id, kind, name, address, port, username, sealedPrivateKey)
        VALUES ('host-1', 'ssh', 'KVM', 'kvm.example.com', 22, 'root', '{"sealed":true}')`,
@@ -46,9 +46,20 @@ describe('workflow keyring provisioning', () => {
     expect(existsSync(file)).toBe(false);
   });
 
+  it('does not create a new keyring while the agent authority is sealed', async () => {
+    await db.query(
+      `INSERT INTO agent_authority (id, certificate, sealedPrivateKey) VALUES (1, 'pem', '{}')`,
+    );
+
+    await expect(loadWorkflowKeyring(db.manager)).rejects.toBeInstanceOf(
+      WorkflowKeyringUnavailable,
+    );
+    expect(existsSync(file)).toBe(false);
+  });
+
   it('creates the keyring when nothing is sealed', async () => {
     await db.query(
-      `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('local', 'local', 'This host')`,
+      `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('far', 'agent', 'Far')`,
     );
 
     await loadWorkflowKeyring(db.manager);

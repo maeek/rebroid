@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, type Repository } from 'typeorm';
@@ -5,7 +6,15 @@ import { LibvirtHost } from './libvirt-host.entity';
 
 const LOCAL_HOST_ID = 'local';
 const LOCAL_HOST_NAME = 'This host';
-const DEFAULT_POOL_SIZE = 3;
+
+/** What an administrator gives for an SSH host, and the first key made for it. */
+type NewSshHost = Pick<LibvirtHost, 'id' | 'name' | 'pinnedFingerprint'> & {
+  address: string;
+  port: number;
+  username: string;
+  publicKey: string;
+  sealedPrivateKey: string;
+};
 
 @Injectable()
 export class LibvirtHostsRepository {
@@ -15,7 +24,7 @@ export class LibvirtHostsRepository {
   ) {}
 
   list() {
-    return this.hosts.find({ order: { kind: 'ASC', name: 'ASC', id: 'ASC' } });
+    return this.hosts.find();
   }
 
   /**
@@ -32,7 +41,6 @@ export class LibvirtHostsRepository {
         kind: 'local',
         name: LOCAL_HOST_NAME,
         enabled: true,
-        poolSize: DEFAULT_POOL_SIZE,
       });
     } else if (existing.enabled !== enabled) {
       await this.hosts.update({ id: LOCAL_HOST_ID }, { enabled });
@@ -44,30 +52,34 @@ export class LibvirtHostsRepository {
     return this.hosts.findOneBy({ id });
   }
 
-  /** Inserts a remote host record. The id is chosen by the caller because the sealed key is bound to it. */
-  async insertRemote(record: {
-    id: string;
-    name: string;
-    enabled: boolean;
-    poolSize: number;
-    address: string;
-    port: number;
-    username: string;
-    pinnedFingerprint: string | null;
-    publicKey: string;
-    sealedPrivateKey: string;
-  }) {
-    await this.hosts.insert({ ...record, kind: 'ssh' });
+  /** Adds an agent host and returns its id. */
+  async createAgentHost(name: string): Promise<string> {
+    const id = randomUUID();
+    await this.hosts.insert({ id, kind: 'agent', name, enabled: true });
+    return id;
   }
 
-  async updateRemote(
+  /** Adds an SSH host. The id is chosen by the caller because the sealed key is bound to it. */
+  async createSshHost(host: NewSshHost) {
+    await this.hosts.insert({ ...host, kind: 'ssh', enabled: true });
+  }
+
+  async update(
+    id: string,
+    changes: Partial<Pick<LibvirtHost, 'name' | 'enabled'>>,
+  ) {
+    await this.hosts.update({ id }, changes);
+  }
+
+  // ---- SSH hosts: every change ends when the host turns into an agent host ----
+
+  async updateSshHost(
     id: string,
     changes: Partial<
       Pick<
         LibvirtHost,
         | 'name'
         | 'enabled'
-        | 'poolSize'
         | 'address'
         | 'port'
         | 'username'
@@ -85,10 +97,6 @@ export class LibvirtHostsRepository {
       { pinnedFingerprint: fingerprint },
     );
     return (await this.hosts.findOneBy({ id }))?.pinnedFingerprint ?? null;
-  }
-
-  async deleteRemote(id: string) {
-    await this.hosts.delete({ id, kind: 'ssh' });
   }
 
   async setPendingKey(id: string, publicKey: string, sealedPrivateKey: string) {
@@ -110,20 +118,22 @@ export class LibvirtHostsRepository {
 
   /** Makes the pending key current, if it is still the one that just connected. */
   async promotePendingKey(id: string, sealedPendingKey: string) {
-    const host = await this.hosts.findOneBy({
+    const pending = {
       id,
-      kind: 'ssh',
+      kind: 'ssh' as const,
       pendingSealedPrivateKey: sealedPendingKey,
-    });
+    };
+    const host = await this.hosts.findOneBy(pending);
     if (!host?.pendingPublicKey) return;
-    await this.hosts.update(
-      { id },
-      {
-        publicKey: host.pendingPublicKey,
-        sealedPrivateKey: sealedPendingKey,
-        pendingPublicKey: null,
-        pendingSealedPrivateKey: null,
-      },
-    );
+    await this.hosts.update(pending, {
+      publicKey: host.pendingPublicKey,
+      sealedPrivateKey: sealedPendingKey,
+      pendingPublicKey: null,
+      pendingSealedPrivateKey: null,
+    });
+  }
+
+  async remove(id: string) {
+    await this.hosts.delete({ id });
   }
 }

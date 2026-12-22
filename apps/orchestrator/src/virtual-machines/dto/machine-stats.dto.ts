@@ -3,7 +3,7 @@ import type {
   MachineDiskStats,
   MachineInterfaceStats,
   MachineStats,
-} from '../../libvirt/contracts/libvirt-machine-stats';
+} from '@rebroid/libvirt-adapter/contracts';
 import { HostReadStatusDto } from './host-read-status.dto';
 
 const nullableNumber = { type: Number, nullable: true } as const;

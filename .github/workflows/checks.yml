@@ -408,8 +408,8 @@ jobs:
         env:
           DOCKER_BUILD_RECORD_UPLOAD: "false"
         with:
-          context: apps/orchestrator/integration/console
-          file: apps/orchestrator/integration/console/daemon.Dockerfile
+          context: packages/libvirt-adapter/integration/console
+          file: packages/libvirt-adapter/integration/console/daemon.Dockerfile
           tags: localhost/rebroid/console-harness-daemon:${{ steps.libvirt.outputs.version }}
           build-args: |
             LIBVIRT_VERSION=${{ steps.libvirt.outputs.version }}
@@ -424,10 +424,10 @@ jobs:
       - name: Run the console integration suite
         run: pnpm test:console-integration --no-build
 
-  # Builds the four release images (app, display-sidecar, ocr-sidecar,
-  # egress-adapter) from the same bake group the publish workflow pushes, then
-  # starts the stack from them, so a broken image fails here before a release
-  # tag publishes anything.
+  # Builds the five release images (app, display-sidecar, ocr-sidecar,
+  # egress-adapter, host-agent) from the same bake group the publish workflow
+  # pushes, then starts the stack from them, so a broken image fails here before
+  # a release tag publishes anything.
   # Layers come from the GitHub Actions cache; pull requests only read it, and
   # the publish job reads what this job saved for the tag.
   release-images:
@@ -488,8 +488,8 @@ jobs:
           skip-extraction: ${{ github.event_name == 'pull_request' }}
 
       # Untagged release names are latest, which compose.yaml runs. The app and
-      # display images are loaded for the stack test; ocr-sidecar and
-      # egress-adapter are only built.
+      # display images are loaded for the stack test; ocr-sidecar,
+      # egress-adapter and host-agent are only built.
       - name: Build the release images
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
@@ -501,6 +501,7 @@ jobs:
           set: |
             image-ocr-sidecar.output=type=cacheonly
             image-egress-adapter.output=type=cacheonly
+            image-host-agent.output=type=cacheonly
             image-app.output=type=docker
             image-display-sidecar.output=type=docker
 

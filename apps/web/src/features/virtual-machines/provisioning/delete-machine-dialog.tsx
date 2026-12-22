@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import {
   ResponsiveDialog,
@@ -23,9 +24,11 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { formatBytes } from '@/lib/format-bytes'
 import { getBff } from '@/lib/http/bff'
+import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import { cn } from '@/lib/utils'
 import { deleteVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { orchestratorErrorMessageKey } from '@/shared/model/failures/orchestrator-error'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { virtualMachineRoute } from '../console/use-console-info'
@@ -125,6 +128,7 @@ const DeleteMachineDialog = ({
   afterDelete?: string
 }) => {
   const t = useTranslations('virtualMachines.delete')
+  const tForceOff = useTranslations('virtualMachines.confirm.force-off')
   const router = useRouter()
   const queryClient = useQueryClient()
   const failureText = useFailureText()
@@ -132,6 +136,7 @@ const DeleteMachineDialog = ({
   const [forceOff, setForceOff] = useState(false)
   const forceOffId = useId()
   const [pending, setPending] = useState(false)
+  const [turningOff, setTurningOff] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
   const plan = useQuery({
     queryKey: ['virtual-machines', 'removal', machine.hostId, machine.uuid],
@@ -144,6 +149,11 @@ const DeleteMachineDialog = ({
   const disks = plan.data?.disks ?? []
   const chosen = selected ?? new Set(disks.filter(disk => disk.suggested).flatMap(disk => keyOf(disk) ?? []))
   const running = !isVirtualMachineOff(machine.state)
+  // A change of the machine that hangs keeps its disks from being read, until the machine is off.
+  const isBlocked =
+    running &&
+    plan.error instanceof ActionResultError &&
+    plan.error.failure.messageKey === orchestratorErrorMessageKey('host_busy')
   const label = machine.displayName ?? machine.name
 
   const remove = async () => {
@@ -174,6 +184,22 @@ const DeleteMachineDialog = ({
       router.push(afterDelete)
     } finally {
       setPending(false)
+    }
+  }
+
+  const forceOffNow = async () => {
+    setTurningOff(true)
+    setFailure(null)
+    try {
+      const result = await forceOffVirtualMachine(machine.hostId, machine.uuid)
+      if (!result.ok) {
+        setFailure(result.error)
+        return
+      }
+      await queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
+      await plan.refetch()
+    } finally {
+      setTurningOff(false)
     }
   }
 
@@ -225,6 +251,21 @@ const DeleteMachineDialog = ({
               <Notice
                 tone='danger'
                 title={failureText.message(plan.error)}
+                description={isBlocked ? t('forceOffDescription') : undefined}
+                actions={
+                  isBlocked ? (
+                    <MutationButton
+                      type='button'
+                      size='sm'
+                      variant='secondary'
+                      pending={turningOff}
+                      pendingLabel={t('forceOffPending')}
+                      onClick={() => void forceOffNow()}
+                    >
+                      {tForceOff('confirm')}
+                    </MutationButton>
+                  ) : undefined
+                }
                 retry={{ onRetry: () => void plan.refetch() }}
               />
             ) : null}

@@ -64,7 +64,7 @@ export class MachineMetadata {
   @Column({ type: 'varchar', nullable: true })
   templateId!: string | null;
 
-  /** When the machine's host was removed. While set, the machine is for administrators only; adding the host again clears it. */
+  /** When the machine's host was removed. While set, the machine is for administrators only. The local host clears it when it is configured again. */
   @Column({ type: 'datetime', nullable: true })
   hostRemovedAt!: Date | null;
 }

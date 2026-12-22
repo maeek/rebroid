@@ -23,7 +23,7 @@ export const HostPageLoading = () => {
       />
       <PageContent>
         {settings ? (
-          <SettingsSkeleton groups={[3, 2]} />
+          <SettingsSkeleton groups={[2, 1, 1]} />
         ) : (
           <>
             <FieldsPanelSkeleton

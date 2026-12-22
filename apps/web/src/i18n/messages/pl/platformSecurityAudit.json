@@ -56,7 +56,7 @@
     },
     "virtualMachines": {
       "title": "Maszyny wirtualne",
-      "description": "Jak Rebroid łączy się ze zdalnymi hostami libvirt i ogranicza konsole maszyn."
+      "description": "Jak Rebroid łączy się z hostami libvirt przez SSH i ogranicza konsole maszyn."
     }
   },
   "checks": {
@@ -137,20 +137,20 @@
     },
     "vm_host_key_pinning": {
       "title": "Przypięte klucze hostów",
-      "attention": "Zdalny host przedstawia inny klucz SSH niż przypięty. Rebroid odmawia połączenia z nim, dopóki nowy klucz nie zostanie potwierdzony.",
-      "review": "Zdalny host nie ma jeszcze przypiętego klucza SSH. Pierwsze połączenie przypina dowolny klucz, jaki host przedstawi, więc host osiągnięty przez przejęty adres mógłby zostać przypięty przez pomyłkę.",
-      "in_place": "Każdy zdalny host ma przypięty klucz SSH, a Rebroid odrzuca host, który przedstawi inny.",
+      "attention": "Host SSH przedstawia inny klucz SSH niż przypięty. Rebroid odmawia połączenia z nim, dopóki nowy klucz nie zostanie potwierdzony.",
+      "review": "Host SSH nie ma jeszcze przypiętego klucza SSH. Pierwsze połączenie przypina dowolny klucz, jaki host przedstawi, więc host osiągnięty przez przejęty adres mógłby zostać przypięty przez pomyłkę.",
+      "in_place": "Każdy host SSH ma przypięty klucz SSH, a Rebroid odrzuca host, który przedstawi inny.",
       "change": "Podaj odcisk klucza hosta przy jego dodawaniu albo porównaj odcisk widoczny po pierwszym połączeniu z wynikiem ssh-keygen -lf na hoście, zanim na nim polegasz. Potwierdzaj zmieniony klucz tylko wtedy, gdy host został celowo odbudowany."
     },
     "vm_host_key_storage": {
       "title": "Zapieczętowane dane dostępowe hostów",
-      "attention": "Klucza prywatnego zdalnego hosta nie da się otworzyć za pomocą pęku kluczy orkiestratora, więc Rebroid nie może się z nim połączyć.",
-      "in_place": "Klucze prywatne zdalnych hostów są przechowywane zapieczętowane pękiem kluczy orkiestratora i otwierają się dla każdego hosta.",
+      "attention": "Klucza prywatnego hosta SSH nie da się otworzyć za pomocą pęku kluczy orkiestratora, więc Rebroid nie może się z nim połączyć.",
+      "in_place": "Klucze prywatne hostów SSH są przechowywane zapieczętowane pękiem kluczy orkiestratora i otwierają się dla każdego hosta.",
       "change": "Przywróć pęk kluczy, z którym uruchomiono orkiestrator, albo wygeneruj hostowi nowy klucz i zainstaluj go na hoście."
     },
     "vm_ssh_access": {
-      "title": "Ograniczony klucz SSH na zdalnych hostach",
-      "review": "Rebroid nie widzi, jak każdy zdalny host ogranicza swój klucz. Bez ograniczonego wpisu w authorized_keys klucz otwiera powłokę dla użytkowników SSH wymienionych wyżej.",
+      "title": "Ograniczony klucz SSH na hostach SSH",
+      "review": "Rebroid nie widzi, jak każdy host SSH ogranicza swój klucz. Bez ograniczonego wpisu w authorized_keys klucz otwiera powłokę dla użytkowników SSH wymienionych wyżej.",
       "change": "Zainstaluj klucz z restrict, port-forwarding i wymuszonym poleceniem virt-ssh-helper oraz ogranicz go do adresu Rebroida przez from=. Strona hosta pokazuje dokładny wiersz dla każdego hosta."
     },
     "vm_console_limits": {

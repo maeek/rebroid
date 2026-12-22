@@ -62,6 +62,23 @@ describe('HostChangeRunner', () => {
     await running;
   });
 
+  it('runs a change at once beside the queue, unless a restore holds the gate', async () => {
+    const first = blocked('first');
+    const running = runner.run(network, first.work);
+    await expect(runner.runAtOnce(() => Promise.resolve('done'))).resolves.toBe(
+      'done',
+    );
+    first.release();
+    await running;
+
+    await admission.close();
+    const work = jest.fn();
+    await expect(runner.runAtOnce(work)).rejects.toMatchObject({
+      response: { code: 'restore_in_progress' },
+    });
+    expect(work).not.toHaveBeenCalled();
+  });
+
   it('goes on after a change that failed', async () => {
     await expect(
       runner.run(network, () => Promise.reject(new Error('no'))),

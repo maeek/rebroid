@@ -1,5 +1,5 @@
-# Rebroid. Every service below runs by default, except egress-adapter at the
-# end, which only names an image the orchestrator uses.
+# Rebroid. Every service below runs by default, except egress-adapter and
+# host-agent at the end, which only name images that run elsewhere.
 #
 # Services marked OPTIONAL can be removed: delete the service and the
 # environment line named in its comment. Its feature then shows as
@@ -55,6 +55,8 @@ services:
       EXTERNAL_ADB_BROKER_URL: http://external-adb:8000
     ports:
       - "${REBROID_HTTPS_PORT:-3443}:3443"
+      # Host agents connect here, with TLS and client certificates.
+      - "${REBROID_AGENT_PORT:-3444}:3444"
     volumes:
       - ${CONTAINER_ENGINE_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
       - orchestrator-data:/app/data
@@ -208,6 +210,19 @@ services:
     build: ../apps/egress-adapter
     profiles: [egress-adapter]
 
+  # Not part of this stack: the agent runs on each libvirt host, started with
+  # the command Rebroid shows for the host. The profile keeps `up` from
+  # starting it; `--profile host-agent pull` and `build` get the image.
+  host-agent:
+    platform: linux/amd64
+    image: ghcr.io/maeek/rebroid/host-agent:${REBROID_IMAGE_TAG:-latest}
+    build: { context: .., dockerfile: apps/host-agent/Dockerfile }
+    profiles: [host-agent]
+    volumes:
+      - host-agent:/var/lib/rebroid-agent
+      - /var/run/libvirt:/var/run/libvirt
+      - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
+
 volumes:
   orchestrator-data:
   orchestrator-keys:
@@ -218,6 +233,7 @@ volumes:
   web-data:
   external-adb-keys:
   backups:
+  host-agent:
 
 networks:
   platform:

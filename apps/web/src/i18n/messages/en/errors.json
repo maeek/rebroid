@@ -128,6 +128,7 @@
     "denied": "The host refused that request.",
     "failed": "The host could not complete that.",
     "host_key_unavailable": "The encryption keyring is unavailable, so the host key cannot be read or stored.",
+    "host_busy": "The request waited for other work on the host and was not run.",
     "scope_forbidden": "That machine is outside the access of this account.",
     "unsupported": "The host or machine does not support that.",
     "machine_exists": "The host already has a machine with this name. Choose another name.",

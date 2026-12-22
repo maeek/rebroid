@@ -4,7 +4,6 @@ import { fullPermissions, type PermissionMap } from '@/shared/permissions/permis
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
-  forceOffVirtualMachineAction,
   pauseVirtualMachineAction,
   rebootVirtualMachineAction,
   resetVirtualMachineAction,
@@ -27,7 +26,7 @@ const uuid = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
 const hostStatus = {
   hostId,
   name: 'Lab',
-  kind: 'ssh',
+  kind: 'agent',
   state: 'connected',
   available: true,
   stale: false,
@@ -87,7 +86,6 @@ const lifecycleCases = [
   ['start', startVirtualMachineAction, 'virtual-machines:start'],
   ['resume', resumeVirtualMachineAction, 'virtual-machines:start'],
   ['shutdown', shutdownVirtualMachineAction, 'virtual-machines:stop'],
-  ['force-off', forceOffVirtualMachineAction, 'virtual-machines:stop'],
   ['pause', pauseVirtualMachineAction, 'virtual-machines:stop'],
   ['reboot', rebootVirtualMachineAction, 'virtual-machines:restart'],
   ['reset', resetVirtualMachineAction, 'virtual-machines:restart']

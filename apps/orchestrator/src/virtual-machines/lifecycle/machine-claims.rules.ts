@@ -1,4 +1,4 @@
-import type { MachineState } from '../../libvirt/contracts/libvirt-machine';
+import type { MachineState } from '@rebroid/libvirt-adapter/contracts';
 
 /** What an observed state means for a machine's claim. */
 export type ClaimDecision = 'claim' | 'release' | 'keep';

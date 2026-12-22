@@ -3,8 +3,9 @@
 # the release workflow, save-docker-images.sh and the Compose wiring check read
 # it. The rebroid and firewall-agent services run the app image; external-adb
 # runs the display-sidecar image. The orchestrator pulls the egress-adapter
-# image for each egress gateway. It builds the Google Play patch worker itself
-# on first use, so that one is not published.
+# image for each egress gateway; libvirt hosts run host-agent. The orchestrator
+# builds the Google Play patch worker itself on first use, so that one is not
+# published.
 
 variable "REBROID_IMAGE_PREFIX" {
   default = "ghcr.io/maeek/rebroid"
@@ -47,7 +48,7 @@ target "app" {
 
 target "images" {
   matrix = {
-    image = ["app", "display-sidecar", "ocr-sidecar", "egress-adapter"]
+    image = ["app", "display-sidecar", "ocr-sidecar", "egress-adapter", "host-agent"]
   }
 
   name      = "image-${image}"
@@ -61,7 +62,7 @@ target "images" {
     "org.opencontainers.image.source"   = REBROID_SOURCE_URL
     "org.opencontainers.image.licenses" = "AGPL-3.0-or-later"
   }
-  # Only the app image declares it; backups record it as the Rebroid version.
+  # The app image, whose backups record it, and host-agent declare it.
   args = {
     REBROID_VERSION = notequal("", REBROID_IMAGE_TAG) ? REBROID_IMAGE_TAG : "dev"
   }

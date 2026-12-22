@@ -240,6 +240,14 @@ class RestorePreflightWarningsDto {
       'Devices that keep their egress gateway. They have no internet until the gateway container runs on this host.',
   })
   egressRoutes?: RestoreEgressRouteDto[];
+
+  @ApiProperty({
+    type: [RestoreNamedDeviceDto],
+    required: false,
+    description:
+      'Libvirt hosts that return with the agent they had at the time of the backup.',
+  })
+  agentHosts?: RestoreNamedDeviceDto[];
 }
 
 export class RestorePreflightReportDto {

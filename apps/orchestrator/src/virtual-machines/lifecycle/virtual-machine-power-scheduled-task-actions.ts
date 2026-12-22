@@ -4,12 +4,12 @@ import {
   OWNER_OPEN_DEVICE_LIMIT,
   type OwnerOpenDeviceLimitPort,
 } from '../../open-machine-ledger/contracts/owner-open-device-limit.port';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
 import {
+  LibvirtAdapterError,
   isHostId,
   isMachineUuid,
   type MachineRef,
-} from '../../libvirt/contracts/libvirt-host';
+} from '@rebroid/libvirt-adapter/contracts';
 import {
   SCHEDULED_TASK_ACTIONS,
   type ScheduledTaskActionRegistryPort,

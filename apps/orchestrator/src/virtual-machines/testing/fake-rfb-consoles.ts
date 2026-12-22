@@ -3,9 +3,11 @@ import {
   type FakeRfbServer,
   type FakeRfbServerOptions,
 } from '@rebroid/rfb/testing';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
-import type { FakeConsoleConfig } from '../../libvirt/testing/fake-console';
-import type { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
+import type {
+  FakeConsoleConfig,
+  InMemoryLibvirt,
+} from '@rebroid/libvirt-adapter/testing';
 
 const keyOf = (ref: MachineRef) => `${ref.hostId}/${ref.uuid}`;
 

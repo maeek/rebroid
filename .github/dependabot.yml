@@ -59,6 +59,7 @@ updates:
       - /apps/display-sidecar
       - /apps/egress-adapter
       - /apps/gapps-patcher
+      - /apps/host-agent
       - /apps/ocr-sidecar
       - /deploy/app
     schedule:

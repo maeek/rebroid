@@ -39,21 +39,20 @@ export class SecurityAuditService {
     const console = this.appConfig.getOrThrow<
       VirtualMachinesAuditInput['console']
     >('app.virtualMachines.console');
-    const remoteHosts = this.libvirtHosts.list().flatMap((host) =>
-      host.remote
+    const sshHosts = this.libvirtHosts.list().flatMap(({ ssh, state }) =>
+      ssh
         ? [
             {
-              username: host.remote.username,
-              pinned: host.remote.pinnedFingerprint !== null,
-              keyChanged: host.state.state === 'host-key-changed',
+              username: ssh.username,
+              pinned: ssh.pinnedFingerprint !== null,
+              keyChanged: state.state === 'host-key-changed',
               keyUnavailable:
-                'reason' in host.state &&
-                host.state.reason?.code === 'key_unavailable',
+                'reason' in state && state.reason?.code === 'key_unavailable',
             },
           ]
         : [],
     );
-    return { remoteHosts, console };
+    return { sshHosts, console };
   }
 
   async run() {

@@ -1,6 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import {
   consoleCallers,
   consoleMachines as machines,
@@ -11,7 +10,7 @@ import type { ConsoleViewer, ViewerClose } from '../testing/console-viewer';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 
-/** Consoles of machines on a remote (SSH) host, host `a`; host `b` is local. */
+/** Consoles of machines on an SSH host, host `a`; host `b` is local. */
 describe('consoles on SSH hosts (Seam 1)', () => {
   let w: ConsoleWorld;
 
@@ -56,8 +55,7 @@ describe('consoles on SSH hosts (Seam 1)', () => {
     jest.restoreAllMocks();
   });
 
-  const consoleStatus = (hostId: string) =>
-    w.fake.consolePort.hostConsoleStatus(hostId);
+  const consoleStatus = (hostId: string) => w.fake.consoleStatus(hostId);
 
   it('opens a console over the host’s SSH channel and reports the session open while it lives', async () => {
     expect(consoleStatus('a')).toEqual({

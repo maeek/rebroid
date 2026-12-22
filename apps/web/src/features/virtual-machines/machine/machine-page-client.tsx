@@ -154,7 +154,6 @@ const FrameContent = ({
   const name = virtualMachineName(machine)
   const inFlight = runner.shutdownInFlight(machine)
   const stuck = runner.shutdownExpired(machine) && isVirtualMachineOn(machine.state) && abilities.stop
-  const busy = runner.pending(machine) !== undefined
 
   const identity: MachineIdentity = {
     hostId: machine.hostId,
@@ -278,7 +277,7 @@ const FrameContent = ({
               <Button
                 size='sm'
                 variant='secondary'
-                disabled={busy}
+                disabled={runner.blocks(machine, 'force-off')}
                 onClick={() => setConfirming('force-off')}
               >
                 {actionLabel('force-off')}
@@ -291,11 +290,10 @@ const FrameContent = ({
       <ConfirmVirtualMachineActionDialog
         action={confirming}
         machineName={name}
-        pending={busy}
         onOpenChange={open => {
           if (!open) setConfirming(null)
         }}
-        onConfirm={action => void runner.run(machine, action).then(() => setConfirming(null))}
+        onConfirm={action => void runner.run(machine, action)}
       />
       {editing ? (
         <MachineDetailsDialog

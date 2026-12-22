@@ -43,7 +43,17 @@ it('sends no caller headers on host routes', async () => {
   expect(lastCall().headers.has('x-rebroid-vm-user')).toBe(false)
 })
 
-it('encodes path segments and the address list', async () => {
+it('encodes path segments and sends the address of a new command', async () => {
+  fetchMock.mockImplementation(() =>
+    Promise.resolve(Response.json({ command: 'docker run', expiresAt: '2026-12-22T10:15:00.000Z' }))
+  )
+  await client.enrolHost('kvm 1', 'rebroid.example.com')
+  expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/kvm%201/enrolment')
+  expect((fetchMock.mock.calls.at(-1) as [string, RequestInit])[1].body).toBe('{"address":"rebroid.example.com"}')
+  expect(() => client.enrolHost('..', 'rebroid.example.com')).toThrow('Invalid resource identifier.')
+})
+
+it('sends the address list of a public key', async () => {
   fetchMock.mockImplementation(() =>
     Promise.resolve(Response.json({ publicKey: 'k', authorizedKey: 'a', suggestedSshdConfig: 's', pending: false }))
   )

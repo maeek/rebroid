@@ -36,6 +36,10 @@
       "dependsOn": ["build"],
       "outputs": []
     },
+    "@rebroid/agent-protocol#test": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
     "@rebroid/libvirt-rpc#test": {
       "dependsOn": ["build"],
       "outputs": []
@@ -50,6 +54,14 @@
     },
     "rebroid-firewall-agent#test": {
       "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "rebroid-host-agent#test": {
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "rebroid-orchestrator#test": {
+      "dependsOn": ["rebroid-host-agent#build"],
       "outputs": []
     },
     "typecheck": {

@@ -137,6 +137,7 @@ export const restoreResultWarnings = (t: BackupsTranslator, result: RestoreResul
     lines.push(t('restoreResult.warnings.skippedDevice', { name: device.name, message: device.message }))
   for (const device of warnings.reattachDevices) lines.push(t('restoreResult.warnings.reattach', { name: device.name }))
   for (const route of warnings.egressRoutes ?? []) lines.push(egressRouteWarning(t, route, 'after'))
+  for (const host of warnings.agentHosts ?? []) lines.push(t('restoreResult.agentHost', { name: host.name }))
   for (const volume of warnings.untrackedVolumes) lines.push(t('restoreResult.warnings.untrackedVolume', { volume }))
   if (result.status === 'succeeded' && !result.deviceDataRollbackAvailable)
     lines.push(t('restoreResult.warnings.noRollback'))

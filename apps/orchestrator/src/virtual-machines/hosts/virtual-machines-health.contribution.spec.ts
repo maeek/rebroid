@@ -1,7 +1,9 @@
 import { HealthContributionRegistry } from '../../health/health-contribution.registry';
 import { OrchestratorDiagnosticsService } from '../../health/orchestrator-diagnostics.service';
-import type { HostConsoleStatus } from '../../libvirt/contracts/libvirt-console.port';
-import type { HostSummary } from '../../libvirt/contracts/libvirt-host';
+import type {
+  HostConsoleStatus,
+  HostSummary,
+} from '@rebroid/libvirt-adapter/contracts';
 import { hostHealth } from './host-health';
 import { VirtualMachinesHealthContribution } from './virtual-machines-health.contribution';
 
@@ -10,6 +12,10 @@ const connected: HostSummary = {
   id: 'local',
   name: 'This host',
   kind: 'local',
+  enabled: true,
+  agent: null,
+  openEnrolment: null,
+  ssh: null,
   state: {
     state: 'connected',
     since,
@@ -22,10 +28,22 @@ const connected: HostSummary = {
   },
 };
 const failedAt = new Date('2026-01-02T04:00:00.000Z');
+const noConsole: HostConsoleStatus = { lastFailure: null, sshSession: 'n/a' };
 const unreachable: HostSummary = {
   id: 'remote-1',
   name: 'Rack 2',
   kind: 'ssh',
+  enabled: true,
+  agent: null,
+  openEnrolment: null,
+  ssh: {
+    address: 'kvm.example.com',
+    port: 22,
+    username: 'root',
+    pinnedFingerprint: null,
+    presentedFingerprint: null,
+    keyAuthorized: true,
+  },
   state: {
     state: 'unreachable',
     since,
@@ -38,7 +56,7 @@ const unreachable: HostSummary = {
 
 describe('host health entries', () => {
   it('maps each state to a status and keeps the real state and details', () => {
-    expect(hostHealth(connected)).toEqual({
+    expect(hostHealth(connected, noConsole)).toEqual({
       ok: true,
       status: 'healthy',
       message: 'Connected',
@@ -54,9 +72,10 @@ describe('host health entries', () => {
           qemuVersion: '8.2.0',
           kvm: true,
         },
+        console: noConsole,
       },
     });
-    expect(hostHealth(unreachable)).toMatchObject({
+    expect(hostHealth(unreachable, noConsole)).toMatchObject({
       ok: false,
       status: 'offline',
       message: 'The host refused the connection.',
@@ -74,6 +93,7 @@ describe('host health entries', () => {
         'unhealthy',
         false,
       ],
+      [{ state: 'not-enrolled', since }, 'unhealthy', false],
       [
         {
           state: 'host-key-changed',
@@ -85,7 +105,7 @@ describe('host health entries', () => {
       ],
     ];
     for (const [state, status, ok] of cases) {
-      expect(hostHealth({ ...connected, state })).toMatchObject({
+      expect(hostHealth({ ...connected, state }, noConsole)).toMatchObject({
         status,
         ok,
         details: { state: state.state },
@@ -107,7 +127,7 @@ describe('host health entries', () => {
         },
       },
     };
-    expect(hostHealth(noKvm)).toMatchObject({
+    expect(hostHealth(noKvm, noConsole)).toMatchObject({
       ok: true,
       message: 'Connected without KVM',
     });
@@ -146,9 +166,7 @@ describe('VirtualMachinesHealthContribution', () => {
     const hosts = {
       list: () => [connected, unreachable],
       subscribe: jest.fn(),
-    };
-    const consoles = {
-      hostConsoleStatus: (hostId: string): HostConsoleStatus =>
+      consoleStatus: (hostId: string): HostConsoleStatus =>
         hostId === 'remote-1'
           ? {
               lastFailure: {
@@ -157,13 +175,9 @@ describe('VirtualMachinesHealthContribution', () => {
               },
               sshSession: 'idle',
             }
-          : { lastFailure: null, sshSession: 'n/a' },
+          : noConsole,
     };
-    const contribution = new VirtualMachinesHealthContribution(
-      registry,
-      hosts,
-      consoles,
-    );
+    const contribution = new VirtualMachinesHealthContribution(registry, hosts);
     contribution.onModuleInit();
     return {
       diagnostics,

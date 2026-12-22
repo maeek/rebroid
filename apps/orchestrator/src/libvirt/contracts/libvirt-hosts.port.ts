@@ -1,19 +1,29 @@
-import type { HostId, HostState, HostSummary } from './libvirt-host';
 import type {
-  PublicKeyOptions,
-  RemoteHostInput,
-  RemoteHostPublicKey,
-  RemoteHostUpdate,
-} from './remote-host';
+  HostConsoleStatus,
+  HostId,
+  HostState,
+  HostSummary,
+} from '@rebroid/libvirt-adapter/contracts';
+import type { SshHostInput, SshHostPublicKey } from './ssh-host';
 
-/** Injection token for the hosts port. The adapter binds it with `useExisting`. */
+/** Injection token for the hosts port. */
 export const LIBVIRT_HOSTS = Symbol('LIBVIRT_HOSTS');
 
+/** What an administrator runs on a host to start its agent. It works once, until it expires. */
+export interface HostEnrolment {
+  command: string;
+  expiresAt: Date;
+}
+
+/** Everything but the name and `enabled` belongs to an SSH host. */
+export type HostUpdate = Partial<SshHostInput> & { enabled?: boolean };
+
 /**
- * What the domain and platform contributions know about libvirt hosts. This
- * is the read side plus the admin operations on remote hosts. The admin
- * operations throw `LibvirtAdapterError`: `NotFound` for an unknown host,
- * `Unsupported` for an operation the local host does not have.
+ * What the domain and platform contributions know about libvirt hosts. The
+ * operations on one host throw `LibvirtAdapterError`: `NotFound` for an
+ * unknown host, `Unsupported` for a host of a kind that does not have the
+ * operation. The local host has none: its record follows the deployment
+ * config.
  */
 export interface LibvirtHostsPort {
   /** Every host with its current state, from memory. Never touches a host. */
@@ -23,11 +33,30 @@ export interface LibvirtHostsPort {
    * `disabled` when the feature is turned off. Returns a function that stops it.
    */
   subscribe(listener: (hostId: HostId, state: HostState) => void): () => void;
+  /** What the console transport knows about the host, for health. Never throws; an unknown host reads as `n/a`. */
+  consoleStatus(hostId: HostId): HostConsoleStatus;
+  /** Adds an agent host. `address` is where its agent reaches Rebroid. */
+  createAgentHost(input: {
+    name: string;
+    address: string;
+  }): Promise<{ host: HostSummary; enrolment: HostEnrolment }>;
+  /** Adds an SSH host with a new key. */
+  createSshHost(
+    input: SshHostInput,
+  ): Promise<{ host: HostSummary; publicKey: SshHostPublicKey }>;
+  /**
+   * A new command for the host. An older one ends at once; the agent it has,
+   * or its SSH connection, stays until the new one is used. An SSH host turns
+   * into an agent host then.
+   */
+  enrol(hostId: HostId, address: string): Promise<HostEnrolment>;
+  update(hostId: HostId, input: HostUpdate): Promise<HostSummary>;
+  /** Closes the host's connections and deletes its record. */
+  remove(hostId: HostId): Promise<void>;
 
-  /** Creates a remote host with a new Ed25519 key. The public key is returned here and on request. */
-  create(input: RemoteHostInput): Promise<HostSummary & RemoteHostPublicKey>;
-  update(hostId: HostId, input: RemoteHostUpdate): Promise<HostSummary>;
-  /** Pins the host key the admin confirmed and reconnects. */
+  // ---- SSH hosts only ----
+
+  /** Pins the host key the administrator confirmed and reconnects. */
   acceptHostKey(hostId: HostId, fingerprint: string): Promise<void>;
   /**
    * Connects to the host now instead of after the retry wait, and returns the
@@ -35,19 +64,14 @@ export interface LibvirtHostsPort {
    * returned as it is.
    */
   reconnect(hostId: HostId): Promise<HostSummary>;
-  /** Closes the host's connections and deletes its record. */
-  remove(hostId: HostId): Promise<void>;
-  /** The public half of the host's newest key. The private key is never available. */
-  getPublicKey(
-    hostId: HostId,
-    options?: PublicKeyOptions,
-  ): Promise<RemoteHostPublicKey>;
+  /**
+   * The public half of the host's newest key; `from` are the addresses for
+   * the suggested line. `InvalidState` once the host has connected with it.
+   */
+  getPublicKey(hostId: HostId, from?: string[]): Promise<SshHostPublicKey>;
   /**
    * Generates a new key pair and returns its public key. The old key stays in
    * use until a connect with the new one succeeds.
    */
-  rekey(
-    hostId: HostId,
-    options?: PublicKeyOptions,
-  ): Promise<RemoteHostPublicKey>;
+  rekey(hostId: HostId, from?: string[]): Promise<SshHostPublicKey>;
 }

@@ -5,12 +5,11 @@ import { FeatureFlagsService } from '../../../feature-flags/feature-flags.servic
 import {
   LIBVIRT_CONSOLE,
   type LibvirtConsolePort,
-} from '../../../libvirt/contracts/libvirt-console.port';
-import {
+  type OpenedVnc,
   isHostId,
   isMachineUuid,
   type MachineRef,
-} from '../../../libvirt/contracts/libvirt-host';
+} from '@rebroid/libvirt-adapter/contracts';
 import {
   VmConsoleAutomationError,
   type VmConsoleAcquireOptions,
@@ -74,8 +73,10 @@ const endReasonOf = (reason: unknown): VmConsoleEndReason => {
   }
 };
 
-/** Raw locally, where bytes are free; ZRLE over SSH, where they are not. */
-const pixelEncodingsOf = (transport: 'local' | 'ssh'): readonly number[] =>
+/** Raw locally, where bytes are free; ZRLE from another machine, where they are not. */
+const pixelEncodingsOf = (
+  transport: OpenedVnc['transport'],
+): readonly number[] =>
   transport === 'local'
     ? [encoding.raw, encoding.copyRect, encoding.zrle, encoding.zlib]
     : [encoding.zrle, encoding.zlib, encoding.copyRect, encoding.raw];

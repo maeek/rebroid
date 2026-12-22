@@ -21,6 +21,7 @@ import { RestoreResultNotice } from './restore-result-notice'
 import { RestoringScreen } from './restoring-screen'
 import { useBackupsController } from './use-backups-controller'
 import type { BackupEstimate, BackupsOverview } from '@/shared/contracts/backups'
+import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const loadEstimate: LoadBackupEstimate = (options, signal) =>
   sendBff<BackupEstimate>('/api/bff/backups/estimate', options, 'POST', signal)
@@ -30,9 +31,9 @@ const signInAfterRestore = () => window.location.assign(authPageHref('/login', '
 
 export function BackupsPage({
   loading = false,
-  remoteHostExists = false,
+  hostKinds,
   ...initial
-}: BackupsOverview & { loading?: boolean; remoteHostExists?: boolean }) {
+}: BackupsOverview & { loading?: boolean; hostKinds?: readonly VirtualMachineHost['kind'][] }) {
   const t = useTranslations('settingsBackups.page')
   const controller = useBackupsController(initial)
   const { activeJob, upload } = controller
@@ -159,7 +160,7 @@ export function BackupsPage({
         onOpenChange={setCreateOpen}
         loadEstimate={loadEstimate}
         onCreate={controller.createBackup}
-        remoteHostExists={remoteHostExists}
+        hostKinds={hostKinds}
       />
       <RestoreBackupDialog
         open={restoreOpen}

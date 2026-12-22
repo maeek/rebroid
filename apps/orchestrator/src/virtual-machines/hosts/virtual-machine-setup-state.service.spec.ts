@@ -1,7 +1,7 @@
 import { VirtualMachineSetupStateService } from './virtual-machine-setup-state.service';
 
 it('counts remote hosts, machine records and templates, not the local host', async () => {
-  const kinds = ['local', 'ssh', 'ssh'] as const;
+  const kinds = ['local', 'agent', 'ssh'] as const;
   const state = new VirtualMachineSetupStateService(
     {
       list: () =>
@@ -9,6 +9,10 @@ it('counts remote hosts, machine records and templates, not the local host', asy
           id: `host-${index}`,
           name: `Host ${index}`,
           kind,
+          enabled: false,
+          agent: null,
+          openEnrolment: null,
+          ssh: null,
           state: { state: 'disabled' },
         })),
     },

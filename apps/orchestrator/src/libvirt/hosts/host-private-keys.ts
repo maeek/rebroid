@@ -6,15 +6,6 @@ import {
   sealedSecretSchema,
 } from '../../database/secret-envelope';
 
-/** The private key cannot be opened: the keyring is missing, lacks the key, or the record is damaged. */
-export class HostKeyUnavailableError extends Error {
-  override name = 'HostKeyUnavailableError';
-
-  constructor() {
-    super('The private key of a remote host cannot be opened.');
-  }
-}
-
 const sshString = (value: Buffer) => {
   const length = Buffer.alloc(4);
   length.writeUInt32BE(value.length);
@@ -107,18 +98,14 @@ export class HostPrivateKeys {
     }
   }
 
-  /** The private key as PEM. Throws `HostKeyUnavailableError`, never carrying key or keyring detail. */
-  open(hostId: string, sealed: string | null): string {
+  /** The private key as PEM. Null when the keyring is missing, lacks the key, or the record is damaged. */
+  open(hostId: string, sealed: string): string | null {
     try {
-      if (sealed === null) throw new HostKeyUnavailableError();
       const envelope = sealedSecretSchema.parse(JSON.parse(sealed));
       const pem = openSecret(context(hostId), envelope);
-      if (!pem.startsWith('-----BEGIN OPENSSH PRIVATE KEY-----')) {
-        throw new HostKeyUnavailableError();
-      }
-      return pem;
+      return pem.startsWith('-----BEGIN OPENSSH PRIVATE KEY-----') ? pem : null;
     } catch {
-      throw new HostKeyUnavailableError();
+      return null;
     }
   }
 }

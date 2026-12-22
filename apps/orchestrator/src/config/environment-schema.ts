@@ -1,7 +1,7 @@
 import { isAbsolute } from 'node:path';
 import { z } from 'zod';
 import { logLevels } from '@rebroid/core/logging/log-level';
-import { isConsoleSocketDirList } from './console-socket-dirs';
+import { isConsoleSocketDirList } from '@rebroid/libvirt-adapter/contracts';
 import { redroidContainerProfiles } from './redroid-container-profile';
 
 const optionalInteger = (minimum: number, maximum: number) =>
@@ -63,6 +63,9 @@ export const orchestratorEnvironmentSchema = z.object({
         'must be a comma-separated list of absolute directories other than /',
     })
     .optional(),
+  HOST_AGENT_BIND_HOST: z.union([z.ipv4(), z.ipv6()]).optional(),
+  HOST_AGENT_PORT: optionalInteger(1, 65_535),
+  REBROID_AGENT_PORT: optionalInteger(1, 65_535),
   VM_ORPHAN_GRACE_DAYS: optionalInteger(1, 3_650),
   VM_CONSOLE_MAX_PER_VM: optionalInteger(1, 1_000),
   VM_CONSOLE_MAX_PER_USER: optionalInteger(1, 1_000),

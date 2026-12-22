@@ -124,13 +124,14 @@ const egressGatewayErrorCodes = [
   'egress_gateways_in_use',
 ] as const;
 
-/** Libvirt hosts: the adapter's closed error kinds and the sealed-key failure. */
+/** Libvirt hosts: the adapter's closed error kinds, `host_busy` for a request that waited and never ran, and the failure to seal a host's key. */
 const libvirtErrorCodes = [
   'invalid_state',
   'unsupported',
   'connection_lost',
   'timeout',
   'host_unavailable',
+  'host_busy',
   'denied',
   'failed',
   'host_key_unavailable',

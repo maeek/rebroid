@@ -33,6 +33,8 @@ export interface PreparedOrchestratorSummary {
     gatewayName: string;
     containerName: string;
   }>;
+  /** Libvirt hosts whose agent is the one that was enrolled when the backup was made. */
+  agentHosts: Array<{ id: string; name: string }>;
 }
 
 interface StagedPreparationOptions {
@@ -277,6 +279,11 @@ const routedDevices = async (manager: EntityManager) =>
      ORDER BY device.name, device.id`,
   )) as PreparedOrchestratorSummary['egressRoutes'];
 
+const listAgentHosts = async (manager: EntityManager) =>
+  (await manager.query(
+    `SELECT id, name FROM libvirt_hosts WHERE kind = 'agent' ORDER BY name, id`,
+  )) as PreparedOrchestratorSummary['agentHosts'];
+
 /**
  * Caches measured on the source host describe nothing here. Unfinished image builds ran
  * there, so they fail the way a restart fails them; their recipes and history stay.
@@ -287,6 +294,11 @@ const clearHostLocalState = async (manager: EntityManager) => {
   await manager.query('DELETE FROM backup_jobs');
   // Claims follow the machines seen running; one of a host that stays out of reach would count for ever.
   await manager.query('DELETE FROM virtual_machine_claims');
+  // A host keeps the key of its agent, but a token that was open then must not enrol another.
+  await manager.query(
+    `UPDATE host_agents
+     SET enrolmentTokenHash = NULL, enrolmentExpiresAt = NULL, enrolmentKeyHash = NULL`,
+  );
   await manager.query(
     `UPDATE container_image_build_jobs
      SET status = 'failed', error = ?, finishedAt = ${now}, updatedAt = ${now},
@@ -322,7 +334,7 @@ export const prepareStagedOrchestratorDatabase = async (
        FROM android_devices ORDER BY name, id`,
     )) as StagedDeviceRow[];
     const missing = await missingImages(devices, options.imageExists);
-    const { interruptedRuns, externalDevices, egressRoutes } =
+    const { interruptedRuns, externalDevices, egressRoutes, agentHosts } =
       await db.transaction(async (manager) => {
         await stopDevices(manager, devices, missing, options.resourcePrefix);
         await clearHostLocalState(manager);
@@ -333,6 +345,7 @@ export const prepareStagedOrchestratorDatabase = async (
           interruptedRuns,
           externalDevices: await detachExternalDevices(manager),
           egressRoutes: await routedDevices(manager),
+          agentHosts: await listAgentHosts(manager),
         };
       });
     return {
@@ -354,6 +367,7 @@ export const prepareStagedOrchestratorDatabase = async (
       externalDevices,
       interruptedRuns,
       egressRoutes,
+      agentHosts,
     };
   } finally {
     await db.destroy();

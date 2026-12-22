@@ -16,6 +16,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/orchestrator/package.json apps/orchestrator/package.json
 COPY packages/core/package.json packages/core/package.json
 COPY packages/display-sidecar-contracts/package.json packages/display-sidecar-contracts/package.json
+COPY packages/agent-protocol/package.json packages/agent-protocol/package.json
+COPY packages/libvirt-adapter/package.json packages/libvirt-adapter/package.json
 COPY packages/libvirt-rpc/package.json packages/libvirt-rpc/package.json
 COPY packages/rfb/package.json packages/rfb/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter rebroid-orchestrator... --frozen-lockfile
@@ -23,11 +25,15 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filte
 FROM orchestrator-deps AS orchestrator-build
 COPY packages/core /workspace/packages/core
 COPY packages/display-sidecar-contracts /workspace/packages/display-sidecar-contracts
+COPY packages/agent-protocol /workspace/packages/agent-protocol
+COPY packages/libvirt-adapter /workspace/packages/libvirt-adapter
 COPY packages/libvirt-rpc /workspace/packages/libvirt-rpc
 COPY packages/rfb /workspace/packages/rfb
 RUN pnpm --filter @rebroid/core build
 RUN pnpm --filter @rebroid/libvirt-rpc build
 RUN pnpm --filter @rebroid/rfb build
+RUN pnpm --filter @rebroid/agent-protocol build
+RUN pnpm --filter @rebroid/libvirt-adapter build
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm --filter rebroid-orchestrator deploy --prod /out
 COPY apps/orchestrator /workspace/apps/orchestrator
 WORKDIR /workspace/apps/orchestrator
@@ -146,7 +152,7 @@ RUN mkdir -p \
 ARG REBROID_VERSION=dev
 ENV REBROID_VERSION=$REBROID_VERSION
 
-EXPOSE 3102 3443
+EXPOSE 3102 3443 3444
 # Starts slowly on first run while the orchestrator prepares its state.
 HEALTHCHECK --interval=15s --timeout=15s --start-period=3m --retries=5 CMD ["rebroid-app", "health"]
 ENTRYPOINT ["/sbin/tini", "--", "rebroid-app"]

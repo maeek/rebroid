@@ -7,9 +7,8 @@ import {
 import { Test } from '@nestjs/testing';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { MachineDefinitionService } from '../definition/machine-definition.service';
 import type {
   MachineActionJournal,

@@ -7,11 +7,23 @@ const generatedContracts = new Set([
   "@rebroid/display-sidecar-contracts",
   "@rebroid/orchestrator-contracts",
 ]);
-// Libraries that implement an external protocol and contain no Rebroid
-// concepts. Each has exactly one consumer, the app that adapts it to Rebroid.
+// Packages that exist for a protocol rather than for sharing. Each lists every
+// workspace that may consume it.
 const standaloneProtocolPackages = new Map([
-  ["@rebroid/libvirt-rpc", "rebroid-orchestrator"],
-  ["@rebroid/rfb", "rebroid-orchestrator"],
+  ["@rebroid/libvirt-rpc", new Set(["@rebroid/libvirt-adapter"])],
+  ["@rebroid/rfb", new Set(["@rebroid/libvirt-adapter", "rebroid-orchestrator"])],
+  [
+    "@rebroid/libvirt-adapter",
+    new Set(["rebroid-orchestrator", "rebroid-host-agent"]),
+  ],
+  [
+    "@rebroid/agent-protocol",
+    new Set([
+      "@rebroid/libvirt-adapter",
+      "rebroid-orchestrator",
+      "rebroid-host-agent",
+    ]),
+  ],
 ]);
 const exemptFromConsumerCount = new Set(generatedContracts);
 
@@ -42,7 +54,7 @@ const readManifests = async (parent) => {
 // Each top-level export subpath of a handwritten package, such as
 // @rebroid/core/android, is a shared surface that needs its own consumers.
 // A standalone protocol package is one surface whatever its subpaths (such
-// as @rebroid/libvirt-rpc/ssh): it is checked for its single owner.
+// as @rebroid/libvirt-adapter/contracts): its consumers are checked by name.
 const surfacesOf = (manifest) => {
   if (standaloneProtocolPackages.has(manifest.name)) return [manifest.name];
   const domains = Object.entries(manifest.exports ?? {})
@@ -55,6 +67,7 @@ const surfacesOf = (manifest) => {
 
 const packageManifests = await readManifests("packages");
 const appManifests = await readManifests("apps");
+const appNames = new Set(appManifests.map(({ manifest }) => manifest.name));
 const surfaces = new Map(
   packageManifests
     .filter(({ manifest }) => !exemptFromConsumerCount.has(manifest.name))
@@ -70,7 +83,7 @@ const consumers = new Map(
   [...surfaces.values()].flat().map((surface) => [surface, new Set()]),
 );
 
-for (const { directory, manifest } of appManifests) {
+for (const { directory, manifest } of [...appManifests, ...packageManifests]) {
   const remaining = new Set(
     Object.keys(manifest.dependencies ?? {}).flatMap(
       (name) => surfaces.get(name) ?? [],
@@ -122,19 +135,21 @@ for (const { manifest } of packageManifests) {
     continue;
   }
 
-  const owner = standaloneProtocolPackages.get(manifest.name);
-  if (owner) {
+  const allowed = standaloneProtocolPackages.get(manifest.name);
+  if (allowed) {
     const actual = [...consumers.get(manifest.name)].sort();
-    if (actual.length !== 1 || actual[0] !== owner) {
+    if (!actual.length || actual.some((name) => !allowed.has(name))) {
       failures.push(
-        `${manifest.name} must have exactly one runtime app consumer, ${owner}; found ${actual.length ? actual.join(", ") : "none"}.`,
+        `${manifest.name} may be consumed at runtime only by ${[...allowed].join(", ")}, and by at least one of them; found ${actual.length ? actual.join(", ") : "none"}.`,
       );
     }
     continue;
   }
 
   for (const surface of surfaces.get(manifest.name)) {
-    const count = consumers.get(surface).size;
+    const count = [...consumers.get(surface)].filter((name) =>
+      appNames.has(name),
+    ).length;
     if (count < 2) {
       failures.push(
         `${surface} has ${count} runtime app consumer(s); handwritten package surfaces require at least two.`,

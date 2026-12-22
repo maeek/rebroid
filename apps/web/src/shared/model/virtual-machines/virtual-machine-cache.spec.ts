@@ -5,7 +5,7 @@ import type { HostReadStatus, VirtualMachineList, VirtualMachineSummary } from '
 const host = (hostId: string, overrides: Partial<HostReadStatus> = {}): HostReadStatus => ({
   hostId,
   name: hostId,
-  kind: 'ssh',
+  kind: 'agent',
   state: 'connected',
   available: true,
   stale: false,

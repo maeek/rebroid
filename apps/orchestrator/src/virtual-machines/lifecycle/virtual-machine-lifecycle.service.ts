@@ -1,11 +1,12 @@
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
+  LibvirtAdapterError,
+  type MachineRef,
   LIBVIRT_MACHINE_LIFECYCLE,
   type LibvirtMachineLifecyclePort,
-} from '../../libvirt/contracts/libvirt-machine-lifecycle.port';
-import type { ConsoleSetupAppliesAt } from '../../libvirt/contracts/libvirt-console.port';
+  type ConsoleSetupAppliesAt,
+  mayHaveRun,
+} from '@rebroid/libvirt-adapter/contracts';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { HostChangeRunner } from './host-change-runner';
 import {
@@ -18,7 +19,8 @@ import {
 } from './machine-actions';
 import { MachineClaims } from './machine-claims.service';
 
-const lowerCased = (ref: MachineRef): MachineRef => ({
+/** A reference in the form the read model and the queues use. */
+export const lowerCased = (ref: MachineRef): MachineRef => ({
   hostId: ref.hostId,
   uuid: ref.uuid.toLowerCase(),
 });
@@ -43,11 +45,6 @@ const powerCalls: Readonly<
   resume: (port, ref, signal) => port.resume(ref, signal),
 };
 
-/** Errors after which the machine may or may not have changed: the claim is left for the next observation to settle. */
-const isUncertain = (error: unknown) =>
-  error instanceof LibvirtAdapterError &&
-  (error.kind === 'Timeout' || error.kind === 'ConnectionLost');
-
 /** How long after an uncertain start the machine is read again, one entry per try. */
 const uncertainStartRereadDelaysMs: readonly number[] = [3_000, 10_000];
 
@@ -57,6 +54,7 @@ const uncertainStartRereadDelaysMs: readonly number[] = [3_000, 10_000];
  *
  * Every action goes through the `HostChangeRunner`: a restore refuses new ones
  * and waits for those running, and actions on one machine run one at a time.
+ * Only a force-off does not wait, because it ends the action that hangs.
  * Libvirt decides whether an action fits the machine's state (`InvalidState`).
  *
  * A start, or a resume from shut off, first claims an open-machine slot for
@@ -132,9 +130,9 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
   /**
    * Runs a change of one machine: refused as `NotFound` outside the caller's
    * scope, admitted as `vm_change` (a restore refuses it), queued behind the
-   * machine's other changes and reported to the journal with the context's
-   * actor. `work` gets the machine's reference in canonical form. `outcomeOf`
-   * adds details to the journal's entry for a success.
+   * machine's other changes (but a force-off) and reported to the journal with
+   * the context's actor. `work` gets the machine's reference in canonical form.
+   * `outcomeOf` adds details to the journal's entry for a success.
    */
   async runExclusive<T>(
     context: MachineActionContext,
@@ -147,7 +145,7 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
     if (!this.model.isVisible(context.caller, ref)) {
       throw new LibvirtAdapterError('NotFound');
     }
-    return this.changes.run({ kind: 'machine', ...ref }, async () => {
+    const change = async () => {
       const handle = this.journal.begin({
         ref,
         actor: context.actor,
@@ -162,7 +160,10 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
         handle.finish({ ok: false, error });
         throw error;
       }
-    });
+    };
+    return what.action === 'force-off'
+      ? this.changes.runAtOnce(change)
+      : this.changes.run({ kind: 'machine', ...ref }, change);
   }
 
   private async powerAction(
@@ -226,7 +227,8 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
     alreadyClaimed: boolean,
     error: unknown,
   ): Promise<void> {
-    if (isUncertain(error)) {
+    // The machine may or may not have changed: the next observation settles the claim.
+    if (mayHaveRun(error)) {
       this.scheduleReread(ref, 0);
       return;
     }

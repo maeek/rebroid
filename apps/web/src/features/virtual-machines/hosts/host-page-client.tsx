@@ -10,23 +10,28 @@ import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/us
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
-import { SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { HostInventorySummary, type HostInventory } from './host-inventory-summary'
 import { isLocalHost } from './host-model'
 import { HostResourcesSection } from './host-resources-section'
 import {
-  HostAccessKeyArea,
-  HostConnectionProblem,
+  AgentConnectionProblem,
+  HostAgentSection,
   HostConnectionSection,
   HostOverviewSection,
-  HostRemoveSection,
-  HostStateNotice,
-  type RekeyedKey
+  HostRemoveSection
 } from './host-sections'
+import {
+  SshAccessKey,
+  SshConnectionProblem,
+  SshNotRecommendedNotice,
+  SshStateNotice,
+  type RekeyedKey
+} from './host-ssh-sections'
 import { HostStateBadge } from './host-state-badge'
-import { useLiveHosts } from './use-live-hosts'
+import { SwitchToAgentDialog } from './switch-to-agent-dialog'
+import { useHostConsole, useLiveHosts } from './use-live-hosts'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
-import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineHost, VirtualMachineHostEnrolment } from '@/shared/contracts/virtual-machines'
 
 export type HostView = 'overview' | 'settings'
 
@@ -49,28 +54,35 @@ const useReloadOnConnect = (state: string | undefined) => {
   }, [queryClient, router, state])
 }
 
+type HostPageProps = {
+  hostId: string
+  initialHosts: VirtualMachineHost[]
+  /** Read for an SSH host only. */
+  initialConsoles?: HostConsoleStates
+  featureEnabled: boolean
+  /** Opens with a key just generated, or with a switch to an agent begun, for previews. */
+  initialRekeyed?: RekeyedKey
+  initialSwitch?: VirtualMachineHostEnrolment
+  view?: HostView
+  inventory?: Omit<HostInventory, 'machines'>
+}
+
 const HostPage = ({
   hostId,
   initialHosts,
   initialConsoles,
   featureEnabled,
   initialRekeyed,
+  initialSwitch,
   view,
   inventory
-}: {
-  view: HostView
-  inventory?: Omit<HostInventory, 'machines'>
-  hostId: string
-  initialHosts: VirtualMachineHost[]
-  initialConsoles?: HostConsoleStates
-  featureEnabled: boolean
-  initialRekeyed?: RekeyedKey
-}) => {
+}: Omit<HostPageProps, 'view'> & { view: HostView }) => {
   const t = useTranslations('virtualMachines.hosts')
+  const navigation = useTranslations('shell.navigation')
   // A new key lives only in this page: leaving it drops the key for good.
   const [rekeyed, setRekeyed] = useState<RekeyedKey | null>(initialRekeyed ?? null)
-  const navigation = useTranslations('shell.navigation')
-  const { hosts, list, consoles } = useLiveHosts(initialHosts, featureEnabled, initialConsoles)
+  const [switching, setSwitching] = useState(initialSwitch !== undefined)
+  const { hosts, list } = useLiveHosts(initialHosts, featureEnabled)
   const host =
     hosts.find(candidate => candidate.id === hostId) ?? initialHosts.find(candidate => candidate.id === hostId)
   const hostMachines = useMemo(() => {
@@ -78,24 +90,29 @@ const HostPage = ({
     return list.machines.filter(machine => machine.hostId === host.id)
   }, [host, list])
   const machineCount = hostMachines?.length
+  const consoleState = useHostConsole(host, featureEnabled, initialConsoles)
   useReloadOnConnect(host?.state.state)
   if (!host) return null
   const local = isLocalHost(host)
-  const notice = (
-    <HostStateNotice
+  const ssh = host.kind === 'ssh'
+  const stateNotice = ssh ? (
+    <SshStateNotice
       host={host}
       onRekeyed={setRekeyed}
     />
-  )
+  ) : null
+  const switchNotice = ssh ? <SshNotRecommendedNotice onSwitch={() => setSwitching(true)} /> : null
   const overview = (
     <>
-      {notice}
-      {!local && host.state.state !== 'connected' ? <HostConnectionProblem host={host} /> : null}
+      {stateNotice}
+      {ssh && host.state.state !== 'connected' ? <SshConnectionProblem host={host} /> : null}
+      {host.kind === 'agent' ? <AgentConnectionProblem host={host} /> : null}
+      {switchNotice}
       {featureEnabled && host.state.state === 'connected' ? <HostResourcesSection host={host} /> : null}
       <HostOverviewSection
         host={host}
         machineCount={machineCount}
-        console={consoles[host.id]}
+        console={consoleState}
       />
       {featureEnabled && inventory && host.state.state === 'connected' ? (
         <HostInventorySummary
@@ -105,28 +122,33 @@ const HostPage = ({
       ) : null}
     </>
   )
-  const remove = local ? null : (
-    <HostRemoveSection
-      host={host}
-      machines={hostMachines}
-    />
-  )
-  const settings = local ? (
-    <SettingsSections>{notice}</SettingsSections>
-  ) : (
+  const settings = (
     <HostConnectionSection
       key={host.id}
       host={host}
-      lead={notice}
+      lead={
+        ssh ? (
+          <>
+            {stateNotice}
+            {switchNotice}
+          </>
+        ) : undefined
+      }
       access={
-        <HostAccessKeyArea
-          host={host}
-          rekeyed={rekeyed}
-          onRekeyed={setRekeyed}
-        />
+        ssh ? (
+          <SshAccessKey
+            host={host}
+            rekeyed={rekeyed}
+            onRekeyed={setRekeyed}
+          />
+        ) : undefined
       }
     >
-      {remove}
+      {ssh ? null : <HostAgentSection host={host} />}
+      <HostRemoveSection
+        host={host}
+        machines={hostMachines}
+      />
     </HostConnectionSection>
   )
 
@@ -159,19 +181,20 @@ const HostPage = ({
         )}
         {local || view === 'overview' ? overview : settings}
       </PageContent>
+      {/* Outside the sections, so it still shows the agent it brought in after the host is no longer an SSH host. */}
+      {local ? null : (
+        <SwitchToAgentDialog
+          host={host}
+          open={switching}
+          onOpenChange={setSwitching}
+          initial={initialSwitch}
+        />
+      )}
     </StandardPage>
   )
 }
 
-export const HostPageClient = (props: {
-  hostId: string
-  initialHosts: VirtualMachineHost[]
-  initialConsoles?: HostConsoleStates
-  featureEnabled: boolean
-  initialRekeyed?: RekeyedKey
-  view?: HostView
-  inventory?: Omit<HostInventory, 'machines'>
-}) => (
+export const HostPageClient = (props: HostPageProps) => (
   <VirtualMachineEventsProvider enabled={props.featureEnabled}>
     <HostPage
       {...props}

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
+  LibvirtAdapterError,
+  type MachineRef,
   LIBVIRT_MACHINE_STORAGE,
   type BackupRequest,
   type BlockJob,
@@ -13,7 +13,7 @@ import {
   type MachineCheckpoint,
   type MachineJobStats,
   type MachineStorageDisk,
-} from '../../libvirt/contracts/libvirt-machine-storage';
+} from '@rebroid/libvirt-adapter/contracts';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type {
   MachineActionContext,

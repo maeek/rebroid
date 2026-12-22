@@ -18,7 +18,7 @@ import {
   type NetworkDhcpLease,
   type NetworkRate,
   type NetworkSettings,
-} from '../../libvirt/contracts/libvirt-network-config';
+} from '@rebroid/libvirt-adapter/contracts';
 import type {
   NetworkConfigResult,
   NetworkConfigView,

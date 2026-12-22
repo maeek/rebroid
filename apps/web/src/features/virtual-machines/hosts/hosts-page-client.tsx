@@ -7,27 +7,24 @@ import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/us
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
 import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
 import { AddHostDialog } from './add-host-dialog'
-import { hostConsolesQueryKey, virtualMachineHostsQueryKey } from './host-model'
+import { virtualMachineHostsQueryKey } from './host-model'
 import { HostsGrid } from './hosts-grid'
 import { useLiveHosts } from './use-live-hosts'
-import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
-const refreshedQueries = [virtualMachineHostsQueryKey, hostConsolesQueryKey]
+const refreshedQueries = [virtualMachineHostsQueryKey]
 
 const HostsPage = ({
   initialHosts,
-  initialConsoles,
   featureEnabled
 }: {
   initialHosts: VirtualMachineHost[]
-  initialConsoles?: HostConsoleStates
   featureEnabled: boolean
 }) => {
   const t = useTranslations('virtualMachines.hosts')
   const navigation = useTranslations('shell.navigation')
   const [adding, setAdding] = useState(false)
-  const { hosts, list, consoles } = useLiveHosts(initialHosts, featureEnabled, initialConsoles)
+  const { hosts, list } = useLiveHosts(initialHosts, featureEnabled)
   const machineCounts = useMemo(() => {
     const counts = new Map<string, number>()
     for (const status of list?.hosts ?? []) {
@@ -59,7 +56,6 @@ const HostsPage = ({
       <HostsGrid
         hosts={hosts}
         machineCounts={machineCounts}
-        consoles={consoles}
         onAdd={() => setAdding(true)}
       />
       <AddHostDialog
@@ -72,11 +68,7 @@ const HostsPage = ({
 }
 
 /** The hosts list. It is reachable while the feature is off, which only drops the stream and the machine counts. */
-export const HostsPageClient = (props: {
-  initialHosts: VirtualMachineHost[]
-  initialConsoles?: HostConsoleStates
-  featureEnabled: boolean
-}) => (
+export const HostsPageClient = (props: { initialHosts: VirtualMachineHost[]; featureEnabled: boolean }) => (
   <VirtualMachineEventsProvider enabled={props.featureEnabled}>
     <HostsPage {...props} />
   </VirtualMachineEventsProvider>

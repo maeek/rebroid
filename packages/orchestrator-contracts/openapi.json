@@ -9789,7 +9789,21 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateRemoteHostDto"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateAgentHostDto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CreateSshHostDto"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "agent": "#/components/schemas/CreateAgentHostDto",
+                    "ssh": "#/components/schemas/CreateSshHostDto"
+                  }
+                }
               }
             }
           }
@@ -9806,7 +9820,48 @@
             }
           }
         },
-        "summary": "Add a remote host. Generates its key and returns the public key and a suggested authorized_keys line.",
+        "summary": "Add a host. Answers with the command that starts its agent, or with the key to authorize on an SSH host.",
+        "tags": [
+          "virtual-machines-hosts"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/enrolment": {
+      "post": {
+        "operationId": "HostsController_enrol",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrolHostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostEnrolmentDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Make a new command that starts the agent of a host. An older command stops working; the agent it has, or its SSH connection, works until the new command is used. An SSH host turns into an agent host then.",
         "tags": [
           "virtual-machines-hosts"
         ]
@@ -9830,7 +9885,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateRemoteHostDto"
+                "$ref": "#/components/schemas/UpdateHostDto"
               }
             }
           }
@@ -9847,7 +9902,7 @@
             }
           }
         },
-        "summary": "Rename, move, enable or disable a remote host.",
+        "summary": "Rename, enable or disable a host, or move an SSH host.",
         "tags": [
           "virtual-machines-hosts"
         ]
@@ -9869,7 +9924,7 @@
             "description": ""
           }
         },
-        "summary": "Remove a remote host and close its connections.",
+        "summary": "Remove a host and close its connections.",
         "tags": [
           "virtual-machines-hosts"
         ]
@@ -9944,38 +9999,7 @@
             }
           }
         },
-        "summary": "A remote host's newest public key and suggested authorized_keys line. Answers 409 once the host has connected with its key.",
-        "tags": [
-          "virtual-machines-hosts"
-        ]
-      }
-    },
-    "/api/v1/virtual-machines/hosts/{hostId}/reconnect": {
-      "post": {
-        "operationId": "HostsController_reconnect",
-        "parameters": [
-          {
-            "name": "hostId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HostDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Connect to a remote host now instead of after the retry wait. Returns the host once the attempt ended.",
+        "summary": "An SSH host's newest public key and suggested authorized_keys line. Answers 409 once the host has connected with its key.",
         "tags": [
           "virtual-machines-hosts"
         ]
@@ -10019,7 +10043,38 @@
             }
           }
         },
-        "summary": "Generate a new key pair. The old key stays in use until a connect with the new one succeeds.",
+        "summary": "Generate a new key pair for an SSH host. The old key stays in use until a connect with the new one succeeds.",
+        "tags": [
+          "virtual-machines-hosts"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/reconnect": {
+      "post": {
+        "operationId": "HostsController_reconnect",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Connect to an SSH host now instead of after the retry wait. Returns the host once the attempt ended.",
         "tags": [
           "virtual-machines-hosts"
         ]
@@ -10053,7 +10108,7 @@
             "description": ""
           }
         },
-        "summary": "Pin the host key the admin confirmed.",
+        "summary": "Pin the key of an SSH host that the admin confirmed.",
         "tags": [
           "virtual-machines-hosts"
         ]
@@ -24537,6 +24592,129 @@
           "ownerLabel"
         ]
       },
+      "HostAgentDuplicateDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "address"
+        ]
+      },
+      "HostAgentDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "description": "Where the connection of the agent comes from."
+          },
+          "duplicate": {
+            "nullable": true,
+            "description": "The last other agent refused because this one is connected.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostAgentDuplicateDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "address",
+          "duplicate"
+        ]
+      },
+      "HostEnrolmentRefusalDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "incompatible",
+              "not-ready",
+              "other-host"
+            ],
+            "description": "incompatible: it speaks a protocol this version does not. not-ready: it did not reach libvirt. other-host: it runs on another machine than the SSH host."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "at",
+          "address"
+        ]
+      },
+      "HostOpenEnrolmentDto": {
+        "type": "object",
+        "properties": {
+          "refusal": {
+            "nullable": true,
+            "description": "The last agent that used the command and did not get the host.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostEnrolmentRefusalDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "refusal"
+        ]
+      },
+      "HostSshDto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "port": {
+            "type": "number"
+          },
+          "username": {
+            "type": "string"
+          },
+          "pinnedFingerprint": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null until the first connect pins the key of the host."
+          },
+          "presentedFingerprint": {
+            "type": "string",
+            "nullable": true,
+            "description": "The key the host presents while its state is host-key-changed."
+          },
+          "keyAuthorized": {
+            "type": "boolean",
+            "description": "True once the host has connected with its key. The key is then never returned again; generate a new one instead."
+          }
+        },
+        "required": [
+          "address",
+          "port",
+          "username",
+          "pinnedFingerprint",
+          "presentedFingerprint",
+          "keyAuthorized"
+        ]
+      },
       "HostReasonDto": {
         "type": "object",
         "properties": {
@@ -24585,6 +24763,7 @@
             "type": "string",
             "enum": [
               "disabled",
+              "not-enrolled",
               "connecting",
               "connected",
               "unreachable",
@@ -24607,49 +24786,6 @@
           "state"
         ]
       },
-      "RemoteHostDetailsDto": {
-        "type": "object",
-        "properties": {
-          "address": {
-            "type": "string"
-          },
-          "port": {
-            "type": "number"
-          },
-          "username": {
-            "type": "string"
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "poolSize": {
-            "type": "number"
-          },
-          "pinnedFingerprint": {
-            "type": "string",
-            "nullable": true
-          },
-          "presentedFingerprint": {
-            "type": "string",
-            "nullable": true,
-            "description": "The key the host presents while its state is host-key-changed."
-          },
-          "keyAuthorized": {
-            "type": "boolean",
-            "description": "True once the host has connected with its key. The key is then never returned again; generate a new one instead."
-          }
-        },
-        "required": [
-          "address",
-          "port",
-          "username",
-          "enabled",
-          "poolSize",
-          "pinnedFingerprint",
-          "presentedFingerprint",
-          "keyAuthorized"
-        ]
-      },
       "HostDto": {
         "type": "object",
         "properties": {
@@ -24663,26 +24799,67 @@
             "type": "string",
             "enum": [
               "local",
+              "agent",
               "ssh"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "agent": {
+            "nullable": true,
+            "description": "Null while no agent is connected, and always for a host of another kind.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostAgentDto"
+              }
+            ]
+          },
+          "openEnrolment": {
+            "nullable": true,
+            "description": "Set while no agent has taken the host over with its newest enrolment command.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostOpenEnrolmentDto"
+              }
+            ]
+          },
+          "ssh": {
+            "nullable": true,
+            "description": "Null for a host of another kind.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostSshDto"
+              }
             ]
           },
           "state": {
             "$ref": "#/components/schemas/HostStateDto"
-          },
-          "remote": {
-            "$ref": "#/components/schemas/RemoteHostDetailsDto"
           }
         },
         "required": [
           "id",
           "name",
           "kind",
+          "enabled",
+          "agent",
+          "openEnrolment",
+          "ssh",
           "state"
         ]
       },
-      "CreateRemoteHostDto": {
+      "CreateAgentHostDto": {
         "type": "object",
         "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "agent"
+            ]
+          },
           "name": {
             "type": "string",
             "minLength": 1,
@@ -24690,7 +24867,36 @@
           },
           "address": {
             "type": "string",
-            "example": "kvm1.example.com"
+            "minLength": 1,
+            "maxLength": 255,
+            "example": "rebroid.example.com",
+            "description": "Where the agent reaches Rebroid: a host name, IPv4 address or bracketed IPv6 address, with an optional port. Without one it gets the port of the agent listener."
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "address"
+        ]
+      },
+      "CreateSshHostDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ssh"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "address": {
+            "type": "string",
+            "example": "kvm1.example.com",
+            "description": "Where Rebroid reaches the host."
           },
           "port": {
             "type": "number",
@@ -24702,16 +24908,6 @@
             "type": "string",
             "example": "root"
           },
-          "enabled": {
-            "type": "boolean",
-            "default": true
-          },
-          "poolSize": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 4,
-            "default": 3
-          },
           "hostKeyFingerprint": {
             "type": "string",
             "description": "The host key fingerprint, when known. Without it the first connect pins the key the host presents.",
@@ -24719,58 +24915,105 @@
           }
         },
         "required": [
+          "kind",
           "name",
           "address",
           "username"
         ]
       },
-      "CreatedHostDto": {
+      "HostEnrolmentDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "kind": {
+          "command": {
             "type": "string",
-            "enum": [
-              "local",
-              "ssh"
-            ]
+            "description": "Shell command that starts the agent on the host in Docker. It holds a secret and works once."
           },
-          "state": {
-            "$ref": "#/components/schemas/HostStateDto"
-          },
-          "remote": {
-            "$ref": "#/components/schemas/RemoteHostDetailsDto"
-          },
-          "publicKey": {
-            "type": "string"
-          },
-          "authorizedKey": {
-            "type": "string"
-          },
-          "suggestedSshdConfig": {
-            "type": "string"
-          },
-          "pending": {
-            "type": "boolean"
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
-          "id",
-          "name",
-          "kind",
-          "state",
+          "command",
+          "expiresAt"
+        ]
+      },
+      "HostPublicKeyDto": {
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": "string",
+            "example": "ssh-ed25519 AAAA..."
+          },
+          "authorizedKey": {
+            "type": "string",
+            "description": "A suggested authorized_keys line: restrict,port-forwarding, an optional from= list and the forced virt-ssh-helper command."
+          },
+          "suggestedSshdConfig": {
+            "type": "string",
+            "description": "Optional hardening: a suggested sshd_config Match block for the host’s SSH user. It closes reverse forwards, X11 and the tty. Local TCP forwarding stays open, because OpenSSH refuses the Unix-socket channels consoles use when it is closed."
+          },
+          "pending": {
+            "type": "boolean",
+            "description": "True for a re-keyed key that has not connected yet; the old key stays in use until it does."
+          }
+        },
+        "required": [
           "publicKey",
           "authorizedKey",
           "suggestedSshdConfig",
           "pending"
         ]
       },
-      "UpdateRemoteHostDto": {
+      "CreatedHostDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostDto"
+          },
+          "enrolment": {
+            "nullable": true,
+            "description": "Null for an SSH host.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostEnrolmentDto"
+              }
+            ]
+          },
+          "publicKey": {
+            "nullable": true,
+            "description": "The key to authorize on an SSH host. Null for an agent host.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostPublicKeyDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "host",
+          "enrolment",
+          "publicKey"
+        ]
+      },
+      "EnrolHostDto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "example": "rebroid.example.com",
+            "description": "Where the agent reaches Rebroid: a host name, IPv4 address or bracketed IPv6 address, with an optional port. Without one it gets the port of the agent listener."
+          }
+        },
+        "required": [
+          "address"
+        ]
+      },
+      "UpdateHostDto": {
         "type": "object",
         "properties": {
           "name": {
@@ -24778,28 +25021,26 @@
             "minLength": 1,
             "maxLength": 80
           },
+          "enabled": {
+            "type": "boolean"
+          },
           "address": {
-            "type": "string"
+            "type": "string",
+            "description": "SSH hosts only."
           },
           "port": {
             "type": "number",
             "minimum": 1,
-            "maximum": 65535
+            "maximum": 65535,
+            "description": "SSH hosts only."
           },
           "username": {
-            "type": "string"
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "poolSize": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 4
+            "type": "string",
+            "description": "SSH hosts only."
           },
           "hostKeyFingerprint": {
             "type": "string",
-            "description": "Pins this host key fingerprint."
+            "description": "SSH hosts only. Pins this host key fingerprint."
           }
         }
       },
@@ -24882,33 +25123,6 @@
           "memory"
         ]
       },
-      "HostPublicKeyDto": {
-        "type": "object",
-        "properties": {
-          "publicKey": {
-            "type": "string",
-            "example": "ssh-ed25519 AAAA..."
-          },
-          "authorizedKey": {
-            "type": "string",
-            "description": "A suggested authorized_keys line: restrict,port-forwarding, an optional from= list and the forced virt-ssh-helper command."
-          },
-          "suggestedSshdConfig": {
-            "type": "string",
-            "description": "Optional hardening: a suggested sshd_config Match block for the host’s SSH user. It closes reverse forwards, X11 and the tty. Local TCP forwarding stays open, because OpenSSH refuses the Unix-socket channels consoles use when it is closed."
-          },
-          "pending": {
-            "type": "boolean",
-            "description": "True for a re-keyed key that has not connected yet; the old key stays in use until it does."
-          }
-        },
-        "required": [
-          "publicKey",
-          "authorizedKey",
-          "suggestedSshdConfig",
-          "pending"
-        ]
-      },
       "AcceptHostKeyDto": {
         "type": "object",
         "properties": {
@@ -24935,6 +25149,7 @@
             "type": "string",
             "enum": [
               "local",
+              "agent",
               "ssh"
             ]
           },
@@ -24942,6 +25157,7 @@
             "type": "string",
             "enum": [
               "disabled",
+              "not-enrolled",
               "connecting",
               "connected",
               "unreachable",
@@ -31781,6 +31997,13 @@
             "items": {
               "$ref": "#/components/schemas/RestoreEgressRouteDto"
             }
+          },
+          "agentHosts": {
+            "description": "Libvirt hosts that return with the agent they had at the time of the backup.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreNamedDeviceDto"
+            }
           }
         },
         "required": [
@@ -32034,6 +32257,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RestoreEgressRouteDto"
+            }
+          },
+          "agentHosts": {
+            "description": "Libvirt hosts that return with the agent they had at the time of the backup.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreNamedDeviceDto"
             }
           },
           "untrackedVolumes": {
@@ -34353,6 +34583,7 @@
               "connection_lost",
               "timeout",
               "host_unavailable",
+              "host_busy",
               "denied",
               "failed",
               "host_key_unavailable"

@@ -10,41 +10,33 @@ import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const pollMs = 15_000
-const connectingPollMs = 3000
+const waitingPollMs = 3000
+
 /** Console readiness is not in the stream; it changes only with the console service, so a slow poll is enough. */
 const streamedConsolesPollMs = 60_000
 
-/** A host that is connecting or whose key the host has not accepted yet: the state that changes without any click. */
+/** A host whose state changes without any click here: its agent is about to connect, or its key is being authorized. */
 const waitingForConnection = (host: VirtualMachineHost) =>
   host.state.state === 'connecting' ||
+  host.state.state === 'not-enrolled' ||
   (host.state.state === 'unreachable' && host.state.reason?.code === 'authentication-failed')
 
 /**
  * The hosts, from the server render first. While the feature is on, the live stream tells when a host's state moved
- * and the list is read again, so it polls only while a host connects; the feature being off leaves the stream
+ * and the list is read again, so it polls only while a host waits to connect; the feature being off leaves the stream
  * unavailable, so the list polls instead.
  */
-export const useLiveHosts = (
-  initialHosts: VirtualMachineHost[],
-  streamed: boolean,
-  initialConsoles: HostConsoleStates = {}
-) => {
+export const useLiveHosts = (initialHosts: VirtualMachineHost[], streamed: boolean) => {
   const queryClient = useQueryClient()
   const hosts = useQuery({
     queryKey: virtualMachineHostsQueryKey,
     queryFn: ({ signal }) => getBff<VirtualMachineHost[]>('/api/bff/virtual-machines/hosts', signal),
     initialData: initialHosts,
-    // The stream reports host state changes, so the list polls only without it or while a host connects.
+    // The stream reports host state changes, so the list polls only without it or while a host waits.
     refetchInterval: query => {
-      if (query.state.data?.some(waitingForConnection)) return connectingPollMs
+      if (query.state.data?.some(waitingForConnection)) return waitingPollMs
       return streamed ? false : pollMs
     }
-  })
-  const consoles = useQuery({
-    queryKey: hostConsolesQueryKey,
-    queryFn: ({ signal }) => getBff<HostConsoleStates>('/api/bff/virtual-machines/host-consoles', signal),
-    initialData: initialConsoles,
-    refetchInterval: streamed ? streamedConsolesPollMs : pollMs
   })
   const stream = useQuery({
     queryKey: virtualMachineListQueryKey,
@@ -64,5 +56,21 @@ export const useLiveHosts = (
       void queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
   }, [queryClient, streamedStates])
 
-  return { hosts: hosts.data, list: stream.data, consoles: consoles.data }
+  return { hosts: hosts.data, list: stream.data }
+}
+
+/** The console channel of one host. Only SSH hosts have one that can fail apart from the host, so only they read it. */
+export const useHostConsole = (
+  host: VirtualMachineHost | undefined,
+  streamed: boolean,
+  initialConsoles?: HostConsoleStates
+) => {
+  const consoles = useQuery({
+    queryKey: hostConsolesQueryKey,
+    queryFn: ({ signal }) => getBff<HostConsoleStates>('/api/bff/virtual-machines/host-consoles', signal),
+    enabled: host?.kind === 'ssh',
+    initialData: initialConsoles,
+    refetchInterval: streamed ? streamedConsolesPollMs : pollMs
+  })
+  return host?.kind === 'ssh' ? consoles.data?.[host.id] : undefined
 }

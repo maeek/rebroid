@@ -45,7 +45,7 @@ const consoleInfo = (overrides: Partial<VirtualMachineConsoleInfo> = {}): Virtua
 
 const detail = (state: string, info = consoleInfo()): VirtualMachineDetailRead =>
   ({
-    host: { hostId, name: 'Lab', kind: 'ssh', state: 'connected', available: true, stale: false, refreshedAt: null },
+    host: { hostId, name: 'Lab', kind: 'agent', state: 'connected', available: true, stale: false, refreshedAt: null },
     machine: { hostId, uuid, name: 'build', state, stateReason: 'booted' },
     console: info
   }) as unknown as VirtualMachineDetailRead

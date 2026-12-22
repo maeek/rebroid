@@ -49,6 +49,8 @@ export interface RestoreResult {
       gatewayName: string;
       containerName: string;
     }>;
+    /** Libvirt hosts that came back with the agent they had at the time of the backup. */
+    agentHosts: Array<{ id: string; name: string }>;
     untrackedVolumes: string[];
   };
   error?: string;

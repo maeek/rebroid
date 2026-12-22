@@ -1,4 +1,4 @@
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 
 /**
  * Injection token for the automation console. The virtual machines module

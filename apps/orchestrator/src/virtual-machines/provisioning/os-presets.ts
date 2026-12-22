@@ -4,7 +4,7 @@ import type {
   BlueprintFirmware,
   BlueprintNicModel,
   BlueprintVideo,
-} from '../../libvirt/contracts/libvirt-machine-provisioning';
+} from '@rebroid/libvirt-adapter/contracts';
 
 export const osPresetIds = [
   'ubuntu',

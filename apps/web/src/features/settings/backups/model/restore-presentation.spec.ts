@@ -164,6 +164,17 @@ describe('restoreResultWarnings', () => {
     ])
   })
 
+  it('names each host with an agent', () => {
+    expect(
+      restoreResultWarnings(t, {
+        ...result,
+        warnings: { ...result.warnings, agentHosts: [{ id: 'lab-1', name: 'Lab server' }] }
+      })
+    ).toEqual([
+      'Host Lab server returns with the agent it had at the time of the backup. An agent enrolled later needs a new command.'
+    ])
+  })
+
   it('has nothing to say about a clean restore', () => {
     expect(restoreResultWarnings(t, result)).toEqual([])
   })

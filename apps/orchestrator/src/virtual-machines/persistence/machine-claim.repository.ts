@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { EntityManager, Repository } from 'typeorm';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { MachineClaim, type MachineClaimOrigin } from './machine-claim.entity';
 
 /** Rows of the claims table. Counting and claiming take the caller's transaction manager. */

@@ -15,6 +15,7 @@ import { GET as getHosts } from './hosts/route'
 import { GET as getMachineConsole } from './machines/[hostId]/[uuid]/console/route'
 import { GET as getMachineCompatibility } from './machines/[hostId]/[uuid]/definition/compatibility/route'
 import { GET as getMachinePendingChanges } from './machines/[hostId]/[uuid]/definition/pending/route'
+import { POST as forceOffMachine } from './machines/[hostId]/[uuid]/force-off/route'
 import { GET as getMachineGuest } from './machines/[hostId]/[uuid]/guest/route'
 import { GET as getMachineHealth } from './machines/[hostId]/[uuid]/health/route'
 import { GET as getMachine } from './machines/[hostId]/[uuid]/route'
@@ -45,7 +46,8 @@ vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
     getHostResources: vi.fn(),
     listNetworks: vi.fn(),
     listStoragePools: vi.fn(),
-    listVolumes: vi.fn()
+    listVolumes: vi.fn(),
+    runAction: vi.fn()
   }
 }))
 vi.mock('@/server/orchestrator/virtual-machines/machine-tuning-storage-client', () => ({
@@ -246,10 +248,42 @@ describe('host public key', () => {
   })
 })
 
+describe('POST force-off', () => {
+  const forceOff = (params = machineParams) => get(forceOffMachine as never, params)
+
+  it('needs the permission to view and to stop machines', async () => {
+    signInAs('user-1', permissionMap('virtual-machines:view'))
+    expect((await forceOff()).status).toBe(403)
+    signInAs('user-1', permissionMap('virtual-machines:stop'))
+    expect((await forceOff()).status).toBe(403)
+    expect(client.runAction).not.toHaveBeenCalled()
+  })
+
+  it('forces the machine off as the caller and answers with its state', async () => {
+    signInAs('user-1', permissionMap('virtual-machines:view', 'virtual-machines:stop'))
+    vi.mocked(client.runAction).mockResolvedValue({ host: hostStatus, machine: { uuid, state: 'shutoff' } } as never)
+    const response = await forceOff()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ ok: true, data: { machine: { state: 'shutoff' } } })
+    expect(client.runAction).toHaveBeenCalledWith(
+      { userId: 'user-1', scope: 'owner' },
+      hostId,
+      uuid,
+      'force-off',
+      undefined
+    )
+  })
+
+  it('refuses an identifier that is not a machine UUID', async () => {
+    expect((await forceOff({ hostId, uuid: 'not-a-uuid' })).status).toBe(400)
+    expect(client.runAction).not.toHaveBeenCalled()
+  })
+})
+
 describe('error mapping', () => {
   it('maps a host that is down to an unavailable answer and its own copy', async () => {
     vi.mocked(client.listMachines).mockRejectedValue(
-      new OrchestratorRequestError('ssh: kvm1.internal refused', 503, 'request-id', {
+      new OrchestratorRequestError('agent on kvm1.internal refused', 503, 'request-id', {
         code: 'host_unavailable',
         retryable: true
       })

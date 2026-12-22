@@ -12,14 +12,16 @@ import {
 } from '../../feature-flags/feature-flags.service';
 import { INSTANCE_ADMISSION } from '../../instance-admission/contracts/instance-admission.port';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
-import { LIBVIRT_NETWORK_LIFECYCLE } from '../../libvirt/contracts/libvirt-network-lifecycle.port';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import {
+  LIBVIRT_NETWORK_LIFECYCLE,
+  LibvirtAdapterError,
+} from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { HostChangeRunner } from '../lifecycle/host-change-runner';
 import { NetworkActionsService } from '../lifecycle/network-actions.service';
 import { NetworkActionsController } from './network-actions.controller';
+import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const active = seedA.networks[0];
@@ -49,7 +51,7 @@ describe('virtual machine network routes', () => {
       { id: 'b', seed: seedB },
     ]);
     model = new InventoryReadModel(
-      fake.hostsPort,
+      inMemoryHostsPort(fake),
       fake.inventoryPort,
       fake.eventsPort,
       { ownerOf: () => null },

@@ -24,6 +24,7 @@ import {
 import type { BackupsTranslator } from './model/restore-presentation'
 import type { Formatters } from '@/lib/formatters'
 import type { BackupEstimate, BackupOptions, CreateBackupInput } from '@/shared/contracts/backups'
+import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 export type LoadBackupEstimate = (options: BackupOptions, signal: AbortSignal) => Promise<BackupEstimate>
 
@@ -116,14 +117,14 @@ export const CreateBackupDialog = ({
   onOpenChange,
   loadEstimate,
   onCreate,
-  remoteHostExists = false
+  hostKinds = []
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   loadEstimate: LoadBackupEstimate
   onCreate: (input: CreateBackupInput) => Promise<void>
-  /** Whether a remote virtual machine host exists; the keyring in the backup then also opens its key. */
-  remoteHostExists?: boolean
+  /** The kinds of virtual machine host there are: the backup also holds the keys Rebroid uses for agents and SSH. */
+  hostKinds?: readonly VirtualMachineHost['kind'][]
 }) => {
   const tBackups = useTranslations('settingsBackups')
   const t = useTranslations('settingsBackups.createDialog')
@@ -359,10 +360,16 @@ export const CreateBackupDialog = ({
                 description={errors.space}
               />
             ) : null}
-            {remoteHostExists ? (
+            {hostKinds.includes('agent') ? (
               <Notice
                 tone='info'
-                title={t('remoteHostKeys')}
+                title={t('hostAgents')}
+              />
+            ) : null}
+            {hostKinds.includes('ssh') ? (
+              <Notice
+                tone='info'
+                title={t('sshHostKeys')}
               />
             ) : null}
             {form.passphrase ? (

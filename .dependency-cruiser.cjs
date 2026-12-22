@@ -28,6 +28,7 @@ const orchestratorDomains = [
   "docker-maintenance",
   "egress-gateways",
   "health",
+  "host-agents",
   "libvirt",
   "metrics",
   "network-policy",
@@ -47,7 +48,7 @@ const deviceDomains = [
   "egress-gateways",
   "network-policy",
 ];
-const vmDomains = ["libvirt", "virtual-machines"];
+const vmDomains = ["host-agents", "libvirt", "virtual-machines"];
 const orchestratorDomainPath = (domains) =>
   `^apps/orchestrator/src/(?:${domains.join("|")})/`;
 const noDeviceVmImports = [
@@ -62,6 +63,27 @@ const noDeviceVmImports = [
     severity: "error",
     from: { path: orchestratorDomainPath(deviceDomains) },
     to: { path: orchestratorDomainPath(vmDomains) },
+  },
+];
+// virtual-machines uses libvirt, and libvirt uses host-agents.
+const vmDomainOrder = [
+  {
+    name: "orchestrator-virtual-machines-reach-agents-through-libvirt",
+    severity: "error",
+    from: { path: orchestratorDomainPath(["virtual-machines"]) },
+    to: { path: orchestratorDomainPath(["host-agents"]) },
+  },
+  {
+    name: "orchestrator-libvirt-does-not-import-virtual-machines",
+    severity: "error",
+    from: { path: orchestratorDomainPath(["libvirt"]) },
+    to: { path: orchestratorDomainPath(["virtual-machines"]) },
+  },
+  {
+    name: "orchestrator-host-agents-import-no-vm-domain",
+    severity: "error",
+    from: { path: orchestratorDomainPath(["host-agents"]) },
+    to: { path: orchestratorDomainPath(["libvirt", "virtual-machines"]) },
   },
 ];
 const vmPlatformModules = [
@@ -154,24 +176,87 @@ module.exports = {
     },
     {
       // The VM domain owns the console pipe and its fake RFB server wiring. The
-      // libvirt console adapter runs the security handshake (the VNC password
-      // never leaves it) and its fake and contract suite speak RFB; the console
+      // adapter's console runs the security handshake (the VNC password never
+      // leaves it) and its fake and contract suite speak RFB; the console
       // integration suites speak it to a real QEMU.
       name: "rfb-only-through-orchestrator-virtual-machines",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/src/(?:virtual-machines|libvirt/(?:console|testing|integration))/|web/src/shared/ui/console-player/[^/]+\\.test-support\\.ts$)|packages/(?!rfb/))",
+        path: "^(?:apps/(?!orchestrator/src/virtual-machines/|web/src/shared/ui/console-player/[^/]+\\.test-support\\.ts$)|packages/(?!rfb/|libvirt-adapter/src/(?:console|testing|integration)/))",
       },
       to: { path: "^(?:packages/rfb/|@rebroid/rfb(?:/|$))" },
     },
     {
-      // The orchestrator libvirt module adapts the client to Rebroid contracts.
-      name: "libvirt-rpc-only-through-orchestrator-libvirt",
+      // The adapter turns the client into Rebroid contracts.
+      name: "libvirt-rpc-only-through-libvirt-adapter",
+      severity: "error",
+      from: { path: "^(?:apps/|packages/(?!libvirt-(?:rpc|adapter)/))" },
+      to: { path: "^(?:packages/libvirt-rpc/|@rebroid/libvirt-rpc(?:/|$))" },
+    },
+    {
+      // Only what owns the hosts makes them. Everyone else gets their ports.
+      name: "libvirt-adapter-root-only-through-its-hosts",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/src/libvirt/)|packages/(?!libvirt-rpc/))",
+        path: "^(?:apps/(?!orchestrator/src/libvirt/|host-agent/src/)|packages/(?!libvirt-adapter/))",
       },
-      to: { path: "^(?:packages/libvirt-rpc/|@rebroid/libvirt-rpc(?:/|$))" },
+      to: {
+        path: "^(?:packages/libvirt-adapter/src/(?!contracts/|testing/)|@rebroid/libvirt-adapter$)",
+      },
+    },
+    {
+      // Only the orchestrator reaches hosts over SSH. The agent, and what it
+      // loads of the adapter, has none of it.
+      name: "libvirt-over-ssh-only-through-orchestrator-libvirt",
+      severity: "error",
+      from: {
+        path: "^(?:apps/(?!orchestrator/src/libvirt/)|packages/(?!libvirt-rpc/|libvirt-adapter/src/(?:ssh|testing|integration)/))",
+      },
+      to: {
+        path: [
+          "^packages/libvirt-(?:adapter/src/ssh/|rpc/src/ssh\\.ts$)",
+          "^@rebroid/libvirt-(?:adapter|rpc)/ssh$",
+          "node_modules/ssh2/",
+        ],
+      },
+    },
+    {
+      name: "libvirt-adapter-contracts",
+      severity: "error",
+      from: {
+        path: "^(?:apps/(?!orchestrator/src/(?:config|libvirt|virtual-machines)/|host-agent/src/)|packages/(?!libvirt-adapter/))",
+      },
+      to: {
+        path: "^(?:packages/libvirt-adapter/src/contracts/|@rebroid/libvirt-adapter/contracts$)",
+      },
+    },
+    {
+      name: "libvirt-adapter-testing-only-from-specs",
+      severity: "error",
+      from: {
+        path: "^(?:apps|packages)/",
+        pathNot: "(?:\\.spec\\.ts$|/(?:testing|integration)/)",
+      },
+      to: {
+        path: "^(?:packages/libvirt-adapter/src/testing/|@rebroid/libvirt-adapter/testing$)",
+      },
+    },
+    {
+      name: "agent-protocol-consumers",
+      severity: "error",
+      from: {
+        path: "^(?:apps/(?!orchestrator/src/(?:host-agents|libvirt)/|host-agent/src/)|packages/(?!agent-protocol/|libvirt-adapter/))",
+      },
+      to: {
+        path: "^(?:packages/agent-protocol/|@rebroid/agent-protocol(?:/|$))",
+      },
+    },
+    {
+      // It carries named operations and knows nothing about what they do.
+      name: "agent-protocol-is-standalone",
+      severity: "error",
+      from: { path: "^packages/agent-protocol/" },
+      to: { path: "^(?:apps/|packages/(?!agent-protocol/)|@rebroid/)" },
     },
     {
       // The open-machine ledger is shared by every domain and imports none.
@@ -185,6 +270,7 @@ module.exports = {
     ...noCrossWebFeatureImports,
     ...noCrossOrchestratorPersistenceImports,
     ...noDeviceVmImports,
+    ...vmDomainOrder,
     ...vmImportsOnlyPlatform,
     {
       name: "orchestrator-ports-do-not-import-adapters",
@@ -240,14 +326,13 @@ module.exports = {
       },
     },
     {
-      // The in-memory fake of the libvirt contracts is for specs of other
-      // modules, so tests of the domain need no daemon. Production code and
-      // test helpers that are not specs stay out.
+      // The fake hosts are for specs of other modules and their test worlds,
+      // so tests of the domain need no daemon. Production code stays out.
       name: "orchestrator-libvirt-testing-only-from-specs",
       severity: "error",
       from: {
         path: "^apps/orchestrator/src/(?!libvirt/)",
-        pathNot: "\\.spec\\.ts$",
+        pathNot: "(?:\\.spec\\.ts$|/testing/)",
       },
       to: {
         path: "^apps/orchestrator/src/libvirt/testing/",

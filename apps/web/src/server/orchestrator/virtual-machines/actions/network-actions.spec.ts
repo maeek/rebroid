@@ -21,7 +21,7 @@ const uuid = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
 const hostStatus = {
   hostId,
   name: 'Lab',
-  kind: 'ssh',
+  kind: 'agent',
   state: 'connected',
   available: true,
   stale: false,

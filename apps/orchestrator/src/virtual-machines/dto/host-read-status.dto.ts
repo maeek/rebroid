@@ -1,20 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
+import type { HostKind } from '@rebroid/libvirt-adapter/contracts';
 import type { HostReadStatus } from '../inventory/inventory-read-types';
-
-const hostStates = [
-  'disabled',
-  'connecting',
-  'connected',
-  'unreachable',
-  'unsupported',
-  'host-key-changed',
-] as const satisfies readonly HostReadStatus['state'][];
+import { hostKinds, hostStates } from './host.dto';
 
 /** What a read says about one host's inventory. */
 export class HostReadStatusDto {
   @ApiProperty() hostId!: string;
   @ApiProperty() name!: string;
-  @ApiProperty({ enum: ['local', 'ssh'] }) kind!: 'local' | 'ssh';
+  @ApiProperty({ enum: hostKinds }) kind!: HostKind;
   @ApiProperty({ enum: hostStates }) state!: HostReadStatus['state'];
 
   @ApiProperty({

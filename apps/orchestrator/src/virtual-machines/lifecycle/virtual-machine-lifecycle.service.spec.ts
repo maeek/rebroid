@@ -1,7 +1,8 @@
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import {
+  LibvirtAdapterError,
+  type MachineRef,
+} from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import type { Caller } from '../scope/caller';
 import {
   keyOf,
@@ -529,22 +530,79 @@ describe('VirtualMachineLifecycleService', () => {
       const release = world.fake.hold('reboot');
       const reboot = run('reboot');
       await world.flush();
-      const forceOff = run('force-off');
+      const pause = run('pause');
       await world.flush();
 
-      expect(world.fake.callCount('forceOff')).toBe(0);
+      expect(world.fake.callCount('pause')).toBe(0);
 
       release();
-      await Promise.all([reboot, forceOff]);
+      await Promise.all([reboot, pause]);
       expect(
         world.fake.calls
           .map(({ call }) => call)
-          .filter((call) => ['reboot', 'forceOff'].includes(call)),
-      ).toEqual(['reboot', 'forceOff']);
+          .filter((call) => ['reboot', 'pause'].includes(call)),
+      ).toEqual(['reboot', 'pause']);
       expect(recorded).toEqual([
         `reboot:${machines.web.uuid}`,
-        `force-off:${machines.web.uuid}`,
+        `pause:${machines.web.uuid}`,
       ]);
+    });
+
+    it('forces a machine off while another change of it hangs', async () => {
+      const release = world.fake.hold('reboot');
+      const hanging = run('reboot').catch(
+        (error: LibvirtAdapterError) => error,
+      );
+      await world.flush();
+
+      const { machine } = await run('force-off');
+
+      expect(machine.state).toBe('shutoff');
+      expect(await world.claimed()).not.toContain(keyOf(machines.web));
+      release();
+      await expect(hanging).resolves.toEqual(adapterError('InvalidState'));
+    });
+
+    it('keeps the claim of a start that a force-off overlaps', async () => {
+      const release = world.fake.hold('start');
+      const starting = run('start', machines.db);
+      await world.flush();
+
+      await expect(run('force-off', machines.db)).rejects.toEqual(
+        adapterError('InvalidState'),
+      );
+      await settle();
+      expect(await world.claimed()).toContain(keyOf(machines.db));
+
+      release();
+      await starting;
+      expect(await world.claimed()).toContain(keyOf(machines.db));
+    });
+
+    it('drops the claim of a start whose slow last read is overtaken by a force-off', async () => {
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const inventory = world.fake.inventoryPort;
+      const read = inventory.getMachine.bind(inventory);
+      jest
+        .spyOn(inventory, 'getMachine')
+        .mockImplementationOnce(async (ref, signal) => {
+          const running = await read(ref, signal);
+          await gate;
+          return running;
+        });
+      const starting = run('start', machines.db);
+      await world.flush();
+      await run('force-off', machines.db);
+      await settle();
+
+      release();
+      await expect(starting).resolves.toMatchObject({
+        machine: { state: 'shutoff' },
+      });
+      expect(await world.claimed()).not.toContain(keyOf(machines.db));
     });
 
     it('lets other machines and other hosts go on while one machine’s action waits', async () => {
@@ -565,10 +623,10 @@ describe('VirtualMachineLifecycleService', () => {
     });
 
     it('lets a queued action see the result of the one before it', async () => {
-      const release = world.fake.hold('forceOff');
-      const first = run('force-off');
+      const release = world.fake.hold('start');
+      const first = run('start', machines.db);
       await world.flush();
-      const second = run('force-off').then(
+      const second = run('start', machines.db).then(
         () => 'accepted',
         (error: LibvirtAdapterError) => error.kind,
       );
@@ -584,6 +642,8 @@ describe('VirtualMachineLifecycleService', () => {
       await world.admission.close();
 
       await expect(run('reboot')).rejects.toEqual(restoreConflict);
+      await expect(run('force-off')).rejects.toEqual(restoreConflict);
+      expect(world.fake.callCount('forceOff')).toBe(0);
       await expect(
         world.lifecycle.setAutostart(userContext(admin), machines.db, true),
       ).rejects.toEqual(restoreConflict);

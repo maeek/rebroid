@@ -1,4 +1,4 @@
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import type { MachineAction, MachineActor } from '../lifecycle/machine-actions';
 import {
   eventsProducedBy,

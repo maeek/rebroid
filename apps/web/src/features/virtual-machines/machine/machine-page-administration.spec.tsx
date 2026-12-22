@@ -2,9 +2,9 @@
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import { releaseVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/adoption-actions'
 import {
-  forceOffVirtualMachineAction,
   updateVirtualMachineDefinitionAction,
   shutdownVirtualMachineAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
@@ -43,12 +43,12 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () =>
   assignVirtualMachineOwnerAction: vi.fn(),
   releaseVirtualMachineAction: vi.fn()
 }))
+vi.mock('@/lib/http/force-off-virtual-machine', () => ({ forceOffVirtualMachine: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
   startVirtualMachineAction: vi.fn(),
   updateVirtualMachineDefinitionAction: vi.fn(),
   resumeVirtualMachineAction: vi.fn(),
   shutdownVirtualMachineAction: vi.fn(),
-  forceOffVirtualMachineAction: vi.fn(),
   pauseVirtualMachineAction: vi.fn(),
   rebootVirtualMachineAction: vi.fn(),
   resetVirtualMachineAction: vi.fn(),
@@ -493,7 +493,7 @@ describe('machine page for an administrator', () => {
     vi.mocked(shutdownVirtualMachineAction).mockResolvedValue(
       actionOk({ host: previewList.hosts[0], machine: { ...previewDetail.machine, state: 'running' as const } })
     )
-    vi.mocked(forceOffVirtualMachineAction).mockResolvedValue(
+    vi.mocked(forceOffVirtualMachine).mockResolvedValue(
       actionOk({ host: previewList.hosts[0], machine: { ...previewDetail.machine, state: 'shutoff' as const } })
     )
     renderPage()
@@ -508,9 +508,9 @@ describe('machine page for an administrator', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Force off Build server?' })
-    expect(forceOffVirtualMachineAction).not.toHaveBeenCalled()
+    expect(forceOffVirtualMachine).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Force off' }))
-    await waitFor(() => expect(forceOffVirtualMachineAction).toHaveBeenCalledWith('local', previewDetail.machine.uuid))
+    await waitFor(() => expect(forceOffVirtualMachine).toHaveBeenCalledWith('local', previewDetail.machine.uuid))
   })
 
   it('offers Start directly for a stopped machine', () => {

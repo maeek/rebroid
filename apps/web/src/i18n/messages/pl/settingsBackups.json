@@ -103,7 +103,8 @@
     "egressRoute": {
       "before": "Urządzenie {name} pozostanie przy bramie wyjściowej {gateway} i nie będzie mieć internetu, dopóki kontener {container} nie zostanie uruchomiony na tym hoście.",
       "after": "Urządzenie {name} pozostaje przy bramie wyjściowej {gateway} i nie ma internetu, dopóki kontener {container} nie zostanie uruchomiony na tym hoście."
-    }
+    },
+    "agentHost": "Host {name} wraca z agentem z chwili utworzenia kopii. Agent zarejestrowany później wymaga nowego polecenia."
   },
   "restoring": {
     "title": "Przywracanie kopii zapasowej",
@@ -187,7 +188,8 @@
     "keepPrivateDescription": "Hasło chroni tylko klucze. Każdy, kto ma plik, może odczytać konta, przepływy pracy, ustawienia i dane urządzeń.",
     "noPassphraseTitle": "Brak hasła: zachowaj plik kopii zapasowej w tajemnicy",
     "noPassphraseDescription": "Bez hasła klucze są przechowywane bez ochrony. Każdy, kto ma plik, uzyska też klucze, a także konta, przepływy pracy, ustawienia i dane urządzeń.",
-    "remoteHostKeys": "Pęk kluczy w kopii zapasowej otwiera także klucze zdalnych hostów maszyn wirtualnych.",
+    "sshHostKeys": "Pęk kluczy w kopii zapasowej otwiera także klucze SSH hostów maszyn wirtualnych.",
+    "hostAgents": "Kopia zawiera urząd certyfikacji, któremu ufają agenci, a pęk kluczy w kopii go otwiera. Agenci zarejestrowani przed utworzeniem kopii łączą się po przywróceniu, gdy ich adres prowadzi do tej instancji.",
     "startFailedTitle": "Nie udało się rozpocząć tworzenia kopii zapasowej",
     "starting": "Rozpoczynanie…"
   },

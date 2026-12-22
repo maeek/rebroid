@@ -1,7 +1,6 @@
 'use client'
 
-import { useId, useState, type ReactNode } from 'react'
-import { IconPlugConnected, IconPlugConnectedX } from '@tabler/icons-react'
+import { useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -10,22 +9,18 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
-import { panelSurfaceClassName } from '@/components/ui/surface'
+import { Notice, noticeToneFor } from '@/components/ui/notice'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useHydrated } from '@/hooks/use-hydrated'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { cn } from '@/lib/utils'
-import {
-  acceptHostKeyAction,
-  rekeyHostAction,
-  removeHostAction,
-  updateHostAction
-} from '@/server/orchestrator/virtual-machines/actions/host-actions'
+import { removeHostAction, updateHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
+import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import {
   SettingsBlock,
@@ -36,270 +31,29 @@ import {
 } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
-import { HostAccessKey } from './host-access-key'
-import { HostConnectStatus, useTryNow } from './host-connect-status'
-import { hostConsoleSession, hostKeyChange, hostKeyUnavailable, virtualMachineHostsQueryKey } from './host-model'
+import { HostEnrolment, useHostEnrolment } from './host-enrolment'
+import { hostStateTone, isLocalHost, virtualMachineHostsQueryKey } from './host-model'
+import { useHostCache } from './use-host-cache'
+import { useHostReason } from './use-host-reason'
 import type { HostConsoleState } from '@/shared/contracts/virtual-machine-host-console'
 import type {
+  UpdateVirtualMachineHostInput,
   VirtualMachineHost,
-  VirtualMachineHostPublicKey,
   VirtualMachineSummary
 } from '@/shared/contracts/virtual-machines'
 
-/** Replaces one host in the cached list, so every view of it agrees before the next read. */
-const useHostCache = () => {
-  const queryClient = useQueryClient()
-  return {
-    replace: (host: VirtualMachineHost) =>
-      queryClient.setQueryData<VirtualMachineHost[]>(virtualMachineHostsQueryKey, current =>
-        current?.map(candidate => (candidate.id === host.id ? host : candidate))
-      ),
-    refresh: () => queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
-  }
-}
-
-/** The key a re-key produced. It is held by the page that asked and is never cached or read back from the server. */
-export type RekeyedKey = VirtualMachineHostPublicKey
-
-const useRekey = (host: VirtualMachineHost, onKey: (key: RekeyedKey) => void) => {
-  const t = useTranslations('virtualMachines.hosts')
-  const queryClient = useQueryClient()
-  const cache = useHostCache()
-  const failureText = useFailureText()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<ActionError | null>(null)
-  const rekey = async () => {
-    setPending(true)
-    setError(null)
-    try {
-      const result = await rekeyHostAction(host.id)
-      if (!result.ok) {
-        setError(result.error)
-        return false
-      }
-      queryClient.removeQueries({ queryKey: ['virtual-machines', 'host-key', host.id] })
-      onKey(result.data)
-      void cache.refresh()
-      toast({ title: t('toasts.rekeyed'), variant: 'success' })
-      return true
-    } finally {
-      setPending(false)
-    }
-  }
-  return {
-    pending,
-    error,
-    rekey,
-    clearError: () => setError(null),
-    failureToast: () => (error ? failureText.toast(t('toasts.rekeyFailed'), new ActionResultError(error)) : undefined)
-  }
-}
-
-export const KeyChangedNotice = ({ host }: { host: VirtualMachineHost }) => {
-  const t = useTranslations('virtualMachines.hosts.keyChanged')
-  const toasts = useTranslations('virtualMachines.hosts.toasts')
-  const cache = useHostCache()
-  const change = hostKeyChange(host)
-  const [confirming, setConfirming] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<ActionError | null>(null)
-  if (!change) return null
-
-  const accept = async () => {
-    if (!change.presented) return
-    setPending(true)
-    setError(null)
-    try {
-      const result = await acceptHostKeyAction(host.id, change.presented)
-      if (!result.ok) {
-        setError(result.error)
-        return
-      }
-      cache.replace(result.data)
-      void cache.refresh()
-      setConfirming(false)
-      toast({ title: toasts('accepted'), variant: 'success' })
-    } finally {
-      setPending(false)
-    }
-  }
-
-  return (
-    <>
-      <Notice
-        tone='danger'
-        title={t('title')}
-        description={
-          change.presented ? (
-            <div className='grid gap-1.5'>
-              <p>{t('description')}</p>
-              <dl className='grid gap-1 font-mono text-xs break-all text-foreground'>
-                <div className='grid gap-0.5'>
-                  <dt className='font-sans text-foreground-muted'>{t('pinned')}</dt>
-                  <dd>{change.pinned ?? '—'}</dd>
-                </div>
-                <div className='grid gap-0.5'>
-                  <dt className='font-sans text-foreground-muted'>{t('presented')}</dt>
-                  <dd>{change.presented}</dd>
-                </div>
-              </dl>
-            </div>
-          ) : (
-            t('missing')
-          )
-        }
-        actions={
-          <Button
-            type='button'
-            variant='secondary'
-            size='sm'
-            disabled={!change.presented}
-            onClick={() => setConfirming(true)}
-          >
-            {t('accept')}
-          </Button>
-        }
-      />
-      {change.presented ? (
-        <ConfirmMutationDialog
-          open={confirming}
-          tone='warning'
-          title={t('confirmTitle', { name: host.name })}
-          description={t('confirmDescription', { presented: change.presented })}
-          confirmLabel={t('accept')}
-          pending={pending}
-          pendingLabel={t('confirmPending')}
-          error={error?.message}
-          onConfirm={() => void accept()}
-          onOpenChange={next => {
-            setConfirming(next)
-            if (!next) setError(null)
-          }}
-        />
-      ) : null}
-    </>
-  )
-}
-
-export const KeyUnavailableNotice = ({
-  host,
-  onRekeyed
-}: {
-  host: VirtualMachineHost
-  onRekeyed: (key: RekeyedKey) => void
-}) => {
-  const t = useTranslations('virtualMachines.hosts.keyUnavailable')
-  const rekey = useRekey(host, onRekeyed)
+/** Leads the overview of a host whose agent is not connected: what state it is in, and why. */
+export const AgentConnectionProblem = ({ host }: { host: VirtualMachineHost }) => {
+  const t = useTranslations('virtualMachines.hosts.problem')
+  const reason = useHostReason(host)
+  const { state } = host.state
+  if (state === 'connected' || state === 'host-key-changed') return null
   return (
     <Notice
-      tone='warning'
-      title={t('title')}
-      description={rekey.error ? rekey.error.message : t('description')}
-      requestId={rekey.error?.requestId}
-      actions={
-        <MutationButton
-          type='button'
-          variant='secondary'
-          size='sm'
-          pending={rekey.pending}
-          pendingLabel={t('pending')}
-          onClick={() => void rekey.rekey()}
-        >
-          {t('generate')}
-        </MutationButton>
-      }
+      tone={noticeToneFor(hostStateTone(state))}
+      title={t(state, { name: host.name })}
+      description={reason}
     />
-  )
-}
-
-const StatusNotice = ({ host, onRekeyed }: { host: VirtualMachineHost; onRekeyed: (key: RekeyedKey) => void }) => {
-  if (host.state.state === 'host-key-changed') return <KeyChangedNotice host={host} />
-  if (hostKeyUnavailable(host))
-    return (
-      <KeyUnavailableNotice
-        host={host}
-        onRekeyed={onRekeyed}
-      />
-    )
-  return null
-}
-
-/** The notice a host's state asks the admin to act on. It leads the page, above the sections. */
-export const HostStateNotice = ({
-  host,
-  onRekeyed
-}: {
-  host: VirtualMachineHost
-  onRekeyed: (key: RekeyedKey) => void
-}) => (
-  <StatusNotice
-    host={host}
-    onRekeyed={onRekeyed}
-  />
-)
-
-/** What the host reports about itself, laid out like a container's overview. Its state is shown under the name. */
-/**
- * The first thing on the overview of a remote host that is not connected: what state it is in and since when, each
- * connection stage, what Rebroid does next and the way to try again at once.
- */
-export const HostConnectionProblem = ({ host }: { host: VirtualMachineHost }) => {
-  const t = useTranslations('virtualMachines.hosts')
-  const { state, since } = host.state
-  const attempt = useTryNow(host)
-  const failed =
-    !attempt.pending && (state === 'unreachable' || state === 'unsupported' || state === 'host-key-changed')
-  const Icon = failed ? IconPlugConnectedX : IconPlugConnected
-  let problemKey: 'unreachable' | 'connecting' | 'disabled' = 'connecting'
-  if (failed) problemKey = 'unreachable'
-  else if (state === 'disabled') problemKey = 'disabled'
-  return (
-    <section
-      aria-labelledby='host-connection-problem'
-      className={cn(panelSurfaceClassName, '@container p-6 max-sm:p-4')}
-    >
-      <div className='grid gap-6 @3xl:grid-cols-[minmax(0,32rem)_minmax(0,22rem)] @3xl:gap-16'>
-        <div className='grid content-start gap-4'>
-          <div className='flex items-start gap-3'>
-            <span
-              className={cn(
-                'grid size-9 shrink-0 place-items-center rounded-full',
-                failed ? 'bg-danger/14 text-danger' : 'bg-warning/14 text-warning'
-              )}
-            >
-              <Icon
-                aria-hidden='true'
-                className='size-4.5'
-              />
-            </span>
-            <div className='grid min-w-0 gap-1'>
-              <h2
-                id='host-connection-problem'
-                className='text-lg font-medium'
-              >
-                {t(`problem.${problemKey}`, { name: host.name })}
-              </h2>
-              {since ? (
-                <p className='text-sm text-foreground-muted'>
-                  {t('problem.since')} <DataGridTime value={since} />
-                </p>
-              ) : null}
-            </div>
-          </div>
-          <HostConnectStatus
-            host={host}
-            part='action'
-            attempt={attempt}
-            className='@3xl:ps-12'
-          />
-        </div>
-        <HostConnectStatus
-          host={host}
-          part='checklist'
-          attempt={attempt}
-        />
-      </div>
-    </section>
   )
 }
 
@@ -310,15 +64,12 @@ export const HostOverviewSection = ({
 }: {
   host: VirtualMachineHost
   machineCount?: number
+  /** The console channel of an SSH host. */
   console?: HostConsoleState
 }) => {
   const t = useTranslations('virtualMachines.hosts')
-  const reasons = useTranslations('virtualMachines.hostReason')
-  const { info, reason, since } = host.state
-  const knownReason = reason && reasons.has(reason.code as 'unknown')
-  const reasonText = knownReason ? reasons(reason.code as 'unknown') : reason?.message
-  const connecting = host.kind === 'ssh' && host.state.state !== 'connected'
-  const session = hostConsoleSession(consoleState)
+  const reason = useHostReason(host)
+  const { info, since } = host.state
   const fields: DetailField[] = [
     ...(since ? [{ label: t('overview.since'), value: <DataGridTime value={since} /> }] : []),
     ...(info
@@ -329,10 +80,14 @@ export const HostOverviewSection = ({
           { label: t('overview.kvm'), value: t(info.kvm ? 'kvm.yes' : 'kvm.no') }
         ]
       : []),
-    ...(machineCount === undefined ? [] : [{ label: t('overview.machines'), value: machineCount }]),
-    ...(host.kind === 'ssh' && session !== 'unknown'
-      ? [{ label: t('overview.console'), value: t(`console.${session}`) }]
+    ...(host.agent
+      ? [
+          { label: t('overview.agentVersion'), value: host.agent.version },
+          { label: t('overview.agentAddress'), value: host.agent.address }
+        ]
       : []),
+    ...(machineCount === undefined ? [] : [{ label: t('overview.machines'), value: machineCount }]),
+    ...(consoleState?.session ? [{ label: t('overview.console'), value: t(`console.${consoleState.session}`) }] : []),
     ...(consoleState?.failure
       ? [
           {
@@ -346,7 +101,8 @@ export const HostOverviewSection = ({
           }
         ]
       : []),
-    ...(!connecting && reasonText ? [{ label: t('overview.reason'), value: reasonText, fullWidth: true }] : [])
+    // The problem above the overview of the other kinds carries the reason.
+    ...(isLocalHost(host) && reason ? [{ label: t('overview.reason'), value: reason, fullWidth: true }] : [])
   ]
   return (
     <SettingsSection title={t('overview.title')}>
@@ -355,15 +111,26 @@ export const HostOverviewSection = ({
   )
 }
 
-type Draft = { name: string; address: string; port: string; username: string; enabled: boolean; poolSize: string }
+type Draft = { name: string; enabled: boolean; address: string; port: string; username: string }
 
 const draftOf = (host: VirtualMachineHost): Draft => ({
   name: host.name,
-  address: host.remote?.address ?? '',
-  port: String(host.remote?.port ?? 22),
-  username: host.remote?.username ?? '',
-  enabled: host.remote?.enabled ?? true,
-  poolSize: String(host.remote?.poolSize ?? 3)
+  enabled: host.enabled,
+  address: host.ssh?.address ?? '',
+  port: String(host.ssh?.port ?? ''),
+  username: host.ssh?.username ?? ''
+})
+
+const agentFields = ['name', 'enabled'] as const satisfies (keyof Draft)[]
+const sshFields = [...agentFields, 'address', 'port', 'username'] as const satisfies (keyof Draft)[]
+
+/** The fields that differ, as the request takes them. */
+const changesOf = (draft: Draft, fields: readonly (keyof Draft)[]): UpdateVirtualMachineHostInput => ({
+  ...(fields.includes('name') && { name: draft.name.trim() }),
+  ...(fields.includes('enabled') && { enabled: draft.enabled }),
+  ...(fields.includes('address') && { address: draft.address.trim() }),
+  ...(fields.includes('port') && { port: Number(draft.port) }),
+  ...(fields.includes('username') && { username: draft.username.trim() })
 })
 
 const formId = 'host-connection-form'
@@ -376,7 +143,7 @@ export const HostConnectionSection = ({
   children
 }: {
   host: VirtualMachineHost
-  /** A notice that leads the page, above the form. */
+  /** Notices that lead the page, above the form. */
   lead?: ReactNode
   /** Rows that belong to Connection but sit outside the form, such as the access key. */
   access?: ReactNode
@@ -387,6 +154,7 @@ export const HostConnectionSection = ({
   const toasts = useTranslations('virtualMachines.hosts.toasts')
   const failureText = useFailureText()
   const cache = useHostCache()
+  const ssh = host.kind === 'ssh'
   const serverDraft = draftOf(host)
   const serverKey = JSON.stringify(serverDraft)
   const [committed, setCommitted] = useState(serverDraft)
@@ -395,8 +163,9 @@ export const HostConnectionSection = ({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<ActionError | null>(null)
   const saveFeedback = useSaveFeedback(JSON.stringify(draft))
-  const changeCount = (Object.keys(committed) as (keyof Draft)[]).filter(key => draft[key] !== committed[key]).length
-  const ready = draft.name.trim() !== '' && draft.address.trim() !== '' && draft.username.trim() !== ''
+  const changed = (ssh ? sshFields : agentFields).filter(key => draft[key] !== committed[key])
+  const changeCount = changed.length
+  const ready = draft.name.trim() !== '' && (!ssh || (draft.address.trim() !== '' && draft.username.trim() !== ''))
 
   // A change from outside, such as another admin's save, becomes the baseline; edits in progress stay.
   if (seen !== serverKey) {
@@ -420,14 +189,7 @@ export const HostConnectionSection = ({
     setPending(true)
     setError(null)
     try {
-      const result = await updateHostAction(host.id, {
-        name: draft.name.trim(),
-        address: draft.address.trim(),
-        port: Number(draft.port),
-        username: draft.username.trim(),
-        enabled: draft.enabled,
-        poolSize: Number(draft.poolSize)
-      })
+      const result = await updateHostAction(host.id, changesOf(draft, changed))
       if (!result.ok) {
         setError(result.error)
         if (!result.error.fieldErrors)
@@ -460,7 +222,7 @@ export const HostConnectionSection = ({
         {lead}
         <SettingsSection
           title={t('title')}
-          description={t('description')}
+          description={t(ssh ? 'sshDescription' : 'description')}
         >
           <form
             id={formId}
@@ -490,79 +252,65 @@ export const HostConnectionSection = ({
                   onChange={event => set({ name: event.target.value })}
                 />
               </SettingsField>
-              <SettingsField
-                label={t('address')}
-                controlId='host-address'
-                field='address'
-                error={fieldError('address')}
-              >
-                <Input
-                  id='host-address'
-                  name='address'
-                  required
-                  autoComplete='off'
-                  autoCapitalize='none'
-                  spellCheck={false}
-                  value={draft.address}
-                  onChange={event => set({ address: event.target.value })}
-                />
-              </SettingsField>
-              <SettingsField
-                label={t('port')}
-                controlId='host-port'
-                field='port'
-                error={fieldError('port')}
-              >
-                <Input
-                  id='host-port'
-                  name='port'
-                  type='number'
-                  inputMode='numeric'
-                  min={1}
-                  max={65_535}
-                  value={draft.port}
-                  onChange={event => set({ port: event.target.value })}
-                />
-              </SettingsField>
-              <SettingsField
-                label={t('username')}
-                description={t('usernameDescription')}
-                controlId='host-username'
-                field='username'
-                error={fieldError('username')}
-              >
-                <Input
-                  id='host-username'
-                  name='username'
-                  required
-                  autoComplete='off'
-                  autoCapitalize='none'
-                  spellCheck={false}
-                  value={draft.username}
-                  onChange={event => set({ username: event.target.value })}
-                />
-              </SettingsField>
-              <SettingsField
-                label={t('poolSize')}
-                description={t('poolSizeDescription')}
-                controlId='host-pool-size'
-                field='poolSize'
-                error={fieldError('poolSize')}
-              >
-                <Input
-                  id='host-pool-size'
-                  name='poolSize'
-                  type='number'
-                  inputMode='numeric'
-                  min={1}
-                  max={4}
-                  value={draft.poolSize}
-                  onChange={event => set({ poolSize: event.target.value })}
-                />
-              </SettingsField>
+              {ssh ? (
+                <>
+                  <SettingsField
+                    label={t('address')}
+                    controlId='host-address'
+                    field='address'
+                    error={fieldError('address')}
+                  >
+                    <Input
+                      id='host-address'
+                      name='address'
+                      required
+                      autoComplete='off'
+                      autoCapitalize='none'
+                      spellCheck={false}
+                      value={draft.address}
+                      onChange={event => set({ address: event.target.value })}
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label={t('port')}
+                    controlId='host-port'
+                    field='port'
+                    error={fieldError('port')}
+                  >
+                    <Input
+                      id='host-port'
+                      name='port'
+                      type='number'
+                      inputMode='numeric'
+                      min={1}
+                      max={65_535}
+                      value={draft.port}
+                      onChange={event => set({ port: event.target.value })}
+                    />
+                  </SettingsField>
+                  <SettingsField
+                    label={t('username')}
+                    description={t('usernameDescription')}
+                    controlId='host-username'
+                    field='username'
+                    error={fieldError('username')}
+                  >
+                    <Input
+                      id='host-username'
+                      name='username'
+                      required
+                      autoComplete='off'
+                      autoCapitalize='none'
+                      spellCheck={false}
+                      value={draft.username}
+                      onChange={event => set({ username: event.target.value })}
+                    />
+                  </SettingsField>
+                </>
+              ) : null}
               <SettingsField
                 label={t('enabled')}
-                description={t('enabledDescription')}
+                description={t(ssh ? 'sshEnabledDescription' : 'enabledDescription')}
                 controlId='host-enabled'
                 field='enabled'
               >
@@ -584,7 +332,7 @@ export const HostConnectionSection = ({
         saved={saveFeedback.saved}
         saveDisabled={!ready}
         form={formId}
-        note={t('applies')}
+        note={ssh ? t('applies') : undefined}
         onDiscard={discard}
       />
       <UnsavedChangesGuard
@@ -595,105 +343,91 @@ export const HostConnectionSection = ({
   )
 }
 
-/**
- * The access key inside Connection, collapsed. A key that has not connected yet can be shown so it can be installed.
- * Once the host has connected with it, nothing shows or returns it again: the only action is a new key, which is
- * shown here until the admin leaves the page.
- */
-export const HostAccessKeyArea = ({
-  host,
-  rekeyed,
-  onRekeyed
-}: {
-  host: VirtualMachineHost
-  rekeyed: RekeyedKey | null
-  onRekeyed: (key: RekeyedKey) => void
-}) => {
-  const t = useTranslations('virtualMachines.hosts.accessKeySection')
-  const rekey = useRekey(host, onRekeyed)
+/** The host's agent: a refused second one, and a new command. A host that has an agent asks before making one. */
+export const HostAgentSection = ({ host }: { host: VirtualMachineHost }) => {
+  const t = useTranslations('virtualMachines.hosts.agent')
+  const addDialog = useTranslations('virtualMachines.hosts.addDialog')
+  const enrol = useHostEnrolment()
+  const hydrated = useHydrated()
+  const [edited, setEdited] = useState<string | null>(null)
+  const address = edited ?? (hydrated ? defaultAgentAddress() : '')
   const [confirming, setConfirming] = useState(false)
-  const [open, setOpen] = useState(false)
-  const id = useId()
-  const authorized = host.remote?.keyAuthorized ?? false
-  const username = host.remote?.username ?? ''
-  const expanded = open || rekeyed !== null
-  const canShow = !authorized && rekeyed === null
-  let summary = t('summaryWaiting', { user: username })
-  if (rekeyed) summary = t('summaryRekeyed')
-  else if (authorized) summary = t('summaryAuthorized')
+  const duplicate = host.agent?.duplicate
+  const renew = () => enrol.renew(host, address.trim())
   return (
-    <>
-      <SettingsItem
-        title={t('title')}
-        description={summary}
+    <SettingsSection
+      title={t('title')}
+      description={t('description')}
+      actions={
+        <MutationButton
+          type='button'
+          size='sm'
+          variant='secondary'
+          disabled={address.trim() === ''}
+          pending={enrol.pending}
+          pendingLabel={t('renewPending')}
+          onClick={() => {
+            if (host.state.state === 'not-enrolled') void renew()
+            else setConfirming(true)
+          }}
+        >
+          {t('renew')}
+        </MutationButton>
+      }
+      notice={
+        duplicate ? (
+          <Notice
+            tone='warning'
+            title={t.rich('duplicate', {
+              address: duplicate.address,
+              time: () => (
+                <DateTimeValue
+                  compact
+                  value={duplicate.at}
+                />
+              )
+            })}
+          />
+        ) : undefined
+      }
+    >
+      <SettingsField
+        label={addDialog('address')}
+        description={addDialog('addressDescription')}
+        controlId='host-agent-address'
+        error={enrol.error?.fieldErrors?.address?.[0]}
       >
-        <div className='flex flex-wrap items-center justify-end gap-2'>
-          <Button
-            type='button'
-            variant='secondary'
-            size='sm'
-            onClick={() => setConfirming(true)}
-          >
-            {t('rekey')}
-          </Button>
-          {canShow ? (
-            <Button
-              type='button'
-              variant='secondary'
-              size='sm'
-              aria-expanded={expanded}
-              aria-controls={id}
-              onClick={() => setOpen(current => !current)}
-            >
-              {expanded ? t('hide') : t('show')}
-            </Button>
-          ) : null}
-        </div>
-      </SettingsItem>
-      {expanded ? (
-        <SettingsBlock className='max-w-3xl'>
-          <div
-            id={id}
-            className='grid min-w-0 gap-5'
-          >
-            {rekeyed ? (
-              <>
-                <Notice
-                  tone='warning'
-                  title={t('rekeyedTitle')}
-                  description={t('rekeyedDescription')}
-                />
-                <HostAccessKey
-                  hostId={host.id}
-                  username={username}
-                  fixed={rekeyed}
-                />
-              </>
-            ) : (
-              <HostAccessKey
-                hostId={host.id}
-                username={username}
-              />
-            )}
-          </div>
+        <Input
+          id='host-agent-address'
+          name='agentAddress'
+          maxLength={255}
+          autoComplete='off'
+          autoCapitalize='none'
+          spellCheck={false}
+          value={address}
+          onChange={event => setEdited(event.target.value)}
+        />
+      </SettingsField>
+      {enrol.enrolment ? (
+        <SettingsBlock>
+          <HostEnrolment
+            host={host}
+            enrolment={enrol.enrolment}
+          />
         </SettingsBlock>
       ) : null}
       <ConfirmMutationDialog
         open={confirming}
         tone='warning'
-        title={t('rekeyTitle', { name: host.name })}
-        description={authorized ? t('rekeyDescriptionAuthorized') : t('rekeyDescription')}
-        confirmLabel={t('rekey')}
-        pending={rekey.pending}
-        pendingLabel={t('rekeyPending')}
-        error={rekey.error?.message}
-        onConfirm={() => void rekey.rekey().then(ok => ok && setConfirming(false))}
-        onOpenChange={next => {
-          setConfirming(next)
-          if (!next) rekey.clearError()
-        }}
+        title={t('renewTitle', { name: host.name })}
+        description={t('renewDescription')}
+        confirmLabel={t('renew')}
+        pending={enrol.pending}
+        pendingLabel={t('renewPending')}
+        onConfirm={() => void renew().then(() => setConfirming(false))}
+        onOpenChange={setConfirming}
       />
-    </>
+    </SettingsSection>
   )
 }
 

@@ -20,7 +20,7 @@ const GiB = 1024 ** 3
 const status = (hostId: string, name: string, overrides: Partial<HostReadStatus> = {}): HostReadStatus => ({
   hostId,
   name,
-  kind: hostId === 'local' ? 'local' : 'ssh',
+  kind: hostId === 'local' ? 'local' : 'agent',
   state: 'connected',
   available: true,
   stale: false,

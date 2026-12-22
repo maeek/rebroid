@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -12,11 +13,14 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import {
+  ApiBody,
   ApiCreatedResponse,
+  ApiExtraModels,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  getSchemaPath,
 } from '@nestjs/swagger';
 import {
   LIBVIRT_HOSTS,
@@ -25,16 +29,21 @@ import {
 import {
   LIBVIRT_INVENTORY,
   type LibvirtInventoryPort,
-} from '../../libvirt/contracts/libvirt-inventory.port';
+} from '@rebroid/libvirt-adapter/contracts';
 import {
   AcceptHostKeyDto,
+  CreateAgentHostDto,
   CreatedHostDto,
-  CreateRemoteHostDto,
+  CreateHostPipe,
+  CreateSshHostDto,
+  EnrolHostDto,
   HostDto,
-  hostDto,
+  HostEnrolmentDto,
   HostPublicKeyDto,
   PublicKeyQueryDto,
-  UpdateRemoteHostDto,
+  hostDto,
+  hostEnrolmentDto,
+  UpdateHostDto,
 } from '../dto/host.dto';
 import { HostResourcesDto, hostResourcesDto } from '../dto/host-resources.dto';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
@@ -42,7 +51,7 @@ import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.regis
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
 
 /**
- * Libvirt hosts and the admin operations on remote hosts. The orchestrator
+ * Libvirt hosts and the admin operations on them. The orchestrator
  * does not check who calls: the BFF limits these routes to admins.
  */
 @ApiTags('virtual-machines-hosts')
@@ -65,34 +74,77 @@ export class HostsController {
   @Post()
   @ApiOperation({
     summary:
-      'Add a remote host. Generates its key and returns the public key and a suggested authorized_keys line.',
+      'Add a host. Answers with the command that starts its agent, or with the key to authorize on an SSH host.',
+  })
+  @ApiExtraModels(CreateAgentHostDto, CreateSshHostDto)
+  @ApiBody({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(CreateAgentHostDto) },
+        { $ref: getSchemaPath(CreateSshHostDto) },
+      ],
+      discriminator: {
+        propertyName: 'kind',
+        mapping: {
+          agent: getSchemaPath(CreateAgentHostDto),
+          ssh: getSchemaPath(CreateSshHostDto),
+        },
+      },
+    },
   })
   @ApiCreatedResponse({ type: CreatedHostDto })
-  async create(@Body() dto: CreateRemoteHostDto): Promise<CreatedHostDto> {
-    const { publicKey, authorizedKey, suggestedSshdConfig, pending, ...host } =
-      await this.hosts.create(dto);
+  async create(
+    @Body(CreateHostPipe) dto: CreateAgentHostDto | CreateSshHostDto,
+  ): Promise<CreatedHostDto> {
+    if (dto.kind === 'ssh') {
+      const { kind: _, ...input } = dto;
+      const { host, publicKey } = await this.hosts.createSshHost(input);
+      return { host: hostDto(host), enrolment: null, publicKey };
+    }
+    const { name, address } = dto;
+    const { host, enrolment } = await this.hosts.createAgentHost({
+      name,
+      address,
+    });
     return {
-      ...hostDto(host),
-      publicKey,
-      authorizedKey,
-      suggestedSshdConfig,
-      pending,
+      host: hostDto(host),
+      enrolment: hostEnrolmentDto(enrolment),
+      publicKey: null,
     };
   }
 
+  @Post(':hostId/enrolment')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Make a new command that starts the agent of a host. An older command stops working; the agent it has, or its SSH connection, works until the new command is used. An SSH host turns into an agent host then.',
+  })
+  @ApiOkResponse({ type: HostEnrolmentDto })
+  async enrol(
+    @Param('hostId') hostId: string,
+    @Body() dto: EnrolHostDto,
+  ): Promise<HostEnrolmentDto> {
+    return hostEnrolmentDto(await this.hosts.enrol(hostId, dto.address));
+  }
+
   @Patch(':hostId')
-  @ApiOperation({ summary: 'Rename, move, enable or disable a remote host.' })
+  @ApiOperation({
+    summary: 'Rename, enable or disable a host, or move an SSH host.',
+  })
   @ApiOkResponse({ type: HostDto })
   async update(
     @Param('hostId') hostId: string,
-    @Body() dto: UpdateRemoteHostDto,
+    @Body() dto: UpdateHostDto,
   ): Promise<HostDto> {
+    if (Object.values(dto).every((value) => value === undefined)) {
+      throw new BadRequestException('Give at least one field.');
+    }
     return hostDto(await this.hosts.update(hostId, dto));
   }
 
   @Delete(':hostId')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Remove a remote host and close its connections.' })
+  @ApiOperation({ summary: 'Remove a host and close its connections.' })
   @ApiNoContentResponse()
   async remove(@Param('hostId') hostId: string): Promise<void> {
     await this.hosts.remove(hostId);
@@ -111,44 +163,46 @@ export class HostsController {
   @Get(':hostId/public-key')
   @ApiOperation({
     summary:
-      "A remote host's newest public key and suggested authorized_keys line. Answers 409 once the host has connected with its key.",
+      "An SSH host's newest public key and suggested authorized_keys line. Answers 409 once the host has connected with its key.",
   })
   @ApiOkResponse({ type: HostPublicKeyDto })
   publicKey(
     @Param('hostId') hostId: string,
     @Query() query: PublicKeyQueryDto,
   ): Promise<HostPublicKeyDto> {
-    return this.hosts.getPublicKey(hostId, { from: query.from });
-  }
-
-  @Post(':hostId/reconnect')
-  @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Connect to a remote host now instead of after the retry wait. Returns the host once the attempt ended.',
-  })
-  @ApiOkResponse({ type: HostDto })
-  async reconnect(@Param('hostId') hostId: string): Promise<HostDto> {
-    return hostDto(await this.hosts.reconnect(hostId));
+    return this.hosts.getPublicKey(hostId, query.from);
   }
 
   @Post(':hostId/rekey')
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Generate a new key pair. The old key stays in use until a connect with the new one succeeds.',
+      'Generate a new key pair for an SSH host. The old key stays in use until a connect with the new one succeeds.',
   })
   @ApiOkResponse({ type: HostPublicKeyDto })
   rekey(
     @Param('hostId') hostId: string,
     @Query() query: PublicKeyQueryDto,
   ): Promise<HostPublicKeyDto> {
-    return this.hosts.rekey(hostId, { from: query.from });
+    return this.hosts.rekey(hostId, query.from);
+  }
+
+  @Post(':hostId/reconnect')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Connect to an SSH host now instead of after the retry wait. Returns the host once the attempt ended.',
+  })
+  @ApiOkResponse({ type: HostDto })
+  async reconnect(@Param('hostId') hostId: string): Promise<HostDto> {
+    return hostDto(await this.hosts.reconnect(hostId));
   }
 
   @Post(':hostId/accept-host-key')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Pin the host key the admin confirmed.' })
+  @ApiOperation({
+    summary: 'Pin the key of an SSH host that the admin confirmed.',
+  })
   @ApiNoContentResponse()
   async acceptHostKey(
     @Param('hostId') hostId: string,

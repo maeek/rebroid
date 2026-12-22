@@ -1,6 +1,6 @@
 import { Body, Get, Patch, Post, HttpCode } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { MachineDefinitionService } from '../definition/machine-definition.service';
 import {
   DiscardPendingDefinitionDto,

@@ -36,8 +36,13 @@ const HostPageContent = async ({ params, view }: { params: Promise<{ hostId: str
   // An early return never awaits it; the page's own reads report the same failure.
   inventoryRead?.catch(() => undefined)
   const result = await readOrchestratorPage(async () => {
-    const [hosts, consoles, features] = await Promise.all([readHosts(), readHostConsoleStates(), loadFeatureFlags()])
-    return { hosts, consoles, featureEnabled: isFeatureEffective(features, 'feature.virtual-machines') }
+    const [hosts, features] = await Promise.all([readHosts(), loadFeatureFlags()])
+    const ssh = hosts.some(host => host.id === hostId && host.kind === 'ssh')
+    return {
+      hosts,
+      consoles: ssh ? await readHostConsoleStates() : undefined,
+      featureEnabled: isFeatureEffective(features, 'feature.virtual-machines')
+    }
   })
   if (!result.ok) {
     const [t, navigation] = await Promise.all([

@@ -2,8 +2,8 @@
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import {
-  forceOffVirtualMachineAction,
   setVirtualMachineAutostartAction,
   setVirtualMachineKeyboardLayoutAction,
   setUpVirtualMachineConsoleAction,
@@ -38,11 +38,11 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () =>
   assignVirtualMachineOwnerAction: vi.fn(),
   releaseVirtualMachineAction: vi.fn()
 }))
+vi.mock('@/lib/http/force-off-virtual-machine', () => ({ forceOffVirtualMachine: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
   startVirtualMachineAction: vi.fn(),
   resumeVirtualMachineAction: vi.fn(),
   shutdownVirtualMachineAction: vi.fn(),
-  forceOffVirtualMachineAction: vi.fn(),
   pauseVirtualMachineAction: vi.fn(),
   rebootVirtualMachineAction: vi.fn(),
   resetVirtualMachineAction: vi.fn(),
@@ -201,17 +201,35 @@ describe('power menu', () => {
   })
 
   it('asks before forcing off, and runs it after confirming', async () => {
-    vi.mocked(forceOffVirtualMachineAction).mockResolvedValue(
+    vi.mocked(forceOffVirtualMachine).mockResolvedValue(
       actionOk({ host: previewDetail.host, machine: withState('shutoff').machine })
     )
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off…' }))
-    expect(forceOffVirtualMachineAction).not.toHaveBeenCalled()
+    expect(forceOffVirtualMachine).not.toHaveBeenCalled()
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Unsaved data in the guest is lost.')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Force off' }))
-    await waitFor(() => expect(forceOffVirtualMachineAction).toHaveBeenCalledWith(hostId, uuid))
+    await waitFor(() => expect(forceOffVirtualMachine).toHaveBeenCalledWith(hostId, uuid))
+  })
+
+  it('forces off while a shutdown request still hangs', async () => {
+    vi.mocked(shutdownVirtualMachineAction).mockReturnValue(new Promise(() => undefined))
+    vi.mocked(forceOffVirtualMachine).mockResolvedValue(
+      actionOk({ host: previewDetail.host, machine: withState('shutoff').machine })
+    )
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Shut down' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Shut down' }))
+    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Power actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off…' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Force off' }))
+    await waitFor(() => expect(forceOffVirtualMachine).toHaveBeenCalledWith(hostId, uuid))
   })
 
   it('shows no power controls without any power permission', () => {

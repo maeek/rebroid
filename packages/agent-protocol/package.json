@@ -1,0 +1,33 @@
+{
+  "name": "@rebroid/agent-protocol",
+  "license": "AGPL-3.0-or-later",
+  "version": "0.1.0",
+  "description": "The connection between Rebroid and its host agents: certificates, enrolment, and named operations over HTTP/2 and TLS. Knows nothing about what the operations do.",
+  "private": true,
+  "type": "commonjs",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@rebroid/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "format:check": "prettier --check \"src/**/*.ts\"",
+    "lint": "oxlint src",
+    "test": "node --test --test-timeout=60000 \"dist/**/*.spec.js\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:"
+  }
+}

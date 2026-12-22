@@ -241,10 +241,10 @@ describe('host kernel parsing', () => {
       expect(vmChecks({ ...hardened, virtualMachines: null })).toEqual([]);
     });
 
-    it('checks only the console limits without remote hosts', () => {
+    it('checks only the console limits without SSH hosts', () => {
       const checks = vmChecks({
         ...hardened,
-        virtualMachines: { remoteHosts: [], console },
+        virtualMachines: { sshHosts: [], console },
       });
       expect(checks.map((check) => check.id)).toEqual(['vm_console_limits']);
       expect(checks[0]?.status).toBe('in_place');
@@ -253,7 +253,7 @@ describe('host kernel parsing', () => {
     it('rates host key pinning by the worst host', () => {
       const status = (hosts: (typeof host)[]) =>
         statusOf(
-          { ...hardened, virtualMachines: { remoteHosts: hosts, console } },
+          { ...hardened, virtualMachines: { sshHosts: hosts, console } },
           'vm_host_key_pinning',
         );
       expect(status([host])).toEqual({
@@ -271,7 +271,7 @@ describe('host kernel parsing', () => {
       const input = (keyUnavailable: boolean) => ({
         ...hardened,
         virtualMachines: {
-          remoteHosts: [{ ...host, keyUnavailable }],
+          sshHosts: [{ ...host, keyUnavailable }],
           console,
         },
       });
@@ -289,7 +289,7 @@ describe('host kernel parsing', () => {
           {
             ...hardened,
             virtualMachines: {
-              remoteHosts: [host, { ...host, username: 'root' }],
+              sshHosts: [host, { ...host, username: 'root' }],
               console,
             },
           },
@@ -308,7 +308,7 @@ describe('host kernel parsing', () => {
           {
             ...hardened,
             virtualMachines: {
-              remoteHosts: [],
+              sshHosts: [],
               console: { ...console, maxHours: 72 },
             },
           },

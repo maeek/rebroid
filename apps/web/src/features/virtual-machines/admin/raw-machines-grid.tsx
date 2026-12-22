@@ -571,7 +571,7 @@ export const RawMachinesGrid = ({
             return (
               <RowActionButton
                 label={t('menu.quickLabel', { action: actionLabel(action), name: machine.name })}
-                disabled={runner.pending(machine) !== undefined || unavailableReason(machine) !== null}
+                disabled={runner.blocks(machine, action) || unavailableReason(machine) !== null}
                 onClick={() => runAction(machine, action)}
               >
                 <Icon className='size-4' />
@@ -580,7 +580,6 @@ export const RawMachinesGrid = ({
           }}
           rowContextMenu={({ original: machine }) => {
             const reason = unavailableReason(machine)
-            const busy = runner.pending(machine) !== undefined || reason !== null
             const actions = rawActions(machine)
             const bulk = selectedIds.has(rowId(machine)) && selected.length > 1
             return (
@@ -616,7 +615,7 @@ export const RawMachinesGrid = ({
                   return (
                     <ContextMenuItem
                       key={action}
-                      disabled={busy}
+                      disabled={reason !== null || runner.blocks(machine, action)}
                       onSelect={() => runAction(machine, action)}
                     >
                       <Icon className='size-4' />
@@ -661,25 +660,21 @@ export const RawMachinesGrid = ({
       <ConfirmVirtualMachineActionDialog
         action={confirmingBulk ? 'shutdown' : null}
         machineName={bulkName}
-        pending={bulkRunning}
         onOpenChange={open => {
           if (!open) setConfirmingBulk(null)
         }}
         onConfirm={() => {
-          if (confirmingBulk) void runBulk('shutdown', confirmingBulk).then(() => setConfirmingBulk(null))
+          if (confirmingBulk) void runBulk('shutdown', confirmingBulk)
         }}
       />
       <ConfirmVirtualMachineActionDialog
         action={confirming?.action ?? null}
         machineName={confirming ? machineTitle(confirming.machine) : ''}
-        pending={confirming ? runner.pending(confirming.machine) !== undefined : false}
         onOpenChange={open => {
           if (!open) setConfirming(null)
         }}
         onConfirm={action => {
-          if (!confirming) return
-          const { machine } = confirming
-          void runner.run(machine, action).then(() => setConfirming(null))
+          if (confirming) void runner.run(confirming.machine, action)
         }}
       />
     </Section>

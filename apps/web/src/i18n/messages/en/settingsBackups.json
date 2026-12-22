@@ -103,7 +103,8 @@
     "egressRoute": {
       "before": "{name} will stay on egress gateway {gateway} and has no internet until container {container} runs on this host.",
       "after": "{name} stays on egress gateway {gateway} and has no internet until container {container} runs on this host."
-    }
+    },
+    "agentHost": "Host {name} returns with the agent it had at the time of the backup. An agent enrolled later needs a new command."
   },
   "restoring": {
     "title": "Restoring backup",
@@ -187,7 +188,8 @@
     "keepPrivateDescription": "The passphrase protects only the keys. Anyone with the file can read accounts, workflows, settings and device data.",
     "noPassphraseTitle": "No passphrase: keep the backup file private",
     "noPassphraseDescription": "Without a passphrase the keys are stored unprotected. Anyone with the file gets the keys too, along with accounts, workflows, settings and device data.",
-    "remoteHostKeys": "The keyring in a backup also opens the keys of remote virtual machine hosts.",
+    "sshHostKeys": "The keyring in a backup also opens the SSH keys of virtual machine hosts.",
+    "hostAgents": "The backup holds the authority that agents trust, and the keyring in it opens that authority. Agents enrolled before the backup reconnect after a restore when their address leads to this instance.",
     "startFailedTitle": "Could not start the backup",
     "starting": "Starting…"
   },

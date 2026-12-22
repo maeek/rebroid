@@ -77,15 +77,17 @@ export type VirtualMachineSnapshotInput = OrchestratorApiSchemas['CreateMachineS
 
 export type VirtualMachineHost = OrchestratorApiSchemas['HostDto']
 export type VirtualMachineHostResources = OrchestratorApiSchemas['HostResourcesDto']
-export type VirtualMachineHostPublicKey = OrchestratorApiSchemas['HostPublicKeyDto']
 export type HostReadStatus = OrchestratorApiSchemas['HostReadStatusDto']
-/** A newly added remote host, with the key that must be authorized on it. */
+/** The one command that starts a host's agent. It holds the enrolment token, so it is shown once and never stored. */
+export type VirtualMachineHostEnrolment = OrchestratorApiSchemas['HostEnrolmentDto']
+/** The key an SSH host must authorize, with the lines that do it. */
+export type VirtualMachineHostPublicKey = OrchestratorApiSchemas['HostPublicKeyDto']
+/** A new host with what its admin does next: `enrolment` for an agent, `publicKey` for SSH. */
 export type VirtualMachineCreatedHost = OrchestratorApiSchemas['CreatedHostDto']
-type CreateRemoteHostDto = OrchestratorApiSchemas['CreateRemoteHostDto']
-/** The port, enabled flag and pool size have defaults on the orchestrator, so a request may leave them out. */
-export type CreateRemoteHostInput = Omit<CreateRemoteHostDto, 'port' | 'enabled' | 'poolSize'> &
-  Partial<Pick<CreateRemoteHostDto, 'port' | 'enabled' | 'poolSize'>>
-export type UpdateRemoteHostInput = OrchestratorApiSchemas['UpdateRemoteHostDto']
+/** `address` is where an agent reaches this instance, but where Rebroid reaches an SSH host. */
+export type CreateVirtualMachineHostInput =
+  OrchestratorApiSchemas['CreateAgentHostDto'] | OrchestratorApiSchemas['CreateSshHostDto']
+export type UpdateVirtualMachineHostInput = OrchestratorApiSchemas['UpdateHostDto']
 
 export type VirtualMachineNetworkList = OrchestratorApiSchemas['NetworkListDto']
 export type VirtualMachineNetwork = VirtualMachineNetworkList['networks'][number]

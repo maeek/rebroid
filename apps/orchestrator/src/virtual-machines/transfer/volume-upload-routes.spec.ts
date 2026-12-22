@@ -1,6 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { Readable } from 'node:stream';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
+import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
 import { registerVolumeUploadRoutes } from './volume-upload-routes';
 
 const host = 'rebroid.example.com';

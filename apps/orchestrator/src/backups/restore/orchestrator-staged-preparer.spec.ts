@@ -489,6 +489,73 @@ describe('prepareStagedOrchestratorDatabase', () => {
     ]);
   });
 
+  it('keeps the key of each host agent, clears open tokens and lists the agent hosts', async () => {
+    const staged = await stage('v0.7.0');
+    await query(
+      staged,
+      `INSERT INTO libvirt_hosts (id, kind, name)
+       VALUES ('local', 'local', 'This host'), ('far', 'agent', 'Lab server'), ('new', 'agent', 'Annex')`,
+      true,
+    );
+    await query(
+      staged,
+      `INSERT INTO host_agents (hostId, keyHash, enrolmentTokenHash, enrolmentExpiresAt, enrolmentKeyHash)
+       VALUES ('far', 'key', 'token-far', '2026-12-22 10:00:00.000', 'next-key'),
+              ('new', NULL, 'token-new', '2026-12-22 10:00:00.000', NULL)`,
+    );
+
+    const summary = await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'restored',
+      imageExists: () => true,
+    });
+
+    const cleared = {
+      enrolmentTokenHash: null,
+      enrolmentExpiresAt: null,
+      enrolmentKeyHash: null,
+    };
+    expect(
+      await query(staged, 'SELECT * FROM host_agents ORDER BY hostId'),
+    ).toEqual([
+      { hostId: 'far', keyHash: 'key', ...cleared },
+      { hostId: 'new', keyHash: null, ...cleared },
+    ]);
+    expect(summary.agentHosts).toEqual([
+      { id: 'new', name: 'Annex' },
+      { id: 'far', name: 'Lab server' },
+    ]);
+  });
+
+  it('returns an SSH host with its keys and its pinned host key, as in the backup', async () => {
+    const staged = await stage('v0.7.0');
+    await query(
+      staged,
+      `INSERT INTO libvirt_hosts
+         (id, kind, name, address, port, username, pinnedFingerprint, publicKey,
+          sealedPrivateKey, pendingPublicKey, pendingSealedPrivateKey, keyAuthorized)
+       VALUES ('kvm', 'ssh', 'KVM', 'kvm.example.com', 22, 'root', 'SHA256:pin', 'key',
+               '{"sealed":1}', 'next', '{"sealed":2}', 1)`,
+      true,
+    );
+    await query(
+      staged,
+      `INSERT INTO host_agents (hostId, enrolmentTokenHash, enrolmentExpiresAt)
+       VALUES ('kvm', 'token', '2026-12-22 10:00:00.000')`,
+    );
+    const before = await query(staged, 'SELECT * FROM libvirt_hosts');
+
+    const summary = await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'restored',
+      imageExists: () => true,
+    });
+
+    expect(await query(staged, 'SELECT * FROM libvirt_hosts')).toEqual(before);
+    expect(
+      await query(staged, 'SELECT enrolmentTokenHash FROM host_agents'),
+    ).toEqual([{ enrolmentTokenHash: null }]);
+    expect(summary.agentHosts).toEqual([]);
+  });
+
   const addEgressRestore = (
     staged: string,
     record: {

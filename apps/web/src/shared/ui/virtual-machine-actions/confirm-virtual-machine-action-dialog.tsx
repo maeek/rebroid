@@ -11,17 +11,18 @@ const confirmedActions: readonly string[] = ['shutdown', 'force-off', 'reset']
 export const needsVirtualMachineConfirmation = (action: string): action is ConfirmedVirtualMachineAction =>
   confirmedActions.includes(action)
 
-/** Asks before an action that loses unsaved guest data. `action` is null while the dialog is closed. */
+/**
+ * Asks before an action that loses unsaved guest data. `action` is null while the dialog is closed. Confirming closes
+ * it at once: an action that hangs must leave the page, and Force off on it, within reach.
+ */
 export const ConfirmVirtualMachineActionDialog = ({
   action,
   machineName,
-  pending = false,
   onConfirm,
   onOpenChange
 }: {
   action: ConfirmedVirtualMachineAction | null
   machineName: string
-  pending?: boolean
   onConfirm: (action: ConfirmedVirtualMachineAction) => void
   onOpenChange: (open: boolean) => void
 }) => {
@@ -33,10 +34,10 @@ export const ConfirmVirtualMachineActionDialog = ({
       title={t(`${shown}.title`, { name: machineName })}
       description={t(`${shown}.description`)}
       confirmLabel={t(`${shown}.confirm`)}
-      pendingLabel={t(`${shown}.pending`)}
-      pending={pending}
       onConfirm={() => {
-        if (action) onConfirm(action)
+        if (!action) return
+        onConfirm(action)
+        onOpenChange(false)
       }}
       onOpenChange={onOpenChange}
     />

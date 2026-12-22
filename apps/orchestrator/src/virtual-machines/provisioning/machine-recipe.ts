@@ -1,16 +1,16 @@
 import { randomBytes } from 'node:crypto';
-import type {
-  BlueprintCpuMode,
-  BlueprintDiskBus,
-  BlueprintDiskFormat,
-  BlueprintFirmware,
-  BlueprintNetwork,
-  BlueprintNicModel,
-  BlueprintVideo,
-  BlueprintVolumeRef,
-  MachineBlueprint,
-} from '../../libvirt/contracts/libvirt-machine-provisioning';
-import { MACHINE_NAME_PATTERN } from '../../libvirt/contracts/libvirt-machine-provisioning';
+import {
+  type BlueprintCpuMode,
+  type BlueprintDiskBus,
+  type BlueprintDiskFormat,
+  type BlueprintFirmware,
+  type BlueprintNetwork,
+  type BlueprintNicModel,
+  type BlueprintVideo,
+  type BlueprintVolumeRef,
+  type MachineBlueprint,
+  MACHINE_NAME_PATTERN,
+} from '@rebroid/libvirt-adapter/contracts';
 import { isOsPresetId, osPresets, type OsPresetId } from './os-presets';
 
 export const firmwares: readonly BlueprintFirmware[] = [

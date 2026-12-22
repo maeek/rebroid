@@ -86,8 +86,6 @@
     "remote": "Remote host",
     "consoleOpen": "Console: SSH session open",
     "consoleIdle": "Console: SSH session idle",
-    "consoleLocal": "Console: local socket",
-    "consoleUnknown": "Console: no status reported",
     "consoleRefused": "Console: last channel was refused"
   },
   "containerLinks": {

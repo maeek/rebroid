@@ -8,7 +8,7 @@ type NoticeKind = 'unknown' | 'stale'
 
 const noticeTone = (host: HostReadStatus): NoticeTone => {
   if (host.state === 'host-key-changed') return 'danger'
-  return host.state === 'connecting' ? 'info' : 'warning'
+  return host.state === 'connecting' || host.state === 'not-enrolled' ? 'info' : 'warning'
 }
 
 /** What a host's read state says about its machines, or null when there is nothing to say. */

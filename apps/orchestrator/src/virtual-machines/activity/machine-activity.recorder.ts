@@ -10,18 +10,17 @@ import {
 } from '@nestjs/common';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import type { ConsoleSetupAppliesAt } from '../../libvirt/contracts/libvirt-console.port';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
+  type ConsoleSetupAppliesAt,
+  LibvirtAdapterError,
+  type MachineRef,
   LIBVIRT_INVENTORY,
   type LibvirtInventoryPort,
-} from '../../libvirt/contracts/libvirt-inventory.port';
-import {
   LIBVIRT_INVENTORY_EVENTS,
   type InventoryChange,
   type LibvirtInventoryEventsPort,
-} from '../../libvirt/contracts/libvirt-inventory-events.port';
+  mayHaveRun,
+} from '@rebroid/libvirt-adapter/contracts';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { InventoryReadEvent } from '../inventory/inventory-read-types';
 import type {
@@ -43,13 +42,11 @@ import { InFlightActions } from './in-flight-actions';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 const maxRememberedNames = 5_000;
+const minuteMs = 60_000;
+/** Outside changes of one host: recorded in a minute, and waiting to be. */
+const maxOutsideChanges = 1_000;
 
 const keyOf = (ref: MachineRef) => `${ref.hostId}/${ref.uuid}`;
-
-/** Errors after which the machine may or may not have changed: the action's events may still arrive. */
-const isUncertain = (error: unknown) =>
-  error instanceof LibvirtAdapterError &&
-  (error.kind === 'Timeout' || error.kind === 'ConnectionLost');
 
 /** A start refused for the owner's limit changed nothing and is not activity. */
 const isQuotaRefusal = (error: unknown) =>
@@ -85,8 +82,16 @@ export class MachineActivityRecorder
 {
   private readonly logger = new Logger(MachineActivityRecorder.name);
   private readonly inFlight = new InFlightActions();
-  /** One at a time, so entries reach the outbox in the order things happened. */
-  private readonly queue = new KeyedSerialQueue<'outbox'>();
+  /**
+   * One at a time per host, so its entries reach the outbox in the order
+   * things happened. Outside changes have a queue of their own: what a host
+   * says of them must not hold up what Rebroid did.
+   */
+  private readonly queue = new KeyedSerialQueue<string>();
+  private readonly outsideLoads = new Map<
+    string,
+    { since: number; count: number; waiting: number; isWarned: boolean }
+  >();
   /** Machine names by `host/uuid`: an undefined machine is already gone from the read model. */
   private readonly names = new Map<string, string>();
   private stops: (() => void)[] = [];
@@ -128,7 +133,7 @@ export class MachineActivityRecorder
         const now = Date.now();
         if (outcome.ok) {
           tracking.end(now, true);
-          this.add(
+          void this.add(
             record.ref,
             record.action,
             activityActorOf(record.actor),
@@ -137,9 +142,14 @@ export class MachineActivityRecorder
           );
           return;
         }
-        tracking.end(now, isUncertain(outcome.error));
+        // After an error that leaves this open, the action's events may still arrive. Rebroid's own refusals do not.
+        tracking.end(
+          now,
+          mayHaveRun(outcome.error) &&
+            !(outcome.error instanceof HttpException),
+        );
         if (isQuotaRefusal(outcome.error)) return;
-        this.add(
+        void this.add(
           record.ref,
           record.action,
           activityActorOf(record.actor),
@@ -156,7 +166,7 @@ export class MachineActivityRecorder
     userId: string,
     capabilities: { control: boolean; clipboard: boolean },
   ) {
-    this.add(ref, 'console-opened', { kind: 'user', userId }, Date.now(), {
+    void this.add(ref, 'console-opened', { kind: 'user', userId }, Date.now(), {
       console: capabilities,
     });
   }
@@ -174,7 +184,33 @@ export class MachineActivityRecorder
     const now = Date.now();
     this.inFlight.sweep(now);
     if (this.inFlight.explain(ref, change.change, now)) return;
-    this.add(ref, outsideActionOf(change.change), outsideActor, now, {});
+    this.addOutside(ref, outsideActionOf(change.change), now);
+  }
+
+  /** What a host reports is limited: a broken or hostile one could fill the outbox. */
+  private addOutside(ref: MachineRef, action: ActivityAction, now: number) {
+    const { hostId } = ref;
+    let load = this.outsideLoads.get(hostId);
+    if (!load || now - load.since >= minuteMs) {
+      const waiting = load?.waiting ?? 0;
+      load = { since: now, count: 0, waiting, isWarned: false };
+      this.outsideLoads.set(hostId, load);
+    }
+    if (Math.max(load.count, load.waiting) >= maxOutsideChanges) {
+      if (!load.isWarned) {
+        this.logger.warn(
+          `Host ${hostId} reports more changes made outside Rebroid than are recorded.`,
+        );
+      }
+      load.isWarned = true;
+      return;
+    }
+    load.count += 1;
+    load.waiting += 1;
+    void this.add(ref, action, outsideActor, now, {}).finally(() => {
+      const current = this.outsideLoads.get(hostId);
+      if (current) current.waiting -= 1;
+    });
   }
 
   private onReadEvent(event: InventoryReadEvent) {
@@ -206,10 +242,10 @@ export class MachineActivityRecorder
       appliesAt?: ConsoleSetupAppliesAt;
       console?: { control: boolean; clipboard: boolean };
     },
-  ) {
+  ): Promise<void> {
     const occurredAt = new Date(now).toISOString();
-    void this.queue
-      .run('outbox', async () => {
+    return this.queue
+      .run(`${ref.hostId}/${actor.kind === 'outside'}`, async () => {
         const report: ActivityReport = {
           reportId: randomUUID(),
           occurredAt,

@@ -24,7 +24,7 @@ import {
   type DefinitionDeviceOperation,
   type MachineDefinition,
   type MachineDefinitionChange,
-} from '../../libvirt/contracts/libvirt-machine-definition';
+} from '@rebroid/libvirt-adapter/contracts';
 import type { MachineDefinitionUpdate } from '../definition/machine-definition.service';
 
 const appliesAt = ['next-start', 'already'] as const;

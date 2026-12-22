@@ -12,10 +12,11 @@ import {
 import { EventEmitter } from 'node:events';
 import { Duplex } from 'node:stream';
 import type { WebSocket } from '@fastify/websocket';
-import { LibvirtAdapterError } from '../../../libvirt/contracts/libvirt-error';
-import type { MachineRef } from '../../../libvirt/contracts/libvirt-host';
-import { InMemoryLibvirt } from '../../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../../libvirt/testing/inventory-seed';
+import {
+  LibvirtAdapterError,
+  type MachineRef,
+} from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import {
   browserHeaders,
   consoleCallers,

@@ -1,8 +1,8 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { orchestratorSecretHeader } from '@rebroid/core/access/headers';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
-import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import {
   type MachineActionContext,
   type MachineActionJournal,
@@ -280,6 +280,61 @@ describe('virtual machine activity reporting', () => {
         ['start', 'outside'],
         ['stop', 'outside'],
       ]);
+    });
+  });
+
+  describe('a host that reports without end', () => {
+    const flood = (count: number, uuidOf: (index: number) => string) => {
+      for (let index = 0; index < count; index += 1) {
+        fake.emit({
+          hostId: 'a',
+          kind: 'machine',
+          uuid: uuidOf(index),
+          change: 'started',
+        });
+      }
+    };
+
+    it('does not hold up what happens elsewhere or what Rebroid does', async () => {
+      const getMachine = fake.inventoryPort.getMachine.bind(fake);
+      jest
+        .spyOn(fake.inventoryPort, 'getMachine')
+        .mockImplementation((ref, signal) =>
+          ref.uuid.startsWith('unknown')
+            ? new Promise(() => undefined)
+            : getMachine(ref, signal),
+        );
+      flood(4, (index) => `unknown-${index}`);
+      fake.startMachine('b', seedB.machines[1].uuid);
+      await act('start', machines.db);
+      await settle();
+
+      expect(
+        web.received.map(({ report }) => [
+          report.machine.hostId,
+          report.actor.kind,
+        ]),
+      ).toEqual(
+        expect.arrayContaining([
+          ['a', 'user'],
+          ['b', 'outside'],
+        ]),
+      );
+    });
+
+    it('is recorded up to a limit, and again a minute later', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockReturnValue();
+      sender.onModuleDestroy();
+      const add = jest.spyOn(outbox, 'add').mockResolvedValue();
+      flood(1_500, () => machines.web.uuid);
+      await settle();
+      expect(add).toHaveBeenCalledTimes(1_000);
+      expect(warn).toHaveBeenCalledTimes(1);
+
+      await settle(60_000);
+      flood(1, () => machines.web.uuid);
+      await settle();
+      expect(add).toHaveBeenCalledTimes(1_001);
     });
   });
 

@@ -5,28 +5,31 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
+  type OnModuleDestroy,
+  type OnModuleInit,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { getErrorMessage } from '../../common/error-message';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
-import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { HostId, MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
+  LibvirtAdapterError,
+  type HostId,
+  type MachineRef,
   LIBVIRT_MACHINE_LIFECYCLE,
   type LibvirtMachineLifecyclePort,
-} from '../../libvirt/contracts/libvirt-machine-lifecycle.port';
-import {
   LIBVIRT_MACHINE_PROVISIONING,
   type BlueprintVolumeRef,
   type LibvirtMachineProvisioningPort,
   type ProvisioningCapabilities,
   type RemovalDisk,
   type RemovalReport,
-} from '../../libvirt/contracts/libvirt-machine-provisioning';
-import type { NetworkSummary } from '../../libvirt/contracts/libvirt-network';
-import type {
-  StoragePoolSummary,
-  VolumeSummary,
-} from '../../libvirt/contracts/libvirt-storage';
+  type NetworkSummary,
+  type StoragePoolSummary,
+  type VolumeSummary,
+  createDeadlineMs,
+  mayHaveRun,
+} from '@rebroid/libvirt-adapter/contracts';
 import type { HostReadStatus } from '../inventory/inventory-read-types';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { HostChangeRunner } from '../lifecycle/host-change-runner';
@@ -37,7 +40,10 @@ import {
   type MachineActionJournal,
   type MachineActionResult,
 } from '../lifecycle/machine-actions';
-import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
+import {
+  lowerCased,
+  VirtualMachineLifecycleService,
+} from '../lifecycle/virtual-machine-lifecycle.service';
 import {
   machineMetadataLimits,
   newRecord,
@@ -125,6 +131,18 @@ const withFixedMac = (recipe: MachineRecipe): MachineRecipe => {
 /** Reads host-level objects for the service's own checks, whoever the request is for. */
 const systemCaller: Caller = { userId: 'rebroid', scope: 'all' };
 
+/** How long after a create's deadline no such create can still be running. */
+const settleMarginMs = 60_000;
+
+/** A create that failed and may have made its machine all the same. */
+interface UncertainCreate {
+  ref: MachineRef;
+  /** When it can no longer be running, so a missing machine never comes. */
+  settleAt: number;
+  /** Deletes its record and releases its address. */
+  giveBack: () => Promise<void>;
+}
+
 const sourceKey = (disk: RemovalDisk): string | null => {
   if (disk.volume) return disk.volume.path;
   return disk.source;
@@ -140,13 +158,23 @@ const sourceKey = (disk: RemovalDisk): string | null => {
  * so a restore refuses all of it or waits for all of it. The machine's UUID is
  * chosen here, so the activity log names it before libvirt defines it and
  * the `defined` event counts as Rebroid's own. Its record (owner, display
- * name, template) is written as soon as libvirt has it, then the machine is
+ * name, template) is written before libvirt is asked, then the machine is
  * read into the snapshot, and started under the owner's open-machine limit
  * when asked.
+ *
+ * A create that failed without an answer may still make its machine, so its
+ * record and address stay until no create can be running any more. If the
+ * host's live snapshot has no such machine then, both are given back.
  */
 @Injectable()
-export class MachineProvisioningService {
+export class MachineProvisioningService
+  implements OnModuleInit, OnModuleDestroy
+{
+  private readonly logger = new Logger(MachineProvisioningService.name);
   private readonly queue = new KeyedSerialQueue<string>();
+  private readonly uncertain = new Set<UncertainCreate>();
+  private readonly timers = new Set<NodeJS.Timeout>();
+  private stop: (() => void) | null = null;
 
   constructor(
     private readonly changes: HostChangeRunner,
@@ -163,6 +191,20 @@ export class MachineProvisioningService {
     @Inject(MACHINE_ACTION_JOURNAL)
     private readonly journal: MachineActionJournal,
   ) {}
+
+  onModuleInit() {
+    this.stop = this.model.subscribe((event) => {
+      if (event.kind === 'host-machines') {
+        void this.settleUncertain(event.host.hostId);
+      }
+    });
+  }
+
+  onModuleDestroy() {
+    this.stop?.();
+    for (const timer of this.timers) clearTimeout(timer);
+    this.timers.clear();
+  }
 
   /** What the create form offers on a host. For `all` only. */
   async creationOptions(
@@ -327,38 +369,29 @@ export class MachineProvisioningService {
 
   /**
    * Deletes a machine, and the volumes asked for once the definition is gone.
-   * Every volume must be one `removalPlan` allows the caller to delete.
+   * Every volume must be one `removalPlan` allows the caller to delete. With
+   * `forceOff` a persistent machine is turned off before its deletion waits
+   * for its other changes: one of them may hang until it is off.
    */
   async remove(
     context: MachineActionContext,
-    ref: MachineRef,
+    given: MachineRef,
     input: { volumes: BlueprintVolumeRef[]; forceOff: boolean },
   ): Promise<{ host: HostReadStatus; report: RemovalReport }> {
+    const ref = lowerCased(given);
+    // A transient machine is gone once it is off, so its deletion turns it off.
+    if (
+      input.forceOff &&
+      (await this.assertPersistentDeletable(context, ref, input.volumes))
+    ) {
+      await this.turnOff(context, ref);
+    }
     return this.lifecycle.runExclusive(
       context,
       ref,
       { action: 'delete' },
       async (machine, signal) => {
-        const plan = await this.removalPlan(context.caller, machine, signal);
-        const allowed = new Set(
-          plan.flatMap((disk) =>
-            disk.deletable && disk.volume
-              ? [`${disk.volume.poolUuid}/${disk.volume.name}`]
-              : [],
-          ),
-        );
-        const refused = input.volumes.find(
-          (volume) =>
-            !allowed.has(`${volume.poolUuid.toLowerCase()}/${volume.volume}`),
-        );
-        if (refused) {
-          throw new ForbiddenException(
-            errorBody(
-              'volume_not_deletable',
-              `The volume ${refused.volume} cannot be deleted with this machine.`,
-            ),
-          );
-        }
+        await this.assertDeletable(context, machine, input.volumes);
         const report = await this.provisioning.remove(
           machine,
           { volumes: input.volumes, forceOff: input.forceOff },
@@ -370,6 +403,73 @@ export class MachineProvisioningService {
         return { host: this.model.hostStatus(machine.hostId), report };
       },
     );
+  }
+
+  /**
+   * Refuses the deletion before the machine is turned off for it, and returns
+   * whether the machine is persistent. A change of the machine that hangs may
+   * also keep its definition from being read. Its deletion then checks the
+   * volumes once it is off.
+   */
+  private async assertPersistentDeletable(
+    context: MachineActionContext,
+    ref: MachineRef,
+    volumes: readonly BlueprintVolumeRef[],
+  ): Promise<boolean> {
+    const { caller, signal } = context;
+    try {
+      await this.assertDeletable(context, ref, volumes);
+      const { machine } = await this.model.getMachine(caller, ref, signal);
+      return machine.persistent;
+    } catch (error) {
+      const isBusy =
+        error instanceof LibvirtAdapterError && error.reason === 'host_busy';
+      if (!isBusy) throw error;
+      return this.model
+        .listMachines(caller)
+        .machines.some(
+          ({ hostId, uuid, persistent }) =>
+            hostId === ref.hostId && uuid === ref.uuid && persistent,
+        );
+    }
+  }
+
+  /** Turns the machine off by force, unless it is off. */
+  private async turnOff(context: MachineActionContext, ref: MachineRef) {
+    try {
+      await this.lifecycle.perform(context, ref, 'force-off');
+    } catch (error) {
+      const isOff =
+        error instanceof LibvirtAdapterError && error.kind === 'InvalidState';
+      if (!isOff) throw error;
+    }
+  }
+
+  private async assertDeletable(
+    { caller, signal }: MachineActionContext,
+    ref: MachineRef,
+    volumes: readonly BlueprintVolumeRef[],
+  ) {
+    const plan = await this.removalPlan(caller, ref, signal);
+    const allowed = new Set(
+      plan.flatMap((disk) =>
+        disk.deletable && disk.volume
+          ? [`${disk.volume.poolUuid}/${disk.volume.name}`]
+          : [],
+      ),
+    );
+    const refused = volumes.find(
+      (volume) =>
+        !allowed.has(`${volume.poolUuid.toLowerCase()}/${volume.volume}`),
+    );
+    if (refused) {
+      throw new ForbiddenException(
+        errorBody(
+          'volume_not_deletable',
+          `The volume ${refused.volume} cannot be deleted with this machine.`,
+        ),
+      );
+    }
   }
 
   /**
@@ -403,7 +503,8 @@ export class MachineProvisioningService {
     const states = new Map(
       this.model
         .snapshotAll()
-        .machines.map((machine) => [machine.uuid, machine.state]),
+        .machines.filter((machine) => machine.hostId === hostId)
+        .map((machine) => [machine.uuid, machine.state]),
     );
     const blocking =
       disk.mode === 'linked'
@@ -489,14 +590,27 @@ export class MachineProvisioningService {
     const blueprint = blueprintOf(recipe, plan.name, uuid);
     const incomplete: MachineCreateResult['incomplete'] = [];
     await this.changes.run({ kind: 'machine', ...ref }, async () => {
+      context.signal?.throwIfAborted();
       const release = await this.reserveAddress(context, plan.hostId, recipe);
       const handle = this.journal.begin({
         ref,
         actor: context.actor,
         action: 'create',
       });
+      const giveBack = async () => {
+        await this.store.update([ref], () => null);
+        await release?.();
+      };
+      const settleAt =
+        Date.now() + createDeadlineMs(blueprint) + settleMarginMs;
+      let asked = false;
       try {
-        context.signal?.throwIfAborted();
+        const now = new Date();
+        await this.store.update([ref], () => ({
+          ...newRecord(ref.hostId, ref.uuid, now),
+          ...plan.record,
+        }));
+        asked = true;
         await this.provisioning.create(
           plan.hostId,
           blueprint,
@@ -505,19 +619,11 @@ export class MachineProvisioningService {
         );
       } catch (error) {
         handle.finish({ ok: false, error });
-        await release?.();
-        throw error;
-      }
-      // The machine exists from here on, so its address stays reserved.
-      try {
-        const now = new Date();
-        await this.store.update([ref], (current) => ({
-          ...(current ?? newRecord(ref.hostId, ref.uuid, now)),
-          ...plan.record,
-          updatedAt: now,
-        }));
-      } catch (error) {
-        handle.finish({ ok: false, error });
+        if (asked && mayHaveRun(error)) {
+          this.settleLater({ ref, settleAt, giveBack });
+        } else {
+          await giveBack();
+        }
         throw error;
       }
       if (plan.recipe.autostart) {
@@ -536,5 +642,38 @@ export class MachineProvisioningService {
     const result = await this.model.readFresh(ref, context.signal);
     this.model.refreshMachineView(ref);
     return { ...result, incomplete };
+  }
+
+  private settleLater(create: UncertainCreate) {
+    this.uncertain.add(create);
+    const timer = setTimeout(
+      () => {
+        this.timers.delete(timer);
+        void this.settleUncertain(create.ref.hostId);
+      },
+      Math.max(0, create.settleAt - Date.now()),
+    );
+    timer.unref();
+    this.timers.add(timer);
+  }
+
+  /** Runs when a create is due and whenever the host's snapshot is live again. */
+  private async settleUncertain(hostId: HostId) {
+    const snapshot = this.model.snapshotOf(hostId);
+    if (!snapshot?.live) return;
+    for (const create of [...this.uncertain]) {
+      const { ref, settleAt, giveBack } = create;
+      if (ref.hostId !== hostId || Date.now() < settleAt) continue;
+      this.uncertain.delete(create);
+      if (snapshot.machineIds.has(ref.uuid)) continue;
+      try {
+        await this.changes.runAtOnce(giveBack);
+      } catch (error) {
+        this.logger.warn(
+          `Giving back the record of a machine that was not created failed: ${getErrorMessage(error)}`,
+        );
+        this.settleLater({ ...create, settleAt: Date.now() + settleMarginMs });
+      }
+    }
   }
 }

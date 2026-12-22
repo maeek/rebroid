@@ -7,8 +7,10 @@ import type {
   HostReadStatus,
   InventoryReadEvent,
 } from '../inventory/inventory-read-types';
-import type { MachineSummary } from '../../libvirt/contracts/libvirt-machine';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import type {
+  MachineSummary,
+  MachineRef,
+} from '@rebroid/libvirt-adapter/contracts';
 import type { ConsoleAutomationView } from '../console/automation/console-automation-state';
 
 /** What a scoped feed needs to know about the world. */

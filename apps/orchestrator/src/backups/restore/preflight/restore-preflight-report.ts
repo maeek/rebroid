@@ -55,7 +55,11 @@ export interface RestorePreflightReport {
   space: RestorePreflightSpace;
   warnings: Pick<
     RestoreResult['warnings'],
-    'skippedDevices' | 'imagesToRebuild' | 'reattachDevices' | 'egressRoutes'
+    | 'skippedDevices'
+    | 'imagesToRebuild'
+    | 'reattachDevices'
+    | 'egressRoutes'
+    | 'agentHosts'
   > & { apiTokens: number };
 }
 
@@ -206,6 +210,7 @@ export const buildRestorePreflightReport = (
         deviceId: id,
         ...route,
       })),
+      agentHosts: orchestrator.agentHosts,
     },
   };
 };

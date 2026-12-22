@@ -1,5 +1,7 @@
-import type { ConsoleSetupAppliesAt } from '../../libvirt/contracts/libvirt-console.port';
-import type { InventoryChange } from '../../libvirt/contracts/libvirt-inventory-events.port';
+import type {
+  ConsoleSetupAppliesAt,
+  InventoryChange,
+} from '@rebroid/libvirt-adapter/contracts';
 import type { MachineAction, MachineActor } from '../lifecycle/machine-actions';
 
 /** How long after an action ends a libvirt event still counts as its own. */

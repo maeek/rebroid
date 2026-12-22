@@ -1,5 +1,5 @@
 import type { MachineIconKey } from '@rebroid/core/machines/icons';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 
 /** Injection token for the owner lookup of the read model. */
 export const MACHINE_OWNERSHIP = Symbol('MACHINE_OWNERSHIP');

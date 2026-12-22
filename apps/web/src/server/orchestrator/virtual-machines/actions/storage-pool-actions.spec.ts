@@ -20,7 +20,7 @@ const poolUuid = 'a2000000-0000-4000-8000-000000000001'
 const host = {
   hostId: 'lab-1',
   name: 'Lab',
-  kind: 'ssh',
+  kind: 'agent',
   state: 'connected',
   available: true,
   stale: false,

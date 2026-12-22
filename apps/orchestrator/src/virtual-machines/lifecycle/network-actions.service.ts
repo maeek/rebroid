@@ -4,13 +4,13 @@ import {
   Inject,
   Injectable,
 } from '@nestjs/common';
-import type { HostId } from '../../libvirt/contracts/libvirt-host';
-import type { NetworkRef } from '../../libvirt/contracts/libvirt-network';
 import {
+  type HostId,
+  type NetworkRef,
   LIBVIRT_NETWORK_LIFECYCLE,
   type LibvirtNetworkLifecyclePort,
-} from '../../libvirt/contracts/libvirt-network-lifecycle.port';
-import type { NetworkSummary } from '../../libvirt/contracts/libvirt-network';
+  type NetworkSummary,
+} from '@rebroid/libvirt-adapter/contracts';
 import type { HostReadStatus } from '../inventory/inventory-read-types';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { errorBody } from '../../common/errors/error-body';

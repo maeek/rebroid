@@ -86,8 +86,6 @@
     "remote": "Host zdalny",
     "consoleOpen": "Konsola: sesja SSH otwarta",
     "consoleIdle": "Konsola: sesja SSH bezczynna",
-    "consoleLocal": "Konsola: gniazdo lokalne",
-    "consoleUnknown": "Konsola: brak zgłoszonego stanu",
     "consoleRefused": "Konsola: ostatni kanał został odrzucony"
   },
   "containerLinks": {

@@ -26,7 +26,7 @@ import type {
   NumaMode,
   SchedulerField,
   TuningScope,
-} from '../../libvirt/contracts/libvirt-machine-tuning';
+} from '@rebroid/libvirt-adapter/contracts';
 import type {
   MachineTuningChange,
   MachineTuningResult,

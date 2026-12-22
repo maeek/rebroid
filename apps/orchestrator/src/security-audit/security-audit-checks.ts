@@ -64,8 +64,8 @@ export interface SecurityAuditInput {
 }
 
 export interface VirtualMachinesAuditInput {
-  /** The remote (SSH) libvirt hosts. */
-  remoteHosts: {
+  /** The libvirt hosts Rebroid reaches over SSH. */
+  sshHosts: {
     username: string;
     /** A host key is pinned. Otherwise the first connect pins whatever key the host presents. */
     pinned: boolean;
@@ -217,9 +217,9 @@ const kernelUpdates = ({ engine }: SecurityAuditInput) =>
   check('kernel_updates', 'review', engine?.kernelVersion?.trim() || null);
 
 const vmHosts = (input: SecurityAuditInput) =>
-  input.virtualMachines?.remoteHosts ?? [];
+  input.virtualMachines?.sshHosts ?? [];
 
-/** Absent without remote hosts: there is no SSH trust to check. */
+/** Absent without SSH hosts: there is no SSH trust to check. */
 const vmHostKeyPinning = (input: SecurityAuditInput) => {
   const hosts = vmHosts(input);
   if (hosts.length === 0) return [];

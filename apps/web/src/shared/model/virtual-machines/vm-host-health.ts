@@ -5,8 +5,8 @@ export type VmHostHealth = {
   name: string
   kind: 'local' | 'remote'
   health: ServiceHealth
-  /** The console transport as the orchestrator reports it; null when the entry carries none. */
-  sshSession: 'open' | 'idle' | 'n/a' | null
+  /** The console channel of an SSH host as the orchestrator reports it; null when the entry carries none. */
+  sshSession: 'open' | 'idle' | null
   /** The last console channel the host refused. */
   consoleFailure: { reason: 'console_forwarding_refused'; at: string } | null
 }
@@ -19,7 +19,7 @@ const isServiceHealth = (value: unknown): value is ServiceHealth =>
 
 const sshSessionOf = (details: Record<string, unknown>): VmHostHealth['sshSession'] => {
   const session = isRecord(details.console) ? details.console.sshSession : undefined
-  return session === 'open' || session === 'idle' || session === 'n/a' ? session : null
+  return session === 'open' || session === 'idle' ? session : null
 }
 
 const consoleFailureOf = (details: Record<string, unknown>): VmHostHealth['consoleFailure'] => {

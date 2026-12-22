@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
-import type { MachineSnapshot } from '../../libvirt/contracts/libvirt-machine-snapshots';
+import type { MachineSnapshot } from '@rebroid/libvirt-adapter/contracts';
 
 /** Letters, digits, dot, dash and underscore, starting with a letter or digit. */
 export const snapshotNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
