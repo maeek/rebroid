@@ -9,13 +9,12 @@ export const previewWorkflowOption: AutomationOption = {
   topLevelStepCount: 0
 }
 
-const { id, name, description, tags, runsOn } = previewWorkflowOption
+const { id, name, description, tags } = previewWorkflowOption
 const previewSummary = {
   id,
   name,
   description,
   tags,
-  runsOn,
   ownerUserId: 'preview-owner',
   lastRunAt: null,
   lastRunId: null,
@@ -29,6 +28,7 @@ export const previewWorkflowGridRow: AutomationGridRow = { ...previewSummary, st
 
 export const previewWorkflow: Automation = {
   ...previewSummary,
+  runsOn: previewWorkflowOption.runsOn,
   definition: {
     apiVersion: 'rebroid.io/automation/v2',
     kind: 'AndroidAutomation',

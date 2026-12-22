@@ -48,7 +48,7 @@ export function AutomationTracesPage({
   catalogDisabled?: boolean
   source?: { name: string; href: Route }
   applications: WorkflowMachine[]
-  automation: Pick<Automation, 'id' | 'name' | 'runsOn'> | null
+  automation: Pick<Automation, 'id' | 'name'> | null
   canRun?: boolean
   loading?: boolean
   gridQuery?: WorkflowRunHistoryQuery

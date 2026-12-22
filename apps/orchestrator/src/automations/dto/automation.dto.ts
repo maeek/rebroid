@@ -230,13 +230,6 @@ class AutomationGridRowDto extends AutomationSummaryDto {
 
   @ApiProperty({ type: String, isArray: true })
   targetDeviceIds!: string[];
-
-  @ApiProperty({
-    enum: workflowTargetKinds,
-    isArray: true,
-    description: 'The kinds of machine that can run every step.',
-  })
-  runsOn!: WorkflowTargetKind[];
 }
 
 export class RunnableAutomationOptionDto {

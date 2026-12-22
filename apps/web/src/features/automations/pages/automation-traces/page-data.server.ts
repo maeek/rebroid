@@ -83,7 +83,7 @@ export const loadAutomationTracesPageData = async (
     source,
     applications,
     canRun: hasPermission(user.permissions, 'automations:run'),
-    automation: automation && { id: automation.id, name: automation.name, runsOn: automation.runsOn },
+    automation: automation && { id: automation.id, name: automation.name },
     runs: page?.items ?? [],
     total: page?.total ?? 0,
     // Later pages are read by workflow id, which needs the workflow itself.

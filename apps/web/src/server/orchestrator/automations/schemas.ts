@@ -104,7 +104,6 @@ const automationGridRowSchema = contractObject<AutomationGridRow>()({
   createdAt: z.string(),
   updatedAt: z.string(),
   stepCount: z.number(),
-  runsOn: runsOnSchema,
   targetDeviceIds: z.array(z.string())
 })
 

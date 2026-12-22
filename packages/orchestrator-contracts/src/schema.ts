@@ -6362,8 +6362,6 @@ export interface components {
             updatedAt: string;
             stepCount: number;
             targetDeviceIds: string[];
-            /** @description The kinds of machine that can run every step. */
-            runsOn: ("device" | "virtual-machine")[];
         };
         AutomationsGridFacetsDto: {
             tags: string[];

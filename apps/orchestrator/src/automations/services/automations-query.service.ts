@@ -91,7 +91,6 @@ export class AutomationsQueryService {
             definition.metadata.tags ?? [],
             automation.latestRun,
           ),
-          runsOn: this.mapper.runsOn(definition),
           stepCount: countAutomationSteps(definition.spec.steps),
           targetDeviceIds: Array.from(
             targetDeviceIdsByAutomation.get(automation.id) ?? [],

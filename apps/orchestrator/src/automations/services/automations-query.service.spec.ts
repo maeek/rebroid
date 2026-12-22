@@ -118,8 +118,6 @@ describe('workflow run summaries', () => {
       Object.fromEntries(rows.map(({ id, runsOn }) => [id, runsOn]));
     expect(kinds(await queries.listOptions('kinds'))).toEqual(expected);
     expect(kinds(await queries.listRunnableOptions('kinds'))).toEqual(expected);
-    const grid = await queries.listGrid({ ownerUserId: 'kinds' });
-    expect(kinds(grid.items)).toEqual(expected);
     expect((await queries.get('kinds', 'start')).runsOn).toEqual([
       'virtual-machine',
     ]);
@@ -255,7 +253,6 @@ describe('workflow run summaries', () => {
         {
           id: 'audit',
           tags: [{ name: 'nightly' }],
-          runsOn: everyKind,
           stepCount: 8,
           targetDeviceIds: ['app-1'],
         },

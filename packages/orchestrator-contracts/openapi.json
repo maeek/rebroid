@@ -23019,17 +23019,6 @@
             "items": {
               "type": "string"
             }
-          },
-          "runsOn": {
-            "type": "array",
-            "description": "The kinds of machine that can run every step.",
-            "items": {
-              "type": "string",
-              "enum": [
-                "device",
-                "virtual-machine"
-              ]
-            }
           }
         },
         "required": [
@@ -23045,8 +23034,7 @@
           "createdAt",
           "updatedAt",
           "stepCount",
-          "targetDeviceIds",
-          "runsOn"
+          "targetDeviceIds"
         ]
       },
       "AutomationsGridFacetsDto": {
