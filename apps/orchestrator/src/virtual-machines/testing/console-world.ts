@@ -1,5 +1,4 @@
 import websocket from '@fastify/websocket';
-import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import {
@@ -46,6 +45,7 @@ import { makeConsoleReady, useFakeRfbServers } from './fake-rfb-consoles';
 import { lifecycleMachines, openLifecycleWorld } from './lifecycle-world';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
+import { requestValidation } from './request-validation';
 
 /** The machines the console specs use: `lifecycleMachines`, plus a paused transient one nobody owns. */
 export const consoleMachines = {
@@ -273,13 +273,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       features as unknown as FeatureFlagsService,
     ),
   );
-  app.useGlobalPipes(
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      forbidNonWhitelisted: true,
-    }),
-  );
+  app.useGlobalPipes(requestValidation());
   const fastify = app.getHttpAdapter().getInstance();
   await fastify.register(websocket, {
     options: { maxPayload: websocketMaxPayload },

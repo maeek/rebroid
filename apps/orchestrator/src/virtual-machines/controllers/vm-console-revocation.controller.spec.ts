@@ -1,4 +1,3 @@
-import { ValidationPipe } from '@nestjs/common';
 import {
   FastifyAdapter,
   type NestFastifyApplication,
@@ -6,6 +5,7 @@ import {
 import { Test } from '@nestjs/testing';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import { VmConsoleRevocationController } from './vm-console-revocation.controller';
+import { requestValidation } from '../testing/request-validation';
 
 const url = '/virtual-machines/console/sessions/revoke';
 
@@ -22,13 +22,7 @@ describe('VmConsoleRevocationController', () => {
     server = module.createNestApplication<NestFastifyApplication>(
       new FastifyAdapter(),
     );
-    server.useGlobalPipes(
-      new ValidationPipe({
-        transform: true,
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      }),
-    );
+    server.useGlobalPipes(requestValidation());
     await server.init();
     await server.getHttpAdapter().getInstance().ready();
   });

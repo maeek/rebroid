@@ -1,4 +1,4 @@
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   FastifyAdapter,
@@ -11,6 +11,7 @@ import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { StoragePoolLifecycleService } from '../lifecycle/storage-pool-lifecycle.service';
 import { openLifecycleWorld } from '../testing/lifecycle-world';
 import { StoragePoolActionsController } from './storage-pool-actions.controller';
+import { requestValidation } from '../testing/request-validation';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const active = 'a2000000-0000-4000-8000-000000000001';
@@ -58,13 +59,7 @@ describe('storage pool action routes', () => {
     server.useGlobalGuards(
       new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
     );
-    server.useGlobalPipes(
-      new ValidationPipe({
-        transform: true,
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      }),
-    );
+    server.useGlobalPipes(requestValidation());
     await server.init();
     await server.getHttpAdapter().getInstance().ready();
   });

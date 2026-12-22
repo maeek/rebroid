@@ -1,4 +1,4 @@
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   FastifyAdapter,
@@ -19,6 +19,7 @@ import {
   openLifecycleWorld,
 } from '../testing/lifecycle-world';
 import { MachineDefinitionController } from './machine-definition.controller';
+import { requestValidation } from '../testing/request-validation';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 
@@ -73,13 +74,7 @@ describe('machine definition routes', () => {
     server.useGlobalGuards(
       new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
     );
-    server.useGlobalPipes(
-      new ValidationPipe({
-        transform: true,
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      }),
-    );
+    server.useGlobalPipes(requestValidation());
     await server.init();
     await server.getHttpAdapter().getInstance().ready();
   });

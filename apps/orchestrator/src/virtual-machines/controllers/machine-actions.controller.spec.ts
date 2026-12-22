@@ -1,4 +1,4 @@
-import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
+import { Logger, RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import {
@@ -22,6 +22,7 @@ import {
   openLifecycleWorld,
 } from '../testing/lifecycle-world';
 import { MachineActionsController } from './machine-actions.controller';
+import { requestValidation } from '../testing/request-validation';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 
@@ -76,13 +77,7 @@ describe('virtual machine action routes', () => {
     server.useGlobalGuards(
       new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
     );
-    server.useGlobalPipes(
-      new ValidationPipe({
-        transform: true,
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      }),
-    );
+    server.useGlobalPipes(requestValidation());
     await server.init();
     await server.getHttpAdapter().getInstance().ready();
   });

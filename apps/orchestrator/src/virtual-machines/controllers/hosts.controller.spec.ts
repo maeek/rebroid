@@ -1,4 +1,4 @@
-import { ServiceUnavailableException, ValidationPipe } from '@nestjs/common';
+import { ServiceUnavailableException } from '@nestjs/common';
 import {
   FastifyAdapter,
   type NestFastifyApplication,
@@ -11,6 +11,7 @@ import {
 } from '@rebroid/libvirt-adapter/contracts';
 import { LIBVIRT_HOSTS } from '../../libvirt/contracts/libvirt-hosts.port';
 import { HostsController } from './hosts.controller';
+import { requestValidation } from '../testing/request-validation';
 
 const since = new Date('2026-12-16T10:00:00.000Z');
 const host: HostSummary = {
@@ -88,13 +89,7 @@ describe('HostsController', () => {
     server = module.createNestApplication<NestFastifyApplication>(
       new FastifyAdapter(),
     );
-    server.useGlobalPipes(
-      new ValidationPipe({
-        transform: true,
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      }),
-    );
+    server.useGlobalPipes(requestValidation());
     await server.init();
     await server.getHttpAdapter().getInstance().ready();
   });

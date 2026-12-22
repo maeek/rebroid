@@ -1,4 +1,4 @@
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   FastifyAdapter,
@@ -22,6 +22,7 @@ import { HostChangeRunner } from '../lifecycle/host-change-runner';
 import { NetworkActionsService } from '../lifecycle/network-actions.service';
 import { NetworkActionsController } from './network-actions.controller';
 import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
+import { requestValidation } from '../testing/request-validation';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const active = seedA.networks[0];
@@ -87,13 +88,7 @@ describe('virtual machine network routes', () => {
     server.useGlobalGuards(
       new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
     );
-    server.useGlobalPipes(
-      new ValidationPipe({
-        transform: true,
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      }),
-    );
+    server.useGlobalPipes(requestValidation());
     await server.init();
     await server.getHttpAdapter().getInstance().ready();
   });

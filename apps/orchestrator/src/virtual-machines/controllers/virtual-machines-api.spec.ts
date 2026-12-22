@@ -1,6 +1,6 @@
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import { PulseHistoryService } from '../pulses/pulse-history.service';
-import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
+import { Logger, RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import {
@@ -32,6 +32,7 @@ import { HostsController } from './hosts.controller';
 import { MachineOwnersController } from './machine-owners.controller';
 import { MachinesController } from './machines.controller';
 import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
+import { requestValidation } from '../testing/request-validation';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const web = seedA.machines[0];
@@ -150,13 +151,7 @@ describe('virtual machines read API', () => {
     server.useGlobalGuards(
       new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
     );
-    server.useGlobalPipes(
-      new ValidationPipe({
-        transform: true,
-        whitelist: true,
-        forbidNonWhitelisted: true,
-      }),
-    );
+    server.useGlobalPipes(requestValidation());
     await server.init();
     await server.getHttpAdapter().getInstance().ready();
     await module.get(MachineMetadataStore).onModuleInit();
