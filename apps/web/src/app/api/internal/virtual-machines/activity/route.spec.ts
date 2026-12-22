@@ -130,6 +130,17 @@ describe('virtual machine activity from the orchestrator', () => {
     )
   })
 
+  it('keeps the workflow run behind an action, which stays the action of its owner', async () => {
+    await send(report({ workflow: { name: 'Nightly', runId: 'run-1' } }))
+
+    expect(mocks.recordAuditEventNow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actorUserId: 'ada-id',
+        details: expect.objectContaining({ workflowName: 'Nightly', workflowRunId: 'run-1' })
+      })
+    )
+  })
+
   it('keeps a failure and an autostart value in the details', async () => {
     await send(report({ outcome: 'failure', failure: 'InvalidState', action: 'autostart', enabled: false }))
 

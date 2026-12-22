@@ -61,7 +61,8 @@ const virtualMachineReport = z.strictObject({
   }),
   enabled: z.boolean().optional(),
   appliesAt: z.enum(['next-start', 'already']).optional(),
-  console: z.strictObject({ control: z.boolean(), clipboard: z.boolean() }).optional()
+  console: z.strictObject({ control: z.boolean(), clipboard: z.boolean() }).optional(),
+  workflow: z.strictObject({ name: text(200), runId: text(200) }).optional()
 })
 
 export type VirtualMachineReport = z.infer<typeof virtualMachineReport>
@@ -119,6 +120,9 @@ export const recordVirtualMachineActivity = async (report: VirtualMachineReport)
         ...(report.console === undefined
           ? {}
           : { control: report.console.control, clipboard: report.console.clipboard }),
+        ...(report.workflow === undefined
+          ? {}
+          : { workflowName: report.workflow.name, workflowRunId: report.workflow.runId }),
         ...(report.failure === undefined ? {} : { failure: report.failure })
       },
       retentionDays: auditRetentionDays
