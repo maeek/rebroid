@@ -1,11 +1,11 @@
 import { notFound } from 'next/navigation'
-import { isWorkflowRun, workflowCatalogIsDisabled } from '@/server/orchestrator/automations/active-workflow-runs-query'
+import { isWorkflowRun } from '@/server/orchestrator/automations/active-workflow-runs-query'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
 import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
 import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workflow-device-options'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
-import { OrchestratorRequestError } from '@/server/orchestrator/request'
+import { isFeatureOffError, OrchestratorRequestError } from '@/server/orchestrator/request'
 import { runSelectorPattern } from '@/shared/model/input-limits'
 import { pagePath, withHash } from '@/shared/navigation/path'
 import { hasPermission } from '@/shared/permissions/permissions'
@@ -22,7 +22,7 @@ export const loadAutomationTracesPageData = async (
   let catalogDisabled = false
   const automation = await orchestratorAutomationsClient.get(user.ownerUserId, id).catch(error => {
     if (error instanceof OrchestratorRequestError && error.status === 404) return null
-    if (workflowCatalogIsDisabled(error)) {
+    if (isFeatureOffError(error)) {
       catalogDisabled = true
       return null
     }

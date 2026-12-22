@@ -47,6 +47,11 @@ export class OrchestratorRequestError extends Error {
   }
 }
 
+/** The orchestrator refused because the feature is turned off or this installation cannot run it. */
+export const isFeatureOffError = (error: unknown) =>
+  error instanceof OrchestratorRequestError &&
+  (error.details?.code === 'feature_disabled' || error.details?.code === 'feature_unsupported')
+
 const isNamedDevice = (value: unknown): value is { id: string; name: string } =>
   typeof value === 'object' &&
   value !== null &&

@@ -5,6 +5,7 @@ import { listVisibleApplications } from './application-list-query'
 import { orchestratorAppCatalogClient } from './catalog-client'
 
 vi.mock('../current-user', () => ({ getCurrentUserContext: vi.fn() }))
+vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 vi.mock('./catalog-client', () => ({ orchestratorAppCatalogClient: { listApplications: vi.fn() } }))
 const owner = {
   isPlatformAdmin: false,

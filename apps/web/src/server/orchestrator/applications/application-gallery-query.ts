@@ -1,6 +1,7 @@
 import 'server-only'
 import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { getCurrentUserContext } from '../current-user'
+import { readWhileOn } from '../features'
 import { orchestratorAppCatalogClient } from './catalog-client'
 import type { ApplicationGalleryRow } from '@/shared/contracts/application-gallery'
 
@@ -13,7 +14,7 @@ const listVisibleGalleryRows = async (user: GalleryUser) => {
 }
 
 export const listApplicationNames = async (user: GalleryUser) =>
-  (await listVisibleGalleryRows(user)).map(({ id, name }) => ({ id, name }))
+  (await readWhileOn('feature.android', () => listVisibleGalleryRows(user), [])).map(({ id, name }) => ({ id, name }))
 
 export const listApplicationGallery = async (user: GalleryUser): Promise<ApplicationGalleryRow[]> => {
   const visible = await listVisibleGalleryRows(user)

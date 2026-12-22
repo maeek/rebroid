@@ -4,6 +4,7 @@ import { listApplicationNames } from './application-gallery-query'
 import { orchestratorAppCatalogClient } from './catalog-client'
 
 vi.mock('./catalog-client', () => ({ orchestratorAppCatalogClient: { listApplicationGallery: vi.fn() } }))
+vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 vi.mock('@/server/users/owner-display-names', () => ({ getVisibleOwnerDisplayNames: vi.fn() }))
 
 it.each([false, true])('returns only visible names in catalog order for admin=%s', async isPlatformAdmin => {

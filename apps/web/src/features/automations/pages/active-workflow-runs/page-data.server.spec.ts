@@ -14,6 +14,7 @@ vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi
 vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
   orchestratorAppCatalogClient: { listApplicationSummaries: vi.fn() }
 }))
+vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/active-workflow-runs-query', async importOriginal => ({
   ...(await importOriginal<typeof import('@/server/orchestrator/automations/active-workflow-runs-query')>()),
   listActiveWorkflowRuns: vi.fn()

@@ -5,7 +5,7 @@ import { orchestratorAutomationsClient } from '@/server/orchestrator/automations
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
-import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { listShortcuts } from '@/server/persistence/workflow-shortcuts-repository'
 import { personalShortcutUser } from './access'
 import { readDeviceShortcutOptions, readShortcutOptions, readShortcuts } from './queries'
@@ -20,7 +20,7 @@ vi.mock('@/server/orchestrator/automations/client', () => ({
 }))
 vi.mock('@/server/orchestrator/automations/action-helpers', () => ({ requireAutomationUser: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/workflow-device-options', () => ({ listExternalWorkflowDevices: vi.fn() }))
-vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: vi.fn() }))
+vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 vi.mock('@/server/persistence/workflow-shortcuts-repository', () => ({ listShortcuts: vi.fn() }))
 
 it.each([
@@ -37,7 +37,7 @@ it.each([
       isPlatformAdmin: admin,
       permissions: { 'devices:enroll-external': enroll, 'devices:use-external': use }
     })
-    vi.mocked(loadFeatureFlags, { partial: true, deep: true }).mockResolvedValue({
+    vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
       features: [
         { key: 'feature.workflows', effective: true },
         { key: 'feature.external-devices', effective: enabled }
@@ -71,8 +71,11 @@ it('returns slim device destinations for navigation and rechecks access and name
     ownerUserId: 'owner',
     permissions: { 'devices:enroll-external': true }
   })
-  vi.mocked(loadFeatureFlags, { partial: true, deep: true }).mockResolvedValue({
-    features: [{ key: 'feature.external-devices', effective: true }]
+  vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
+    features: [
+      { key: 'feature.android', effective: true },
+      { key: 'feature.external-devices', effective: true }
+    ]
   })
   vi.mocked(orchestratorAppCatalogClient.listApplicationGallery, { partial: true, deep: true }).mockResolvedValue([
     { id: 'kept', ownerUserId: 'owner', name: 'Renamed device', status: 'stopped' },
@@ -100,14 +103,14 @@ it('returns slim device destinations for navigation and rechecks access and name
   vi.mocked(listShortcuts).mockReturnValue([row('gone'), row('other'), row('kept')])
   expect(await readShortcuts('managed', 1)).toEqual([{ ...row('kept'), targetName: 'Renamed device' }])
   expect(orchestratorAutomationsClient.listRunnableOptions).not.toHaveBeenCalled()
-  vi.mocked(loadFeatureFlags).mockResolvedValue(null)
+  vi.mocked(readFeatureManifest).mockRejectedValue(new Error('offline'))
   expect(await readDeviceShortcutOptions('external')).toEqual([])
   expect(externalDeviceClient.list).toHaveBeenCalledTimes(1)
 })
 
 it('keeps offline owned devices readable independently of enrollment or execution permissions', async () => {
   vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ ownerUserId: 'owner', permissions: {} })
-  vi.mocked(loadFeatureFlags, { partial: true, deep: true }).mockResolvedValue({
+  vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
     features: [{ key: 'feature.external-devices', effective: true }]
   })
   vi.mocked(externalDeviceClient.list, { partial: true, deep: true }).mockResolvedValue([
@@ -127,7 +130,7 @@ it('keeps offline owned devices readable independently of enrollment or executio
 
 it('requires a current owned external registration for read-only accounts before showing external browsing', async () => {
   vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ ownerUserId: 'owner', permissions: {} })
-  vi.mocked(loadFeatureFlags, { partial: true, deep: true }).mockResolvedValue({
+  vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
     features: [{ key: 'feature.external-devices', effective: true }]
   })
   vi.mocked(externalDeviceClient.list, { partial: true, deep: true }).mockResolvedValue([

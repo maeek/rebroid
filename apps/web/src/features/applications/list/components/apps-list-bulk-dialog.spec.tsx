@@ -7,6 +7,7 @@ import {
 } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { actionOk } from '@/shared/actions/action-result'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { galleryPreviewApplications } from '../apps-gallery-preview-data'
 import { AppsListBulkDialog } from './apps-list-bulk-dialog'
@@ -89,7 +90,11 @@ it.each([
     await requests.get(id)
     return actionOk({ id, deleted: false, cleanupQueued: true, removedData: false })
   })
-  render(<Fixture action={action} />)
+  render(
+    <FeatureFlagsProvider>
+      <Fixture action={action} />
+    </FeatureFlagsProvider>
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Select all' }))
   fireEvent.click(screen.getByRole('button', { name: 'Open confirmation' }))
   const dialog = await screen.findByRole('dialog', { name: `${verb} 3 selected apps?` })

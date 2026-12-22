@@ -50,6 +50,23 @@ describe('runtime page outage boundary', () => {
     ).rejects.toBe(error)
   })
 
+  it.each(['feature_disabled', 'feature_unsupported'])('shows the outage screen and warns on %s', async code => {
+    vi.mocked(getOrchestratorPageHealth).mockResolvedValue(health(true))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const load = () => Promise.reject(new OrchestratorRequestError('off', 409, 'gate-ref', { code }))
+    const fallback = (requestId?: string) => requestId
+    expect(await OrchestratorPageBoundary({ load, children: () => 'ready', fallback })).toBe('gate-ref')
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('gate-ref'))
+  })
+
+  it('does not disguise any other conflict as a turned-off feature', async () => {
+    vi.mocked(getOrchestratorPageHealth).mockResolvedValue(health(true))
+    const error = new OrchestratorRequestError('conflict', 409, 'ref', { code: 'conflict' })
+    await expect(
+      OrchestratorPageBoundary({ load: () => Promise.reject(error), children: () => 'ready', fallback: 'offline' })
+    ).rejects.toBe(error)
+  })
+
   it('does not disguise programming errors as service outages', async () => {
     vi.mocked(getOrchestratorPageHealth).mockResolvedValue(health(true))
     const error = new Error('unexpected')

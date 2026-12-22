@@ -6,7 +6,7 @@ import { listApplicationGallery } from '@/server/orchestrator/applications/appli
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadExternalDeviceInventory } from '@/server/orchestrator/external-devices/operations'
-import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { loadFeatureFlags, readWhileOn } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import {
   apkSearchArtwork,
@@ -16,7 +16,6 @@ import {
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { getAppStatusKey } from '@/shared/model/applications/app-status-label'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
-import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { searchWorkspaceCandidates } from '@/shared/model/workspace-search'
 import { pagePath } from '@/shared/navigation/path'
 import { canBrowseApks } from '@/shared/permissions/applications'
@@ -25,7 +24,6 @@ import type { AndroidApplicationLifecycleStage, AndroidApplicationStatus } from 
 import type { WorkspaceSearchCandidate, WorkspaceSearchResponse } from '@/shared/contracts/workspace-search'
 
 type User = Awaited<ReturnType<typeof getCurrentUserContext>>
-type FeatureFlags = Awaited<ReturnType<typeof loadFeatureFlags>>
 type Candidates = Promise<WorkspaceSearchCandidate[]>
 
 /**
@@ -44,28 +42,29 @@ const appStateLabel = (text: SearchText, status: AndroidApplicationStatus, stage
   return text.appState.has(key) ? text.appState(key) : key
 }
 
-const managedDeviceCandidates = async (user: User, flags: Promise<FeatureFlags>, text: SearchText): Candidates => {
-  if (!isFeatureEffective(await flags, 'feature.android')) return []
-  return listApplicationGallery(user).then(devices =>
-    devices.map(device => ({
-      area: 'Devices',
-      id: device.id,
-      artwork: managedDeviceSearchArtwork(`/api/device-icons/${encodeURIComponent(device.id)}`),
-      title: device.name,
-      href: appResourceHref(device.id),
-      detail: text.t('managedDetail', { status: appStateLabel(text, device.status, device.lifecycleStage) }),
-      fields: [
-        [text.t('fields.apk'), device.apkLabel],
-        [text.t('fields.package'), device.apkPackageName],
-        [text.t('fields.owner'), device.ownerDisplayName]
-      ]
-    }))
-  )
+const managedDeviceCandidates = async (user: User, text: SearchText): Candidates => {
+  const devices = await readWhileOn('feature.android', () => listApplicationGallery(user), [])
+  return devices.map(device => ({
+    area: 'Devices',
+    id: device.id,
+    artwork: managedDeviceSearchArtwork(`/api/device-icons/${encodeURIComponent(device.id)}`),
+    title: device.name,
+    href: appResourceHref(device.id),
+    detail: text.t('managedDetail', { status: appStateLabel(text, device.status, device.lifecycleStage) }),
+    fields: [
+      [text.t('fields.apk'), device.apkLabel],
+      [text.t('fields.package'), device.apkPackageName],
+      [text.t('fields.owner'), device.ownerDisplayName]
+    ]
+  }))
 }
 
-const externalDeviceCandidates = async (flags: Promise<FeatureFlags>, text: SearchText): Candidates => {
-  if (!isFeatureEffective(await flags, 'feature.external-devices')) return []
-  const { devices } = await loadExternalDeviceInventory('api')
+const externalDeviceCandidates = async (text: SearchText): Candidates => {
+  const devices = await readWhileOn(
+    'feature.external-devices',
+    async () => (await loadExternalDeviceInventory('api')).devices,
+    []
+  )
   return devices.map(device => {
     const state = device.connection.state
     return {
@@ -98,9 +97,12 @@ const apkCandidates = (user: User, text: SearchText): Candidates =>
     }))
   )
 
-const workflowCandidates = async (user: User, flags: Promise<FeatureFlags>, text: SearchText): Candidates => {
-  if (!isFeatureEffective(await flags, 'feature.workflows')) return []
-  const workflows = await orchestratorAutomationsClient.listOptions(user.ownerUserId)
+const workflowCandidates = async (user: User, text: SearchText): Candidates => {
+  const workflows = await readWhileOn(
+    'feature.workflows',
+    () => orchestratorAutomationsClient.listOptions(user.ownerUserId),
+    []
+  )
   return workflows.map(workflow => ({
     area: 'Workflows',
     id: workflow.id,
@@ -150,9 +152,9 @@ export async function searchWorkspace(params: URLSearchParams): Promise<Workspac
   const needsFlags = searchDevices || searchWorkflows
   const flags = needsFlags ? loadFeatureFlags() : Promise.resolve(null)
   const sources: Candidates[] = []
-  if (searchDevices) sources.push(managedDeviceCandidates(user, flags, text), externalDeviceCandidates(flags, text))
+  if (searchDevices) sources.push(managedDeviceCandidates(user, text), externalDeviceCandidates(text))
   if (exclude !== 'APK library' && canBrowseApks(user.permissions)) sources.push(apkCandidates(user, text))
-  if (searchWorkflows) sources.push(workflowCandidates(user, flags, text))
+  if (searchWorkflows) sources.push(workflowCandidates(user, text))
 
   const settled = await settleCandidates(sources)
   const partial = settled.partial || (needsFlags && !(await flags))

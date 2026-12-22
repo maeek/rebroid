@@ -2,6 +2,7 @@ import 'server-only'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
+import { readWhileOn } from '@/server/orchestrator/features'
 import { listShortcuts } from '@/server/persistence/workflow-shortcuts-repository'
 import {
   type ShortcutOptions,
@@ -13,14 +14,15 @@ import { shortcutUser, personalShortcutUser, readableExternalDeviceOptions } fro
 
 type PersonalUser = Awaited<ReturnType<typeof personalShortcutUser>>
 
+const listGalleryRows = (ownerUserId?: string) =>
+  readWhileOn('feature.android', () => orchestratorAppCatalogClient.listApplicationGallery(ownerUserId), [])
+
 export async function listShortcutDeviceOptions(
   user: PersonalUser,
   scope: ShortcutScope
 ): Promise<ShortcutDeviceOption[]> {
   const [managed, external] = await Promise.all([
-    scope === 'external'
-      ? []
-      : orchestratorAppCatalogClient.listApplicationGallery(user.isPlatformAdmin ? undefined : user.ownerUserId),
+    scope === 'external' ? [] : listGalleryRows(user.isPlatformAdmin ? undefined : user.ownerUserId),
     scope !== 'managed' && user.canBrowseExternal
       ? readableExternalDeviceOptions(user.ownerUserId, user.isPlatformAdmin)
       : []
@@ -84,7 +86,7 @@ export async function readShortcutOptions(scope: ShortcutScope): Promise<Shortcu
   const user = await shortcutUser()
   const [workflows, managed, external] = await Promise.all([
     orchestratorAutomationsClient.listRunnableOptions(user.ownerUserId),
-    scope === 'external' ? [] : orchestratorAppCatalogClient.listApplicationGallery(user.ownerUserId),
+    scope === 'external' ? [] : listGalleryRows(user.ownerUserId),
     scope !== 'managed' && user.externalAllowed ? listExternalWorkflowDevices(user) : []
   ])
   return {

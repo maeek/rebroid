@@ -1,3 +1,4 @@
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { DeviceInventory } from './device-inventory'
 import {
@@ -33,36 +34,38 @@ export const InventoryPreview = ({
   enrollOnly?: boolean
   snapshots?: boolean
 }) => (
-  <DeviceInventory
-    live={false}
-    virtualMachines={resolveVirtualMachines(virtualMachines, admin)}
-    managed={{
-      ...inventoryPreviewManaged,
-      orchestratorError: outage ? 'Unavailable' : null,
-      appsLoadedAt: outage ? undefined : 1,
-      apps: empty ? [] : inventoryPreviewManaged.apps,
-      canCreate: !enrollOnly,
-      canViewSnapshots: snapshots
-    }}
-    externalError={partial || outage}
-    external={
-      partial || outage
-        ? null
-        : {
-            devices: empty ? [] : inventoryPreviewExternal,
-            canConnect: !enrollOnly,
-            canEnroll: true,
-            canPreview: false,
-            administrator: false,
-            userId: owner,
-            availability: { enabled: true, status: 'available' }
-          }
-    }
-    openedAt={{
-      [inventoryPreviewManaged.apps[0].id]: 30,
-      [inventoryPreviewManaged.apps[1].id]: 50,
-      [inventoryPreviewExternal[0].id]: 20,
-      [inventoryPreviewExternal[1].id]: 40
-    }}
-  />
+  <FeatureFlagsProvider>
+    <DeviceInventory
+      live={false}
+      virtualMachines={resolveVirtualMachines(virtualMachines, admin)}
+      managed={{
+        ...inventoryPreviewManaged,
+        orchestratorError: outage ? 'Unavailable' : null,
+        appsLoadedAt: outage ? undefined : 1,
+        apps: empty ? [] : inventoryPreviewManaged.apps,
+        canCreate: !enrollOnly,
+        canViewSnapshots: snapshots
+      }}
+      externalError={partial || outage}
+      external={
+        partial || outage
+          ? null
+          : {
+              devices: empty ? [] : inventoryPreviewExternal,
+              canConnect: !enrollOnly,
+              canEnroll: true,
+              canPreview: false,
+              administrator: false,
+              userId: owner,
+              availability: { enabled: true, status: 'available' }
+            }
+      }
+      openedAt={{
+        [inventoryPreviewManaged.apps[0].id]: 30,
+        [inventoryPreviewManaged.apps[1].id]: 50,
+        [inventoryPreviewExternal[0].id]: 20,
+        [inventoryPreviewExternal[1].id]: 40
+      }}
+    />
+  </FeatureFlagsProvider>
 )

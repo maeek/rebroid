@@ -209,7 +209,7 @@ describe('runtime page outage matrix', () => {
           <WorkspaceSearchContext.Provider
             value={{ register: () => () => {}, open: vi.fn(), host: null, gridReaders: new Map() }}
           >
-            {await DevicesPageEntry()}
+            <FeatureFlagsProvider manifest={null}>{await DevicesPageEntry()}</FeatureFlagsProvider>
           </WorkspaceSearchContext.Provider>
         </TooltipProvider>
       </QueryClientProvider>

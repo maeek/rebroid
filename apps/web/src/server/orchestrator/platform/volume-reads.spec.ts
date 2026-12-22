@@ -7,6 +7,7 @@ import type { PlatformVolume } from '@/shared/contracts/platform'
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
+vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 vi.mock('../applications/catalog-client', () => ({
   orchestratorAppCatalogClient: { listApplicationSummaries: vi.fn() }
 }))

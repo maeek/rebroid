@@ -3,6 +3,7 @@ import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications
 import { listActiveWorkflowRuns } from '@/server/orchestrator/automations/active-workflow-runs-query'
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { readWhileOn } from '@/server/orchestrator/features'
 import { canInspectWorkflowRuns } from '@/shared/permissions/workflows'
 
 export const loadActiveWorkflowRuns = async () => {
@@ -13,7 +14,7 @@ export const loadActiveWorkflowRuns = async () => {
   if (runs.length === 0) return { runs, targets: {} }
 
   const [applications, external] = await Promise.all([
-    orchestratorAppCatalogClient.listApplicationSummaries(user.ownerUserId),
+    readWhileOn('feature.android', () => orchestratorAppCatalogClient.listApplicationSummaries(user.ownerUserId), []),
     runs.some(run => run.targetKind === 'external') ? listExternalWorkflowDevices(user) : []
   ])
   const targetIds = new Set(runs.map(run => run.targetDeviceId))

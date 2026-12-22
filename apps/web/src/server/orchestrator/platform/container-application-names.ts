@@ -1,6 +1,7 @@
 import 'server-only'
 import { requireAdmin } from '@/server/auth/authorization'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
+import { readWhileOn } from '../features'
 
 type ApplicationResource = { applicationId: string | null; applicationName?: string | null }
 
@@ -8,7 +9,11 @@ type ApplicationResource = { applicationId: string | null; applicationName?: str
 export const readApplicationNames = async () => {
   await requireAdmin()
   // One lightweight stored-state lookup for the whole inventory, never one request per row.
-  const applications = await orchestratorAppCatalogClient.listApplicationSummaries().catch(() => [])
+  const applications = await readWhileOn(
+    'feature.android',
+    () => orchestratorAppCatalogClient.listApplicationSummaries().catch(() => []),
+    []
+  )
   return new Map(applications.map(app => [app.id, app.name]))
 }
 

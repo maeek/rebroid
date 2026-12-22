@@ -20,7 +20,7 @@ vi.mock('next-intl/server', async () => {
   }
 })
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: mocks.user }))
-vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: mocks.features }))
+vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: mocks.features }))
 vi.mock('@/server/orchestrator/applications/application-gallery-query', () => ({
   listApplicationGallery: mocks.devices
 }))

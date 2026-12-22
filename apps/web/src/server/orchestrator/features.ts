@@ -19,6 +19,10 @@ export const loadFeatureFlags = async (): Promise<FeatureFlagManifest | null> =>
   }
 }
 
+/** Reads only while the feature is effective; the orchestrator refuses the reads of a feature that is off. */
+export const readWhileOn = async <T>(key: FeatureFlagKey, read: () => Promise<T>, off: T): Promise<T> =>
+  isFeatureEffective(await loadFeatureFlags(), key) ? read() : off
+
 export const requireFeature = async (key: FeatureFlagKey, response?: 'api') => {
   await connection()
   const manifest = await getFeatureManifest()

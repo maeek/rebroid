@@ -32,6 +32,7 @@ import {
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
 import { compareAppNames } from '@/shared/model/applications/app-sort'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
@@ -78,6 +79,8 @@ export const useAppsListController = ({
   const [pendingAppAction, setPendingAppAction] = useState<PendingAppAction | null>(null)
   const [bulkProgress, setBulkProgress] = useState<BulkAppProgress | null>(null)
   const router = useRouter()
+  // The orchestrator refuses the device list while Android is off.
+  const androidOn = useFeatureFlags().isFeatureEnabled('feature.android')
   const bulkInFlight = useRef(false)
   const isBulkWorking = bulkProgress !== null
   const pendingRefreshOverridesRef = useRef<Map<string, AppsListRefreshOverride>>(new Map())
@@ -96,6 +99,7 @@ export const useAppsListController = ({
   } = useQuery({
     queryKey: ['applications', 'list', currentOwnerUserId, appsLoadedAt],
     queryFn: ({ signal }) => getBff<ApplicationGalleryRow[]>('/api/bff/devices', signal),
+    ...(!androidOn && { enabled: false }),
     initialData: () =>
       appsLoadedAt === undefined
         ? undefined
@@ -368,7 +372,7 @@ export const useAppsListController = ({
     allApps: sortedApps,
     visibleApps,
     refreshManaged,
-    managedUnavailable: refreshError || (Boolean(orchestratorError) && refreshedApps === undefined),
+    managedUnavailable: androidOn && (refreshError || (Boolean(orchestratorError) && refreshedApps === undefined)),
     contextValue,
     hasApps: sortedApps.length > 0
   }

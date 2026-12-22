@@ -5,7 +5,7 @@ import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { executeShortcut, validateShortcutExecution } from '@/server/orchestrator/automations/shortcut-execution'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
-import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import {
   deleteShortcuts,
   getShortcut,
@@ -28,7 +28,7 @@ vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('shortcut-request') }))
-vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: vi.fn() }))
+vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/action-helpers', () => ({ requireAutomationUser: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/shortcut-execution', () => ({
   executeShortcut: vi.fn(),
@@ -57,7 +57,9 @@ beforeEach(() => {
     permissions: { 'automations:run': true }
   })
   vi.mocked(requireAutomationUser).mockResolvedValue({ ownerUserId: 'owner', permissions: {} } as never)
-  vi.mocked(loadFeatureFlags).mockResolvedValue({ features: [{ key: 'feature.workflows', effective: true }] } as never)
+  vi.mocked(readFeatureManifest).mockResolvedValue({
+    features: [{ key: 'feature.workflows', effective: true }]
+  } as never)
   vi.mocked(listShortcuts).mockReturnValue([saved])
   vi.mocked(getShortcut).mockReturnValue(saved)
 })
@@ -73,7 +75,7 @@ it('serves a scoped preview without resolving a target or allowing the client to
 it('blocks operations while workflows are ineffective and rejects settings mixed with server-owned fields', async () => {
   expect(await saveShortcutAction(saved)).toMatchObject({ ok: false, error: { code: 'validation' } })
   expect(validateShortcutExecution).not.toHaveBeenCalled()
-  vi.mocked(loadFeatureFlags).mockResolvedValue({
+  vi.mocked(readFeatureManifest).mockResolvedValue({
     features: [{ key: 'feature.workflows', enabled: true, supported: true, effective: false }]
   } as never)
   expect(await runShortcutAction(saved.id, 1, saved.id)).toMatchObject({ ok: false, error: { code: 'not_found' } })
@@ -104,7 +106,9 @@ it('saves a visible device for a signed-in non-runner with workflows disabled an
     target: { kind: 'managed' as const, targetDeviceId: 'stock' }
   }
   vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ ownerUserId: 'owner', permissions: {} })
-  vi.mocked(loadFeatureFlags, { partial: true }).mockResolvedValue({ features: [] })
+  vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
+    features: [{ key: 'feature.android', effective: true }]
+  })
   vi.mocked(orchestratorAppCatalogClient.listApplicationGallery, { partial: true, deep: true }).mockResolvedValue([
     { id: 'stock', ownerUserId: 'owner', name: 'Stockroom', status: 'stopped' },
     { id: 'other', ownerUserId: 'another', name: 'Private device', status: 'running' }
@@ -147,7 +151,7 @@ it('allows removal of a personal device bookmark after its target disappears and
 
 it('serves slim device picker options without consulting workflow permissions or projecting device internals', async () => {
   vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ ownerUserId: 'owner', permissions: {} })
-  vi.mocked(loadFeatureFlags).mockResolvedValue(null)
+  vi.mocked(readFeatureManifest).mockRejectedValue(new Error('offline'))
   vi.mocked(orchestratorAppCatalogClient.listApplicationGallery, { partial: true, deep: true }).mockResolvedValue([
     { id: 'stock', ownerUserId: 'owner', name: 'Shop phone', status: 'stopped', apkPackageName: 'com.example.shop' }
   ])
