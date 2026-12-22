@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Rebroid Tempo">
-  <rect width="16" height="16" rx="3.85" fill="#11141d"/>
-  <g fill="#bdff50">
-    <path fill-rule="evenodd" d="M7.15 5A2.23 2.23 0 1 1 8 1.93A2.23 2.23 0 1 1 8.85 5V7H7.15ZM5 3a1 1 0 1 0 2 0a1 1 0 1 0-2 0M9 3a1 1 0 1 0 2 0a1 1 0 1 0-2 0"/>
-    <path d="M2 10.4Q2 6.6 6.3 6.6H9.7Q14 6.6 14 10.4V12Q14 14.55 11.6 14.55Q10.4 14.55 9.7 13.72Q9.3 13.3 8 13.3T6.3 13.72Q5.6 14.55 4.4 14.55Q2 14.55 2 12Z"/>
-    <path stroke="#11141d" stroke-width="2" stroke-linecap="round" d="M6 9.55V10.8M10 9.55V10.8"/>
-  </g>
-</svg>
