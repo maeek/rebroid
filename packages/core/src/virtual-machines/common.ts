@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { named } from "./schema";
+import { named } from "../contracts/schema";
 
 /** A host in a body. Rebroid makes the ids. */
 export const hostIdSchema = z.string().trim().min(1).max(128);

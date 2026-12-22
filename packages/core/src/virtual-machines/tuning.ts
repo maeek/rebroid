@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { request } from "./schema";
+import { request } from "../contracts/schema";
 import { diskTargetSchema } from "./storage";
 
 export const numaModes = [

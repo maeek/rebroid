@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { request } from "../contracts/schema";
 import { authorizedKeyAddressPattern, sshUserPattern } from "./limits";
-import { request } from "./schema";
 
 const hostName = z
   .string()

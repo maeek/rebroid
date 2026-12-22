@@ -1,9 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  ownerUserIdSchema,
-  ownerUserIdsSchema,
-} from '@rebroid/core/virtual-machines/metadata';
-import { request } from '@rebroid/core/virtual-machines/schema';
+  accountIdSchema,
+  accountIdsSchema,
+} from '@rebroid/core/contracts/accounts';
+import { request } from '@rebroid/core/contracts/schema';
 import { z } from 'zod';
 import { featureFlagKeys } from '../../feature-flags/feature-flag.registry';
 import type { ChangeTopic } from '../contracts/change-bus.port';
@@ -11,7 +11,7 @@ import type { ChangeTopic } from '../contracts/change-bus.port';
 export const createBrowserEventsTokenSchema = request(
   'CreateBrowserEventsTokenDto',
   {
-    userId: ownerUserIdSchema,
+    userId: accountIdSchema,
     scope: z.enum(['all', 'owner']).meta({
       description:
         '`all` for administrators; `owner` limits the stream to what the account owns.',
@@ -45,7 +45,7 @@ export class BrowserEventsTokenDto {
 }
 
 export const revokeBrowserEventsSchema = request('RevokeBrowserEventsDto', {
-  ownerUserIds: ownerUserIdsSchema.meta({
+  ownerUserIds: accountIdsSchema.meta({
     description: 'Accounts whose streams close and whose unused tokens stop.',
   }),
 });

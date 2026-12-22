@@ -1,7 +1,7 @@
 import { z } from "zod";
+import { request } from "../contracts/schema";
 import { hostIdSchema } from "./common";
 import { pulseLimits } from "./limits";
-import { request } from "./schema";
 
 const pulseHost = {
   hostId: hostIdSchema,

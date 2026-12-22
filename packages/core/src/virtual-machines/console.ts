@@ -1,7 +1,7 @@
 import { z } from "zod";
+import { accountIdsSchema } from "../contracts/accounts";
+import { request } from "../contracts/schema";
 import { keyboardLayouts } from "./limits";
-import { ownerUserIdsSchema } from "./metadata";
-import { request } from "./schema";
 
 export const updateConsoleSettingsSchema = request("UpdateConsoleSettingsDto", {
   keyboardLayout: z.enum(keyboardLayouts).meta({
@@ -28,7 +28,7 @@ export const createConsoleSessionSchema = request("CreateConsoleSessionDto", {
 export type CreateConsoleSession = z.output<typeof createConsoleSessionSchema>;
 
 export const revokeConsoleSessionsSchema = request("RevokeConsoleSessionsDto", {
-  ownerUserIds: ownerUserIdsSchema.meta({
+  ownerUserIds: accountIdsSchema.meta({
     description:
       "Accounts whose open consoles close and whose unopened sessions and mints in flight are refused.",
   }),

@@ -1,6 +1,7 @@
 'use server'
 
-import { ownerUserIdSchema, updateMachineMetadataSchema } from '@rebroid/core/virtual-machines/metadata'
+import { accountIdSchema } from '@rebroid/core/contracts/accounts'
+import { updateMachineMetadataSchema } from '@rebroid/core/virtual-machines/metadata'
 import { z } from 'zod'
 import { runSafeAction, toActionError } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
@@ -13,7 +14,7 @@ import type { ActionError } from '@/shared/actions/action-result'
 import type { VirtualMachineAnnotation } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
-const ownerInput = target.extend({ ownerUserId: ownerUserIdSchema })
+const ownerInput = target.extend({ ownerUserId: accountIdSchema })
 const adoptInput = ownerInput.extend(
   updateMachineMetadataSchema.pick({ displayName: true, icon: true }).required().shape
 )

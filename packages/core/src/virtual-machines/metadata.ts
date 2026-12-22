@@ -1,32 +1,17 @@
 import { z } from "zod";
+import { accountIdSchema, accountIdsSchema } from "../contracts/accounts";
+import { request } from "../contracts/schema";
 import { machineIconKeys } from "../machines/icons";
 import { machineMetadataLimits } from "./limits";
-import { request } from "./schema";
 
-const {
-  maxTags,
-  maxTagLength,
-  maxNoteLength,
-  maxUserIdLength,
-  maxDisplayNameLength,
-} = machineMetadataLimits;
-
-/** An account that owns a machine. */
-export const ownerUserIdSchema = z
-  .string()
-  .min(1)
-  .max(maxUserIdLength)
-  // No spaces around it.
-  .regex(/^\S(?:.*\S)?$/);
+const { maxTags, maxTagLength, maxNoteLength, maxDisplayNameLength } =
+  machineMetadataLimits;
 
 export const displayNameSchema = z
   .string()
   .trim()
   .min(1)
   .max(maxDisplayNameLength);
-
-/** The accounts one request may name. */
-export const ownerUserIdsSchema = z.array(ownerUserIdSchema).min(1).max(256);
 
 /** The service refuses control characters in a tag and a name. */
 export const updateMachineMetadataSchema = request("UpdateMachineMetadataDto", {
@@ -58,7 +43,7 @@ export type UpdateMachineMetadata = z.output<
 >;
 
 export const assignMachineOwnerSchema = request("AssignMachineOwnerDto", {
-  ownerUserId: ownerUserIdSchema.nullable().meta({
+  ownerUserId: accountIdSchema.nullable().meta({
     description:
       "The user who owns the machine from now on, or null for no owner.",
   }),
@@ -66,6 +51,6 @@ export const assignMachineOwnerSchema = request("AssignMachineOwnerDto", {
 export type AssignMachineOwner = z.output<typeof assignMachineOwnerSchema>;
 
 export const clearMachineOwnersSchema = request("ClearMachineOwnersDto", {
-  ownerUserIds: ownerUserIdsSchema,
+  ownerUserIds: accountIdsSchema,
 });
 export type ClearMachineOwners = z.output<typeof clearMachineOwnersSchema>;

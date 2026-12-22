@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { request } from "../contracts/schema";
 import {
   diskTargetPattern,
   hostPathMaxLength,
@@ -6,7 +7,6 @@ import {
   isHostWritePath,
   libvirtNamePattern,
 } from "./limits";
-import { request } from "./schema";
 
 // ---------- pools and volumes ----------
 

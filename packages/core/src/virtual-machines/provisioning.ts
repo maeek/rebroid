@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { accountIdSchema } from "../contracts/accounts";
+import { request } from "../contracts/schema";
 import { hostIdSchema } from "./common";
 import { libvirtNamePattern, machineTemplateLimits } from "./limits";
-import { displayNameSchema, ownerUserIdSchema } from "./metadata";
-import { request } from "./schema";
+import { displayNameSchema } from "./metadata";
 
 // ---------- what a recipe chooses from ----------
 
@@ -59,7 +60,7 @@ export const createMachineSchema = request("CreateMachineDto", {
   displayName: displayNameSchema.nullish().meta({
     description: "What Rebroid calls the machine.",
   }),
-  ownerUserId: ownerUserIdSchema.nullish().meta({
+  ownerUserId: accountIdSchema.nullish().meta({
     description:
       "The user who owns the machine; none leaves it to administrators.",
   }),

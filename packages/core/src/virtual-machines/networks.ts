@@ -1,6 +1,12 @@
 import { z } from "zod";
+import {
+  answerSide,
+  named,
+  request,
+  requestSide,
+  type Side,
+} from "../contracts/schema";
 import { hostReadStatusSchema, inventoryWarningSchema } from "./common";
-import { answerSide, named, request, requestSide, type Side } from "./schema";
 
 const ipFamily = z.enum(["ipv4", "ipv6"]);
 /** The modes the settings editor writes; a network made elsewhere may use another. */

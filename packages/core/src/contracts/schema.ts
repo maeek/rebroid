@@ -12,8 +12,8 @@ export const request = <S extends Shape>(id: string, shape: S) =>
 
 /**
  * Builds the shapes that are both answered and sent, from one list of fields
- * that is called with each side. Only the request side has limits, because a
- * machine or network made outside Rebroid may exceed them.
+ * that is called with each side. Only the request side has limits, because
+ * what was made outside Rebroid may exceed them.
  */
 export interface Side {
   object<S extends Shape>(id: string, shape: S): z.ZodObject<S>;

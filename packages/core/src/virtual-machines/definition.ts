@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { request } from "../contracts/schema";
 import { deviceKinds } from "./limits";
-import { request } from "./schema";
 
 const revision = z.string().regex(/^[0-9a-f]{64}$/);
 

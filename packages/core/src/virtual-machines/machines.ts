@@ -1,10 +1,10 @@
 import { z } from "zod";
+import { request } from "../contracts/schema";
 import {
   libvirtNamePattern,
   snapshotDescriptionMaxLength,
   snapshotNameMaxLength,
 } from "./limits";
-import { request } from "./schema";
 
 export const setMachineAutostartSchema = request("SetMachineAutostartDto", {
   enabled: z.boolean().meta({

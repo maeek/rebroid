@@ -33,7 +33,6 @@ export const machineMetadataLimits = {
   maxTagLength: 32,
   maxNoteLength: 2_000,
   maxDisplayNameLength: 64,
-  maxUserIdLength: 200,
 } as const;
 
 /** What an administrator may set on a template for new machines. */

@@ -44,6 +44,12 @@
       "types": "./dist/virtual-machines/*.d.ts",
       "default": "./dist/virtual-machines/*.js"
     },
+    "./contracts/*.spec": null,
+    "./contracts/*": {
+      "@rebroid/source": "./src/contracts/*.ts",
+      "types": "./dist/contracts/*.d.ts",
+      "default": "./dist/contracts/*.js"
+    },
     "./firewall/policy": {
       "@rebroid/source": "./src/firewall/policy.ts",
       "types": "./dist/firewall/policy.d.ts",

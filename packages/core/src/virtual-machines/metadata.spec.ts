@@ -3,7 +3,6 @@ import { test } from "node:test";
 import {
   assignMachineOwnerSchema,
   clearMachineOwnersSchema,
-  ownerUserIdSchema,
   updateMachineMetadataSchema,
 } from "./metadata";
 import { accepted } from "./testing/bodies";
@@ -56,13 +55,6 @@ test("a detail may be left out; null clears only the name and the icon", () => {
     ]),
     ["displayName", "icon"],
   );
-});
-
-test("an owner's id has up to 200 characters and no spaces around it", () => {
-  for (const id of ["a", "a b", "x".repeat(200)])
-    assert.ok(ownerUserIdSchema.safeParse(id).success, id);
-  for (const id of ["", " ", " a", "a ", "a\n", "x".repeat(201), null])
-    assert.ok(!ownerUserIdSchema.safeParse(id).success, String(id));
 });
 
 test("an owner is named or null, and clearing takes 1 to 256 accounts", () => {
