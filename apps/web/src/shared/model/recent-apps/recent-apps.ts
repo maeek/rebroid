@@ -1,11 +1,35 @@
-import type { RecentApp } from '@/shared/contracts/recent-app'
-
 export const navigationAppsLimit = 5
 
-export const recentAppsUpdatedEvent = 'rebroid-recent-apps-updated'
+const channelName = 'rebroid-recent-apps'
+const listeners = new Set<() => void>()
+/** Open while this tab listens. Only the web service knows which devices were opened, so the live stream is silent. */
+let channel: BroadcastChannel | null = null
 
-export const notifyRecentAppsUpdated = (apps?: RecentApp[]): void => {
-  window.dispatchEvent(new CustomEvent(recentAppsUpdatedEvent, { detail: apps }))
+const callListeners = () => {
+  for (const listener of listeners) listener()
+}
+
+/** Has this tab and the browser's other tabs read the recently opened devices again. */
+export const notifyRecentAppsUpdated = () => {
+  callListeners()
+  const sender = channel ?? new BroadcastChannel(channelName)
+  sender.postMessage(null)
+  if (sender !== channel) sender.close()
+}
+
+/** Calls `listener` after each `notifyRecentAppsUpdated` in any tab. Returns what removes it. */
+export const onRecentAppsUpdated = (listener: () => void) => {
+  if (!channel) {
+    channel = new BroadcastChannel(channelName)
+    channel.onmessage = callListeners
+  }
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+    if (listeners.size > 0) return
+    channel?.close()
+    channel = null
+  }
 }
 
 const rememberAgainAfterMs = 60_000

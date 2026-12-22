@@ -6,7 +6,7 @@ import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
 import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
-import { recentAppsUpdatedEvent } from '@/shared/model/recent-apps/recent-apps'
+import { onRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { sidebarCollapsedCookie } from '@/shared/model/settings/sidebar-preference'
 import { WorkspaceSearchDock } from '@/shared/ui/workspace-search/header-slot'
 import { MobileNavigation } from './mobile-navigation'
@@ -56,9 +56,7 @@ export const ProtectedShell = ({
 
   useEffect(() => {
     if (!pollNavigation) return
-    const onRecentAppsUpdated = () => void refreshRecentApps({ restart: true })
-    window.addEventListener(recentAppsUpdatedEvent, onRecentAppsUpdated)
-    return () => window.removeEventListener(recentAppsUpdatedEvent, onRecentAppsUpdated)
+    return onRecentAppsUpdated(() => void refreshRecentApps({ restart: true }))
   }, [pollNavigation, refreshRecentApps])
 
   const toggleSidebar = () => {

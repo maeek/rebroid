@@ -11,7 +11,7 @@ import { getBff } from '@/lib/http/bff'
 import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-status'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
-import { recentAppsUpdatedEvent } from '@/shared/model/recent-apps/recent-apps'
+import { onRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { pagePath } from '@/shared/navigation/path'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
 import { AppGalleryGrid } from '@/shared/ui/app-icon/app-gallery-grid'
@@ -38,11 +38,11 @@ export const useRecentApps = (ownerId: string) => {
       return apps?.some(app => app.canViewSnapshot) ? 15_000 : false
     }
   })
-  useEffect(() => {
-    const refresh = () => void queryClient.invalidateQueries({ queryKey: recentlyOpenedAppsQueryKey(ownerId) })
-    window.addEventListener(recentAppsUpdatedEvent, refresh)
-    return () => window.removeEventListener(recentAppsUpdatedEvent, refresh)
-  }, [queryClient, ownerId])
+  useEffect(
+    () =>
+      onRecentAppsUpdated(() => void queryClient.invalidateQueries({ queryKey: recentlyOpenedAppsQueryKey(ownerId) })),
+    [queryClient, ownerId]
+  )
   return query
 }
 
