@@ -22,6 +22,7 @@ import type {
   AutomationStepOutcomeKey,
   AutomationTag
 } from '@rebroid/core/automation/definition'
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
 /** What happens after an action ends a certain way: a terminal action, or a branch of steps that then continues. */
 export type AutomationStepOutcomeForm = AutomationStepOutcomeAction | { steps: AutomationStepForm[] }
@@ -127,13 +128,21 @@ export const defaultStep = (
   }
 }
 
-/** The step a new workflow starts with: waking the device, or starting the machine where no device can be used. */
-export const firstWorkflowAction = (commands: readonly AutomationCommand[]) => {
+/**
+ * The step a new workflow starts with: waking the device, or starting the machine where no device can be used. None
+ * while both kinds are on, because either step would keep the workflow from running on the other kind.
+ */
+export const firstWorkflowAction = (
+  commands: readonly AutomationCommand[],
+  targetKinds: readonly WorkflowTargetKind[]
+) => {
+  if (targetKinds.length > 1) return null
   const offered = commands.filter(command => !command.notOffered)
   return (
     offered.find(command => command.uses === 'android.viewerCommand') ??
     offered.find(command => command.uses === 'machine.start') ??
-    offered[0]
+    offered[0] ??
+    null
   )
 }
 

@@ -73,7 +73,7 @@ export function AutomationEditorPage({
   const [initialForm] = useState(() =>
     initialAutomation
       ? automationToForm(initialAutomation)
-      : defaultForm(firstWorkflowAction(initialCommands) ?? null, t('newWorkflow'))
+      : defaultForm(firstWorkflowAction(initialCommands, targetKinds), t('newWorkflow'))
   )
   const history = useAutomationEditorHistory(initialForm)
   const {
@@ -144,7 +144,16 @@ export function AutomationEditorPage({
     changeEditorView
   })
   const { currentYaml, yamlForSaveOrExport, toggleYamlEditor, visualError, yamlError, yamlPending } = draft
-  const fit = yamlOpen ? workflowFit(draft.validatedDefinition, initialCommands) : visualFit
+  const validatedFit = useMemo(
+    () => workflowFit(draft.validatedDefinition, initialCommands),
+    [draft.validatedDefinition, initialCommands]
+  )
+  const hasDefinition = Boolean(yamlOpen ? draft.validatedDefinition : visualDefinition)
+  const currentFit = yamlOpen ? validatedFit : visualFit
+  // Text that is still being checked or has an error says nothing new, so the last answer stays.
+  const [lastFit, setLastFit] = useState(visualFit)
+  if (hasDefinition && currentFit !== lastFit) setLastFit(currentFit)
+  const fit = hasDefinition ? currentFit : lastFit
   const runsOn = fit?.runsOn ?? automation?.runsOn ?? []
   const shownKinds = shownTargetKinds(runsOn, targetKinds)
   const saveInFlight = useRef(false)
@@ -209,6 +218,7 @@ export function AutomationEditorPage({
     // A draft handed over through browser storage is applied once, before the first paint.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIncomingDraft(pendingDraft)
+    setLastFit(null)
     commitEditorChange(snapshot => ({ ...snapshot, yamlOpen: true, yamlDraft: pendingDraft.yaml }))
   }, [isNew, draftOwnerUserId, commitEditorChange])
 

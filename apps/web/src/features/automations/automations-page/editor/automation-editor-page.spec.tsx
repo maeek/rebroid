@@ -529,6 +529,54 @@ it('starts a new workflow with the machine when only virtual machines are on', a
   expect(vi.mocked(saveAutomationAction).mock.calls[0][1].yaml).toContain('uses: machine.start')
 })
 
+it('starts a new workflow without a step while devices and virtual machines are both on', async () => {
+  vi.mocked(saveAutomationAction).mockResolvedValue(actionError({ code: 'validation', message: 'Stop here' }))
+  renderEditor(
+    undefined,
+    [command('android.viewerCommand', ['android']), command('machine.start', ['start'])],
+    ['device', 'virtual-machine']
+  )
+  expect(screen.getByText('Runs on devices and virtual machines')).toBeVisible()
+  fireEvent.click(saveButton())
+  await waitFor(() => expect(saveAutomationAction).toHaveBeenCalled())
+  expect(vi.mocked(saveAutomationAction).mock.calls[0][1].yaml).not.toContain('uses:')
+})
+
+it('keeps saying what the workflow runs on while its YAML is checked or has an error', async () => {
+  vi.useFakeTimers()
+  const withStep = (uses: string): AutomationDefinition => ({
+    ...definition,
+    spec: { steps: [{ id: 'first', uses, with: {} }] }
+  })
+  const tap = withStep('android.tap')
+  const start = withStep('machine.start')
+  const startYaml = buildYaml(definitionToForm(start))
+  renderEditor(
+    { ...savedWorkflow, runsOn: ['device'], definition: tap, yaml: buildYaml(definitionToForm(tap)) },
+    [command('machine.start', ['start']), command('android.tap', ['android'])],
+    ['device', 'virtual-machine']
+  )
+  const type = (value: string) =>
+    fireEvent.change(screen.getByRole('textbox', { name: 'Workflow YAML' }), { target: { value } })
+  const check = async (answer: Partial<AutomationValidation>) => {
+    vi.mocked(sendBff).mockResolvedValueOnce({ errors: [], ...answer })
+    await act(async () => vi.advanceTimersByTimeAsync(450))
+  }
+
+  fireEvent.click(screen.getByRole('radio', { name: 'YAML' }))
+  expect(screen.getByText('Runs on devices')).toBeVisible()
+  type(startYaml)
+  expect(screen.getByText('Runs on devices')).toBeVisible()
+  await check({ valid: true, definition: start })
+  expect(screen.getByText('Runs on virtual machines')).toBeVisible()
+
+  type(`${startYaml}\n`)
+  expect(screen.getByText('Runs on virtual machines')).toBeVisible()
+  await check({ valid: false, errors: ['Invalid workflow root'] })
+  expect(screen.getByRole('alert')).toHaveTextContent('Invalid workflow root')
+  expect(screen.getByText('Runs on virtual machines')).toBeVisible()
+})
+
 it('does not save steps that no single machine can run', () => {
   const mixed: AutomationDefinition = {
     ...definition,
