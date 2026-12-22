@@ -149,10 +149,12 @@ export function AutomationTracesSection({
                 {workflowNames[row.original.automationId] ?? row.original.automationId}
               </ResourceLink>
             )}
-            <ResourceLink href={workflowTraceHref(workflowId ?? row.original.automationId, row.original.id)}>
-              {t('runShort', { id: row.original.id.slice(0, 8) })}
-            </ResourceLink>
-            <DataGridTime value={row.original.startedAt ?? row.original.createdAt} />
+            <div className='grid justify-items-start gap-1'>
+              <ResourceLink href={workflowTraceHref(workflowId ?? row.original.automationId, row.original.id)}>
+                {t('runShort', { id: row.original.id.slice(0, 8) })}
+              </ResourceLink>
+              <DataGridTime value={row.original.startedAt ?? row.original.createdAt} />
+            </div>
           </div>
         )
       },

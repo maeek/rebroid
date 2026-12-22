@@ -40,13 +40,14 @@ const run: AutomationRunHistoryRow = {
   failedSteps: 0
 }
 
-const renderSection = (gridQuery = {}) =>
+const renderSection = (gridQuery = {}, workflowNames?: Record<string, string>) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <AutomationTracesSection
         applications={machines}
         runs={[run]}
         gridQuery={gridQuery}
+        workflowNames={workflowNames}
       />
     </QueryClientProvider>
   )
@@ -71,4 +72,13 @@ it('filters by a virtual machine with its host in the address', async () => {
   fireEvent.click(choose)
   const params = new URL(String(push.mock.lastCall?.[0]), 'https://rebroid.test').searchParams
   expect([params.get('targetDeviceId'), params.get('targetHostId')]).toEqual([uuid, 'lab'])
+})
+
+it('stacks a run under its workflow in two rows, all that a card on a phone has room for', () => {
+  renderSection({}, { 'workflow-1': 'Nightly restart' })
+  // eslint-disable-next-line testing-library/no-node-access -- The card lays out the direct children.
+  const stack = screen.getByRole('link', { name: 'Nightly restart' }).parentElement
+  // eslint-disable-next-line testing-library/no-node-access
+  expect(stack?.childElementCount).toBe(2)
+  expect(stack).toContainElement(screen.getByRole('link', { name: /^Run run-1/ }))
 })

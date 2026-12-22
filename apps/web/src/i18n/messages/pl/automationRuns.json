@@ -89,7 +89,7 @@
     "columns": {
       "run": "Uruchomienie",
       "source": "Źródło",
-      "target": "Urządzenie docelowe",
+      "target": "Maszyna",
       "steps": "Kroki",
       "duration": "Czas trwania",
       "status": "Status"
@@ -105,8 +105,8 @@
       "anyStatus": "Dowolny status",
       "source": "Źródło",
       "anySource": "Dowolne źródło",
-      "target": "Urządzenie docelowe",
-      "anyTarget": "Dowolne urządzenie"
+      "target": "Maszyna",
+      "anyTarget": "Dowolna maszyna"
     },
     "refresh": "Odśwież uruchomienia",
     "emptyFilteredTitle": "Brak pasujących uruchomień",
