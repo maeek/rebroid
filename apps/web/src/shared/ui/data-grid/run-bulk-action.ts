@@ -85,14 +85,3 @@ export const runBulkAction = async <Item extends { id: string }, Value>(
   })
   return { results, values, succeededIds: reportBulkResults(failureText, items, results, titles) }
 }
-
-/** Runs `perform` for every item as its own request. New bulk actions use `runBulkAction`. */
-export const runBulkPerItem = async <TItem extends { id: string }, TValue>(
-  failureText: FailureText,
-  items: readonly TItem[],
-  perform: (item: TItem) => Promise<TValue>,
-  titles: BulkActionTitles
-) => {
-  const results = await Promise.allSettled(items.map(perform))
-  return { results, succeededIds: reportBulkResults(failureText, items, results, titles) }
-}
