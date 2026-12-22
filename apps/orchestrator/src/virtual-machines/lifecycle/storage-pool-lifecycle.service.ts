@@ -35,6 +35,9 @@ export type StoragePoolAction = (typeof storagePoolActions)[number];
  */
 @Injectable()
 export class StoragePoolLifecycleService {
+  /** Volume deletes that have not ended, by `host/pool`. */
+  private readonly deletes = new Map<string, number>();
+
   constructor(
     private readonly changes: HostChangeRunner,
     @Inject(LIBVIRT_STORAGE_POOL_LIFECYCLE)
@@ -122,28 +125,35 @@ export class StoragePoolLifecycleService {
 
   /**
    * Deletes a volume of an active pool; its data is deleted from the host.
-   * The pool's volumes are read again afterwards, also after a failure, since
-   * the call may still have happened.
+   * The last of several deletes waiting on a pool reads its volumes again,
+   * also after a failure, since the call may still have happened. A failed
+   * read does not fail the delete.
    */
   async deleteVolume(
     caller: Caller,
     ref: StoragePoolRef,
     name: string,
     signal?: AbortSignal,
-  ): Promise<{ host: HostReadStatus }> {
+  ): Promise<void> {
     const pool = this.canonical(ref);
     this.model.listStoragePools(caller, pool.hostId);
+    const key = `${pool.hostId}/${pool.uuid}`;
+    this.deletes.set(key, (this.deletes.get(key) ?? 0) + 1);
     try {
       await this.exclusive(pool, () =>
         this.lifecycle.deleteVolume({ ...pool, name }, signal),
       );
-    } catch (error) {
-      await this.model
-        .readFreshVolumes(caller, pool.hostId, pool.uuid, signal)
-        .catch(() => undefined);
-      throw error;
+    } finally {
+      const waiting = (this.deletes.get(key) ?? 1) - 1;
+      if (waiting > 0) this.deletes.set(key, waiting);
+      else {
+        this.deletes.delete(key);
+        // Without the caller's signal: the read also serves the deletes before this one.
+        await this.model
+          .readFreshVolumes(caller, pool.hostId, pool.uuid)
+          .catch(() => undefined);
+      }
     }
-    return this.model.readFreshVolumes(caller, pool.hostId, pool.uuid, signal);
   }
 
   /**
