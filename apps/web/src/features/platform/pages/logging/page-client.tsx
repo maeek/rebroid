@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { useEngineLeftOut } from '@/features/platform/system/use-engine-left-out'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
@@ -48,7 +49,9 @@ export const LoggingPageClient = ({
   const [saving, setSaving] = useState(false)
   const [filters, setFilters] = useState<LogEntryFilters>({ service: 'all', level: 'all', search: '' })
   const entriesRef = useRef<HTMLDivElement>(null)
-  const logs = useServiceLogs({ enabled: !loading })
+  const noEngine = useEngineLeftOut()
+  const logs = useServiceLogs({ enabled: !loading && !noEngine })
+  const entriesLeftOut = useEngineLeftOut(logs.unavailable)
   const baseline = draftFrom(committed)
   const changed = changedServices(draft, baseline)
   const saveFeedback = useSaveFeedback(JSON.stringify(draft))
@@ -111,20 +114,22 @@ export const LoggingPageClient = ({
               sources={logs.logs?.sources}
               loading={loading}
               onLevelChange={(service, level) => setDraft(current => ({ ...current, [service]: level }))}
-              onShowEntries={showEntries}
+              onShowEntries={entriesLeftOut ? undefined : showEntries}
             />
           </fieldset>
-          <div
-            ref={entriesRef}
-            className='min-w-0 scroll-mt-4'
-          >
-            <ServiceLogBrowser
-              controller={logs}
-              filters={filters}
-              onFiltersChange={setFilters}
-              disabled={loading}
-            />
-          </div>
+          {entriesLeftOut ? null : (
+            <div
+              ref={entriesRef}
+              className='min-w-0 scroll-mt-4'
+            >
+              <ServiceLogBrowser
+                controller={logs}
+                filters={filters}
+                onFiltersChange={setFilters}
+                disabled={loading}
+              />
+            </div>
+          )}
           <UnsavedChangesBar
             changeCount={dirty ? changed.length : 0}
             saving={saving}

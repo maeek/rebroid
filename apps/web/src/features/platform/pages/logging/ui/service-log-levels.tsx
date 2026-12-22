@@ -68,13 +68,14 @@ export const ServiceLogLevels = ({
   sources?: readonly ServiceLogSource[]
   loading?: boolean
   onLevelChange: (service: AdjustableLogService, level: LogLevel) => void
-  onShowEntries: (service: LogService) => void
+  /** Absent where the page has no entries. */
+  onShowEntries?: (service: LogService) => void
 }) => {
   const t = useTranslations('platformLogging')
   const labels = useLogLabels()
   const presenceNote = (presence: Exclude<LogServicePresence, 'running'>) => t(`levelsSection.${presence}`)
   const showLogs = (info: LogServiceInfo, presence: LogServicePresence | undefined) =>
-    presence === 'missing' ? null : (
+    presence === 'missing' || !onShowEntries ? null : (
       <ShowLogsButton
         info={info}
         onShow={onShowEntries}

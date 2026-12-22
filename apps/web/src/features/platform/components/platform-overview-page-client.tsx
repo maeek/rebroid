@@ -8,7 +8,9 @@ import {
   overviewAlertsQueryKey,
   type OverviewAlertSummary
 } from '@/features/platform/pages/platform-overview/ui/overview-alerts'
+import { useSystemResources } from '@/features/platform/system/use-system-resources'
 import { useRefreshResult } from '@/hooks/use-refresh-action'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { OverviewStatus } from './overview-status'
 import { PlatformActivityContent, platformActivityQueryKey, usePlatformActivity } from './platform-activity'
@@ -41,7 +43,8 @@ export const PlatformOverviewPageClient = ({
   const recent = useRecentApps(ownerId)
   const operations = usePlatformOperations(administrator)
   const activity = usePlatformActivity(administrator)
-  const [refreshKey, setRefreshKey] = useState(0)
+  const capacity = useSystemResources({ enabled: administrator })
+  const { isFeatureEnabled } = useFeatureFlags()
   const [pendingRefreshes, setPendingRefreshes] = useState(0)
   const { refreshResult, complete: completeBatch } = useRefreshResult()
   const batch = useRef({ pending: 0, succeeded: true })
@@ -75,7 +78,11 @@ export const PlatformOverviewPageClient = ({
       () => completeRefresh(true),
       () => completeRefresh(false)
     )
-    if (administrator) setRefreshKey(current => current + 1)
+    if (administrator)
+      void capacity.mutate({ throwOnError: true }).then(
+        () => completeRefresh(true),
+        () => completeRefresh(false)
+      )
   }
 
   const updatedAt = administrator
@@ -132,13 +139,15 @@ export const PlatformOverviewPageClient = ({
           )
         }
         capacity={
-          administrator && (
+          administrator &&
+          !capacity.engineLeftOut && (
             <PlatformQuickGlanceSection
-              refreshKey={refreshKey}
-              onRefreshComplete={completeRefresh}
+              data={capacity.data}
+              error={capacity.error}
             />
           )
         }
+        diagnostics={isFeatureEnabled('feature.docker')}
       />
     </OverviewAlertSummaryProvider>
   )

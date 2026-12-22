@@ -31,7 +31,8 @@ export function SystemResources({ children }: { children?: ReactNode }) {
     isLoading: isLoadingResources,
     error: caughtResourcesError,
     isValidating: isRefreshingResources,
-    refresh: refreshResources
+    refresh: refreshResources,
+    engineLeftOut
   } = useSystemResources()
   const resourcesError = Boolean(caughtResourcesError)
 
@@ -49,6 +50,7 @@ export function SystemResources({ children }: { children?: ReactNode }) {
       resourcesError={resourcesError}
       isRefreshingResources={isRefreshingResources}
       refreshResources={refreshResources}
+      engineLeftOut={engineLeftOut}
     >
       {children}
     </SystemResourcesContent>

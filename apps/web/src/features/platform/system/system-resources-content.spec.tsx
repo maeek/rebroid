@@ -27,6 +27,90 @@ const stats: SystemStats = {
   ]
 }
 
+describe('a host without its container engine', () => {
+  const none: SystemResources = {
+    hostMemoryBytes: null,
+    hostCpuCores: null,
+    dockerRootAvailableBytes: null,
+    containersTotal: 0,
+    containersRunning: 0,
+    containersStopped: 0,
+    managedContainersCpuUsagePercent: 0,
+    managedContainersMemoryUsageBytes: 0,
+    containerStatsCollectedAt: null,
+    containers: [],
+    unavailable: 'container_engine_unavailable'
+  }
+  const expectHostAlone = () => {
+    expect(screen.getByRole('region', { name: 'CPU' })).toHaveTextContent('38%')
+    expect(screen.getByRole('region', { name: 'Memory' })).toHaveTextContent('18 GB of 24 GB in use')
+    expect(screen.getByRole('region', { name: 'This host' })).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'Docker storage' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Container engine' })).toBeNull()
+    expect(screen.queryByText(/device containers/)).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Containers' })).toBeNull()
+  }
+
+  it('keeps the real host readings and says that the engine does not answer', () => {
+    render(
+      <SystemResourcesContent
+        systemUtilization={stats}
+        resources={none}
+      />
+    )
+    expectHostAlone()
+    expect(screen.getByText('Container engine unavailable')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
+  })
+
+  it('says that a deployment has no engine, without offering to try again', () => {
+    render(
+      <SystemResourcesContent
+        systemUtilization={stats}
+        resources={{ ...none, unavailable: 'feature_unsupported' }}
+      />
+    )
+    expectHostAlone()
+    expect(screen.getByText(/^This deployment has no container engine\./)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
+  it('shows the host without a notice when Docker was turned off', () => {
+    render(
+      <SystemResourcesContent
+        systemUtilization={stats}
+        resources={{ ...none, unavailable: 'feature_unsupported' }}
+        engineLeftOut
+      />
+    )
+    expectHostAlone()
+    expect(screen.queryByText('No container engine')).toBeNull()
+    expect(screen.queryByText('Container resources unavailable')).toBeNull()
+  })
+
+  it('reports one failure when the host cannot be read either', () => {
+    render(
+      <SystemResourcesContent
+        systemError
+        engineLeftOut
+      />
+    )
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.queryByRole('region', { name: 'CPU' })).toBeNull()
+  })
+
+  it('names the engine in Polish', () => {
+    renderWithLocale(
+      <SystemResourcesContent
+        systemUtilization={stats}
+        resources={none}
+      />,
+      'pl'
+    )
+    expect(screen.getByText('Silnik kontenerów jest niedostępny')).toBeVisible()
+  })
+})
+
 describe('resource outage scope', () => {
   it('replaces all dependent sections with one page failure when nothing loaded', () => {
     render(

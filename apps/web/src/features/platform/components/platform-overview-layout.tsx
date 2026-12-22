@@ -19,7 +19,8 @@ export const PlatformOverviewLayout = ({
   devices,
   activity,
   runs,
-  capacity
+  capacity,
+  diagnostics = true
 }: {
   status?: ReactNode
   /** Sits at the top right, beside the title, like every other page's refresh. */
@@ -30,6 +31,8 @@ export const PlatformOverviewLayout = ({
   activity?: ReactNode
   runs?: ReactNode
   capacity?: ReactNode
+  /** Links Capacity to the Docker page, which exists only while Docker is on. */
+  diagnostics?: boolean
 }) => {
   const t = useTranslations('platform.overview')
   const tPages = useTranslations('shell.navigation.pages')
@@ -66,16 +69,18 @@ export const PlatformOverviewLayout = ({
                       className='min-w-0'
                       contentClassName='gap-4'
                       actions={
-                        <ResourceLink
-                          href={pagePath('/admin/docker')}
-                          className='-my-2.5 inline-flex min-h-11 items-center gap-1 text-sm'
-                        >
-                          {t('capacity.diagnostics')}
-                          <IconArrowRight
-                            aria-hidden
-                            className='size-4'
-                          />
-                        </ResourceLink>
+                        diagnostics ? (
+                          <ResourceLink
+                            href={pagePath('/admin/docker')}
+                            className='-my-2.5 inline-flex min-h-11 items-center gap-1 text-sm'
+                          >
+                            {t('capacity.diagnostics')}
+                            <IconArrowRight
+                              aria-hidden
+                              className='size-4'
+                            />
+                          </ResourceLink>
+                        ) : undefined
                       }
                       titleClassName='items-center'
                       headingSpacing='compact'

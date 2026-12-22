@@ -112,7 +112,7 @@ export const PlatformServicesPage = ({
       }
     })
 
-    return [
+    const rows: ServiceRow[] = [
       {
         id: 'orchestrator',
         title: t('orchestrator.title'),
@@ -151,6 +151,9 @@ export const PlatformServicesPage = ({
         href: pagePath('/admin/android/display')
       }
     ]
+    // The orchestrator does not check what is not in use here, and its page is closed.
+    const unused = (['docker', 'display'] as const).filter(id => initialHealth?.services[id]?.status === 'disabled')
+    return rows.filter(row => !unused.some(id => id === row.id))
   }, [getFeature, initialHealth, initialSettings, containers, t])
 
   if (unavailable && !hasLoaded)

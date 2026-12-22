@@ -1,8 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { renderWithLocale } from '@/test/i18n'
 import { LoggingPageClient } from './page-client'
+import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 import type { LogLevelSettings } from '@/shared/contracts/log-level'
 import type { ServiceLogs } from '@/shared/contracts/service-logs'
 
@@ -50,6 +53,21 @@ const logs: ServiceLogs = {
   ]
 }
 
+const page = (docker: Partial<FeatureFlagState> = {}) => (
+  <FeatureFlagsProvider
+    manifest={{ revision: 1, features: [{ ...previewFeature('feature.docker', 'docker'), ...docker }] }}
+  >
+    <LoggingPageClient initialSettings={settings} />
+  </FeatureFlagsProvider>
+)
+
+const unread = (unavailable: ServiceLogs['unavailable']): ServiceLogs => ({
+  collectedAt: new Date().toISOString(),
+  sources: [],
+  entries: [],
+  unavailable
+})
+
 describe('Logs page', () => {
   beforeEach(() => {
     vi.mocked(getBff).mockResolvedValue(logs)
@@ -60,7 +78,7 @@ describe('Logs page', () => {
   })
 
   it('points to the audit log and lists every service with its level control or a reason', async () => {
-    render(<LoggingPageClient initialSettings={settings} />)
+    render(page())
     expect(screen.getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/admin/security/audit-log')
     expect(screen.getByRole('radiogroup', { name: 'Web console log level' })).toBeVisible()
     expect(screen.getByText('Services start at Warnings')).toBeVisible()
@@ -70,7 +88,7 @@ describe('Logs page', () => {
   })
 
   it('names services, levels and line counts in Polish', async () => {
-    renderWithLocale(<LoggingPageClient initialSettings={settings} />, 'pl')
+    renderWithLocale(page(), 'pl')
     expect(screen.getByRole('radiogroup', { name: 'Poziom logowania: Konsola webowa' })).toBeVisible()
     expect(screen.getByText('Usługi startują z poziomem: Ostrzeżenia')).toBeVisible()
     expect(screen.getByText('Ostrzeżenia oraz konfiguracja przy pierwszym logowaniu.')).toBeVisible()
@@ -82,7 +100,7 @@ describe('Logs page', () => {
   })
 
   it('says what the selected level adds for that service', () => {
-    render(<LoggingPageClient initialSettings={settings} />)
+    render(page())
     const display = screen.getByRole('radiogroup', { name: 'Display log level' })
     fireEvent.click(within(display).getByRole('radio', { name: 'Debug' }))
 
@@ -90,7 +108,7 @@ describe('Logs page', () => {
   })
 
   it('saves only the services that changed', async () => {
-    render(<LoggingPageClient initialSettings={settings} />)
+    render(page())
     const web = screen.getByRole('radiogroup', { name: 'Web console log level' })
     fireEvent.click(within(web).getByRole('radio', { name: 'Debug' }))
     fireEvent.click(screen.getByRole('button', { name: /^Save/ }))
@@ -105,7 +123,7 @@ describe('Logs page', () => {
   })
 
   it('lists entries newest first and expands one into its fields', async () => {
-    render(<LoggingPageClient initialSettings={settings} />)
+    render(page())
     const list = await screen.findByRole('list', { name: 'Log entries' })
     const rows = within(list).getAllByRole('button')
     expect(rows[0]).toHaveTextContent('Device started')
@@ -121,7 +139,7 @@ describe('Logs page', () => {
   })
 
   it('filters entries by service and level', async () => {
-    render(<LoggingPageClient initialSettings={settings} />)
+    render(page())
     await screen.findByRole('list', { name: 'Log entries' })
     fireEvent.click(screen.getByRole('button', { name: 'Show Display entries' }))
     const list = screen.getByRole('list', { name: 'Log entries' })
@@ -130,7 +148,7 @@ describe('Logs page', () => {
   })
 
   it('reads the typed line count once it is applied, within the read limit', async () => {
-    render(<LoggingPageClient initialSettings={settings} />)
+    render(page())
     await screen.findByRole('list', { name: 'Log entries' })
     const lines = screen.getByRole('spinbutton', { name: 'Lines to read, up to 10,000' })
     fireEvent.change(lines, { target: { value: '2500' } })
@@ -165,7 +183,7 @@ describe('Logs page', () => {
         text: `{"level":30,"service":"orchestrator","msg":"line ${index}"}`
       }))
     })
-    render(<LoggingPageClient initialSettings={settings} />)
+    render(page())
     const list = await screen.findByRole('list', { name: 'Log entries' })
     const rows = within(list).getAllByRole('listitem')
     expect(rows.length).toBeLessThan(100)
@@ -175,7 +193,7 @@ describe('Logs page', () => {
   })
 
   it('shows the same lines as text, oldest first, ready to copy or download', async () => {
-    render(<LoggingPageClient initialSettings={settings} />)
+    render(page())
     await screen.findByRole('list', { name: 'Log entries' })
     expect(screen.getByRole('button', { name: 'Download entries' })).toBeEnabled()
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Log view' })).getByRole('radio', { name: 'Text' }))
@@ -189,13 +207,49 @@ describe('Logs page', () => {
 
   it('keeps the controls read-only and reads no logs while loading', () => {
     render(
-      <LoggingPageClient
-        initialSettings={{ startupLevel: 'info', services: [] }}
-        loading
-      />
+      <FeatureFlagsProvider>
+        <LoggingPageClient
+          initialSettings={{ startupLevel: 'info', services: [] }}
+          loading
+        />
+      </FeatureFlagsProvider>
     )
     expect(screen.getByRole('region', { name: 'Log levels' })).toBeVisible()
     expect(within(screen.getByRole('region', { name: 'Log levels' })).queryByRole('radio')).toBeNull()
     expect(getBff).not.toHaveBeenCalled()
+  })
+
+  it('says that the engine does not answer instead of showing an empty log', async () => {
+    vi.mocked(getBff).mockResolvedValue(unread('container_engine_unavailable'))
+    render(page())
+    expect(await screen.findByText('Container engine unavailable')).toBeVisible()
+    expect(screen.queryByText('No logs to show.')).toBeNull()
+    expect(screen.queryByText('Not deployed', { exact: false })).toBeNull()
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(screen.getByRole('radiogroup', { name: 'Web console log level' })).toBeVisible()
+
+    vi.mocked(getBff).mockResolvedValue(logs)
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh entries' }))
+    expect(await screen.findByRole('list', { name: 'Log entries' })).toBeVisible()
+    expect(screen.queryByText('Container engine unavailable')).toBeNull()
+  })
+
+  it('keeps the entries read before while the engine is silent', async () => {
+    render(page())
+    await screen.findByRole('list', { name: 'Log entries' })
+    vi.mocked(getBff).mockResolvedValue(unread('container_engine_unavailable'))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh entries' }))
+    expect(await screen.findByText(/Showing the entries read before/)).toBeVisible()
+    expect(within(screen.getByRole('list', { name: 'Log entries' })).getAllByRole('button')).toHaveLength(2)
+  })
+
+  it('has no entries, and reads none, where Docker was turned off and there is no engine', async () => {
+    render(page({ enabled: false, supported: false, effective: false }))
+    await act(() => Promise.resolve())
+    expect(getBff).not.toHaveBeenCalled()
+    expect(screen.getByRole('radiogroup', { name: 'Web console log level' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Entries' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Show .* entries$/ })).toBeNull()
+    expect(screen.queryByText(/container engine/i)).toBeNull()
   })
 })

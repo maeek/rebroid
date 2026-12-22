@@ -17,6 +17,22 @@
     "containersUnavailableTitle": "Container resources unavailable",
     "containersUnavailableDescription": "Docker storage and container counts could not be loaded from the orchestrator."
   },
+  "engineUnavailable": {
+    "title": {
+      "container_engine_unavailable": "Container engine unavailable",
+      "feature_unsupported": "No container engine"
+    },
+    "reason": {
+      "container_engine_unavailable": "Rebroid got no answer from Docker or Podman.",
+      "feature_unsupported": "This deployment has no container engine."
+    },
+    "missing": {
+      "capacity": "Container counts, CPU and memory are not known.",
+      "health": "Docker storage and device container stats are not known.",
+      "logs": "The engine keeps the service logs, so there are none to show.",
+      "olderLogs": "Showing the entries read before."
+    }
+  },
   "vitals": {
     "percent": "{value, number}%",
     "processor": "{cpu}, {count, plural, one {# core} other {# cores}}",

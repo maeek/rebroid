@@ -211,11 +211,14 @@ function CpuHistory({ history }: { history: [string, number][] }) {
 export function SystemVitals({
   stats,
   resources,
+  showStorage = true,
   statsLoading,
   resourcesLoading
 }: {
   stats?: SystemStats
   resources?: SystemResources
+  /** The storage is the container engine's, so it goes when the engine does. */
+  showStorage?: boolean
   statsLoading: boolean
   resourcesLoading: boolean
 }) {
@@ -244,7 +247,7 @@ export function SystemVitals({
   else if (!resourcesLoading && freeStorage === null) storageDetail = t('storage.notReported')
 
   return (
-    <div className='grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-3'>
+    <div className={cn('grid min-w-0 grid-cols-2 gap-3', showStorage && 'lg:grid-cols-3')}>
       <VitalCard
         className='col-span-2 lg:col-span-1'
         label={t('cpu.label')}
@@ -263,6 +266,7 @@ export function SystemVitals({
         <CpuHistory history={stats?.cpuHistory ?? []} />
       </VitalCard>
       <VitalCard
+        className={showStorage ? undefined : 'col-span-2 lg:col-span-1'}
         label={t('memory.label')}
         status={memoryTone === 'warning' ? t('memory.high') : undefined}
         value={percent(memoryPercent)}
@@ -282,14 +286,16 @@ export function SystemVitals({
           tone={memoryTone}
         />
       </VitalCard>
-      <VitalCard
-        label={t('storage.label')}
-        status={storageStatus}
-        value={freeStorage === null ? '—' : compactBytes(freeStorage)}
-        detail={storageDetail}
-        tone={storageTone}
-        loading={resourcesLoading}
-      />
+      {showStorage && (
+        <VitalCard
+          label={t('storage.label')}
+          status={storageStatus}
+          value={freeStorage === null ? '—' : compactBytes(freeStorage)}
+          detail={storageDetail}
+          tone={storageTone}
+          loading={resourcesLoading}
+        />
+      )}
     </div>
   )
 }

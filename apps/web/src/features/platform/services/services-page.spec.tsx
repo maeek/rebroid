@@ -82,6 +82,23 @@ describe('PlatformServicesPage', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
     expect(screen.queryByText('Configured')).not.toBeInTheDocument()
   })
+  it('leaves out Docker and Display where they are not in use', () => {
+    const unused = { ok: false, status: 'disabled', message: 'Not checked.' } satisfies ServiceHealth
+    render(
+      <FeatureFlagsProvider manifest={manifest}>
+        <PlatformServicesPage
+          initialSettings={defaultOrchestratorUiSettings}
+          initialHealth={{
+            ...servicesPreviewHealth,
+            services: { ...servicesPreviewHealth.services, docker: unused, runtime: unused, display: unused }
+          }}
+        />
+      </FeatureFlagsProvider>
+    )
+    expect(screen.getByRole('row', { name: 'View details for Firewall agent' })).toBeVisible()
+    expect(screen.queryByRole('row', { name: 'View details for Docker' })).toBeNull()
+    expect(screen.queryByRole('row', { name: /Display service/ })).toBeNull()
+  })
   it('shows Display as a service row linking to Casting', async () => {
     const links = Promise.withResolvers<{ display: { id: string; name: string } }>()
     render(

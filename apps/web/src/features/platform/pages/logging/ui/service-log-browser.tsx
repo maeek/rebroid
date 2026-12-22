@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusDot } from '@/components/ui/status-dot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { EngineUnavailableNotice } from '@/features/platform/system/engine-unavailable-notice'
 import { useFormatters } from '@/lib/use-formatters'
 import { containerLogWindowOptions, readContainerLogWindow } from '@/shared/model/platform/container-log-tail'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -100,8 +101,21 @@ export const ServiceLogBrowser = ({
   onFiltersChange: (filters: LogEntryFilters) => void
   disabled?: boolean
 }) => {
-  const { logs, entries, failure, pending, loading, live, setLive, tail, setTail, since, setSince, refresh } =
-    controller
+  const {
+    logs,
+    entries,
+    failure,
+    unavailable,
+    pending,
+    loading,
+    live,
+    setLive,
+    tail,
+    setTail,
+    since,
+    setSince,
+    refresh
+  } = controller
   const t = useTranslations('platformLogging')
   const labels = useLogLabels()
   const formatters = useFormatters()
@@ -253,6 +267,45 @@ export const ServiceLogBrowser = ({
     </>
   )
 
+  const panel =
+    view === 'text' ? (
+      <LogsConsole
+        loading={loading}
+        log={textLog}
+        emptyMessage={logs && logs.sources.length === 0 ? t('entries.noLogs') : t('entries.noMatches')}
+        filters={filterSelects('h-8 w-fit min-w-32', 'h-8 w-32')}
+        output={{
+          downloadName: downloadName(logs?.collectedAt),
+          follow: live,
+          // Hugs a short log and scrolls inside once it reaches the bottom of the screen.
+          className: 'max-h-[max(20rem,calc(100dvh-16rem))]'
+        }}
+        statusBar={{ live, status: live ? t('entries.live') : t('entries.paused') }}
+      />
+    ) : (
+      <div className='min-w-0 overflow-hidden rounded-panel bg-surface-editor'>
+        <div className='flex min-w-0 flex-wrap items-center gap-2 border-b border-surface-border/45 px-4 py-3'>
+          <SearchField
+            className='min-w-48 flex-1 max-sm:basis-full'
+            value={filters.search}
+            placeholder={t('entries.search')}
+            ariaLabel={t('entries.search')}
+            disabled={disabled}
+            onValueChange={search => onFiltersChange({ ...filters, search })}
+          />
+          {filterSelects()}
+        </div>
+        <div
+          ref={listRef}
+          aria-busy={pending || undefined}
+          className='max-h-[max(20rem,calc(100dvh-14rem))] min-w-0 overflow-y-auto overscroll-contain'
+        >
+          {body}
+        </div>
+        <p className='border-t border-surface-border/45 px-4 py-2 text-xs text-foreground-muted'>{status}</p>
+      </div>
+    )
+
   return (
     <section
       aria-labelledby='service-log-entries-heading'
@@ -313,7 +366,7 @@ export const ServiceLogBrowser = ({
             label={t('entries.refresh')}
             disabled={disabled}
             isRefreshing={pending}
-            refreshResult={{ version: logs, succeeded: !failure }}
+            refreshResult={{ version: logs, succeeded: !failure && !unavailable }}
             onRefresh={refresh}
           />
           <SegmentedControl
@@ -334,6 +387,12 @@ export const ServiceLogBrowser = ({
           requestId={failure.requestId}
         />
       ) : null}
+      {unavailable ? (
+        <EngineUnavailableNotice
+          reason={unavailable}
+          missing={logs ? 'olderLogs' : 'logs'}
+        />
+      ) : null}
       {unreadable.length > 0 ? (
         <Notice
           tone='warning'
@@ -342,43 +401,7 @@ export const ServiceLogBrowser = ({
         />
       ) : null}
 
-      {view === 'text' ? (
-        <LogsConsole
-          loading={loading}
-          log={textLog}
-          emptyMessage={logs && logs.sources.length === 0 ? t('entries.noLogs') : t('entries.noMatches')}
-          filters={filterSelects('h-8 w-fit min-w-32', 'h-8 w-32')}
-          output={{
-            downloadName: downloadName(logs?.collectedAt),
-            follow: live,
-            // Hugs a short log and scrolls inside once it reaches the bottom of the screen.
-            className: 'max-h-[max(20rem,calc(100dvh-16rem))]'
-          }}
-          statusBar={{ live, status: live ? t('entries.live') : t('entries.paused') }}
-        />
-      ) : (
-        <div className='min-w-0 overflow-hidden rounded-panel bg-surface-editor'>
-          <div className='flex min-w-0 flex-wrap items-center gap-2 border-b border-surface-border/45 px-4 py-3'>
-            <SearchField
-              className='min-w-48 flex-1 max-sm:basis-full'
-              value={filters.search}
-              placeholder={t('entries.search')}
-              ariaLabel={t('entries.search')}
-              disabled={disabled}
-              onValueChange={search => onFiltersChange({ ...filters, search })}
-            />
-            {filterSelects()}
-          </div>
-          <div
-            ref={listRef}
-            aria-busy={pending || undefined}
-            className='max-h-[max(20rem,calc(100dvh-14rem))] min-w-0 overflow-y-auto overscroll-contain'
-          >
-            {body}
-          </div>
-          <p className='border-t border-surface-border/45 px-4 py-2 text-xs text-foreground-muted'>{status}</p>
-        </div>
-      )}
+      {unavailable && !logs ? null : panel}
     </section>
   )
 }

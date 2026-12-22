@@ -9,6 +9,7 @@ import { ActionResultError } from '@/shared/actions/action-result'
 import { defaultServiceLogTail } from '@/shared/model/platform/service-log-tail'
 import { logEntryViewCache, toLogEntryViews, type LogEntryView, type LogEntryViewCache } from './log-services'
 import type { ServiceLogs } from '@/shared/contracts/service-logs'
+import type { EngineUnavailableReason } from '@/shared/contracts/system-resources'
 import type { ContainerLogWindow } from '@/shared/model/platform/container-log-tail'
 
 /** How often Live reads the logs again. Each read is a Docker log read per service container. */
@@ -43,7 +44,11 @@ export const useServiceLogs = ({ enabled = true }: { enabled?: boolean } = {}) =
   const [read, setRead] = useState<{ logs: ServiceLogs; entries: LogEntryView[] }>()
   // The previous read's entries, so a live update parses only the lines it has not seen.
   const entryCache = useRef<LogEntryViewCache | undefined>(undefined)
-  const [settled, setSettled] = useState<{ key: string; failure?: ServiceLogsFailure }>()
+  const [settled, setSettled] = useState<{
+    key: string
+    failure?: ServiceLogsFailure
+    unavailable?: EngineUnavailableReason
+  }>()
   const [live, setLive] = useState(false)
   const key = queryKey(query)
   const pending = enabled && settled?.key !== key
@@ -54,6 +59,11 @@ export const useServiceLogs = ({ enabled = true }: { enabled?: boolean } = {}) =
     getBff<ServiceLogs>(serviceLogsUrl(query.tail, query.since), controller.signal).then(
       result => {
         if (controller.signal.aborted) return
+        if (result.unavailable) {
+          // Nothing was read, so the entries of the last real read stay.
+          setSettled({ key: queryKey(query), unavailable: result.unavailable })
+          return
+        }
         const entries = toLogEntryViews(result, entryCache.current)
         entryCache.current = logEntryViewCache(entries)
         // A large read renders in the background so the page keeps responding meanwhile.
@@ -81,13 +91,16 @@ export const useServiceLogs = ({ enabled = true }: { enabled?: boolean } = {}) =
   })
 
   const logs = read?.logs
+  const unavailable = settled?.unavailable
   return {
     logs,
     /** The entries newest first, each read as a structured record where it is one. */
     entries: read?.entries ?? noEntries,
     failure: settled?.key === key ? settled.failure : undefined,
+    /** Why the container engine, which keeps the logs, was not read. Holds until a read settles otherwise. */
+    unavailable,
     pending,
-    loading: pending && !logs,
+    loading: pending && !logs && !unavailable,
     live,
     setLive,
     tail: query.tail,

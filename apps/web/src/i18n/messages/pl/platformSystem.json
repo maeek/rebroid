@@ -17,6 +17,22 @@
     "containersUnavailableTitle": "Zasoby kontenerów są niedostępne",
     "containersUnavailableDescription": "Nie udało się wczytać z orkiestratora danych o pamięci Dockera i liczby kontenerów."
   },
+  "engineUnavailable": {
+    "title": {
+      "container_engine_unavailable": "Silnik kontenerów jest niedostępny",
+      "feature_unsupported": "Brak silnika kontenerów"
+    },
+    "reason": {
+      "container_engine_unavailable": "Rebroid nie otrzymał odpowiedzi od Dockera ani Podmana.",
+      "feature_unsupported": "To wdrożenie nie ma silnika kontenerów."
+    },
+    "missing": {
+      "capacity": "Liczba kontenerów oraz użycie CPU i pamięci nie są znane.",
+      "health": "Miejsce na dane Dockera i statystyki kontenerów urządzeń nie są znane.",
+      "logs": "Logi usług przechowuje silnik, więc nie ma czego wyświetlić.",
+      "olderLogs": "Widać wcześniej odczytane wpisy."
+    }
+  },
   "vitals": {
     "percent": "{value, number}%",
     "processor": "{cpu}, {count, plural, one {# rdzeń} few {# rdzenie} many {# rdzeni} other {# rdzenia}}",

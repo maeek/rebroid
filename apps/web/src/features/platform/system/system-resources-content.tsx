@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { StateView } from '@/shared/ui/state-view'
+import { EngineUnavailableNotice } from './engine-unavailable-notice'
 import { SystemDetails } from './system-details'
 import { ContainersSummary, HostSummary, SystemVitals } from './system-vitals'
 import type { SystemResources } from '@/shared/contracts/system-resources'
@@ -21,6 +22,7 @@ export const SystemResourcesContent = ({
   loading = false,
   systemLoading = loading,
   resourcesLoading = loading,
+  engineLeftOut = false,
   children
 }: {
   systemUtilization?: SystemStats
@@ -34,13 +36,18 @@ export const SystemResourcesContent = ({
   loading?: boolean
   systemLoading?: boolean
   resourcesLoading?: boolean
+  /** Shows the host alone, without a word about the container engine. */
+  engineLeftOut?: boolean
   /** Rendered between the vitals and the reference details, such as the service list. */
   children?: ReactNode
 }) => {
   const t = useTranslations('platformSystem.resources')
+  const showEngine = !engineLeftOut && !resources?.unavailable
+  // Without the engine its counts are zero and its sizes unknown: nothing to show as a reading.
+  const engine = showEngine ? resources : undefined
   return (
     <div className='grid min-w-0 gap-4'>
-      {!systemLoading && !resourcesLoading && systemError && resourcesError && !systemUtilization && !resources ? (
+      {!systemLoading && !resourcesLoading && systemError && !systemUtilization && !engine ? (
         <StateView
           scope='section'
           headingLevel={2}
@@ -72,23 +79,35 @@ export const SystemResourcesContent = ({
               retry={{ pending: isRefreshingSystem, onRetry: () => void refreshSystem() }}
             />
           )}
-          {resourcesError && (
+          {resourcesError && !engineLeftOut && (
             <Notice
               tone='warning'
-              title={resources ? t('containersStaleTitle') : t('containersUnavailableTitle')}
-              description={resources ? t('lastSample') : t('containersUnavailableDescription')}
+              title={engine ? t('containersStaleTitle') : t('containersUnavailableTitle')}
+              description={engine ? t('lastSample') : t('containersUnavailableDescription')}
               retry={{ pending: isRefreshingResources, onRetry: () => void refreshResources() }}
+            />
+          )}
+          {resources?.unavailable && !resourcesError && !engineLeftOut && (
+            <EngineUnavailableNotice
+              reason={resources.unavailable}
+              missing='health'
+              retry={
+                resources.unavailable === 'container_engine_unavailable'
+                  ? { pending: isRefreshingResources, onRetry: () => void refreshResources() }
+                  : undefined
+              }
             />
           )}
           <SystemVitals
             stats={systemUtilization}
-            resources={resources}
+            resources={engine}
+            showStorage={showEngine}
             statsLoading={systemLoading}
             resourcesLoading={resourcesLoading}
           />
-          {(resourcesLoading || resources) && (
+          {(resourcesLoading || engine) && (
             <ContainersSummary
-              resources={resources}
+              resources={engine}
               loading={resourcesLoading}
             />
           )}
@@ -97,7 +116,7 @@ export const SystemResourcesContent = ({
       {children}
       <SystemDetails
         stats={systemUtilization}
-        resources={resources}
+        resources={engine}
         statsLoading={systemLoading}
         resourcesLoading={resourcesLoading}
       />

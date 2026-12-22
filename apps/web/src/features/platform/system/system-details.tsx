@@ -7,6 +7,7 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Surface } from '@/components/ui/surface'
 import { useFormatters } from '@/lib/use-formatters'
+import { cn } from '@/lib/utils'
 import { pagePath } from '@/shared/navigation/path'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -185,7 +186,7 @@ export function SystemDetails({
   return (
     <section
       aria-label={t('label')}
-      className='grid min-w-0 gap-3 lg:grid-cols-3'
+      className={cn('grid min-w-0 gap-3', showEngine ? 'lg:grid-cols-3' : 'lg:grid-cols-2')}
     >
       {showHost && (
         <DetailPanel

@@ -136,7 +136,11 @@ describe('runtime page outage matrix', () => {
 
   it('shows the page without requesting platform health for a regular account', async () => {
     currentUser.mockResolvedValueOnce({ id: 'preview-operator', isPlatformAdmin: false })
-    render(<QueryClientProvider client={new QueryClient()}>{await PlatformOverviewPageEntry()}</QueryClientProvider>)
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <FeatureFlagsProvider manifest={null}>{await PlatformOverviewPageEntry()}</FeatureFlagsProvider>
+      </QueryClientProvider>
+    )
     expect(screen.getByRole('heading', { name: 'Administration' })).toBeVisible()
     expect(screen.queryByText('Capacity')).toBeNull()
     expect(screen.queryByText('Needs attention')).toBeNull()

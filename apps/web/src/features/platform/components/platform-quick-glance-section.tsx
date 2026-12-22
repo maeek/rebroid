@@ -1,37 +1,22 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
+import { EngineUnavailableNotice } from '@/features/platform/system/engine-unavailable-notice'
 import { managedContainerStats } from '@/features/platform/system/managed-container-stats'
-import { useSystemResources } from '@/features/platform/system/use-system-resources'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
+import type { useSystemResources } from '@/features/platform/system/use-system-resources'
 
 export const PlatformQuickGlanceSection = ({
-  refreshKey = 0,
-  onRefreshComplete
-}: {
-  refreshKey?: number
-  onRefreshComplete?: (succeeded: boolean) => void
-}) => {
+  data: resources,
+  error: caughtError
+}: Pick<ReturnType<typeof useSystemResources>, 'data' | 'error'>) => {
   const t = useTranslations('platform.overview.capacity')
   const failureText = useFailureText()
-  const { data: resources, error: caughtError, mutate: refresh } = useSystemResources()
-  const lastRefreshKey = useRef(0)
   const error = caughtError ? failureText.message(caughtError, t('loadError')) : null
-
-  useEffect(() => {
-    if (refreshKey > 0 && refreshKey !== lastRefreshKey.current) {
-      lastRefreshKey.current = refreshKey
-      void refresh({ throwOnError: true }).then(
-        () => onRefreshComplete?.(true),
-        () => onRefreshComplete?.(false)
-      )
-    }
-  }, [onRefreshComplete, refresh, refreshKey])
 
   return (
     <PlatformCapacityContent
@@ -54,7 +39,7 @@ export const PlatformCapacityContent = ({
   const t = useTranslations('platform.overview.capacity')
   const managedStatsT = useTranslations('platformSystem.managedStats')
   const format = useFormatters()
-  if (error && !resources) {
+  if (error && (!resources || resources.unavailable)) {
     return (
       <Notice
         tone='warning'
@@ -64,6 +49,14 @@ export const PlatformCapacityContent = ({
       />
     )
   }
+
+  if (resources?.unavailable)
+    return (
+      <EngineUnavailableNotice
+        reason={resources.unavailable}
+        missing='capacity'
+      />
+    )
 
   const stats = managedContainerStats(resources, managedStatsT, format)
   const sampled = resources ? (resources.containerStatsSampled ?? resources.containersRunning) : 0

@@ -38,7 +38,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - A WebRTC screen keeps reconnecting after an interruption instead of giving up after three attempts.
 - Over WebSocket, a viewer on a slow connection skips to the newest picture instead of falling further behind.
 - The `rebroid` and `display-sidecar` containers no longer forward packets, so a device cannot reach another device's network through them.
-- The overview, system health and service logs no longer fail when there is no container engine or it does not answer. Docker pages then say that the engine is unavailable.
+- The overview, system health and service logs no longer fail when there is no container engine or it does not answer. They say what is missing instead of showing zeros or an empty log, and leave it out where Docker is turned off. Docker pages say that the engine is unavailable.
 - System health no longer checks a container engine the deployment does not have, or the display service and device runtime while Android is off, and no longer counts them as failures.
 - Ending the viewer sessions of a disabled or deleted account now completes while Android is off. It used to be retried forever.
 - Container terminals are refused, and open ones close, while the Docker feature is off.
