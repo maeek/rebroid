@@ -1,6 +1,6 @@
 ---
 name: Rebroid
-description: A self-hosted console for running and automating Android devices from any browser.
+description: A self-hosted console for running and controlling Android devices, virtual machines and Docker from any browser.
 colors:
   primary: 'hsl(154 68% 28%)'
   primary-dark: 'hsl(154 70% 52%)'
@@ -99,7 +99,7 @@ components:
 
 **Creative North Star: "The Pocket Console"**
 
-Rebroid is a quiet operator console that fits in your hand. The live Android device is the hero; everything around it (lists, editors, settings, navigation) recedes into soft tonal surfaces so the screen and the next action stay obvious. The same console must feel at home on a phone held in one hand and on a desktop with the device docked beside long-running work.
+Rebroid is a quiet operator console that fits in your hand. The live screen, an Android device or a virtual machine's console, is the hero; everything around it (lists, editors, settings, navigation) recedes into soft tonal surfaces so the screen and the next action stay obvious. Pages without a screen, such as Docker and administration, lead with their list or state. The same console must feel at home on a phone held in one hand and on a desktop with the screen docked beside long-running work.
 
 The system is soft and restrained. Text is compact Ubuntu at 12–14px, surfaces separate by tone rather than lines or shadows, and corners are generous superellipses. Colour is almost entirely neutral grey; the one saturated voice is the accent the user picks for themselves, which marks the primary action, selection and focus. Light, dark and OLED themes are equal citizens, and every accent must work in all three.
 
@@ -109,7 +109,7 @@ The system is soft and restrained. Text is compact Ubuntu at 12–14px, surfaces
 - One user-chosen accent (green by default; cyan, blue, purple, pink, red, amber), never a second brand colour.
 - Superellipse corners (`corner-shape: superellipse(1.35)`) on every rounded surface.
 - Pill-shaped buttons, softly rounded fields and panels.
-- Touch targets grow to 44px on coarse pointers; the phone layout is a first-class path.
+- Touch targets grow to 44px on touch screens, except wide ones that also have a mouse or trackpad; the phone layout is a first-class path.
 - Motion is short (75–200ms), fades with a slight blur, and stops under reduced motion.
 
 ## Colors
@@ -117,6 +117,8 @@ The system is soft and restrained. Text is compact Ubuntu at 12–14px, surfaces
 A cool neutral grey ramp (hue 220) carrying a single, user-selected accent and four semantic tones.
 
 All colours are defined as HSL channel triples in `src/app/globals.css` and exposed to Tailwind through `@theme inline` (for example `bg-surface-editor`, `text-foreground-muted`). The values in the frontmatter are the light theme; dark and OLED redefine the same tokens.
+
+Some frontmatter names are descriptive and have no utility. In code, use `foreground` for ink, `foreground-muted` for ink-muted, `background` or `control` for paper and `accent` for accent-wash. The night and OLED names are the dark and OLED values of the same tokens.
 
 ### Primary
 
@@ -136,7 +138,7 @@ All colours are defined as HSL channel triples in `src/app/globals.css` and expo
 
 ### Semantic
 
-- **Info** (`info`), **Success** (`success`), **Warning** (`warning`), **Danger** (`danger`): status only. Tinted surfaces use the tone at 12–14% with a faint border (`--feedback-border-opacity`, 12%); solid fills are reserved for destructive buttons and critical badges.
+- **Info** (`info`), **Success** (`success`), **Warning** (`warning`), **Danger** (`danger`): status only. Tinted surfaces use the tone at 12–14% with a faint border (`--feedback-border-opacity`, 12%; badges 30–35%); solid fills are reserved for destructive buttons and critical badges.
 
 ### Named Rules
 
@@ -157,7 +159,7 @@ All colours are defined as HSL channel triples in `src/app/globals.css` and expo
 - **Label** (500, 0.875rem): buttons, section headings, field labels and navigation. Section headings grow to 1.125rem on touch screens.
 - **Body** (400, 0.875rem): the default for content, tables and forms. Inputs use 1rem on touch screens to stop mobile browsers zooming.
 - **Caption** (400, 0.75rem): metadata, badges, timestamps and helper text.
-- **Micro** (500, 0.6875rem): the floor. Only mobile navigation labels and device status chips use it; nothing that carries meaning goes smaller.
+- **Micro** (`text-2xs`, 0.6875rem): the floor for text that carries meaning. Navigation labels, status chips, count badges, small tags and chart axes use it. `text-3xs` is only for the initials inside small app icons.
 
 ### Named Rules
 
@@ -165,7 +167,7 @@ All colours are defined as HSL channel triples in `src/app/globals.css` and expo
 
 ## Layout
 
-The console is a sidebar shell (collapsible on desktop) with a bottom navigation bar (3.5rem plus safe area) below 64rem. Page gutters are 1.5rem, tightening to 1rem below 40rem. Header controls are 2.25rem on desktop and 44px on touch or below 64rem.
+The console is a sidebar shell (collapsible on desktop) with a bottom navigation bar (3.5rem plus safe area) below 64rem. Page gutters are 1.5rem, tightening to 1rem below 40rem. Header controls look 2.25rem everywhere (`size='icon-header'`). Their row and hit area grow to 44px on touch, and the row also below 64rem.
 
 Device pages place the live viewer either beside the content or above it (`data-viewer-placement`). Beside is a preference, not a promise: when the device layout itself is narrower than 48rem (the sidebar and shortcuts panel count against it), the viewer stacks on top and the placement toggle hides. Its height is computed from the viewport, the console insets and the header so the device always fits on screen. On a phone, the device pane can take the whole screen and hide the shell chrome.
 
@@ -173,14 +175,13 @@ Form editors use a 2rem form column. Long lists are virtualised. Spacing follows
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from tonal steps (paper, panel, editor, band, elevated) and from a faint inset top highlight on panels. Shadows appear only on things that float above the page.
+Flat by default. Depth comes from tonal steps (paper, panel, editor, band, elevated). Shadows appear only on things that float above the page.
 
 ### Shadow Vocabulary
 
 - **Control** (`0 1px 2px rgb(15 23 42 / 0.08)`): resting lift for small controls that need one.
 - **Floating control** (`0 2px 8px rgb(15 23 42 / 0.13)`): floating buttons and the mini-player chrome.
 - **Floating** (`0 18px 48px -24px rgb(15 23 42 / 0.3)`): menus, popovers and floating surfaces.
-- **Emphasis** (`0 12px 36px -20px` in the accent at 45%): a single highlighted element.
 - **Sign-in** (`0 22px 68px -8px rgb(15 23 42 / 0.14)`): the authentication panel only.
 
 ### Named Rules
@@ -191,7 +192,7 @@ Flat by default. Depth comes from tonal steps (paper, panel, editor, band, eleva
 
 ## Shapes
 
-Every rounded surface uses a superellipse (`corner-shape: superellipse(1.35)`) through the `rounded-control`, `rounded-panel`, `rounded-overlay` and `rounded-feature` utilities. Radii step up with the size of the surface: controls and menu items 0.875rem, panels 1.125rem, dialogs and popovers 1.25rem, feature surfaces 1.5rem. Buttons are full pills. Borders are thin and low-contrast, usually at 30–60% opacity.
+Every rounded surface uses a superellipse (`corner-shape: superellipse(1.35)`) through the `rounded-control`, `rounded-menu`, `rounded-panel`, `rounded-overlay` and `rounded-feature` utilities. Radii step up with the size of the surface: controls, menu items, and dropdown and context menus 0.875rem, panels 1.125rem, dialogs and popovers 1.25rem, feature surfaces 1.5rem. Buttons are full pills. Borders are thin and low-contrast, usually at 30–60% opacity.
 
 ## Components
 
@@ -271,8 +272,8 @@ The machine page can pin its console into the mini-player that Android viewers u
 - **Do** use the `rounded-*` utilities so every corner gets the superellipse.
 - **Do** add `touch-control` to anything tappable so it reaches 44px on touch screens.
 - **Do** check light, dark and OLED, and at least one non-default accent, before calling UI work done.
-- **Do** keep motion between 75ms and 200ms with ease-out, and wrap it in `motion-safe` or a reduced-motion guard.
-- **Do** give the device viewer room first; fit lists and forms around it.
+- **Do** keep motion between 75ms and 200ms with ease-out, and wrap it in `motion-safe` or a reduced-motion guard. Toasts, progress, the success pulse and the theme reveal are the existing exceptions.
+- **Do** give the live screen room first; fit lists and forms around it.
 
 ### Don't:
 

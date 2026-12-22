@@ -1,6 +1,6 @@
 # Rebroid
 
-Rebroid manages Android devices, and later virtual machines, from one web app.
+Rebroid manages Android devices, virtual machines and the Docker engine from one web app.
 
 ## Language
 
@@ -55,7 +55,7 @@ Giving an **Agent** its identity: the command an admin runs on the host holds a 
 _Avoid_: Registration, pairing
 
 **Registry**:
-The catalogue of what machines are made from or run: APKs today, later VM OS images and templates.
+The catalogue of what machines are made from or run: APKs and machine templates today, later VM OS images.
 _Avoid_: APK library (now one section of it)
 
 ### Access
