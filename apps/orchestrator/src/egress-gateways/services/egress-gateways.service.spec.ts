@@ -401,6 +401,7 @@ describe('EgressGatewaysService', () => {
   let availability: { available: boolean; reason: string | null };
   const containerReplaced = jest.fn();
   const reapply = jest.fn<Promise<void>, [string]>();
+  const routeChanged = jest.fn(async (_gatewayId: string) => {});
 
   const build = async () => {
     repository = new EgressGatewaysRepository(db.getRepository(EgressGateway));
@@ -422,6 +423,7 @@ describe('EgressGatewaysService', () => {
         engine.adapterPort,
       ),
       sweeper,
+      devices,
     );
     service = new EgressGatewaysService(
       repository,
@@ -465,6 +467,7 @@ describe('EgressGatewaysService', () => {
         (
           await deviceRows(`id IN (${ids.map(() => '?').join(', ')})`, [...ids])
         ).map(({ id, name }) => ({ id, name })),
+      routeChanged,
     });
     service.registerPendingRestores(async (gatewayId) =>
       [...pendingRestores]
@@ -507,6 +510,7 @@ describe('EgressGatewaysService', () => {
     egressEnabled = true;
     containerReplaced.mockClear();
     reapply.mockClear();
+    routeChanged.mockReset().mockResolvedValue(undefined);
     await build();
   });
 
@@ -815,6 +819,31 @@ describe('EgressGatewaysService', () => {
       at: new Date().toISOString(),
     });
     expect(await state()).toBe('container-stopped');
+  });
+
+  it('tells the devices when the name or state they show changes, and only then', async () => {
+    const heard: string[] = [];
+    routeChanged.mockImplementation(async (id) => {
+      const gateway = (await service.describeGateways([id])).get(id);
+      heard.push(`${gateway?.name} ${gateway?.state}`);
+    });
+    const { id } = await createGateway();
+    await advance(EGRESS_HEALTH_POLL_MS);
+    await advance(10 * EGRESS_HEALTH_POLL_MS);
+    expect(heard).toEqual(['Sweden VPN connected']);
+
+    await service.update(id, { name: 'Sweden VPN' });
+    await service.update(id, { name: 'Stockholm' });
+    emit('die', 'aaa111');
+    await advance(0);
+    expect(heard.slice(1)).toEqual([
+      'Stockholm connected',
+      'Stockholm container-stopped',
+    ]);
+
+    engine.addContainer('wireguard', 'bbb222');
+    await service.update(id, { containerName: 'wireguard' });
+    expect(heard.slice(3)).toEqual(['Stockholm reconnecting']);
   });
 
   it('reports a failure with what failed and when it retries when the adapter cannot be started', async () => {

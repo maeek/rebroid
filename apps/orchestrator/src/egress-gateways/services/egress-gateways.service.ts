@@ -358,6 +358,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
         if (uniqueViolationColumn(error) === 'name') throw this.nameTaken(name);
         throw error;
       }
+      this.devices.routeChanged(id);
     }
     if (containerName !== undefined && containerName !== gateway.containerName)
       await this.changeContainer(id, containerName);

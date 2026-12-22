@@ -20,6 +20,7 @@ const routedSource = {
       )
       .map(({ id, name }) => ({ id, name })),
   countRouted: async () => new Map([['office', 1]]),
+  routeChanged: async () => {},
   findDevices: async (ids: readonly string[]) =>
     ids.flatMap((id) => (devices[id] ? [{ id, name: devices[id].name }] : [])),
 };
@@ -81,6 +82,7 @@ describe('EgressGatewayDevicesService', () => {
         return routed;
       },
       countRouted: async () => new Map(),
+      routeChanged: async () => {},
       findDevices: async (ids) => ids.map((id) => ({ id, name: 'Banking' })),
     });
     service.registerPendingRestores(async () => {

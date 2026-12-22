@@ -44,6 +44,7 @@ import {
   type EgressAttachOutcome,
   type EgressAttachRuntime,
 } from './egress-gateway-attach.service';
+import { EgressGatewayDevicesService } from './egress-gateway-devices.service';
 import { EgressGatewayEventsService } from './egress-gateway-events.service';
 import { EgressGatewaySweeperService } from './egress-gateway-sweeper.service';
 
@@ -214,6 +215,7 @@ export class EgressGatewaySupervisorService
     private readonly features: FeatureFlagsService,
     private readonly attacher: EgressGatewayAttachService,
     private readonly sweeper: EgressGatewaySweeperService,
+    private readonly devices: EgressGatewayDevicesService,
   ) {}
 
   /** Follows the feature: re-discovers every gateway while it is on and stops while it is off. */
@@ -298,6 +300,7 @@ export class EgressGatewaySupervisorService
     const busy = isBusy(runtime.work) ? runtime.work.done : Promise.resolve();
     this.runtimes.delete(id);
     this.release(runtime);
+    if (runtime.health.state !== this.state(id)) this.devices.routeChanged(id);
     if (!this.runtimes.size) {
       clearInterval(this.pollTimer);
       this.pollTimer = undefined;
@@ -971,6 +974,7 @@ export class EgressGatewaySupervisorService
       this.logger.log(
         `Egress gateway ${runtime.id} is ${runtime.health.state} (was ${previous})${runtime.health.reason ? `: ${runtime.health.reason}` : '.'}`,
       );
+      this.devices.routeChanged(runtime.id);
     }
   }
 

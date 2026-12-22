@@ -193,6 +193,8 @@ export interface EgressRoutedDevicesSource {
   countRouted(): Promise<Map<string, number>>;
   /** The devices that still exist among the ids. */
   findDevices(ids: readonly string[]): Promise<EgressGatewayDevice[]>;
+  /** The gateway's name or state changed, which its devices show as their route. */
+  routeChanged(gatewayId: string): Promise<void>;
 }
 
 /**

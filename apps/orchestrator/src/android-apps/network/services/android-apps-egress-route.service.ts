@@ -60,6 +60,8 @@ export class AndroidAppsEgressRouteService
           this.applications.listEgressRouted(gatewayId),
         countRouted: () => this.applications.countEgressRouted(),
         findDevices: (ids) => this.applications.findDeviceNames(ids),
+        routeChanged: (gatewayId) =>
+          this.writer.announceEgressGateway(gatewayId),
       }),
     );
   }

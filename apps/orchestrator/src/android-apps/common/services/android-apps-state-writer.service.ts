@@ -236,7 +236,13 @@ export class AndroidAppsStateWriter {
     return true;
   }
 
-  private announce({ ownerUserId }: StoredDevice) {
+  /** Devices show the name and state of their gateway, though none of it is saved with them. */
+  async announceEgressGateway(gatewayId: string) {
+    const owners = await this.applications.findEgressRoutedOwners(gatewayId);
+    for (const ownerUserId of owners) this.announce({ ownerUserId });
+  }
+
+  private announce({ ownerUserId }: Pick<StoredDevice, 'ownerUserId'>) {
     this.changes.publish('devices', { ownerUserId });
   }
 }

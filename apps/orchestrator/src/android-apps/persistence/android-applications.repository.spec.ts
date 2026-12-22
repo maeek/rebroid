@@ -124,6 +124,48 @@ describe('Android application runtime observations', () => {
     expect(navigation[0].statusMessage).toBeUndefined();
   });
 
+  it('announces a gateway change once to each owner of a device routed through it', async () => {
+    for (const id of ['vpn', 'other'])
+      await database.query(
+        `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+         VALUES (?, ?, ?, ?, ?)`,
+        [id, id, id, id, id === 'vpn' ? 0 : 1],
+      );
+    const routes: [string | null, string | null][] = [
+      ['alice', 'vpn'],
+      ['alice', 'vpn'],
+      [null, 'vpn'],
+      ['bob', 'other'],
+      ['carol', null],
+    ];
+    for (const [index, [ownerUserId, egressGatewayId]] of routes.entries())
+      await apps.save(
+        apps.create({
+          name: `App ${index}`,
+          containerImage: 'fixture',
+          containerName: `app-${index}`,
+          networkName: `app-${index}`,
+          volumeName: `app-${index}`,
+          networkPolicyAllowCidrs: '[]',
+          ownerUserId,
+          egressGatewayId,
+        }),
+      );
+    const announced = jest.fn();
+    const writer = new AndroidAppsStateWriter(
+      repository,
+      new AndroidAppsStatusService(),
+      {} as never,
+      { publish: announced },
+    );
+
+    await writer.announceEgressGateway('vpn');
+
+    expect(announced).toHaveBeenCalledTimes(2);
+    for (const ownerUserId of ['alice', null])
+      expect(announced).toHaveBeenCalledWith('devices', { ownerUserId });
+  });
+
   it('records viewer activity only for the owner and the current runtime version', async () => {
     const app = await makeApp();
     await apps.update(app.id, { ownerUserId: 'owner' });

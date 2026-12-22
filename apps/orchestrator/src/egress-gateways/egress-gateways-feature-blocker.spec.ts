@@ -52,6 +52,7 @@ describe('EgressGatewaysFeatureBlocker', () => {
     devices.registerRoutedDevices({
       listRouted: () => deviceRows('egressGatewayId IS NOT NULL'),
       countRouted: async () => new Map(),
+      routeChanged: async () => {},
       findDevices: (ids) =>
         deviceRows(`id IN (${ids.map(() => '?').join(', ')})`, [...ids]),
     });

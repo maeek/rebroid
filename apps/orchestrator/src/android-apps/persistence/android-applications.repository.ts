@@ -265,6 +265,17 @@ export class AndroidApplicationsRepository
     return rows.map(({ id, name }) => ({ id, name }));
   }
 
+  /** Each owner of a device routed through the gateway once; null stands for devices without one. */
+  async findEgressRoutedOwners(egressGatewayId: string) {
+    const rows = await this.applications
+      .createQueryBuilder('app')
+      .select('app.ownerUserId', 'ownerUserId')
+      .distinct(true)
+      .where('app.egressGatewayId = :egressGatewayId', { egressGatewayId })
+      .getRawMany<{ ownerUserId: string | null }>();
+    return rows.map(({ ownerUserId }) => ownerUserId);
+  }
+
   /** Routed device counts by gateway id; gateways without devices are absent. */
   async countEgressRouted() {
     const rows = await this.applications

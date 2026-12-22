@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { getErrorMessage } from '../../common/error-message';
 import type {
   EgressGatewayDevice,
   EgressPendingRestoresSource,
@@ -15,6 +16,7 @@ const byName = (left: EgressGatewayDevice, right: EgressGatewayDevice) =>
  */
 @Injectable()
 export class EgressGatewayDevicesService {
+  private readonly logger = new Logger(EgressGatewayDevicesService.name);
   private readonly routed = new Set<EgressRoutedDevicesSource>();
   private readonly pendingRestores = new Set<EgressPendingRestoresSource>();
 
@@ -30,6 +32,18 @@ export class EgressGatewayDevicesService {
     return () => {
       this.pendingRestores.delete(source);
     };
+  }
+
+  /** Tells the devices of the gateway that its name or state changed. Never throws, and nothing waits for it. */
+  routeChanged(gatewayId: string) {
+    for (const source of this.routed)
+      source
+        .routeChanged(gatewayId)
+        .catch((error: unknown) =>
+          this.logger.warn(
+            `Could not announce a change of egress gateway ${gatewayId}: ${getErrorMessage(error)}`,
+          ),
+        );
   }
 
   /** Routed device counts by gateway id; gateways without devices are absent. */
