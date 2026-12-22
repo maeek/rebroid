@@ -1,9 +1,8 @@
 import { androidApplicationResourceLimits } from '@rebroid/core/android/redroid-runtime'
 import { useTranslations } from 'next-intl'
-import { FormField } from '@/components/ui/form-field'
 import { NumberSliderField } from '@/components/ui/number-slider-field'
 import { HostResourceTotal } from '@/shared/ui/platform/host-resource-total'
-import { lifecycleFieldClassName } from './app-form-utils'
+import { SettingsField } from '@/shared/ui/settings/settings-layout'
 import type { ResourceLimitBounds } from '@/shared/contracts/system-resources'
 
 const { memoryLimitMb, cpuLimitCpus } = androidApplicationResourceLimits
@@ -33,7 +32,7 @@ export const AppResourceLimitFields = ({
   const t = useTranslations('applications.components.lifecycle')
   return (
     <>
-      <FormField
+      <SettingsField
         label={t('ramLimit')}
         resetAction={
           !disabled && values.memoryLimitMb.trim()
@@ -50,8 +49,8 @@ export const AppResourceLimitFields = ({
           />
         }
         hintPending={resourceLimits === null}
-        layout='vertical'
-        className={lifecycleFieldClassName}
+        wide
+        contentClassName='items-start'
         controlOwnsLoading
       >
         <NumberSliderField
@@ -70,8 +69,8 @@ export const AppResourceLimitFields = ({
           clampOnBlur={false}
           onValueChange={value => onChange({ memoryLimitMb: value })}
         />
-      </FormField>
-      <FormField
+      </SettingsField>
+      <SettingsField
         label={t('cpuLimit')}
         resetAction={
           !disabled && values.cpuLimitCpus.trim()
@@ -88,8 +87,8 @@ export const AppResourceLimitFields = ({
           />
         }
         hintPending={resourceLimits === null}
-        layout='vertical'
-        className={lifecycleFieldClassName}
+        wide
+        contentClassName='items-start'
         controlOwnsLoading
       >
         <NumberSliderField
@@ -109,7 +108,7 @@ export const AppResourceLimitFields = ({
           clampOnBlur={false}
           onValueChange={value => onChange({ cpuLimitCpus: value })}
         />
-      </FormField>
+      </SettingsField>
     </>
   )
 }

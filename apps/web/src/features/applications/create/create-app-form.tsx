@@ -295,7 +295,7 @@ const CreateAppFormContent = ({
   const display = customDisplay ? (customDisplayConfig ?? null) : displayProfile
   const displayKindLabel = t(`displayKind.${displayKind(formValues.redroidDisplayProfileId)}`)
   const androidVersion = selectedImageMetadata?.metadata.androidVersion ?? null
-  const networkSummary = restrictedNetwork ? t('networkSummary.restricted') : t('networkSummary.unrestricted')
+  const networkSummary = restrictedNetwork ? t('networkSummary.restricted') : null
   const trimmedName = formValues.name.trim()
   const isBusy = isCreating || apk.isUploadingApk || icon.pending || definitionImport.pending
   // Anything beyond a blank form, a preselected APK included, is worth a Create bar in the navigation's place.

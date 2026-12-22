@@ -30,13 +30,7 @@ import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
 import { AppResourceLayout, AppResourceOverviewLayout } from '@/shared/ui/device-page/app-resource-layout'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import {
-  SettingsBlock,
-  SettingsField,
-  SettingsItem,
-  SettingsSection,
-  SettingsSections
-} from '@/shared/ui/settings/settings-layout'
+import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { AppLoadingDisplayContext } from './app-loading-display-context'
 import { AppConfigurationSummary } from './app-resource-home'
 import { AppResourceNavigation } from './app-resource-navigation'
@@ -200,16 +194,14 @@ export const AppManagePageSkeleton = () => {
                 </SettingsItem>
               </SettingsSection>
               <SettingsSection title={t('form.sectionLifecycle')}>
-                <SettingsBlock>
-                  <AppLifecycleFields
-                    disabled
-                    showSession
-                    showResources
-                    values={values}
-                    resourceLimits={null}
-                    onChange={noop}
-                  />
-                </SettingsBlock>
+                <AppLifecycleFields
+                  disabled
+                  showSession
+                  showResources
+                  values={values}
+                  resourceLimits={null}
+                  onChange={noop}
+                />
               </SettingsSection>
             </SettingsSections>
           </EditorFormContext.Provider>

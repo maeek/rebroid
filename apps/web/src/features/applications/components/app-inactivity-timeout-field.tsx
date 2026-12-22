@@ -2,12 +2,11 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { FormField } from '@/components/ui/form-field'
 import { NumberInput } from '@/components/ui/number-input'
 import { Switch } from '@/components/ui/switch'
 import { keepRunningSeconds, maxIdleMinutes, minutesText, secondsText } from '@/shared/model/settings/idle-timeout'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
-import { lifecycleFieldClassName } from './app-form-utils'
+import { SettingsField } from '@/shared/ui/settings/settings-layout'
 
 const keepRunning = String(keepRunningSeconds)
 
@@ -35,12 +34,11 @@ export const AppInactivityTimeoutField = ({
   )
   return (
     <>
-      <FormField
+      <SettingsField
         label={t('keepRunning')}
         modified={modified && Boolean(modified.inactivityTimeoutSeconds && keepsRunning)}
         error={keepsRunning ? timeoutError : undefined}
         description={t('keepRunningDescription')}
-        layout='horizontal'
       >
         <Switch
           checked={keepsRunning}
@@ -50,14 +48,12 @@ export const AppInactivityTimeoutField = ({
             onChange({ inactivityTimeoutSeconds: checked ? keepRunning : timeout })
           }}
         />
-      </FormField>
-      <FormField
+      </SettingsField>
+      <SettingsField
         label={t('inactivityTimeout')}
         modified={modified && Boolean(modified.inactivityTimeoutSeconds && !keepsRunning)}
         error={keepsRunning ? undefined : timeoutError}
         description={keepsRunning ? t('inactivityTimeoutKeepRunning') : t('inactivityTimeoutDescription')}
-        layout='vertical'
-        className={lifecycleFieldClassName}
       >
         <NumberInput
           name='inactivityTimeoutSeconds'
@@ -70,7 +66,7 @@ export const AppInactivityTimeoutField = ({
           unit={t('minutes')}
           onChange={event => onChange({ inactivityTimeoutSeconds: secondsText(event.target.value) })}
         />
-      </FormField>
+      </SettingsField>
     </>
   )
 }

@@ -28,7 +28,7 @@ type CreateAppEnvironmentSectionProps = {
   canChangeContainerArgs: boolean
   canConfigureEgress: boolean
   canUseInternet: boolean
-  networkSummary: string
+  networkSummary: string | null
   /** The gateways to choose from; the Internet route field is shown only when set. */
   egressGateways?: EgressGatewayOptions
   canManageGateways?: boolean
@@ -186,22 +186,21 @@ export const CreateAppEnvironmentSection = ({
             </Button>
           </SettingsItem>
           {/* Kept mounted while hidden: submit-time validation reads these inputs from the form. */}
-          <SettingsBlock
+          <div
+            id={limitsId}
             hidden={!limitsExpanded}
-            className='max-w-3xl'
+            className='divide-y divide-surface-border/45'
           >
-            <div id={limitsId}>
-              <AppLifecycleFields
-                values={values}
-                disabled={disabled}
-                resourceLimits={lifecycle.resourceLimits}
-                showSession={lifecycle.showSession}
-                showResources={lifecycle.showResources}
-                onChange={onChange}
-                errors={lifecycle.errors}
-              />
-            </div>
-          </SettingsBlock>
+            <AppLifecycleFields
+              values={values}
+              disabled={disabled}
+              resourceLimits={lifecycle.resourceLimits}
+              showSession={lifecycle.showSession}
+              showResources={lifecycle.showResources}
+              onChange={onChange}
+              errors={lifecycle.errors}
+            />
+          </div>
         </>
       ) : null}
 

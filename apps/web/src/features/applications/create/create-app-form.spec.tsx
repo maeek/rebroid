@@ -103,13 +103,13 @@ describe('Create app failure feedback', () => {
     vi.mocked(submitCreateApplicationAction).mockReset()
   })
 
-  it('hides network controls and omits policy fields when Firewall is disabled', async () => {
+  it('hides the networking row and omits policy fields when Firewall is disabled', async () => {
     vi.mocked(submitCreateApplicationAction).mockResolvedValueOnce(
       actionOk({ id: '6d8b5e09-e4bf-4568-9aa9-0572237c04d3' })
     )
     renderForm()
     expect(screen.queryByText('Network access')).toBeNull()
-    expect(screen.getByText('Unrestricted internet access')).toBeVisible()
+    expect(screen.queryByText('Networking')).toBeNull()
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create device' }))
 

@@ -53,7 +53,7 @@ import { hasPermission } from '@/shared/permissions/permissions'
 import { AppResourceHeader } from '@/shared/ui/device-page/app-resource-layout'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent } from '@/shared/ui/page/page-layout'
-import { SettingsBlock, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
+import { SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { appRuntimeFields, type AppRuntimeFieldErrors } from '../model/app-runtime-settings'
@@ -434,18 +434,16 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
 
               {canChangeSessionLimit || canChangeResources ? (
                 <SettingsSection title={t('sectionLifecycle')}>
-                  <SettingsBlock>
-                    <AppLifecycleFields
-                      disabled={isSaving}
-                      showSession={canChangeSessionLimit}
-                      showResources={canChangeResources}
-                      values={draft}
-                      resourceLimits={resourceLimits}
-                      onChange={updateRuntime}
-                      modified={modified}
-                      errors={{ ...runtimeErrors, ...runtimeValidation.errors }}
-                    />
-                  </SettingsBlock>
+                  <AppLifecycleFields
+                    disabled={isSaving}
+                    showSession={canChangeSessionLimit}
+                    showResources={canChangeResources}
+                    values={draft}
+                    resourceLimits={resourceLimits}
+                    onChange={updateRuntime}
+                    modified={modified}
+                    errors={{ ...runtimeErrors, ...runtimeValidation.errors }}
+                  />
                 </SettingsSection>
               ) : null}
             </SettingsSections>

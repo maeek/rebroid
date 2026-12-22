@@ -33,8 +33,8 @@ export const CreateAppNetworking = ({
   disabled: boolean
   canConfigureEgress: boolean
   canUseInternet: boolean
-  /** What the device gets when this person cannot change network access. */
-  networkSummary: string
+  /** The limit on the device when this person cannot change network access; null when there is none. */
+  networkSummary: string | null
   /** The gateways to choose from; the internet route is shown only when set. */
   egressGateways?: EgressGatewayOptions
   canManageGateways?: boolean
@@ -67,6 +67,8 @@ export const CreateAppNetworking = ({
     .filter(Boolean)
     .join(' · ')
   const changeable = canConfigureEgress || egressGateways !== undefined
+  // With no firewall every device has full access, so there is neither a choice nor a limit to show.
+  if (!changeable && networkSummary === null) return null
 
   return (
     <>

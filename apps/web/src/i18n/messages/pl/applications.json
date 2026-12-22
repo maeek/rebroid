@@ -361,7 +361,6 @@
         "internet": "Internet, ale bez Twojej sieci lokalnej i innych sieci prywatnych.",
         "unrestricted": "Dowolne miejsce docelowe, w tym Twoja sieć lokalna."
       },
-      "modeDescriptionNoInternet": "{description} Opcje Tylko internet i Bez ograniczeń wymagają uprawnienia do korzystania z internetu.",
       "allowedLocal": "Dozwolone lokalne miejsca docelowe",
       "allowed": "Dozwolone miejsca docelowe",
       "count": "{count, plural, one {# miejsce docelowe} few {# miejsca docelowe} many {# miejsc docelowych} other {# miejsca docelowego}}",
@@ -472,8 +471,7 @@
         "custom": "Własny ekran"
       },
       "networkSummary": {
-        "restricted": "Tylko zatwierdzone miejsca docelowe",
-        "unrestricted": "Nieograniczony dostęp do internetu"
+        "restricted": "Tylko zatwierdzone miejsca docelowe"
       },
       "chooseGateway": "Wybierz bramę albo pozostaw urządzenie z połączeniem bezpośrednim.",
       "reviewFields": "Sprawdź zaznaczone pola i spróbuj ponownie.",

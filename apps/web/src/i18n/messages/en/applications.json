@@ -361,7 +361,6 @@
         "internet": "The internet, but not your local network or other private networks.",
         "unrestricted": "Any destination, including your local network."
       },
-      "modeDescriptionNoInternet": "{description} Internet only and Unrestricted need permission to use the internet.",
       "allowedLocal": "Allowed local destinations",
       "allowed": "Allowed destinations",
       "count": "{count, plural, one {# destination} other {# destinations}}",
@@ -472,8 +471,7 @@
         "custom": "Custom display"
       },
       "networkSummary": {
-        "restricted": "Approved destinations only",
-        "unrestricted": "Unrestricted internet access"
+        "restricted": "Approved destinations only"
       },
       "chooseGateway": "Choose a gateway, or keep the device Direct.",
       "reviewFields": "Review the highlighted fields and try again.",

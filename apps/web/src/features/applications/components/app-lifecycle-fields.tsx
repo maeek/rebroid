@@ -3,6 +3,7 @@ import { AppResourceLimitFields } from './app-resource-limit-fields'
 import type { AppRuntimeFieldErrors, AppRuntimeFields, AppRuntimeSettingsDraft } from '../model/app-runtime-settings'
 import type { ResourceLimitBounds } from '@/shared/contracts/system-resources'
 
+/** The idle and resource rows of a settings panel. */
 export const AppLifecycleFields = ({
   values,
   resourceLimits,
@@ -22,7 +23,7 @@ export const AppLifecycleFields = ({
   modified?: AppRuntimeFields
   disabled?: boolean
 }) => (
-  <div className='@container/lifecycle grid divide-y divide-surface-border/60 *:not-first:pt-4 *:not-last:pb-4'>
+  <>
     {showSession ? (
       <AppInactivityTimeoutField
         modified={modified}
@@ -43,5 +44,5 @@ export const AppLifecycleFields = ({
         disabled={disabled}
       />
     ) : null}
-  </div>
+  </>
 )
