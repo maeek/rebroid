@@ -4,6 +4,7 @@ import {
   type FieldDeviceKind,
   type MachineDefinition,
   type MachineDefinitionChange,
+  type SnapshotDefinitionChange,
   supportsDeviceFields,
 } from '@rebroid/libvirt-adapter/contracts';
 
@@ -63,3 +64,24 @@ export const refusedForOwner = (
   }
   return errors;
 };
+
+/** The amounts an owner may set, as a snapshot's comparison names them. */
+const ownerSettings = ['vcpus', 'memoryMiB'];
+
+/**
+ * Whether a revert changes only what an owner may change themselves. A device
+ * it brings back is refused: an administrator may have taken it away.
+ */
+export const ownerMayRevert = (
+  changes: readonly SnapshotDefinitionChange[],
+): boolean =>
+  changes.every((change) => {
+    if (change.scope === 'setting') return ownerSettings.includes(change.name);
+    if (change.change !== 'changed') return change.change === 'removed';
+    return (
+      !change.beyondFields &&
+      change.fields.every((field) =>
+        ownerDeviceFields[change.kind].includes(field),
+      )
+    );
+  });

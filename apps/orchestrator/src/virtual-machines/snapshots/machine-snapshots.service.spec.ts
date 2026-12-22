@@ -1,4 +1,7 @@
-import type { LibvirtMachineSnapshotsPort } from '@rebroid/libvirt-adapter/contracts';
+import type {
+  LibvirtMachineSnapshotsPort,
+  SnapshotDefinitionChange,
+} from '@rebroid/libvirt-adapter/contracts';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { MachineClaims } from '../lifecycle/machine-claims.service';
 import type { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
@@ -24,6 +27,9 @@ const world = (state = 'running') => {
   const port = {
     list: jest.fn(async () => [snapshot]),
     create: jest.fn(async () => ({ ...snapshot, name: 'next' })),
+    definitionChanges: jest.fn(
+      async (): Promise<SnapshotDefinitionChange[]> => [],
+    ),
     revert: jest.fn(async () => undefined),
     delete: jest.fn(async () => undefined),
   } satisfies LibvirtMachineSnapshotsPort;
@@ -77,6 +83,64 @@ describe('MachineSnapshotsService', () => {
     expect(port.create).toHaveBeenCalled();
     expect(port.revert).toHaveBeenCalled();
     expect(port.delete).toHaveBeenCalled();
+  });
+
+  const changed = (fields: string[], beyondFields = false) =>
+    ({
+      scope: 'device',
+      id: 'disk:vda',
+      kind: 'disk',
+      change: 'changed',
+      fields,
+      beyondFields,
+    }) as const;
+
+  it.each<[string, SnapshotDefinitionChange[]]>([
+    ['a limit set since', [{ scope: 'setting', name: 'memtune' }]],
+    ['another image format', [changed(['bus', 'format'])]],
+    ['a setting no field shows', [changed(['bus'], true)]],
+    [
+      'a device taken away since',
+      [{ ...changed([]), change: 'added', id: 'disk:vdb' }],
+    ],
+  ])(
+    'refuses an owner a revert that undoes %s, and not an administrator',
+    async (_what, changes) => {
+      const { service, port } = world();
+      port.definitionChanges.mockResolvedValue(changes);
+
+      await expect(
+        service.revert(userContext(owner), ref, 'base'),
+      ).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'snapshot_reserved_hardware' },
+      });
+      expect(port.revert).not.toHaveBeenCalled();
+
+      await service.revert(userContext(admin), ref, 'base');
+      expect(port.revert).toHaveBeenCalled();
+    },
+  );
+
+  it('lets an owner revert what they may change themselves', async () => {
+    const { service, port } = world();
+    port.definitionChanges.mockResolvedValue([
+      { scope: 'setting', name: 'vcpus' },
+      { scope: 'setting', name: 'memoryMiB' },
+      changed(['bus']),
+      { ...changed([]), change: 'removed', id: 'disk:vdb' },
+    ]);
+    await service.revert(userContext(owner), ref, 'base');
+    expect(port.revert).toHaveBeenCalled();
+  });
+
+  it('does not revert for an owner when the snapshot cannot be compared', async () => {
+    const { service, port } = world();
+    port.definitionChanges.mockRejectedValue(new Error('unsupported'));
+    await expect(
+      service.revert(userContext(owner), ref, 'base'),
+    ).rejects.toThrow('unsupported');
+    expect(port.revert).not.toHaveBeenCalled();
   });
 
   it('hides the snapshots of a machine the caller does not see', async () => {

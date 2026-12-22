@@ -535,6 +535,20 @@ export const operationSamples: OperationSamples = {
       args: [ref, { name: 'before', description: 'the update' }],
       result: snapshot,
     },
+    definitionChanges: {
+      args: [ref, 'before'],
+      result: [
+        {
+          scope: 'device',
+          id: 'disk:vda',
+          kind: 'disk',
+          change: 'changed',
+          fields: ['bus'],
+          beyondFields: false,
+        },
+        { scope: 'setting', name: 'vcpus' },
+      ],
+    },
     revert: { args: [ref, 'before'], result: nothing },
     delete: { args: [ref, 'before'], result: nothing },
   },

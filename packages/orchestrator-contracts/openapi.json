@@ -11531,7 +11531,7 @@
             }
           }
         },
-        "summary": "Returns the machine to the snapshot: its disks, and its memory and power state when the snapshot has them. What happened since is lost. A revert that brings a stopped machine back running counts against the open-machine limit. Returns the machine read again.",
+        "summary": "Returns the machine to the snapshot: its disks, and its memory and power state when the snapshot has them. What happened since is lost. A revert that brings a stopped machine back running counts against the open-machine limit. The machine’s hardware settings come back too: for an owner-scoped caller, 403 `snapshot_reserved_hardware` when that changes one that only administrators set. Returns the machine read again.",
         "tags": [
           "virtual-machines"
         ]
@@ -34774,6 +34774,7 @@
               "definition_invalid",
               "definition_conflict",
               "snapshot_exists",
+              "snapshot_reserved_hardware",
               "machine_exists",
               "volume_exists",
               "machine_running",

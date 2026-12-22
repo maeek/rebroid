@@ -87,7 +87,7 @@ export class MachineSnapshotsController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Returns the machine to the snapshot: its disks, and its memory and power state when the snapshot has them. What happened since is lost. A revert that brings a stopped machine back running counts against the open-machine limit. Returns the machine read again.',
+      'Returns the machine to the snapshot: its disks, and its memory and power state when the snapshot has them. What happened since is lost. A revert that brings a stopped machine back running counts against the open-machine limit. The machine’s hardware settings come back too: for an owner-scoped caller, 403 `snapshot_reserved_hardware` when that changes one that only administrators set. Returns the machine read again.',
   })
   @ApiOpenMachineQuota()
   @ApiOkResponse({ type: MachineActionResponseDto })

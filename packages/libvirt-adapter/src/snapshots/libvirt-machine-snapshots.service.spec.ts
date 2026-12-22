@@ -1,4 +1,8 @@
-import { ErrorNumber } from '@rebroid/libvirt-rpc';
+import {
+  DomainSnapshotXMLFlags,
+  DomainXMLFlags,
+  ErrorNumber,
+} from '@rebroid/libvirt-rpc';
 import { mapLibvirtError } from '../connection/error-mapping';
 import type { HostCallFunction } from '../connection/host-call';
 import { domainHandle } from '../inventory/handles';
@@ -83,5 +87,37 @@ describe('LibvirtMachineSnapshotsService', () => {
     await expect(service.list({ ...ref, uuid: 'nope' })).rejects.toMatchObject({
       kind: 'NotFound',
     });
+  });
+
+  it('compares a snapshot with the stored definition, both with secrets', async () => {
+    const domain = (vcpus: number) =>
+      `<domain type="kvm"><vcpu>${vcpus}</vcpu></domain>`;
+    const read = {
+      libVersion: 10_000_000,
+      domainLookupByUuid: jest.fn(async () => ({ dom })),
+      domainSnapshotLookupByName: jest.fn(async () => ({
+        snap: { name: 'old', dom },
+      })),
+      domainSnapshotGetXmlDesc: jest.fn(async () => ({
+        xml: `<domainsnapshot>${domain(1)}</domainsnapshot>`,
+      })),
+      domainGetXmlDesc: jest.fn(async () => ({ xml: domain(2) })),
+    };
+    const comparing = new LibvirtMachineSnapshotsService({
+      call: (_options: unknown, fn: HostCallFunction<unknown>) =>
+        callOn(read, fn),
+    } as never);
+
+    await expect(comparing.definitionChanges(ref, 'old')).resolves.toEqual([
+      { scope: 'setting', name: 'vcpus' },
+    ]);
+    expect(read.domainSnapshotGetXmlDesc).toHaveBeenCalledWith(
+      { snap: { name: 'old', dom }, flags: DomainSnapshotXMLFlags.SECURE },
+      expect.anything(),
+    );
+    expect(read.domainGetXmlDesc).toHaveBeenCalledWith(
+      { dom, flags: DomainXMLFlags.INACTIVE | DomainXMLFlags.SECURE },
+      expect.anything(),
+    );
   });
 });

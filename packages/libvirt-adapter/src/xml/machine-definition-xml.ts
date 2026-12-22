@@ -509,6 +509,12 @@ const listEntries = (devices: Element | null): Entry[] => {
   return entries;
 };
 
+/** The disks, interfaces and displays of a domain, with the fields the editor shows. */
+export const fieldDevicesOf = (root: Element) =>
+  listEntries(firstChild(root, 'devices')).flatMap(({ kind, ...entry }) =>
+    supportsDeviceFields(kind) ? [{ ...entry, kind }] : [],
+  );
+
 // SECURE domain XML includes graphics passwords and HTTP cookies on network disks.
 // Never send them to the editor. Replacing a cookie-bearing fragment would either
 // discard credentials or forward them to a different source.
@@ -760,6 +766,17 @@ const writers: Readonly<
   >
 > = { disk: writeDisk, interface: writeInterface, graphics: writeGraphics };
 
+/** A copy of a device's element with other fields. What no field shows stays. */
+export const withDeviceFields = (
+  document: XmlDocument,
+  device: { kind: FieldDeviceKind; element: Element; fields: DefinitionFields },
+  fields: DefinitionFields,
+): Element => {
+  const copy = device.element.cloneNode(true) as Element;
+  writers[device.kind](document, copy, fields, device.fields);
+  return copy;
+};
+
 const randomMac = () =>
   `52:54:00:${randomBytes(3)
     .toString('hex')
@@ -795,7 +812,7 @@ const applyResources = (
     bad('memoryMiB');
   }
   if (errors.length > 0) return false;
-  const current = readDefinitionXmlOf(root);
+  const current = resourcesOf(root);
   let changed = false;
   if (current.vcpus !== resources.vcpus) {
     changed = true;
@@ -837,7 +854,8 @@ const applyResources = (
   return changed;
 };
 
-const readDefinitionXmlOf = (root: Element) => {
+/** A domain's processors and memory. */
+export const resourcesOf = (root: Element) => {
   const vcpu = firstChild(root, 'vcpu');
   const bytes = bytesOf(firstChild(root, 'memory'), 'KiB');
   return {
@@ -911,7 +929,7 @@ export const editDefinitionXml = (
     change.resources &&
     cpu &&
     firstChild(cpu, 'topology') &&
-    readDefinitionXmlOf(root).vcpus !== change.resources.vcpus;
+    resourcesOf(root).vcpus !== change.resources.vcpus;
   let changed = change.resources
     ? applyResources(document, root, change.resources, errors)
     : false;
@@ -1275,7 +1293,7 @@ function applyTuning(doc: XmlDocument, patch: Record<string, string>) {
   if ('sockets' in patch || 'threads' in patch) {
     const cpu = ensureChild(doc, root, 'cpu'),
       top = ensureChild(doc, cpu, 'topology');
-    const n = readDefinitionXmlOf(root).vcpus;
+    const n = resourcesOf(root).vcpus;
     if (
       !n ||
       ![next.sockets, next.threads].every((x) => /^[1-9]\d{0,2}$/.test(x))

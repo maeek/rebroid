@@ -51,6 +51,7 @@ import type {
 } from '../contracts/libvirt-machine-provisioning';
 import type {
   MachineSnapshot,
+  SnapshotDefinitionChange,
   SnapshotLocation,
 } from '../contracts/libvirt-machine-snapshots';
 import type { MachineStats } from '../contracts/libvirt-machine-stats';
@@ -695,6 +696,20 @@ export const machineSnapshot = schemaOf<MachineSnapshot>()(
     memory: snapshotLocation,
     disks: listOf(z.object({ target: text, location: snapshotLocation })),
   }),
+);
+
+export const snapshotDefinitionChange = schemaOf<SnapshotDefinitionChange>()(
+  z.discriminatedUnion('scope', [
+    z.object({
+      scope: z.literal('device'),
+      id: text,
+      kind: z.enum(['disk', 'interface', 'graphics']),
+      change: z.enum(['added', 'removed', 'changed']),
+      fields: listOf(text),
+      beyondFields: z.boolean(),
+    }),
+    z.object({ scope: z.literal('setting'), name: text }),
+  ]),
 );
 
 export const blockJob = schemaOf<BlockJob>()(

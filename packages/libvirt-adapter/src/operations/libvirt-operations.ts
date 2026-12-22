@@ -161,6 +161,10 @@ export const libvirtOperations = {
     create: change([ref, args.snapshotRequest], results.machineSnapshot, {
       deadlineMs: 11 * MINUTE,
     }),
+    definitionChanges: read(
+      [ref, args.text],
+      listOf(results.snapshotDefinitionChange),
+    ),
     // U
     revert: change([ref, args.text], nothing, { deadlineMs: 11 * MINUTE }),
     // G

@@ -1,5 +1,7 @@
 import {
   DomainSnapshotCreateFlags,
+  DomainSnapshotXMLFlags,
+  DomainXMLFlags,
   ErrorNumber,
   LibvirtError,
   type LibvirtClient,
@@ -13,11 +15,14 @@ import type { MachineRef } from '../contracts/libvirt-host';
 import type {
   LibvirtMachineSnapshotsPort,
   MachineSnapshot,
+  SnapshotDefinitionChange,
   SnapshotRequest,
 } from '../contracts/libvirt-machine-snapshots';
+import { readDomainXml } from '../inventory/domain-xml';
 import { domainHandle } from '../inventory/handles';
 import { READ_CONCURRENCY, together, xmlReader } from '../inventory/read-calls';
 import { subjectOf, uuidBytes } from '../inventory/uuid';
+import { definitionChangesOf } from './snapshot-definition';
 import { bySnapshotAge, snapshotOf, snapshotRequestXml } from './snapshot-xml';
 
 const logger = adapterLogger('LibvirtMachineSnapshots');
@@ -27,7 +32,7 @@ const parsed = xmlReader(logger, "A snapshot's XML could not be read.");
 /** Writing or reverting a snapshot copies the guest's memory and can take minutes. */
 const snapshotDeadlineMs = 10 * 60_000;
 
-/** Snapshot XML is read without `SECURE`: the domain it embeds then carries no console passwords. */
+/** Without `SECURE`, the domain that a snapshot's XML embeds carries no console passwords. */
 const publicXml = 0;
 
 /**
@@ -92,6 +97,35 @@ export class LibvirtMachineSnapshotsService implements LibvirtMachineSnapshotsPo
         );
         const xml = await this.xmlOf(client, snap, callSignal);
         return parsed(() => snapshotOf(xml, true));
+      },
+    );
+  }
+
+  /** Both sides are read with their secrets, so that a replaced console password counts. Only names leave this. */
+  definitionChanges(
+    ref: MachineRef,
+    name: string,
+    signal?: AbortSignal,
+  ): Promise<SnapshotDefinitionChange[]> {
+    return this.host.call(
+      { procedure: 'domainSnapshotGetXmlDesc', lane: 'read', signal },
+      async (client, callSignal) => {
+        const snap = await this.snapshot(client, ref, name, callSignal);
+        const [snapshot, stored] = await together([
+          client.domainSnapshotGetXmlDesc(
+            { snap, flags: DomainSnapshotXMLFlags.SECURE },
+            { signal: callSignal },
+          ),
+          readDomainXml(
+            client,
+            {
+              dom: domainHandle(uuidBytes(ref.uuid)),
+              flags: DomainXMLFlags.INACTIVE | DomainXMLFlags.SECURE,
+            },
+            callSignal,
+          ),
+        ]);
+        return parsed(() => definitionChangesOf(snapshot.xml, stored));
       },
     );
   }

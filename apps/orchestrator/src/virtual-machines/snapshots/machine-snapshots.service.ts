@@ -1,4 +1,9 @@
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
 import { errorBody } from '../../common/errors/error-body';
 import {
   LibvirtAdapterError,
@@ -8,6 +13,7 @@ import {
   type MachineSnapshot,
   type SnapshotRequest,
 } from '@rebroid/libvirt-adapter/contracts';
+import { ownerMayRevert } from '../definition/owner-hardware-policy';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type {
   MachineActionContext,
@@ -77,7 +83,11 @@ export class MachineSnapshotsService {
     );
   }
 
-  /** Returns the machine as it is after the revert. */
+  /**
+   * Returns the machine as it is after the revert. A snapshot brings back the
+   * machine's definition too, so for an owner it is refused with 403
+   * `snapshot_reserved_hardware` when that changes what only administrators set.
+   */
   async revert(
     context: MachineActionContext,
     ref: MachineRef,
@@ -93,6 +103,9 @@ export class MachineSnapshotsService {
           (snapshot) => snapshot.name === name,
         );
         if (!target) throw new LibvirtAdapterError('NotFound');
+        if (context.caller.scope !== 'all') {
+          await this.assertOwnerMayRevert(machine, name, signal);
+        }
         const revert = () => this.snapshots.revert(machine, name, signal);
         const { machine: before } = await this.model.readFresh(machine, signal);
         // A snapshot with memory brings the machine back running, so reverting a stopped one opens it.
@@ -119,6 +132,25 @@ export class MachineSnapshotsService {
       ref,
       { action: 'snapshot-delete' },
       (machine, signal) => this.snapshots.delete(machine, name, signal),
+    );
+  }
+
+  private async assertOwnerMayRevert(
+    machine: MachineRef,
+    name: string,
+    signal?: AbortSignal,
+  ) {
+    const changes = await this.snapshots.definitionChanges(
+      machine,
+      name,
+      signal,
+    );
+    if (ownerMayRevert(changes)) return;
+    throw new ForbiddenException(
+      errorBody(
+        'snapshot_reserved_hardware',
+        'The snapshot has other hardware settings than the machine, and only an administrator can change those.',
+      ),
     );
   }
 
