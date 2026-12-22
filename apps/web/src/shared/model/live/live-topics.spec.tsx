@@ -105,6 +105,33 @@ it('reads the queries of a topic at once, then at most every two seconds', async
   expect(readsOf('other')).toBe(0)
 })
 
+it('does not hold a query back behind a slow read of another one on the topic', async () => {
+  await openLive(
+    <>
+      <Reader
+        name='slow'
+        topics={['devices']}
+      />
+      <Reader
+        name='fast'
+        topics={['devices', 'virtual-machines']}
+      />
+    </>
+  )
+  const slow = Promise.withResolvers<string>()
+  reads.mockImplementation(name => (name === 'slow' ? slow.promise : Promise.resolve('answer')))
+
+  await changed('devices')
+  await changed('devices')
+  await wait(2_000)
+  expect(readsOf('fast')).toBe(2)
+  await wait(6_000)
+  expect(readsOf('slow')).toBe(1)
+  slow.resolve('answer')
+  await wait(0)
+  expect(readsOf('slow')).toBe(2)
+})
+
 it('reads every topic once when the stream is ready, the first time and again after it dropped', async () => {
   const heard = vi.fn()
   await open(
