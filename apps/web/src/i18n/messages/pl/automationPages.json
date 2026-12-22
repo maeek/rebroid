@@ -7,18 +7,18 @@
     "description": "Oczekujące i trwające uruchomienia wszystkich Twoich przepływów pracy.",
     "columns": {
       "workflow": "Uruchomienie przepływu pracy",
-      "target": "Urządzenie docelowe",
+      "target": "Maszyna",
       "status": "Stan",
       "queuedAt": "W kolejce od"
     },
     "viewRun": "Pokaż uruchomienie",
     "runId": "Uruchomienie {id}",
-    "openDevice": "Otwórz urządzenie",
     "search": "Szukaj aktywnych uruchomień",
     "searchDetail": "{target} · {status, select, queued {W kolejce} running {Trwa} other {{status}}}",
     "gridLabel": "Aktywne uruchomienia przepływów pracy",
     "emptyTitle": "Brak aktywnych uruchomień przepływów pracy",
-    "emptyDescription": "Tutaj pojawiają się przepływy pracy oczekujące w kolejce i trwające."
+    "emptyDescription": "Tutaj pojawiają się przepływy pracy oczekujące w kolejce i trwające.",
+    "openMachine": "Otwórz maszynę"
   },
   "allRuns": {
     "description": "Przeglądaj uruchomienia przepływów pracy.",

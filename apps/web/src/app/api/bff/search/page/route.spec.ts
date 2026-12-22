@@ -26,7 +26,7 @@ vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: so
 vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: sources.manifest }))
 vi.mock('@/server/orchestrator/automations/client', () => ({ orchestratorAutomationsClient: sources }))
 vi.mock('@/server/orchestrator/automations/workflow-device-options', () => ({
-  listWorkflowDeviceNames: sources.targets
+  listWorkflowMachines: sources.targets
 }))
 vi.mock('@/server/orchestrator/platform/container-actions', () => ({
   listPlatformContainersGridAction: sources.containers
@@ -75,18 +75,32 @@ describe('page-scoped search', () => {
   })
 
   it('binds history to the workflow and permits matches against the visible device name', async () => {
-    sources.targets.mockResolvedValue([{ id: 'dev', name: 'Packing scanner' }])
+    sources.targets.mockResolvedValue([
+      { kind: 'managed', id: 'dev', name: 'Packing scanner' },
+      { kind: 'virtual-machine', hostId: 'lab', id: 'uuid', name: 'Scanner server' }
+    ])
     sources.searchRunHistory.mockResolvedValue({
-      items: [{ id: 'r', automationId: 'w', targetDeviceId: 'dev', status: 'success' }]
+      items: [
+        { id: 'r', automationId: 'w', targetKind: 'managed', targetDeviceId: 'dev', status: 'success' },
+        {
+          id: 'v',
+          automationId: 'w',
+          targetKind: 'virtual-machine',
+          targetHostId: 'lab',
+          targetDeviceId: 'uuid',
+          status: 'failed'
+        }
+      ]
     })
     expect(await search('/automations/workflows/w/runs', 'status=success')).toEqual([
-      { area: 'Runs', title: 'Run r', detail: 'Packing scanner · success', href: '/automations/workflows/w/runs/r' }
+      { area: 'Runs', title: 'Run r', detail: 'Packing scanner · success', href: '/automations/workflows/w/runs/r' },
+      { area: 'Runs', title: 'Run v', detail: 'Scanner server · failed', href: '/automations/workflows/w/runs/v' }
     ])
     expect(sources.searchRunHistory).toHaveBeenCalledWith(
       'signed-in',
       'w',
       expect.objectContaining({ q: 'scanner', status: 'success', pageSize: 8 }),
-      ['dev']
+      { matchingTargetIds: ['dev'], matchingVirtualMachines: [{ hostId: 'lab', uuid: 'uuid' }] }
     )
   })
 

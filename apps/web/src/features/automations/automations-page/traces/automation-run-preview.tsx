@@ -47,8 +47,8 @@ const largeRun: AutomationRun = {
 
 export const AutomationRunPreview = ({ large = false }: { large?: boolean }) => (
   <AutomationTracesPage
-    applications={[applicationPreview]}
-    automation={{ id: previewWorkflow.id, name: previewWorkflow.name }}
+    applications={[{ kind: 'managed', id: applicationPreview.id, name: applicationPreview.name }]}
+    automation={previewWorkflow}
     runs={[]}
     initialRun={large ? largeRun : run}
     selectedRunId={run.id}

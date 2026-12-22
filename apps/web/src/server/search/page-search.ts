@@ -5,7 +5,7 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { assertAutomationPermission } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
-import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workflow-device-options'
+import { listWorkflowMachines } from '@/server/orchestrator/automations/workflow-device-options'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { listPlatformContainersGridAction } from '@/server/orchestrator/platform/container-actions'
 import { listPlatformImagesGridAction } from '@/server/orchestrator/platform/image-actions'
@@ -16,6 +16,7 @@ import { platformGridQueryFromSearchParams } from '@/shared/model/platform/platf
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { historyQueryFromSearchParams, workflowGridQueryFromSearchParams } from '@/shared/model/workflow-grid-query'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { workflowMachineLookup } from '@/shared/model/workflows/workflow-machine'
 import { hasSearchableList } from '@/shared/navigation/navigation'
 import { pagePath, withHash } from '@/shared/navigation/path'
 import type { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -97,13 +98,13 @@ async function workflowItems(path: string, params: PageParams, user: User): Prom
     }))
   }
   const workflowId = /^\/automations\/workflows\/([^/]+)\/runs$/.exec(path)?.[1]
-  const targets = await listWorkflowDeviceNames(user)
+  const targets = await listWorkflowMachines(user)
   const { items } = await searchWorkflowRunHistory(user, workflowId, historyQueryFromSearchParams(params), targets)
-  const targetNames = new Map(targets.map(target => [target.id, target.name]))
+  const { nameOf } = workflowMachineLookup(targets)
   return items.map(run => ({
     area: 'Runs',
     title: `Run ${run.id}`,
-    detail: `${targetNames.get(run.targetDeviceId) ?? run.targetDeviceId} · ${run.status}`,
+    detail: `${nameOf(run)} · ${run.status}`,
     href: workflowTraceHref(run.automationId, run.id)
   }))
 }

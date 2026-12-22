@@ -34,6 +34,7 @@ import type {
   SaveAutomationTriggerInput,
   SuggestAdHocAiPromptsInput
 } from '@/shared/contracts/automation'
+import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 const ownerQuery = (ownerUserId: string, filters: AutomationsGridQuery | AutomationTriggersGridQuery = {}) => {
   const query = new URLSearchParams({ ownerUserId })
@@ -121,11 +122,14 @@ export const orchestratorAutomationsClient = {
     ownerUserId: string,
     id: string | undefined,
     input: WorkflowRunHistoryQuery,
-    matchingTargetIds: string[]
+    matching: Pick<
+      OrchestratorApiSchemas['WorkflowRunHistoryQueryDto'],
+      'matchingTargetIds' | 'matchingVirtualMachines'
+    >
   ) {
     const path =
       id === undefined ? '/automations/runs/history/search' : `/automations/${encodePathSegment(id)}/run-history/search`
-    return jsonRequest(path, 'POST', { ...input, ownerUserId, matchingTargetIds }, workflowRunHistoryPageSchema)
+    return jsonRequest(path, 'POST', { ...input, ...matching, ownerUserId }, workflowRunHistoryPageSchema)
   },
 
   assertShortcutViewerTarget(ownerUserId: string, runId: string, targetDeviceId: string) {

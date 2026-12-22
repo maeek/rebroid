@@ -3,7 +3,7 @@ import { isWorkflowRun } from '@/server/orchestrator/automations/active-workflow
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
 import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
-import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workflow-device-options'
+import { listWorkflowMachines } from '@/server/orchestrator/automations/workflow-device-options'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { isFeatureOffError, OrchestratorRequestError } from '@/server/orchestrator/request'
 import { runSelectorPattern } from '@/shared/model/input-limits'
@@ -48,7 +48,7 @@ export const loadAutomationTracesPageData = async (
     if (!automation) notFound()
     return undefined
   }
-  const [applications, selectedRun] = await Promise.all([listWorkflowDeviceNames(user), loadSelectedRun()])
+  const [applications, selectedRun] = await Promise.all([listWorkflowMachines(user), loadSelectedRun()])
 
   const page = selectedRunId === undefined ? await searchWorkflowRunHistory(user, id, query, applications) : undefined
 
@@ -83,7 +83,7 @@ export const loadAutomationTracesPageData = async (
     source,
     applications,
     canRun: hasPermission(user.permissions, 'automations:run'),
-    automation: automation && { id: automation.id, name: automation.name },
+    automation: automation && { id: automation.id, name: automation.name, runsOn: automation.runsOn },
     runs: page?.items ?? [],
     total: page?.total ?? 0,
     // Later pages are read by workflow id, which needs the workflow itself.

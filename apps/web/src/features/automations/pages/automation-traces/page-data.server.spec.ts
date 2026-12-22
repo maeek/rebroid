@@ -36,7 +36,12 @@ describe('selected historical automation run', () => {
   it('lists lean run history when no run is selected', async () => {
     const result = await loadAutomationTracesPageData('workflow')
     expect(result.runs).toEqual([])
-    expect(orchestratorAutomationsClient.searchRunHistory).toHaveBeenCalledWith('owner', 'workflow', {}, [])
+    expect(orchestratorAutomationsClient.searchRunHistory).toHaveBeenCalledWith(
+      'owner',
+      'workflow',
+      {},
+      { matchingTargetIds: [] }
+    )
     expect(orchestratorAutomationsClient.getRun).not.toHaveBeenCalled()
   })
 

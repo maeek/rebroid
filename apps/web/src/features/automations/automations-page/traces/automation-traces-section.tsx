@@ -7,11 +7,11 @@ import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { useFormatters } from '@/lib/use-formatters'
-import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { workflowMachineKey, workflowMachineLookup } from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
+import { RunMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -21,11 +21,11 @@ import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-gr
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { WorkflowListRefresh } from '../shared/workflow-list-refresh'
 import { useRunHistoryPages } from './use-run-history-pages'
-import type { ApplicationName } from '@/shared/contracts/application'
 import type {
   AutomationRunHistoryRow,
   AutomationRunStatus,
   AutomationRunTrigger,
+  WorkflowMachine,
   WorkflowRunHistoryQuery
 } from '@/shared/contracts/automation'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -46,6 +46,17 @@ type HistoryTranslator = ReturnType<typeof useTranslations<'automationRuns.histo
 /** The trigger of a run, or the draft label when it tested unsaved editor changes. */
 const triggerLabel = (t: HistoryTranslator, run: { trigger: string; draft?: boolean }) =>
   run.draft ? t('draftTrigger') : t('trigger', { trigger: run.trigger })
+
+/** How the run used its machine, under the machine's name. */
+const targetDetails: Record<
+  AutomationRunHistoryRow['targetKind'],
+  (t: HistoryTranslator, run: AutomationRunHistoryRow) => string
+> = {
+  managed: (t, run) =>
+    t('profile', { name: run.targetProfileName ?? 'default', mode: run.targetProfileMode ?? 'persistent' }),
+  external: t => t('externalAdb'),
+  'virtual-machine': t => t('virtualMachine')
+}
 
 const stepProgressLabel = (t: HistoryTranslator, run: AutomationRunHistoryRow) => {
   const { failedSteps: failed, completedSteps: completed } = run
@@ -69,7 +80,7 @@ export function AutomationTracesSection({
   renderPage?: DataGridPageLayout
   emptyState?: ReactNode
   loading?: boolean
-  applications: ApplicationName[]
+  applications: WorkflowMachine[]
   runs: AutomationRunHistoryRow[]
   total?: number
   nextCursor?: string | null
@@ -91,7 +102,7 @@ export function AutomationTracesSection({
       const params = new URLSearchParams(searchParams.toString())
       // Later runs load by cursor as the list scrolls, so the address never names a page.
       params.delete('page')
-      for (const key of ['pageSize', 'q', 'status', 'trigger', 'targetDeviceId', 'sort'] as const) {
+      for (const key of ['pageSize', 'q', 'status', 'trigger', 'targetDeviceId', 'targetHostId', 'sort'] as const) {
         const value = query[key]
         if (value === undefined) params.delete(key)
         else params.set(key, String(value))
@@ -100,22 +111,28 @@ export function AutomationTracesSection({
     }
   })
   const history = useRunHistoryPages({ firstPage: runs, nextCursor, total, workflowId, query: gridQuery })
-  const {
-    status: statusFilter = 'all',
-    trigger: sourceFilter = 'all',
-    targetDeviceId: targetFilter = 'all'
-  } = grid.query
+  const { status: statusFilter = 'all', trigger: sourceFilter = 'all', targetDeviceId, targetHostId } = grid.query
+  const machines = useMemo(() => workflowMachineLookup(applications), [applications])
+  // The address names a machine by its id and, for a virtual machine, its host.
+  const filteredMachine = applications.find(
+    machine =>
+      machine.id === targetDeviceId &&
+      (machine.kind === 'virtual-machine' ? machine.hostId === targetHostId : targetHostId === undefined)
+  )
+  const targetFilter = filteredMachine ? workflowMachineKey(filteredMachine) : (targetDeviceId ?? 'all')
   const applyFilters = (filters: Partial<WorkflowRunHistoryQuery>) =>
     afterClosingBackEntry(() => grid.pushGridParams({ ...filters, page: 1 }))
   const setStatusFilter = (value: string) =>
     applyFilters({ status: value === 'all' ? undefined : (value as AutomationRunStatus) })
   const setSourceFilter = (value: string) =>
     applyFilters({ trigger: value === 'all' ? undefined : (value as AutomationRunTrigger) })
-  const setTargetFilter = (value: string) => applyFilters({ targetDeviceId: value === 'all' ? undefined : value })
-  const applicationById = useMemo(
-    () => new Map(applications.map(application => [application.id, application])),
-    [applications]
-  )
+  const setTargetFilter = (value: string) => {
+    const machine = machines.byKey.get(value)
+    applyFilters({
+      targetDeviceId: machine?.id,
+      targetHostId: machine?.kind === 'virtual-machine' ? machine.hostId : undefined
+    })
+  }
   const columns = useMemo<DataGridColumnDef<AutomationRunHistoryRow>[]>(
     () => [
       {
@@ -149,7 +166,7 @@ export function AutomationTracesSection({
       },
       {
         id: 'target',
-        accessorFn: run => applicationById.get(run.targetDeviceId)?.name ?? run.targetDeviceId,
+        accessorFn: run => machines.nameOf(run),
         header: t('columns.target'),
         size: 320,
         meta: {
@@ -157,30 +174,15 @@ export function AutomationTracesSection({
           label: t('columns.target'),
           skeleton: { kind: 'stacked', secondaryHeight: 'h-5' }
         },
-        cell: ({ row }) => {
-          const application = applicationById.get(row.original.targetDeviceId)
-          return (
-            <div className='grid gap-1 text-sm'>
-              <ResourceLink
-                href={
-                  row.original.targetKind === 'external'
-                    ? externalDeviceHref(row.original.targetDeviceId)
-                    : appResourceHref(row.original.targetDeviceId)
-                }
-              >
-                {application?.name ?? row.original.targetDeviceId}
-              </ResourceLink>
-              <span className='truncate text-foreground-muted'>
-                {row.original.targetKind === 'external'
-                  ? t('externalAdb')
-                  : t('profile', {
-                      name: row.original.targetProfileName ?? 'default',
-                      mode: row.original.targetProfileMode ?? 'persistent'
-                    })}
-              </span>
-            </div>
-          )
-        }
+        cell: ({ row: { original: run } }) => (
+          <div className='grid gap-1 text-sm'>
+            <RunMachineLink
+              run={run}
+              machines={machines.byKey}
+            />
+            <span className='truncate text-foreground-muted'>{targetDetails[run.targetKind](t, run)}</span>
+          </div>
+        )
       },
       {
         id: 'steps',
@@ -223,7 +225,7 @@ export function AutomationTracesSection({
         )
       }
     ],
-    [applicationById, format, t, workflowId, workflowNames]
+    [format, machines, t, workflowId, workflowNames]
   )
 
   const workspace = (
@@ -238,11 +240,7 @@ export function AutomationTracesSection({
           runs.map(run => ({
             key: run.id,
             title: t('runFull', { id: run.id }),
-            detail: [
-              workflowNames?.[run.automationId],
-              applicationById.get(run.targetDeviceId)?.name ?? run.targetDeviceId,
-              t('status', { status: run.status })
-            ]
+            detail: [workflowNames?.[run.automationId], machines.nameOf(run), t('status', { status: run.status })]
               .filter(Boolean)
               .join(' · '),
             href: workflowTraceHref(run.automationId, run.id)
@@ -272,7 +270,7 @@ export function AutomationTracesSection({
               value={targetFilter}
               onChange={setTargetFilter}
               allLabel={t('filters.anyTarget')}
-              options={applications.map(application => ({ value: application.id, label: application.name }))}
+              options={applications.map(machine => ({ value: workflowMachineKey(machine), label: machine.name }))}
             />
           </>
         ),
@@ -295,11 +293,12 @@ export function AutomationTracesSection({
             id: 'target',
             label: t('filters.target'),
             value: targetFilter,
-            valueLabel: applicationById.get(targetFilter)?.name ?? targetFilter,
+            valueLabel: filteredMachine?.name ?? targetFilter,
             onClear: () => setTargetFilter('all')
           }
         ]),
-        onReset: () => applyFilters({ status: undefined, trigger: undefined, targetDeviceId: undefined })
+        onReset: () =>
+          applyFilters({ status: undefined, trigger: undefined, targetDeviceId: undefined, targetHostId: undefined })
       }}
       refresh={
         renderPage && (

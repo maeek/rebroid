@@ -10,7 +10,7 @@ import type {
 } from '@/shared/contracts/automation'
 import type { DataGridLoadMore } from '@/shared/ui/data-grid/data-grid-load-more'
 
-const queryFields = ['q', 'sort', 'status', 'trigger', 'targetDeviceId', 'pageSize'] as const
+const queryFields = ['q', 'sort', 'status', 'trigger', 'targetDeviceId', 'targetHostId', 'pageSize'] as const
 
 /**
  * Appends later pages of run history to the server-rendered first page. Pages are fetched only when the grid asks,

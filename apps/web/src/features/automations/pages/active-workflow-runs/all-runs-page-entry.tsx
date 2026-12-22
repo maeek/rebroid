@@ -1,7 +1,7 @@
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
-import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workflow-device-options'
+import { listWorkflowMachines } from '@/server/orchestrator/automations/workflow-device-options'
 import { requireFeature } from '@/server/orchestrator/features'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { historyQueryFromSearchParams, type WorkflowGridSearchParams } from '@/shared/model/workflow-grid-query'
@@ -15,7 +15,7 @@ export async function AllRunsPageEntry({ searchParams }: { searchParams: Promise
       load={async () => {
         const user = await requireAutomationUser('automations:manage')
         const [targets, workflows] = await Promise.all([
-          listWorkflowDeviceNames(user),
+          listWorkflowMachines(user),
           orchestratorAutomationsClient.listOptions(user.ownerUserId)
         ])
         const page = await searchWorkflowRunHistory(user, undefined, query, targets)

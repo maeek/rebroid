@@ -9,11 +9,13 @@ export type AutomationRunTrigger = 'api' | 'manual' | 'schedule' | 'webhook'
 type AutomationTriggerType = 'schedule'
 export type AutomationStartPolicy = 'require-running' | 'start-if-needed'
 
-export interface WorkflowDeviceName {
-  id: string
-  name: string
-  kind: 'managed' | 'external'
-}
+/** A machine that workflows run on. The id of a virtual machine is its UUID on `hostId`. */
+export type WorkflowMachineRef =
+  { kind: 'managed' | 'external'; id: string } | { kind: 'virtual-machine'; hostId: string; id: string }
+
+export type WorkflowMachine =
+  | { kind: 'managed' | 'external'; id: string; name: string }
+  | { kind: 'virtual-machine'; hostId: string; id: string; name: string; icon: string | null }
 
 export interface Automation {
   /** The kinds of machine that can run every step. */

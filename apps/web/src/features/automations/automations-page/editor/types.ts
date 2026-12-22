@@ -12,14 +12,14 @@ import type {
   AutomationsGridQuery,
   AutomationTriggersGridPage,
   AutomationTriggersGridQuery,
-  WorkflowDeviceName
+  WorkflowMachine
 } from '@/shared/contracts/automation'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
 import type { WebhookDelivery, WebhookEndpoint } from '@/shared/contracts/webhooks'
 
 export interface AutomationsListPageProps {
   loading?: boolean
-  initialApplications: WorkflowDeviceName[]
+  initialApplications: WorkflowMachine[]
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
   workflowHistoryRetention?: ActionResult<WorkflowHistoryRetention> | null

@@ -160,16 +160,16 @@ export function AutomationRunTrace({
             ...(showTargetId
               ? [
                   {
-                    label: t('fields.targetDeviceId'),
+                    label:
+                      run.targetKind === 'virtual-machine' ? t('fields.targetMachineId') : t('fields.targetDeviceId'),
                     value: run.targetDeviceId,
                     copyValue: run.targetDeviceId,
                     code: true
                   }
                 ]
               : []),
-            ...(run.targetKind === 'external'
-              ? []
-              : [
+            ...(run.targetKind === 'managed'
+              ? [
                   {
                     label: t('fields.profile'),
                     value:
@@ -177,7 +177,8 @@ export function AutomationRunTrace({
                         ? t('profileTemporary')
                         : (run.targetProfileName ?? t('profileDefault'))
                   }
-                ]),
+                ]
+              : []),
             { label: t('fields.trigger'), value: runSourceLabel(t, run) },
             {
               label: t('fields.created'),

@@ -4,11 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
-import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { workflowMachineLookup } from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
+import { workflowMachineHref } from '@/shared/ui/automation/workflow-machine'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -20,11 +20,11 @@ import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
 import { AutomationRunTrace } from './automation-run-trace'
 import { AutomationTracesSection } from './automation-traces-section'
 import type { WorkflowStarts } from '../editor/types'
-import type { ApplicationName } from '@/shared/contracts/application'
 import type {
   Automation,
   AutomationRun,
   AutomationRunHistoryRow,
+  WorkflowMachine,
   WorkflowRunHistoryQuery
 } from '@/shared/contracts/automation'
 import type { Route } from 'next'
@@ -47,8 +47,8 @@ export function AutomationTracesPage({
   deliveries?: WorkflowStarts['deliveries'] | null
   catalogDisabled?: boolean
   source?: { name: string; href: Route }
-  applications: ApplicationName[]
-  automation: Pick<Automation, 'id' | 'name'> | null
+  applications: WorkflowMachine[]
+  automation: Pick<Automation, 'id' | 'name' | 'runsOn'> | null
   canRun?: boolean
   loading?: boolean
   gridQuery?: WorkflowRunHistoryQuery
@@ -81,7 +81,7 @@ export function AutomationTracesPage({
     // A run outlives its workflow, and then stands under the runs of all workflows.
     const page = catalogDisabled ? '/automations/runs/active' : '/automations/runs'
     const runName = tHistory('runShort', { id: selectedRunId.slice(0, 8) })
-    const target = selectedRun && applications.find(app => app.id === selectedRun.targetDeviceId)
+    const target = selectedRun && workflowMachineLookup(applications).of(selectedRun)
     return (
       <StandardPage>
         <PageHeader
@@ -103,15 +103,7 @@ export function AutomationTracesPage({
           }
           description={
             target && selectedRun ? (
-              <ResourceLink
-                href={
-                  selectedRun.targetKind === 'external'
-                    ? externalDeviceHref(target.id)
-                    : appResourceHref(target.id, 'workflows', { run: selectedRun.id })
-                }
-              >
-                {target.name}
-              </ResourceLink>
+              <ResourceLink href={workflowMachineHref(target, selectedRun.id)}>{target.name}</ResourceLink>
             ) : undefined
           }
         />
@@ -133,7 +125,7 @@ export function AutomationTracesPage({
             <WorkflowRunSummaryPanel
               loading
               fields={(
-                ['runId', 'targetDevice', 'profile', 'trigger', 'created', 'started', 'finished', 'duration'] as const
+                ['runId', 'target', 'profile', 'trigger', 'created', 'started', 'finished', 'duration'] as const
               ).map(field => ({ label: t(`loadingFields.${field}`), value: null }))}
             />
           ) : null}

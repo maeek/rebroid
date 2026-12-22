@@ -46,7 +46,8 @@
       "created": "Utworzono",
       "started": "Rozpoczęto",
       "finished": "Zakończono",
-      "duration": "Czas trwania"
+      "duration": "Czas trwania",
+      "targetMachineId": "ID maszyny wirtualnej"
     },
     "profileTemporary": "Tymczasowy",
     "profileDefault": "Domyślny",
@@ -61,13 +62,13 @@
     "recordedSource": "Zapisane źródło · {id}",
     "loadingFields": {
       "runId": "ID uruchomienia",
-      "targetDevice": "Urządzenie docelowe",
       "profile": "Profil",
       "trigger": "Wyzwalacz",
       "created": "Utworzono",
       "started": "Rozpoczęto",
       "finished": "Zakończono",
-      "duration": "Czas trwania"
+      "duration": "Czas trwania",
+      "target": "Maszyna"
     },
     "runUnavailable": "Uruchomienie przepływu jest niedostępne",
     "runUnavailableDescription": "Nie znaleziono tego uruchomienia w tym przepływie.",
@@ -111,8 +112,9 @@
     "emptyFilteredTitle": "Brak pasujących uruchomień",
     "emptyTitle": "Nie ma jeszcze uruchomień",
     "emptyFilteredDescription": "Zmień wyszukiwanie lub filtry, aby znaleźć inne uruchomienie.",
-    "emptyDescription": "Uruchom ten przepływ na urządzeniu, aby zapisać jego pierwsze wykonanie.",
+    "emptyDescription": "Uruchom ten przepływ, aby zapisać jego pierwsze wykonanie.",
     "sectionLabel": "Wykonania przepływu",
-    "sectionDescription": "Wybierz uruchomienie, aby sprawdzić jego kroki i zarejestrowane zdarzenia."
+    "sectionDescription": "Wybierz uruchomienie, aby sprawdzić jego kroki i zarejestrowane zdarzenia.",
+    "virtualMachine": "Maszyna wirtualna"
   }
 }

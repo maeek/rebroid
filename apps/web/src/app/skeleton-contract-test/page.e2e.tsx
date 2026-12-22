@@ -514,7 +514,7 @@ export default async function SkeletonContractPage({
             status: 'running'
           }
         ]}
-        targets={{ 'preview-app': 'Warehouse scanner' }}
+        targets={[{ kind: 'managed', id: 'preview-app', name: 'Warehouse scanner' }]}
       />
     )
   if (editor === 'workflow-runs-loading') return <AllRunsLoading />

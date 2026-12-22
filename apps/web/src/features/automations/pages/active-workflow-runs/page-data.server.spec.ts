@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
 import { listActiveWorkflowRuns } from '@/server/orchestrator/automations/active-workflow-runs-query'
+import { listWorkflowMachines } from '@/server/orchestrator/automations/workflow-device-options'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadActiveWorkflowRuns } from './page-data.server'
-import type { AndroidApplicationSummary } from '@/shared/contracts/application'
 
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -11,10 +10,7 @@ vi.mock('next/navigation', () => ({
   }
 }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
-vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
-  orchestratorAppCatalogClient: { listApplicationSummaries: vi.fn() }
-}))
-vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
+vi.mock('@/server/orchestrator/automations/workflow-device-options', () => ({ listWorkflowMachines: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/active-workflow-runs-query', async importOriginal => ({
   ...(await importOriginal<typeof import('@/server/orchestrator/automations/active-workflow-runs-query')>()),
   listActiveWorkflowRuns: vi.fn()
@@ -31,7 +27,7 @@ describe('active workflow run page data', () => {
 
     await expect(loadActiveWorkflowRuns()).rejects.toThrow('Not found')
     expect(listActiveWorkflowRuns).not.toHaveBeenCalled()
-    expect(orchestratorAppCatalogClient.listApplicationSummaries).not.toHaveBeenCalled()
+    expect(listWorkflowMachines).not.toHaveBeenCalled()
   })
 
   it('loads the account’s active runs and returns names only for their targets', async () => {
@@ -48,16 +44,29 @@ describe('active workflow run page data', () => {
         targetKind: 'managed',
         status: 'queued',
         createdAt: '2026-11-12T12:00:00Z'
+      },
+      {
+        id: 'vm-run',
+        automationId: 'workflow',
+        workflowName: 'Restart',
+        targetDeviceId: 'uuid',
+        targetKind: 'virtual-machine',
+        targetHostId: 'lab',
+        status: 'running',
+        createdAt: '2026-11-12T12:00:00Z'
       }
     ])
-    vi.mocked(orchestratorAppCatalogClient.listApplicationSummaries).mockResolvedValue([
-      { id: 'target', name: 'Warehouse scanner' },
-      { id: 'other', name: 'Other app' }
-    ] as AndroidApplicationSummary[])
+    const scanner = { kind: 'managed' as const, id: 'target', name: 'Warehouse scanner' }
+    const server = { kind: 'virtual-machine' as const, hostId: 'lab', id: 'uuid', name: 'Build server', icon: null }
+    vi.mocked(listWorkflowMachines).mockResolvedValue([
+      scanner,
+      { kind: 'managed', id: 'other', name: 'Other app' },
+      server,
+      { ...server, hostId: 'attic', name: 'Other server' }
+    ])
 
     const { targets } = await loadActiveWorkflowRuns()
-    expect(targets).toEqual({ target: 'Warehouse scanner' })
+    expect(targets).toEqual([scanner, server])
     expect(listActiveWorkflowRuns).toHaveBeenCalledWith('owner')
-    expect(orchestratorAppCatalogClient.listApplicationSummaries).toHaveBeenCalledWith('owner')
   })
 })

@@ -10,11 +10,7 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { AutomationTracesSection } from '../../automations-page/traces/automation-traces-section'
-import type {
-  AutomationRunHistoryRow,
-  WorkflowDeviceName,
-  WorkflowRunHistoryQuery
-} from '@/shared/contracts/automation'
+import type { AutomationRunHistoryRow, WorkflowMachine, WorkflowRunHistoryQuery } from '@/shared/contracts/automation'
 
 export function AllRunsContent({
   targets = [],
@@ -25,7 +21,7 @@ export function AllRunsContent({
   gridQuery = {},
   loading = false
 }: {
-  targets?: WorkflowDeviceName[]
+  targets?: WorkflowMachine[]
   workflowNames?: Record<string, string>
   runs?: AutomationRunHistoryRow[]
   total?: number

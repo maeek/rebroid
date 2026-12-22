@@ -1,12 +1,25 @@
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { listApplicationNames } from '../applications/application-gallery-query'
 import { externalDeviceClient } from '../external-devices/client'
-import { listWorkflowDeviceNames } from './workflow-device-options'
+import { orchestratorVirtualMachinesClient } from '../virtual-machines/client'
+import { listWorkflowDevices, listWorkflowMachines } from './workflow-device-options'
 
 vi.mock('../applications/application-gallery-query', () => ({ listApplicationNames: vi.fn() }))
 vi.mock('../external-devices/client', () => ({ externalDeviceClient: { availability: vi.fn(), list: vi.fn() } }))
 vi.mock('../external-devices/configured', () => ({ externalDevicesConfigured: () => true }))
-vi.mock('../features', () => ({ readWhileOn: (_key: string, read: () => unknown) => read() }))
+vi.mock('../features', () => ({
+  readWhileOn: (key: string, read: () => unknown, off: unknown) => (offFeatures.has(key) ? off : read())
+}))
+vi.mock('../virtual-machines/client', () => ({ orchestratorVirtualMachinesClient: { listMachines: vi.fn() } }))
+
+const offFeatures = new Set<string>()
+beforeEach(() => {
+  vi.clearAllMocks()
+  offFeatures.clear()
+  vi.mocked(listApplicationNames).mockResolvedValue([])
+  vi.mocked(externalDeviceClient.availability, { partial: true }).mockResolvedValue({ enabled: false })
+  vi.mocked(orchestratorVirtualMachinesClient.listMachines, { partial: true }).mockResolvedValue({ machines: [] })
+})
 
 it('names the managed devices first, then the external devices the account owns', async () => {
   vi.mocked(listApplicationNames).mockResolvedValue([{ id: 'managed', name: 'Lab device' }])
@@ -16,8 +29,37 @@ it('names the managed devices first, then the external devices the account owns'
     { id: 'foreign', name: 'Other phone', ownerUserId: 'other' }
   ])
   const user = { ownerUserId: 'owner', isPlatformAdmin: true, permissions: { 'devices:use-external': true } }
-  expect(await listWorkflowDeviceNames(user as unknown as Parameters<typeof listWorkflowDeviceNames>[0])).toEqual([
+  expect(await listWorkflowMachines(user as unknown as Parameters<typeof listWorkflowMachines>[0])).toEqual([
     { id: 'managed', name: 'Lab device', kind: 'managed' },
     { id: 'phone', name: 'Phone', kind: 'external' }
   ])
+})
+
+const machine = { hostId: 'lab', uuid: 'uuid', name: 'vm-1', displayName: 'Build server', ownerUserId: 'owner' }
+const account = (isPlatformAdmin: boolean, view = true) =>
+  ({ ownerUserId: 'owner', isPlatformAdmin, permissions: { 'virtual-machines:view': view } }) as unknown as Parameters<
+    typeof listWorkflowMachines
+  >[0]
+
+it('names the virtual machines with an owner by host and UUID, and leaves them out of the devices', async () => {
+  vi.mocked(orchestratorVirtualMachinesClient.listMachines, { partial: true, deep: true }).mockResolvedValue({
+    machines: [
+      { ...machine, icon: null, osIcon: 'debian' },
+      { ...machine, uuid: 'unowned', ownerUserId: null }
+    ]
+  })
+  expect(await listWorkflowMachines(account(true))).toEqual([
+    { kind: 'virtual-machine', hostId: 'lab', id: 'uuid', name: 'Build server', icon: 'debian' }
+  ])
+  expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenLastCalledWith({ userId: 'owner', scope: 'all' })
+  await listWorkflowMachines(account(false))
+  expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenLastCalledWith({ userId: 'owner', scope: 'owner' })
+  expect(await listWorkflowDevices(account(true))).toEqual([])
+})
+
+it('does not ask for virtual machines while they are off or the account may not see them', async () => {
+  await listWorkflowMachines(account(false, false))
+  offFeatures.add('feature.virtual-machines')
+  await listWorkflowMachines(account(true))
+  expect(orchestratorVirtualMachinesClient.listMachines).not.toHaveBeenCalled()
 })

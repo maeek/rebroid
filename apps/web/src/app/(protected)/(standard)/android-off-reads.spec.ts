@@ -15,7 +15,7 @@ import { orchestratorAutomationsClient } from '@/server/orchestrator/automations
 import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
 import {
   listExternalWorkflowDevices,
-  listWorkflowDeviceNames
+  listWorkflowMachines
 } from '@/server/orchestrator/automations/workflow-device-options'
 import { getRequiredServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { getOrchestratorPageHealth } from '@/server/orchestrator/orchestrator-page-read'
@@ -69,6 +69,9 @@ vi.mock('@/server/orchestrator/scheduled-tasks/workflow-history-retention', () =
 }))
 vi.mock('@/server/orchestrator/settings/client', () => ({ orchestratorSettingsClient: { getFeatures: vi.fn() } }))
 vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
+vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
+  orchestratorVirtualMachinesClient: { listMachines: () => Promise.resolve({ hosts: [], machines: [] }) }
+}))
 vi.mock('@/server/persistence/workflow-shortcuts-repository', () => ({ listShortcuts: vi.fn() }))
 
 const user = {
@@ -81,7 +84,7 @@ const user = {
     'devices:use-external': true
   },
   quotas: {}
-} as Parameters<typeof listWorkflowDeviceNames>[0]
+} as Parameters<typeof listWorkflowMachines>[0]
 const run = { id: 'run', automationId: 'workflow', targetDeviceId: 'device', targetKind: 'external', status: 'running' }
 
 /** The orchestrator with Android and Docker off, although the engine runs: it refuses the routes of both. */
@@ -140,7 +143,7 @@ const webhookEditor = async () => {
 }
 
 it.each<[string, () => Promise<unknown>, unknown]>([
-  ['workflow device names', () => listWorkflowDeviceNames(user), []],
+  ['workflow device names', () => listWorkflowMachines(user), []],
   ['device list', () => listVisibleApplications(), []],
   ['Docker device names', readApplicationNames, new Map()],
   ['sidebar shortcuts', () => readShortcuts('all'), []],
@@ -152,7 +155,7 @@ it.each<[string, () => Promise<unknown>, unknown]>([
     expect.objectContaining({ total: 1 })
   ],
   ['runs page', runsPage, expect.objectContaining({ targets: [], runs: [run] })],
-  ['active runs page', loadActiveWorkflowRuns, { runs: [run], targets: {} }],
+  ['active runs page', loadActiveWorkflowRuns, { runs: [run], targets: [] }],
   ['workflow runs page', () => loadAutomationTracesPageData('workflow'), expect.objectContaining({ runs: [run] })],
   ['workflows page', () => loadAutomationsListPageData({}), expect.objectContaining({ ok: true })],
   [
@@ -194,5 +197,5 @@ it('still fails when Android is on and the device list cannot be read', async ()
     features: [{ key: 'feature.android', effective: true }]
   })
   refusedRequests.mockImplementation(() => Promise.resolve(Response.json({}, { status: 503 })))
-  await expect(listWorkflowDeviceNames(user)).rejects.toMatchObject({ status: 503 })
+  await expect(listWorkflowMachines(user)).rejects.toMatchObject({ status: 503 })
 })

@@ -32,7 +32,7 @@ import type {
   AutomationGridRow,
   AutomationsGridPage,
   AutomationsGridQuery,
-  WorkflowDeviceName
+  WorkflowMachine
 } from '@/shared/contracts/automation'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
@@ -64,7 +64,7 @@ export function AutomationsTable({
   renderPage: DataGridPageLayout
   loading?: boolean
   canRun?: boolean
-  applications: WorkflowDeviceName[]
+  applications: WorkflowMachine[]
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
 }) {

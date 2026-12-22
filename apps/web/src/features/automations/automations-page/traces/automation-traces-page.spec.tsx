@@ -31,7 +31,7 @@ it('links the phone of a run to its own page, which stays open when its workflow
     <QueryClientProvider client={new QueryClient()}>
       <AutomationTracesPage
         catalogDisabled
-        applications={[{ id: phone, name: 'Pixel' }]}
+        applications={[{ kind: 'external', id: phone, name: 'Pixel' }]}
         automation={null}
         runs={[]}
         initialRun={run}
@@ -40,4 +40,25 @@ it('links the phone of a run to its own page, which stays open when its workflow
     </QueryClientProvider>
   )
   expect(screen.getByRole('link', { name: 'Pixel' })).toHaveAttribute('href', `/machines/external/${phone}`)
+})
+
+it('names and links the virtual machine of a run by its host, without a profile', () => {
+  const machine = { kind: 'virtual-machine' as const, id: phone, icon: null }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AutomationTracesPage
+        applications={[
+          { kind: 'managed', id: phone, name: 'Not this device' },
+          { ...machine, hostId: 'attic', name: 'Not this copy' },
+          { ...machine, hostId: 'lab', name: 'Build server' }
+        ]}
+        automation={null}
+        runs={[]}
+        initialRun={{ ...run, targetKind: 'virtual-machine', targetHostId: 'lab', targetProfileMode: null }}
+        selectedRunId={run.id}
+      />
+    </QueryClientProvider>
+  )
+  expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', `/machines/vm/lab/${phone}`)
+  expect(screen.queryByText('Profile')).toBeNull()
 })

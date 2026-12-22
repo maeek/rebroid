@@ -4,14 +4,15 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { ActiveWorkflowRunsGrid } from './active-workflow-runs-grid'
 import type { ActiveWorkflowRun } from '@/shared/contracts/active-workflow-run'
+import type { WorkflowMachine } from '@/shared/contracts/automation'
 
 export const ActiveWorkflowRunsPage = ({
   runs = [],
-  targets = {},
+  targets = [],
   loading = false
 }: {
   runs?: ActiveWorkflowRun[]
-  targets?: Record<string, string>
+  targets?: WorkflowMachine[]
   loading?: boolean
 }) => {
   const t = useTranslations('automationPages')

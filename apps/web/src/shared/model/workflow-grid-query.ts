@@ -33,6 +33,7 @@ export const historyQueryFromSearchParams = (params: WorkflowGridSearchParams): 
   q: cutText(firstSearchParamValue(params.q)?.trim() ?? '', 200) || undefined,
   sort: firstSearchParamValue(params.sort)?.slice(0, 200) || undefined,
   targetDeviceId: firstSearchParamValue(params.targetDeviceId)?.slice(0, 120) || undefined,
+  targetHostId: firstSearchParamValue(params.targetHostId)?.slice(0, 128) || undefined,
   status: validatedSearchParam(params.status, runStatuses),
   trigger: validatedSearchParam(params.trigger, runSources)
 })

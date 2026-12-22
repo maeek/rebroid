@@ -1,24 +1,31 @@
 import 'server-only'
 import { orchestratorAutomationsClient } from './client'
-import { listWorkflowDeviceNames } from './workflow-device-options'
-import type { WorkflowRunHistoryQuery } from '@/shared/contracts/automation'
+import { listWorkflowMachines } from './workflow-device-options'
+import type { WorkflowMachine, WorkflowRunHistoryQuery } from '@/shared/contracts/automation'
 
-type RunHistoryUser = Parameters<typeof listWorkflowDeviceNames>[0] & { ownerUserId: string }
+type RunHistoryUser = Parameters<typeof listWorkflowMachines>[0] & { ownerUserId: string }
 
 /**
- * One page of run history for a workflow, or for all workflows when `workflowId` is omitted. Searches also match
- * device display names, which only the web knows; callers that already listed the devices can pass them along.
+ * One page of run history for a workflow, or for all workflows when `workflowId` is omitted. Searches also match the
+ * display names of machines, which only the web knows; callers that already listed the machines can pass them along.
  */
 export const searchWorkflowRunHistory = async (
   user: RunHistoryUser,
   workflowId: string | undefined,
   query: WorkflowRunHistoryQuery,
-  devices?: { id: string; name: string }[]
+  machines?: WorkflowMachine[]
 ) => {
   const search = query.q?.toLowerCase()
-  const candidates = search ? (devices ?? (await listWorkflowDeviceNames(user))) : []
-  const matchingTargetIds = search
-    ? candidates.filter(device => device.name.toLowerCase().includes(search)).map(device => device.id)
-    : []
-  return orchestratorAutomationsClient.searchRunHistory(user.ownerUserId, workflowId, query, matchingTargetIds)
+  const candidates = search ? (machines ?? (await listWorkflowMachines(user))) : []
+  const matchingTargetIds: string[] = []
+  const matchingVirtualMachines: { hostId: string; uuid: string }[] = []
+  for (const machine of candidates) {
+    if (search && !machine.name.toLowerCase().includes(search)) continue
+    if (machine.kind === 'virtual-machine') matchingVirtualMachines.push({ hostId: machine.hostId, uuid: machine.id })
+    else matchingTargetIds.push(machine.id)
+  }
+  return orchestratorAutomationsClient.searchRunHistory(user.ownerUserId, workflowId, query, {
+    matchingTargetIds,
+    ...(matchingVirtualMachines.length > 0 && { matchingVirtualMachines })
+  })
 }

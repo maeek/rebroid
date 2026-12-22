@@ -46,7 +46,8 @@
       "created": "Created",
       "started": "Started",
       "finished": "Finished",
-      "duration": "Duration"
+      "duration": "Duration",
+      "targetMachineId": "Virtual machine ID"
     },
     "profileTemporary": "Temporary",
     "profileDefault": "Default",
@@ -61,13 +62,13 @@
     "recordedSource": "Recorded source · {id}",
     "loadingFields": {
       "runId": "Run ID",
-      "targetDevice": "Target device",
       "profile": "Profile",
       "trigger": "Trigger",
       "created": "Created",
       "started": "Started",
       "finished": "Finished",
-      "duration": "Duration"
+      "duration": "Duration",
+      "target": "Machine"
     },
     "runUnavailable": "Workflow run unavailable",
     "runUnavailableDescription": "This run could not be found in this workflow.",
@@ -111,8 +112,9 @@
     "emptyFilteredTitle": "No matching runs",
     "emptyTitle": "No runs yet",
     "emptyFilteredDescription": "Change your search or filters to find another run.",
-    "emptyDescription": "Run this workflow on a device to record its first execution.",
+    "emptyDescription": "Run this workflow to record its first execution.",
     "sectionLabel": "Workflow executions",
-    "sectionDescription": "Select a run to inspect its steps and recorded events."
+    "sectionDescription": "Select a run to inspect its steps and recorded events.",
+    "virtualMachine": "Virtual machine"
   }
 }

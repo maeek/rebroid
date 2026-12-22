@@ -15,6 +15,7 @@ const querySchema = z.object({
   q: z.string().trim().max(200).optional(),
   sort: z.string().max(200).optional(),
   targetDeviceId: z.string().max(120).optional(),
+  targetHostId: z.string().max(128).optional(),
   status: z.enum(['queued', 'running', 'success', 'failed', 'canceled']).optional(),
   trigger: z.enum(['manual', 'schedule', 'webhook', 'api']).optional()
 })

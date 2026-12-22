@@ -1,10 +1,14 @@
 import 'server-only'
+import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { listApplicationNames } from '../applications/application-gallery-query'
 import { externalDeviceClient } from '../external-devices/client'
 import { externalDevicesConfigured } from '../external-devices/configured'
 import { readWhileOn } from '../features'
-import type { WorkflowDeviceName } from '@/shared/contracts/automation'
+import { orchestratorVirtualMachinesClient } from '../virtual-machines/client'
+import type { WorkflowMachine } from '@/shared/contracts/automation'
+import type { VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 import type { MachineKindId } from '@/shared/model/machines/machine-kinds'
 
 type WorkflowUser = Parameters<typeof listApplicationNames>[0] & { permissions: PermissionMap }
@@ -19,13 +23,42 @@ export const listExternalWorkflowDevices = async (user: WorkflowUser, includeDis
   return devices.filter(device => device.ownerUserId === user.ownerUserId)
 }
 
-/** Null for a kind that workflows cannot run on. */
-const deviceNames: Record<MachineKindId, ((user: WorkflowUser) => Promise<WorkflowDeviceName[]>) | null> = {
+/** The virtual machines the account can see. Every one for an administrator, also those without an owner. */
+export const listVisibleVirtualMachines = async (user: WorkflowUser): Promise<VirtualMachineSummary[]> => {
+  if (!virtualMachineAbilities(user.permissions, user.isPlatformAdmin).view) return []
+  return readWhileOn(
+    'feature.virtual-machines',
+    async () =>
+      (
+        await orchestratorVirtualMachinesClient.listMachines({
+          userId: user.ownerUserId,
+          scope: user.isPlatformAdmin ? 'all' : 'owner'
+        })
+      ).machines,
+    []
+  )
+}
+
+const readMachines: Record<MachineKindId, (user: WorkflowUser) => Promise<WorkflowMachine[]>> = {
   android: async user => (await listApplicationNames(user)).map(app => ({ ...app, kind: 'managed' })),
   external: async user =>
     (await listExternalWorkflowDevices(user)).map(({ id, name }) => ({ id, name, kind: 'external' })),
-  'virtual-machine': null
+  'virtual-machine': async user =>
+    (await listVisibleVirtualMachines(user))
+      .filter(machine => machine.ownerUserId !== null)
+      .map(machine => ({
+        kind: 'virtual-machine',
+        hostId: machine.hostId,
+        id: machine.uuid,
+        name: virtualMachineName(machine),
+        icon: machine.icon ?? machine.osIcon
+      }))
 }
 
-export const listWorkflowDeviceNames = async (user: WorkflowUser) =>
-  (await Promise.all(Object.values(deviceNames).flatMap(read => read?.(user) ?? []))).flat()
+/** The machines that schedules, webhooks and shortcuts run on. */
+export const listWorkflowDevices = async (user: WorkflowUser) =>
+  (await Promise.all([readMachines.android(user), readMachines.external(user)])).flat()
+
+/** Every machine that a run of the account can name, by kind. */
+export const listWorkflowMachines = async (user: WorkflowUser) =>
+  (await Promise.all(Object.values(readMachines).map(read => read(user)))).flat()
