@@ -112,6 +112,8 @@ export const DataGridTable = <TData extends RowData>({
   const isEmpty = !loading && rows.length === 0
   // A page-filling grid scrolls its rows inside the panel; with no rows, the panel shows its empty state instead.
   const contained = fillPage && !isEmpty
+  // One or two rows need no height set aside for them, so the page just flows around them.
+  const limitedToScreen = contained && (loading ? (loading.rowCount ?? 6) : rows.length) > 2
   const preferredDensity = useGridDensity()
   const density = densityOverride ?? preferredDensity
   // Group headers and rows share one flat list, so grouped grids can be windowed like flat ones.
@@ -200,6 +202,10 @@ export const DataGridTable = <TData extends RowData>({
   const touchSelection = coarsePointer && selection && !selection.disabled ? selection : undefined
   // A loading grid that will offer selection takes the touch layout now, so columns and rows do not move on load.
   const touchSelectionPlaceholder = Boolean(coarsePointer && loading && (selection || loading.selectable))
+  // The server cannot tell a finger from a mouse, so its page keeps the strip's place on touch by CSS alone.
+  const reservesTouchSelection =
+    !coarsePointer &&
+    (loading ? Boolean(selection || loading.selectable) : Boolean(selection && !selection.disabled && !isEmpty))
   const selecting = Boolean(selection?.selectedIds.size) || Boolean(touchSelection && selectMode)
   useRegisterClearSelection(
     selection
@@ -466,7 +472,7 @@ export const DataGridTable = <TData extends RowData>({
       ? {
           role: virtualized?.label ? 'region' : undefined,
           'aria-label': virtualized?.label,
-          'data-grid-viewport': contained ? 'fill' : undefined,
+          'data-grid-viewport': limitedToScreen ? 'fill' : undefined,
           tabIndex: 0,
           style: { scrollPaddingTop: headerHeight }
         }
@@ -480,6 +486,12 @@ export const DataGridTable = <TData extends RowData>({
       data-density={density}
       className={cn(panelSurfaceClassName, styles.panel, 'grid min-w-0 p-1')}
     >
+      {reservesTouchSelection ? (
+        <div
+          aria-hidden='true'
+          className='hidden min-h-11 touch:block'
+        />
+      ) : null}
       {touchSelection && !loading && !isEmpty ? (
         <DataGridTouchSelection
           selection={touchSelection}

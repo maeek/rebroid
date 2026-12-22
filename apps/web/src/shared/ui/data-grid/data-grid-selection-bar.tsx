@@ -29,6 +29,7 @@ export function DataGridSelectionBar({
 }: {
   active: boolean
   count: number
+  /** Shown while nothing is selected; `null` shows nothing. Defaults to a hint about selecting rows. */
   idle?: ReactNode
   sticky?: boolean
   /** Grids: no idle hint; while rows are selected the bar floats at the bottom of the screen. */
@@ -40,6 +41,7 @@ export function DataGridSelectionBar({
   children: ReactNode
 }) {
   const t = useTranslations('sharedUi.dataGrid')
+  const idleText = idle === undefined ? t('selectIdle') : idle
   const mobileTakeover = useMobileChromeTakeover()
   if (floating) {
     const bar = (
@@ -120,7 +122,7 @@ export function DataGridSelectionBar({
         aria-atomic='true'
         className='shrink-0 text-sm tabular-nums empty:sr-only'
       >
-        {active ? t('selected', { count }) : (idle ?? t('selectIdle'))}
+        {active ? t('selected', { count }) : idleText}
       </span>
       {active && <div className={styles.selectionActions}>{children}</div>}
       {toggle}

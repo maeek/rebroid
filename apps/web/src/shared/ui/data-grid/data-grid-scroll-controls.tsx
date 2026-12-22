@@ -1,3 +1,4 @@
+import { useLayoutEffect, useState } from 'react'
 import { IconChevronLeft, IconChevronRight, IconChevronsLeft, IconChevronsRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,20 @@ export function DataGridScrollControls({
   'use no memo'
 
   const t = useTranslations('sharedUi.dataGrid.scroll')
+  const [endReached, setEndReached] = useState(0)
+  // The scroll can settle before the last rows are on the page. When they are taller than estimated the end moves
+  // on, so once they are rendered the list goes the rest of the way.
+  const scrollToEnd = () =>
+    virtualizer.scrollToEnd({
+      onSettled: reached => {
+        if (reached) setEndReached(count => count + 1)
+      }
+    })
+  useLayoutEffect(() => {
+    if (endReached && !virtualizer.isAtEnd(1)) scrollToEnd()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for every settled scroll
+  }, [endReached])
+
   const top = virtualizer.scrollOffset ?? 0
   const height = virtualizer.scrollElement?.clientHeight ?? 0
   const first = virtualizer.getVirtualItemForOffset(top + headerHeight)
@@ -26,7 +41,7 @@ export function DataGridScrollControls({
     { name: t('first'), icon: IconChevronsLeft, disabled: atStart, move: () => virtualizer.scrollToOffset(0) },
     { name: t('previous'), icon: IconChevronLeft, disabled: atStart, move: () => virtualizer.scrollBy(-step) },
     { name: t('next'), icon: IconChevronRight, disabled: atEnd, move: () => virtualizer.scrollBy(step) },
-    { name: t('last'), icon: IconChevronsRight, disabled: atEnd, move: () => virtualizer.scrollToEnd() }
+    { name: t('last'), icon: IconChevronsRight, disabled: atEnd, move: scrollToEnd }
   ]
 
   return (

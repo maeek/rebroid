@@ -38,7 +38,14 @@ export function deviceScreenProps(ratio: number | undefined) {
  * so phones, tablets and landscape screens line up on one baseline with their names below.
  */
 export function DeviceStage({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn(styles.stage, className)}>{children}</span>
+  return (
+    <span
+      data-slot='device-stage'
+      className={cn(styles.stage, className)}
+    >
+      {children}
+    </span>
+  )
 }
 
 /** A box the size of the frame that centres its content on the screen, for overlays such as a quick action. Place it in a `DeviceStage`. */

@@ -324,7 +324,10 @@ export const DataGridWorkspace = ({
         >
           <DataGridClearSelectionContext.Provider value={clearSelection}>
             <SearchGridContext.Provider value={anchorRef}>
-              <div className='relative grid min-w-0 gap-3'>
+              <div
+                data-slot='data-grid-body'
+                className='relative grid min-w-0 gap-3'
+              >
                 {updating && !disabled ? (
                   <div
                     role='status'

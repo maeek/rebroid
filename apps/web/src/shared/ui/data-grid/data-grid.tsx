@@ -222,6 +222,7 @@ export function DataGrid<TData extends RowData>({
 
   return (
     <div
+      data-slot='data-grid'
       aria-busy={Boolean(loading)}
       className={cn('grid min-w-0 gap-3', className)}
     >
