@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
+import {
+  revokeAccountSessionsAction,
+  revokeSelectedAccountSessionsAction
+} from '@/server/users/actions/revoke-account-sessions-action'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
 import { renderWithLocale } from '@/test/i18n'
@@ -10,7 +13,8 @@ import type { AccountSession } from '@/shared/contracts/account-session'
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 vi.mock('@/server/users/actions/revoke-account-sessions-action', () => ({
-  revokeAccountSessionsAction: vi.fn()
+  revokeAccountSessionsAction: vi.fn(),
+  revokeSelectedAccountSessionsAction: vi.fn()
 }))
 
 const session = (id: string, browser: string, current = false): AccountSession => ({
@@ -33,6 +37,7 @@ const rowFor = (browser: string, label = `${browser} on Linux`) => {
 describe('account sessions selection', () => {
   beforeEach(() => {
     vi.mocked(revokeAccountSessionsAction).mockReset()
+    vi.mocked(revokeSelectedAccountSessionsAction).mockReset()
     refresh.mockReset()
   })
 
@@ -42,9 +47,9 @@ describe('account sessions selection', () => {
     expect(within(rowFor('Chrome')).getByRole('checkbox', { name: 'Select row' })).toBeInTheDocument()
   })
 
-  it('signs out each selected session after confirmation and keeps failures selected', async () => {
-    vi.mocked(revokeAccountSessionsAction).mockImplementation(async ({ sessionId }) =>
-      sessionId === 'other-b' ? actionError({ message: 'Could not sign out sessions.' }) : actionOk(1)
+  it('signs out the selected sessions in one request after confirmation and keeps failures selected', async () => {
+    vi.mocked(revokeSelectedAccountSessionsAction).mockResolvedValue(
+      actionOk([actionOk(1), actionError({ message: 'Could not sign out sessions.' })])
     )
     render(<AccountSessionsSection sessions={sessions} />)
     fireEvent.click(within(rowFor('Chrome')).getByRole('checkbox', { name: 'Select row' }))
@@ -53,13 +58,11 @@ describe('account sessions selection', () => {
 
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Sign out 2 sessions?')).toBeVisible()
-    expect(revokeAccountSessionsAction).not.toHaveBeenCalled()
+    expect(revokeSelectedAccountSessionsAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Sign out sessions' }))
 
     await waitFor(() => expect(refresh).toHaveBeenCalled())
-    expect(revokeAccountSessionsAction).toHaveBeenCalledTimes(2)
-    expect(revokeAccountSessionsAction).toHaveBeenCalledWith({ userId: undefined, sessionId: 'other-a' })
-    expect(revokeAccountSessionsAction).toHaveBeenCalledWith({ userId: undefined, sessionId: 'other-b' })
+    expect(revokeSelectedAccountSessionsAction).toHaveBeenCalledExactlyOnceWith(['other-a', 'other-b'], undefined)
     expect(within(rowFor('Chrome')).getByRole('checkbox', { name: 'Select row' })).not.toBeChecked()
     expect(within(rowFor('Safari')).getByRole('checkbox', { name: 'Select row' })).toBeChecked()
   })

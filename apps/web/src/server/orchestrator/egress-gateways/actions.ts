@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
@@ -181,6 +182,9 @@ export const deleteEgressGatewayAction = async (requestedId: string) =>
     { fallbackMessage: 'Could not delete the egress gateway.', logLabel: 'deleteEgressGatewayAction failed' }
   )
 
+export const deleteEgressGatewaysAction = async (gatewayIds: string[]) =>
+  runBulk(gatewayIds, deleteEgressGatewayAction, { concurrency: 1 })
+
 export const testEgressGatewayAction = async (requestedId: string) =>
   runSafeAction(
     () => {
@@ -197,6 +201,8 @@ export const testEgressGatewayAction = async (requestedId: string) =>
     },
     { fallbackMessage: 'Could not test the egress gateway.', logLabel: 'testEgressGatewayAction failed' }
   )
+
+export const testEgressGatewaysAction = async (gatewayIds: string[]) => runBulk(gatewayIds, testEgressGatewayAction)
 
 /** Only what the attach dialog shows; the response schema keeps the orchestrator's other fields. */
 const attachPlanForDialog = (plan: EgressGatewayAttachPlan): EgressGatewayAttachPlan => ({
@@ -290,3 +296,7 @@ export const rebuildEgressGatewayAction = async (requestedId: string, request: R
     },
     { fallbackMessage: 'Could not rebuild the egress gateway.', logLabel: 'rebuildEgressGatewayAction failed' }
   )
+
+/** Never restarts a VPN container: a gateway that needs it answers `restart-needed`. */
+export const rebuildEgressGatewaysAction = async (gatewayIds: string[]) =>
+  runBulk(gatewayIds, gatewayId => rebuildEgressGatewayAction(gatewayId), { concurrency: 1 })

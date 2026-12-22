@@ -5,10 +5,11 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { ActionResultError, type ActionResult } from '@/shared/actions/action-result'
-import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
+import { reportBulkResults, runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 import { canDeleteGateway, canTestGateway, type EgressGatewayBulkConfirmation } from './egress-gateway-bulk-actions'
 import { exitCountryNameIn } from './egress-gateway-text'
 import type { EgressGatewaysApi } from './egress-gateways-api'
+import type { BulkItemResult } from '@/shared/actions/bulk-action-results'
 import type { EgressGateway, EgressGatewayExitIpTest } from '@/shared/contracts/egress-gateways'
 
 export type EgressGatewayBulkPending = 'delete' | 'rebuild' | 'test'
@@ -35,7 +36,7 @@ export const useEgressGatewayBulkActions = ({
   onRebuilt,
   onTested
 }: {
-  api: Pick<EgressGatewaysApi, 'remove' | 'rebuild' | 'test'>
+  api: Pick<EgressGatewaysApi, 'removeMany' | 'rebuildMany' | 'test' | 'testMany'>
   selected: readonly EgressGateway[]
   /** Whether the host can route; Test and Rebuild need it. */
   available: boolean
@@ -70,15 +71,26 @@ export const useEgressGatewayBulkActions = ({
   const run = async <T>(
     kind: EgressGatewayBulkPending,
     gateways: readonly EgressGateway[],
-    perform: (gateway: EgressGateway) => Promise<ActionResult<T>>,
-    titles: { successTitle: string; failureTitle: string }
+    perform: (ids: string[]) => Promise<ActionResult<ActionResult<T>[]>>,
+    titles: { successTitle: string; failureTitle: string },
+    /** Takes each gateway's result as it arrives; a returned error makes the gateway count as failed. */
+    accept?: (gateway: EgressGateway, value: T) => Error | undefined
   ) => {
     if (activeRef.current || gateways.length === 0) return noIds
     const ids = new Set(gateways.map(gateway => gateway.id))
     activeRef.current = ids
     setActive({ kind, ids })
     try {
-      const { succeededIds } = await runBulkPerItem(failureText, gateways, perform, titles)
+      const results: BulkItemResult<T>[] = []
+      await runBulkItems(
+        gateways,
+        items => perform(items.map(gateway => gateway.id)),
+        (result, index) => {
+          const reason = 'ok' in result && result.ok ? accept?.(gateways[index], result.data) : undefined
+          results.push(reason ? { status: 'rejected', reason } : result)
+        }
+      )
+      const succeededIds = reportBulkResults(failureText, gateways, results, titles)
       deselect(succeededIds)
       return succeededIds
     } finally {
@@ -94,7 +106,7 @@ export const useEgressGatewayBulkActions = ({
   }
 
   const deleteGateways = async (gateways: readonly EgressGateway[]) => {
-    const deleted = await run('delete', gateways, gateway => api.remove(gateway.id), {
+    const deleted = await run('delete', gateways, api.removeMany, {
       successTitle: t('bulk.deletedTitle'),
       failureTitle: t('bulk.deleteFailedTitle')
     })
@@ -106,15 +118,14 @@ export const useEgressGatewayBulkActions = ({
     run(
       'rebuild',
       gateways,
-      async gateway => {
-        const result = await api.rebuild(gateway.id, {})
-        if (!result.ok) return result
-        if (result.data.status === 'restart-needed')
-          throw new Error(t('bulk.needsRestart', { name: gateway.name, container: gateway.containerName }))
-        onRebuilt(result.data.result.gateway)
-        return result
-      },
-      { successTitle: t('bulk.rebuiltTitle'), failureTitle: t('bulk.rebuildFailedTitle') }
+      api.rebuildMany,
+      { successTitle: t('bulk.rebuiltTitle'), failureTitle: t('bulk.rebuildFailedTitle') },
+      (gateway, outcome) => {
+        if (outcome.status === 'restart-needed')
+          return new Error(t('bulk.needsRestart', { name: gateway.name, container: gateway.containerName }))
+        onRebuilt(outcome.result.gateway)
+        return undefined
+      }
     )
 
   const testSelected = async () => {
@@ -122,12 +133,12 @@ export const useEgressGatewayBulkActions = ({
     await run(
       'test',
       testable,
-      async gateway => {
-        const result = await api.test(gateway.id)
-        if (result.ok) onTested(gateway, result.data)
-        return result
-      },
-      { successTitle: t('bulk.testedTitle'), failureTitle: t('bulk.testFailedTitle') }
+      api.testMany,
+      { successTitle: t('bulk.testedTitle'), failureTitle: t('bulk.testFailedTitle') },
+      (gateway, test) => {
+        onTested(gateway, test)
+        return undefined
+      }
     )
   }
 

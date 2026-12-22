@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { recordAuditEvent } from '@/server/audit/events'
 import { revokeAccountSessions } from '@/server/auth/account-sessions'
@@ -43,3 +44,7 @@ export const revokeAccountSessionsAction = async (input: z.input<typeof inputSch
     },
     { fallbackMessage: 'Could not sign out sessions.', logLabel: 'revokeAccountSessionsAction failed' }
   )
+
+/** Ends the chosen sessions of the signed-in user, or of `userId` for an administrator. */
+export const revokeSelectedAccountSessionsAction = async (sessionIds: string[], userId?: string) =>
+  runBulk(sessionIds, sessionId => revokeAccountSessionsAction({ userId, sessionId }))

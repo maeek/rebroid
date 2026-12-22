@@ -11,12 +11,18 @@ import { schedulerPreviewActions, schedulerPreviewTasks } from './scheduled-task
 import type { ScheduledTask, ScheduledTaskAction } from '@/shared/contracts/scheduled-task'
 import type { VirtualMachineList, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/admin/system/maintenance-tasks',
+  useRouter: () => ({ refresh: vi.fn() })
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/scheduled-tasks/actions', () => ({
   createScheduledTaskAction: vi.fn(),
   deleteScheduledTaskAction: vi.fn(),
+  deleteScheduledTasksAction: vi.fn(),
   runScheduledTaskNowAction: vi.fn(),
+  setScheduledTasksEnabledAction: vi.fn(),
   updateScheduledTaskAction: vi.fn()
 }))
 

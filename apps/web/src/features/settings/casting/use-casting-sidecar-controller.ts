@@ -8,9 +8,9 @@ import {
   getDisplaySidecarHealthAction,
   listDisplaySidecarSessionsAction,
   repairDisplaySidecarAction,
-  releaseDisplaySidecarSessionAction
+  releaseDisplaySidecarSessionsAction
 } from '@/server/orchestrator/diagnostics/actions'
-import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import {
@@ -92,20 +92,21 @@ export const useCastingSidecarController = ({
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(sortedSessions)
   const selectedSessions = sortedSessions.filter(session => selectedIds.has(session.id))
 
+  const listSessions = useCallback(
+    () => (provider === 'external' ? listDisplaySidecarSessionsAction(provider) : listDisplaySidecarSessionsAction()),
+    [provider]
+  )
+
   const updateDisplayState = useCallback(
     async (nextHealth: ServiceHealth) => {
       setHealth(nextHealth)
       setSessionsKnown(false)
       if (nextHealth.ok || provider === 'external') {
-        setSessions(
-          await (provider === 'external'
-            ? listDisplaySidecarSessionsAction(provider)
-            : listDisplaySidecarSessionsAction())
-        )
+        setSessions(await listSessions())
         setSessionsKnown(true)
       }
     },
-    [provider]
+    [listSessions, provider]
   )
 
   const refresh = useCallback(async () => {
@@ -185,26 +186,34 @@ export const useCastingSidecarController = ({
     if (targets.length === 0) return
     setBusy(targets.length === 1 ? targets[0].id : 'bulk')
     try {
-      const { results, succeededIds: endedIds } = await runBulkPerItem(
+      const active = targets.filter(session => activeStatuses.has(session.status))
+      const { values, succeededIds } = await runBulkAction(
         failureText,
-        targets,
-        async session => {
-          if (!activeStatuses.has(session.status)) return session
-          if (session.provider !== 'external') return releaseDisplaySidecarSessionAction(session.id)
-          const released = await releaseDisplaySidecarSessionAction(session.id, true)
-          return { ...session, status: released.status, lastActivityAt: released.lastActivityAt }
-        },
+        active,
+        items =>
+          releaseDisplaySidecarSessionsAction(
+            items.map(session => ({ id: session.id, external: session.provider === 'external' }))
+          ),
         {
           successTitle: targets.length === 1 ? t('endedOne') : t('endedMany'),
           failureTitle: targets.length === 1 ? t('endFailedOne') : t('endFailedMany')
         }
       )
-      const endedById = new Map(
-        results.flatMap(result => (result.status === 'fulfilled' ? [[result.value.id, result.value] as const] : []))
+      setSessions(current =>
+        current.map(session => {
+          const released = values.get(session.id)
+          if (!released || session.provider !== 'external') return released ?? session
+          return { ...session, status: released.status, lastActivityAt: released.lastActivityAt }
+        })
       )
-      setSessions(current => current.map(session => endedById.get(session.id) ?? session))
-      deselect(endedIds)
-      if (targets.length > 1 || endedIds.size) setPendingEndSessions([])
+      const failedIds = new Set(active.filter(session => !succeededIds.has(session.id)).map(session => session.id))
+      deselect(new Set(targets.filter(session => !failedIds.has(session.id)).map(session => session.id)))
+      if (targets.length > 1 || !failedIds.size) setPendingEndSessions([])
+      if (failedIds.size) {
+        // A failed request may have ended sessions without saying so.
+        const listed = await listSessions().catch(() => null)
+        if (listed) setSessions(listed)
+      }
     } finally {
       setBusy(null)
     }

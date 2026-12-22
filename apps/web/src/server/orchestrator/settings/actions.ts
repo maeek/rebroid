@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
@@ -210,7 +211,21 @@ export const updateAutomationAiProviderAction = async (
   return result
 }
 
-export const deleteAutomationAiProviderAction = async (requestedProviderId: string) => {
+// All providers are stored in one settings record.
+const oneProviderAtATime = { concurrency: 1 }
+
+export const setAutomationAiProvidersEnabledAction = async (providerIds: string[], enabled: boolean) =>
+  runBulk(
+    providerIds,
+    providerId =>
+      runSafeAction(() => updateAutomationAiProviderAction(providerId, { enabled }), {
+        fallbackMessage: 'Could not update the AI provider.',
+        logLabel: 'setAutomationAiProvidersEnabledAction failed'
+      }),
+    oneProviderAtATime
+  )
+
+const deleteAutomationAiProvider = async (requestedProviderId: string) => {
   const { providerId } = parseActionInput(providerTarget, { providerId: requestedProviderId })
   const admin = await requireAdmin()
   await orchestratorSettingsClient.deleteAiProvider(providerId)
@@ -224,6 +239,17 @@ export const deleteAutomationAiProviderAction = async (requestedProviderId: stri
   })
   revalidateOrchestratorSettingsPage()
 }
+
+export const deleteAutomationAiProvidersAction = async (providerIds: string[]) =>
+  runBulk(
+    providerIds,
+    providerId =>
+      runSafeAction(() => deleteAutomationAiProvider(providerId), {
+        fallbackMessage: 'Could not delete the AI provider.',
+        logLabel: 'deleteAutomationAiProvidersAction failed'
+      }),
+    oneProviderAtATime
+  )
 
 export const checkAutomationAiProviderHealthAction = async (
   requestedProviderId: string,

@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createScheduledTaskAction, updateScheduledTaskAction } from './actions'
+import { recordAuditEvent } from '@/server/audit/events'
+import {
+  createScheduledTaskAction,
+  deleteScheduledTasksAction,
+  setScheduledTasksEnabledAction,
+  updateScheduledTaskAction
+} from './actions'
 import { orchestratorScheduledTasksClient } from './client'
 
 vi.mock('server-only', () => ({}))
@@ -11,7 +17,7 @@ vi.mock('@/server/auth/authorization', () => ({
   requireAdmin: vi.fn(async () => ({ id: 'admin-1' }))
 }))
 vi.mock('./client', () => ({
-  orchestratorScheduledTasksClient: { create: vi.fn(), update: vi.fn(), get: vi.fn() }
+  orchestratorScheduledTasksClient: { create: vi.fn(), update: vi.fn(), get: vi.fn(), remove: vi.fn() }
 }))
 
 const machine = { hostId: 'local', uuid: 'a0000000-0000-4000-8000-000000000001' }
@@ -100,4 +106,33 @@ describe('scheduled task actions', () => {
     } as never)
     expect((await updateScheduledTaskAction('t1', { payload: machine })).ok).toBe(true)
   })
+})
+
+it('changes several tasks in one request, each with its own check, audit record and result', async () => {
+  const answer = (id: string) =>
+    id === 'busy' ? Promise.reject(new Error('refused')) : Promise.resolve({ ...task, id } as never)
+  vi.mocked(orchestratorScheduledTasksClient.update).mockImplementation(answer)
+  vi.mocked(orchestratorScheduledTasksClient.remove).mockImplementation(answer)
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  const outcome = {
+    ok: true,
+    data: [
+      { ok: true, data: { id: 'first' } },
+      { ok: false },
+      { ok: false, error: { code: 'validation' } },
+      { ok: true, data: { id: 'last' } }
+    ]
+  }
+  const ids = ['first', 'busy', '', 'last']
+
+  vi.mocked(recordAuditEvent).mockClear()
+  await expect(setScheduledTasksEnabledAction(ids, false)).resolves.toMatchObject(outcome)
+  expect(orchestratorScheduledTasksClient.update).toHaveBeenCalledWith('first', { enabled: false })
+  await expect(deleteScheduledTasksAction(ids)).resolves.toMatchObject(outcome)
+  expect(vi.mocked(recordAuditEvent).mock.calls.map(([event]) => [event.action, event.resourceId])).toEqual([
+    ['scheduled_task.update', 'first'],
+    ['scheduled_task.update', 'last'],
+    ['scheduled_task.delete', 'first'],
+    ['scheduled_task.delete', 'last']
+  ])
 })

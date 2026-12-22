@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
   defaultForm,
@@ -10,21 +11,29 @@ import {
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
+import { useValueChange } from '@/hooks/use-value-change'
 import {
   createScheduledTaskAction,
   deleteScheduledTaskAction,
+  deleteScheduledTasksAction,
   runScheduledTaskNowAction,
+  setScheduledTasksEnabledAction,
   updateScheduledTaskAction
 } from '@/server/orchestrator/scheduled-tasks/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { isWorkflowHistoryRetentionTask } from '@/shared/contracts/scheduled-task'
 import { scheduleToCron } from '@/shared/model/automation-schedule'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import type { FormState, ScheduledTasksPageProps } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/types'
+import type { ActionResult } from '@/shared/actions/action-result'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
+
+type BulkTitles = { successTitle: string; failureTitle: string }
 
 export const useScheduledTasksController = ({ initialActions, initialTasks }: ScheduledTasksPageProps) => {
   const t = useTranslations('settingsScheduledTasks.controller')
   const failureText = useFailureText()
+  const router = useRouter()
   const firstActionType = initialActions[0]?.type ?? 'clean_orphaned_apk_files'
   const [tasks, setTasks] = useState(initialTasks)
   const [form, setForm] = useState<FormState>(() => defaultForm(firstActionType))
@@ -35,6 +44,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
   const [runningTaskId, setRunningTaskId] = useState<string | null>(null)
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  useValueChange([initialTasks], () => setTasks(initialTasks))
   const actionByType = useMemo(() => new Map(initialActions.map(action => [action.type, action])), [initialActions])
   const enabledCount = tasks.filter(task => task.enabled).length
   const failedCount = tasks.filter(task => task.lastStatus === 'failed').length
@@ -114,14 +124,13 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
     }
   }
 
-  const toggleEnabled = async (task: ScheduledTask, enabled: boolean, quiet = false) => {
+  const toggleEnabled = async (task: ScheduledTask, enabled: boolean) => {
     setBusyTaskId(task.id)
     try {
       await toggleFeedback.save(task.id, async () => {
         replaceTask(unwrapActionResult(await updateScheduledTaskAction(task.id, { enabled })))
       })
     } catch (error) {
-      if (quiet) throw error
       toast({
         title: t('updateFailed'),
         ...failureText.toastFields(error),
@@ -160,18 +169,21 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
     }
   }
 
-  const deleteTask = async (task: ScheduledTask, quiet = false) => {
+  const forgetTasks = (ids: ReadonlySet<string>) => {
+    setTasks(current => current.filter(item => !ids.has(item.id)))
+    if (form.id && ids.has(form.id)) {
+      setIsFormOpen(false)
+      resetForm()
+    }
+  }
+
+  const deleteTask = async (task: ScheduledTask) => {
     setBusyTaskId(task.id)
     try {
       unwrapActionResult(await deleteScheduledTaskAction(task.id))
-      setTasks(current => current.filter(item => item.id !== task.id))
-      if (form.id === task.id) {
-        setIsFormOpen(false)
-        resetForm()
-      }
-      if (!quiet) toast({ title: t('deleted') })
+      forgetTasks(new Set([task.id]))
+      toast({ title: t('deleted') })
     } catch (error) {
-      if (quiet) throw error
       toast({
         title: t('deleteFailed'),
         ...failureText.toastFields(error),
@@ -180,6 +192,40 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
     } finally {
       setBusyTaskId(null)
     }
+  }
+
+  const changeTasks = async (
+    targets: ScheduledTask[],
+    change: (ids: string[]) => Promise<ActionResult<ActionResult<ScheduledTask>[]>>,
+    titles: BulkTitles
+  ) => {
+    setBusyTaskId('bulk')
+    try {
+      const outcome = await runBulkAction(failureText, targets, items => change(items.map(task => task.id)), titles)
+      // A failed request may have changed tasks without saying so.
+      if (outcome.succeededIds.size < targets.length) router.refresh()
+      return outcome
+    } finally {
+      setBusyTaskId(null)
+    }
+  }
+
+  /** Reports one summary and returns the ids of the changed tasks. */
+  const setTasksEnabled = async (targets: ScheduledTask[], enabled: boolean, titles: BulkTitles) => {
+    const { values, succeededIds } = await changeTasks(
+      targets,
+      ids => setScheduledTasksEnabledAction(ids, enabled),
+      titles
+    )
+    values.forEach(replaceTask)
+    return succeededIds
+  }
+
+  /** Reports one summary and returns the ids of the deleted tasks. */
+  const deleteTasks = async (targets: ScheduledTask[], titles: BulkTitles) => {
+    const { succeededIds } = await changeTasks(targets, deleteScheduledTasksAction, titles)
+    forgetTasks(succeededIds)
+    return succeededIds
   }
 
   const updateSchedule = (patch: Partial<FormState['schedule']>) => {
@@ -199,10 +245,12 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
     tasks,
     closeForm,
     deleteTask,
+    deleteTasks,
     openCreateForm,
     openEditForm,
     runNow,
     setForm,
+    setTasksEnabled,
     submitForm,
     toggleEnabled,
     toggleFeedback,

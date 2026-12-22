@@ -1,5 +1,6 @@
 'use server'
 
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
@@ -78,3 +79,6 @@ export const deleteApplicationRuntimeFileAction = async (applicationId: string, 
     },
     { fallbackMessage: 'Could not delete the item.', logLabel: 'deleteApplicationRuntimeFileAction failed' }
   )
+
+export const deleteApplicationRuntimeFilesAction = async (applicationId: string, paths: string[]) =>
+  runBulk(paths, path => deleteApplicationRuntimeFileAction(applicationId, path))

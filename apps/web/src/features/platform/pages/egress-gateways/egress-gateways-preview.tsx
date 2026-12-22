@@ -143,7 +143,7 @@ export const EgressGatewaysPreview = ({
       )
       return gateways.find(gateway => gateway.id === id)!
     }
-    return {
+    const single: Omit<EgressGatewaysApi, 'removeMany' | 'testMany' | 'rebuildMany'> = {
       list: () => settle(actionOk(list())),
       attachPlan: id => {
         const gateway = gateways.find(item => item.id === id)!
@@ -254,6 +254,12 @@ export const EgressGatewaysPreview = ({
               })
             : actionOk({ exitIp: '185.65.134.7', country: 'SE', testedAt: new Date().toISOString() })
         )
+    }
+    return {
+      ...single,
+      removeMany: async ids => actionOk(await Promise.all(ids.map(single.remove))),
+      testMany: async ids => actionOk(await Promise.all(ids.map(single.test))),
+      rebuildMany: async ids => actionOk(await Promise.all(ids.map(id => single.rebuild(id, {}))))
     }
   })
   if (variant === 'loading') return <EgressGatewaysPageClient loading />

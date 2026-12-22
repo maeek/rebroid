@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionId, actionInt, parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
@@ -124,6 +125,9 @@ export const updateScheduledTaskAction = async (taskId: string, request: Partial
     return updateTask(admin, id, input)
   })
 
+export const setScheduledTasksEnabledAction = async (taskIds: string[], enabled: boolean) =>
+  runBulk(taskIds, taskId => updateScheduledTaskAction(taskId, { enabled }))
+
 const updatesPayloadOnly = (input: Partial<SaveScheduledTaskInput>) =>
   input.actionType === undefined && input.payload !== undefined
 
@@ -160,3 +164,5 @@ export const deleteScheduledTaskAction = async (taskId: string) =>
     const { id } = parseActionInput(taskTarget, { id: taskId })
     return auditTask(admin, 'delete', await orchestratorScheduledTasksClient.remove(id))
   })
+
+export const deleteScheduledTasksAction = async (taskIds: string[]) => runBulk(taskIds, deleteScheduledTaskAction)

@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
@@ -34,10 +35,18 @@ export const listDisplaySidecarSessionsAction = async (requestedProvider: 'manag
   return orchestratorDiagnosticsClient.listDisplaySidecarSessions(provider)
 }
 
-export const releaseDisplaySidecarSessionAction = async (sessionId: string, requestedExternal = false) => {
+const releaseDisplaySidecarSession = async (sessionId: string, requestedExternal: boolean) => {
   const { id, external } = parseActionInput(releaseSessionInput, { id: sessionId, external: requestedExternal })
   await requireAdmin()
   return external
     ? orchestratorDiagnosticsClient.releaseDisplaySidecarSession(id, undefined, true)
     : orchestratorDiagnosticsClient.releaseDisplaySidecarSession(id)
 }
+
+export const releaseDisplaySidecarSessionsAction = async (sessions: { id: string; external: boolean }[]) =>
+  runBulk(sessions, session =>
+    runSafeAction(() => releaseDisplaySidecarSession(session.id, session.external), {
+      fallbackMessage: 'Could not end the casting session.',
+      logLabel: 'releaseDisplaySidecarSessionsAction failed'
+    })
+  )

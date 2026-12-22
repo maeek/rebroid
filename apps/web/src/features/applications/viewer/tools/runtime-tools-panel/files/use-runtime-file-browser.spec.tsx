@@ -13,6 +13,7 @@ vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }))
 vi.mock('@/server/orchestrator/applications/actions/runtime/file-actions', () => ({
   createApplicationRuntimeDirectoryAction: vi.fn(),
   deleteApplicationRuntimeFileAction: vi.fn(),
+  deleteApplicationRuntimeFilesAction: vi.fn(),
   renameApplicationRuntimeFileAction: vi.fn()
 }))
 

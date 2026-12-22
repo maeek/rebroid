@@ -9,9 +9,12 @@ import {
   createEgressGatewayAction,
   getEgressGatewayAttachPlanAction,
   rebuildEgressGatewayAction,
+  rebuildEgressGatewaysAction,
   deleteEgressGatewayAction,
+  deleteEgressGatewaysAction,
   listEgressGatewayCandidatesAction,
   testEgressGatewayAction,
+  testEgressGatewaysAction,
   updateEgressGatewayAction
 } from './actions'
 import { orchestratorEgressGatewaysClient } from './client'
@@ -357,5 +360,67 @@ describe('egress gateway actions', () => {
       ).toMatchObject({ ok: false, error: { code: 'validation' } })
       expect(await attachEgressGatewayAction('../gw')).toMatchObject({ ok: false, error: { code: 'validation' } })
     })
+  })
+})
+
+describe('bulk egress gateway actions', () => {
+  it.each([
+    ['delete', 1],
+    ['rebuild', 1],
+    ['test', 3]
+  ] as const)('%s runs %i of three gateways at once and audits each', async (kind, limit) => {
+    let running = 0
+    let most = 0
+    const work = async () => {
+      running += 1
+      most = Math.max(most, running)
+      await new Promise(resolve => setTimeout(resolve, 1))
+      running -= 1
+    }
+    client.remove.mockImplementation(work)
+    client.test.mockImplementation(async () => {
+      await work()
+      return { exitIp: '185.65.134.1', country: 'SE', testedAt: '2026-12-13T10:00:00.000Z' }
+    })
+    client.rebuild.mockImplementation(async () => {
+      await work()
+      return { gateway, method: 'none', restarted: [], notRestarted: [] }
+    })
+    const actions = {
+      delete: deleteEgressGatewaysAction,
+      rebuild: rebuildEgressGatewaysAction,
+      test: testEgressGatewaysAction
+    }
+
+    expect(await actions[kind](['gw-1', 'gw-2', 'gw-3'])).toMatchObject({
+      ok: true,
+      data: [{ ok: true }, { ok: true }, { ok: true }]
+    })
+    expect(most).toBe(limit)
+    expect(auditedAction()).toEqual(Array.from({ length: 3 }, () => `egress_gateway.${kind}`))
+  })
+
+  it('answers restart-needed for one gateway and rebuilds the others', async () => {
+    client.rebuild.mockImplementation(id =>
+      id === 'gw-1'
+        ? Promise.reject(
+            new OrchestratorRequestError('Restart surfshark.', 409, 'request-1', {
+              code: 'conflict',
+              restartNeeded: true
+            })
+          )
+        : Promise.resolve({ gateway, method: 'none', restarted: [], notRestarted: [] })
+    )
+    expect(await rebuildEgressGatewaysAction(['gw-1', 'gw-2'])).toMatchObject({
+      ok: true,
+      data: [
+        { ok: true, data: { status: 'restart-needed' } },
+        { ok: true, data: { status: 'done' } }
+      ]
+    })
+    expect(client.rebuild.mock.calls).toEqual([
+      ['gw-1', {}],
+      ['gw-2', {}]
+    ])
   })
 })

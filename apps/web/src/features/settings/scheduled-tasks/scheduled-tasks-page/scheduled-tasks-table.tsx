@@ -29,7 +29,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
   const tLastRun = useTranslations('settingsScheduledTasks.lastRun')
   const tRow = useTranslations('settingsScheduledTasks.row')
   const failureText = useFailureText()
-  const { actionByType, busyTaskId, deleteTask, openEditForm, runNow, tasks, toggleEnabled } =
+  const { actionByType, busyTaskId, deleteTask, deleteTasks, openEditForm, runNow, setTasksEnabled, tasks } =
     useScheduledTasksControllerContext()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
@@ -89,56 +89,54 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
 
   const runBatch = async (
     targets: ScheduledTask[],
-    perform: (task: ScheduledTask) => Promise<void>,
-    successTitle: string,
-    failureTitle: string,
-    onSettled?: (settled: number) => void
+    perform: (targets: ScheduledTask[]) => Promise<ReadonlySet<string>>
   ) => {
     if (bulkInFlight.current || busyTaskId !== null || !targets.length) return
     bulkInFlight.current = true
     setBulkPending(true)
-    onSettled?.(0)
     try {
+      deselect(await perform(targets))
+    } finally {
+      bulkInFlight.current = false
+      setBulkPending(false)
+      setBulkRunProgress(null)
+    }
+  }
+
+  // One request per task: a task can run for minutes, and the button counts the finished ones.
+  const runSelected = () =>
+    runBatch(selectedTasks, async targets => {
       const results: PromiseSettledResult<void>[] = []
       for (const task of targets) {
+        setBulkRunProgress({ settled: results.length, total: targets.length })
         try {
-          await perform(task)
+          await runNow(task, true)
           results.push({ status: 'fulfilled', value: undefined })
         } catch (reason) {
           results.push({ status: 'rejected', reason })
         }
-        onSettled?.(results.length)
       }
-      deselect(reportBulkResults(failureText, targets, results, { successTitle, failureTitle }))
-    } finally {
-      bulkInFlight.current = false
-      setBulkPending(false)
-      if (onSettled) setBulkRunProgress(null)
-    }
-  }
-
-  const runSelected = () =>
-    runBatch(
-      selectedTasks,
-      task => runNow(task, true),
-      t('bulk.ranTitle'),
-      t('bulk.runFailedTitle'),
-      settled => setBulkRunProgress({ settled, total: selectedTasks.length })
-    )
+      return reportBulkResults(failureText, targets, results, {
+        successTitle: t('bulk.ranTitle'),
+        failureTitle: t('bulk.runFailedTitle')
+      })
+    })
 
   const updateSelectedEnabled = (enabled: boolean) =>
-    runBatch(
-      selectedTasks,
-      task => toggleEnabled(task, enabled, true),
-      enabled ? t('bulk.enabledTitle') : t('bulk.disabledTitle'),
-      t('bulk.updateFailedTitle')
+    runBatch(selectedTasks, targets =>
+      setTasksEnabled(targets, enabled, {
+        successTitle: enabled ? t('bulk.enabledTitle') : t('bulk.disabledTitle'),
+        failureTitle: t('bulk.updateFailedTitle')
+      })
     )
 
   const confirmDelete = async () => {
     if (pendingDelete.length === 1) {
       await deleteTask(pendingDelete[0])
     } else {
-      await runBatch(pendingDelete, task => deleteTask(task, true), t('bulk.deletedTitle'), t('bulk.deleteFailedTitle'))
+      await runBatch(pendingDelete, targets =>
+        deleteTasks(targets, { successTitle: t('bulk.deletedTitle'), failureTitle: t('bulk.deleteFailedTitle') })
+      )
     }
     setPendingDelete([])
   }

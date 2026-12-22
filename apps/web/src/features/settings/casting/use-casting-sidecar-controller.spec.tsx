@@ -4,7 +4,7 @@ import { toast } from '@/hooks/use-toast'
 import {
   getDisplaySidecarHealthAction,
   listDisplaySidecarSessionsAction,
-  releaseDisplaySidecarSessionAction,
+  releaseDisplaySidecarSessionsAction,
   repairDisplaySidecarAction
 } from '@/server/orchestrator/diagnostics/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
@@ -15,7 +15,7 @@ vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/diagnostics/actions', () => ({
   getDisplaySidecarHealthAction: vi.fn(),
   listDisplaySidecarSessionsAction: vi.fn(),
-  releaseDisplaySidecarSessionAction: vi.fn(),
+  releaseDisplaySidecarSessionsAction: vi.fn(),
   repairDisplaySidecarAction: vi.fn()
 }))
 
@@ -128,7 +128,9 @@ describe('useCastingSidecarController', () => {
   })
 
   it('ends active selections and preserves the returned terminal state', async () => {
-    vi.mocked(releaseDisplaySidecarSessionAction).mockResolvedValue(session('initial', 'released'))
+    vi.mocked(releaseDisplaySidecarSessionsAction).mockResolvedValue(
+      actionOk([actionOk(session('initial', 'released'))])
+    )
     const { result } = renderController()
     act(() => {
       result.current.setSelectedIds(new Set(['initial']))
@@ -140,6 +142,57 @@ describe('useCastingSidecarController', () => {
     expect(result.current.sessions[0]?.status).toBe('released')
     expect(result.current.selectedIds.size).toBe(0)
     expect(result.current.pendingEndSessions).toEqual([])
+  })
+
+  it('ends managed and external sessions in one request and rereads the list when one fails', async () => {
+    const external = { ...session('external'), provider: 'external' as const, deviceName: 'Phone' }
+    const targets = [session('managed'), external, session('ended', 'released'), session('stuck')]
+    vi.mocked(releaseDisplaySidecarSessionsAction).mockResolvedValue(
+      actionOk([
+        actionOk(session('managed', 'released')),
+        actionOk(session('external', 'released')),
+        actionError({ message: 'Still in use.', code: 'conflict' })
+      ])
+    )
+    const reread = Promise.withResolvers<DisplaySidecarSession[]>()
+    vi.mocked(listDisplaySidecarSessionsAction).mockReturnValue(reread.promise)
+    const { result } = renderHook(() =>
+      useCastingSidecarController({
+        initialHealth: healthy,
+        initialSessions: targets,
+        applications: [],
+        refreshKey: 0
+      })
+    )
+    act(() => {
+      result.current.setSelectedIds(new Set(targets.map(target => target.id)))
+      result.current.setPendingEndSessions(targets)
+    })
+
+    let ending: Promise<void> | undefined
+    act(() => {
+      ending = result.current.endSessions()
+    })
+    await waitFor(() => expect(result.current.pendingEndSessions).toEqual([]))
+    // An ended session needs no request, and the answer about an external one does not name its device.
+    expect(releaseDisplaySidecarSessionsAction).toHaveBeenCalledExactlyOnceWith([
+      { id: 'managed', external: false },
+      { id: 'external', external: true },
+      { id: 'stuck', external: false }
+    ])
+    expect(result.current.sessions).toEqual([
+      session('managed', 'released'),
+      { ...external, status: 'released' },
+      session('ended', 'released'),
+      session('stuck')
+    ])
+    expect([...result.current.selectedIds]).toEqual(['stuck'])
+    expect(toast).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ variant: 'danger' }))
+
+    reread.resolve([session('stuck', 'expired')])
+    await act(() => ending!)
+    expect(result.current.sessions).toEqual([session('stuck', 'expired')])
+    expect(result.current.busy).toBeNull()
   })
 
   it('reports refresh errors without replacing the existing state', async () => {
@@ -173,7 +226,7 @@ describe('useCastingSidecarController', () => {
     expect(result.current.sessionsKnown).toBe(false)
     expect(listDisplaySidecarSessionsAction).not.toHaveBeenCalled()
     await act(() => result.current.endSessions())
-    expect(releaseDisplaySidecarSessionAction).not.toHaveBeenCalled()
+    expect(releaseDisplaySidecarSessionsAction).not.toHaveBeenCalled()
     expect(getDisplaySidecarHealthAction).toHaveBeenCalledOnce()
   })
 })

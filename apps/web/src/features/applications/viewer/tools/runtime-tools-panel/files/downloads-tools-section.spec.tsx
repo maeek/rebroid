@@ -5,6 +5,7 @@ import { mapAndroidApplicationToAppDefinition } from '@/features/applications/do
 import { getBff } from '@/lib/http/bff'
 import {
   deleteApplicationRuntimeFileAction,
+  deleteApplicationRuntimeFilesAction,
   renameApplicationRuntimeFileAction
 } from '@/server/orchestrator/applications/actions/runtime/file-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
@@ -19,6 +20,7 @@ vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/applications/actions/runtime/file-actions', () => ({
   createApplicationRuntimeDirectoryAction: vi.fn(),
   deleteApplicationRuntimeFileAction: vi.fn(),
+  deleteApplicationRuntimeFilesAction: vi.fn(),
   renameApplicationRuntimeFileAction: vi.fn()
 }))
 
@@ -124,13 +126,19 @@ it('deletes the selected entries after confirmation and keeps a failed entry sel
   const photos: ApplicationRuntimeFile = { ...file('Photos'), type: 'directory', sizeBytes: null, itemCount: 2 }
   let listed = [file('a.txt'), file('b.txt'), photos, file('z.txt')]
   vi.mocked(getBff).mockImplementation(() => Promise.resolve(listed))
-  const remove = vi.mocked(deleteApplicationRuntimeFileAction).mockImplementation((_appId, path) => {
-    if (path === file('b.txt').path)
-      return Promise.resolve(actionError({ message: 'Permission denied.', code: 'forbidden' }))
-    listed = listed.filter(entry => entry.path !== path)
-    return Promise.resolve(actionOk({ deleted: true, path, type: 'file' }))
+  const remove = vi.mocked(deleteApplicationRuntimeFilesAction).mockImplementation((_appId, paths) => {
+    const kept = file('b.txt').path
+    listed = listed.filter(entry => entry.path === kept || !paths.includes(entry.path))
+    return Promise.resolve(
+      actionOk(
+        paths.map(path =>
+          path === kept
+            ? actionError({ message: 'Permission denied.', code: 'forbidden' })
+            : actionOk({ deleted: true, path, type: 'file' })
+        )
+      )
+    )
   })
-  remove.mockClear()
   const app = { ...mapAndroidApplicationToAppDefinition(applicationPreview), status: 'running' as const }
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -159,9 +167,9 @@ it('deletes the selected entries after confirmation and keeps a failed entry sel
   fireEvent.click(within(confirmation).getByRole('button', { name: 'Delete permanently' }))
 
   await waitFor(() => expect(screen.queryByRole('button', { name: 'a.txt' })).toBeNull())
-  expect(remove.mock.calls.map(([, path]) => path).sort()).toEqual(
-    [file('a.txt').path, file('b.txt').path, photos.path].sort()
-  )
+  expect(remove).toHaveBeenCalledOnce()
+  expect(remove.mock.calls[0][0]).toBe(app.id)
+  expect(remove.mock.calls[0][1].toSorted()).toEqual([file('a.txt').path, file('b.txt').path, photos.path].sort())
   expect(screen.queryByRole('button', { name: 'Photos' })).toBeNull()
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete 3 items?' })).toBeNull())
   expect(rowCheckbox('b.txt')).toBeChecked()

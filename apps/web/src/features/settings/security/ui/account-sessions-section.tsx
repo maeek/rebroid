@@ -13,13 +13,16 @@ import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
-import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
+import {
+  revokeAccountSessionsAction,
+  revokeSelectedAccountSessionsAction
+} from '@/server/users/actions/revoke-account-sessions-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { AccountSession } from '@/shared/contracts/account-session'
@@ -140,10 +143,14 @@ export const AccountSessionsSection = ({
   const revokeSelected = async (targets: AccountSession[]) => {
     setPending(true)
     try {
-      const { succeededIds } = await runBulkPerItem(
+      const { succeededIds } = await runBulkAction(
         failureText,
         targets,
-        session => revokeAccountSessionsAction({ userId: userId ?? undefined, sessionId: session.id }),
+        items =>
+          revokeSelectedAccountSessionsAction(
+            items.map(session => session.id),
+            userId ?? undefined
+          ),
         { successTitle: t('signedOut', { count: targets.length }), failureTitle: t('someFailed') }
       )
       deselect(succeededIds)

@@ -2,7 +2,12 @@ import type { ReactElement } from 'react'
 import { fireEvent, render as renderTree, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
-import { runScheduledTaskNowAction, updateScheduledTaskAction } from '@/server/orchestrator/scheduled-tasks/actions'
+import {
+  deleteScheduledTasksAction,
+  runScheduledTaskNowAction,
+  setScheduledTasksEnabledAction,
+  updateScheduledTaskAction
+} from '@/server/orchestrator/scheduled-tasks/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
@@ -11,12 +16,19 @@ import { schedulerPreviewActions, schedulerPreviewTasks } from './scheduled-task
 
 const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrapper })
 
+const refresh = vi.fn()
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/admin/system/maintenance-tasks',
+  useRouter: () => ({ refresh })
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
 vi.mock('@/server/orchestrator/scheduled-tasks/actions', () => ({
   createScheduledTaskAction: vi.fn(),
   deleteScheduledTaskAction: vi.fn(),
+  deleteScheduledTasksAction: vi.fn(),
   runScheduledTaskNowAction: vi.fn(),
+  setScheduledTasksEnabledAction: vi.fn(),
   updateScheduledTaskAction: vi.fn()
 }))
 
@@ -69,6 +81,70 @@ describe('Scheduler page', () => {
         })
       )
     )
+  })
+
+  it('disables the selected tasks in one request and shows the fresh list when one fails', async () => {
+    const [first, second] = schedulerPreviewTasks
+    vi.mocked(setScheduledTasksEnabledAction).mockImplementation(async ids =>
+      actionOk(
+        ids.map(id =>
+          id === first.id
+            ? actionOk({ ...first, enabled: false, nextRunAt: null })
+            : actionError({ code: 'conflict', message: 'The task is running.' })
+        )
+      )
+    )
+    vi.mocked(toast).mockClear()
+    refresh.mockClear()
+    const { rerender } = renderPage()
+    const checkbox = (name: string) =>
+      within(screen.getByRole('row', { name: new RegExp(name) })).getByRole('checkbox', { name: 'Select row' })
+    for (const { name } of [first, second]) fireEvent.click(checkbox(name))
+    fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
+
+    expect(await screen.findByRole('switch', { name: `Enable ${first.name}` })).not.toBeChecked()
+    expect(screen.getByRole('switch', { name: `Disable ${second.name}` })).toBeEnabled()
+    expect(setScheduledTasksEnabledAction).toHaveBeenCalledOnce()
+    const [ids, enabled] = vi.mocked(setScheduledTasksEnabledAction).mock.calls[0]
+    expect(ids.toSorted()).toEqual([first.id, second.id].sort())
+    expect(enabled).toBe(false)
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ variant: 'danger', description: expect.stringContaining('1 succeeded, 1 failed.') })
+    )
+    expect(checkbox(first.name)).not.toBeChecked()
+    expect(checkbox(second.name)).toBeChecked()
+
+    expect(refresh).toHaveBeenCalledOnce()
+    rerender(
+      <ScheduledTasksPage
+        initialActions={schedulerPreviewActions}
+        initialTasks={schedulerPreviewTasks.map(task => ({ ...task, enabled: false }))}
+      />
+    )
+    expect(screen.getByRole('switch', { name: `Enable ${second.name}` })).not.toBeChecked()
+  })
+
+  it('deletes the selected custom tasks in one request', async () => {
+    const custom = schedulerPreviewTasks.at(-1)!
+    const tasks = [custom, { ...custom, id: 'custom-logs', name: 'Weekend log cleanup' }]
+    vi.mocked(deleteScheduledTasksAction).mockImplementation(async ids => actionOk(ids.map(() => actionOk(custom))))
+    refresh.mockClear()
+    render(
+      <ScheduledTasksPage
+        initialActions={schedulerPreviewActions}
+        initialTasks={tasks}
+      />
+    )
+    for (const { name } of tasks)
+      fireEvent.click(within(screen.getByRole('row', { name: new RegExp(name) })).getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Delete/ }))
+
+    await waitFor(() => expect(screen.queryByText('Weekend log cleanup')).toBeNull())
+    expect(screen.queryByText(custom.name)).toBeNull()
+    expect(deleteScheduledTasksAction).toHaveBeenCalledOnce()
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('updates availability from the row and keeps the switch in sync', async () => {

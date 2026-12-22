@@ -9,10 +9,11 @@ import { getBff } from '@/lib/http/bff'
 import {
   createApplicationRuntimeDirectoryAction,
   deleteApplicationRuntimeFileAction,
+  deleteApplicationRuntimeFilesAction,
   renameApplicationRuntimeFileAction
 } from '@/server/orchestrator/applications/actions/runtime/file-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { downloadDataUrl } from '../runtime-tools-panel.utils'
 import {
@@ -163,15 +164,18 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
     [failureText, appId, scope, currentPath, queryClient, t, updateParentCache]
   )
 
-  /** Deletes each entry with its own request, reports one summary and keeps the entries that failed selected. */
+  /** Deletes the entries, reports one summary and keeps the entries that failed selected. */
   const deleteFiles = useCallback(
     async (entries: readonly ApplicationRuntimeFile[]) => {
       const folder = currentPath
-      const items = entries.map(entry => ({ id: entry.path, entry }))
-      const { succeededIds } = await runBulkPerItem(
+      const { succeededIds } = await runBulkAction(
         failureText,
-        items,
-        ({ entry }) => deleteApplicationRuntimeFileAction(appId, entry.path),
+        entries.map(entry => ({ id: entry.path })),
+        items =>
+          deleteApplicationRuntimeFilesAction(
+            appId,
+            items.map(item => item.id)
+          ),
         {
           successTitle: t('deleted', { count: entries.length }),
           failureTitle: t('bulkDeleteFailed')

@@ -5,7 +5,7 @@ import { applicationPreview } from '@/shared/testing/application-preview'
 import { getCurrentUserContext } from '../current-user'
 import { updateNetworkPolicyAction } from './actions/configuration/network-policy-actions'
 import { requestApplicationStartAction, requestApplicationDeletionAction } from './actions/lifecycle/lifecycle-actions'
-import { deleteApplicationRuntimeFileAction } from './actions/runtime/file-actions'
+import { deleteApplicationRuntimeFileAction, deleteApplicationRuntimeFilesAction } from './actions/runtime/file-actions'
 import { createApplicationVirtualDisplayAction, recordViewerActivityAction } from './actions/runtime/viewer-actions'
 import { orchestratorAppLifecycleClient } from './lifecycle-client'
 import type { UpdateNetworkPolicyInput } from '@/shared/contracts/application'
@@ -159,6 +159,24 @@ describe('application action URL selectors', () => {
   ] as const)('rejects %s with a fragment in the application ID', async (_action, run) => {
     await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'not_found' } })
     expect(fetchUpstream).not.toHaveBeenCalled()
+  })
+
+  it('deletes several device files, refusing a path outside the device storage on its own', async () => {
+    const isDelete = (init?: RequestInit) => init?.method === 'DELETE'
+    const answer = fetchUpstream.getMockImplementation()!
+    fetchUpstream.mockImplementation((input, init) =>
+      isDelete(init)
+        ? Promise.resolve(Response.json({ deleted: true, path: '/data/a.txt', type: 'file' }))
+        : answer(input, init)
+    )
+    await expect(deleteApplicationRuntimeFilesAction(appId, ['/data/a.txt', '/etc/hosts'])).resolves.toMatchObject({
+      ok: true,
+      data: [
+        { ok: true, data: { path: '/data/a.txt' } },
+        { ok: false, error: { code: 'validation' } }
+      ]
+    })
+    expect(fetchUpstream.mock.calls.filter(([, init]) => isDelete(init))).toHaveLength(1)
   })
 
   it('rejects settings outside the network policy contract for a valid application ID', async () => {
