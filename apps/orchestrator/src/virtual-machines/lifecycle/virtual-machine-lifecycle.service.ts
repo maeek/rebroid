@@ -1,9 +1,4 @@
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
-import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
-import {
-  INSTANCE_ADMISSION,
-  type InstanceAdmissionPort,
-} from '../../instance-admission/contracts/instance-admission.port';
 import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
 import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
@@ -12,6 +7,7 @@ import {
 } from '../../libvirt/contracts/libvirt-machine-lifecycle.port';
 import type { ConsoleSetupAppliesAt } from '../../libvirt/contracts/libvirt-console.port';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { HostChangeRunner } from './host-change-runner';
 import {
   MACHINE_ACTION_JOURNAL,
   type MachineActionContext,
@@ -59,9 +55,8 @@ const uncertainStartRereadDelaysMs: readonly number[] = [3_000, 10_000];
  * The domain's way of changing a machine's power state. Both the action
  * routes and (later) scheduled tasks call it.
  *
- * Every action is admitted work of kind `vm_change`, so a restore refuses new
- * ones and waits for those running. Actions on one machine run one at a time
- * in the order they arrive; machines and hosts do not wait for each other.
+ * Every action goes through the `HostChangeRunner`: a restore refuses new ones
+ * and waits for those running, and actions on one machine run one at a time.
  * Libvirt decides whether an action fits the machine's state (`InvalidState`).
  *
  * A start, or a resume from shut off, first claims an open-machine slot for
@@ -76,12 +71,10 @@ const uncertainStartRereadDelaysMs: readonly number[] = [3_000, 10_000];
  */
 @Injectable()
 export class VirtualMachineLifecycleService implements OnModuleDestroy {
-  private readonly queue = new KeyedSerialQueue<string>();
   private readonly rereads = new Set<NodeJS.Timeout>();
 
   constructor(
-    @Inject(INSTANCE_ADMISSION)
-    private readonly admission: InstanceAdmissionPort,
+    private readonly changes: HostChangeRunner,
     @Inject(LIBVIRT_MACHINE_LIFECYCLE)
     private readonly lifecycle: LibvirtMachineLifecyclePort,
     private readonly model: InventoryReadModel,
@@ -154,24 +147,22 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
     if (!this.model.isVisible(context.caller, ref)) {
       throw new LibvirtAdapterError('NotFound');
     }
-    return this.admission.admit('vm_change', () =>
-      this.queue.run(`${ref.hostId}/${ref.uuid}`, async () => {
-        const handle = this.journal.begin({
-          ref,
-          actor: context.actor,
-          ...what,
-        });
-        try {
-          context.signal?.throwIfAborted();
-          const value = await work(ref, context.signal);
-          handle.finish({ ok: true, ...outcomeOf?.(value) });
-          return value;
-        } catch (error) {
-          handle.finish({ ok: false, error });
-          throw error;
-        }
-      }),
-    );
+    return this.changes.run({ kind: 'machine', ...ref }, async () => {
+      const handle = this.journal.begin({
+        ref,
+        actor: context.actor,
+        ...what,
+      });
+      try {
+        context.signal?.throwIfAborted();
+        const value = await work(ref, context.signal);
+        handle.finish({ ok: true, ...outcomeOf?.(value) });
+        return value;
+      } catch (error) {
+        handle.finish({ ok: false, error });
+        throw error;
+      }
+    });
   }
 
   private async powerAction(

@@ -14,7 +14,8 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Readable } from 'node:stream';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
 import type { DockerVolumeArchivePort } from '../../docker/contracts/docker-volume-archive.port';
-import { RestoreCoordinator, type RestoreLayout } from './restore-coordinator';
+import { RestoreCoordinator } from './restore-coordinator';
+import type { RestoreLayout } from './restore-layout';
 import {
   preflightStagingDir,
   readRestoreMarker,

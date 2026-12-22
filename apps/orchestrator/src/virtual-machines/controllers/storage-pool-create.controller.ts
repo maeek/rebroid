@@ -1,14 +1,5 @@
-import {
-  Body,
-  Controller,
-  HttpCode,
-  Param,
-  Post,
-  UseInterceptors,
-} from '@nestjs/common';
-import { ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { Body, HttpCode, Param, Post } from '@nestjs/common';
+import { ApiCreatedResponse, ApiOperation } from '@nestjs/swagger';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { storagePoolDto } from '../dto/host-inventory.dto';
 import {
@@ -17,15 +8,11 @@ import {
 } from '../dto/storage-pool-action.dto';
 import { StoragePoolLifecycleService } from '../lifecycle/storage-pool-lifecycle.service';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { CallerParam } from '../scope/caller.decorator';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** Creation of storage pools. Only for the `all` scope. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/storage-pools')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController('virtual-machines/hosts/:hostId/storage-pools')
 export class StoragePoolCreateController {
   constructor(private readonly pools: StoragePoolLifecycleService) {}
 

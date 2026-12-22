@@ -1,30 +1,20 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  Post,
-  UseInterceptors,
-} from '@nestjs/common';
+import { Body, Get, HttpCode, Param, Post } from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiTags,
 } from '@nestjs/swagger';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import {
   networkDto,
   storagePoolDto,
   volumeDto,
 } from '../dto/host-inventory.dto';
-import { MachineActionResponseDto } from '../dto/machine-action.dto';
 import {
   CreateMachineDto,
   CreateMachineFromTemplateDto,
+  CreateMachineResponseDto,
   CreationOptionsDto,
   DeleteMachineDto,
   DeleteMachineResponseDto,
@@ -34,25 +24,22 @@ import {
 } from '../dto/machine-provisioning.dto';
 import { machineSummaryDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { userContext } from '../lifecycle/machine-actions';
 import {
-  type MachineActionResult,
-  userContext,
-} from '../lifecycle/machine-actions';
-import { MachineProvisioningService } from '../provisioning/machine-provisioning.service';
+  type MachineCreateResult,
+  MachineProvisioningService,
+} from '../provisioning/machine-provisioning.service';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
+import { CallerParam } from '../scope/caller.decorator';
+import { MachineRefParam } from '../scope/host-object-ref.decorator';
 import {
   ApiOpenMachineQuota,
   OpenMachineQuota,
 } from '../scope/open-machine-quota.decorator';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** Creating and deleting machines, for the caller the BFF names in its headers. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController('virtual-machines')
 export class MachineProvisioningController {
   constructor(
     private readonly provisioning: MachineProvisioningService,
@@ -101,16 +88,16 @@ export class MachineProvisioningController {
   @HttpCode(201)
   @ApiOperation({
     summary:
-      'Creates a machine from a recipe (or from the XML its preview made, edited), with its disk, and starts it when asked. Forbidden outside the `all` scope; 409 when the name or a volume name is taken or a start would pass the open-machine limit.',
+      'Creates a machine from a recipe (or from the XML its preview made, edited), with its disk, and starts it when asked. Forbidden outside the `all` scope; 409 when the name or a volume name is taken or a start would pass the open-machine limit. A failed autostart is reported in `incomplete`.',
   })
   @ApiOpenMachineQuota()
-  @ApiCreatedResponse({ type: MachineActionResponseDto })
+  @ApiCreatedResponse({ type: CreateMachineResponseDto })
   async create(
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
     @Param('hostId') hostId: string,
     @Body() dto: CreateMachineDto,
-  ): Promise<MachineActionResponseDto> {
+  ): Promise<CreateMachineResponseDto> {
     return this.respond(
       await this.provisioning.createFromRecipe(
         userContext(caller, maxOpenMachines),
@@ -131,16 +118,16 @@ export class MachineProvisioningController {
   @HttpCode(201)
   @ApiOperation({
     summary:
-      'Creates a machine from a template, owned by the caller, and starts it when asked. Not found for a template the caller cannot use; 409 when the caller already has the template’s limit of machines or a start would pass the open-machine limit.',
+      'Creates a machine from a template, owned by the caller, and starts it when asked. Not found for a template the caller cannot use; 409 when the caller already has the template’s limit of machines or a start would pass the open-machine limit. A failed autostart is reported in `incomplete`.',
   })
   @ApiOpenMachineQuota()
-  @ApiCreatedResponse({ type: MachineActionResponseDto })
+  @ApiCreatedResponse({ type: CreateMachineResponseDto })
   async createFromTemplate(
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
     @Param('templateId') templateId: string,
     @Body() dto: CreateMachineFromTemplateDto,
-  ): Promise<MachineActionResponseDto> {
+  ): Promise<CreateMachineResponseDto> {
     return this.respond(
       await this.provisioning.createFromTemplate(
         userContext(caller, maxOpenMachines),
@@ -157,13 +144,12 @@ export class MachineProvisioningController {
   @ApiOkResponse({ type: RemovalPlanDto })
   async removalPlan(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<RemovalPlanDto> {
     return {
       disks: await this.provisioning.removalPlan(caller, {
-        hostId,
-        uuid: uuid.toLowerCase(),
+        hostId: ref.hostId,
+        uuid: ref.uuid.toLowerCase(),
       }),
     };
   }
@@ -177,13 +163,12 @@ export class MachineProvisioningController {
   @ApiOkResponse({ type: DeleteMachineResponseDto })
   async remove(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: DeleteMachineDto,
   ): Promise<DeleteMachineResponseDto> {
     const { host, report } = await this.provisioning.remove(
       userContext(caller),
-      { hostId, uuid },
+      ref,
       {
         volumes: dto.volumes.map(({ poolUuid, volume }) => ({
           poolUuid: poolUuid.toLowerCase(),
@@ -198,13 +183,15 @@ export class MachineProvisioningController {
   private respond({
     host,
     machine,
-  }: MachineActionResult): MachineActionResponseDto {
+    incomplete,
+  }: MachineCreateResult): CreateMachineResponseDto {
     return {
       host: hostReadStatusDto(host),
       machine: machineSummaryDto(
         machine,
         this.model.annotationOf({ hostId: machine.hostId, uuid: machine.uuid }),
       ),
+      incomplete,
     };
   }
 }

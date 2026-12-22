@@ -31,10 +31,6 @@ import {
   AndroidApplicationResponseDto,
 } from '../common/dto/android-application-response.dto';
 import { AndroidDeviceViewerTargetDto } from '../common/dto/android-application-viewer-runtime.dto';
-import {
-  AndroidAppRuntimeReconciliationDto,
-  ReconcileAndroidApplicationsDto,
-} from '../common/dto/android-app-runtime-reconciliation.dto';
 import { AndroidApplicationSummaryResponseDto } from '../common/dto/android-application-summary-response.dto';
 import { CloneAndroidApplicationDto } from '../common/dto/clone-android-application.dto';
 import {
@@ -48,7 +44,6 @@ import { RemoveAndroidApplicationDto } from '../common/dto/remove-android-applic
 import { UpdateAndroidApplicationDto } from '../common/dto/update-android-application.dto';
 import { AndroidAppsLifecycleService } from '../lifecycle/services/android-apps-lifecycle.service';
 import { AndroidAppsQueryService } from '../common/services/android-apps-query.service';
-import { AndroidAppsRuntimeStateReconciler } from '../common/services/android-apps-runtime-state-reconciler.service';
 import {
   ApiOpenAppQuota,
   OpenAppQuota,
@@ -64,7 +59,6 @@ export class AndroidAppsController {
   constructor(
     private readonly lifecycle: AndroidAppsLifecycleService,
     private readonly queries: AndroidAppsQueryService,
-    private readonly reconciler: AndroidAppsRuntimeStateReconciler,
   ) {}
 
   @Get('default-image/play-services')
@@ -193,27 +187,6 @@ export class AndroidAppsController {
   async listSummaries(@Query() query: ListAndroidApplicationSummariesDto) {
     return (await this.queries.listSummaries(query)).map((app) =>
       AndroidApplicationSummaryResponseDto.fromEntity(app),
-    );
-  }
-
-  @Post('runtime-state/reconcile')
-  @ApiOperation({
-    summary: 'Refresh stored application state from managed containers.',
-  })
-  @ApiOkResponse({ type: AndroidAppRuntimeReconciliationDto, isArray: true })
-  async reconcileMany(@Body() dto: ReconcileAndroidApplicationsDto) {
-    const results = await this.reconciler.reconcileManyWithResults(dto);
-    return results.map((result) =>
-      AndroidAppRuntimeReconciliationDto.fromResult(result),
-    );
-  }
-
-  @Post(':id/runtime-state/reconcile')
-  @ApiOperation({ summary: 'Refresh one application state from Docker.' })
-  @ApiOkResponse({ type: AndroidAppRuntimeReconciliationDto })
-  async reconcileOne(@Param('id') id: string) {
-    return AndroidAppRuntimeReconciliationDto.fromResult(
-      await this.reconciler.reconcileResultById(id),
     );
   }
 

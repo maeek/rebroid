@@ -1,19 +1,13 @@
-import { Controller, HttpCode, Post, UseInterceptors } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { HttpCode, Post } from '@nestjs/common';
+import { ApiCreatedResponse, ApiOperation } from '@nestjs/swagger';
 import { VirtualMachineStreamTokenDto } from '../dto/inventory-stream.dto';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
+import { CallerParam } from '../scope/caller.decorator';
 import { VirtualMachineEventStreamService } from '../stream/virtual-machine-event-stream.service';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** Mints the token that opens the live stream. The WebSocket itself is registered on the HTTP server. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/events')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController('virtual-machines/events')
 export class VirtualMachineEventsController {
   constructor(private readonly stream: VirtualMachineEventStreamService) {}
 

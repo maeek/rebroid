@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import {
   managedAndroidDeviceKind,
   type ManagedAndroidDeviceKind,
@@ -10,13 +10,9 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import {
-  runtimeImageKinds,
-  type RuntimeImageKind,
-} from '@rebroid/core/android/redroid-runtime';
+import type { RuntimeImageKind } from '@rebroid/core/android/redroid-runtime';
 import {
   viewerTransport,
-  viewerTransports,
   type ViewerTransport,
 } from '@rebroid/core/android/viewer-control';
 import { ApplicationProfileMode } from './contracts/application-profile-mode';
@@ -210,65 +206,38 @@ export class AndroidApplicationStatusDetail {
 
 @Entity({ name: 'android_devices' })
 export class AndroidApplication {
-  @ApiProperty({ example: '98a530d6-a45d-466a-9cb4-c023067c4971' })
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
   @Column({ type: 'varchar', default: managedAndroidDeviceKind })
   kind: ManagedAndroidDeviceKind = managedAndroidDeviceKind;
 
-  @ApiProperty({ example: 'Signal Android' })
   @Column()
   name!: string;
 
-  @ApiPropertyOptional({ example: 'user_123', nullable: true })
   @Column({ type: 'text', nullable: true })
   ownerUserId!: string | null;
 
-  @ApiProperty({
-    enum: AndroidApplicationStatus,
-    example: AndroidApplicationStatus.Provisioning,
-  })
   @Column({ default: AndroidApplicationStatus.Provisioning })
   status!: AndroidApplicationStatus;
 
-  @ApiProperty({
-    enum: AndroidApplicationLifecycleStage,
-    example: AndroidApplicationLifecycleStage.ImagePulling,
-  })
   @Column({ default: AndroidApplicationLifecycleStage.Queued })
   lifecycleStage!: AndroidApplicationLifecycleStage;
 
-  @ApiPropertyOptional({
-    example:
-      'Docker image "redroid/redroid:14.0.0-latest" is not available locally. Pulling it now.',
-    nullable: true,
-  })
   @Column({ type: 'text', nullable: true })
   statusMessage!: string | null;
 
-  @ApiPropertyOptional({
-    type: () => AndroidApplicationStatusDetail,
-    nullable: true,
-  })
   statusDetail!: AndroidApplicationStatusDetail | null;
 
-  @ApiProperty({ example: 'redroid/redroid:14.0.0-latest' })
   @Column()
   containerImage!: string;
 
-  @ApiProperty({ enum: runtimeImageKinds, example: 'redroid' })
   @Column({ default: 'generic' })
   runtimeKind!: RuntimeImageKind;
 
-  @ApiProperty({ example: 'rebroid-runtime-98a530d61b2c' })
   @Column()
   containerName!: string;
 
-  @ApiPropertyOptional({
-    example: '3c12ed54f84be96b9068653dd91f52a412312b7dd84dcf302a1a751d5075be49',
-    nullable: true,
-  })
   @Column({ type: 'text', nullable: true })
   containerId!: string | null;
 
@@ -279,93 +248,56 @@ export class AndroidApplication {
       })
     | null;
 
-  @ApiProperty({ example: 'rebroid-net-98a530d61b2c' })
   @Column()
   networkName!: string;
 
-  @ApiProperty({ example: 'rebroid-data-98a530d61b2c-default' })
   @Column()
   volumeName!: string;
 
-  @ApiProperty({
-    enum: ApplicationProfileMode,
-    example: ApplicationProfileMode.Persistent,
-  })
   @Column({ default: ApplicationProfileMode.Persistent })
   profileMode!: ApplicationProfileMode;
 
-  @ApiPropertyOptional({ example: 'default', nullable: true })
   @Column({ type: 'text', nullable: true })
   profileName!: string | null;
 
-  @ApiPropertyOptional({ example: '[{"mode":"persistent","name":"default"}]' })
   @Column({ type: 'text', default: '[]' })
   savedProfilesJson!: string;
 
-  @ApiPropertyOptional({ example: 2048, nullable: true })
   @Column({ type: 'integer', nullable: true })
   memoryLimitMb!: number | null;
 
-  @ApiPropertyOptional({ example: 2, nullable: true })
   @Column({ type: 'real', nullable: true })
   cpuLimitCpus!: number | null;
 
-  @ApiPropertyOptional({
-    example: 'sleep infinity',
-    nullable: true,
-  })
   @Column({ type: 'text', nullable: true })
   containerArgs!: string | null;
 
-  @ApiProperty({ example: false })
   @Column({ default: false })
   recreateContainerOnNextStart!: boolean;
 
   @Column({ default: false })
   removeDataOnRemoval!: boolean;
 
-  @ApiProperty({ example: true })
   @Column({ default: true })
   networkPolicyEnabled!: boolean;
 
-  @ApiProperty({
-    type: [String],
-    description:
-      'App-specific CIDR allowlist. Backend default destinations are applied separately.',
-    example: ['10.20.0.0/16'],
-  })
   @Column({ type: 'text', default: '[]' })
   networkPolicyAllowCidrs!: string;
 
-  @ApiProperty({
-    example: false,
-    description:
-      'When the network policy is enabled, also allow public internet destinations. Local and private networks stay blocked except for the allowlist.',
-  })
   @Column({ default: false })
   networkPolicyAllowInternet!: boolean;
 
   @Column({ type: 'integer', default: 0 })
   networkPolicyRevision!: number;
 
-  @ApiPropertyOptional({ example: 'applied', nullable: true })
   @Column({ type: 'text', nullable: true })
   networkPolicyStatus!: string | null;
 
-  @ApiPropertyOptional({
-    example: 'Policy applied to DOCKER-USER.',
-    nullable: true,
-  })
   @Column({ type: 'text', nullable: true })
   networkPolicyMessage!: string | null;
 
-  @ApiPropertyOptional({
-    type: () => AndroidNetworkPolicyResult,
-    nullable: true,
-  })
   networkPolicyResult!: AndroidNetworkPolicyResult | null;
 
-  @ApiPropertyOptional({ example: '2026-05-16T20:40:00.000Z', nullable: true })
   @Column({ type: 'datetime', nullable: true })
   networkPolicyAppliedAt!: Date | null;
 
@@ -380,78 +312,50 @@ export class AndroidApplication {
   @Column({ type: 'text', nullable: true })
   networkIp!: string | null;
 
-  @ApiPropertyOptional({
-    example: '/app/uploads/98a530d6-a45d-466a-9cb4-c023067c4971.apk',
-    nullable: true,
-  })
   @Column({ type: 'text', nullable: true })
   apkFilePath!: string | null;
 
-  @ApiPropertyOptional({ example: 'Signal.apk', nullable: true })
   @Column({ type: 'text', nullable: true })
   apkOriginalName!: string | null;
 
-  @ApiPropertyOptional({
-    example: 'org.thoughtcrime.securesms',
-    nullable: true,
-  })
   @Column({ type: 'text', nullable: true })
   apkPackageName!: string | null;
 
-  @ApiPropertyOptional({
-    example: '98a530d6-a45d-466a-9cb4-c023067c4971',
-    nullable: true,
-  })
   @Column({ type: 'text', nullable: true })
   uploadedApkId!: string | null;
 
-  @ApiProperty({ enum: viewerTransports, example: viewerTransport.WebRTC })
   @Column({ default: viewerTransport.WebRTC })
   scrcpyTransport!: ViewerTransport;
 
-  @ApiProperty({ example: 5555 })
   @Column({ default: 5555 })
   adbPort!: number;
 
-  @ApiProperty({ example: 900 })
   @Column({ default: 900 })
   inactivityTimeoutSeconds!: number;
 
-  @ApiPropertyOptional({ example: '2026-05-15T20:40:00.000Z', nullable: true })
   @Column({ type: 'datetime', nullable: true })
   lastScrcpyActivityAt!: Date | null;
 
-  @ApiPropertyOptional({ example: '2026-05-15T20:40:00.000Z', nullable: true })
   @Column({ type: 'datetime', nullable: true })
   lastStartedAt!: Date | null;
 
-  @ApiPropertyOptional({ example: '2026-05-15T20:45:00.000Z', nullable: true })
   @Column({ type: 'datetime', nullable: true })
   lastStoppedAt!: Date | null;
 
-  @ApiPropertyOptional({ example: '2026-05-15T20:39:30.000Z', nullable: true })
   @Column({ type: 'datetime', nullable: true })
   provisioningStartedAt!: Date | null;
 
-  @ApiPropertyOptional({ example: '2026-05-15T20:41:20.000Z', nullable: true })
   @Column({ type: 'datetime', nullable: true })
   provisioningCompletedAt!: Date | null;
 
-  @ApiPropertyOptional({
-    type: () => AndroidApplicationFailure,
-    nullable: true,
-  })
   @Column({ type: 'simple-json', nullable: true })
   failure!: AndroidApplicationFailure | null;
 
-  @ApiPropertyOptional({ type: AndroidImagePullProgress, nullable: true })
   imagePullProgress!: AndroidImagePullProgress | null;
 
-  @ApiProperty({ example: '2026-05-15T20:39:29.000Z' })
   @CreateDateColumn()
   createdAt!: Date;
 
-  @ApiProperty({ example: '2026-05-15T20:39:31.000Z' })
   @UpdateDateColumn()
   updatedAt!: Date;
 }

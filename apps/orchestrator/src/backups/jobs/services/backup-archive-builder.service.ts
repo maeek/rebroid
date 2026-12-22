@@ -30,6 +30,7 @@ import {
   serializeBackupManifest,
   type BackupManifest,
 } from '../../archive/manifest';
+import { STATE_ITEMS } from '../../archive/state-items';
 import { volumeExclusions } from '../../archive/volume-exclusions';
 import { BackupFilesService } from '../../files/backup-files.service';
 import type { BackupJobPhase } from '../entities/backup-job.entity';
@@ -179,13 +180,13 @@ export class BackupArchiveBuilder {
 
     await request.onPhase('databases');
     await writer.addEntry(
-      'web/web.sqlite',
+      STATE_ITEMS.webDatabase.name,
       createReadStream(webSnapshot.databasePath),
       entryOptions('deflate'),
     );
     for (const icon of webSnapshot.icons)
       await writer.addEntry(
-        `web/device-icons/${icon.name}`,
+        `${STATE_ITEMS.webDeviceIcons.name}/${icon.name}`,
         createReadStream(icon.path),
         entryOptions('deflate'),
       );
@@ -193,7 +194,7 @@ export class BackupArchiveBuilder {
     const { migrations } =
       await this.sources.snapshotDatabase(databaseSnapshot);
     await writer.addEntry(
-      'orchestrator/orchestrator.sqlite',
+      STATE_ITEMS.orchestratorDatabase.name,
       createReadStream(databaseSnapshot),
       entryOptions('deflate'),
     );
@@ -201,12 +202,12 @@ export class BackupArchiveBuilder {
     const settings = await this.sources.settingsFile();
     if (settings)
       await writer.addEntry(
-        'orchestrator/orchestrator-settings.json',
+        STATE_ITEMS.orchestratorSettings.name,
         createReadStream(settings.path),
         entryOptions('deflate'),
       );
     for (const file of await this.sources.runtimeSnapshotFiles()) {
-      const name = `orchestrator/runtime-snapshots/${file.relativePath}`;
+      const name = `${STATE_ITEMS.runtimeSnapshots.name}/${file.relativePath}`;
       if (!isSafeBackupEntryName(name)) continue;
       await writer.addEntry(
         name,

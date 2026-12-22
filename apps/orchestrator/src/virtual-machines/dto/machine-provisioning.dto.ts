@@ -26,6 +26,7 @@ import {
 } from '../provisioning/machine-recipe';
 import { osPresetIds } from '../provisioning/os-presets';
 import { HostReadStatusDto } from './host-read-status.dto';
+import { MachineActionResponseDto } from './machine-action.dto';
 import { NetworkDto, StoragePoolDto, VolumeDto } from './host-inventory.dto';
 
 export class VolumeRefDto {
@@ -177,6 +178,16 @@ export class CreateMachineFromTemplateDto {
   })
   @IsBoolean()
   start!: boolean;
+}
+
+export class CreateMachineResponseDto extends MachineActionResponseDto {
+  @ApiProperty({
+    enum: ['autostart'],
+    isArray: true,
+    description:
+      'The steps after creating the machine that failed. The machine exists either way.',
+  })
+  incomplete!: 'autostart'[];
 }
 
 export class OsPresetHardwareDto {

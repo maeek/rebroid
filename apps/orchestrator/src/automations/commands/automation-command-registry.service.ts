@@ -10,7 +10,11 @@ import {
   buildCommandEditorMetadata,
   normalizeCommandOutputs,
 } from '@rebroid/core/automation/command-registry';
-import { AndroidAutomationCommandsService } from './android-automation-commands.service';
+import { createAndroidDeviceControlAutomationCommands } from './android-device-control-automation-commands';
+import { createAndroidDevicePackageTextAutomationCommands } from './android-device-package-text-automation-commands';
+import { createAndroidDeviceShellAutomationCommands } from './android-device-shell-automation-commands';
+import { createAndroidFileAutomationCommands } from './android-file-automation-commands';
+import { createAndroidInputAutomationCommands } from './android-input-automation-commands';
 import { AiAutomationCommandsService } from './ai-automation-commands.service';
 import { ContainerNetworkAutomationCommandsService } from './container-network-automation-commands.service';
 import { GenericAutomationCommandsService } from './generic-automation-commands.service';
@@ -25,7 +29,6 @@ export class AutomationCommandRegistryService implements OnModuleInit {
   private readonly commands = new Map<string, AutomationCommandDefinition>();
 
   constructor(
-    private readonly androidCommands: AndroidAutomationCommandsService,
     private readonly networkCommands: ContainerNetworkAutomationCommandsService,
     private readonly genericCommands: GenericAutomationCommandsService,
     private readonly aiCommands: AiAutomationCommandsService,
@@ -34,7 +37,11 @@ export class AutomationCommandRegistryService implements OnModuleInit {
 
   onModuleInit() {
     this.register([
-      ...this.androidCommands.list(),
+      ...createAndroidDeviceControlAutomationCommands(),
+      ...createAndroidDevicePackageTextAutomationCommands(),
+      ...createAndroidDeviceShellAutomationCommands(),
+      ...createAndroidInputAutomationCommands(),
+      ...createAndroidFileAutomationCommands(),
       ...this.networkCommands.list(),
       ...this.genericCommands.list(),
       ...this.aiCommands.list(),

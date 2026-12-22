@@ -10,11 +10,14 @@ import {
   FeatureDisabledException,
   FeatureFlagsService,
 } from '../../feature-flags/feature-flags.service';
+import { INSTANCE_ADMISSION } from '../../instance-admission/contracts/instance-admission.port';
+import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { LIBVIRT_NETWORK_LIFECYCLE } from '../../libvirt/contracts/libvirt-network-lifecycle.port';
 import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
 import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
 import { seedHosts } from '../../libvirt/testing/inventory-seed';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { HostChangeRunner } from '../lifecycle/host-change-runner';
 import { NetworkActionsService } from '../lifecycle/network-actions.service';
 import { NetworkActionsController } from './network-actions.controller';
 
@@ -32,6 +35,7 @@ describe('virtual machine network routes', () => {
   let fake: InMemoryLibvirt;
   let model: InventoryReadModel;
   let featureEnabled: boolean;
+  let admission: InstanceAdmissionService;
 
   beforeAll(() => {
     Logger.overrideLogger(false);
@@ -39,6 +43,7 @@ describe('virtual machine network routes', () => {
 
   beforeEach(async () => {
     featureEnabled = true;
+    admission = new InstanceAdmissionService();
     fake = new InMemoryLibvirt([
       { id: 'a', seed: seedA },
       { id: 'b', seed: seedB },
@@ -55,6 +60,8 @@ describe('virtual machine network routes', () => {
       controllers: [NetworkActionsController],
       providers: [
         NetworkActionsService,
+        HostChangeRunner,
+        { provide: INSTANCE_ADMISSION, useValue: admission },
         { provide: InventoryReadModel, useValue: model },
         {
           provide: LIBVIRT_NETWORK_LIFECYCLE,
@@ -203,6 +210,52 @@ describe('virtual machine network routes', () => {
     fake.failNext('stopNetwork', new LibvirtAdapterError('HostUnavailable'));
 
     expect((await post('a', active.uuid, 'stop')).statusCode).toBe(503);
+  });
+
+  it('refuses every network change while a restore is in progress', async () => {
+    await admission.close();
+
+    const responses = [
+      await post('a', active.uuid, 'stop'),
+      await server.inject({
+        method: 'PUT',
+        url: `${base('a', active.uuid)}/autostart`,
+        headers: admin,
+        payload: { enabled: false },
+      }),
+      await server.inject({
+        method: 'DELETE',
+        url: base('a', active.uuid),
+        headers: admin,
+      }),
+      await server.inject({
+        method: 'POST',
+        url: '/virtual-machines/hosts/a/networks',
+        headers: admin,
+        payload: {
+          name: 'lab',
+          forward: 'nat',
+          bridge: 'virbr-lab',
+          ipv4: { address: '192.168.50.1', prefix: 24 },
+          autostart: false,
+          start: false,
+        },
+      }),
+    ];
+
+    for (const response of responses) {
+      expect(response.statusCode).toBe(409);
+      expect(response.json()).toMatchObject({ code: 'restore_in_progress' });
+    }
+    const calls = fake.calls.map(({ call }) => call);
+    for (const call of [
+      'stopNetwork',
+      'setNetworkAutostart',
+      'removeNetwork',
+      'defineNetwork',
+    ]) {
+      expect(calls).not.toContain(call);
+    }
   });
 
   it('is off while the feature is disabled', async () => {

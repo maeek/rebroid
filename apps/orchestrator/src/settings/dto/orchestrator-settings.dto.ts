@@ -2,7 +2,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsBoolean,
-  IsIn,
   IsInt,
   IsNumber,
   IsObject,
@@ -13,11 +12,6 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import {
-  viewerTransport,
-  viewerTransports,
-  type ViewerTransport,
-} from '@rebroid/core/android/viewer-control';
 import { AndroidContainerSecuritySettingsDto } from './android-container-security-settings.dto';
 import { AndroidRenderingSettingsDto } from './android-rendering-settings.dto';
 
@@ -99,13 +93,6 @@ export class OrchestratorSettingsDto {
   @IsOptional()
   @IsString()
   dockerImageRegistry!: string | null;
-
-  @ApiProperty({
-    enum: viewerTransports,
-    default: viewerTransport.WebRTC,
-  })
-  @IsIn(viewerTransports)
-  defaultScrcpyTransport!: ViewerTransport;
 
   @ApiProperty({
     example: 900,

@@ -42,22 +42,6 @@ export class AdHocAiAutomationsController {
   }
 
   @RequiresFeature('feature.ai')
-  @Get('runs')
-  @ApiOperation(automationsOperation('listAdHocAiRuns'))
-  @ApiOkResponse({ type: AutomationRunDto, isArray: true })
-  listAdHocAiRuns(
-    @Query('ownerUserId') ownerUserId: string,
-    @Query('targetDeviceId') targetDeviceId: string,
-    @Query('limit') limit?: string,
-  ) {
-    return this.adHocAi.listAdHocAiRuns(
-      ownerUserId,
-      targetDeviceId,
-      limit ? Number(limit) : undefined,
-    );
-  }
-
-  @RequiresFeature('feature.ai')
   @Get('run-history')
   @ApiOperation(automationsOperation('listAdHocAiRunHistory'))
   @ApiQuery({ name: 'limit', required: false, type: String })

@@ -14,18 +14,18 @@ it('shares active pulls and reports the last Docker phase until registration fin
       Parameters<DockerImageRuntimePort['pullImage']>
     >()
     .mockReturnValue(finished);
+  const admission = new InstanceAdmissionService();
   const service = new ContainerImagePullService(
     { pullImage } as unknown as DockerImageRuntimePort,
     {
       getSettings: () => Promise.resolve({ dockerImageRegistry: 'docker.io' }),
     } satisfies ContainerImageRegistrySettings,
-    new InstanceAdmissionService(),
+    admission,
   );
 
   const first = await service.start('docker.io/library/alpine:3');
   expect(first.phase).toBe('queued');
-  const synchronous = service.pull('library/alpine:3');
-  expect(await service.start('docker.io/library/alpine:3')).toEqual(first);
+  expect(await service.start('library/alpine:3')).toEqual(first);
   expect(pullImage).toHaveBeenCalledTimes(1);
 
   const publishPhase = pullImage.mock.calls[0][2];
@@ -37,11 +37,12 @@ it('shares active pulls and reports the last Docker phase until registration fin
   expect(service.get(first.id).phase).toBe('registering');
 
   finish();
-  await expect(synchronous).resolves.toEqual({
+  await admission.close();
+  expect(service.get(first.id)).toEqual({
+    id: first.id,
     image: 'docker.io/library/alpine:3',
-    status: 'pulled',
+    phase: 'pulled',
   });
-  expect(service.get(first.id).phase).toBe('pulled');
 });
 
 it('refuses image pulls with the restore conflict once admission closes', async () => {
@@ -60,9 +61,6 @@ it('refuses image pulls with the restore conflict once admission closes', async 
   });
 
   await expect(service.start('library/alpine:3')).rejects.toEqual(
-    restoreConflict,
-  );
-  await expect(service.pull('library/alpine:3')).rejects.toEqual(
     restoreConflict,
   );
   expect(pullImage).not.toHaveBeenCalled();

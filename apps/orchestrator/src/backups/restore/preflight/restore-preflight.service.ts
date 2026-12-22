@@ -55,11 +55,11 @@ import {
 import {
   buildRestorePreflightReport,
   restoredVolumeNames,
-  stagedEntryBytes,
   type RestorePreflightReport,
 } from './restore-preflight-report';
 import {
   filesystemFreeBytes,
+  stagingSpaceNeeded,
   measureReplacedStateSpace,
 } from './restore-space';
 
@@ -388,7 +388,7 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
     const reader = await BackupArchiveReader.open(path);
     let neededBytes: number;
     try {
-      neededBytes = stagedEntryBytes(await reader.readManifest());
+      neededBytes = stagingSpaceNeeded(await reader.readManifest());
     } finally {
       reader.close();
     }

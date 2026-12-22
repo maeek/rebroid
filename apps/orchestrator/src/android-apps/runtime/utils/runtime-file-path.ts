@@ -2,11 +2,6 @@ import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { posix } from 'node:path';
 
 const dataDirectory = '/data';
-export const downloadSubdirectories = ['media', '0', 'Download'] as const;
-export const downloadDirectory = posix.join(
-  dataDirectory,
-  ...downloadSubdirectories,
-);
 const sharedStorageDirectory = posix.join(dataDirectory, 'media', '0');
 
 // Who may change files where: everyone, or only the device's shared storage.

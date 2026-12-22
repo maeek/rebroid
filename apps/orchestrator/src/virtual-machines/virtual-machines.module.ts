@@ -12,6 +12,7 @@ import { ConsoleAutomationService } from './console/automation/console-automatio
 import { ConsoleAutomationState } from './console/automation/console-automation-state';
 import { VmConsoleService } from './console/vm-console.service';
 import { VM_CONSOLE_AUTOMATION } from './contracts/vm-console-automation.port';
+import { VIRTUAL_MACHINE_SETUP_STATE } from './contracts/virtual-machine-setup-state.port';
 import { ConsoleAuthorizationClient } from './console/sessions/console-authorization.client';
 import { ConsoleMetrics } from './console/sessions/console-metrics';
 import { ConsoleSessionService } from './console/sessions/console-session.service';
@@ -41,10 +42,12 @@ import { VirtualMachineEventsController } from './controllers/events.controller'
 import { VmConsoleRevocationController } from './controllers/vm-console-revocation.controller';
 import { VmConsoleSessionsController } from './controllers/vm-console-sessions.controller';
 import { MachinesController } from './controllers/machines.controller';
+import { VirtualMachineSetupStateService } from './hosts/virtual-machine-setup-state.service';
 import { VirtualMachinesHealthContribution } from './hosts/virtual-machines-health.contribution';
 import { InventoryReadModel } from './inventory/inventory-read-model.service';
 import { MACHINE_OWNERSHIP } from './inventory/machine-ownership';
 import { MACHINE_ACTION_JOURNAL } from './lifecycle/machine-actions';
+import { HostChangeRunner } from './lifecycle/host-change-runner';
 import { MachineClaims } from './lifecycle/machine-claims.service';
 import { VirtualMachinePowerScheduledTaskActions } from './lifecycle/virtual-machine-power-scheduled-task-actions';
 import { VirtualMachineLifecycleService } from './lifecycle/virtual-machine-lifecycle.service';
@@ -121,6 +124,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     ActivityOutboxSender,
     MachineActivityRecorder,
     { provide: MACHINE_ACTION_JOURNAL, useExisting: MachineActivityRecorder },
+    HostChangeRunner,
     VirtualMachineLifecycleService,
     StoragePoolLifecycleService,
     VolumeUploadAuthorizationService,
@@ -144,7 +148,12 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     ConsoleAutomationState,
     ConsoleAutomationService,
     { provide: VM_CONSOLE_AUTOMATION, useExisting: ConsoleAutomationService },
+    VirtualMachineSetupStateService,
+    {
+      provide: VIRTUAL_MACHINE_SETUP_STATE,
+      useExisting: VirtualMachineSetupStateService,
+    },
   ],
-  exports: [VM_CONSOLE_AUTOMATION],
+  exports: [VM_CONSOLE_AUTOMATION, VIRTUAL_MACHINE_SETUP_STATE],
 })
 export class VirtualMachinesModule {}

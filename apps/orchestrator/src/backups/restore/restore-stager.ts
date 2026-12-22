@@ -12,7 +12,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { readSettingsFile } from '../../settings/settings-file-format';
-import { basename, dirname, join, posix, relative, sep } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import { getErrorMessage } from '../../common/error-message';
 import { isMissingFileError } from '../../common/errno';
 import { knownOrchestratorMigrationNames } from '../../database/migrations';
@@ -33,9 +33,16 @@ import {
   checkBackupCompatibility,
   type BackupManifest,
 } from '../archive/manifest';
-import { prepareStagedOrchestratorDatabase } from './orchestrator-staged-preparer';
 import {
-  STAGED_PATHS,
+  STAGED_ROOT,
+  STATE_ITEMS,
+  stagedEntryPath,
+  stagedPath,
+  stateItems,
+} from '../archive/state-items';
+import { prepareStagedOrchestratorDatabase } from './orchestrator-staged-preparer';
+import { stagingSpaceNeeded } from './preflight/restore-space';
+import {
   writeRestoreStaging,
   type RestoreStagingRecord,
 } from './restore-files';
@@ -59,28 +66,6 @@ const ENVIRONMENT_KEY_VARIABLES = [
 ] as const;
 
 const MAX_SECRETS_BYTES = 4 * 1024 * 1024;
-/** Room for the migrations and preparers to grow the staged databases. */
-const SPACE_MARGIN_BYTES = 64 * 1024 * 1024;
-
-/** Archive entries the stager extracts, and where they go in the staging directory. */
-const stagedEntryPath = (name: string) => {
-  if (name === 'web/web.sqlite') return STAGED_PATHS.webDatabase;
-  if (name.startsWith('web/device-icons/'))
-    return posix.join(
-      STAGED_PATHS.webDeviceIcons,
-      name.slice('web/device-icons/'.length),
-    );
-  if (name === 'orchestrator/orchestrator.sqlite')
-    return STAGED_PATHS.orchestratorDatabase;
-  if (name === 'orchestrator/orchestrator-settings.json')
-    return STAGED_PATHS.orchestratorSettings;
-  if (name.startsWith('orchestrator/runtime-snapshots/'))
-    return posix.join(
-      STAGED_PATHS.runtimeSnapshots,
-      name.slice('orchestrator/runtime-snapshots/'.length),
-    );
-  return null;
-};
 
 /**
  * Steps 1–6 of a restore: checks the archive, opens its secrets, checks the
@@ -156,11 +141,10 @@ export class RestoreStager implements RestoreStagerPort {
       (total, { sizeBytes }) => total + sizeBytes,
       0,
     );
-    for (const directory of [
-      STAGED_PATHS.webDeviceIcons,
-      STAGED_PATHS.runtimeSnapshots,
-    ])
-      await mkdir(at(directory), { recursive: true, mode: 0o700 });
+    // A restore replaces a directory even when the backup has no files for it.
+    for (const item of stateItems)
+      if (item.archivedAs === 'entries')
+        await mkdir(at(stagedPath(item)), { recursive: true, mode: 0o700 });
     await refuseArchiveErrors(() =>
       reader.verify(manifest, {
         signal: request.signal,
@@ -215,8 +199,8 @@ export class RestoreStager implements RestoreStagerPort {
     const { stagingDir, signal } = request;
     const at = (path: string) => join(stagingDir, ...path.split('/'));
     for (const required of [
-      STAGED_PATHS.webDatabase,
-      STAGED_PATHS.orchestratorDatabase,
+      stagedPath(STATE_ITEMS.webDatabase),
+      stagedPath(STATE_ITEMS.orchestratorDatabase),
     ])
       if (!(await isFile(at(required))))
         throw new RestoreRefusedError(
@@ -229,7 +213,7 @@ export class RestoreStager implements RestoreStagerPort {
     const web = await this.webCli(
       [
         'prepare',
-        at(STAGED_PATHS.webDatabase),
+        at(stagedPath(STATE_ITEMS.webDatabase)),
         '--backup-file',
         basename(request.archivePath),
         '--backup-created-at',
@@ -248,7 +232,7 @@ export class RestoreStager implements RestoreStagerPort {
     request.onPhase?.('preparing_orchestrator');
     signal.throwIfAborted();
     const orchestrator = await prepareStagedOrchestratorDatabase(
-      at(STAGED_PATHS.orchestratorDatabase),
+      at(stagedPath(STATE_ITEMS.orchestratorDatabase)),
       {
         resourcePrefix: this.config.getOrThrow<string>(
           'app.docker.resourcePrefix',
@@ -262,7 +246,7 @@ export class RestoreStager implements RestoreStagerPort {
       );
     });
     // The restored settings file must be one this release reads.
-    await readFile(at(STAGED_PATHS.orchestratorSettings), 'utf-8')
+    await readFile(at(stagedPath(STATE_ITEMS.orchestratorSettings)), 'utf-8')
       .then(readSettingsFile, (error: unknown) => {
         if (!isMissingFileError(error)) throw error;
       })
@@ -284,7 +268,7 @@ export class RestoreStager implements RestoreStagerPort {
       manifest,
       web,
       orchestrator,
-      stagedChecksums: await checksumTree(stagingDir, STAGED_PATHS.root),
+      stagedChecksums: await checksumTree(stagingDir, STAGED_ROOT),
     };
     await writeRestoreStaging(record);
     return {
@@ -361,19 +345,13 @@ export function refuseEnvironmentKeys() {
     );
 }
 
-/** The staged files need their size plus room for the migrations. */
 async function refuseWithoutSpace(
   stagingDir: string,
   manifest: BackupManifest,
 ) {
   const parent = dirname(stagingDir);
   await mkdir(parent, { recursive: true, mode: 0o700 });
-  const neededBytes =
-    manifest.entries
-      .filter(({ name }) => stagedEntryPath(name))
-      .reduce((total, { sizeBytes }) => total + sizeBytes, 0) *
-      2 +
-    SPACE_MARGIN_BYTES;
+  const neededBytes = stagingSpaceNeeded(manifest);
   const { bavail, bsize } = await statfs(parent);
   const freeBytes = bavail * bsize;
   if (freeBytes < neededBytes)
@@ -396,12 +374,16 @@ async function writeSecrets(
     await mkdir(dirname(at(path)), { recursive: true, mode: 0o700 });
     await writeFile(at(path), content, { flag: 'wx', mode });
   };
-  if (secrets.mfaKey) await write(STAGED_PATHS.webMfaKey, secrets.mfaKey);
+  if (secrets.mfaKey)
+    await write(stagedPath(STATE_ITEMS.webMfaKey), secrets.mfaKey);
   if (secrets.workflowKeyring)
-    await write(STAGED_PATHS.workflowKeyring, secrets.workflowKeyring);
+    await write(
+      stagedPath(STATE_ITEMS.workflowKeyring),
+      secrets.workflowKeyring,
+    );
   for (const file of secrets.externalAdbKey ?? [])
     await write(
-      posix.join(STAGED_PATHS.externalAdbKeys, file.name),
+      stagedPath(STATE_ITEMS.externalAdbKeys, file.name),
       Buffer.from(file.contentBase64, 'base64'),
       file.mode,
     );

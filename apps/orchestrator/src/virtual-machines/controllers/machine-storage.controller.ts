@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   Body,
-  Controller,
   Delete,
   Get,
   HttpCode,
@@ -11,18 +10,15 @@ import {
   Patch,
   Post,
   Query,
-  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiQuery,
-  ApiTags,
 } from '@nestjs/swagger';
+import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import { errorBody } from '../../common/errors/error-body';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import {
   CHECKPOINT_NAME_PATTERN,
   DISK_TARGET_PATTERN,
@@ -46,9 +42,10 @@ import {
 } from '../dto/machine-storage.dto';
 import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
+import { CallerParam } from '../scope/caller.decorator';
+import { MachineRefParam } from '../scope/host-object-ref.decorator';
 import { MachineStorageService } from '../storage/machine-storage.service';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** A target or checkpoint name in the path that no disk or checkpoint can have is not found. */
 const matching = (pattern: RegExp, value: string) => {
@@ -67,11 +64,9 @@ const deleteScopes: readonly CheckpointDeleteScope[] = [
  * other callers get not found. Jobs keep running after a call returns; read
  * the storage again to follow them.
  */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/machines/:uuid/storage')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController(
+  'virtual-machines/hosts/:hostId/machines/:uuid/storage',
+)
 export class MachineStorageController {
   constructor(private readonly storage: MachineStorageService) {}
 
@@ -83,10 +78,9 @@ export class MachineStorageController {
   @ApiOkResponse({ type: MachineStorageDto })
   async read(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachineStorageDto> {
-    return machineStorageDto(await this.storage.read(caller, { hostId, uuid }));
+    return machineStorageDto(await this.storage.read(caller, ref));
   }
 
   @Post('disks/:target/resize')
@@ -98,14 +92,13 @@ export class MachineStorageController {
   @ApiNoContentResponse()
   async resize(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Param('target') target: string,
     @Body() dto: ResizeDiskDto,
   ): Promise<void> {
     await this.storage.resizeDisk(
       userContext(caller),
-      { hostId, uuid },
+      ref,
       matching(DISK_TARGET_PATTERN, target),
       dto.bytes,
     );
@@ -120,8 +113,7 @@ export class MachineStorageController {
   @ApiOkResponse({ type: BlockJobResponseDto })
   async startJob(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Param('target') target: string,
     @Body() dto: StartBlockJobDto,
   ): Promise<BlockJobResponseDto> {
@@ -135,7 +127,7 @@ export class MachineStorageController {
     }
     const job = await this.storage.startBlockJob(
       userContext(caller),
-      { hostId, uuid },
+      ref,
       matching(DISK_TARGET_PATTERN, target),
       request,
     );
@@ -148,14 +140,13 @@ export class MachineStorageController {
   @ApiNoContentResponse()
   async setJobSpeed(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Param('target') target: string,
     @Body() dto: BlockJobSpeedDto,
   ): Promise<void> {
     await this.storage.setBlockJobSpeed(
       userContext(caller),
-      { hostId, uuid },
+      ref,
       matching(DISK_TARGET_PATTERN, target),
       dto.bandwidthMiBs,
     );
@@ -171,14 +162,13 @@ export class MachineStorageController {
   @ApiNoContentResponse()
   async endJob(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Param('target') target: string,
     @Query('pivot', new ParseBoolPipe({ optional: true })) pivot?: boolean,
   ): Promise<void> {
     await this.storage.endBlockJob(
       userContext(caller),
-      { hostId, uuid },
+      ref,
       matching(DISK_TARGET_PATTERN, target),
       pivot ?? false,
     );
@@ -192,13 +182,12 @@ export class MachineStorageController {
   @ApiOkResponse({ type: MachineCheckpointDto })
   async createCheckpoint(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: CreateCheckpointDto,
   ): Promise<MachineCheckpointDto> {
     return this.storage.createCheckpoint(
       userContext(caller),
-      { hostId, uuid },
+      ref,
       checkpointRequestOf(dto),
     );
   }
@@ -213,8 +202,7 @@ export class MachineStorageController {
   @ApiNoContentResponse()
   async deleteCheckpoint(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Param('name') name: string,
     @Query('children') children?: string,
   ): Promise<void> {
@@ -228,7 +216,7 @@ export class MachineStorageController {
     }
     await this.storage.deleteCheckpoint(
       userContext(caller),
-      { hostId, uuid },
+      ref,
       matching(CHECKPOINT_NAME_PATTERN, name),
       scope,
     );
@@ -243,13 +231,12 @@ export class MachineStorageController {
   @ApiNoContentResponse()
   async backup(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: BeginBackupDto,
   ): Promise<void> {
     await this.storage.beginBackup(
       userContext(caller),
-      { hostId, uuid },
+      ref,
       backupRequestOf(dto),
     );
   }
@@ -262,10 +249,9 @@ export class MachineStorageController {
   @ApiNoContentResponse()
   async abortJob(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<void> {
-    await this.storage.abortJob(userContext(caller), { hostId, uuid });
+    await this.storage.abortJob(userContext(caller), ref);
   }
 
   @Post('filesystems/freeze')
@@ -277,14 +263,13 @@ export class MachineStorageController {
   @ApiOkResponse({ type: FilesystemCountDto })
   async freeze(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: FilesystemsDto,
   ): Promise<FilesystemCountDto> {
     return {
       count: await this.storage.freezeFilesystems(
         userContext(caller),
-        { hostId, uuid },
+        ref,
         dto.mountpoints,
       ),
     };
@@ -298,14 +283,13 @@ export class MachineStorageController {
   @ApiOkResponse({ type: FilesystemCountDto })
   async thaw(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: FilesystemsDto,
   ): Promise<FilesystemCountDto> {
     return {
       count: await this.storage.thawFilesystems(
         userContext(caller),
-        { hostId, uuid },
+        ref,
         dto.mountpoints,
       ),
     };

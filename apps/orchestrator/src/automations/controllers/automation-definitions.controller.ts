@@ -28,13 +28,6 @@ export class AutomationDefinitionsController {
     private readonly automations: AutomationsService,
   ) {}
 
-  @Get()
-  @ApiOperation(automationsOperation('list'))
-  @ApiOkResponse({ type: AutomationDto, isArray: true })
-  list(@Query('ownerUserId') ownerUserId: string) {
-    return this.queries.list(ownerUserId);
-  }
-
   @Get('grid')
   @ApiOperation(automationsOperation('listGrid'))
   @ApiOkResponse({ type: AutomationsGridPageDto })

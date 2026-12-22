@@ -17,6 +17,7 @@ import {
   type NetworkSettings,
 } from '../../libvirt/contracts/libvirt-network-config';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { HostChangeRunner } from '../lifecycle/host-change-runner';
 import type { Caller } from '../scope/caller';
 import {
   checkNetworkSettings,
@@ -68,21 +69,20 @@ const canonical = (xml: string): string =>
 
 /**
  * Reads and changes a network's stored definition. Networks are host-level
- * objects, so every call is for the `all` scope only. Changes are serialized
- * per network and checked against the revision the caller read; a running
+ * objects, so every call is for the `all` scope only. Changes go through the
+ * `HostChangeRunner` and are checked against the revision the caller read; a running
  * network takes what libvirt can change live (fixed leases, DHCP ranges, DNS
  * hosts, port groups) at once, and the rest at its next start.
  */
 @Injectable()
 export class NetworkConfigService {
-  private readonly queues = new Map<string, Promise<unknown>>();
-
   constructor(
     @Inject(LIBVIRT_NETWORK_CONFIG)
     private readonly port: LibvirtNetworkConfigPort,
     @Inject(LIBVIRT_NETWORK_CONFIG_XML)
     private readonly codec: LibvirtNetworkConfigXml,
     private readonly model: InventoryReadModel,
+    private readonly changes: HostChangeRunner,
   ) {}
 
   async read(
@@ -118,13 +118,16 @@ export class NetworkConfigService {
     if ((change.settings === undefined) === (change.xml === undefined)) {
       throw this.invalid([xmlError]);
     }
-    return this.serialized(ref, () => this.apply(caller, ref, change));
+    return this.changes.run({ kind: 'network', ...ref }, () =>
+      this.apply(caller, ref, change),
+    );
   }
 
   /**
    * Gives `mac` the fixed IPv4 address `ip` on the network's DHCP range, at
    * once when the network runs. 422 `definition_invalid` when the network
-   * hands out no IPv4 addresses, or the address is outside it or taken.
+   * hands out no IPv4 addresses, or the address is outside it or taken. Only
+   * for work the `HostChangeRunner` already admitted.
    */
   reserveAddress(
     caller: Caller,
@@ -132,7 +135,7 @@ export class NetworkConfigService {
     host: { mac: string; ip: string },
   ): Promise<void> {
     this.model.assertAll(caller);
-    return this.serialized(ref, async () => {
+    return this.changes.runAdmitted({ kind: 'network', ...ref }, async () => {
       const documents = await this.port.read(ref);
       const settings = this.settingsOf(documents.config);
       const index =
@@ -163,10 +166,13 @@ export class NetworkConfigService {
     });
   }
 
-  /** Drops the fixed addresses of `mac`, as a failed create leaves them. */
+  /**
+   * Drops the fixed addresses of `mac`, as a failed create leaves them. Only
+   * for work the `HostChangeRunner` already admitted.
+   */
   releaseAddress(caller: Caller, ref: NetworkRef, mac: string): Promise<void> {
     this.model.assertAll(caller);
-    return this.serialized(ref, async () => {
+    return this.changes.runAdmitted({ kind: 'network', ...ref }, async () => {
       const documents = await this.port.read(ref);
       const settings = this.settingsOf(documents.config);
       if (!settings) return;
@@ -295,20 +301,5 @@ export class NetworkConfigService {
         { errors },
       ),
     );
-  }
-
-  private async serialized<T>(
-    ref: NetworkRef,
-    work: () => Promise<T>,
-  ): Promise<T> {
-    const key = `${ref.hostId}/${ref.uuid}`;
-    const previous = this.queues.get(key) ?? Promise.resolve();
-    const run = previous.catch(() => undefined).then(work);
-    this.queues.set(key, run);
-    try {
-      return await run;
-    } finally {
-      if (this.queues.get(key) === run) this.queues.delete(key);
-    }
   }
 }

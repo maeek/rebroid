@@ -8,10 +8,6 @@ import { DockerOperationQueue } from '../../engine/utils/docker-operation-queue'
 import { DockerContainerLifecycleService } from '../../containers/services/docker-container-lifecycle.service';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { ServiceHealth } from '../../docker.types';
-import {
-  displaySidecarLogLimits,
-  displaySidecarLogTail,
-} from '../utils/display-sidecar-log-tail';
 import { DockerSidecarApiService } from './docker-sidecar-api.service';
 import { DockerSidecarImageService } from './docker-sidecar-image.service';
 import { DockerSidecarNetworkService } from './docker-sidecar-network.service';
@@ -322,26 +318,6 @@ export class DockerSidecarService
       status: 'offline',
       message: `Display sidecar API is unreachable. ${apiError}`,
     };
-  }
-
-  async getLogs(expanded: boolean) {
-    const sidecar = await this.findSidecar();
-    if (!sidecar) {
-      throw new RequestRejectedError(
-        'not_found',
-        'Display sidecar container is not available.',
-      );
-    }
-
-    const limits = expanded
-      ? displaySidecarLogLimits.expanded
-      : displaySidecarLogLimits.preview;
-    const output = await this.lifecycle.getBoundedContainerLogs(
-      sidecar.container.id,
-      limits.lines + 1,
-      limits.readBytes,
-    );
-    return displaySidecarLogTail(output, limits);
   }
 
   async listDisplaySessions() {

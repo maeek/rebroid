@@ -1,21 +1,4 @@
-import { ConflictException } from '@nestjs/common';
-import { basename, posix } from 'node:path';
-
-export const isRuntimeDownloadFileName = (name: string) =>
-  name.length > 0 &&
-  name === name.trim() &&
-  name !== '.' &&
-  name !== '..' &&
-  !name.includes('/') &&
-  !name.includes('\\') &&
-  !name.includes('\0');
-
-export const sanitizeRuntimeFileName = (fileName: string) => {
-  const normalized = basename(fileName.replace(/\\/g, '/')).trim();
-  if (!isRuntimeDownloadFileName(normalized))
-    throw new ConflictException('Invalid file name.');
-  return normalized;
-};
+import { posix } from 'node:path';
 
 export const runtimeFileEntry = (
   name: string,
@@ -46,16 +29,3 @@ export const uploadedRuntimeFile = (
   itemCount: null,
   modifiedAt: new Date().toISOString(),
 });
-
-export const parseDownloadFiles = (stdout: string, downloadDirectory: string) =>
-  stdout.split('\n').flatMap((line) => {
-    const [name, size, modified] = line.split('\t');
-    if (!name || !isRuntimeDownloadFileName(name)) return [];
-    return runtimeFileEntry(
-      name,
-      `${downloadDirectory}/${name}`,
-      'file',
-      Number(size) || 0,
-      Number(modified),
-    );
-  });

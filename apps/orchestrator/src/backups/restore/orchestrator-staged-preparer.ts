@@ -285,6 +285,8 @@ const clearHostLocalState = async (manager: EntityManager) => {
   await manager.query('DELETE FROM docker_volume_sizes');
   await manager.query('DELETE FROM container_image_runtime_metadata');
   await manager.query('DELETE FROM backup_jobs');
+  // Claims follow the machines seen running; one of a host that stays out of reach would count for ever.
+  await manager.query('DELETE FROM virtual_machine_claims');
   await manager.query(
     `UPDATE container_image_build_jobs
      SET status = 'failed', error = ?, finishedAt = ${now}, updatedAt = ${now},

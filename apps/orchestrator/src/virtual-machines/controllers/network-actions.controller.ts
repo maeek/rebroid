@@ -1,6 +1,5 @@
 import {
   Body,
-  Controller,
   Delete,
   Get,
   HttpCode,
@@ -8,7 +7,6 @@ import {
   Param,
   Post,
   Put,
-  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiCreatedResponse,
@@ -16,10 +14,8 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
-  ApiTags,
 } from '@nestjs/swagger';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import type { NetworkRef } from '../../libvirt/contracts/libvirt-network';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { networkDto } from '../dto/host-inventory.dto';
 import {
@@ -37,18 +33,15 @@ import {
   NetworkActionsService,
 } from '../lifecycle/network-actions.service';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { CallerParam } from '../scope/caller.decorator';
+import { NetworkRefParam } from '../scope/host-object-ref.decorator';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 const isPowerAction = (value: string): value is NetworkPowerAction =>
   (networkPowerActions as readonly string[]).includes(value);
 
 /** Start, stop, autostart and XML of a host's networks. Only for the `all` scope. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/networks')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController('virtual-machines/hosts/:hostId/networks')
 export class NetworkActionsController {
   constructor(
     private readonly actions: NetworkActionsService,
@@ -87,10 +80,9 @@ export class NetworkActionsController {
   @ApiNoContentResponse()
   async remove(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @NetworkRefParam() ref: NetworkRef,
   ): Promise<void> {
-    await this.actions.remove(caller, { hostId, uuid });
+    await this.actions.remove(caller, ref);
   }
 
   @Get(':uuid/xml')
@@ -98,13 +90,9 @@ export class NetworkActionsController {
   @ApiOkResponse({ type: NetworkXmlResponseDto })
   async xml(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @NetworkRefParam() ref: NetworkRef,
   ): Promise<NetworkXmlResponseDto> {
-    const { host, xml } = await this.model.getNetworkXml(caller, {
-      hostId,
-      uuid,
-    });
+    const { host, xml } = await this.model.getNetworkXml(caller, ref);
     return { host: hostReadStatusDto(host), xml };
   }
 
@@ -118,14 +106,11 @@ export class NetworkActionsController {
   @ApiOkResponse({ type: NetworkActionResponseDto })
   async act(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @NetworkRefParam() ref: NetworkRef,
     @Param('action') action: string,
   ): Promise<NetworkActionResponseDto> {
     if (!isPowerAction(action)) throw new NotFoundException();
-    return this.respond(
-      await this.actions.perform(caller, { hostId, uuid }, action),
-    );
+    return this.respond(await this.actions.perform(caller, ref, action));
   }
 
   @Put(':uuid/autostart')
@@ -136,12 +121,11 @@ export class NetworkActionsController {
   @ApiOkResponse({ type: NetworkActionResponseDto })
   async autostart(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @NetworkRefParam() ref: NetworkRef,
     @Body() dto: SetNetworkAutostartDto,
   ): Promise<NetworkActionResponseDto> {
     return this.respond(
-      await this.actions.setAutostart(caller, { hostId, uuid }, dto.enabled),
+      await this.actions.setAutostart(caller, ref, dto.enabled),
     );
   }
 

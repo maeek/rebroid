@@ -1,10 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { MultipartUploadRequest } from '../../../common/http-upload';
-import { ApplicationRuntimeFilesQueryDto } from '../dto/application-runtime-files-query.dto';
 import { AndroidAppsRuntimeDeviceService } from './android-apps-runtime-device.service';
 import { AndroidAppsRuntimeDiagnosticsService } from './android-apps-runtime-diagnostics.service';
 import { RuntimeDataFilesService } from './runtime-data-files.service';
-import { RuntimeDownloadFilesService } from './runtime-download-files.service';
 import type { RuntimeFileScope } from '../utils/runtime-file-path';
 import {
   INSTANCE_ADMISSION,
@@ -15,7 +13,6 @@ import {
 export class AndroidAppsRuntimeAccessService {
   constructor(
     private readonly dataFiles: RuntimeDataFilesService,
-    private readonly downloadFiles: RuntimeDownloadFilesService,
     private readonly device: AndroidAppsRuntimeDeviceService,
     private readonly diagnostics: AndroidAppsRuntimeDiagnosticsService,
     @Inject(INSTANCE_ADMISSION)
@@ -73,36 +70,6 @@ export class AndroidAppsRuntimeAccessService {
 
   downloadRuntimeFile(id: string, requestedPath?: string) {
     return this.dataFiles.downloadRuntimeFile(id, requestedPath);
-  }
-
-  listDownloadFiles(id: string, query: ApplicationRuntimeFilesQueryDto = {}) {
-    return this.downloadFiles.listDownloadFiles(id, query);
-  }
-
-  uploadDownloadFile(
-    id: string,
-    request: MultipartUploadRequest,
-    query: ApplicationRuntimeFilesQueryDto = {},
-  ) {
-    return this.admission.admit('upload', () =>
-      this.downloadFiles.uploadDownloadFile(id, request, query),
-    );
-  }
-
-  downloadFile(
-    id: string,
-    fileName: string,
-    query: ApplicationRuntimeFilesQueryDto = {},
-  ) {
-    return this.downloadFiles.downloadFile(id, fileName, query);
-  }
-
-  getClipboard(id: string) {
-    return this.device.getClipboard(id);
-  }
-
-  setClipboard(id: string, text: string) {
-    return this.device.setClipboard(id, text);
   }
 
   screenshot(id: string) {

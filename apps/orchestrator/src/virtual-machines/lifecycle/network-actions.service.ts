@@ -15,6 +15,7 @@ import type { HostReadStatus } from '../inventory/inventory-read-types';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { errorBody } from '../../common/errors/error-body';
 import type { Caller } from '../scope/caller';
+import { HostChangeRunner } from './host-change-runner';
 import {
   checkNetworkDefinition,
   type NetworkDefinitionInput,
@@ -45,7 +46,8 @@ export interface NetworkCreateResult extends NetworkActionResult {
 /**
  * Starts and stops networks and sets their autostart. Networks are host-level
  * objects, so every call is for the `all` scope only (the read model refuses
- * other callers before anything reaches libvirt). After the libvirt call the
+ * other callers before anything reaches libvirt). Every change goes through
+ * the `HostChangeRunner`, so a restore refuses it. After the libvirt call the
  * host's networks are read again and the result is the fresh network.
  */
 @Injectable()
@@ -54,6 +56,7 @@ export class NetworkActionsService {
     @Inject(LIBVIRT_NETWORK_LIFECYCLE)
     private readonly lifecycle: LibvirtNetworkLifecyclePort,
     private readonly model: InventoryReadModel,
+    private readonly changes: HostChangeRunner,
   ) {}
 
   async perform(
@@ -99,29 +102,35 @@ export class NetworkActionsService {
       );
     }
     const { definition } = checked;
-    const existing = await this.model.readNetworksFresh(caller, hostId);
-    if (existing.networks.some(({ name }) => name === definition.name)) {
-      throw new ConflictException(
-        errorBody(
-          'conflict',
-          'A network with this name already exists on the host.',
-          {
-            fields: ['name'],
-          },
-        ),
-      );
-    }
-    const uuid = await this.lifecycle.define(hostId, definition);
-    const ref = { hostId, uuid };
     const incomplete: NetworkCreateResult['incomplete'] = [];
-    if (input.autostart) {
-      await this.lifecycle
-        .setAutostart(ref, true)
-        .catch(() => incomplete.push('autostart'));
-    }
-    if (input.start) {
-      await this.lifecycle.start(ref).catch(() => incomplete.push('start'));
-    }
+    const ref = await this.changes.run(
+      { kind: 'network-create', hostId },
+      async () => {
+        const existing = await this.model.readNetworksFresh(caller, hostId);
+        if (existing.networks.some(({ name }) => name === definition.name)) {
+          throw new ConflictException(
+            errorBody(
+              'conflict',
+              'A network with this name already exists on the host.',
+              { fields: ['name'] },
+            ),
+          );
+        }
+        const uuid = await this.lifecycle.define(hostId, definition);
+        const defined = { hostId, uuid };
+        if (input.autostart) {
+          await this.lifecycle
+            .setAutostart(defined, true)
+            .catch(() => incomplete.push('autostart'));
+        }
+        if (input.start) {
+          await this.lifecycle
+            .start(defined)
+            .catch(() => incomplete.push('start'));
+        }
+        return defined;
+      },
+    );
     const { host, network } = await this.model.readNetworkFresh(caller, ref);
     return { host, network, incomplete };
   }
@@ -129,7 +138,9 @@ export class NetworkActionsService {
   /** Undefines a stopped network; `InvalidState` (409) while it is active. */
   async remove(caller: Caller, ref: NetworkRef): Promise<void> {
     this.model.assertAll(caller);
-    await this.lifecycle.remove(ref);
+    await this.changes.run({ kind: 'network', ...ref }, () =>
+      this.lifecycle.remove(ref),
+    );
     await this.model.readNetworksFresh(caller, ref.hostId);
   }
 
@@ -139,7 +150,7 @@ export class NetworkActionsService {
     work: () => Promise<void>,
   ): Promise<NetworkActionResult> {
     this.model.assertAll(caller);
-    await work();
+    await this.changes.run({ kind: 'network', ...ref }, work);
     return this.model.readNetworkFresh(caller, ref);
   }
 }

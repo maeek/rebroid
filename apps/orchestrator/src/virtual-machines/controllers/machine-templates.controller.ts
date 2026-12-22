@@ -1,22 +1,10 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  Param,
-  Post,
-  Put,
-} from '@nestjs/common';
+import { Body, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiTags,
 } from '@nestjs/swagger';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 import {
   MachineTemplateDto,
   MachineTemplateListDto,
@@ -27,7 +15,8 @@ import {
   type TemplateView,
 } from '../provisioning/machine-templates.service';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
+import { CallerParam } from '../scope/caller.decorator';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 const templateDto = (view: TemplateView): MachineTemplateDto => ({
   ...view,
@@ -36,10 +25,7 @@ const templateDto = (view: TemplateView): MachineTemplateDto => ({
 });
 
 /** Machine templates: administrators keep them; anyone who may create machines lists the enabled ones. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/templates')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@ApiCallerHeaders()
+@VirtualMachinesController('virtual-machines/templates')
 export class MachineTemplatesController {
   constructor(private readonly templates: MachineTemplatesService) {}
 

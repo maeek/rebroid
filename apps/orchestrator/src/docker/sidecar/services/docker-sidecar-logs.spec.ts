@@ -1,12 +1,4 @@
 import { ConfigService } from '@nestjs/config';
-import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { Test } from '@nestjs/testing';
-import {
-  configureFastifyPlatform,
-  createFastifyAdapter,
-} from '../../../platform/http-platform';
-import { SharedSecretGuard } from '../../../security/shared-secret.guard';
-import { DockerSidecarController } from '../controllers/docker-sidecar.controller';
 import { Readable } from 'node:stream';
 import { DockerSidecarService } from './docker-sidecar.service';
 import { DockerContainerLifecycleService } from '../../containers/services/docker-container-lifecycle.service';
@@ -50,13 +42,7 @@ const setup = () => {
     docker: { getContainer: () => container },
     read: <T>(operation: () => Promise<T>) => operation(),
   } as unknown as DockerEngineService;
-  const getBoundedContainerLogs = jest.fn<
-    Promise<string>,
-    [string, number, number]
-  >();
-  getBoundedContainerLogs.mockImplementation(async (_id, tail) =>
-    Array.from({ length: tail }, (_, index) => `line ${index + 1}\n`).join(''),
-  );
+  const getBoundedContainerLogs = jest.fn();
   const lifecycle = {
     findContainerByName: async () => ({ Id: id }),
     inspectContainer: container.inspect,
@@ -74,56 +60,10 @@ const setup = () => {
     {} as DockerSidecarNetworkService,
     {} as DockerSidecarImageService,
   );
-  return { getBoundedContainerLogs, service, id };
+  return { getBoundedContainerLogs, service };
 };
 
 describe('display sidecar log boundaries', () => {
-  it('validates the display-sidecar logs query before reading logs', async () => {
-    const config = new ConfigService({ app: { sharedSecret: 'test-secret' } });
-    const moduleRef = await Test.createTestingModule({
-      controllers: [DockerSidecarController],
-      providers: [
-        { provide: ConfigService, useValue: config },
-        {
-          provide: DockerSidecarService,
-          useValue: { getLogs: (expanded: boolean) => ({ expanded }) },
-        },
-      ],
-    }).compile();
-    const app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    app.useGlobalGuards(new SharedSecretGuard(config));
-    try {
-      await configureFastifyPlatform(app);
-      await app.init();
-      await app.getHttpAdapter().getInstance().ready();
-      const url = '/api/v1/platform/display-sidecar/logs';
-      const headers = { 'x-orchestrator-secret': 'test-secret' };
-      expect((await app.inject({ url })).statusCode).toBe(401);
-      expect(
-        (await app.inject({ url: `${url}?expanded=invalid`, headers }))
-          .statusCode,
-      ).toBe(400);
-      expect(
-        (
-          await app.inject({
-            url: `${url}?expanded=true&expanded=false`,
-            headers,
-          })
-        ).statusCode,
-      ).toBe(400);
-      expect((await app.inject({ url, headers })).json()).toEqual({
-        expanded: false,
-      });
-      expect(
-        (await app.inject({ url: `${url}?expanded=true`, headers })).json(),
-      ).toEqual({ expanded: true });
-    } finally {
-      await app.close();
-    }
-  });
-
   it('closes the Docker log stream once the byte budget is exceeded', async () => {
     const stream = Readable.from([
       Buffer.alloc(16),
@@ -164,23 +104,4 @@ describe('display sidecar log boundaries', () => {
     expect(health.details).not.toHaveProperty('recentLogs');
     expect(getBoundedContainerLogs).not.toHaveBeenCalled();
   });
-
-  it.each([
-    [false, 20, 256 * 1024],
-    [true, 200, 2 * 1024 * 1024],
-  ])(
-    'bounds Docker and the response for expanded=%s',
-    async (expanded, lineLimit, readLimit) => {
-      const { service, getBoundedContainerLogs, id } = setup();
-      const logs = await service.getLogs(expanded);
-      expect(getBoundedContainerLogs).toHaveBeenCalledWith(
-        id,
-        lineLimit + 1,
-        readLimit,
-      );
-      expect(logs).toMatchObject({ lineLimit, truncated: true });
-      expect(logs.output.split('\n')).toHaveLength(lineLimit);
-      expect(logs.output).toMatch(/^line 2\n/);
-    },
-  );
 });

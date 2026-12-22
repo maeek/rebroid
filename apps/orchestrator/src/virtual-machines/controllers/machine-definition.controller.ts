@@ -1,15 +1,6 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Patch,
-  Post,
-  HttpCode,
-  UseInterceptors,
-} from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { Body, Get, Patch, Post, HttpCode } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import { MachineDefinitionService } from '../definition/machine-definition.service';
 import {
   DiscardPendingDefinitionDto,
@@ -24,16 +15,14 @@ import {
 } from '../dto/machine-definition.dto';
 import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { CallerParam } from '../scope/caller.decorator';
+import { MachineRefParam } from '../scope/host-object-ref.decorator';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** A machine's stored definition: resources and devices, read and edited as one revision. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/machines/:uuid/definition')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController(
+  'virtual-machines/hosts/:hostId/machines/:uuid/definition',
+)
 export class MachineDefinitionController {
   constructor(private readonly definitions: MachineDefinitionService) {}
 
@@ -45,22 +34,18 @@ export class MachineDefinitionController {
   @ApiOkResponse({ type: MachineDefinitionDto })
   async get(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachineDefinitionDto> {
-    return machineDefinitionDto(
-      await this.definitions.read(caller, { hostId, uuid }),
-    );
+    return machineDefinitionDto(await this.definitions.read(caller, ref));
   }
 
   @Get('host-devices')
   @ApiOkResponse({ type: [MachineHostDeviceDto] })
   async hostDevices(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachineHostDeviceDto[]> {
-    return this.definitions.hostDevices(caller, { hostId, uuid });
+    return this.definitions.hostDevices(caller, ref);
   }
 
   @Post('preview')
@@ -68,13 +53,12 @@ export class MachineDefinitionController {
   @ApiOkResponse({ type: MachineDefinitionPreviewDto })
   async preview(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: UpdateMachineDefinitionDto,
   ): Promise<MachineDefinitionPreviewDto> {
     const result = await this.definitions.preview(
       caller,
-      { hostId, uuid },
+      ref,
       machineDefinitionChange(dto),
     );
     return {
@@ -91,14 +75,13 @@ export class MachineDefinitionController {
   @ApiOkResponse({ type: MachineDefinitionUpdateResponseDto })
   async patch(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: UpdateMachineDefinitionDto,
   ): Promise<MachineDefinitionUpdateResponseDto> {
     return machineDefinitionUpdateDto(
       await this.definitions.edit(
         userContext(caller),
-        { hostId, uuid },
+        ref,
         machineDefinitionChange(dto),
       ),
     );
@@ -113,14 +96,13 @@ export class MachineDefinitionController {
   @ApiOkResponse({ type: MachineDefinitionUpdateResponseDto })
   async discardPending(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: DiscardPendingDefinitionDto,
   ): Promise<MachineDefinitionUpdateResponseDto> {
     return machineDefinitionUpdateDto(
       await this.definitions.discardPending(
         userContext(caller),
-        { hostId, uuid },
+        ref,
         dto.expectedRevision,
       ),
     );

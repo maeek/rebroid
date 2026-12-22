@@ -7,7 +7,6 @@ import {
   Patch,
   Post,
   StreamableFile,
-  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -19,10 +18,6 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import {
-  ApplicationClipboardDto,
-  UpdateApplicationClipboardDto,
-} from '../dto/application-clipboard.dto';
 import { ApplicationLogDto } from '../dto/application-log.dto';
 import {
   ApplicationRuntimeFileDownloadDto,
@@ -158,75 +153,6 @@ export class AndroidAppsRuntimeController {
     @Query() query: ApplicationRuntimeFilesQueryDto,
   ) {
     return this.runtime.downloadRuntimeFile(id, query.path);
-  }
-
-  @Get(':id/runtime/download-files')
-  @ApiOperation({
-    summary: 'List files from the application Download directory.',
-  })
-  @ApiOkResponse({ type: ApplicationRuntimeFileDto, isArray: true })
-  listDownloadFiles(
-    @Param('id') id: string,
-    @Query() query: ApplicationRuntimeFilesQueryDto,
-  ) {
-    return this.runtime.listDownloadFiles(id, query);
-  }
-
-  @Post(':id/runtime/download-files')
-  @ApiOperation({
-    summary: 'Upload a file to the application Download directory.',
-  })
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['file'],
-      properties: {
-        file: { type: 'string', format: 'binary' },
-      },
-    },
-  })
-  @ApiOkResponse({ type: ApplicationRuntimeFileUploadDto })
-  uploadDownloadFile(
-    @Param('id') id: string,
-    @Query() query: ApplicationRuntimeFilesQueryDto,
-    @Req() request: FastifyRequest,
-  ) {
-    return this.runtime.uploadDownloadFile(id, request.raw, query);
-  }
-
-  @Get(':id/runtime/download-files/:fileName')
-  @ApiOperation({
-    summary: 'Read a file from the application Download directory.',
-  })
-  @ApiOkResponse({ type: ApplicationRuntimeFileDownloadDto })
-  downloadFile(
-    @Param('id') id: string,
-    @Param('fileName') fileName: string,
-    @Query() query: ApplicationRuntimeFilesQueryDto,
-  ) {
-    return this.runtime.downloadFile(id, fileName, query);
-  }
-
-  @Get(':id/runtime/clipboard')
-  @ApiOperation({
-    summary: 'Read the application clipboard when supported by the runtime.',
-  })
-  @ApiOkResponse({ type: ApplicationClipboardDto })
-  getClipboard(@Param('id') id: string) {
-    return this.runtime.getClipboard(id);
-  }
-
-  @Put(':id/runtime/clipboard')
-  @ApiOperation({
-    summary: 'Write the application clipboard when supported by the runtime.',
-  })
-  @ApiOkResponse({ type: ApplicationClipboardDto })
-  setClipboard(
-    @Param('id') id: string,
-    @Body() dto: UpdateApplicationClipboardDto,
-  ) {
-    return this.runtime.setClipboard(id, dto.text);
   }
 
   @Post(':id/runtime/screenshot')

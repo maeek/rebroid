@@ -38,11 +38,6 @@ const displaySession = z.looseObject({
   id: z.string().min(1),
 }) as unknown as z.ZodType<DisplaySessionDto>;
 const displaySessionResponse = z.object({ session: displaySession });
-const displayClipboardResponse = z.object({
-  text: z.string(),
-  supported: z.boolean(),
-  session: displaySession.optional(),
-});
 const displayResponse = z.unknown();
 
 interface CreateVirtualSurfaceInput {
@@ -201,28 +196,6 @@ export class AndroidAppsDisplaySidecarService {
       code: 'control_outcome_unknown',
       message: `Display sidecar could not confirm whether control "${command}" executed.`,
     });
-  }
-
-  async setClipboard(app: AndroidApplication, text: string) {
-    const session = await this.ensureSession(app);
-    const response = await this.request(
-      `/sessions/${session.id}/clipboard`,
-      displayClipboardResponse,
-      {
-        method: 'PUT',
-        body: JSON.stringify({ text }),
-      },
-    );
-    if (!response.session) {
-      throw new ConflictException(
-        'Display sidecar returned a malformed clipboard response.',
-      );
-    }
-    return {
-      session: response.session,
-      text: response.text,
-      supported: response.supported,
-    };
   }
 
   async releaseSessionsForApp(appId: string) {

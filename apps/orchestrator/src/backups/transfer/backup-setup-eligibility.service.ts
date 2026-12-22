@@ -11,6 +11,10 @@ import {
   WORKFLOW_INVENTORY,
   type WorkflowInventoryPort,
 } from '../../automations/contracts/workflow-inventory.port';
+import {
+  VIRTUAL_MACHINE_SETUP_STATE,
+  type VirtualMachineSetupStatePort,
+} from '../../virtual-machines/contracts/virtual-machine-setup-state.port';
 import type { BackupSetupEligibilityPort } from '../contracts/backup-setup-eligibility.port';
 
 const held = (count: number, noun: string) =>
@@ -18,7 +22,7 @@ const held = (count: number, noun: string) =>
 
 /**
  * The orchestrator's side of the setup-screen check: no managed devices,
- * external devices or workflows. Web separately requires that it holds only
+ * external devices, workflows or virtual machine state. Web separately requires that it holds only
  * the initial administrator.
  */
 @Injectable()
@@ -30,18 +34,24 @@ export class BackupSetupEligibilityService implements BackupSetupEligibilityPort
     private readonly externalDevices: ExternalDeviceInventoryPort,
     @Inject(WORKFLOW_INVENTORY)
     private readonly workflows: WorkflowInventoryPort,
+    @Inject(VIRTUAL_MACHINE_SETUP_STATE)
+    private readonly virtualMachines: VirtualMachineSetupStatePort,
   ) {}
 
   async check() {
-    const [devices, externalDevices, workflows] = await Promise.all([
+    const [devices, externalDevices, workflows, vms] = await Promise.all([
       this.devices.listDevices().then((list) => list.length),
       this.externalDevices.listExternalDevices().then((list) => list.length),
       this.workflows.countWorkflows(),
+      this.virtualMachines.count(),
     ]);
     const reasons = [
       devices ? held(devices, 'device') : null,
       externalDevices ? held(externalDevices, 'external device') : null,
       workflows ? held(workflows, 'workflow') : null,
+      vms.hosts ? held(vms.hosts, 'remote virtual machine host') : null,
+      vms.machines ? held(vms.machines, 'virtual machine record') : null,
+      vms.templates ? held(vms.templates, 'virtual machine template') : null,
     ].filter((reason): reason is string => reason !== null);
     return { empty: reasons.length === 0, reasons };
   }

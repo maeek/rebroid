@@ -1,20 +1,13 @@
 import {
   Body,
-  Controller,
   HttpCode,
   NotFoundException,
   Param,
   Post,
   Put,
-  UseInterceptors,
 } from '@nestjs/common';
-import {
-  ApiOkResponse,
-  ApiOperation,
-  ApiParam,
-  ApiTags,
-} from '@nestjs/swagger';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger';
+import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
   MachineActionResponseDto,
   SetMachineAutostartDto,
@@ -30,23 +23,19 @@ import {
 } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
+import { CallerParam } from '../scope/caller.decorator';
+import { MachineRefParam } from '../scope/host-object-ref.decorator';
 import {
   ApiOpenMachineQuota,
   OpenMachineQuota,
 } from '../scope/open-machine-quota.decorator';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 const isPowerAction = (value: string): value is MachinePowerAction =>
   (machinePowerActions as readonly string[]).includes(value);
 
 /** Power actions and autostart of machines, for the caller the BFF names in its headers. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/machines/:uuid')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController('virtual-machines/hosts/:hostId/machines/:uuid')
 export class MachineActionsController {
   constructor(
     private readonly lifecycle: VirtualMachineLifecycleService,
@@ -65,15 +54,14 @@ export class MachineActionsController {
   async act(
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Param('action') action: string,
   ): Promise<MachineActionResponseDto> {
     if (!isPowerAction(action)) throw new NotFoundException();
     return this.respond(
       await this.lifecycle.perform(
         userContext(caller, maxOpenMachines),
-        { hostId, uuid },
+        ref,
         action,
       ),
     );
@@ -87,16 +75,11 @@ export class MachineActionsController {
   @ApiOkResponse({ type: MachineActionResponseDto })
   async autostart(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: SetMachineAutostartDto,
   ): Promise<MachineActionResponseDto> {
     return this.respond(
-      await this.lifecycle.setAutostart(
-        userContext(caller),
-        { hostId, uuid },
-        dto.enabled,
-      ),
+      await this.lifecycle.setAutostart(userContext(caller), ref, dto.enabled),
     );
   }
 

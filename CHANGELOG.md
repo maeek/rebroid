@@ -10,6 +10,10 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - WebRTC video no longer retries for several seconds when the containers resolve the console's host name slowly. If the name does not resolve at all, set `DISPLAY_WEBRTC_ICE_HOST`.
 - `/metrics` adds `rebroid_nodejs_eventloop_utilization_histogram` and `rebroid_nodejs_eventloop_utilization_summary`. Existing metrics are unchanged.
 
+### Fixed
+
+- Workflow runs, device screenshots and the audit log now show why an action was refused instead of a generic error.
+
 ## v0.8.0 - 2026-12-16
 
 ### Upgrade notes

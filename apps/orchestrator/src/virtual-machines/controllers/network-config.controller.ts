@@ -1,14 +1,6 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Put,
-  UseInterceptors,
-} from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { Body, Get, Put } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import type { NetworkRef } from '../../libvirt/contracts/libvirt-network';
 import {
   NetworkConfigDto,
   NetworkConfigUpdateResponseDto,
@@ -20,15 +12,12 @@ import {
 } from '../dto/network-config.dto';
 import { NetworkConfigService } from '../networks/network-config.service';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { CallerParam } from '../scope/caller.decorator';
+import { NetworkRefParam } from '../scope/host-object-ref.decorator';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** A network's stored definition and its DHCP leases. Only for the `all` scope. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/networks/:uuid')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController('virtual-machines/hosts/:hostId/networks/:uuid')
 export class NetworkConfigController {
   constructor(private readonly config: NetworkConfigService) {}
 
@@ -40,10 +29,9 @@ export class NetworkConfigController {
   @ApiOkResponse({ type: NetworkConfigDto })
   async read(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @NetworkRefParam() ref: NetworkRef,
   ): Promise<NetworkConfigDto> {
-    return networkConfigDto(await this.config.read(caller, { hostId, uuid }));
+    return networkConfigDto(await this.config.read(caller, ref));
   }
 
   @Put('config')
@@ -54,19 +42,14 @@ export class NetworkConfigController {
   @ApiOkResponse({ type: NetworkConfigUpdateResponseDto })
   async update(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @NetworkRefParam() ref: NetworkRef,
     @Body() dto: UpdateNetworkConfigDto,
   ): Promise<NetworkConfigUpdateResponseDto> {
-    const { config, live } = await this.config.update(
-      caller,
-      { hostId, uuid },
-      {
-        expectedRevision: dto.expectedRevision,
-        ...(dto.settings ? { settings: networkSettingsOf(dto.settings) } : {}),
-        ...(dto.xml !== undefined ? { xml: dto.xml } : {}),
-      },
-    );
+    const { config, live } = await this.config.update(caller, ref, {
+      expectedRevision: dto.expectedRevision,
+      ...(dto.settings ? { settings: networkSettingsOf(dto.settings) } : {}),
+      ...(dto.xml !== undefined ? { xml: dto.xml } : {}),
+    });
     return { config: networkConfigDto(config), live };
   }
 
@@ -75,10 +58,9 @@ export class NetworkConfigController {
   @ApiOkResponse({ type: NetworkDhcpLeaseListDto })
   async leases(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @NetworkRefParam() ref: NetworkRef,
   ): Promise<NetworkDhcpLeaseListDto> {
-    const leases = await this.config.leases(caller, { hostId, uuid });
+    const leases = await this.config.leases(caller, ref);
     return { leases: leases.map(networkDhcpLeaseDto) };
   }
 }

@@ -1,5 +1,28 @@
 import type { ConfigService } from '@nestjs/config';
-import type { RestoreLayout } from './restore-coordinator';
+import type { FileOwner } from './restore-state-files';
+
+/** Where this host keeps the state a restore replaces. */
+export interface RestoreLayout {
+  backupsDir: string;
+  resourcePrefix: string;
+  uploadsDir: string;
+  web: {
+    databasePath: string;
+    deviceIconsDir: string;
+    mfaKeyPath: string;
+    /** Web runs as its own user; restored web files get it when the restore runs as root. */
+    owner: FileOwner | null;
+  };
+  orchestrator: {
+    databasePath: string;
+    settingsPath: string;
+    runtimeSnapshotsDir: string;
+  };
+  /** Null when this host has no workflow keyring file. */
+  workflowKeyringPath: string | null;
+  /** Null when the external ADB key is not available on this host. */
+  externalAdbKeysDir: string | null;
+}
 
 /** The app image's `rebroid` user, which web runs as. */
 const WEB_USER = { uid: 10001, gid: 10001 };

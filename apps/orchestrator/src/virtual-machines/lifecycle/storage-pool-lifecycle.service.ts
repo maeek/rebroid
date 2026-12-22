@@ -1,10 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Readable } from 'node:stream';
-import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
-import {
-  INSTANCE_ADMISSION,
-  type InstanceAdmissionPort,
-} from '../../instance-admission/contracts/instance-admission.port';
 import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
 import type { HostId } from '../../libvirt/contracts/libvirt-host';
 import type { StoragePoolSummary } from '../../libvirt/contracts/libvirt-storage';
@@ -18,6 +13,7 @@ import {
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { HostReadStatus } from '../inventory/inventory-read-types';
 import type { Caller } from '../scope/caller';
+import { HostChangeRunner } from './host-change-runner';
 
 /** The pool read again after an action, with its host's freshness. */
 export interface StoragePoolActionResult {
@@ -31,7 +27,7 @@ export type StoragePoolAction = (typeof storagePoolActions)[number];
 /**
  * Changes of a storage pool: activate, deactivate, autostart and removal.
  * For callers with scope `all` (pools are host-level objects); anyone else
- * is refused. Every change is admitted work of kind `vm_change`, so a
+ * is refused. Every change goes through the `HostChangeRunner`, so a
  * restore refuses it, and changes of one pool run one at a time. After the
  * libvirt call the host's pools are read again and the snapshot is updated
  * with what was read. Libvirt decides whether an action fits the pool's state
@@ -39,11 +35,8 @@ export type StoragePoolAction = (typeof storagePoolActions)[number];
  */
 @Injectable()
 export class StoragePoolLifecycleService {
-  private readonly queue = new KeyedSerialQueue<string>();
-
   constructor(
-    @Inject(INSTANCE_ADMISSION)
-    private readonly admission: InstanceAdmissionPort,
+    private readonly changes: HostChangeRunner,
     @Inject(LIBVIRT_STORAGE_POOL_LIFECYCLE)
     private readonly lifecycle: LibvirtStoragePoolLifecyclePort,
     private readonly model: InventoryReadModel,
@@ -63,8 +56,9 @@ export class StoragePoolLifecycleService {
   ): Promise<StoragePoolActionResult> {
     const host = hostId as HostId;
     this.model.listStoragePools(caller, host);
-    const { uuid } = await this.admission.admit('vm_change', () =>
-      this.queue.run(`${host}/create`, async () => {
+    const { uuid } = await this.changes.run(
+      { kind: 'pool-create', hostId: host },
+      async () => {
         const { pools } = await this.model.readFreshStoragePools(
           caller,
           host,
@@ -77,7 +71,7 @@ export class StoragePoolLifecycleService {
           );
         }
         return this.lifecycle.create(host, spec, signal);
-      }),
+      },
     );
     const read = await this.model.readFreshStoragePools(caller, host, signal);
     const pool = read.pools.find((candidate) => candidate.uuid === uuid);
@@ -237,8 +231,6 @@ export class StoragePoolLifecycleService {
   }
 
   private exclusive(ref: StoragePoolRef, work: () => Promise<void>) {
-    return this.admission.admit('vm_change', () =>
-      this.queue.run(`${ref.hostId}/${ref.uuid}`, work),
-    );
+    return this.changes.run({ kind: 'pool', ...ref }, work);
   }
 }

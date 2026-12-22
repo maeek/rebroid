@@ -11,7 +11,6 @@ import { ContainerImagesController } from '../container-images/container-images.
 import { DockerMaintenanceContainersController } from '../docker-maintenance/containers/controllers/docker-maintenance-containers.controller';
 import { DockerMaintenanceImagesController } from '../docker-maintenance/images/controllers/docker-maintenance-images.controller';
 import { DockerMaintenanceNetworksController } from '../docker-maintenance/networks/controllers/docker-maintenance-networks.controller';
-import { DockerMaintenancePruneController } from '../docker-maintenance/prune/controllers/docker-maintenance-prune.controller';
 import { DockerMaintenanceVolumesController } from '../docker-maintenance/volumes/controllers/docker-maintenance-volumes.controller';
 import {
   describeFeatureGuardSweep,
@@ -39,12 +38,11 @@ const sweep: FeatureGuardSweepEntry[] = [
     'feature.docker',
     null,
   ],
-  ['Docker prune', DockerMaintenancePruneController, 'feature.docker', null],
   [
     'Container image pulls',
     ContainerImagesController,
     'feature.docker',
-    ['pull', 'startPull', 'getPull'],
+    ['startPull', 'getPull'],
   ],
   ['Managed devices', AndroidAppsController, 'feature.android', null],
   [

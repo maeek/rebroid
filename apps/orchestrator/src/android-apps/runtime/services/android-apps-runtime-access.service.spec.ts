@@ -5,11 +5,9 @@ import { AndroidAppsRuntimeAccessService } from './android-apps-runtime-access.s
 describe('AndroidAppsRuntimeAccessService admission', () => {
   it('refuses runtime file uploads with the restore conflict once admission closes', async () => {
     const dataFiles = { uploadFile: jest.fn() };
-    const downloadFiles = { uploadDownloadFile: jest.fn() };
     const admission = new InstanceAdmissionService();
     const runtime = new AndroidAppsRuntimeAccessService(
       dataFiles as never,
-      downloadFiles as never,
       {} as never,
       {} as never,
       admission,
@@ -23,11 +21,7 @@ describe('AndroidAppsRuntimeAccessService admission', () => {
     await expect(
       runtime.uploadFile('app-1', request, '/sdcard'),
     ).rejects.toEqual(restoreConflict);
-    await expect(runtime.uploadDownloadFile('app-1', request)).rejects.toEqual(
-      restoreConflict,
-    );
 
     expect(dataFiles.uploadFile).not.toHaveBeenCalled();
-    expect(downloadFiles.uploadDownloadFile).not.toHaveBeenCalled();
   });
 });

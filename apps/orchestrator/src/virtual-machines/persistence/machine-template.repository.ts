@@ -14,6 +14,10 @@ export class MachineTemplateRepository {
     return this.rows.find({ order: { name: 'ASC' } });
   }
 
+  count(): Promise<number> {
+    return this.rows.count();
+  }
+
   find(id: string): Promise<MachineTemplate | null> {
     return this.rows.findOneBy({ id });
   }

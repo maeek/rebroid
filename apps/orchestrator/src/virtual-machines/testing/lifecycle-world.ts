@@ -8,6 +8,7 @@ import {
   type MachineActionJournal,
   noMachineActionJournal,
 } from '../lifecycle/machine-actions';
+import { HostChangeRunner } from '../lifecycle/host-change-runner';
 import { MachineClaims } from '../lifecycle/machine-claims.service';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
 import { MachineMetadataService } from '../metadata/machine-metadata.service';
@@ -83,8 +84,9 @@ export const openLifecycleWorld = async (
     fake.eventsPort,
   );
   const admission = new InstanceAdmissionService();
+  const changes = new HostChangeRunner(admission);
   const lifecycle = new VirtualMachineLifecycleService(
-    admission,
+    changes,
     fake.lifecyclePort,
     model,
     claims,
@@ -106,6 +108,7 @@ export const openLifecycleWorld = async (
     ledger,
     claims,
     admission,
+    changes,
     lifecycle,
     devices,
     enabled,

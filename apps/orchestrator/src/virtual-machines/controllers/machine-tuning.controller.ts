@@ -1,14 +1,6 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Patch,
-  UseInterceptors,
-} from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { Body, Get, Patch } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
   MachineTuningDto,
   MachineTuningUpdateResponseDto,
@@ -19,16 +11,15 @@ import {
 } from '../dto/machine-tuning.dto';
 import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
+import { CallerParam } from '../scope/caller.decorator';
+import { MachineRefParam } from '../scope/host-object-ref.decorator';
 import { MachineTuningService } from '../tuning/machine-tuning.service';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** A machine's live and stored tuning. Administrators only: other callers get not found. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/machines/:uuid/tuning')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController(
+  'virtual-machines/hosts/:hostId/machines/:uuid/tuning',
+)
 export class MachineTuningController {
   constructor(private readonly tuning: MachineTuningService) {}
 
@@ -40,10 +31,9 @@ export class MachineTuningController {
   @ApiOkResponse({ type: MachineTuningDto })
   async read(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachineTuningDto> {
-    return machineTuningDto(await this.tuning.read(caller, { hostId, uuid }));
+    return machineTuningDto(await this.tuning.read(caller, ref));
   }
 
   @Patch()
@@ -54,14 +44,13 @@ export class MachineTuningController {
   @ApiOkResponse({ type: MachineTuningUpdateResponseDto })
   async update(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: UpdateMachineTuningDto,
   ): Promise<MachineTuningUpdateResponseDto> {
     return machineTuningUpdateDto(
       await this.tuning.update(
         userContext(caller),
-        { hostId, uuid },
+        ref,
         machineTuningChangeOf(dto),
       ),
     );

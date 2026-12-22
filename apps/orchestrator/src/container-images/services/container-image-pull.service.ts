@@ -19,15 +19,10 @@ import {
 const maxActivePulls = 32;
 const maxFinishedPulls = 128;
 
-type ActivePull = {
-  job: ContainerImagePullJobDto;
-  completion: Promise<void>;
-};
-
 @Injectable()
 export class ContainerImagePullService {
   private readonly logger = new Logger(ContainerImagePullService.name);
-  private readonly active = new Map<string, ActivePull>();
+  private readonly active = new Map<string, ContainerImagePullJobDto>();
   private readonly finished = new Map<string, ContainerImagePullJobDto>();
 
   constructor(
@@ -39,23 +34,15 @@ export class ContainerImagePullService {
     private readonly admission: InstanceAdmissionPort,
   ) {}
 
-  pull(reference: string) {
-    return this.admission.admit('upload', async () => {
-      const image = await this.resolveImage(reference);
-      await this.admit(image).completion;
-      return { image, status: 'pulled' as const };
-    });
-  }
-
   start(reference: string): Promise<ContainerImagePullJobDto> {
     return this.admission.admit('upload', async () => ({
-      ...this.admit(await this.resolveImage(reference)).job,
+      ...this.admit(await this.resolveImage(reference)),
     }));
   }
 
-  private admit(image: string): ActivePull {
+  private admit(image: string): ContainerImagePullJobDto {
     const existing = [...this.active.values()].find(
-      ({ job }) => job.image === image,
+      (job) => job.image === image,
     );
     if (existing) return existing;
     if (this.active.size >= maxActivePulls) {
@@ -72,19 +59,18 @@ export class ContainerImagePullService {
     };
     const completion = Promise.resolve().then(() => this.run(job));
     void completion.catch(() => undefined);
-    // Admitted by pull() or start(); a restore waits for the pull itself.
+    // Admitted by start(); a restore waits for the pull itself.
     this.admission.track(
       'upload',
       `image pull ${job.id} (${image})`,
       completion,
     );
-    const active = { job, completion };
-    this.active.set(job.id, active);
-    return active;
+    this.active.set(job.id, job);
+    return job;
   }
 
   get(id: string) {
-    const job = this.active.get(id)?.job ?? this.finished.get(id);
+    const job = this.active.get(id) ?? this.finished.get(id);
     if (!job)
       throw new RequestRejectedError(
         'not_found',

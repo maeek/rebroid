@@ -6,10 +6,7 @@ import { DockerInventoryService } from '../../inventory/docker-inventory.service
 import { platformImageFromInspect } from '../../utils/platform-image.utils';
 import { DockerImageRuntimeService } from './docker-image-runtime.service';
 import { DockerImageRuntimeMetadataService } from './docker-image-runtime-metadata.service';
-import type {
-  DockerPlatformImagesPort,
-  UpdatePlatformImageRuntimeMetadataInput,
-} from '../../contracts/docker-platform-images.port';
+import type { DockerPlatformImagesPort } from '../../contracts/docker-platform-images.port';
 
 @Injectable()
 export class DockerPlatformImagesService implements DockerPlatformImagesPort {
@@ -131,43 +128,5 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
       'conflict',
       'Docker could not remove this image. Check whether it is still in use, then try again.',
     );
-  }
-
-  async updateRuntimeMetadata(
-    imageRef: string,
-    input: UpdatePlatformImageRuntimeMetadataInput,
-  ) {
-    const inspect = await this.images.inspectImage(imageRef);
-    const existing = await this.metadata.resolveForReference(imageRef, {
-      imageId: inspect.Id,
-      labels: inspect.Config?.Labels ?? null,
-    });
-    const runtimeKind = input.runtimeKind ?? existing.metadata.runtimeKind;
-    const gmsMode =
-      input.gmsMode ??
-      (runtimeKind === 'generic' ? 'none' : existing.metadata.gmsMode);
-    const signatureSpoofing =
-      input.signatureSpoofing ??
-      (runtimeKind === 'generic'
-        ? 'not_applicable'
-        : existing.metadata.signatureSpoofing);
-
-    await this.metadata.upsert({
-      imageRef,
-      imageId: inspect.Id,
-      runtimeKind,
-      androidVersion:
-        input.androidVersion !== undefined
-          ? input.androidVersion
-          : existing.metadata.androidVersion,
-      architecture:
-        input.architecture !== undefined
-          ? input.architecture
-          : existing.metadata.architecture,
-      gmsMode,
-      signatureSpoofing,
-    });
-
-    return this.getPlatformImageDetails(imageRef);
   }
 }

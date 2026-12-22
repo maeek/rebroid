@@ -1,15 +1,6 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  Post,
-  Put,
-  UseInterceptors,
-} from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { Body, Get, HttpCode, Post, Put } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import { VmConsoleService } from '../console/vm-console.service';
 import {
   ConsoleSettingsDto,
@@ -20,16 +11,14 @@ import {
 } from '../dto/vm-console.dto';
 import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { CallerParam } from '../scope/caller.decorator';
+import { MachineRefParam } from '../scope/host-object-ref.decorator';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** The console of a machine: what it can do, and its setup. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/machines/:uuid/console')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController(
+  'virtual-machines/hosts/:hostId/machines/:uuid/console',
+)
 export class VmConsoleController {
   constructor(private readonly console: VmConsoleService) {}
 
@@ -41,12 +30,9 @@ export class VmConsoleController {
   @ApiOkResponse({ type: MachineConsoleInfoDto })
   async info(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachineConsoleInfoDto> {
-    return machineConsoleInfoDto(
-      await this.console.info(caller, { hostId, uuid }),
-    );
+    return machineConsoleInfoDto(await this.console.info(caller, ref));
   }
 
   @Post('setup')
@@ -58,13 +44,9 @@ export class VmConsoleController {
   @ApiOkResponse({ type: ConsoleSetupResponseDto })
   async setUp(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<ConsoleSetupResponseDto> {
-    const { appliesAt } = await this.console.setUp(userContext(caller), {
-      hostId,
-      uuid,
-    });
+    const { appliesAt } = await this.console.setUp(userContext(caller), ref);
     return { appliesAt };
   }
 
@@ -76,14 +58,13 @@ export class VmConsoleController {
   @ApiOkResponse({ type: ConsoleSettingsDto })
   async putSettings(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: UpdateConsoleSettingsDto,
   ): Promise<ConsoleSettingsDto> {
     return {
       keyboardLayout: await this.console.setKeyboardLayout(
         caller,
-        { hostId, uuid },
+        ref,
         dto.keyboardLayout,
       ),
     };

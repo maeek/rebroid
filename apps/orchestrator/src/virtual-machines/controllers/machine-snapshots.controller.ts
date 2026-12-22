@@ -1,22 +1,18 @@
 import {
   Body,
-  Controller,
   Delete,
   Get,
   HttpCode,
   NotFoundException,
   Param,
   Post,
-  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiTags,
 } from '@nestjs/swagger';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import { MachineActionResponseDto } from '../dto/machine-action.dto';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { machineSummaryDto } from '../dto/machine.dto';
@@ -29,13 +25,14 @@ import {
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
+import { CallerParam } from '../scope/caller.decorator';
+import { MachineRefParam } from '../scope/host-object-ref.decorator';
 import {
   ApiOpenMachineQuota,
   OpenMachineQuota,
 } from '../scope/open-machine-quota.decorator';
 import { MachineSnapshotsService } from '../snapshots/machine-snapshots.service';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** A name in the path that no snapshot can have is not found. */
 const snapshotName = (name: string) => {
@@ -44,11 +41,9 @@ const snapshotName = (name: string) => {
 };
 
 /** A machine's snapshots: listed and changed by callers who see the machine. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/machines/:uuid/snapshots')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController(
+  'virtual-machines/hosts/:hostId/machines/:uuid/snapshots',
+)
 export class MachineSnapshotsController {
   constructor(
     private readonly snapshots: MachineSnapshotsService,
@@ -63,10 +58,9 @@ export class MachineSnapshotsController {
   @ApiOkResponse({ type: [MachineSnapshotDto] })
   async list(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachineSnapshotDto[]> {
-    const snapshots = await this.snapshots.list(caller, { hostId, uuid });
+    const snapshots = await this.snapshots.list(caller, ref);
     return snapshots.map(machineSnapshotDto);
   }
 
@@ -78,16 +72,14 @@ export class MachineSnapshotsController {
   @ApiOkResponse({ type: MachineSnapshotDto })
   async create(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: CreateMachineSnapshotDto,
   ): Promise<MachineSnapshotDto> {
     return machineSnapshotDto(
-      await this.snapshots.create(
-        userContext(caller),
-        { hostId, uuid },
-        { name: dto.name, description: dto.description?.trim() || undefined },
-      ),
+      await this.snapshots.create(userContext(caller), ref, {
+        name: dto.name,
+        description: dto.description?.trim() || undefined,
+      }),
     );
   }
 
@@ -102,13 +94,12 @@ export class MachineSnapshotsController {
   async revert(
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Param('name') name: string,
   ): Promise<MachineActionResponseDto> {
     const { host, machine } = await this.snapshots.revert(
       userContext(caller, maxOpenMachines),
-      { hostId, uuid },
+      ref,
       snapshotName(name),
     );
     return {
@@ -129,14 +120,9 @@ export class MachineSnapshotsController {
   @ApiNoContentResponse()
   async delete(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Param('name') name: string,
   ): Promise<void> {
-    await this.snapshots.delete(
-      userContext(caller),
-      { hostId, uuid },
-      snapshotName(name),
-    );
+    await this.snapshots.delete(userContext(caller), ref, snapshotName(name));
   }
 }

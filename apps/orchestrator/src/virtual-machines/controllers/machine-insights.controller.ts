@@ -1,7 +1,6 @@
-import { Controller, Get, Param, UseInterceptors } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { Get } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
   MachineCompatibilityDto,
   MachineGuestInfoDto,
@@ -14,15 +13,12 @@ import {
 } from '../dto/machine-insights.dto';
 import { MachineInsightsService } from '../insights/machine-insights.service';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { CallerParam } from '../scope/caller.decorator';
+import { MachineRefParam } from '../scope/host-object-ref.decorator';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** Read-only views of one machine. None of them changes it. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/machines/:uuid')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController('virtual-machines/hosts/:hostId/machines/:uuid')
 export class MachineInsightsController {
   constructor(private readonly insights: MachineInsightsService) {}
 
@@ -34,11 +30,10 @@ export class MachineInsightsController {
   @ApiOkResponse({ type: MachinePendingChangesDto })
   async pending(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachinePendingChangesDto> {
     return machinePendingChangesDto(
-      await this.insights.pendingChanges(caller, { hostId, uuid }),
+      await this.insights.pendingChanges(caller, ref),
     );
   }
 
@@ -50,11 +45,10 @@ export class MachineInsightsController {
   @ApiOkResponse({ type: MachineCompatibilityDto })
   async compatibility(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachineCompatibilityDto> {
     return machineCompatibilityDto(
-      await this.insights.compatibility(caller, { hostId, uuid }),
+      await this.insights.compatibility(caller, ref),
     );
   }
 
@@ -66,12 +60,9 @@ export class MachineInsightsController {
   @ApiOkResponse({ type: MachineHealthDto })
   async health(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachineHealthDto> {
-    return machineHealthDto(
-      await this.insights.health(caller, { hostId, uuid }),
-    );
+    return machineHealthDto(await this.insights.health(caller, ref));
   }
 
   @Get('guest')
@@ -82,11 +73,8 @@ export class MachineInsightsController {
   @ApiOkResponse({ type: MachineGuestInfoDto })
   async guest(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachineGuestInfoDto> {
-    return machineGuestInfoDto(
-      await this.insights.guest(caller, { hostId, uuid }),
-    );
+    return machineGuestInfoDto(await this.insights.guest(caller, ref));
   }
 }

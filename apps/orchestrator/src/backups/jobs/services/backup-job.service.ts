@@ -41,6 +41,10 @@ import {
   isTooShortBackupPassphrase,
 } from '../../archive/backup-secrets';
 import { skippedDeviceSchema } from '../../archive/manifest';
+import {
+  startDevicesAgain,
+  type DeviceNotRestarted,
+} from '../../devices/start-devices-again';
 import { BackupFilesService } from '../../files/backup-files.service';
 import type { BackupJob, BackupJobPhase } from '../entities/backup-job.entity';
 import {
@@ -55,13 +59,6 @@ import { BackupEstimateService } from './backup-estimate.service';
 import { BackupJobError } from './backup-job-error';
 import { receiveWebSnapshot, type WebSnapshot } from './web-snapshot-receiver';
 
-/** A device the job stopped but could not start again. */
-export interface BackupNotRestartedDevice {
-  deviceId: string;
-  name: string;
-  message: string;
-}
-
 export interface BackupJobView {
   id: string;
   status: BackupJob['status'];
@@ -73,7 +70,7 @@ export interface BackupJobView {
   options: BackupOptions;
   skippedDevices: BackupSkippedDevice[];
   stoppedDeviceIds: string[];
-  devicesNotRestarted: BackupNotRestartedDevice[];
+  devicesNotRestarted: DeviceNotRestarted[];
   createdAt: string;
   startedAt: string | null;
   completedAt: string | null;
@@ -133,7 +130,7 @@ const notRestartedDeviceSchema = z.object({
 });
 
 /** Stored devices that were not started again; anything malformed is left out. */
-const parseNotRestartedDevices = (json: string): BackupNotRestartedDevice[] => {
+const parseNotRestartedDevices = (json: string): DeviceNotRestarted[] => {
   try {
     const value: unknown = JSON.parse(json);
     return Array.isArray(value)
@@ -521,13 +518,10 @@ export class BackupJobService
     await this.finish(id, 'running', outcome);
   }
 
-  /**
-   * Starts the devices a job stopped, each within its owner's open-device
-   * limit, and returns those it could not start.
-   */
+  /** Starts the devices a job stopped, and returns those it could not start. */
   private async startDevices(
     ids: readonly string[],
-  ): Promise<BackupNotRestartedDevice[]> {
+  ): Promise<DeviceNotRestarted[]> {
     if (!ids.length) return [];
     const names = new Map(
       (await this.devices.listDevices().catch(() => [])).map((device) => [
@@ -535,26 +529,12 @@ export class BackupJobService
         device.name,
       ]),
     );
-    const notRestarted: BackupNotRestartedDevice[] = [];
-    for (const deviceId of new Set(ids)) {
-      try {
-        await this.devices.start(deviceId);
-      } catch (error) {
-        this.logger.warn(
-          `Could not start ${deviceId} again after a backup: ${getErrorMessage(error)}`,
-        );
-        notRestarted.push({
-          deviceId,
-          name: names.get(deviceId) ?? deviceId,
-          // Only refusals meant for people; raw runtime failures stay in the log.
-          message:
-            error instanceof HttpException
-              ? getErrorMessage(error)
-              : 'The device could not be started. Check the orchestrator log for details.',
-        });
-      }
-    }
-    return notRestarted;
+    return startDevicesAgain(
+      this.devices,
+      [...new Set(ids)].map((id) => ({ id, name: names.get(id) ?? id })),
+      'a backup',
+      this.logger,
+    );
   }
 
   private async snapshotBytes(snapshot: WebSnapshot) {

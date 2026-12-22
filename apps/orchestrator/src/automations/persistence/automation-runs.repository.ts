@@ -92,17 +92,6 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
     });
   }
 
-  listForAutomation(ownerUserId: string, automationId: string, limit = 50) {
-    return this.runs
-      .createQueryBuilder('run')
-      .addSelect('run.stepResultsJson')
-      .where({ ownerUserId, automationId })
-      .orderBy('run.createdAt', 'DESC')
-      .addOrderBy('run.rowid', 'DESC')
-      .limit(Math.max(1, Math.min(Math.trunc(limit), 100)))
-      .getMany();
-  }
-
   private historyQuery(ownerUserId: string, automationId?: string) {
     const query = this.runs.createQueryBuilder('run').where({ ownerUserId });
     if (automationId !== undefined)

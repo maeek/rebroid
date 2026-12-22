@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { basename, join, posix } from 'node:path';
+import { basename, join } from 'node:path';
 import { Transform } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
 import { DataSource } from 'typeorm';
@@ -15,9 +15,10 @@ import { writeHashedUpload } from '../../common/write-hashed-upload';
 import type { DockerVolumeArchivePort } from '../../docker/contracts/docker-volume-archive.port';
 import { BackupArchiveReader } from '../archive/backup-archive-reader';
 import type { BackupManifest } from '../archive/manifest';
+import { STAGED_ROOT, stagedPath, stateItems } from '../archive/state-items';
 import { compactTimestamp, isBackupFileName } from '../files/backup-file-names';
+import type { RestoreLayout } from './restore-layout';
 import {
-  STAGED_PATHS,
   preflightStagingDir,
   readRestoreMarker,
   readRestoreStaging,
@@ -46,29 +47,6 @@ import {
   type FileOwner,
 } from './restore-state-files';
 
-/** Where this host keeps the state a restore replaces. */
-export interface RestoreLayout {
-  backupsDir: string;
-  resourcePrefix: string;
-  uploadsDir: string;
-  web: {
-    databasePath: string;
-    deviceIconsDir: string;
-    mfaKeyPath: string;
-    /** Web runs as its own user; restored web files get it when the restore runs as root. */
-    owner: FileOwner | null;
-  };
-  orchestrator: {
-    databasePath: string;
-    settingsPath: string;
-    runtimeSnapshotsDir: string;
-  };
-  /** Null when this host has no workflow keyring file. */
-  workflowKeyringPath: string | null;
-  /** Null when the external ADB key is not available on this host. */
-  externalAdbKeysDir: string | null;
-}
-
 export interface RestoreCoordinatorDependencies {
   volumes: DockerVolumeArchivePort;
   stager: RestoreStagerPort;
@@ -82,7 +60,7 @@ interface StateSlot {
   name: string;
   live: string;
   staged: string | null;
-  companions: string[];
+  companions: readonly string[];
   owner: FileOwner | null;
 }
 
@@ -103,7 +81,6 @@ interface ApplyRequest {
   signal: AbortSignal;
 }
 
-const SQLITE_COMPANIONS = ['-wal', '-shm', '-journal'];
 const PRE_RESTORE_COMPONENT = 'pre-restore';
 
 const markerSchema = z.object({
@@ -347,10 +324,9 @@ export class RestoreCoordinator {
 
   /** The staged files must be exactly the ones the preflight checked. */
   private async checkStagedFiles(staging: RestoreStagingRecord) {
-    const actual = await checksumTree(
-      staging.stagingDir,
-      STAGED_PATHS.root,
-    ).catch(() => null);
+    const actual = await checksumTree(staging.stagingDir, STAGED_ROOT).catch(
+      () => null,
+    );
     if (!actual || !isDeepStrictEqual(actual, staging.stagedChecksums))
       throw new StateChangedError(
         'The checked backup files changed since the backup was checked.',
@@ -384,78 +360,36 @@ export class RestoreCoordinator {
   }
 
   private async stateSlots(stagingDir: string): Promise<StateSlot[]> {
-    const { web, orchestrator } = this.layout;
     const staged = async (relativePath: string) => {
       const path = join(stagingDir, ...relativePath.split('/'));
       return (await pathExists(path)) ? path : null;
     };
-    const slots: StateSlot[] = [
-      {
-        name: 'web/web.sqlite',
-        live: web.databasePath,
-        staged: await staged(STAGED_PATHS.webDatabase),
-        companions: SQLITE_COMPANIONS,
-        owner: web.owner,
-      },
-      {
-        name: 'web/device-icons',
-        live: web.deviceIconsDir,
-        staged: await staged(STAGED_PATHS.webDeviceIcons),
-        companions: [],
-        owner: web.owner,
-      },
-      {
-        name: 'web/mfa-encryption-key',
-        live: web.mfaKeyPath,
-        staged: await staged(STAGED_PATHS.webMfaKey),
-        companions: [],
-        owner: web.owner,
-      },
-      {
-        name: 'orchestrator/orchestrator.sqlite',
-        live: orchestrator.databasePath,
-        staged: await staged(STAGED_PATHS.orchestratorDatabase),
-        companions: SQLITE_COMPANIONS,
-        owner: null,
-      },
-      {
-        name: 'orchestrator/orchestrator-settings.json',
-        live: orchestrator.settingsPath,
-        staged: await staged(STAGED_PATHS.orchestratorSettings),
-        companions: [],
-        owner: null,
-      },
-      {
-        name: 'orchestrator/runtime-snapshots',
-        live: orchestrator.runtimeSnapshotsDir,
-        staged: await staged(STAGED_PATHS.runtimeSnapshots),
-        companions: [],
-        owner: null,
-      },
-    ];
-    if (this.layout.workflowKeyringPath)
-      slots.push({
-        name: 'secrets/workflow-input-keys',
-        live: this.layout.workflowKeyringPath,
-        staged: await staged(STAGED_PATHS.workflowKeyring),
-        companions: [],
-        owner: null,
-      });
-    // The key directory is a mount point, so its files move one by one. A
-    // backup without the key leaves this host's key in place.
-    const keysDir = this.layout.externalAdbKeysDir;
-    const stagedKeys = await staged(STAGED_PATHS.externalAdbKeys);
-    if (keysDir && stagedKeys) {
-      const owner = await keysOwner(keysDir);
-      const names = new Set([
-        ...(await directoryEntries(keysDir)),
-        ...(await directoryEntries(stagedKeys)),
-      ]);
-      for (const name of [...names].sort())
+    const slots: StateSlot[] = [];
+    for (const item of stateItems) {
+      const live = item.live(this.layout);
+      if (live === null) continue;
+      const replacement = await staged(stagedPath(item));
+      if (!item.fileByFile) {
         slots.push({
-          name: `secrets/external-adb-keys/${name}`,
-          live: join(keysDir, name),
-          staged: await staged(posix.join(STAGED_PATHS.externalAdbKeys, name)),
+          name: item.name,
+          live,
+          staged: replacement,
+          companions: item.companions,
+          owner: item.webOwned ? this.layout.web.owner : null,
+        });
+        continue;
+      }
+      if (!replacement) continue;
+      const owner = await keysOwner(live);
+      const files = new Set([
+        ...(await directoryEntries(live)),
+        ...(await directoryEntries(replacement)),
+      ]);
+      for (const file of [...files].sort())
+        slots.push({
+          name: `${item.name}/${file}`,
+          live: join(live, file),
+          staged: await staged(stagedPath(item, file)),
           companions: [],
           owner,
         });
@@ -510,7 +444,7 @@ export class RestoreCoordinator {
       await journal.record({
         kind: 'placed',
         path: slot.live,
-        companions: slot.companions,
+        companions: [...slot.companions],
       });
       await movePath(slot.staged, slot.live);
       if (slot.owner) await chownTree(slot.live, slot.owner);

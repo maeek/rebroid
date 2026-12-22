@@ -293,23 +293,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/platform/display-sidecar/logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read a bounded tail of the display sidecar container logs. */
-        get: operations["DockerSidecarController_logs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/platform/display-sidecar/repair": {
         parameters: {
             query?: never;
@@ -823,40 +806,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/devices/runtime-state/reconcile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Refresh stored application state from managed containers. */
-        post: operations["AndroidAppsController_reconcileMany"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/devices/{id}/runtime-state/reconcile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Refresh one application state from Docker. */
-        post: operations["AndroidAppsController_reconcileOne"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/devices/{id}/viewer-runtime": {
         parameters: {
             query?: never;
@@ -1225,59 +1174,6 @@ export interface paths {
         /** Read a file from the active application data volume. */
         get: operations["AndroidAppsRuntimeController_downloadRuntimeFile"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/devices/{id}/runtime/download-files": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List files from the application Download directory. */
-        get: operations["AndroidAppsRuntimeController_listDownloadFiles"];
-        put?: never;
-        /** Upload a file to the application Download directory. */
-        post: operations["AndroidAppsRuntimeController_uploadDownloadFile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/devices/{id}/runtime/download-files/{fileName}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read a file from the application Download directory. */
-        get: operations["AndroidAppsRuntimeController_downloadFile"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/devices/{id}/runtime/clipboard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read the application clipboard when supported by the runtime. */
-        get: operations["AndroidAppsRuntimeController_getClipboard"];
-        /** Write the application clipboard when supported by the runtime. */
-        put: operations["AndroidAppsRuntimeController_setClipboard"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1825,7 +1721,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["AutomationsController_listAdHocAiRuns"];
+        get?: never;
         put?: never;
         post: operations["AutomationsController_runAdHocAi"];
         delete: operations["AutomationsController_clearAdHocAiRuns"];
@@ -1882,22 +1778,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/automations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AutomationsController_list"];
-        put?: never;
-        post: operations["AutomationsController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/automations/grid": {
         parameters: {
             query?: never;
@@ -1940,6 +1820,22 @@ export interface paths {
         get: operations["AutomationsController_listRunnableOptions"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AutomationsController_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2209,7 +2105,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["AutomationsController_listRuns"];
+        get?: never;
         put?: never;
         post: operations["AutomationsController_run"];
         delete?: never;
@@ -2555,936 +2451,6 @@ export interface paths {
         put?: never;
         /** Cancel a backup job. Its partial file is removed and stopped devices start again. */
         post: operations["BackupJobsController_cancel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/backups/restore/preflights": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Check a backup for a restore while Rebroid keeps running. Replaces any earlier check. */
-        post: operations["RestoreController_startPreflight"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/backups/restore/preflights/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read a restore check and its report. */
-        get: operations["RestoreController_getPreflight"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/backups/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Restore from a passed check: stop devices, then restart Rebroid to apply the backup. */
-        post: operations["RestoreController_request"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/backups/restore/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Whether a restore is being checked or applied. */
-        get: operations["RestoreController_status"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/backups/restore/result": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The result of the last restore. */
-        get: operations["RestoreController_result"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/backups/restore/result/dismiss": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Hide the last restore result from the console. */
-        post: operations["RestoreController_dismissResult"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/backups/restore/setup-eligibility": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Whether the instance is still empty enough to restore from the setup screen. */
-        get: operations["RestoreController_setupEligibilityCheck"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/pull": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pull or update an image. */
-        post: operations["ContainerImagesController_pull"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/pulls": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start an image pull and return its job. */
-        post: operations["ContainerImagesController_startPull"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/pulls/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read the phase of an image pull. */
-        get: operations["ContainerImagesController_getPull"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/build-context": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List uploaded image build context files. */
-        get: operations["ContainerImagesController_listBuildContextFiles"];
-        put?: never;
-        /** Upload one image build context file. */
-        post: operations["ContainerImagesController_uploadBuildContextFile"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/build-context/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove one uploaded image build context file. */
-        delete: operations["ContainerImagesController_removeBuildContextFile"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/recipes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List saved image build recipes. */
-        get: operations["ContainerImagesController_listRecipes"];
-        put?: never;
-        /** Create an image build recipe. */
-        post: operations["ContainerImagesController_createRecipe"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/builds": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List recent image build jobs. */
-        get: operations["ContainerImagesController_listBuilds"];
-        put?: never;
-        /** Start an image build job. */
-        post: operations["ContainerImagesController_startBuild"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/gapps-presets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List managed ReDroid Google Play build presets. */
-        get: operations["ContainerImagesController_listGappsPresets"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/gapps-builds": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Queue a lightweight ReDroid GApps patch build. */
-        post: operations["ContainerImagesController_startGappsBuild"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/gapps-cache/{androidVersion}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Clear the managed GApps package cache. */
-        delete: operations["ContainerImagesController_clearGappsCache"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/builds/latest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read the latest image build of one kind. */
-        get: operations["ContainerImagesController_getLatestBuild"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/builds/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read an image build job. */
-        get: operations["ContainerImagesController_getBuild"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/container-images/builds/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel an image build job. */
-        post: operations["ContainerImagesController_cancelBuild"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/containers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Docker containers visible to the platform. */
-        get: operations["DockerMaintenanceContainersController_listContainers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/containers/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Docker container details and relationships. */
-        get: operations["DockerMaintenanceContainersController_getContainer"];
-        put?: never;
-        post?: never;
-        /** Remove a Docker container. */
-        delete: operations["DockerMaintenanceContainersController_removeContainer"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/containers/{id}/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read a Docker container summary for logs and terminal views. */
-        get: operations["DockerMaintenanceContainersController_getContainerSummary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/containers/{id}/logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read recent Docker logs for a platform container. */
-        get: operations["DockerMaintenanceContainersController_getContainerLogs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/containers/{id}/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read live Docker stats for a platform container. */
-        get: operations["DockerMaintenanceContainersController_getContainerStats"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/containers/{id}/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start a stopped platform Docker container. Device runtimes start from their device. */
-        post: operations["DockerMaintenanceContainersController_startContainer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/containers/{id}/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Stop a Docker container. */
-        post: operations["DockerMaintenanceContainersController_stopContainer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/images": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Docker images visible to the platform with the devices configured to run them. */
-        get: operations["DockerMaintenanceImagesController_listImages"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/images/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Docker image details with the containers that use it and the devices configured to run it. */
-        get: operations["DockerMaintenanceImagesController_getImage"];
-        put?: never;
-        post?: never;
-        /** Remove a Docker image by encoded id or name. */
-        delete: operations["DockerMaintenanceImagesController_removeImage"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/images/{id}/runtime-metadata": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Rebroid runtime metadata for an image. */
-        patch: operations["DockerMaintenanceImagesController_updateRuntimeMetadata"];
-        trace?: never;
-    };
-    "/api/v1/platform/docker/networks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Docker networks visible to the platform. */
-        get: operations["DockerMaintenanceNetworksController_listNetworks"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/networks/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Docker network details and relationships. */
-        get: operations["DockerMaintenanceNetworksController_getNetwork"];
-        put?: never;
-        post?: never;
-        /** Remove a Docker network by id. */
-        delete: operations["DockerMaintenanceNetworksController_removeNetwork"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/networks/{id}/containers/{containerId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Detach a container from a Docker network. Refuses Rebroid's device and egress networks and its own services. */
-        delete: operations["DockerMaintenanceNetworksController_detachContainer"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/prune/images": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Prune unused images. */
-        post: operations["DockerMaintenancePruneController_pruneImages"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/prune/containers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Prune stopped containers. */
-        post: operations["DockerMaintenancePruneController_pruneContainers"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/prune/networks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Prune unused networks. */
-        post: operations["DockerMaintenancePruneController_pruneNetworks"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/prune/volumes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Prune unused volumes. */
-        post: operations["DockerMaintenancePruneController_pruneVolumes"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/prune/all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Prune stopped containers, unused networks, dangling images, and unused volumes. */
-        post: operations["DockerMaintenancePruneController_pruneAll"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/volumes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Docker volumes with their last measured sizes. Never measures. */
-        get: operations["DockerMaintenanceVolumesController_listVolumes"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/volumes/sizes/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Measure the sizes of the given volumes, or of every volume, in the background without waiting. Responds 503 when no helper image is available. */
-        post: operations["DockerMaintenanceVolumesController_refreshSizes"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/volumes/sizes/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Stop the running volume size measurement and drop the volumes waiting for it. Measured volumes keep their sizes. */
-        post: operations["DockerMaintenanceVolumesController_cancelSizes"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/docker/volumes/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read a Docker volume with its inspect output, last measured size and the containers that mount it. */
-        get: operations["DockerMaintenanceVolumesController_getVolume"];
-        put?: never;
-        post?: never;
-        /** Remove a Docker volume and its data. Refuses a volume that holds an existing device's data, that a container mounts, or whose size is being measured. */
-        delete: operations["DockerMaintenanceVolumesController_removeVolume"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/scheduled-tasks/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ScheduledTasksController_preview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/scheduled-tasks/actions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ScheduledTasksController_listActions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/scheduled-tasks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ScheduledTasksController_list"];
-        put?: never;
-        post: operations["ScheduledTasksController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/scheduled-tasks/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ScheduledTasksController_get"];
-        put?: never;
-        post?: never;
-        delete: operations["ScheduledTasksController_remove"];
-        options?: never;
-        head?: never;
-        patch: operations["ScheduledTasksController_update"];
-        trace?: never;
-    };
-    "/api/v1/scheduled-tasks/{id}/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ScheduledTasksController_runNow"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/system-resources/capacity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SystemResourcesController_getCapacity"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/system-resources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SystemResourcesController_getUsage"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/health/live": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["HealthController_live"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/health/ready": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["HealthController_ready"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["HealthController_diagnostics"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/diagnostics/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["HealthController_diagnosticsSummary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/logging/entries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read the newest log lines of Rebroid's service containers. */
-        get: operations["ServiceLogsController_read"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/security-audit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SecurityAuditController_run"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4528,7 +3494,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Creates a machine from a recipe (or from the XML its preview made, edited), with its disk, and starts it when asked. Forbidden outside the `all` scope; 409 when the name or a volume name is taken or a start would pass the open-machine limit. */
+        /** Creates a machine from a recipe (or from the XML its preview made, edited), with its disk, and starts it when asked. Forbidden outside the `all` scope; 409 when the name or a volume name is taken or a start would pass the open-machine limit. A failed autostart is reported in `incomplete`. */
         post: operations["MachineProvisioningController_create"];
         delete?: never;
         options?: never;
@@ -4545,7 +3511,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Creates a machine from a template, owned by the caller, and starts it when asked. Not found for a template the caller cannot use; 409 when the caller already has the template’s limit of machines or a start would pass the open-machine limit. */
+        /** Creates a machine from a template, owned by the caller, and starts it when asked. Not found for a template the caller cannot use; 409 when the caller already has the template’s limit of machines or a start would pass the open-machine limit. A failed autostart is reported in `incomplete`. */
         post: operations["MachineProvisioningController_createFromTemplate"];
         delete?: never;
         options?: never;
@@ -4619,6 +3585,817 @@ export interface paths {
         post?: never;
         /** Deletes a template. Machines made from it stay. Forbidden outside the `all` scope. */
         delete: operations["MachineTemplatesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore/preflights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a backup for a restore while Rebroid keeps running. Replaces any earlier check. */
+        post: operations["RestoreController_startPreflight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore/preflights/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a restore check and its report. */
+        get: operations["RestoreController_getPreflight"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore from a passed check: stop devices, then restart Rebroid to apply the backup. */
+        post: operations["RestoreController_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether a restore is being checked or applied. */
+        get: operations["RestoreController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The result of the last restore. */
+        get: operations["RestoreController_result"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore/result/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide the last restore result from the console. */
+        post: operations["RestoreController_dismissResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups/restore/setup-eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the instance is still empty enough to restore from the setup screen. */
+        get: operations["RestoreController_setupEligibilityCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/container-images/pulls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start an image pull and return its job. */
+        post: operations["ContainerImagesController_startPull"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/container-images/pulls/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the phase of an image pull. */
+        get: operations["ContainerImagesController_getPull"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/container-images/build-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List uploaded image build context files. */
+        get: operations["ContainerImagesController_listBuildContextFiles"];
+        put?: never;
+        /** Upload one image build context file. */
+        post: operations["ContainerImagesController_uploadBuildContextFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/container-images/build-context/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one uploaded image build context file. */
+        delete: operations["ContainerImagesController_removeBuildContextFile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/container-images/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List saved image build recipes. */
+        get: operations["ContainerImagesController_listRecipes"];
+        put?: never;
+        /** Create an image build recipe. */
+        post: operations["ContainerImagesController_createRecipe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/container-images/builds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List recent image build jobs. */
+        get: operations["ContainerImagesController_listBuilds"];
+        put?: never;
+        /** Start an image build job. */
+        post: operations["ContainerImagesController_startBuild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/container-images/gapps-presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List managed ReDroid Google Play build presets. */
+        get: operations["ContainerImagesController_listGappsPresets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/container-images/gapps-builds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue a lightweight ReDroid GApps patch build. */
+        post: operations["ContainerImagesController_startGappsBuild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/container-images/gapps-cache/{androidVersion}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Clear the managed GApps package cache. */
+        delete: operations["ContainerImagesController_clearGappsCache"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/container-images/builds/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the latest image build of one kind. */
+        get: operations["ContainerImagesController_getLatestBuild"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/container-images/builds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read an image build job. */
+        get: operations["ContainerImagesController_getBuild"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/container-images/builds/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an image build job. */
+        post: operations["ContainerImagesController_cancelBuild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/containers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Docker containers visible to the platform. */
+        get: operations["DockerMaintenanceContainersController_listContainers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/containers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Docker container details and relationships. */
+        get: operations["DockerMaintenanceContainersController_getContainer"];
+        put?: never;
+        post?: never;
+        /** Remove a Docker container. */
+        delete: operations["DockerMaintenanceContainersController_removeContainer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/containers/{id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a Docker container summary for logs and terminal views. */
+        get: operations["DockerMaintenanceContainersController_getContainerSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/containers/{id}/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read recent Docker logs for a platform container. */
+        get: operations["DockerMaintenanceContainersController_getContainerLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/containers/{id}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read live Docker stats for a platform container. */
+        get: operations["DockerMaintenanceContainersController_getContainerStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/containers/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a stopped platform Docker container. Device runtimes start from their device. */
+        post: operations["DockerMaintenanceContainersController_startContainer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/containers/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop a Docker container. */
+        post: operations["DockerMaintenanceContainersController_stopContainer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Docker images visible to the platform with the devices configured to run them. */
+        get: operations["DockerMaintenanceImagesController_listImages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/images/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Docker image details with the containers that use it and the devices configured to run it. */
+        get: operations["DockerMaintenanceImagesController_getImage"];
+        put?: never;
+        post?: never;
+        /** Remove a Docker image by encoded id or name. */
+        delete: operations["DockerMaintenanceImagesController_removeImage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/networks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Docker networks visible to the platform. */
+        get: operations["DockerMaintenanceNetworksController_listNetworks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/networks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Docker network details and relationships. */
+        get: operations["DockerMaintenanceNetworksController_getNetwork"];
+        put?: never;
+        post?: never;
+        /** Remove a Docker network by id. */
+        delete: operations["DockerMaintenanceNetworksController_removeNetwork"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/networks/{id}/containers/{containerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Detach a container from a Docker network. Refuses Rebroid's device and egress networks and its own services. */
+        delete: operations["DockerMaintenanceNetworksController_detachContainer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/volumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Docker volumes with their last measured sizes. Never measures. */
+        get: operations["DockerMaintenanceVolumesController_listVolumes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/volumes/sizes/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Measure the sizes of the given volumes, or of every volume, in the background without waiting. Responds 503 when no helper image is available. */
+        post: operations["DockerMaintenanceVolumesController_refreshSizes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/volumes/sizes/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop the running volume size measurement and drop the volumes waiting for it. Measured volumes keep their sizes. */
+        post: operations["DockerMaintenanceVolumesController_cancelSizes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/docker/volumes/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a Docker volume with its inspect output, last measured size and the containers that mount it. */
+        get: operations["DockerMaintenanceVolumesController_getVolume"];
+        put?: never;
+        post?: never;
+        /** Remove a Docker volume and its data. Refuses a volume that holds an existing device's data, that a container mounts, or whose size is being measured. */
+        delete: operations["DockerMaintenanceVolumesController_removeVolume"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduled-tasks/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScheduledTasksController_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduled-tasks/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScheduledTasksController_listActions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduled-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScheduledTasksController_list"];
+        put?: never;
+        post: operations["ScheduledTasksController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scheduled-tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScheduledTasksController_get"];
+        put?: never;
+        post?: never;
+        delete: operations["ScheduledTasksController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["ScheduledTasksController_update"];
+        trace?: never;
+    };
+    "/api/v1/scheduled-tasks/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ScheduledTasksController_runNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/system-resources/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SystemResourcesController_getCapacity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/system-resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SystemResourcesController_getUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthController_live"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthController_ready"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthController_diagnostics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diagnostics/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["HealthController_diagnosticsSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/logging/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the newest log lines of Rebroid's service containers. */
+        get: operations["ServiceLogsController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/security-audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SecurityAuditController_run"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4741,11 +4518,6 @@ export interface components {
              */
             dockerImageRegistry?: string | null;
             /**
-             * @default webrtc
-             * @enum {string}
-             */
-            defaultScrcpyTransport: "webrtc" | "websocket";
-            /**
              * @description Use -1 to keep sessions running until manually stopped.
              * @example 900
              */
@@ -4771,11 +4543,6 @@ export interface components {
              * @example registry.internal.example:5000
              */
             dockerImageRegistry?: string | null;
-            /**
-             * @default webrtc
-             * @enum {string}
-             */
-            defaultScrcpyTransport: "webrtc" | "websocket";
             /**
              * @description Use -1 to keep sessions running until manually stopped.
              * @example 900
@@ -5029,11 +4796,6 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        DockerSidecarLogTailDto: {
-            output: string;
-            lineLimit: number;
-            truncated: boolean;
-        };
         DockerSidecarAdminSessionDto: {
             id: string;
             applicationId: string | null;
@@ -5050,6 +4812,15 @@ export interface components {
         };
         DockerSidecarSessionRevocationDto: {
             released: number;
+        };
+        FeatureSupportDto: {
+            /**
+             * @example available
+             * @enum {string}
+             */
+            status: "available" | "not_configured" | "missing" | "unreachable";
+            /** @example Docker engine answers. */
+            message: string;
         };
         FeatureFlagStateDto: {
             /**
@@ -5108,6 +4879,61 @@ export interface components {
         ResetFeatureFlagsDto: {
             /** @example 3 */
             revision: number;
+        };
+        FeatureDisableImpactRequestDto: {
+            changes: components["schemas"]["FeatureFlagChangeDto"][];
+        };
+        FeatureShutdownImpactItemDto: {
+            /** @enum {string} */
+            kind: "managed-device" | "external-device";
+            /** @example 2 */
+            count: number;
+        };
+        FeatureShutdownImpactDto: {
+            /**
+             * @example feature.android
+             * @enum {string}
+             */
+            feature: "feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
+            items: components["schemas"]["FeatureShutdownImpactItemDto"][];
+        };
+        FeatureDisableImpactDto: {
+            /** @example 3 */
+            revision: number;
+            /** @description Every feature the changes turn off, including the features that need them. */
+            features: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
+            impacts: components["schemas"]["FeatureShutdownImpactDto"][];
+        };
+        UsageSetupOptionDto: {
+            /** @enum {string} */
+            id: "android" | "docker" | "virtual-machines";
+            flags: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
+            support: components["schemas"]["FeatureSupportDto"];
+            /** @example true */
+            selectable: boolean;
+            /**
+             * @description Whether the option is on now: the pre-selection.
+             * @example true
+             */
+            selected: boolean;
+            requires: ("android" | "docker" | "virtual-machines")[];
+        };
+        UsageSetupDto: {
+            /** @enum {string} */
+            status: "pending" | "done";
+            /** @example 0 */
+            revision: number;
+            /** Format: date-time */
+            completedAt: string | null;
+            completedBy: string | null;
+            options: components["schemas"]["UsageSetupOptionDto"][];
+        };
+        ApplyUsageSetupDto: {
+            /** @example 0 */
+            revision: number;
+            selection: ("android" | "docker" | "virtual-machines")[];
+            /** @description The account that finished the setup, for the record. */
+            completedBy?: string;
         };
         ServiceLogLevelDto: {
             /** @enum {string} */
@@ -5656,16 +5482,6 @@ export interface components {
             /** @description The egress gateway the device reaches the internet through, with its state. Null is Direct. */
             egressRoute?: components["schemas"]["AndroidEgressRoute"] | null;
         };
-        ReconcileAndroidApplicationsDto: {
-            /** @example user_123 */
-            ownerUserId?: string;
-        };
-        AndroidAppRuntimeReconciliationDto: {
-            application: components["schemas"]["AndroidApplicationResponseDto"];
-            /** @enum {string} */
-            outcome: "updated" | "unchanged" | "unavailable";
-            message?: string;
-        };
         AndroidDeviceViewerTargetDto: {
             /** Format: uuid */
             deviceId: string;
@@ -5912,18 +5728,6 @@ export interface components {
             mimeType: string;
             /** @example data:application/octet-stream;base64,SGVsbG8= */
             dataUrl: string;
-        };
-        ApplicationClipboardDto: {
-            /** @example Copied text from Android */
-            text: string;
-            /** @example true */
-            supported: boolean;
-            /** @example null */
-            message: string | null;
-        };
-        UpdateApplicationClipboardDto: {
-            /** @example Text copied from the browser */
-            text: string;
         };
         ApplicationScreenshotDto: {
             /** @example image/png */
@@ -6470,24 +6274,6 @@ export interface components {
             };
             timeoutMs?: number;
         };
-        AutomationDto: {
-            id: string;
-            ownerUserId: string;
-            name: string;
-            description: string | null;
-            tags: components["schemas"]["AutomationTagDto"][];
-            lastRunAt: string | null;
-            lastRunId: string | null;
-            /** @enum {string} */
-            lastStatus: "never_run" | "success" | "failed" | "running";
-            lastError: string | null;
-            createdAt: string;
-            updatedAt: string;
-            configuredSecrets?: string[];
-            inputRevision?: number;
-            definition: components["schemas"]["AutomationDefinitionDto"];
-            yaml: string;
-        };
         AutomationGridRowDto: {
             id: string;
             ownerUserId: string;
@@ -6543,6 +6329,24 @@ export interface components {
             /** @description YAML automation definition. Required unless definition is supplied. */
             yaml?: string;
             definition?: components["schemas"]["AutomationDefinitionDto"];
+        };
+        AutomationDto: {
+            id: string;
+            ownerUserId: string;
+            name: string;
+            description: string | null;
+            tags: components["schemas"]["AutomationTagDto"][];
+            lastRunAt: string | null;
+            lastRunId: string | null;
+            /** @enum {string} */
+            lastStatus: "never_run" | "success" | "failed" | "running";
+            lastError: string | null;
+            createdAt: string;
+            updatedAt: string;
+            configuredSecrets?: string[];
+            inputRevision?: number;
+            definition: components["schemas"]["AutomationDefinitionDto"];
+            yaml: string;
         };
         ActiveAutomationRunDto: {
             id: string;
@@ -6973,825 +6777,6 @@ export interface components {
             /** Format: date-time */
             completedAt: string | null;
             ownerLabel: string;
-        };
-        StartRestorePreflightDto: {
-            /** @example rebroid-backup-20261213T100000Z.zip */
-            fileName: string;
-            /** @description Opens the secrets of a passphrase-protected backup. Leave out for a backup without a passphrase. Never stored. */
-            passphrase?: string;
-            /** @description Recorded as the actor of the restore in the restored audit log. */
-            requestedBy?: components["schemas"]["BackupRequesterDto"] | null;
-        };
-        RestorePreflightProgressDto: {
-            /** @enum {string} */
-            phase: "starting" | "opening_secrets" | "checking_compatibility" | "verifying" | "preparing_web" | "preparing_orchestrator" | "recording" | "reporting";
-            /** @description Archive bytes checked so far. */
-            bytesVerified: number;
-            /** @description Archive bytes to check, once known. */
-            totalBytes: number | null;
-        };
-        RestorePreflightErrorDto: {
-            /** @description archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, passphrase_required, environment_keys, backup_newer, insufficient_space, preparer_failed or internal. */
-            code: string;
-            message: string;
-            /** @description Such as the Rebroid version a newer backup needs. */
-            details?: {
-                [key: string]: unknown;
-            };
-        };
-        RestorePreflightBackupDto: {
-            fileName: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** @example v0.8.0 */
-            rebroidVersion: string;
-            options: components["schemas"]["BackupOptionsResponseDto"];
-            /** @description Whether the keys in the backup are protected by a passphrase. */
-            passphraseProtected: boolean;
-        };
-        RestorePreflightDeviceDto: {
-            id: string;
-            name: string;
-            /** @description Whether the backup holds the device data. */
-            dataIncluded: boolean;
-        };
-        RestoreNamedDeviceDto: {
-            id: string;
-            name: string;
-        };
-        RestoreLocalDeviceDto: {
-            id: string;
-            name: string;
-            /** @enum {string} */
-            kind: "managed" | "external";
-        };
-        RestoreRunningDeviceDto: {
-            id: string;
-            name: string;
-            /** @enum {string} */
-            status: "provisioning" | "running" | "stopped" | "error" | "removing" | "removed";
-        };
-        RestorePreflightSpaceDto: {
-            /** @description Bytes the staged databases and files take in the backups directory. */
-            stagingBytes: number;
-            backupsFreeBytes: number | null;
-            /** @description Compressed size of the device data in the backup: a lower bound, as restored data takes at least this much. */
-            restoredVolumeBytes: number;
-            /** @description Last measured size of current device data the restore replaces, which Keep current device data copies first. */
-            currentDeviceDataBytes: number | null;
-            /** @description Free bytes on the filesystem that holds Docker volumes. */
-            volumesFreeBytes: number | null;
-            /** @description Bytes of uploaded APKs the restore writes to the uploads directory. */
-            apkBytes: number;
-            uploadsFreeBytes: number | null;
-            /** @description Bytes of current databases, keys, icons and runtime snapshots copied into the pre-restore folder because they are on another filesystem than the backups directory; null when unknown. */
-            preRestoreCopyBytes: number | null;
-            /** @description Whether the device data, the APKs and the copied current state fit when current device data is kept. */
-            fitsKeepingCurrentDeviceData: boolean;
-            /** @description Whether the device data, the APKs and the copied current state fit when current device data is discarded. */
-            fitsDiscardingCurrentDeviceData: boolean;
-        };
-        RestoreImageToRebuildDto: {
-            deviceId: string;
-            name: string;
-            image: string;
-        };
-        RestoreReattachDeviceDto: {
-            deviceId: string;
-            name: string;
-        };
-        RestoreEgressRouteDto: {
-            deviceId: string;
-            name: string;
-            gatewayName: string;
-            /** @description The VPN container the gateway uses, found by this name. */
-            containerName: string;
-        };
-        RestorePreflightWarningsDto: {
-            /** @description API tokens in the backup; tokens revoked since are valid again. */
-            apiTokens: number;
-            imagesToRebuild: components["schemas"]["RestoreImageToRebuildDto"][];
-            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
-            reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
-            /** @description Devices that keep their egress gateway. They have no internet until the gateway container runs on this host. */
-            egressRoutes?: components["schemas"]["RestoreEgressRouteDto"][];
-        };
-        RestorePreflightReportDto: {
-            backup: components["schemas"]["RestorePreflightBackupDto"];
-            devices: components["schemas"]["RestorePreflightDeviceDto"][];
-            externalDevices: components["schemas"]["RestoreNamedDeviceDto"][];
-            /** @description Devices on this instance the backup does not contain. They become untracked; their volumes are kept. */
-            devicesOnlyHere: components["schemas"]["RestoreLocalDeviceDto"][];
-            /** @description Devices the restore stops first. */
-            runningDevices: components["schemas"]["RestoreRunningDeviceDto"][];
-            space: components["schemas"]["RestorePreflightSpaceDto"];
-            warnings: components["schemas"]["RestorePreflightWarningsDto"];
-        };
-        RestorePreflightDto: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            status: "running" | "passed" | "failed";
-            fileName: string;
-            /** @description Only while the check runs. */
-            progress?: components["schemas"]["RestorePreflightProgressDto"];
-            error?: components["schemas"]["RestorePreflightErrorDto"];
-            report?: components["schemas"]["RestorePreflightReportDto"];
-            /**
-             * Format: date-time
-             * @description When a passed check stops being usable for a restore.
-             */
-            expiresAt?: string;
-        };
-        RequestRestoreDto: {
-            /** Format: uuid */
-            preflightId: string;
-            /** @description Copy current device data aside before replacing it, so it can be rolled back. */
-            keepCurrentDeviceData: boolean;
-            /** @enum {string} */
-            entryPoint: "console" | "setup";
-            requestedBy?: components["schemas"]["BackupRequesterDto"] | null;
-        };
-        RestoreRequestedDto: {
-            /** @enum {string} */
-            state: "quiescing";
-        };
-        RestoreDeviceNotRestartedDto: {
-            deviceId: string;
-            name: string;
-            /** @description Why the device was not started again. */
-            message: string;
-        };
-        RestoreBlockerDto: {
-            deviceId: string | null;
-            name: string | null;
-            message: string;
-            /** @description Devices the restore stopped but could not start again, for example because their owner is at the open-device limit. */
-            devicesNotRestarted?: components["schemas"]["RestoreDeviceNotRestartedDto"][];
-        };
-        RestoreStatusDto: {
-            /** @enum {string} */
-            state: "idle" | "preflight" | "quiescing" | "restarting";
-            /** @description What stopped the last restore before Rebroid restarted. */
-            blockedBy?: components["schemas"]["RestoreBlockerDto"];
-        };
-        RestoreResultBackupDto: {
-            fileName: string;
-            /** Format: date-time */
-            createdAt: string;
-            rebroidVersion: string;
-        };
-        RestoreResultWarningsDto: {
-            /** @description API tokens in the backup; tokens revoked since are valid again. */
-            apiTokens: number;
-            imagesToRebuild: components["schemas"]["RestoreImageToRebuildDto"][];
-            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
-            reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
-            /** @description Devices that keep their egress gateway. They have no internet until the gateway container runs on this host. */
-            egressRoutes?: components["schemas"]["RestoreEgressRouteDto"][];
-            untrackedVolumes: string[];
-        };
-        RestoreResultDto: {
-            id: string;
-            /** @enum {string} */
-            status: "succeeded" | "rolled_back" | "failed";
-            /** @enum {string} */
-            entryPoint: "console" | "setup" | "cli";
-            requestedBy: components["schemas"]["BackupRequesterDto"] | null;
-            /** Format: date-time */
-            startedAt: string;
-            /** Format: date-time */
-            completedAt: string;
-            backup: components["schemas"]["RestoreResultBackupDto"];
-            preRestoreFolder: string | null;
-            preRestoreVolumes: string[];
-            deviceDataRollbackAvailable: boolean;
-            warnings: components["schemas"]["RestoreResultWarningsDto"];
-            error?: string;
-            /** Format: date-time */
-            dismissedAt?: string;
-        };
-        BackupSetupEligibilityDto: {
-            /** @description Whether the instance holds no devices, external devices or workflows. */
-            empty: boolean;
-            reasons: string[];
-        };
-        PullContainerImageDto: {
-            /** @example redroid/redroid:14.0.0-latest */
-            image: string;
-        };
-        ContainerImagePullJobDto: {
-            /** Format: uuid */
-            id: string;
-            image: string;
-            /** @enum {string} */
-            phase: "queued" | "contacting-registry" | "transferring-layers" | "registering" | "pulled" | "failed";
-        };
-        ContainerImageBuildContextFile: {
-            id: string;
-            /** @example microg.apk */
-            originalName: string;
-            /** @example apks/microg.apk */
-            contextPath: string;
-            storedPath: string;
-            sizeBytes: number;
-            sha256: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        ContainerImageBuildRecipe: {
-            id: string;
-            /** @example local/redroid-microg:14 */
-            targetImage: string;
-            /** @example redroid/redroid:14.0.0-latest */
-            baseImage: string;
-            /** @enum {string} */
-            runtimeKind: "redroid" | "generic";
-            /** @example 14 */
-            androidVersion?: string | null;
-            /** @example amd64 */
-            architecture?: string | null;
-            /** @enum {string} */
-            gmsMode: "none" | "microg" | "gapps";
-            /** @enum {string} */
-            signatureSpoofing: "not_applicable" | "external_required" | "present_unverified" | "verified";
-            dockerfile: string;
-            contextFileIdsJson: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-            /** @example Redroid 14 microG overlay */
-            name: string;
-        };
-        CreateContainerImageRecipeDto: {
-            /** @example Redroid 14 microG overlay */
-            name: string;
-            /** @example local/redroid-microg:14 */
-            targetImage: string;
-            /** @example redroid/redroid:14.0.0-latest */
-            baseImage: string;
-            /**
-             * @default redroid
-             * @enum {string}
-             */
-            runtimeKind: "redroid" | "generic";
-            /** @example 14 */
-            androidVersion?: string | null;
-            /** @example amd64 */
-            architecture?: string | null;
-            /**
-             * @default microg
-             * @enum {string}
-             */
-            gmsMode: "none" | "microg" | "gapps";
-            /**
-             * @default external_required
-             * @enum {string}
-             */
-            signatureSpoofing: "not_applicable" | "external_required" | "present_unverified" | "verified";
-            dockerfile: string;
-            contextFileIds?: string[];
-        };
-        GappsStepDto: {
-            id: string;
-            label: string;
-            cacheable?: boolean;
-        };
-        GappsWorkflowDto: {
-            builderId: string;
-            sourceName: string;
-            sourceLink: string;
-            components?: string;
-            steps: components["schemas"]["GappsStepDto"][];
-        };
-        ContainerImageBuildJob: {
-            id: string;
-            /** @example local/redroid-microg:14 */
-            targetImage: string;
-            /** @example redroid/redroid:14.0.0-latest */
-            baseImage: string;
-            /** @enum {string} */
-            runtimeKind: "redroid" | "generic";
-            /** @example 14 */
-            androidVersion?: string | null;
-            /** @example amd64 */
-            architecture?: string | null;
-            /** @enum {string} */
-            gmsMode: "none" | "microg" | "gapps";
-            /** @enum {string} */
-            signatureSpoofing: "not_applicable" | "external_required" | "present_unverified" | "verified";
-            dockerfile: string;
-            contextFileIdsJson: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-            recipeId?: string | null;
-            /** @enum {string} */
-            status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
-            /** @enum {string} */
-            buildKind: "dockerfile_overlay" | "redroid_gapps_patch";
-            workflow?: components["schemas"]["GappsWorkflowDto"] | null;
-            phase: string;
-            resolvedBaseDigest?: string | null;
-            mindTheGappsRevision?: string | null;
-            packageSha256?: string | null;
-            /** @enum {string} */
-            cacheState: "not_applicable" | "hit" | "miss" | "built";
-            validationResults: {
-                [key: string]: unknown;
-            };
-            /** @example Step 1/4 : FROM redroid/redroid:14.0.0-latest */
-            logTail: string;
-            imageId?: string | null;
-            error?: string | null;
-            /** Format: date-time */
-            startedAt?: string | null;
-            /** Format: date-time */
-            finishedAt?: string | null;
-        };
-        GappsBuildPresetDto: {
-            workflow: components["schemas"]["GappsWorkflowDto"];
-            /** @enum {string} */
-            androidVersion: "16" | "15" | "14" | "13";
-            baseImage: string;
-            sourceBranch: string;
-            sourceRepository: string;
-            sourceLink: string;
-            defaultTargetImage: string;
-        };
-        GappsBuildResourceStatusDto: {
-            canBuild: boolean;
-            diskAvailableBytes: number;
-            memoryAvailableBytes: number;
-            cpuCount: number;
-            diskRequirementMet: boolean;
-            memoryRequirementMet: boolean;
-            cpuRecommendationMet: boolean;
-            messages: string[];
-        };
-        GappsBuildPresetsResponseDto: {
-            presets: components["schemas"]["GappsBuildPresetDto"][];
-            resources: components["schemas"]["GappsBuildResourceStatusDto"];
-        };
-        StartGappsBuildDto: {
-            /** @enum {string} */
-            androidVersion: "16" | "15" | "14" | "13";
-            /** @example local/redroid-gapps:14 */
-            targetImage?: string;
-        };
-        StartContainerImageBuildDto: {
-            /** @example Redroid 14 microG overlay */
-            name: string;
-            /** @example local/redroid-microg:14 */
-            targetImage: string;
-            /** @example redroid/redroid:14.0.0-latest */
-            baseImage: string;
-            /**
-             * @default redroid
-             * @enum {string}
-             */
-            runtimeKind: "redroid" | "generic";
-            /** @example 14 */
-            androidVersion?: string | null;
-            /** @example amd64 */
-            architecture?: string | null;
-            /**
-             * @default microg
-             * @enum {string}
-             */
-            gmsMode: "none" | "microg" | "gapps";
-            /**
-             * @default external_required
-             * @enum {string}
-             */
-            signatureSpoofing: "not_applicable" | "external_required" | "present_unverified" | "verified";
-            dockerfile: string;
-            contextFileIds?: string[];
-            recipeId?: string;
-        };
-        LatestContainerImageBuildDto: {
-            job: components["schemas"]["ContainerImageBuildJob"] | null;
-        };
-        DockerPlatformContainerPortDto: {
-            privatePort: number;
-            publicPort: number | null;
-            type: string;
-            ip: string | null;
-        };
-        DockerPlatformContainerDto: {
-            id: string;
-            shortId: string;
-            names: string[];
-            image: string;
-            imageId: string;
-            command: string;
-            createdAt: string;
-            state: string;
-            status: string;
-            labels: {
-                [key: string]: string;
-            };
-            managed: boolean;
-            orphaned: boolean;
-            applicationId: string | null;
-            component: string | null;
-            ports: components["schemas"]["DockerPlatformContainerPortDto"][];
-            networks: string[];
-        };
-        RuntimeImageMetadataDto: {
-            /** @enum {string} */
-            runtimeKind: "redroid" | "generic";
-            androidVersion: string | null;
-            architecture: string | null;
-            /** @enum {string} */
-            gmsMode: "none" | "microg" | "gapps";
-            /** @enum {string} */
-            signatureSpoofing: "not_applicable" | "external_required" | "present_unverified" | "verified";
-        };
-        DockerPlatformImageDto: {
-            id: string;
-            shortId: string;
-            repoTags: string[];
-            repoDigests: string[];
-            sizeBytes: number;
-            sharedSizeBytes: number;
-            virtualSizeBytes: number;
-            createdAt: string;
-            labels: {
-                [key: string]: string;
-            };
-            managed: boolean;
-            containers: number;
-            runtimeMetadata: components["schemas"]["RuntimeImageMetadataDto"] | null;
-            /** @enum {string|null} */
-            runtimeMetadataSource: "stored" | "labels" | "name" | null;
-        };
-        DockerPlatformNetworkDto: {
-            id: string;
-            shortId: string;
-            name: string;
-            driver: string;
-            scope: string;
-            createdAt: string | null;
-            internal: boolean;
-            attachable: boolean;
-            ingress: boolean;
-            labels: {
-                [key: string]: string;
-            };
-            managed: boolean;
-            containers: string[];
-            subnets: string[];
-            gateways: string[];
-        };
-        DockerPlatformContainerDetailsDto: {
-            container: components["schemas"]["DockerPlatformContainerDto"];
-            inspect: {
-                [key: string]: unknown;
-            };
-            relatedImage: components["schemas"]["DockerPlatformImageDto"] | null;
-            relatedNetworks: components["schemas"]["DockerPlatformNetworkDto"][];
-        };
-        DockerPlatformContainerHeaderDto: {
-            id: string;
-            shortId: string;
-            names: string[];
-            state: string;
-            managed: boolean;
-            orphaned: boolean;
-            applicationId: string | null;
-            component: string | null;
-        };
-        DockerPlatformContainerSummaryDto: {
-            container: components["schemas"]["DockerPlatformContainerHeaderDto"];
-            startedAt: string | null;
-        };
-        DockerPlatformContainerLogEntryDto: {
-            /** @enum {string} */
-            stream: "stdout" | "stderr";
-            timestamp: string | null;
-            text: string;
-        };
-        DockerPlatformContainerLogDto: {
-            /** @enum {string} */
-            source: "container";
-            collectedAt: string;
-            entries: components["schemas"]["DockerPlatformContainerLogEntryDto"][];
-        };
-        DockerPlatformContainerStatsDto: {
-            cpuUsagePercent: number;
-            memoryUsageBytes: number;
-            memoryLimitBytes: number | null;
-            networkRxBytes: number;
-            networkTxBytes: number;
-            collectedAt: string;
-        };
-        DockerPlatformStartResponseDto: {
-            id: string;
-            started: boolean;
-        };
-        DockerPlatformStopResponseDto: {
-            id: string;
-            stopped: boolean;
-        };
-        DockerPlatformRemovalResponseDto: {
-            id: string;
-            removed: boolean;
-        };
-        DockerPlatformImageApplicationDto: {
-            id: string;
-            name: string;
-        };
-        DockerPlatformInventoryImageDto: {
-            id: string;
-            shortId: string;
-            repoTags: string[];
-            repoDigests: string[];
-            sizeBytes: number;
-            sharedSizeBytes: number;
-            virtualSizeBytes: number;
-            createdAt: string;
-            labels: {
-                [key: string]: string;
-            };
-            managed: boolean;
-            containers: number;
-            runtimeMetadata: components["schemas"]["RuntimeImageMetadataDto"] | null;
-            /** @enum {string|null} */
-            runtimeMetadataSource: "stored" | "labels" | "name" | null;
-            /** @description Devices configured to run this image, including devices whose container is removed. */
-            applications: components["schemas"]["DockerPlatformImageApplicationDto"][];
-        };
-        DockerPlatformImageDetailsDto: {
-            image: components["schemas"]["DockerPlatformInventoryImageDto"];
-            inspect: {
-                [key: string]: unknown;
-            };
-            relatedContainers: components["schemas"]["DockerPlatformContainerDto"][];
-        };
-        UpdateRuntimeImageMetadataDto: {
-            /** @enum {string} */
-            runtimeKind?: "redroid" | "generic";
-            /** @example 14 */
-            androidVersion?: string | null;
-            /** @example amd64 */
-            architecture?: string | null;
-            /** @enum {string} */
-            gmsMode?: "none" | "microg" | "gapps";
-            /** @enum {string} */
-            signatureSpoofing?: "not_applicable" | "external_required" | "present_unverified" | "verified";
-        };
-        DockerPlatformNetworkDetailsDto: {
-            network: components["schemas"]["DockerPlatformNetworkDto"];
-            inspect: {
-                [key: string]: unknown;
-            };
-            relatedContainers: components["schemas"]["DockerPlatformContainerDto"][];
-        };
-        DockerPlatformNetworkDetachResponseDto: {
-            networkId: string;
-            containerId: string;
-            detached: boolean;
-        };
-        DockerPrunedImageDto: {
-            Deleted?: string;
-            Untagged?: string;
-        };
-        DockerPruneResponseDto: {
-            ContainersDeleted?: string[];
-            ImagesDeleted?: components["schemas"]["DockerPrunedImageDto"][];
-            NetworksDeleted?: string[];
-            VolumesDeleted?: string[];
-            SpaceReclaimed?: number;
-        };
-        DockerPruneAllResponseDto: {
-            containers: components["schemas"]["DockerPruneResponseDto"];
-            networks: components["schemas"]["DockerPruneResponseDto"];
-            images: components["schemas"]["DockerPruneResponseDto"];
-            volumes: components["schemas"]["DockerPruneResponseDto"];
-        };
-        DockerPlatformVolumeContainerDto: {
-            id: string;
-            name: string;
-        };
-        DockerVolumeSizeFailureDto: {
-            /** @description Why the size helper could not measure the volume. */
-            reason: string;
-            failedAt: string;
-        };
-        DockerVolumeSizeEstimateDto: {
-            volumeName: string;
-            /** @description Bytes the volume used when last measured. */
-            bytes: number | null;
-            measuredAt: string | null;
-            /**
-             * @description Sizes are measured only on request or by a scheduled maintenance task. measured: measured at measuredAt; measuring: waiting for or in the running measurement, keeping any older size; failed: the last attempt failed (see failure), keeping any older size; unavailable: never measured, and no volume helper image is available (the orchestrator runs outside a container and BACKUP_HELPER_IMAGE is unset); unknown: never measured.
-             * @enum {string}
-             */
-            state: "measured" | "measuring" | "failed" | "unavailable" | "unknown";
-            failure: components["schemas"]["DockerVolumeSizeFailureDto"] | null;
-        };
-        DockerPlatformVolumeDto: {
-            name: string;
-            driver: string;
-            scope: string;
-            createdAt: string | null;
-            labels: {
-                [key: string]: string;
-            };
-            managed: boolean;
-            applicationId: string | null;
-            profile: string | null;
-            orphaned: boolean;
-            containers: components["schemas"]["DockerPlatformVolumeContainerDto"][];
-            size: components["schemas"]["DockerVolumeSizeEstimateDto"];
-        };
-        MeasureVolumeSizesDto: {
-            /** @description Volumes to measure. Leave out to measure every volume. */
-            volumeNames?: string[];
-        };
-        DockerVolumeSizeRefreshResponseDto: {
-            /** @enum {boolean} */
-            queued: true;
-            /** @description Existing volumes added to the measurement; volumes that no longer exist are left out. */
-            volumeCount: number;
-        };
-        DockerVolumeSizeCancelResponseDto: {
-            /** @description False when no measurement was running. */
-            cancelled: boolean;
-            /** @description Volumes waiting or being measured when it stopped. They keep their last sizes. */
-            volumeCount: number;
-        };
-        DockerPlatformVolumeDetailsDto: {
-            volume: components["schemas"]["DockerPlatformVolumeDto"];
-            inspect: {
-                [key: string]: unknown;
-            };
-            relatedContainers: components["schemas"]["DockerPlatformContainerDto"][];
-        };
-        SchedulePreviewDto: {
-            /** @example Europe/Warsaw */
-            timeZone: string;
-            /** Format: date-time */
-            nextRunAt: string;
-        };
-        ScheduledTaskActionDto: {
-            /** @example prune_images */
-            type: string;
-            label: string;
-            description: string;
-        };
-        ScheduledTaskPayloadDto: {
-            /**
-             * @description Only for prune_images. Defaults to true.
-             * @example true
-             */
-            danglingOnly?: boolean;
-            /**
-             * @description Retention period in days for runtime logs and build or workflow history.
-             * @example 30
-             */
-            retentionDays?: number;
-            /**
-             * @description Only for the virtual machine power actions: the id of the machine host.
-             * @example local
-             */
-            hostId?: string;
-            /**
-             * @description Only for the virtual machine power actions: the libvirt UUID of the machine.
-             * @example a0000000-0000-4000-8000-000000000001
-             */
-            uuid?: string;
-        };
-        ScheduledTaskDto: {
-            id: string;
-            name: string;
-            enabled: boolean;
-            /** @enum {string} */
-            kind: "predefined" | "custom";
-            predefinedKey: string | null;
-            cronExpression: string;
-            /** @example prune_images */
-            actionType: string;
-            payload: components["schemas"]["ScheduledTaskPayloadDto"] | null;
-            lastRunAt: string | null;
-            nextRunAt: string | null;
-            /** @enum {string} */
-            lastStatus: "never_run" | "success" | "failed";
-            lastError: string | null;
-            createdAt: string;
-            updatedAt: string;
-        };
-        CreateScheduledTaskDto: {
-            /** @example Weekly Docker cleanup */
-            name: string;
-            /**
-             * @default true
-             * @example true
-             */
-            enabled: boolean;
-            /** @example 0 3 * * 0 */
-            cronExpression: string;
-            /** @example prune_images */
-            actionType: string;
-            payload?: components["schemas"]["ScheduledTaskPayloadDto"] | null;
-        };
-        UpdateScheduledTaskDto: {
-            /** @example Weekly Docker cleanup */
-            name?: string;
-            /**
-             * @default true
-             * @example true
-             */
-            enabled: boolean;
-            /** @example 0 3 * * 0 */
-            cronExpression?: string;
-            /** @example prune_images */
-            actionType?: string;
-            payload?: components["schemas"]["ScheduledTaskPayloadDto"] | null;
-        };
-        SystemResourceCapacityDto: {
-            hostMemoryBytes: number | null;
-            hostCpuCores: number | null;
-        };
-        ManagedContainerUsageDto: {
-            id: string;
-            name: string;
-            state: string;
-            status: string;
-        };
-        SystemResourcesDto: {
-            hostMemoryBytes: number | null;
-            hostCpuCores: number | null;
-            dockerRootAvailableBytes: number | null;
-            containersTotal: number;
-            containersRunning: number;
-            containersStopped: number;
-            managedContainersCpuUsagePercent: number;
-            managedContainersMemoryUsageBytes: number;
-            containerStatsCollectedAt: string | null;
-            /** @description Number of running containers represented in the usage totals. */
-            containerStatsSampled: number;
-            containers: components["schemas"]["ManagedContainerUsageDto"][];
-        };
-        OrchestratorDiagnosticsServicesDto: {
-            orchestrator: components["schemas"]["ServiceHealthDto"];
-            docker: components["schemas"]["ServiceHealthDto"];
-            runtime: components["schemas"]["ServiceHealthDto"];
-            display: components["schemas"]["ServiceHealthDto"];
-            firewall: components["schemas"]["ServiceHealthDto"];
-            ocr: components["schemas"]["ServiceHealthDto"];
-        };
-        OrchestratorDiagnosticsDto: {
-            ok: boolean;
-            docker: boolean;
-            runtime: boolean;
-            display: boolean;
-            firewall: boolean;
-            ocr: boolean;
-            services: components["schemas"]["OrchestratorDiagnosticsServicesDto"] & {
-                [key: string]: components["schemas"]["ServiceHealthDto"] | {
-                    [key: string]: components["schemas"]["ServiceHealthDto"];
-                };
-            };
-        };
-        ServiceLogSourceDto: {
-            /** @enum {string} */
-            component: "rebroid" | "display-sidecar" | "external-adb" | "firewall-agent" | "ocr-sidecar" | "egress-adapter";
-            containerId: string;
-            containerName: string;
-            /** @description The Docker state, such as running or exited. */
-            state: string;
-            /** @description False when its logs could not be read. */
-            available: boolean;
-        };
-        ServiceLogEntryDto: {
-            /** @description The container that wrote the line. */
-            containerId: string;
-            /** @enum {string} */
-            stream: "stdout" | "stderr";
-            timestamp: string | null;
-            text: string;
-        };
-        ServiceLogsDto: {
-            collectedAt: string;
-            sources: components["schemas"]["ServiceLogSourceDto"][];
-            /** @description The newest lines across the sources, oldest first. */
-            entries: components["schemas"]["ServiceLogEntryDto"][];
-        };
-        SecurityAuditCheckDto: {
-            /** @enum {string} */
-            id: "container_profile" | "container_security_options" | "device_mappings" | "cgroup_namespace" | "cgroup_version" | "engine_seccomp" | "user_namespaces" | "unprivileged_bpf" | "host_virtualization" | "host_gpu" | "kernel_updates" | "vm_host_key_pinning" | "vm_host_key_storage" | "vm_ssh_access" | "vm_console_limits";
-            /** @enum {string} */
-            status: "attention" | "review" | "in_place" | "unknown";
-            /** @description The raw value the status is based on. */
-            observed: string | null;
-        };
-        SecurityAuditDto: {
-            checkedAt: string;
-            checks: components["schemas"]["SecurityAuditCheckDto"][];
         };
         HostReasonDto: {
             /** @example connection-refused */
@@ -9485,6 +8470,13 @@ export interface components {
             /** @description Whether to start the machine once it is created. */
             start: boolean;
         };
+        CreateMachineResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description The machine read again after the action. After a shutdown request it usually still runs: the stop arrives through the inventory. */
+            machine: components["schemas"]["MachineSummaryDto"];
+            /** @description The steps after creating the machine that failed. The machine exists either way. */
+            incomplete: "autostart"[];
+        };
         CreateMachineFromTemplateDto: {
             /** @description What to call the machine; the template’s name when left out. */
             displayName?: string | null;
@@ -9567,6 +8559,790 @@ export interface components {
             maxPerUser?: number | null;
             enabled: boolean;
         };
+        StartRestorePreflightDto: {
+            /** @example rebroid-backup-20261213T100000Z.zip */
+            fileName: string;
+            /** @description Opens the secrets of a passphrase-protected backup. Leave out for a backup without a passphrase. Never stored. */
+            passphrase?: string;
+            /** @description Recorded as the actor of the restore in the restored audit log. */
+            requestedBy?: components["schemas"]["BackupRequesterDto"] | null;
+        };
+        RestorePreflightProgressDto: {
+            /** @enum {string} */
+            phase: "starting" | "opening_secrets" | "checking_compatibility" | "verifying" | "preparing_web" | "preparing_orchestrator" | "recording" | "reporting";
+            /** @description Archive bytes checked so far. */
+            bytesVerified: number;
+            /** @description Archive bytes to check, once known. */
+            totalBytes: number | null;
+        };
+        RestorePreflightErrorDto: {
+            /** @description archive_invalid, unknown_format, checksum_mismatch, wrong_passphrase, passphrase_required, environment_keys, backup_newer, insufficient_space, preparer_failed or internal. */
+            code: string;
+            message: string;
+            /** @description Such as the Rebroid version a newer backup needs. */
+            details?: {
+                [key: string]: unknown;
+            };
+        };
+        RestorePreflightBackupDto: {
+            fileName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @example v0.8.0 */
+            rebroidVersion: string;
+            options: components["schemas"]["BackupOptionsResponseDto"];
+            /** @description Whether the keys in the backup are protected by a passphrase. */
+            passphraseProtected: boolean;
+        };
+        RestorePreflightDeviceDto: {
+            id: string;
+            name: string;
+            /** @description Whether the backup holds the device data. */
+            dataIncluded: boolean;
+        };
+        RestoreNamedDeviceDto: {
+            id: string;
+            name: string;
+        };
+        RestoreLocalDeviceDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "managed" | "external";
+        };
+        RestoreRunningDeviceDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "provisioning" | "running" | "stopped" | "error" | "removing" | "removed";
+        };
+        RestorePreflightSpaceDto: {
+            /** @description Bytes the staged databases and files take in the backups directory. */
+            stagingBytes: number;
+            backupsFreeBytes: number | null;
+            /** @description Compressed size of the device data in the backup: a lower bound, as restored data takes at least this much. */
+            restoredVolumeBytes: number;
+            /** @description Last measured size of current device data the restore replaces, which Keep current device data copies first. */
+            currentDeviceDataBytes: number | null;
+            /** @description Free bytes on the filesystem that holds Docker volumes. */
+            volumesFreeBytes: number | null;
+            /** @description Bytes of uploaded APKs the restore writes to the uploads directory. */
+            apkBytes: number;
+            uploadsFreeBytes: number | null;
+            /** @description Bytes of current databases, keys, icons and runtime snapshots copied into the pre-restore folder because they are on another filesystem than the backups directory; null when unknown. */
+            preRestoreCopyBytes: number | null;
+            /** @description Whether the device data, the APKs and the copied current state fit when current device data is kept. */
+            fitsKeepingCurrentDeviceData: boolean;
+            /** @description Whether the device data, the APKs and the copied current state fit when current device data is discarded. */
+            fitsDiscardingCurrentDeviceData: boolean;
+        };
+        RestoreImageToRebuildDto: {
+            deviceId: string;
+            name: string;
+            image: string;
+        };
+        RestoreReattachDeviceDto: {
+            deviceId: string;
+            name: string;
+        };
+        RestoreEgressRouteDto: {
+            deviceId: string;
+            name: string;
+            gatewayName: string;
+            /** @description The VPN container the gateway uses, found by this name. */
+            containerName: string;
+        };
+        RestorePreflightWarningsDto: {
+            /** @description API tokens in the backup; tokens revoked since are valid again. */
+            apiTokens: number;
+            imagesToRebuild: components["schemas"]["RestoreImageToRebuildDto"][];
+            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
+            reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
+            /** @description Devices that keep their egress gateway. They have no internet until the gateway container runs on this host. */
+            egressRoutes?: components["schemas"]["RestoreEgressRouteDto"][];
+        };
+        RestorePreflightReportDto: {
+            backup: components["schemas"]["RestorePreflightBackupDto"];
+            devices: components["schemas"]["RestorePreflightDeviceDto"][];
+            externalDevices: components["schemas"]["RestoreNamedDeviceDto"][];
+            /** @description Devices on this instance the backup does not contain. They become untracked; their volumes are kept. */
+            devicesOnlyHere: components["schemas"]["RestoreLocalDeviceDto"][];
+            /** @description Devices the restore stops first. */
+            runningDevices: components["schemas"]["RestoreRunningDeviceDto"][];
+            space: components["schemas"]["RestorePreflightSpaceDto"];
+            warnings: components["schemas"]["RestorePreflightWarningsDto"];
+        };
+        RestorePreflightDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "running" | "passed" | "failed";
+            fileName: string;
+            /** @description Only while the check runs. */
+            progress?: components["schemas"]["RestorePreflightProgressDto"];
+            error?: components["schemas"]["RestorePreflightErrorDto"];
+            report?: components["schemas"]["RestorePreflightReportDto"];
+            /**
+             * Format: date-time
+             * @description When a passed check stops being usable for a restore.
+             */
+            expiresAt?: string;
+        };
+        RequestRestoreDto: {
+            /** Format: uuid */
+            preflightId: string;
+            /** @description Copy current device data aside before replacing it, so it can be rolled back. */
+            keepCurrentDeviceData: boolean;
+            /** @enum {string} */
+            entryPoint: "console" | "setup";
+            requestedBy?: components["schemas"]["BackupRequesterDto"] | null;
+        };
+        RestoreRequestedDto: {
+            /** @enum {string} */
+            state: "quiescing";
+        };
+        RestoreBlockerDto: {
+            deviceId: string | null;
+            name: string | null;
+            message: string;
+            /** @description Devices the restore stopped but could not start again, for example because their owner is at the open-device limit. */
+            devicesNotRestarted?: components["schemas"]["BackupNotRestartedDeviceDto"][];
+        };
+        RestoreStatusDto: {
+            /** @enum {string} */
+            state: "idle" | "preflight" | "quiescing" | "restarting";
+            /** @description What stopped the last restore before Rebroid restarted. */
+            blockedBy?: components["schemas"]["RestoreBlockerDto"];
+        };
+        RestoreResultBackupDto: {
+            fileName: string;
+            /** Format: date-time */
+            createdAt: string;
+            rebroidVersion: string;
+        };
+        RestoreResultWarningsDto: {
+            /** @description API tokens in the backup; tokens revoked since are valid again. */
+            apiTokens: number;
+            imagesToRebuild: components["schemas"]["RestoreImageToRebuildDto"][];
+            skippedDevices: components["schemas"]["BackupSkippedDeviceDto"][];
+            reattachDevices: components["schemas"]["RestoreReattachDeviceDto"][];
+            /** @description Devices that keep their egress gateway. They have no internet until the gateway container runs on this host. */
+            egressRoutes?: components["schemas"]["RestoreEgressRouteDto"][];
+            untrackedVolumes: string[];
+        };
+        RestoreResultDto: {
+            id: string;
+            /** @enum {string} */
+            status: "succeeded" | "rolled_back" | "failed";
+            /** @enum {string} */
+            entryPoint: "console" | "setup" | "cli";
+            requestedBy: components["schemas"]["BackupRequesterDto"] | null;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            completedAt: string;
+            backup: components["schemas"]["RestoreResultBackupDto"];
+            preRestoreFolder: string | null;
+            preRestoreVolumes: string[];
+            deviceDataRollbackAvailable: boolean;
+            warnings: components["schemas"]["RestoreResultWarningsDto"];
+            error?: string;
+            /** Format: date-time */
+            dismissedAt?: string;
+        };
+        BackupSetupEligibilityDto: {
+            /** @description Whether the instance holds no devices, external devices, workflows, remote virtual machine hosts, virtual machine records or templates. */
+            empty: boolean;
+            reasons: string[];
+        };
+        PullContainerImageDto: {
+            /** @example redroid/redroid:14.0.0-latest */
+            image: string;
+        };
+        ContainerImagePullJobDto: {
+            /** Format: uuid */
+            id: string;
+            image: string;
+            /** @enum {string} */
+            phase: "queued" | "contacting-registry" | "transferring-layers" | "registering" | "pulled" | "failed";
+        };
+        ContainerImageBuildContextFile: {
+            id: string;
+            /** @example microg.apk */
+            originalName: string;
+            /** @example apks/microg.apk */
+            contextPath: string;
+            storedPath: string;
+            sizeBytes: number;
+            sha256: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ContainerImageBuildRecipe: {
+            id: string;
+            /** @example local/redroid-microg:14 */
+            targetImage: string;
+            /** @example redroid/redroid:14.0.0-latest */
+            baseImage: string;
+            /** @enum {string} */
+            runtimeKind: "redroid" | "generic";
+            /** @example 14 */
+            androidVersion?: string | null;
+            /** @example amd64 */
+            architecture?: string | null;
+            /** @enum {string} */
+            gmsMode: "none" | "microg" | "gapps";
+            /** @enum {string} */
+            signatureSpoofing: "not_applicable" | "external_required" | "present_unverified" | "verified";
+            dockerfile: string;
+            contextFileIdsJson: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @example Redroid 14 microG overlay */
+            name: string;
+        };
+        CreateContainerImageRecipeDto: {
+            /** @example Redroid 14 microG overlay */
+            name: string;
+            /** @example local/redroid-microg:14 */
+            targetImage: string;
+            /** @example redroid/redroid:14.0.0-latest */
+            baseImage: string;
+            /**
+             * @default redroid
+             * @enum {string}
+             */
+            runtimeKind: "redroid" | "generic";
+            /** @example 14 */
+            androidVersion?: string | null;
+            /** @example amd64 */
+            architecture?: string | null;
+            /**
+             * @default microg
+             * @enum {string}
+             */
+            gmsMode: "none" | "microg" | "gapps";
+            /**
+             * @default external_required
+             * @enum {string}
+             */
+            signatureSpoofing: "not_applicable" | "external_required" | "present_unverified" | "verified";
+            dockerfile: string;
+            contextFileIds?: string[];
+        };
+        GappsStepDto: {
+            id: string;
+            label: string;
+            cacheable?: boolean;
+        };
+        GappsWorkflowDto: {
+            builderId: string;
+            sourceName: string;
+            sourceLink: string;
+            components?: string;
+            steps: components["schemas"]["GappsStepDto"][];
+        };
+        ContainerImageBuildJob: {
+            id: string;
+            /** @example local/redroid-microg:14 */
+            targetImage: string;
+            /** @example redroid/redroid:14.0.0-latest */
+            baseImage: string;
+            /** @enum {string} */
+            runtimeKind: "redroid" | "generic";
+            /** @example 14 */
+            androidVersion?: string | null;
+            /** @example amd64 */
+            architecture?: string | null;
+            /** @enum {string} */
+            gmsMode: "none" | "microg" | "gapps";
+            /** @enum {string} */
+            signatureSpoofing: "not_applicable" | "external_required" | "present_unverified" | "verified";
+            dockerfile: string;
+            contextFileIdsJson: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            recipeId?: string | null;
+            /** @enum {string} */
+            status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+            /** @enum {string} */
+            buildKind: "dockerfile_overlay" | "redroid_gapps_patch";
+            workflow?: components["schemas"]["GappsWorkflowDto"] | null;
+            phase: string;
+            resolvedBaseDigest?: string | null;
+            mindTheGappsRevision?: string | null;
+            packageSha256?: string | null;
+            /** @enum {string} */
+            cacheState: "not_applicable" | "hit" | "miss" | "built";
+            validationResults: {
+                [key: string]: unknown;
+            };
+            /** @example Step 1/4 : FROM redroid/redroid:14.0.0-latest */
+            logTail: string;
+            imageId?: string | null;
+            error?: string | null;
+            /** Format: date-time */
+            startedAt?: string | null;
+            /** Format: date-time */
+            finishedAt?: string | null;
+        };
+        GappsBuildPresetDto: {
+            workflow: components["schemas"]["GappsWorkflowDto"];
+            /** @enum {string} */
+            androidVersion: "16" | "15" | "14" | "13";
+            baseImage: string;
+            sourceBranch: string;
+            sourceRepository: string;
+            sourceLink: string;
+            defaultTargetImage: string;
+        };
+        GappsBuildResourceStatusDto: {
+            canBuild: boolean;
+            diskAvailableBytes: number;
+            memoryAvailableBytes: number;
+            cpuCount: number;
+            diskRequirementMet: boolean;
+            memoryRequirementMet: boolean;
+            cpuRecommendationMet: boolean;
+            messages: string[];
+        };
+        GappsBuildPresetsResponseDto: {
+            presets: components["schemas"]["GappsBuildPresetDto"][];
+            resources: components["schemas"]["GappsBuildResourceStatusDto"];
+        };
+        StartGappsBuildDto: {
+            /** @enum {string} */
+            androidVersion: "16" | "15" | "14" | "13";
+            /** @example local/redroid-gapps:14 */
+            targetImage?: string;
+        };
+        StartContainerImageBuildDto: {
+            /** @example Redroid 14 microG overlay */
+            name: string;
+            /** @example local/redroid-microg:14 */
+            targetImage: string;
+            /** @example redroid/redroid:14.0.0-latest */
+            baseImage: string;
+            /**
+             * @default redroid
+             * @enum {string}
+             */
+            runtimeKind: "redroid" | "generic";
+            /** @example 14 */
+            androidVersion?: string | null;
+            /** @example amd64 */
+            architecture?: string | null;
+            /**
+             * @default microg
+             * @enum {string}
+             */
+            gmsMode: "none" | "microg" | "gapps";
+            /**
+             * @default external_required
+             * @enum {string}
+             */
+            signatureSpoofing: "not_applicable" | "external_required" | "present_unverified" | "verified";
+            dockerfile: string;
+            contextFileIds?: string[];
+            recipeId?: string;
+        };
+        LatestContainerImageBuildDto: {
+            job: components["schemas"]["ContainerImageBuildJob"] | null;
+        };
+        DockerPlatformContainerPortDto: {
+            privatePort: number;
+            publicPort: number | null;
+            type: string;
+            ip: string | null;
+        };
+        DockerPlatformContainerDto: {
+            id: string;
+            shortId: string;
+            names: string[];
+            image: string;
+            imageId: string;
+            command: string;
+            createdAt: string;
+            state: string;
+            status: string;
+            labels: {
+                [key: string]: string;
+            };
+            managed: boolean;
+            orphaned: boolean;
+            applicationId: string | null;
+            component: string | null;
+            ports: components["schemas"]["DockerPlatformContainerPortDto"][];
+            networks: string[];
+        };
+        RuntimeImageMetadataDto: {
+            /** @enum {string} */
+            runtimeKind: "redroid" | "generic";
+            androidVersion: string | null;
+            architecture: string | null;
+            /** @enum {string} */
+            gmsMode: "none" | "microg" | "gapps";
+            /** @enum {string} */
+            signatureSpoofing: "not_applicable" | "external_required" | "present_unverified" | "verified";
+        };
+        DockerPlatformImageDto: {
+            id: string;
+            shortId: string;
+            repoTags: string[];
+            repoDigests: string[];
+            sizeBytes: number;
+            sharedSizeBytes: number;
+            virtualSizeBytes: number;
+            createdAt: string;
+            labels: {
+                [key: string]: string;
+            };
+            managed: boolean;
+            containers: number;
+            runtimeMetadata: components["schemas"]["RuntimeImageMetadataDto"] | null;
+            /** @enum {string|null} */
+            runtimeMetadataSource: "stored" | "labels" | "name" | null;
+        };
+        DockerPlatformNetworkDto: {
+            id: string;
+            shortId: string;
+            name: string;
+            driver: string;
+            scope: string;
+            createdAt: string | null;
+            internal: boolean;
+            attachable: boolean;
+            ingress: boolean;
+            labels: {
+                [key: string]: string;
+            };
+            managed: boolean;
+            containers: string[];
+            subnets: string[];
+            gateways: string[];
+        };
+        DockerPlatformContainerDetailsDto: {
+            container: components["schemas"]["DockerPlatformContainerDto"];
+            inspect: {
+                [key: string]: unknown;
+            };
+            relatedImage: components["schemas"]["DockerPlatformImageDto"] | null;
+            relatedNetworks: components["schemas"]["DockerPlatformNetworkDto"][];
+        };
+        DockerPlatformContainerHeaderDto: {
+            id: string;
+            shortId: string;
+            names: string[];
+            state: string;
+            managed: boolean;
+            orphaned: boolean;
+            applicationId: string | null;
+            component: string | null;
+        };
+        DockerPlatformContainerSummaryDto: {
+            container: components["schemas"]["DockerPlatformContainerHeaderDto"];
+            startedAt: string | null;
+        };
+        DockerPlatformContainerLogEntryDto: {
+            /** @enum {string} */
+            stream: "stdout" | "stderr";
+            timestamp: string | null;
+            text: string;
+        };
+        DockerPlatformContainerLogDto: {
+            /** @enum {string} */
+            source: "container";
+            collectedAt: string;
+            entries: components["schemas"]["DockerPlatformContainerLogEntryDto"][];
+        };
+        DockerPlatformContainerStatsDto: {
+            cpuUsagePercent: number;
+            memoryUsageBytes: number;
+            memoryLimitBytes: number | null;
+            networkRxBytes: number;
+            networkTxBytes: number;
+            collectedAt: string;
+        };
+        DockerPlatformStartResponseDto: {
+            id: string;
+            started: boolean;
+        };
+        DockerPlatformStopResponseDto: {
+            id: string;
+            stopped: boolean;
+        };
+        DockerPlatformRemovalResponseDto: {
+            id: string;
+            removed: boolean;
+        };
+        DockerPlatformImageApplicationDto: {
+            id: string;
+            name: string;
+        };
+        DockerPlatformInventoryImageDto: {
+            id: string;
+            shortId: string;
+            repoTags: string[];
+            repoDigests: string[];
+            sizeBytes: number;
+            sharedSizeBytes: number;
+            virtualSizeBytes: number;
+            createdAt: string;
+            labels: {
+                [key: string]: string;
+            };
+            managed: boolean;
+            containers: number;
+            runtimeMetadata: components["schemas"]["RuntimeImageMetadataDto"] | null;
+            /** @enum {string|null} */
+            runtimeMetadataSource: "stored" | "labels" | "name" | null;
+            /** @description Devices configured to run this image, including devices whose container is removed. */
+            applications: components["schemas"]["DockerPlatformImageApplicationDto"][];
+        };
+        DockerPlatformImageDetailsDto: {
+            image: components["schemas"]["DockerPlatformInventoryImageDto"];
+            inspect: {
+                [key: string]: unknown;
+            };
+            relatedContainers: components["schemas"]["DockerPlatformContainerDto"][];
+        };
+        DockerPlatformNetworkDetailsDto: {
+            network: components["schemas"]["DockerPlatformNetworkDto"];
+            inspect: {
+                [key: string]: unknown;
+            };
+            relatedContainers: components["schemas"]["DockerPlatformContainerDto"][];
+        };
+        DockerPlatformNetworkDetachResponseDto: {
+            networkId: string;
+            containerId: string;
+            detached: boolean;
+        };
+        DockerPlatformVolumeContainerDto: {
+            id: string;
+            name: string;
+        };
+        DockerVolumeSizeFailureDto: {
+            /** @description Why the size helper could not measure the volume. */
+            reason: string;
+            failedAt: string;
+        };
+        DockerVolumeSizeEstimateDto: {
+            volumeName: string;
+            /** @description Bytes the volume used when last measured. */
+            bytes: number | null;
+            measuredAt: string | null;
+            /**
+             * @description Sizes are measured only on request or by a scheduled maintenance task. measured: measured at measuredAt; measuring: waiting for or in the running measurement, keeping any older size; failed: the last attempt failed (see failure), keeping any older size; unavailable: never measured, and no volume helper image is available (the orchestrator runs outside a container and BACKUP_HELPER_IMAGE is unset); unknown: never measured.
+             * @enum {string}
+             */
+            state: "measured" | "measuring" | "failed" | "unavailable" | "unknown";
+            failure: components["schemas"]["DockerVolumeSizeFailureDto"] | null;
+        };
+        DockerPlatformVolumeDto: {
+            name: string;
+            driver: string;
+            scope: string;
+            createdAt: string | null;
+            labels: {
+                [key: string]: string;
+            };
+            managed: boolean;
+            applicationId: string | null;
+            profile: string | null;
+            orphaned: boolean;
+            containers: components["schemas"]["DockerPlatformVolumeContainerDto"][];
+            size: components["schemas"]["DockerVolumeSizeEstimateDto"];
+        };
+        MeasureVolumeSizesDto: {
+            /** @description Volumes to measure. Leave out to measure every volume. */
+            volumeNames?: string[];
+        };
+        DockerVolumeSizeRefreshResponseDto: {
+            /** @enum {boolean} */
+            queued: true;
+            /** @description Existing volumes added to the measurement; volumes that no longer exist are left out. */
+            volumeCount: number;
+        };
+        DockerVolumeSizeCancelResponseDto: {
+            /** @description False when no measurement was running. */
+            cancelled: boolean;
+            /** @description Volumes waiting or being measured when it stopped. They keep their last sizes. */
+            volumeCount: number;
+        };
+        DockerPlatformVolumeDetailsDto: {
+            volume: components["schemas"]["DockerPlatformVolumeDto"];
+            inspect: {
+                [key: string]: unknown;
+            };
+            relatedContainers: components["schemas"]["DockerPlatformContainerDto"][];
+        };
+        SchedulePreviewDto: {
+            /** @example Europe/Warsaw */
+            timeZone: string;
+            /** Format: date-time */
+            nextRunAt: string;
+        };
+        ScheduledTaskActionDto: {
+            /** @example prune_images */
+            type: string;
+            label: string;
+            description: string;
+        };
+        ScheduledTaskPayloadDto: {
+            /**
+             * @description Only for prune_images. Defaults to true.
+             * @example true
+             */
+            danglingOnly?: boolean;
+            /**
+             * @description Retention period in days for runtime logs and build or workflow history.
+             * @example 30
+             */
+            retentionDays?: number;
+            /**
+             * @description Only for the virtual machine power actions: the id of the machine host.
+             * @example local
+             */
+            hostId?: string;
+            /**
+             * @description Only for the virtual machine power actions: the libvirt UUID of the machine.
+             * @example a0000000-0000-4000-8000-000000000001
+             */
+            uuid?: string;
+        };
+        ScheduledTaskDto: {
+            id: string;
+            name: string;
+            enabled: boolean;
+            /** @enum {string} */
+            kind: "predefined" | "custom";
+            predefinedKey: string | null;
+            cronExpression: string;
+            /** @example prune_images */
+            actionType: string;
+            payload: components["schemas"]["ScheduledTaskPayloadDto"] | null;
+            lastRunAt: string | null;
+            nextRunAt: string | null;
+            /** @enum {string} */
+            lastStatus: "never_run" | "success" | "failed";
+            lastError: string | null;
+            createdAt: string;
+            updatedAt: string;
+        };
+        CreateScheduledTaskDto: {
+            /** @example Weekly Docker cleanup */
+            name: string;
+            /**
+             * @default true
+             * @example true
+             */
+            enabled: boolean;
+            /** @example 0 3 * * 0 */
+            cronExpression: string;
+            /** @example prune_images */
+            actionType: string;
+            payload?: components["schemas"]["ScheduledTaskPayloadDto"] | null;
+        };
+        UpdateScheduledTaskDto: {
+            /** @example Weekly Docker cleanup */
+            name?: string;
+            /**
+             * @default true
+             * @example true
+             */
+            enabled: boolean;
+            /** @example 0 3 * * 0 */
+            cronExpression?: string;
+            /** @example prune_images */
+            actionType?: string;
+            payload?: components["schemas"]["ScheduledTaskPayloadDto"] | null;
+        };
+        SystemResourceCapacityDto: {
+            hostMemoryBytes: number | null;
+            hostCpuCores: number | null;
+        };
+        ManagedContainerUsageDto: {
+            id: string;
+            name: string;
+            state: string;
+            status: string;
+        };
+        SystemResourcesDto: {
+            hostMemoryBytes: number | null;
+            hostCpuCores: number | null;
+            dockerRootAvailableBytes: number | null;
+            containersTotal: number;
+            containersRunning: number;
+            containersStopped: number;
+            managedContainersCpuUsagePercent: number;
+            managedContainersMemoryUsageBytes: number;
+            containerStatsCollectedAt: string | null;
+            /** @description Number of running containers represented in the usage totals. */
+            containerStatsSampled: number;
+            containers: components["schemas"]["ManagedContainerUsageDto"][];
+        };
+        OrchestratorDiagnosticsServicesDto: {
+            orchestrator: components["schemas"]["ServiceHealthDto"];
+            docker: components["schemas"]["ServiceHealthDto"];
+            runtime: components["schemas"]["ServiceHealthDto"];
+            display: components["schemas"]["ServiceHealthDto"];
+            firewall: components["schemas"]["ServiceHealthDto"];
+            ocr: components["schemas"]["ServiceHealthDto"];
+        };
+        OrchestratorDiagnosticsDto: {
+            ok: boolean;
+            docker: boolean;
+            runtime: boolean;
+            display: boolean;
+            firewall: boolean;
+            ocr: boolean;
+            services: components["schemas"]["OrchestratorDiagnosticsServicesDto"] & {
+                [key: string]: components["schemas"]["ServiceHealthDto"] | {
+                    [key: string]: components["schemas"]["ServiceHealthDto"];
+                };
+            };
+        };
+        ServiceLogSourceDto: {
+            /** @enum {string} */
+            component: "rebroid" | "display-sidecar" | "external-adb" | "firewall-agent" | "ocr-sidecar" | "egress-adapter";
+            containerId: string;
+            containerName: string;
+            /** @description The Docker state, such as running or exited. */
+            state: string;
+            /** @description False when its logs could not be read. */
+            available: boolean;
+        };
+        ServiceLogEntryDto: {
+            /** @description The container that wrote the line. */
+            containerId: string;
+            /** @enum {string} */
+            stream: "stdout" | "stderr";
+            timestamp: string | null;
+            text: string;
+        };
+        ServiceLogsDto: {
+            collectedAt: string;
+            sources: components["schemas"]["ServiceLogSourceDto"][];
+            /** @description The newest lines across the sources, oldest first. */
+            entries: components["schemas"]["ServiceLogEntryDto"][];
+        };
+        SecurityAuditCheckDto: {
+            /** @enum {string} */
+            id: "container_profile" | "container_security_options" | "device_mappings" | "cgroup_namespace" | "cgroup_version" | "engine_seccomp" | "user_namespaces" | "unprivileged_bpf" | "host_virtualization" | "host_gpu" | "kernel_updates" | "vm_host_key_pinning" | "vm_host_key_storage" | "vm_ssh_access" | "vm_console_limits";
+            /** @enum {string} */
+            status: "attention" | "review" | "in_place" | "unknown";
+            /** @description The raw value the status is based on. */
+            observed: string | null;
+        };
+        SecurityAuditDto: {
+            checkedAt: string;
+            checks: components["schemas"]["SecurityAuditCheckDto"][];
+        };
         OrchestratorErrorResponseDto: {
             /** @example 409 */
             statusCode: number;
@@ -9606,70 +9382,6 @@ export interface components {
             event?: components["schemas"]["VirtualMachineStreamEventDto"];
             /** Format: date-time */
             at?: string;
-        };
-        FeatureSupportDto: {
-            /**
-             * @example available
-             * @enum {string}
-             */
-            status: "available" | "not_configured" | "missing" | "unreachable";
-            /** @example Docker engine answers. */
-            message: string;
-        };
-        FeatureDisableImpactRequestDto: {
-            changes: components["schemas"]["FeatureFlagChangeDto"][];
-        };
-        FeatureShutdownImpactItemDto: {
-            /** @enum {string} */
-            kind: "managed-device" | "external-device";
-            /** @example 2 */
-            count: number;
-        };
-        FeatureShutdownImpactDto: {
-            /**
-             * @example feature.android
-             * @enum {string}
-             */
-            feature: "feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
-            items: components["schemas"]["FeatureShutdownImpactItemDto"][];
-        };
-        FeatureDisableImpactDto: {
-            /** @example 3 */
-            revision: number;
-            /** @description Every feature the changes turn off, including the features that need them. */
-            features: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
-            impacts: components["schemas"]["FeatureShutdownImpactDto"][];
-        };
-        UsageSetupOptionDto: {
-            /** @enum {string} */
-            id: "android" | "docker" | "virtual-machines";
-            flags: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
-            support: components["schemas"]["FeatureSupportDto"];
-            /** @example true */
-            selectable: boolean;
-            /**
-             * @description Whether the option is on now: the pre-selection.
-             * @example true
-             */
-            selected: boolean;
-            requires: ("android" | "docker" | "virtual-machines")[];
-        };
-        UsageSetupDto: {
-            /** @enum {string} */
-            status: "pending" | "done";
-            /** @example 0 */
-            revision: number;
-            /** Format: date-time */
-            completedAt: string | null;
-            completedBy: string | null;
-            options: components["schemas"]["UsageSetupOptionDto"][];
-        };
-        ApplyUsageSetupDto: {
-            /** @example 0 */
-            revision: number;
-            selection: ("android" | "docker" | "virtual-machines")[];
-            /** @description The account that finished the setup, for the record. */
-            completedBy?: string;
         };
     };
     responses: never;
@@ -10189,34 +9901,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ServiceHealthDto"];
                 };
-            };
-        };
-    };
-    DockerSidecarController_logs: {
-        parameters: {
-            query?: {
-                expanded?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DockerSidecarLogTailDto"];
-                };
-            };
-            /** @description The container log tail exceeds the read limit. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -11235,50 +10919,6 @@ export interface operations {
             };
         };
     };
-    AndroidAppsController_reconcileMany: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReconcileAndroidApplicationsDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AndroidAppRuntimeReconciliationDto"][];
-                };
-            };
-        };
-    };
-    AndroidAppsController_reconcileOne: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AndroidAppRuntimeReconciliationDto"];
-                };
-            };
-        };
-    };
     AndroidAppsController_getViewerRuntime: {
         parameters: {
             query?: never;
@@ -11791,10 +11431,6 @@ export interface operations {
             query?: {
                 /** @description Absolute path inside the active runtime data volume. */
                 path?: string;
-                /** @description Profile storage mode to browse when the app is not running. */
-                profileMode?: "persistent" | "temporary";
-                /** @description Persistent profile name to browse when profileMode is persistent. */
-                profileName?: string;
             };
             header?: never;
             path: {
@@ -11819,10 +11455,6 @@ export interface operations {
             query?: {
                 /** @description Absolute path inside the active runtime data volume. */
                 path?: string;
-                /** @description Profile storage mode to browse when the app is not running. */
-                profileMode?: "persistent" | "temporary";
-                /** @description Persistent profile name to browse when profileMode is persistent. */
-                profileName?: string;
                 /** @description Replace an existing file with the same name. Omitted uploads fail on conflicts. */
                 overwrite?: string;
             };
@@ -11859,10 +11491,6 @@ export interface operations {
             query?: {
                 /** @description Absolute path inside the active runtime data volume. */
                 path?: string;
-                /** @description Profile storage mode to browse when the app is not running. */
-                profileMode?: "persistent" | "temporary";
-                /** @description Persistent profile name to browse when profileMode is persistent. */
-                profileName?: string;
             };
             header?: {
                 /** @description Where the caller may change files, supplied by the trusted web service. */
@@ -11946,10 +11574,6 @@ export interface operations {
             query?: {
                 /** @description Absolute path inside the active runtime data volume. */
                 path?: string;
-                /** @description Profile storage mode to browse when the app is not running. */
-                profileMode?: "persistent" | "temporary";
-                /** @description Persistent profile name to browse when profileMode is persistent. */
-                profileName?: string;
             };
             header?: never;
             path: {
@@ -11974,10 +11598,6 @@ export interface operations {
             query?: {
                 /** @description Absolute path inside the active runtime data volume. */
                 path?: string;
-                /** @description Profile storage mode to browse when the app is not running. */
-                profileMode?: "persistent" | "temporary";
-                /** @description Persistent profile name to browse when profileMode is persistent. */
-                profileName?: string;
             };
             header?: never;
             path: {
@@ -11993,144 +11613,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationRuntimeFileDownloadDto"];
-                };
-            };
-        };
-    };
-    AndroidAppsRuntimeController_listDownloadFiles: {
-        parameters: {
-            query?: {
-                /** @description Absolute path inside the active runtime data volume. */
-                path?: string;
-                /** @description Profile storage mode to browse when the app is not running. */
-                profileMode?: "persistent" | "temporary";
-                /** @description Persistent profile name to browse when profileMode is persistent. */
-                profileName?: string;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApplicationRuntimeFileDto"][];
-                };
-            };
-        };
-    };
-    AndroidAppsRuntimeController_uploadDownloadFile: {
-        parameters: {
-            query?: {
-                /** @description Absolute path inside the active runtime data volume. */
-                path?: string;
-                /** @description Profile storage mode to browse when the app is not running. */
-                profileMode?: "persistent" | "temporary";
-                /** @description Persistent profile name to browse when profileMode is persistent. */
-                profileName?: string;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": {
-                    /** Format: binary */
-                    file: string;
-                };
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApplicationRuntimeFileUploadDto"];
-                };
-            };
-        };
-    };
-    AndroidAppsRuntimeController_downloadFile: {
-        parameters: {
-            query?: {
-                /** @description Absolute path inside the active runtime data volume. */
-                path?: string;
-                /** @description Profile storage mode to browse when the app is not running. */
-                profileMode?: "persistent" | "temporary";
-                /** @description Persistent profile name to browse when profileMode is persistent. */
-                profileName?: string;
-            };
-            header?: never;
-            path: {
-                id: string;
-                fileName: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApplicationRuntimeFileDownloadDto"];
-                };
-            };
-        };
-    };
-    AndroidAppsRuntimeController_getClipboard: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApplicationClipboardDto"];
-                };
-            };
-        };
-    };
-    AndroidAppsRuntimeController_setClipboard: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateApplicationClipboardDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApplicationClipboardDto"];
                 };
             };
         };
@@ -13123,29 +12605,6 @@ export interface operations {
             };
         };
     };
-    AutomationsController_listAdHocAiRuns: {
-        parameters: {
-            query: {
-                ownerUserId: string;
-                targetDeviceId: string;
-                limit: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AutomationRunDto"][];
-                };
-            };
-        };
-    };
     AutomationsController_runAdHocAi: {
         parameters: {
             query?: never;
@@ -13260,50 +12719,6 @@ export interface operations {
             };
         };
     };
-    AutomationsController_list: {
-        parameters: {
-            query: {
-                ownerUserId: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AutomationDto"][];
-                };
-            };
-        };
-    };
-    AutomationsController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateAutomationDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AutomationDto"];
-                };
-            };
-        };
-    };
     AutomationsController_listGrid: {
         parameters: {
             query: {
@@ -13371,6 +12786,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunnableAutomationOptionDto"][];
+                };
+            };
+        };
+    };
+    AutomationsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAutomationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationDto"];
                 };
             };
         };
@@ -13872,30 +13310,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiRunReceiptDto"];
-                };
-            };
-        };
-    };
-    AutomationsController_listRuns: {
-        parameters: {
-            query: {
-                ownerUserId: string;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AutomationRunDto"][];
                 };
             };
         };
@@ -15023,6 +14437,2206 @@ export interface operations {
             };
         };
     };
+    HostsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostDto"][];
+                };
+            };
+        };
+    };
+    HostsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRemoteHostDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedHostDto"];
+                };
+            };
+        };
+    };
+    HostsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HostsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRemoteHostDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostDto"];
+                };
+            };
+        };
+    };
+    HostsController_resources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostResourcesDto"];
+                };
+            };
+        };
+    };
+    HostsController_publicKey: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated addresses for from= in the suggested line. Never detected. */
+                from?: string[];
+            };
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostPublicKeyDto"];
+                };
+            };
+        };
+    };
+    HostsController_reconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostDto"];
+                };
+            };
+        };
+    };
+    HostsController_rekey: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated addresses for from= in the suggested line. Never detected. */
+                from?: string[];
+            };
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostPublicKeyDto"];
+                };
+            };
+        };
+    };
+    HostsController_acceptHostKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptHostKeyDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachinesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineListDto"];
+                };
+            };
+        };
+    };
+    MachinesController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineDetailResponseDto"];
+                };
+            };
+        };
+    };
+    MachinesController_xml: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineXmlResponseDto"];
+                };
+            };
+        };
+    };
+    MachinesController_stats: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStatsResponseDto"];
+                };
+            };
+        };
+    };
+    MachinesController_pulses: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PulsesRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PulsesResponseDto"];
+                };
+            };
+        };
+    };
+    MachinesController_putMetadata: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMachineMetadataDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineAnnotationDto"];
+                };
+            };
+        };
+    };
+    MachinesController_putOwner: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignMachineOwnerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineAnnotationDto"];
+                };
+            };
+        };
+    };
+    MachineActionsController_act: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
+                "x-rebroid-max-open-apps"?: number;
+            };
+            path: {
+                action: "start" | "shutdown" | "force-off" | "reboot" | "reset" | "pause" | "resume";
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineActionResponseDto"];
+                };
+            };
+        };
+    };
+    MachineActionsController_autostart: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMachineAutostartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineActionResponseDto"];
+                };
+            };
+        };
+    };
+    MachineDefinitionController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineDefinitionDto"];
+                };
+            };
+        };
+    };
+    MachineDefinitionController_patch: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMachineDefinitionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineDefinitionUpdateResponseDto"];
+                };
+            };
+        };
+    };
+    MachineDefinitionController_hostDevices: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineHostDeviceDto"][];
+                };
+            };
+        };
+    };
+    MachineDefinitionController_preview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMachineDefinitionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineDefinitionPreviewDto"];
+                };
+            };
+        };
+    };
+    MachineDefinitionController_discardPending: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscardPendingDefinitionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineDefinitionUpdateResponseDto"];
+                };
+            };
+        };
+    };
+    MachineInsightsController_pending: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachinePendingChangesDto"];
+                };
+            };
+        };
+    };
+    MachineInsightsController_compatibility: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineCompatibilityDto"];
+                };
+            };
+        };
+    };
+    MachineInsightsController_health: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineHealthDto"];
+                };
+            };
+        };
+    };
+    MachineInsightsController_guest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineGuestInfoDto"];
+                };
+            };
+        };
+    };
+    MachineSnapshotsController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineSnapshotDto"][];
+                };
+            };
+        };
+    };
+    MachineSnapshotsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMachineSnapshotDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineSnapshotDto"];
+                };
+            };
+        };
+    };
+    MachineSnapshotsController_revert: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
+                "x-rebroid-max-open-apps"?: number;
+            };
+            path: {
+                name: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineActionResponseDto"];
+                };
+            };
+        };
+    };
+    MachineSnapshotsController_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                name: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VmConsoleController_info: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineConsoleInfoDto"];
+                };
+            };
+        };
+    };
+    VmConsoleController_setUp: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSetupResponseDto"];
+                };
+            };
+        };
+    };
+    VmConsoleController_putSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateConsoleSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSettingsDto"];
+                };
+            };
+        };
+    };
+    MachineOwnersController_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearMachineOwnersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearedMachineOwnersDto"];
+                };
+            };
+        };
+    };
+    HostInventoryController_networks: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkListDto"];
+                };
+            };
+        };
+    };
+    NetworkActionsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateNetworkDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateNetworkResponseDto"];
+                };
+            };
+        };
+    };
+    HostInventoryController_machineHardware: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineHardwareListDto"];
+                };
+            };
+        };
+    };
+    HostInventoryController_pools: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoragePoolListDto"];
+                };
+            };
+        };
+    };
+    StoragePoolCreateController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStoragePoolDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoragePoolActionResponseDto"];
+                };
+            };
+        };
+    };
+    HostInventoryController_volumes: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                poolUuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolumeListDto"];
+                };
+            };
+        };
+    };
+    StoragePoolActionsController_createVolume: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                poolUuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDiskVolumeDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NetworkActionsController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NetworkActionsController_xml: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkXmlResponseDto"];
+                };
+            };
+        };
+    };
+    NetworkActionsController_act: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                action: "start" | "stop" | "restart";
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkActionResponseDto"];
+                };
+            };
+        };
+    };
+    NetworkActionsController_autostart: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNetworkAutostartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkActionResponseDto"];
+                };
+            };
+        };
+    };
+    NetworkConfigController_read: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkConfigDto"];
+                };
+            };
+        };
+    };
+    NetworkConfigController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateNetworkConfigDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkConfigUpdateResponseDto"];
+                };
+            };
+        };
+    };
+    NetworkConfigController_leases: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkDhcpLeaseListDto"];
+                };
+            };
+        };
+    };
+    MachineTuningController_read: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTuningDto"];
+                };
+            };
+        };
+    };
+    MachineTuningController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMachineTuningDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTuningUpdateResponseDto"];
+                };
+            };
+        };
+    };
+    MachineStorageController_read: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStorageDto"];
+                };
+            };
+        };
+    };
+    MachineStorageController_resize: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                target: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResizeDiskDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineStorageController_startJob: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                target: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartBlockJobDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockJobResponseDto"];
+                };
+            };
+        };
+    };
+    MachineStorageController_endJob: {
+        parameters: {
+            query?: {
+                pivot?: boolean;
+            };
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                target: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineStorageController_setJobSpeed: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                target: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockJobSpeedDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineStorageController_createCheckpoint: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCheckpointDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineCheckpointDto"];
+                };
+            };
+        };
+    };
+    MachineStorageController_deleteCheckpoint: {
+        parameters: {
+            query?: {
+                children?: "none" | "children" | "children-only";
+            };
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                name: string;
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineStorageController_backup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BeginBackupDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineStorageController_abortJob: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineStorageController_freeze: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilesystemsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilesystemCountDto"];
+                };
+            };
+        };
+    };
+    MachineStorageController_thaw: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilesystemsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilesystemCountDto"];
+                };
+            };
+        };
+    };
+    VirtualMachineEventsController_createToken: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VirtualMachineStreamTokenDto"];
+                };
+            };
+        };
+    };
+    VmConsoleSessionsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateConsoleSessionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSessionDto"];
+                };
+            };
+        };
+    };
+    VmConsoleRevocationController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeConsoleSessionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokedConsoleSessionsDto"];
+                };
+            };
+        };
+    };
+    StoragePoolActionsController_act: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                action: "activate" | "deactivate";
+                hostId: string;
+                poolUuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoragePoolActionResponseDto"];
+                };
+            };
+        };
+    };
+    StoragePoolActionsController_autostart: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                poolUuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetStoragePoolAutostartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoragePoolActionResponseDto"];
+                };
+            };
+        };
+    };
+    StoragePoolActionsController_deleteVolume: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                volumeName: string;
+                hostId: string;
+                poolUuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StoragePoolActionsController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                poolUuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MachineProvisioningController_creationOptions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreationOptionsDto"];
+                };
+            };
+        };
+    };
+    MachineProvisioningController_preview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewMachineXmlDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineXmlPreviewDto"];
+                };
+            };
+        };
+    };
+    MachineProvisioningController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
+                "x-rebroid-max-open-apps"?: number;
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMachineDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateMachineResponseDto"];
+                };
+            };
+        };
+    };
+    MachineProvisioningController_createFromTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
+                "x-rebroid-max-open-apps"?: number;
+            };
+            path: {
+                templateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMachineFromTemplateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateMachineResponseDto"];
+                };
+            };
+        };
+    };
+    MachineProvisioningController_removalPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalPlanDto"];
+                };
+            };
+        };
+    };
+    MachineProvisioningController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteMachineDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteMachineResponseDto"];
+                };
+            };
+        };
+    };
+    MachineTemplatesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTemplateListDto"];
+                };
+            };
+        };
+    };
+    MachineTemplatesController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMachineTemplateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTemplateDto"];
+                };
+            };
+        };
+    };
+    MachineTemplatesController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTemplateDto"];
+                };
+            };
+        };
+    };
+    MachineTemplatesController_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMachineTemplateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTemplateDto"];
+                };
+            };
+        };
+    };
+    MachineTemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     RestoreController_startPreflight: {
         parameters: {
             query?: never;
@@ -15211,29 +16825,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BackupSetupEligibilityDto"];
-                };
-            };
-        };
-    };
-    ContainerImagesController_pull: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PullContainerImageDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
                 };
             };
         };
@@ -15790,31 +17381,6 @@ export interface operations {
             };
         };
     };
-    DockerMaintenanceImagesController_updateRuntimeMetadata: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateRuntimeImageMetadataDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DockerPlatformImageDetailsDto"];
-                };
-            };
-        };
-    };
     DockerMaintenanceNetworksController_listNetworks: {
         parameters: {
             query?: never;
@@ -15894,104 +17460,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DockerPlatformNetworkDetachResponseDto"];
-                };
-            };
-        };
-    };
-    DockerMaintenancePruneController_pruneImages: {
-        parameters: {
-            query?: {
-                /** @description When false, prune all unused images instead of only dangling images. */
-                danglingOnly?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DockerPruneResponseDto"];
-                };
-            };
-        };
-    };
-    DockerMaintenancePruneController_pruneContainers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DockerPruneResponseDto"];
-                };
-            };
-        };
-    };
-    DockerMaintenancePruneController_pruneNetworks: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DockerPruneResponseDto"];
-                };
-            };
-        };
-    };
-    DockerMaintenancePruneController_pruneVolumes: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DockerPruneResponseDto"];
-                };
-            };
-        };
-    };
-    DockerMaintenancePruneController_pruneAll: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DockerPruneAllResponseDto"];
                 };
             };
         };
@@ -16435,2206 +17903,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SecurityAuditDto"];
                 };
-            };
-        };
-    };
-    HostsController_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HostDto"][];
-                };
-            };
-        };
-    };
-    HostsController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateRemoteHostDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreatedHostDto"];
-                };
-            };
-        };
-    };
-    HostsController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    HostsController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateRemoteHostDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HostDto"];
-                };
-            };
-        };
-    };
-    HostsController_resources: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HostResourcesDto"];
-                };
-            };
-        };
-    };
-    HostsController_publicKey: {
-        parameters: {
-            query?: {
-                /** @description Comma-separated addresses for from= in the suggested line. Never detected. */
-                from?: string[];
-            };
-            header?: never;
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HostPublicKeyDto"];
-                };
-            };
-        };
-    };
-    HostsController_reconnect: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HostDto"];
-                };
-            };
-        };
-    };
-    HostsController_rekey: {
-        parameters: {
-            query?: {
-                /** @description Comma-separated addresses for from= in the suggested line. Never detected. */
-                from?: string[];
-            };
-            header?: never;
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HostPublicKeyDto"];
-                };
-            };
-        };
-    };
-    HostsController_acceptHostKey: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AcceptHostKeyDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    MachinesController_list: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineListDto"];
-                };
-            };
-        };
-    };
-    MachinesController_get: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineDetailResponseDto"];
-                };
-            };
-        };
-    };
-    MachinesController_xml: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineXmlResponseDto"];
-                };
-            };
-        };
-    };
-    MachinesController_stats: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineStatsResponseDto"];
-                };
-            };
-        };
-    };
-    MachinesController_pulses: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PulsesRequestDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PulsesResponseDto"];
-                };
-            };
-        };
-    };
-    MachinesController_putMetadata: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateMachineMetadataDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineAnnotationDto"];
-                };
-            };
-        };
-    };
-    MachinesController_putOwner: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AssignMachineOwnerDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineAnnotationDto"];
-                };
-            };
-        };
-    };
-    MachineActionsController_act: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
-                "x-rebroid-max-open-apps"?: number;
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-                action: "start" | "shutdown" | "force-off" | "reboot" | "reset" | "pause" | "resume";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineActionResponseDto"];
-                };
-            };
-        };
-    };
-    MachineActionsController_autostart: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetMachineAutostartDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineActionResponseDto"];
-                };
-            };
-        };
-    };
-    MachineDefinitionController_get: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineDefinitionDto"];
-                };
-            };
-        };
-    };
-    MachineDefinitionController_patch: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateMachineDefinitionDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineDefinitionUpdateResponseDto"];
-                };
-            };
-        };
-    };
-    MachineDefinitionController_hostDevices: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineHostDeviceDto"][];
-                };
-            };
-        };
-    };
-    MachineDefinitionController_preview: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateMachineDefinitionDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineDefinitionPreviewDto"];
-                };
-            };
-        };
-    };
-    MachineDefinitionController_discardPending: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DiscardPendingDefinitionDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineDefinitionUpdateResponseDto"];
-                };
-            };
-        };
-    };
-    MachineInsightsController_pending: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachinePendingChangesDto"];
-                };
-            };
-        };
-    };
-    MachineInsightsController_compatibility: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineCompatibilityDto"];
-                };
-            };
-        };
-    };
-    MachineInsightsController_health: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineHealthDto"];
-                };
-            };
-        };
-    };
-    MachineInsightsController_guest: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineGuestInfoDto"];
-                };
-            };
-        };
-    };
-    MachineSnapshotsController_list: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineSnapshotDto"][];
-                };
-            };
-        };
-    };
-    MachineSnapshotsController_create: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateMachineSnapshotDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineSnapshotDto"];
-                };
-            };
-        };
-    };
-    MachineSnapshotsController_revert: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
-                "x-rebroid-max-open-apps"?: number;
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineActionResponseDto"];
-                };
-            };
-        };
-    };
-    MachineSnapshotsController_delete: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    VmConsoleController_info: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineConsoleInfoDto"];
-                };
-            };
-        };
-    };
-    VmConsoleController_setUp: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleSetupResponseDto"];
-                };
-            };
-        };
-    };
-    VmConsoleController_putSettings: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateConsoleSettingsDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleSettingsDto"];
-                };
-            };
-        };
-    };
-    MachineOwnersController_clear: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ClearMachineOwnersDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClearedMachineOwnersDto"];
-                };
-            };
-        };
-    };
-    HostInventoryController_networks: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NetworkListDto"];
-                };
-            };
-        };
-    };
-    NetworkActionsController_create: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateNetworkDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreateNetworkResponseDto"];
-                };
-            };
-        };
-    };
-    HostInventoryController_machineHardware: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineHardwareListDto"];
-                };
-            };
-        };
-    };
-    HostInventoryController_pools: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StoragePoolListDto"];
-                };
-            };
-        };
-    };
-    StoragePoolCreateController_create: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateStoragePoolDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StoragePoolActionResponseDto"];
-                };
-            };
-        };
-    };
-    HostInventoryController_volumes: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                poolUuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VolumeListDto"];
-                };
-            };
-        };
-    };
-    StoragePoolActionsController_createVolume: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                poolUuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateDiskVolumeDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    NetworkActionsController_remove: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    NetworkActionsController_xml: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NetworkXmlResponseDto"];
-                };
-            };
-        };
-    };
-    NetworkActionsController_act: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-                action: "start" | "stop" | "restart";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NetworkActionResponseDto"];
-                };
-            };
-        };
-    };
-    NetworkActionsController_autostart: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetNetworkAutostartDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NetworkActionResponseDto"];
-                };
-            };
-        };
-    };
-    NetworkConfigController_read: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NetworkConfigDto"];
-                };
-            };
-        };
-    };
-    NetworkConfigController_update: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateNetworkConfigDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NetworkConfigUpdateResponseDto"];
-                };
-            };
-        };
-    };
-    NetworkConfigController_leases: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NetworkDhcpLeaseListDto"];
-                };
-            };
-        };
-    };
-    MachineTuningController_read: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineTuningDto"];
-                };
-            };
-        };
-    };
-    MachineTuningController_update: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateMachineTuningDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineTuningUpdateResponseDto"];
-                };
-            };
-        };
-    };
-    MachineStorageController_read: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineStorageDto"];
-                };
-            };
-        };
-    };
-    MachineStorageController_resize: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-                target: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResizeDiskDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    MachineStorageController_startJob: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-                target: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartBlockJobDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BlockJobResponseDto"];
-                };
-            };
-        };
-    };
-    MachineStorageController_endJob: {
-        parameters: {
-            query?: {
-                pivot?: boolean;
-            };
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-                target: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    MachineStorageController_setJobSpeed: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-                target: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BlockJobSpeedDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    MachineStorageController_createCheckpoint: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateCheckpointDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineCheckpointDto"];
-                };
-            };
-        };
-    };
-    MachineStorageController_deleteCheckpoint: {
-        parameters: {
-            query?: {
-                children?: "none" | "children" | "children-only";
-            };
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    MachineStorageController_backup: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BeginBackupDto"];
-            };
-        };
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    MachineStorageController_abortJob: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    MachineStorageController_freeze: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FilesystemsDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FilesystemCountDto"];
-                };
-            };
-        };
-    };
-    MachineStorageController_thaw: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FilesystemsDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FilesystemCountDto"];
-                };
-            };
-        };
-    };
-    VirtualMachineEventsController_createToken: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VirtualMachineStreamTokenDto"];
-                };
-            };
-        };
-    };
-    VmConsoleSessionsController_create: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateConsoleSessionDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleSessionDto"];
-                };
-            };
-        };
-    };
-    VmConsoleRevocationController_revoke: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RevokeConsoleSessionsDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RevokedConsoleSessionsDto"];
-                };
-            };
-        };
-    };
-    StoragePoolActionsController_act: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                poolUuid: string;
-                action: "activate" | "deactivate";
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StoragePoolActionResponseDto"];
-                };
-            };
-        };
-    };
-    StoragePoolActionsController_autostart: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                poolUuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetStoragePoolAutostartDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StoragePoolActionResponseDto"];
-                };
-            };
-        };
-    };
-    StoragePoolActionsController_deleteVolume: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                poolUuid: string;
-                volumeName: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    StoragePoolActionsController_remove: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                poolUuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    MachineProvisioningController_creationOptions: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreationOptionsDto"];
-                };
-            };
-        };
-    };
-    MachineProvisioningController_preview: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PreviewMachineXmlDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineXmlPreviewDto"];
-                };
-            };
-        };
-    };
-    MachineProvisioningController_create: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
-                "x-rebroid-max-open-apps"?: number;
-            };
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateMachineDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineActionResponseDto"];
-                };
-            };
-        };
-    };
-    MachineProvisioningController_createFromTemplate: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
-                "x-rebroid-max-open-apps"?: number;
-            };
-            path: {
-                templateId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateMachineFromTemplateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineActionResponseDto"];
-                };
-            };
-        };
-    };
-    MachineProvisioningController_removalPlan: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RemovalPlanDto"];
-                };
-            };
-        };
-    };
-    MachineProvisioningController_remove: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                uuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeleteMachineDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DeleteMachineResponseDto"];
-                };
-            };
-        };
-    };
-    MachineTemplatesController_list: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineTemplateListDto"];
-                };
-            };
-        };
-    };
-    MachineTemplatesController_create: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SaveMachineTemplateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineTemplateDto"];
-                };
-            };
-        };
-    };
-    MachineTemplatesController_get: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineTemplateDto"];
-                };
-            };
-        };
-    };
-    MachineTemplatesController_update: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SaveMachineTemplateDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MachineTemplateDto"];
-                };
-            };
-        };
-    };
-    MachineTemplatesController_remove: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

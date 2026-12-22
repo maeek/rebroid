@@ -1,26 +1,36 @@
 import { lstat, readdir, stat, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isMissingFileError } from '../../../common/errno';
-import type { RestoreLayout } from '../restore-coordinator';
+import { BACKUP_SECRETS_ENTRY } from '../../archive/backup-secrets';
+import type { BackupManifest } from '../../archive/manifest';
+import { stagedEntryPath, stateItems } from '../../archive/state-items';
+import type { RestoreLayout } from '../restore-layout';
 
-const SQLITE_COMPANIONS = ['', '-wal', '-shm', '-journal'];
+/** Room for the migrations and preparers to grow the staged databases. */
+const SPACE_MARGIN_BYTES = 64 * 1024 * 1024;
+
+/** Bytes the stager writes from the archive: the databases, files and secrets, not the volumes and APKs. */
+export const stagedEntryBytes = ({
+  entries,
+}: Pick<BackupManifest, 'entries'>) =>
+  entries
+    .filter(
+      ({ name }) =>
+        name === BACKUP_SECRETS_ENTRY || stagedEntryPath(name) !== null,
+    )
+    .reduce((total, { sizeBytes }) => total + sizeBytes, 0);
+
+/** Free bytes staging a backup needs: the staged files, and as much again plus a margin for the migrations. */
+export const stagingSpaceNeeded = (manifest: Pick<BackupManifest, 'entries'>) =>
+  stagedEntryBytes(manifest) * 2 + SPACE_MARGIN_BYTES;
 
 /** The current files and directories a restore moves into its pre-restore folder. */
-const replacedStatePaths = ({
-  web,
-  orchestrator,
-  workflowKeyringPath,
-  externalAdbKeysDir,
-}: RestoreLayout) => [
-  ...SQLITE_COMPANIONS.map((suffix) => `${web.databasePath}${suffix}`),
-  web.deviceIconsDir,
-  web.mfaKeyPath,
-  ...SQLITE_COMPANIONS.map((suffix) => `${orchestrator.databasePath}${suffix}`),
-  orchestrator.settingsPath,
-  orchestrator.runtimeSnapshotsDir,
-  ...(workflowKeyringPath ? [workflowKeyringPath] : []),
-  ...(externalAdbKeysDir ? [externalAdbKeysDir] : []),
-];
+const replacedStatePaths = (layout: RestoreLayout) =>
+  stateItems.flatMap(({ live, companions }) => {
+    const path = live(layout);
+    if (path === null) return [];
+    return ['', ...companions].map((suffix) => `${path}${suffix}`);
+  });
 
 /** Bytes of a file or directory tree; a missing path has none. */
 async function treeBytes(path: string): Promise<number> {

@@ -272,6 +272,19 @@ describe('OrchestratorSettingsStore', () => {
     ]);
   });
 
+  it('drops a stored key that is no longer a setting', async () => {
+    await writeFile(
+      settingsPath,
+      JSON.stringify({
+        defaultScrcpyTransport: 'websocket',
+        maxApkUploadSizeMb: 80,
+      }),
+    );
+    const loaded = await store.getStoredSettings();
+    expect(loaded.maxApkUploadSizeMb).toBe(80);
+    expect(loaded).not.toHaveProperty('defaultScrcpyTransport');
+  });
+
   it('exposes only the public settings fields', () => {
     const stored = { ...store.defaults(), privateExtension: 'internal' };
     expect(Object.keys(store.toPublicSettings(stored)).sort()).toEqual([
@@ -279,7 +292,6 @@ describe('OrchestratorSettingsStore', () => {
       'androidRendering',
       'defaultContainerImage',
       'defaultInactivityTimeoutSeconds',
-      'defaultScrcpyTransport',
       'dockerImageRegistry',
       'maxApkUploadSizeMb',
       'removeRuntimeOnStop',

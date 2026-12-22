@@ -58,21 +58,6 @@ export class ContainerImagesController {
     private readonly builds: ContainerImageBuildLifecycleService,
   ) {}
 
-  @Post('pull')
-  @RequiresFeature('feature.docker')
-  @ApiOperation({ summary: 'Pull or update an image.' })
-  @ApiCreatedResponse({
-    schema: {
-      example: {
-        image: 'redroid/redroid:14.0.0-latest',
-        status: 'pulled',
-      },
-    },
-  })
-  pull(@Body() dto: PullContainerImageDto) {
-    return this.pulls.pull(dto.image);
-  }
-
   @Post('pulls')
   @RequiresFeature('feature.docker')
   @ApiOperation({ summary: 'Start an image pull and return its job.' })

@@ -14,6 +14,10 @@ export class MachineMetadataRepository {
     return this.rows.find();
   }
 
+  count(): Promise<number> {
+    return this.rows.count();
+  }
+
   /** Saves and deletes in one transaction; returns the rows as stored. */
   async apply(
     saves: readonly MachineMetadata[],

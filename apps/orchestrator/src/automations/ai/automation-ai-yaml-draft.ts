@@ -4,12 +4,19 @@ import {
   visitAutomationSteps,
   type AutomationDefinition,
 } from '@rebroid/core/automation/definition';
+import { runContextOutputs } from '@rebroid/core/automation/metadata';
 import { AutomationCommandDto } from '../dto/automation-command.dto';
 import { sanitizeAiText } from './automation-ai-observation.utils';
 import { textContent } from './automation-ai-message.utils';
 
 const SUBMIT_YAML_TOOL_NAME = 'submitAutomationYaml';
 const REQUEST_CLARIFICATION_TOOL_NAME = 'requestDraftClarification';
+
+const runContextKeys = runContextOutputs.map(({ key, type, description }) => ({
+  key,
+  type,
+  description,
+}));
 
 type DraftClarification = { question: string; answer: string };
 
@@ -56,7 +63,7 @@ export const buildYamlDraftMessages = ({
       'Available commands as JSON:',
       JSON.stringify(commandCatalog(commands)),
       '',
-      'Available runContext keys: targetDeviceId, targetProfileMode, targetProfileName, ownerUserId.',
+      `Available runContext keys as JSON: ${JSON.stringify(runContextKeys)}`,
       'Submit only YAML through the submitAutomationYaml tool.',
     ].join('\n'),
   },

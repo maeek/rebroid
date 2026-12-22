@@ -8,7 +8,6 @@ import {
   isDrmRenderDevice,
   type AndroidContainerSecuritySettings,
 } from '@rebroid/core/android/redroid-runtime';
-import { viewerTransport } from '@rebroid/core/android/viewer-control';
 import {
   defaultExternalDeviceTrustPolicy,
   isExternalAdbTcpAllowlistEntry,
@@ -283,7 +282,6 @@ export class OrchestratorSettingsStore
         'app.container.image',
       ),
       dockerImageRegistry: null,
-      defaultScrcpyTransport: viewerTransport.WebRTC,
       defaultInactivityTimeoutSeconds: this.config.getOrThrow<number>(
         'app.redroid.defaultInactivityTimeoutSeconds',
       ),
@@ -335,7 +333,6 @@ export class OrchestratorSettingsStore
       dockerImageRegistry: this.normalizeRegistry(
         value.dockerImageRegistry ?? defaults.dockerImageRegistry,
       ),
-      defaultScrcpyTransport: viewerTransport.WebRTC,
       defaultInactivityTimeoutSeconds: numberInRange(
         value.defaultInactivityTimeoutSeconds,
         defaults.defaultInactivityTimeoutSeconds,
@@ -417,7 +414,6 @@ export class OrchestratorSettingsStore
       androidContainerSecurity: settings.androidContainerSecurity,
       defaultContainerImage: settings.defaultContainerImage,
       dockerImageRegistry: settings.dockerImageRegistry,
-      defaultScrcpyTransport: settings.defaultScrcpyTransport,
       defaultInactivityTimeoutSeconds: settings.defaultInactivityTimeoutSeconds,
       removeRuntimeOnStop: settings.removeRuntimeOnStop,
       maxApkUploadSizeMb: settings.maxApkUploadSizeMb,

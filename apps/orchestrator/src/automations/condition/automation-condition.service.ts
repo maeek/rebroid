@@ -9,7 +9,7 @@ import {
 } from '@rebroid/core/automation/definition';
 import {
   conditionOperators,
-  runContextOutputs,
+  isRunContextKey,
   unaryOperators,
 } from '@rebroid/core/automation/metadata';
 import { evaluateConditionPredicate } from './automation-condition-predicates';
@@ -192,7 +192,7 @@ export class AutomationConditionService {
   ) {
     if (ref.source === 'literal') return;
     if (ref.source === 'runContext') {
-      if (!runContextOutputs.some((output) => output.key === ref.key)) {
+      if (!isRunContextKey(ref.key)) {
         throw new BadRequestException(`${path}.key "${ref.key}" is unknown.`);
       }
       return;

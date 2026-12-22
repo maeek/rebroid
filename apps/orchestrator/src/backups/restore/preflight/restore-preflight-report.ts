@@ -6,7 +6,7 @@ import type { BackupDevice } from '../../../android-apps/contracts/android-apps-
 import type { BackupManifest } from '../../archive/manifest';
 import type { RestoreResult } from '../restore-files';
 import type { RestoreStagingResult } from '../restore-stager.port';
-import type { ReplacedStateSpace } from './restore-space';
+import { stagedEntryBytes, type ReplacedStateSpace } from './restore-space';
 
 interface RestorePreflightSpace {
   /** Bytes the staged databases and files take in the backups directory. */
@@ -82,14 +82,6 @@ const isStopped = (device: BackupDevice) =>
 /** The devices a restore must stop before it can replace the current state. */
 export const devicesToStop = (devices: readonly BackupDevice[]) =>
   devices.filter((device) => !isStopped(device));
-
-/** Bytes the stager extracts: every entry except volumes and APKs, which stay in the zip. */
-export const stagedEntryBytes = (manifest: BackupManifest) =>
-  manifest.entries
-    .filter(
-      ({ name }) => !name.startsWith('volumes/') && !name.startsWith('apks/'),
-    )
-    .reduce((total, entry) => total + entry.sizeBytes, 0);
 
 /**
  * The volume names, under this host's prefix, that the backup's volume

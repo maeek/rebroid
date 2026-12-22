@@ -8,10 +8,6 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
-import {
-  INSTANCE_ADMISSION,
-  type InstanceAdmissionPort,
-} from '../../instance-admission/contracts/instance-admission.port';
 import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
 import type { HostId, MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
@@ -33,6 +29,7 @@ import type {
 } from '../../libvirt/contracts/libvirt-storage';
 import type { HostReadStatus } from '../inventory/inventory-read-types';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { HostChangeRunner } from '../lifecycle/host-change-runner';
 import { MachineClaims } from '../lifecycle/machine-claims.service';
 import {
   MACHINE_ACTION_JOURNAL,
@@ -78,6 +75,11 @@ export interface CreationOptions {
   pools: StoragePoolSummary[];
   volumes: VolumeSummary[];
   networks: NetworkSummary[];
+}
+
+export interface MachineCreateResult extends MachineActionResult {
+  /** Steps after the machine was created that failed; it exists either way. */
+  incomplete: 'autostart'[];
 }
 
 export interface CreateFromRecipeInput {
@@ -134,7 +136,8 @@ const sourceKey = (disk: RemovalDisk): string | null => {
  * only from an enabled template, as the machine's owner, within the
  * template's limit per person.
  *
- * A create is admitted work of kind `vm_change`. The machine's UUID is
+ * A create goes through the `HostChangeRunner`, its fixed address included,
+ * so a restore refuses all of it or waits for all of it. The machine's UUID is
  * chosen here, so the activity log names it before libvirt defines it and
  * the `defined` event counts as Rebroid's own. Its record (owner, display
  * name, template) is written as soon as libvirt has it, then the machine is
@@ -146,8 +149,7 @@ export class MachineProvisioningService {
   private readonly queue = new KeyedSerialQueue<string>();
 
   constructor(
-    @Inject(INSTANCE_ADMISSION)
-    private readonly admission: InstanceAdmissionPort,
+    private readonly changes: HostChangeRunner,
     @Inject(LIBVIRT_MACHINE_PROVISIONING)
     private readonly provisioning: LibvirtMachineProvisioningPort,
     @Inject(LIBVIRT_MACHINE_LIFECYCLE)
@@ -216,7 +218,7 @@ export class MachineProvisioningService {
   async createFromRecipe(
     context: MachineActionContext,
     input: CreateFromRecipeInput,
-  ): Promise<MachineActionResult> {
+  ): Promise<MachineCreateResult> {
     this.model.assertAll(context.caller);
     const name = parsed(() => parseMachineName(input.name));
     const recipe = parsed(() =>
@@ -237,7 +239,7 @@ export class MachineProvisioningService {
   async createFromTemplate(
     context: MachineActionContext,
     input: CreateFromTemplateInput,
-  ): Promise<MachineActionResult> {
+  ): Promise<MachineCreateResult> {
     const { caller } = context;
     const template = this.templates.usable(caller, input.templateId);
     const recipe = parsed(() =>
@@ -479,14 +481,15 @@ export class MachineProvisioningService {
       };
       start: boolean;
     },
-  ): Promise<MachineActionResult> {
+  ): Promise<MachineCreateResult> {
     this.assertCloneSource(plan.hostId, plan.recipe);
     const uuid = randomUUID();
     const ref: MachineRef = { hostId: plan.hostId, uuid };
     const recipe = withFixedMac(plan.recipe);
     const blueprint = blueprintOf(recipe, plan.name, uuid);
-    const release = await this.reserveAddress(context, plan.hostId, recipe);
-    await this.admission.admit('vm_change', async () => {
+    const incomplete: MachineCreateResult['incomplete'] = [];
+    await this.changes.run({ kind: 'machine', ...ref }, async () => {
+      const release = await this.reserveAddress(context, plan.hostId, recipe);
       const handle = this.journal.begin({
         ref,
         actor: context.actor,
@@ -500,27 +503,38 @@ export class MachineProvisioningService {
           plan.xml,
           context.signal,
         );
+      } catch (error) {
+        handle.finish({ ok: false, error });
+        await release?.();
+        throw error;
+      }
+      // The machine exists from here on, so its address stays reserved.
+      try {
         const now = new Date();
         await this.store.update([ref], (current) => ({
           ...(current ?? newRecord(ref.hostId, ref.uuid, now)),
           ...plan.record,
           updatedAt: now,
         }));
-        if (plan.recipe.autostart) {
-          await this.power.setAutostart(ref, true, context.signal);
-        }
-        handle.finish({ ok: true });
       } catch (error) {
         handle.finish({ ok: false, error });
-        await release?.();
         throw error;
       }
+      if (plan.recipe.autostart) {
+        await this.power
+          .setAutostart(ref, true, context.signal)
+          .catch(() => incomplete.push('autostart'));
+      }
+      handle.finish({ ok: true });
     });
     if (plan.start) {
-      return this.lifecycle.perform(context, ref, 'start');
+      return {
+        ...(await this.lifecycle.perform(context, ref, 'start')),
+        incomplete,
+      };
     }
     const result = await this.model.readFresh(ref, context.signal);
     this.model.refreshMachineView(ref);
-    return result;
+    return { ...result, incomplete };
   }
 }

@@ -1,4 +1,3 @@
-import { AndroidAutomationCommandsService } from '../commands/android-automation-commands.service';
 import { AiAutomationCommandsService } from '../commands/ai-automation-commands.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { ContainerNetworkAutomationCommandsService } from '../commands/container-network-automation-commands.service';
@@ -9,7 +8,6 @@ import { AutomationDefinitionService } from './automation-definition.service';
 
 const createService = () => {
   const registry = new AutomationCommandRegistryService(
-    new AndroidAutomationCommandsService(),
     new ContainerNetworkAutomationCommandsService(),
     new GenericAutomationCommandsService(),
     new AiAutomationCommandsService(),
@@ -356,7 +354,6 @@ spec:
   it('limits device root commands to administrators while devices can reach the host', () => {
     const administratorOnly = (privileged: boolean) => {
       const registry = new AutomationCommandRegistryService(
-        new AndroidAutomationCommandsService(),
         new ContainerNetworkAutomationCommandsService(),
         new GenericAutomationCommandsService(),
         new AiAutomationCommandsService(),

@@ -45,27 +45,6 @@ describe('orchestrator OpenAPI domain contract', () => {
     });
   });
 
-  it('exposes an optional expansion flag and a typed sidecar log tail', () => {
-    const logs = document.paths['/api/v1/platform/display-sidecar/logs']?.get;
-    expect(logs?.parameters).toEqual([
-      {
-        name: 'expanded',
-        in: 'query',
-        required: false,
-        schema: { type: 'boolean' },
-      },
-    ]);
-    expect(logs?.responses).toMatchObject({
-      200: {
-        content: {
-          'application/json': {
-            schema: { $ref: '#/components/schemas/DockerSidecarLogTailDto' },
-          },
-        },
-      },
-    });
-  });
-
   it('documents the nullable Docker socket path in diagnostics', () => {
     expect(
       document.paths['/api/v1/metrics/docker']?.get?.responses,

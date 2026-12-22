@@ -184,20 +184,20 @@ describe('AutomationRunsRepository', () => {
     await saveStepResult(newer.id, 2, 'failed');
     await saveStepResult(newer.id, 1, 'success');
 
-    const listed = await runs.listForAutomation('owner', 'workflow');
+    const listed = await runs.listHistoryForAutomation('owner', 'workflow');
 
-    expect(listed.map(({ id }) => id)).toEqual([newer.id, older.id]);
+    expect(listed.map(({ run }) => run.id)).toEqual([newer.id, older.id]);
     expect(
-      JSON.parse(listed[0].stepResultsJson!).map(
+      await runs.listHistoryForAutomation('owner', 'workflow', 0),
+    ).toHaveLength(1);
+    const detail = await runs.findByOwnerAndId('owner', newer.id);
+    expect(
+      JSON.parse(detail!.stepResultsJson!).map(
         ({ status }: { status: string }) => status,
       ),
     ).toEqual(['success', 'failed']);
-    expect(listed[1].stepResultsJson).toBe('[]');
-    expect(await runs.listForAutomation('owner', 'workflow', 0)).toHaveLength(
-      1,
-    );
-    const detail = await runs.findByOwnerAndId('owner', newer.id);
-    expect(JSON.parse(detail!.stepResultsJson!)).toHaveLength(2);
+    const withoutSteps = await runs.findByOwnerAndId('owner', older.id);
+    expect(withoutSteps!.stepResultsJson).toBe('[]');
     expect(await runs.findByOwnerAndId('other', newer.id)).toBeNull();
   });
 

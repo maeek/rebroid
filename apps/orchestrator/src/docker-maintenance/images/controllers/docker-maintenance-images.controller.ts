@@ -1,13 +1,4 @@
-import {
-  Inject,
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Query,
-} from '@nestjs/common';
+import { Inject, Controller, Delete, Get, Param, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   DOCKER_PLATFORM_IMAGES,
@@ -18,7 +9,6 @@ import {
   DockerPlatformInventoryImageDto,
   DockerPlatformRemovalResponseDto,
 } from '../../dto/docker-maintenance-response.dto';
-import { UpdateRuntimeImageMetadataDto } from '../../dto/update-runtime-image-metadata.dto';
 import { DockerMaintenanceImageQueryService } from '../services/docker-maintenance-image-query.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
@@ -60,15 +50,5 @@ export class DockerMaintenanceImagesController {
       decodeURIComponent(id),
       force === 'true',
     );
-  }
-
-  @Patch(':id/runtime-metadata')
-  @ApiOperation({ summary: 'Update Rebroid runtime metadata for an image.' })
-  @ApiOkResponse({ type: DockerPlatformImageDetailsDto })
-  updateRuntimeMetadata(
-    @Param('id') id: string,
-    @Body() dto: UpdateRuntimeImageMetadataDto,
-  ) {
-    return this.inventory.updateRuntimeMetadata(decodeURIComponent(id), dto);
   }
 }

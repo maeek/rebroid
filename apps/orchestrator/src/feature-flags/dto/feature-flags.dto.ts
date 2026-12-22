@@ -182,11 +182,7 @@ export class FeatureDisableImpactDto {
   impacts!: FeatureShutdownImpactDto[];
 }
 
-const usageSetupOptionIds = [
-  'android',
-  'docker',
-  'virtual-machines',
-] as const;
+const usageSetupOptionIds = ['android', 'docker', 'virtual-machines'] as const;
 export type UsageSetupOptionId = (typeof usageSetupOptionIds)[number];
 
 export class UsageSetupOptionDto {

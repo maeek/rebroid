@@ -108,7 +108,6 @@ describe('AutomationVisionService', () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
       { privileged: true } as never,
     );
     registry.register(

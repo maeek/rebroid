@@ -1,23 +1,19 @@
 import {
   Body,
-  Controller,
   Delete,
   HttpCode,
   NotFoundException,
   Param,
   Post,
   Put,
-  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
-  ApiTags,
 } from '@nestjs/swagger';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import type { StoragePoolRef } from '../../libvirt/contracts/libvirt-storage-pool-lifecycle.port';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { storagePoolDto } from '../dto/host-inventory.dto';
 import {
@@ -32,18 +28,17 @@ import {
   storagePoolActions,
 } from '../lifecycle/storage-pool-lifecycle.service';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { CallerParam } from '../scope/caller.decorator';
+import { StoragePoolRefParam } from '../scope/host-object-ref.decorator';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 const isPoolAction = (value: string): value is StoragePoolAction =>
   (storagePoolActions as readonly string[]).includes(value);
 
 /** Activation, autostart and removal of storage pools, and deletion of their volumes. Only for the `all` scope. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/storage-pools/:poolUuid')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController(
+  'virtual-machines/hosts/:hostId/storage-pools/:poolUuid',
+)
 export class StoragePoolActionsController {
   constructor(private readonly pools: StoragePoolLifecycleService) {}
 
@@ -57,14 +52,11 @@ export class StoragePoolActionsController {
   @ApiOkResponse({ type: StoragePoolActionResponseDto })
   async act(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('poolUuid') poolUuid: string,
+    @StoragePoolRefParam() ref: StoragePoolRef,
     @Param('action') action: string,
   ): Promise<StoragePoolActionResponseDto> {
     if (!isPoolAction(action)) throw new NotFoundException();
-    return respond(
-      await this.pools.perform(caller, { hostId, uuid: poolUuid }, action),
-    );
+    return respond(await this.pools.perform(caller, ref, action));
   }
 
   @Put('autostart')
@@ -75,17 +67,10 @@ export class StoragePoolActionsController {
   @ApiOkResponse({ type: StoragePoolActionResponseDto })
   async autostart(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('poolUuid') poolUuid: string,
+    @StoragePoolRefParam() ref: StoragePoolRef,
     @Body() dto: SetStoragePoolAutostartDto,
   ): Promise<StoragePoolActionResponseDto> {
-    return respond(
-      await this.pools.setAutostart(
-        caller,
-        { hostId, uuid: poolUuid },
-        dto.enabled,
-      ),
-    );
+    return respond(await this.pools.setAutostart(caller, ref, dto.enabled));
   }
 
   @Post('volumes')
@@ -93,15 +78,13 @@ export class StoragePoolActionsController {
   @ApiNoContentResponse()
   async createVolume(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('poolUuid') poolUuid: string,
+    @StoragePoolRefParam() ref: StoragePoolRef,
     @Body() dto: CreateDiskVolumeDto,
   ): Promise<void> {
-    await this.pools.createVolume(
-      caller,
-      { hostId, uuid: poolUuid },
-      { name: dto.name, sizeBytes: dto.sizeGiB * 1024 ** 3 },
-    );
+    await this.pools.createVolume(caller, ref, {
+      name: dto.name,
+      sizeBytes: dto.sizeGiB * 1024 ** 3,
+    });
   }
 
   @Delete('volumes/:volumeName')
@@ -113,15 +96,10 @@ export class StoragePoolActionsController {
   @ApiNoContentResponse()
   async deleteVolume(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('poolUuid') poolUuid: string,
+    @StoragePoolRefParam() ref: StoragePoolRef,
     @Param('volumeName') volumeName: string,
   ): Promise<void> {
-    await this.pools.deleteVolume(
-      caller,
-      { hostId, uuid: poolUuid },
-      volumeName,
-    );
+    await this.pools.deleteVolume(caller, ref, volumeName);
   }
 
   @Delete()
@@ -133,10 +111,9 @@ export class StoragePoolActionsController {
   @ApiNoContentResponse()
   async remove(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('poolUuid') poolUuid: string,
+    @StoragePoolRefParam() ref: StoragePoolRef,
   ): Promise<void> {
-    await this.pools.remove(caller, { hostId, uuid: poolUuid });
+    await this.pools.remove(caller, ref);
   }
 }
 

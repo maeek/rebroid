@@ -287,12 +287,14 @@ describe('workflow run summaries', () => {
       lastRunAt: '2026-01-02T00:00:01.000Z',
     };
     await expect(
-      runs.listForAutomation('owner', 'workflow'),
-    ).resolves.toMatchObject([{ id: newer.id }, { id: older.id }]);
+      runs.listHistoryForAutomation('owner', 'workflow'),
+    ).resolves.toMatchObject([
+      { run: { id: newer.id } },
+      { run: { id: older.id } },
+    ]);
     await expect(queries.get('owner', 'workflow')).resolves.toMatchObject(
       summary,
     );
-    await expect(queries.list('owner')).resolves.toMatchObject([summary]);
     await expect(
       queries.listGrid({
         ownerUserId: 'owner',

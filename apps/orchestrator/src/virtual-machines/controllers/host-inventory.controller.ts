@@ -1,6 +1,5 @@
-import { Controller, Get, Param, UseInterceptors } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { Get, Param } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import {
   networkDto,
   NetworkListDto,
@@ -13,16 +12,11 @@ import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { machineHardwareDto, MachineHardwareListDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { CallerParam } from '../scope/caller.decorator';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** Networks, storage pools and volumes of a host. Only for the `all` scope. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController('virtual-machines/hosts/:hostId')
 export class HostInventoryController {
   constructor(private readonly model: InventoryReadModel) {}
 

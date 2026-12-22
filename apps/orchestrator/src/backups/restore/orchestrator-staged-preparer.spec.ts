@@ -366,6 +366,12 @@ describe('prepareStagedOrchestratorDatabase', () => {
                'running', 'FROM redroid/redroid:14.0.0-latest', 'Building.')`,
     );
 
+    await query(
+      staged,
+      `INSERT INTO virtual_machine_claims (hostId, uuid, origin)
+       VALUES ('nas', 'a0000000-0000-4000-8000-000000000001', 'observed')`,
+    );
+
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'rebroid',
       imageExists: () => true,
@@ -373,6 +379,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     expect(summary.appliedMigrations).toEqual([]);
     for (const table of [
+      'virtual_machine_claims',
       'backup_jobs',
       'docker_volume_sizes',
       'container_image_runtime_metadata',

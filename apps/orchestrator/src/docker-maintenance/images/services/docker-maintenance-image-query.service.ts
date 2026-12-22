@@ -7,7 +7,6 @@ import {
 import {
   DOCKER_PLATFORM_IMAGES,
   type DockerPlatformImagesPort,
-  type UpdatePlatformImageRuntimeMetadataInput,
 } from '../../../docker/contracts/docker-platform-images.port';
 import type {
   PlatformImage,
@@ -55,25 +54,8 @@ export class DockerMaintenanceImageQueryService {
   }
 
   async getImage(imageId: string): Promise<PlatformInventoryImageDetails> {
-    return this.withDetailApplications(
-      this.images.getPlatformImageDetails(imageId),
-    );
-  }
-
-  updateRuntimeMetadata(
-    imageRef: string,
-    input: UpdatePlatformImageRuntimeMetadataInput,
-  ): Promise<PlatformInventoryImageDetails> {
-    return this.withDetailApplications(
-      this.images.updateRuntimeMetadata(imageRef, input),
-    );
-  }
-
-  private async withDetailApplications(
-    read: Promise<PlatformImageDetails>,
-  ): Promise<PlatformInventoryImageDetails> {
     const [details, references] = await Promise.all([
-      read,
+      this.images.getPlatformImageDetails(imageId),
       this.applications.listContainerImageReferences(),
     ]);
     return { ...details, image: withApplications(details.image, references) };

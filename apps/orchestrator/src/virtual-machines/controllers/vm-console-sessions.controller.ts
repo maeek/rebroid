@@ -1,6 +1,6 @@
-import { Body, Controller, Param, Post, UseInterceptors } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { Body, Post } from '@nestjs/common';
+import { ApiCreatedResponse, ApiOperation } from '@nestjs/swagger';
+import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import {
   consoleSessionDto,
@@ -8,16 +8,14 @@ import {
   CreateConsoleSessionDto,
 } from '../dto/console-session.dto';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { CallerParam } from '../scope/caller.decorator';
+import { MachineRefParam } from '../scope/host-object-ref.decorator';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** Opens a viewer console session for a machine. The browser then connects to its WebSocket through the edge. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/machines/:uuid/console/sessions')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController(
+  'virtual-machines/hosts/:hostId/machines/:uuid/console/sessions',
+)
 export class VmConsoleSessionsController {
   constructor(private readonly sessions: ConsoleSessionService) {}
 
@@ -29,12 +27,11 @@ export class VmConsoleSessionsController {
   @ApiCreatedResponse({ type: ConsoleSessionDto })
   async create(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: CreateConsoleSessionDto,
   ): Promise<ConsoleSessionDto> {
     return consoleSessionDto(
-      await this.sessions.mint(caller, { hostId, uuid }, dto.capabilities),
+      await this.sessions.mint(caller, ref, dto.capabilities),
     );
   }
 }

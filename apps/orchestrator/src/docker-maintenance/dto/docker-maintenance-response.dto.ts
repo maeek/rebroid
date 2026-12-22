@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
+import { ApiProperty, PickType } from '@nestjs/swagger';
 import {
   runtimeImageKinds,
   runtimeImageGmsModes,
@@ -449,43 +449,4 @@ export class DockerPlatformStopResponseDto {
 
   @ApiProperty()
   stopped!: boolean;
-}
-
-class DockerPrunedImageDto {
-  @ApiPropertyOptional()
-  Deleted?: string;
-
-  @ApiPropertyOptional()
-  Untagged?: string;
-}
-
-export class DockerPruneResponseDto {
-  @ApiPropertyOptional({ type: [String] })
-  ContainersDeleted?: string[];
-
-  @ApiPropertyOptional({ type: [DockerPrunedImageDto] })
-  ImagesDeleted?: DockerPrunedImageDto[];
-
-  @ApiPropertyOptional({ type: [String] })
-  NetworksDeleted?: string[];
-
-  @ApiPropertyOptional({ type: [String] })
-  VolumesDeleted?: string[];
-
-  @ApiPropertyOptional()
-  SpaceReclaimed?: number;
-}
-
-export class DockerPruneAllResponseDto {
-  @ApiProperty({ type: DockerPruneResponseDto })
-  containers!: DockerPruneResponseDto;
-
-  @ApiProperty({ type: DockerPruneResponseDto })
-  networks!: DockerPruneResponseDto;
-
-  @ApiProperty({ type: DockerPruneResponseDto })
-  images!: DockerPruneResponseDto;
-
-  @ApiProperty({ type: DockerPruneResponseDto })
-  volumes!: DockerPruneResponseDto;
 }

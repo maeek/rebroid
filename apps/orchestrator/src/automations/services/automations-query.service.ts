@@ -23,16 +23,6 @@ export class AutomationsQueryService {
     private readonly mapper: AutomationsDtoMapper,
   ) {}
 
-  async list(ownerUserId: string) {
-    const [automations, latestRuns] = await Promise.all([
-      this.automations.listByOwner(ownerUserId),
-      this.runs.latestForAutomations(ownerUserId),
-    ]);
-    return automations.map((automation) =>
-      this.mapper.automation(automation, latestRuns.get(automation.id)),
-    );
-  }
-
   async listOptions(ownerUserId: string): Promise<AutomationOptionDto[]> {
     const automations = await this.automations.listByOwner(ownerUserId);
     return automations.map(

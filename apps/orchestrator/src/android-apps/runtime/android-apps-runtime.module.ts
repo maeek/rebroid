@@ -11,8 +11,6 @@ import { AndroidAppsRuntimeDeviceService } from './services/android-apps-runtime
 import { AndroidAppsRuntimeDiagnosticsService } from './services/android-apps-runtime-diagnostics.service';
 import { AndroidAppsRuntimeSnapshotService } from './services/android-apps-runtime-snapshot.service';
 import { RuntimeDataFilesService } from './services/runtime-data-files.service';
-import { RuntimeDownloadFilesService } from './services/runtime-download-files.service';
-import { RuntimeDownloadVolumeService } from './services/runtime-download-volume.service';
 import { RuntimeFilePreviewService } from './services/runtime-file-preview.service';
 import { RuntimeUploadStreamService } from './services/runtime-upload-stream.service';
 
@@ -34,8 +32,6 @@ import { RuntimeUploadStreamService } from './services/runtime-upload-stream.ser
     AndroidAppsRuntimeDiagnosticsService,
     AndroidAppsRuntimeSnapshotService,
     RuntimeDataFilesService,
-    RuntimeDownloadFilesService,
-    RuntimeDownloadVolumeService,
     RuntimeFilePreviewService,
     RuntimeUploadStreamService,
   ],

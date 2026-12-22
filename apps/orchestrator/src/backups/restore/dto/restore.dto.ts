@@ -10,7 +10,10 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { AndroidApplicationStatus } from '../../../android-apps/contracts/android-application-status';
-import { BackupRequesterDto } from '../../jobs/dto/backup-job.dto';
+import {
+  BackupNotRestartedDeviceDto,
+  BackupRequesterDto,
+} from '../../jobs/dto/backup-job.dto';
 import {
   BackupOptionsResponseDto,
   BackupSkippedDeviceDto,
@@ -343,17 +346,6 @@ export class RestoreRequestedDto {
   state!: 'quiescing';
 }
 
-class RestoreDeviceNotRestartedDto {
-  @ApiProperty()
-  deviceId!: string;
-
-  @ApiProperty()
-  name!: string;
-
-  @ApiProperty({ description: 'Why the device was not started again.' })
-  message!: string;
-}
-
 class RestoreBlockerDto {
   @ApiProperty({ type: String, nullable: true })
   deviceId!: string | null;
@@ -365,11 +357,11 @@ class RestoreBlockerDto {
   message!: string;
 
   @ApiPropertyOptional({
-    type: [RestoreDeviceNotRestartedDto],
+    type: [BackupNotRestartedDeviceDto],
     description:
       'Devices the restore stopped but could not start again, for example because their owner is at the open-device limit.',
   })
-  devicesNotRestarted?: RestoreDeviceNotRestartedDto[];
+  devicesNotRestarted?: BackupNotRestartedDeviceDto[];
 }
 
 export class RestoreStatusDto {
@@ -443,7 +435,7 @@ export class RestoreResultDto {
 export class BackupSetupEligibilityDto {
   @ApiProperty({
     description:
-      'Whether the instance holds no devices, external devices or workflows.',
+      'Whether the instance holds no devices, external devices, workflows, remote virtual machine hosts, virtual machine records or templates.',
   })
   empty!: boolean;
 

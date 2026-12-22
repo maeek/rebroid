@@ -25,6 +25,12 @@ describe('UpdateOrchestratorSettingsDto', () => {
     });
   });
 
+  it('rejects the removed viewer transport default instead of ignoring it', async () => {
+    await expect(
+      validate({ defaultScrcpyTransport: 'websocket' }),
+    ).rejects.toThrow();
+  });
+
   it.each([
     null,
     [],

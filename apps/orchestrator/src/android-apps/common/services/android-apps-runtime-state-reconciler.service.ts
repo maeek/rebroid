@@ -37,7 +37,7 @@ const MAX_RECONCILIATION_CONCURRENCY = 4;
 type AndroidAppRuntimeReconciliationOutcome =
   'updated' | 'unchanged' | 'unavailable';
 
-export type AndroidAppRuntimeReconciliationResult = {
+type AndroidAppRuntimeReconciliationResult = {
   application: AndroidApplication;
   outcome: AndroidAppRuntimeReconciliationOutcome;
   message?: string;

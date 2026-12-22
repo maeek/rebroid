@@ -33,13 +33,6 @@ export class AutomationRunHistoryService {
     private readonly features: FeatureFlagsService,
   ) {}
 
-  async listRuns(ownerUserId: string, automationId: string, limit?: number) {
-    await this.queries.getEntity(ownerUserId, automationId);
-    return (
-      await this.runs.listForAutomation(ownerUserId, automationId, limit)
-    ).map((run) => this.mapper.run(run));
-  }
-
   async listRunHistory(
     ownerUserId: string,
     automationId: string,

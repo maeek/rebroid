@@ -93,7 +93,6 @@ const settings = (
   externalDeviceTrustPolicy: { enabled: true, days: 30 },
   dockerImageRegistry: null,
   removeRuntimeOnStop: false,
-  defaultScrcpyTransport: 'webrtc',
   defaultInactivityTimeoutSeconds: 900,
   maxApkUploadSizeMb: 64,
   services: {

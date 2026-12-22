@@ -8,10 +8,16 @@ const eligibility = ({
   devices = 0,
   externalDevices = 0,
   workflows = 0,
+  hosts = 0,
+  machines = 0,
+  templates = 0,
 }: {
   devices?: number;
   externalDevices?: number;
   workflows?: number;
+  hosts?: number;
+  machines?: number;
+  templates?: number;
 }) =>
   new BackupSetupEligibilityService(
     {
@@ -34,10 +40,11 @@ const eligibility = ({
         })),
     },
     { countWorkflows: async () => workflows },
+    { count: async () => ({ hosts, machines, templates }) },
   );
 
 describe('BackupSetupEligibilityService', () => {
-  it('is empty without devices, external devices or workflows', async () => {
+  it('is empty without devices, workflows or virtual machine state', async () => {
     await expect(eligibility({}).check()).resolves.toEqual({
       empty: true,
       reasons: [],
@@ -46,13 +53,23 @@ describe('BackupSetupEligibilityService', () => {
 
   it('lists every kind of state the instance already holds', async () => {
     await expect(
-      eligibility({ devices: 1, externalDevices: 2, workflows: 3 }).check(),
+      eligibility({
+        devices: 1,
+        externalDevices: 2,
+        workflows: 3,
+        hosts: 1,
+        machines: 2,
+        templates: 1,
+      }).check(),
     ).resolves.toEqual({
       empty: false,
       reasons: [
         'The instance has 1 device.',
         'The instance has 2 external devices.',
         'The instance has 3 workflows.',
+        'The instance has 1 remote virtual machine host.',
+        'The instance has 2 virtual machine records.',
+        'The instance has 1 virtual machine template.',
       ],
     });
   });
@@ -63,4 +80,11 @@ describe('BackupSetupEligibilityService', () => {
     );
     expect((await eligibility({ workflows: 1 }).check()).empty).toBe(false);
   });
+
+  it.each(['hosts', 'machines', 'templates'])(
+    'is not empty with only virtual machine %s',
+    async (kind) => {
+      expect((await eligibility({ [kind]: 1 }).check()).empty).toBe(false);
+    },
+  );
 });

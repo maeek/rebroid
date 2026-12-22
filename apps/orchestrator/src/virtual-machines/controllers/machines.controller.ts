@@ -1,15 +1,6 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  Post,
-  Put,
-  UseInterceptors,
-} from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { Body, Get, HttpCode, Post, Put } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
   AssignMachineOwnerDto,
   MachineAnnotationDto,
@@ -33,16 +24,12 @@ import {
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import type { Caller } from '../scope/caller';
-import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
-import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { CallerParam } from '../scope/caller.decorator';
+import { MachineRefParam } from '../scope/host-object-ref.decorator';
+import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
 /** Reads of machines, scoped to the caller the BFF names in its headers. */
-@ApiTags('virtual-machines')
-@Controller('virtual-machines')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
-@UseInterceptors(LibvirtErrorInterceptor)
-@ApiCallerHeaders()
+@VirtualMachinesController('virtual-machines')
 export class MachinesController {
   constructor(
     private readonly model: InventoryReadModel,
@@ -80,19 +67,12 @@ export class MachinesController {
   @ApiOkResponse({ type: MachineDetailResponseDto })
   async get(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachineDetailResponseDto> {
-    const { host, machine } = await this.model.getMachine(caller, {
-      hostId,
-      uuid,
-    });
+    const { host, machine } = await this.model.getMachine(caller, ref);
     return {
       host: hostReadStatusDto(host),
-      machine: machineDetailDto(
-        machine,
-        this.model.annotationOf({ hostId, uuid }),
-      ),
+      machine: machineDetailDto(machine, this.model.annotationOf(ref)),
     };
   }
 
@@ -104,13 +84,9 @@ export class MachinesController {
   @ApiOkResponse({ type: MachineXmlResponseDto })
   async xml(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachineXmlResponseDto> {
-    const { host, xml } = await this.model.getMachineXml(caller, {
-      hostId,
-      uuid,
-    });
+    const { host, xml } = await this.model.getMachineXml(caller, ref);
     return { host: hostReadStatusDto(host), xml };
   }
 
@@ -122,14 +98,10 @@ export class MachinesController {
   @ApiOkResponse({ type: MachineStatsResponseDto })
   async stats(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
   ): Promise<MachineStatsResponseDto> {
-    const { host, stats } = await this.model.getMachineStats(caller, {
-      hostId,
-      uuid,
-    });
-    this.pulseHistory.recordMachine(hostId, uuid, stats);
+    const { host, stats } = await this.model.getMachineStats(caller, ref);
+    this.pulseHistory.recordMachine(ref.hostId, ref.uuid, stats);
     return {
       host: hostReadStatusDto(host),
       stats: stats ? machineStatsDto(stats) : null,
@@ -158,14 +130,13 @@ export class MachinesController {
   @ApiOkResponse({ type: MachineAnnotationDto })
   async putMetadata(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: UpdateMachineMetadataDto,
   ): Promise<MachineAnnotationDto> {
     return machineAnnotationDto(
-      hostId,
-      uuid,
-      await this.metadata.updateMetadata(caller, { hostId, uuid }, dto),
+      ref.hostId,
+      ref.uuid,
+      await this.metadata.updateMetadata(caller, ref, dto),
     );
   }
 
@@ -177,18 +148,13 @@ export class MachinesController {
   @ApiOkResponse({ type: MachineAnnotationDto })
   async putOwner(
     @CallerParam() caller: Caller,
-    @Param('hostId') hostId: string,
-    @Param('uuid') uuid: string,
+    @MachineRefParam() ref: MachineRef,
     @Body() dto: AssignMachineOwnerDto,
   ): Promise<MachineAnnotationDto> {
     return machineAnnotationDto(
-      hostId,
-      uuid,
-      await this.metadata.assignOwner(
-        caller,
-        { hostId, uuid },
-        dto.ownerUserId,
-      ),
+      ref.hostId,
+      ref.uuid,
+      await this.metadata.assignOwner(caller, ref, dto.ownerUserId),
     );
   }
 }

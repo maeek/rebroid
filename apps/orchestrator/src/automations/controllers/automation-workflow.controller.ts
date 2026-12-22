@@ -106,14 +106,4 @@ export class AutomationWorkflowController {
   ) {
     return this.history.listRunHistory(query.ownerUserId, id, query.limit);
   }
-
-  @Get('runs')
-  @ApiOperation(automationsOperation('listRuns'))
-  @ApiOkResponse({ type: AutomationRunDto, isArray: true })
-  listRuns(
-    @Param('id') id: string,
-    @Query() query: ListAutomationRunsQueryDto,
-  ) {
-    return this.history.listRuns(query.ownerUserId, id, query.limit);
-  }
 }

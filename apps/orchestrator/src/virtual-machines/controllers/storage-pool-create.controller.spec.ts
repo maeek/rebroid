@@ -43,7 +43,7 @@ describe('storage pool create route', () => {
     ]);
     world = await openLifecycleWorld(fake);
     const pools = new StoragePoolLifecycleService(
-      world.admission,
+      world.changes,
       fake.storagePoolLifecyclePort,
       world.model,
     );

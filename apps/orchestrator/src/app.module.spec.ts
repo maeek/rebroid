@@ -1,6 +1,8 @@
 import { Test } from '@nestjs/testing';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { once } from 'node:events';
 import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AppModule } from './app.module';
@@ -21,6 +23,8 @@ const envKeys = [
   'BACKUPS_DIR',
   'DATABASE_PATH',
   'DISPLAY_SIDECAR_AUTO_START',
+  'DOCKER_HOST',
+  'DOCKER_SOCKET_PATH',
   'FIREWALL_POLICY_BOOTSTRAP',
   'ORCHESTRATOR_SHARED_SECRET',
   'REBROID_SUPERVISOR_PID',
@@ -31,8 +35,22 @@ const envKeys = [
   'WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE',
 ] as const;
 
+/** Answers the support check only, so the features that need an engine do not depend on the machine's own. */
+const listenAsContainerEngine = (socketPath: string) =>
+  new Promise<Server>((resolve, reject) => {
+    const engine = createServer((request, response) => {
+      const ping = request.url?.endsWith('/_ping');
+      response.statusCode = ping ? 200 : 501;
+      response.setHeader('content-type', 'application/json');
+      response.end(ping ? '"OK"' : '{"message":"Not served by this test."}');
+    });
+    engine.once('error', reject);
+    engine.listen(socketPath, () => resolve(engine));
+  });
+
 describe('AppModule', () => {
   let app: NestFastifyApplication | null = null;
+  let engine: Server | null = null;
   let temporaryDirectory: string;
   let previousEnv: Partial<Record<(typeof envKeys)[number], string>>;
 
@@ -49,13 +67,23 @@ describe('AppModule', () => {
     process.env.ORCHESTRATOR_SHARED_SECRET = 'test-secret';
     process.env.DISPLAY_SIDECAR_AUTO_START = 'false';
     process.env.FIREWALL_POLICY_BOOTSTRAP = 'false';
+    process.env.DOCKER_SOCKET_PATH = join(temporaryDirectory, 'docker.sock');
+    delete process.env.DOCKER_HOST;
     delete process.env.REBROID_SUPERVISOR_PID;
+    engine = await listenAsContainerEngine(process.env.DOCKER_SOCKET_PATH);
   });
 
   afterEach(async () => {
     if (app) {
       await app.close();
       app = null;
+    }
+    if (engine) {
+      const closed = once(engine, 'close');
+      engine.close();
+      engine.closeAllConnections();
+      await closed;
+      engine = null;
     }
     for (const key of envKeys) {
       const value = previousEnv[key];
@@ -701,7 +729,7 @@ describe('AppModule', () => {
       }),
       app.inject({
         method: 'GET',
-        url: '/api/v1/automations?ownerUserId=owner-1',
+        url: '/api/v1/automations/grid?ownerUserId=owner-1',
         headers,
       }),
     ]);
