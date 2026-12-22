@@ -1,3 +1,4 @@
+import { worksOnType } from '@rebroid/core/automation/machine-types'
 import { notFound } from 'next/navigation'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
@@ -6,14 +7,13 @@ import {
   requireAutomationUser
 } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
-import { runsOnKind } from '@/server/orchestrator/automations/target-permissions'
 import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
-import { enabledTargetKinds } from '@/shared/model/workflows/workflow-machine'
+import { availableTypes } from '@/shared/model/workflows/workflow-machine'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import {
@@ -107,19 +107,19 @@ export const loadWorkflowEditor = (id?: string) =>
             })
           : undefined
       ])
-      const targetKinds = enabledTargetKinds(feature => isFeatureEffective(manifest, feature))
+      const machineTypes = availableTypes(feature => isFeatureEffective(manifest, feature))
       return {
         initialAutomation,
         starts,
         canRun: hasPermission(user.permissions, 'automations:run'),
         initialCommands: commands.map(command => ({
           ...command,
-          notOffered: !targetKinds.some(kind => runsOnKind(kind, command))
+          notOffered: !machineTypes.some(type => worksOnType(type, command.needs))
         })),
-        targetKinds,
+        machineTypes,
         draftOwnerUserId: id === undefined ? user.ownerUserId : undefined,
         // AI drafts steps for devices only.
-        canUseAi: targetKinds.includes('device') && hasPermission(user.permissions, 'automations:run-ai'),
+        canUseAi: machineTypes.includes('android') && hasPermission(user.permissions, 'automations:run-ai'),
         canManageAi: user.isPlatformAdmin
       }
     },

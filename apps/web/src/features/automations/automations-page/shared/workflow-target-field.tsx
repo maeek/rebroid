@@ -14,7 +14,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { workflowMachineArtwork } from '@/shared/ui/automation/workflow-machine'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { WorkflowRunMachine, WorkflowRunTargets } from '@/shared/contracts/automation'
-import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 /** Fresh machines to run a workflow on; never cached between dialogs. */
 export const useWorkflowRunTargets = (queryKey: QueryKey) =>
@@ -26,12 +26,14 @@ export const useWorkflowRunTargets = (queryKey: QueryKey) =>
     retry: false
   })
 
-const kindCanRun = ({ kind }: WorkflowRunMachine, runsOn: readonly WorkflowTargetKind[]) =>
-  runsOn.includes(workflowMachineKinds[kind].target)
+/** Undefined or null while the type is not known: no machine can run it yet. */
+type KnownType = WorkflowMachineType | null | undefined
 
-/** Whether a workflow that runs on these kinds can run on the machine now. */
-export const canRunOnMachine = (machine: WorkflowRunMachine, runsOn: readonly WorkflowTargetKind[]) =>
-  !machine.unowned && kindCanRun(machine, runsOn)
+const isOfType = ({ kind }: WorkflowRunMachine, type: KnownType) => workflowMachineKinds[kind].type === type
+
+/** Whether a workflow of this type can run on the machine now. */
+export const canRunOnMachine = (machine: WorkflowRunMachine, type: KnownType) =>
+  !machine.unowned && isOfType(machine, type)
 
 /**
  * The machine field of a run dialog: the load failure with a retry, a loading line, `unavailable` when set, `empty`
@@ -40,14 +42,14 @@ export const canRunOnMachine = (machine: WorkflowRunMachine, runsOn: readonly Wo
  */
 export function WorkflowTargetField({
   options,
-  runsOn,
+  type,
   value,
   onValueChange,
   unavailable,
   empty
 }: {
   options: UseQueryResult<WorkflowRunTargets>
-  runsOn: readonly WorkflowTargetKind[]
+  type: KnownType
   value: string
   onValueChange: (value: string) => void
   unavailable?: ReactNode
@@ -74,7 +76,7 @@ export function WorkflowTargetField({
   if (options.isPending) return <p role='status'>{t('targetField.loading')}</p>
   if (unavailable) return unavailable
   const virtualMachinesFailed =
-    options.data.virtualMachinesUnavailable && runsOn.includes('virtual-machine') ? (
+    options.data.virtualMachinesUnavailable && type === 'virtual-machine' ? (
       <Notice
         tone='warning'
         title={t('targetField.virtualMachinesFailed')}
@@ -89,14 +91,14 @@ export function WorkflowTargetField({
     external: t('inventory.external')
   }
   const description = (machine: WorkflowRunMachine) => {
-    if (!kindCanRun(machine, runsOn))
+    if (!isOfType(machine, type))
       return t('targetField.cannotRun', { kind: machine.kind === 'virtual-machine' ? 'virtualMachine' : 'device' })
     if (machine.unowned) return t('targetField.noOwner')
     return machine.description ?? machine.id
   }
   const kinds = Object.keys(machineKinds) as MachineKindId[]
-  // An owner does not help a machine that could not run the steps anyway.
-  const unowned = targets.filter(machine => machine.unowned && kindCanRun(machine, runsOn)).length
+  // An owner does not help a machine that is of another type anyway.
+  const unowned = targets.filter(machine => machine.unowned && isOfType(machine, type)).length
   return (
     <div className='grid gap-2'>
       <FormField
@@ -116,7 +118,7 @@ export function WorkflowTargetField({
                 Artwork: workflowMachineArtwork(machine),
                 label: machine.name,
                 description: description(machine),
-                disabled: !canRunOnMachine(machine, runsOn),
+                disabled: !canRunOnMachine(machine, type),
                 group: groups[kind]
               }))
           )}

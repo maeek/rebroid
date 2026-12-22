@@ -55,7 +55,7 @@ export const authorizeAutomationExecution = async (input: {
   const defaultAiCapabilities = await assertDefinitionPermissions(
     user,
     input.definition,
-    external ? 'external' : undefined
+    external ? 'external' : 'device'
   )
   if (input.attachmentId) {
     if (input.operation !== 'attach' || input.profileMode || input.profileName) {

@@ -29,8 +29,10 @@ const queuedRun = {
   startedAt: null,
 };
 
+const inputs = [{ key: 'machine', type: 'android', required: true }];
+
 const runnable = {
-  definition: { spec: { steps: [] } },
+  definition: { spec: { inputs, steps: [] } },
   entity: { id: 'automation-1', ownerUserId: 'owner-1' },
   ephemeral: true,
 };

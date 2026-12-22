@@ -26,7 +26,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
 import { addWebhookListenerAction, createWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { runsOnDevices } from '@/shared/model/workflows/workflow-machine'
+import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { DevicesOnlyNotice } from '@/shared/ui/automation/devices-only-notice'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
 import {
@@ -103,7 +103,7 @@ export function AddTriggerDialog({
   }
 
   const creating = source === 'new' && !created
-  const devicesCanRun = runsOnDevices(workflow)
+  const devicesCanRun = isAndroidWorkflow(workflow)
   const ready =
     devicesCanRun &&
     workflow.inputRevision !== undefined &&

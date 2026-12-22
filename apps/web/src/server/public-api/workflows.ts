@@ -1,4 +1,5 @@
 import { createHash, createHmac } from 'node:crypto'
+import { workflowMachineTypes } from '@rebroid/core/automation/machine-types'
 import { maxWorkflowInputValueLength, workflowInputKeyPattern } from '@rebroid/core/automation/workflow-inputs'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -86,6 +87,7 @@ const schedule = z.strictObject({
 const workflowOption = z.object({
   id: z.string(),
   name: z.string(),
+  machineInputs: z.array(z.object({ key: z.string(), type: z.enum(workflowMachineTypes) })),
   inputRevision: z.int().nonnegative(),
   configuredSecrets: z.array(z.string()).optional(),
   inputs: z
@@ -137,6 +139,7 @@ export const workflowOperations = [
         name: z.string(),
         description: z.string().nullable(),
         tags: z.array(z.object({ name: z.string(), color: z.string() })),
+        machineInputs: workflowOption.shape.machineInputs,
         yaml: z.string(),
         definition: z.record(z.string(), z.unknown()),
         inputRevision: revision,

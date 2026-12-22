@@ -15,6 +15,8 @@ import { needsOf } from '../testing/command-registry';
 import { androidWorkflowTargets } from '../testing/android-workflow-targets';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 
+const machine = { key: 'machine', type: 'android', required: true };
+
 const run = {
   id: 'run-1',
   automationId: 'automation-1',
@@ -101,7 +103,10 @@ describe('AutomationRunnerService', () => {
       spec: { steps: [{ id: 'saved', uses: 'flow.log', with: {} }] },
     };
     const draftDefinition = {
-      spec: { steps: [{ id: 'draft', uses: 'flow.log', with: {} }] },
+      spec: {
+        inputs: [machine],
+        steps: [{ id: 'draft', uses: 'flow.log', with: {} }],
+      },
     } as never;
     const automation = {
       id: 'w',
@@ -350,7 +355,7 @@ describe('AutomationRunnerService', () => {
   it('refuses workflow and AI runs with the restore conflict once admission closes', async () => {
     const definition = {
       metadata: { name: 'test' },
-      spec: { steps: [] },
+      spec: { inputs: [machine], steps: [] },
     };
     const admission = new InstanceAdmissionService();
     const create = jest.fn();
@@ -396,7 +401,7 @@ describe('AutomationRunnerService', () => {
   it('keeps an enqueued run admitted until its execution finishes, so a restore waits for it', async () => {
     const definition = {
       metadata: { name: 'test' },
-      spec: { steps: [] },
+      spec: { inputs: [machine], steps: [] },
     };
     const admission = new InstanceAdmissionService();
     const execution = deferred();
@@ -429,7 +434,7 @@ describe('AutomationRunnerService', () => {
   it('requires a target before reserving a run', async () => {
     const definition = {
       metadata: { name: 'test' },
-      spec: { steps: [] },
+      spec: { inputs: [machine], steps: [] },
     } as never;
     const runnable = {
       definition,
@@ -452,7 +457,7 @@ describe('AutomationRunnerService', () => {
   it('reports a target reservation conflict to the caller', async () => {
     const definition = {
       metadata: { name: 'test' },
-      spec: { steps: [] },
+      spec: { inputs: [machine], steps: [] },
     } as never;
     const runnable = {
       definition,
@@ -506,7 +511,7 @@ describe('AutomationRunnerService', () => {
   it('records the ad hoc prompt before dispatching an ephemeral run', async () => {
     const definition = {
       metadata: { name: 'test' },
-      spec: { steps: [] },
+      spec: { inputs: [machine], steps: [] },
     } as never;
     const runnable = {
       definition,
@@ -584,7 +589,6 @@ describe('AutomationRunnerService', () => {
   ])(
     'runs a workflow from a captured copy only when it has values: $captured',
     async ({ inputs, captured }) => {
-      const machine = { key: 'machine', type: 'android', required: true };
       const { service, execution } = createService();
       await service.enqueue(
         {
@@ -609,7 +613,7 @@ describe('AutomationRunnerService', () => {
       ...run,
       definitionJson: storedDefinitionJson({
         metadata: { name: 'test' },
-        spec: { steps: [] },
+        spec: { inputs: [machine], steps: [] },
       }),
     };
     const queued = { ...run, status: AutomationRunStatus.Queued };
@@ -645,7 +649,7 @@ describe('AutomationRunnerService', () => {
   it('never dispatches when the admission transaction fails', async () => {
     const definition = {
       metadata: { name: 'test' },
-      spec: { steps: [] },
+      spec: { inputs: [machine], steps: [] },
     } as never;
     const runnable = {
       definition,
@@ -872,7 +876,7 @@ describe('AutomationRunnerService', () => {
   it('contains rejected execution dispatches', async () => {
     const definition = {
       metadata: { name: 'test' },
-      spec: { steps: [] },
+      spec: { inputs: [machine], steps: [] },
     } as never;
     const runnable = {
       definition,

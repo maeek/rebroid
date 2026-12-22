@@ -18,7 +18,12 @@ describe('workflow update input', () => {
   it('checks command permissions for both YAML preview and persistence', async () => {
     vi.mocked(orchestratorAutomationsClient.validateYaml).mockResolvedValue({
       valid: true,
-      definition: { spec: { steps: [{ uses: 'flow.wait', with: {} }] } }
+      definition: {
+        spec: {
+          inputs: [{ key: 'machine', type: 'android', required: true }],
+          steps: [{ uses: 'flow.wait', with: {} }]
+        }
+      }
     } as never)
     vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([
       { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: ['android'] }
@@ -39,7 +44,11 @@ describe('workflow update input', () => {
   })
   it('rejects alternate definitions before forwarding to the backend', async () => {
     await expect(
-      saveAutomationAction('workflow', { definition: { spec: { steps: [{ uses: 'android.adbShell' }] } } } as never)
+      saveAutomationAction('workflow', {
+        definition: {
+          spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [{ uses: 'android.adbShell' }] }
+        }
+      } as never)
     ).resolves.toMatchObject({ ok: false })
     expect(orchestratorAutomationsClient.update).not.toHaveBeenCalled()
   })

@@ -35,13 +35,14 @@ const invocation = { shortcutId: 'shortcut', shortcutRevision: 2, invocationKey:
 const inputWorkflow = {
   id: 'workflow',
   name: 'Show card',
-  runsOn: ['device'],
+  machineInputs: [{ key: 'machine', type: 'android' }],
   inputRevision: 2,
   configuredSecrets: ['savedKey'],
   definition: {
     spec: {
       steps: [],
       inputs: [
+        { key: 'machine', type: 'android', required: true },
         { key: 'city', type: 'text', required: true, default: 'Paris' },
         { key: 'savedKey', type: 'secret', required: true },
         { key: 'token', type: 'secret', required: true }
@@ -62,8 +63,8 @@ beforeEach(() => {
   vi.mocked(workflows.get).mockResolvedValue({
     id: 'workflow',
     name: 'Show card',
-    runsOn: ['device'],
-    definition: { spec: { steps: [] } }
+    machineInputs: [{ key: 'machine', type: 'android' }],
+    definition: { spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] } }
   } as never)
   vi.mocked(workflows.listCommands).mockResolvedValue([])
   vi.mocked(apps.listApplicationSummaries).mockResolvedValue([target] as never)
@@ -110,7 +111,10 @@ it('sends the current profile through managed startup and returns a silent resul
 
 it('runs a shortcut of a workflow whose only input is its machine without a review', async () => {
   const machine = { key: 'machine', type: 'android', required: true }
-  const workflow = (inputs: object[]) => ({ ...inputWorkflow, definition: { spec: { steps: [], inputs } } })
+  const workflow = (inputs: object[]) => ({
+    ...inputWorkflow,
+    definition: { spec: { steps: [], inputs } }
+  })
   vi.mocked(workflows.get).mockResolvedValue(workflow([machine]) as never)
   await expect(executeShortcut(user, managed, invocation)).resolves.toMatchObject({ runId: 'run' })
   expect(vi.mocked(workflows.run).mock.calls[0][2]).not.toHaveProperty('inputs')
@@ -138,10 +142,16 @@ it('opens a managed viewer through the successful run', async () => {
   ).resolves.toEqual({ runId: 'run', viewerHref: '/viewer/devices/target?run=run' })
 })
 
-it('does not save a shortcut for a workflow that no device can run', async () => {
-  vi.mocked(workflows.get).mockResolvedValue({ ...inputWorkflow, runsOn: ['virtual-machine'] } as never)
+it('does not save a shortcut for a workflow for virtual machines', async () => {
+  vi.mocked(workflows.get).mockResolvedValue({
+    ...inputWorkflow,
+    definition: { spec: { inputs: [{ key: 'machine', type: 'virtual-machine', required: true }], steps: [] } }
+  } as never)
   for (const shortcut of [managed, external])
-    await expect(validateShortcutExecution(user, shortcut)).rejects.toMatchObject({ code: 'validation' })
+    await expect(validateShortcutExecution(user, shortcut)).rejects.toMatchObject({
+      code: 'validation',
+      message: 'This workflow is for virtual machines and cannot run on a device.'
+    })
 })
 
 it('rejects saved secret, undeclared and stale text fields before persistence', async () => {

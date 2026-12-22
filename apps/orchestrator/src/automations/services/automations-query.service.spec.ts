@@ -3,7 +3,6 @@ import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { SerialQueue } from '../../common/serial-queue';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { orchestratorMigrations } from '../../database/migrations';
-import type { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import {
   Automation,
@@ -25,12 +24,7 @@ import { AutomationTriggersService } from './automation-triggers.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 
-/** `debug.log` runs on every kind and `machine.start` on a virtual machine. */
-const commands = {
-  needsOf: (uses: string) =>
-    ({ 'debug.log': [], 'machine.start': ['start'] })[uses] ?? ['android'],
-} as unknown as AutomationCommandRegistryService;
-const everyKind = ['device', 'virtual-machine'];
+const androidMachine = { key: 'machine', type: 'android' };
 
 describe('workflow run summaries', () => {
   let db: SerializedSqliteDataSource;
@@ -54,7 +48,7 @@ describe('workflow run summaries', () => {
     queries = new AutomationsQueryService(
       new AutomationsRepository(db.getRepository(Automation)),
       runs,
-      new AutomationsDtoMapper(definitions, commands),
+      new AutomationsDtoMapper(definitions),
     );
     await db.getRepository(Automation).insert({
       id: 'workflow',
@@ -84,7 +78,7 @@ describe('workflow run summaries', () => {
       {
         id: 'workflow',
         name: 'Check inventory',
-        runsOn: everyKind,
+        machineInputs: [androidMachine],
         inputs,
         inputRevision: 7,
         configuredSecrets: [],
@@ -123,35 +117,25 @@ describe('workflow run summaries', () => {
       expect(row).toMatchObject({ inputs: [title], configuredSecrets: [] });
   });
 
-  it('says which kinds of machine can run every step, wherever a workflow is offered', async () => {
-    const save = (id: string, uses: string[]) =>
-      db.getRepository(Automation).insert({
-        id,
-        ownerUserId: 'kinds',
-        name: id,
-        definitionJson: storedDefinitionJson({
-          metadata: {},
-          spec: {
-            steps: uses.map((use) => ({ id: use, uses: use, with: {} })),
-          },
-        }),
-      });
-    await save('start', ['machine.start', 'debug.log']);
-    await save('tap', ['android.tap']);
-    await save('both', ['machine.start', 'android.tap']);
+  it('names the machine to choose wherever a workflow is offered', async () => {
+    const machineInputs = [{ key: 'host', type: 'virtual-machine' }];
+    await db.getRepository(Automation).insert({
+      id: 'start',
+      ownerUserId: 'machines',
+      name: 'start',
+      definitionJson: storedDefinitionJson({
+        metadata: {},
+        spec: { inputs: [{ ...machineInputs[0], required: true }] },
+      }),
+    });
 
-    const expected = {
-      start: ['virtual-machine'],
-      tap: ['device'],
-      both: [],
-    };
-    const kinds = (rows: { id: string; runsOn: string[] }[]) =>
-      Object.fromEntries(rows.map(({ id, runsOn }) => [id, runsOn]));
-    expect(kinds(await queries.listOptions('kinds'))).toEqual(expected);
-    expect(kinds(await queries.listRunnableOptions('kinds'))).toEqual(expected);
-    expect((await queries.get('kinds', 'start')).runsOn).toEqual([
-      'virtual-machine',
-    ]);
+    for (const row of [
+      ...(await queries.listOptions('machines')),
+      ...(await queries.listRunnableOptions('machines')),
+      ...(await queries.listGrid({ ownerUserId: 'machines' })).items,
+      await queries.get('machines', 'start'),
+    ])
+      expect(row).toMatchObject({ id: 'start', machineInputs });
   });
 
   it('uses a bounded database page and keeps search, totals and owner facets consistent', async () => {
@@ -297,7 +281,7 @@ describe('workflow run summaries', () => {
       id: 'audit',
       name: 'Inventory audit',
       description: null,
-      runsOn: everyKind,
+      machineInputs: [androidMachine],
       inputRevision: 0,
       tags: definition.metadata.tags,
       topLevelStepCount: 3,
@@ -309,7 +293,7 @@ describe('workflow run summaries', () => {
     ).toEqual({
       id: 'audit',
       name: 'Inventory audit',
-      runsOn: everyKind,
+      machineInputs: [androidMachine],
       inputRevision: 0,
     });
     await expect(queries.listOptions('other-owner')).resolves.toEqual([]);
@@ -387,10 +371,7 @@ describe('workflow run summaries', () => {
       automations,
       triggers,
       {} as never,
-      new AutomationsDtoMapper(
-        new AutomationDefinitionService({} as never),
-        commands,
-      ),
+      new AutomationsDtoMapper(new AutomationDefinitionService({} as never)),
       {} as never,
       queries,
       {} as never,

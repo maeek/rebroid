@@ -29,7 +29,7 @@ import type {
   AutomationStepOutcomeKey,
   AutomationTag
 } from '@rebroid/core/automation/definition'
-import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 /** What happens after an action ends a certain way: a terminal action, or a branch of steps that then continues. */
 export type AutomationStepOutcomeForm = AutomationStepOutcomeAction | { steps: AutomationStepForm[] }
@@ -141,9 +141,9 @@ export const defaultStep = (
  */
 export const firstWorkflowAction = (
   commands: readonly AutomationCommand[],
-  targetKinds: readonly WorkflowTargetKind[]
+  machineTypes: readonly WorkflowMachineType[]
 ) => {
-  if (targetKinds.length > 1) return null
+  if (machineTypes.length > 1) return null
   const offered = commands.filter(command => !command.notOffered)
   return (
     offered.find(command => command.uses === 'android.viewerCommand') ??

@@ -453,5 +453,8 @@
   "devicesOnly": {
     "title": "Ten przepływ działa tylko na maszynach wirtualnych",
     "description": "Harmonogramy, webhooki i skróty uruchamiają przepływy na urządzeniach."
+  },
+  "machineType": {
+    "name": "{type, select, android {Android} docker {Docker} other {Maszyna wirtualna}}"
   }
 }

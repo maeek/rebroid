@@ -1,4 +1,4 @@
-import { workflowTargetKinds } from '@rebroid/core/automation/target-capabilities'
+import { workflowMachineTypes } from '@rebroid/core/automation/machine-types'
 import { z } from 'zod'
 import { contractObject, jsonObject } from '../response-schema'
 import type {
@@ -30,7 +30,7 @@ const lastStatusSchema = z.enum(['never_run', 'success', 'failed', 'running'])
 const runStatusSchema = z.enum(['queued', 'running', 'success', 'failed', 'canceled'])
 const runTriggerSchema = z.enum(['manual', 'api', 'schedule', 'webhook'])
 const targetKindSchema = z.enum(['managed', 'external', 'virtual-machine'])
-const runsOnSchema = z.array(z.enum(workflowTargetKinds))
+const machineInputsSchema = z.array(z.object({ key: z.string(), type: z.enum(workflowMachineTypes) })).min(1)
 const runEventTypeSchema = z.enum([
   'run.queued',
   'run.preparing',
@@ -85,13 +85,14 @@ export const automationOptionSchema = contractObject<AutomationOption>()({
   configuredSecrets: z.array(z.string()).optional(),
   id: z.string(),
   name: z.string(),
-  runsOn: runsOnSchema,
+  machineInputs: machineInputsSchema,
   description: z.string().nullable(),
   tags: z.array(jsonObject),
   topLevelStepCount: z.number()
 })
 
 const automationGridRowSchema = contractObject<AutomationGridRow>()({
+  machineInputs: machineInputsSchema,
   id: z.string(),
   ownerUserId: z.string(),
   name: z.string(),
@@ -121,11 +122,11 @@ export const runnableAutomationOptionSchema = contractObject<RunnableAutomationO
   configuredSecrets: z.array(z.string()).optional(),
   id: z.string(),
   name: z.string(),
-  runsOn: runsOnSchema
+  machineInputs: machineInputsSchema
 })
 
 export const automationSchema = contractObject<Automation>()({
-  runsOn: runsOnSchema,
+  machineInputs: machineInputsSchema,
   id: z.string(),
   ownerUserId: z.string(),
   name: z.string(),

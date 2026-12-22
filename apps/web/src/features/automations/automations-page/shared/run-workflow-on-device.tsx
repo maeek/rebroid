@@ -23,7 +23,7 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
-import { workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
+import { workflowMachineKey, workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
@@ -123,9 +123,10 @@ function WorkflowMachineChoices({
   const pending = useRef(false)
   const options = useWorkflowRunTargets(['workflow-run-targets', workflowId])
   const workflow = options.data?.workflows.find(item => item.id === workflowId)
+  const type = workflow && workflowMachineType(workflow)
   const inputs = useManualRunInputs(workflow)
   const target = options.data?.targets.find(
-    machine => workflowMachineKey(machine) === choice && canRunOnMachine(machine, workflow?.runsOn ?? [])
+    machine => workflowMachineKey(machine) === choice && canRunOnMachine(machine, type)
   )
   const ready = target && workflow && !options.isFetching && !options.error
   const navigate = (href: Route) => {
@@ -162,7 +163,7 @@ function WorkflowMachineChoices({
     }
   }
   // Before a choice the button says what every machine this workflow runs on has in common.
-  const runsFromHere = target ? target.kind === 'virtual-machine' : workflow?.runsOn.includes('device') === false
+  const runsFromHere = target ? target.kind === 'virtual-machine' : type === 'virtual-machine'
   const submit = () => {
     if (!ready) return
     // A device has its own run form, with its profile and start options.
@@ -173,7 +174,7 @@ function WorkflowMachineChoices({
     <>
       <WorkflowTargetField
         options={options}
-        runsOn={workflow?.runsOn ?? []}
+        type={type}
         value={target ? choice : ''}
         onValueChange={setChoice}
         unavailable={workflow ? null : <Notice>{t('runOnDevice.unavailable')}</Notice>}

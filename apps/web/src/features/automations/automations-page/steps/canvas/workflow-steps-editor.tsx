@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useReorderFeedback } from '@/hooks/use-reorder-feedback'
 import { toast } from '@/hooks/use-toast'
-import { useWorkflowStepLabel } from '@/i18n/catalog'
 import { cn } from '@/lib/utils'
+import { UnsupportedStepsNotice } from '../../editor/unsupported-steps-notice'
 import { WorkflowInputSettings } from '../../editor/workflow-input-settings'
 import { AutomationStepInspector } from '../inspector/automation-step-inspector'
 import { useMediaQuery } from '../inspector/use-media-query'
@@ -45,7 +45,7 @@ import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { StepMenuActions } from '../inspector/step-actions-menu'
 import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
 import type { AutomationCommand } from '@/shared/contracts/automation'
-import type { UnsupportedStep, WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 /** Whether a paste lands in a text field, which keeps it instead of the workflow taking it as a step. */
 const isEditablePasteTarget = (target: EventTarget | null) => {
@@ -64,7 +64,7 @@ const isEditablePasteTarget = (target: EventTarget | null) => {
 export function WorkflowStepsEditor({
   steps,
   referenceIssues,
-  conflict,
+  unsupported,
   commands,
   selectedStepKey,
   yamlStepKey,
@@ -79,8 +79,8 @@ export function WorkflowStepsEditor({
 }: {
   steps: AutomationStepForm[]
   referenceIssues?: ReadonlyMap<string, StepReferenceIssues>
-  /** When no machine can run all steps, the first one each kind cannot run. */
-  conflict?: Record<WorkflowTargetKind, UnsupportedStep> | null
+  /** The steps that do not work on the workflow's type of machine. */
+  unsupported?: { type: WorkflowMachineType; steps: string[] } | null
   commands: AutomationCommand[]
   selectedStepKey: string | null
   yamlStepKey: string | null
@@ -105,7 +105,6 @@ export function WorkflowStepsEditor({
   const [libraryDrawerOpen, setLibraryDrawerOpen] = useState(false)
   const canvasRef = useRef<WorkflowCanvasHandle | null>(null)
   const inspectorId = useId()
-  const stepLabel = useWorkflowStepLabel()
   const { reportMove, announcement } = useReorderFeedback(workspaceRef)
   const stepText = useStepText()
   const { t } = stepText
@@ -491,7 +490,7 @@ export function WorkflowStepsEditor({
           onAddStep={() => setLibraryDrawerOpen(true)}
           onFit={() => canvasRef.current?.fit()}
         />
-        {conflict || issueCount || hasInvalidSteps ? (
+        {unsupported || issueCount || hasInvalidSteps ? (
           <div
             className={cn(
               'pointer-events-none absolute inset-x-0 top-14 z-20 grid justify-items-center gap-2 px-2 xl:fixed',
@@ -503,21 +502,17 @@ export function WorkflowStepsEditor({
               (startSelected || selectedStep) && 'xl:right-[calc(var(--workflow-inspector-width)+0.5rem)]'
             )}
           >
-            {conflict ? (
+            {unsupported ? (
               // The notice's own background is translucent, and the canvas runs under it.
               <div
                 ref={trackNotice}
                 className='pointer-events-auto w-full max-w-xl rounded-control bg-background'
               >
-                <Notice
+                <UnsupportedStepsNotice
+                  type={unsupported.type}
+                  steps={unsupported.steps}
                   tone='danger'
-                  title={t('editor.noMachineTitle')}
-                >
-                  {t('editor.noMachine', {
-                    deviceStep: stepLabel(conflict['virtual-machine'].uses),
-                    machineStep: stepLabel(conflict.device.uses)
-                  })}
-                </Notice>
+                />
               </div>
             ) : null}
             {issueCount || hasInvalidSteps ? (

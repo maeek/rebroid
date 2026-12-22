@@ -14,7 +14,8 @@ vi.mock('@/lib/navigation/back-layers', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/navigation/back-layers')>()),
   afterClosingBackEntry: (fn: () => void) => fn()
 }))
-const workflow = { id: 'my-workflow', name: 'Check inventory', runsOn: ['device', 'virtual-machine'] }
+const workflow = { id: 'my-workflow', name: 'Check inventory', machineInputs: [{ key: 'machine', type: 'android' }] }
+const virtualMachineWorkflow = { ...workflow, machineInputs: [{ key: 'machine', type: 'virtual-machine' }] }
 
 beforeEach(() => vi.resetAllMocks())
 
@@ -41,7 +42,7 @@ it.each([
 
 it('runs on a virtual machine from the dialog with the inputs, and opens the run', async () => {
   vi.mocked(getBff).mockResolvedValue({
-    workflows: [{ ...workflow, inputRevision: 3, inputs: [{ key: 'version', type: 'text' }] }],
+    workflows: [{ ...virtualMachineWorkflow, inputRevision: 3, inputs: [{ key: 'version', type: 'text' }] }],
     targets: [{ kind: 'virtual-machine', hostId: 'lab', id: 'uuid', name: 'Build server', icon: null }]
   })
   vi.mocked(runOnVirtualMachineAction).mockResolvedValue(actionOk({ id: 'run-1' } as never))
@@ -65,9 +66,9 @@ it('runs on a virtual machine from the dialog with the inputs, and opens the run
   })
 })
 
-it('says Run from the start for a workflow that no device can run', async () => {
+it('says Run from the start for a workflow for virtual machines', async () => {
   vi.mocked(getBff).mockResolvedValue({
-    workflows: [{ ...workflow, runsOn: ['virtual-machine'] }],
+    workflows: [virtualMachineWorkflow],
     targets: [{ kind: 'virtual-machine', hostId: 'lab', id: 'uuid', name: 'Build server', icon: null }]
   })
   render(

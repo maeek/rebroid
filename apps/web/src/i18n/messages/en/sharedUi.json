@@ -453,5 +453,8 @@
   "devicesOnly": {
     "title": "This workflow runs on virtual machines only",
     "description": "Schedules, webhooks and shortcuts run workflows on devices."
+  },
+  "machineType": {
+    "name": "{type, select, android {Android} docker {Docker} other {Virtual machine}}"
   }
 }

@@ -135,7 +135,10 @@ describe('ChatTurnSaveWorkflowAction', () => {
       apiVersion: 'rebroid.io/automation/v3',
       kind: 'Workflow',
       metadata: { name: 'Open Android Settings' },
-      spec: { steps: [{ id: 'settings', uses: 'debug.log', with: { message: 'Settings is open.' } }] }
+      spec: {
+        inputs: [{ key: 'machine', type: 'android', required: true }],
+        steps: [{ id: 'settings', uses: 'debug.log', with: { message: 'Settings is open.' } }]
+      }
     }
     const yaml = buildYaml(definitionToForm(definition))
     const provider: AutomationAiModelCatalogProvider = {
@@ -164,7 +167,7 @@ describe('ChatTurnSaveWorkflowAction', () => {
         <AutomationEditorPage
           draftOwnerUserId='owner-1'
           initialCommands={[]}
-          targetKinds={['device']}
+          machineTypes={['android']}
           canUseAi={false}
           canManageAi={false}
         />
@@ -220,7 +223,7 @@ describe('ChatTurnSaveWorkflowAction', () => {
         <AutomationEditorPage
           draftOwnerUserId='owner-1'
           initialCommands={[]}
-          targetKinds={['device']}
+          machineTypes={['android']}
           canUseAi={false}
           canManageAi={false}
         />,

@@ -13,6 +13,7 @@ import { externalDeviceClient } from '@/server/orchestrator/external-devices/cli
 import { defaultUserPermissions } from '@/shared/permissions/permissions'
 import { authorizeAutomationExecution } from './authorize-execution'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 vi.mock('@/server/auth/user', () => ({ userService: { getUserById: vi.fn() } }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
@@ -24,11 +25,14 @@ vi.mock('@/server/orchestrator/external-devices/client', () => ({
 vi.mock('@/server/orchestrator/automations/client', () => ({
   orchestratorAutomationsClient: { listCommands: vi.fn(), listActiveRuns: vi.fn() }
 }))
+const machine = (type: WorkflowMachineType) => ({ key: 'machine', type, required: true as const })
 const input = {
   ownerUserId: 'user',
   targetDeviceId: 'app',
   operation: 'attach',
-  definition: { spec: { steps: [{ uses: 'flow.wait', with: {} }] } }
+  definition: {
+    spec: { inputs: [machine('android')], steps: [{ uses: 'flow.wait', with: {} }] }
+  }
 } as Parameters<typeof authorizeAutomationExecution>[0]
 const account = {
   id: 'user',
@@ -132,7 +136,10 @@ describe('execution authorization', () => {
       ...input,
       definition: {
         ...input.definition,
-        spec: { steps: [{ id: 'ai', uses: 'ai.run', with: { prompt: 'Wait', ...options } }] }
+        spec: {
+          inputs: [machine('android')],
+          steps: [{ id: 'ai', uses: 'ai.run', with: { prompt: 'Wait', ...options } }]
+        }
       }
     })
 
@@ -158,6 +165,7 @@ describe('execution authorization', () => {
         definition: {
           ...input.definition,
           spec: {
+            inputs: [machine('android')],
             steps: [
               {
                 id: 'repeat',
@@ -201,7 +209,10 @@ describe('execution authorization', () => {
     ] as never)
     const withSteps = (steps: AutomationDefinition['spec']['steps']) => ({
       ...input,
-      definition: { ...input.definition, spec: { steps } }
+      definition: {
+        ...input.definition,
+        spec: { inputs: [machine('android')], steps }
+      }
     })
     const shellStep = withSteps([{ id: 'shell', uses: 'android.adbShell', with: { command: 'id' } }])
     const rawShellStep = withSteps([
@@ -296,7 +307,12 @@ describe('execution authorization', () => {
         ownerUserId: 'user',
         operation: 'attach',
         target: { kind: 'virtual-machine', hostId: 'local', uuid: 'uuid' },
-        definition: { spec: { steps: uses.map(name => ({ id: name, uses: name, with: {} })) } } as never,
+        definition: {
+          spec: {
+            inputs: [machine('virtual-machine')],
+            steps: uses.map(name => ({ id: name, uses: name, with: {} }))
+          }
+        } as never,
         ...fields
       })
 
@@ -337,12 +353,31 @@ describe('execution authorization', () => {
         'android.key'
       ])
     })
-    it('refuses to save a step the account may use nowhere', async () => {
+    const checking = (user: never, type: WorkflowMachineType, uses: string, target?: 'device' | 'external') =>
+      assertDefinitionPermissions(
+        user,
+        { spec: { inputs: [machine(type)], steps: [{ id: 's', uses, with: {} }] } } as never,
+        target
+      )
+    it('checks the steps on the declared type when a workflow is saved', async () => {
       const user = withPermissions('virtual-machines:view')
-      const saving = (uses: string) =>
-        assertDefinitionPermissions(user, { spec: { steps: [{ id: 's', uses, with: {} }] } } as never)
-      await expect(saving('machine.start')).rejects.toMatchObject({ code: 'forbidden' })
-      await expect(saving('machine.waitForState')).resolves.toBeUndefined()
+      await expect(checking(user, 'virtual-machine', 'machine.start')).rejects.toMatchObject({ code: 'forbidden' })
+      await expect(checking(user, 'virtual-machine', 'machine.waitForState')).resolves.toBeUndefined()
+      await expect(checking(user, 'android', 'android.key')).resolves.toBeUndefined()
+      await expect(checking(user, 'android', 'machine.waitForState')).rejects.toThrow('cannot run on a device')
+      await expect(checking(user, 'docker', 'debug.log')).rejects.toMatchObject({ code: 'validation' })
+    })
+    it('refuses a workflow for virtual machines on every device, whatever its steps are', async () => {
+      const user = withPermissions('virtual-machines:view')
+      const refused = 'This workflow is for virtual machines and cannot run on a device.'
+      for (const target of ['device', 'external'] as const)
+        await expect(checking(user, 'virtual-machine', 'debug.log', target)).rejects.toThrow(refused)
+      const definition = { spec: { inputs: [machine('virtual-machine')], steps: [] } } as never
+      await expect(authorizeAutomationExecution({ ...input, definition })).rejects.toThrow(refused)
+      const android = { spec: { inputs: [machine('android')], steps: [] } } as never
+      await expect(authorize([], { definition: android })).rejects.toThrow(
+        'This workflow is for Android and cannot run on a virtual machine.'
+      )
     })
   })
   it('checks permission when the profile was explicitly selected', async () => {

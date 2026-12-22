@@ -37,7 +37,7 @@ const openWorld = async (database: string, migrate = true) => {
     ),
   );
   const workflows = new AutomationsRepository(db.getRepository(Automation));
-  const mapper = new AutomationsDtoMapper(definitions, registry);
+  const mapper = new AutomationsDtoMapper(definitions);
   const queries = new AutomationsQueryService(
     workflows,
     new AutomationRunsRepository(

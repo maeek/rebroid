@@ -13,18 +13,13 @@ import { PageTrail } from '@/shared/ui/page/page-trail'
 import { WorkspaceSearchSlot } from '@/shared/ui/workspace-search/header-slot'
 import { handleEditorHistoryShortcut, type useAutomationEditorHistory } from './use-automation-editor-history'
 import styles from './workflow-editor-workspace.module.css'
-import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
-
-const runsOnText = (kinds: readonly WorkflowTargetKind[]) => {
-  if (kinds.length > 1) return 'both'
-  return kinds[0] === 'virtual-machine' ? 'virtualMachine' : 'device'
-}
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export const WorkflowEditorWorkspace = ({
   title,
   actions,
   runAction,
-  runsOn = [],
+  type,
   children,
   yamlOpen,
   disabled = false,
@@ -36,8 +31,8 @@ export const WorkflowEditorWorkspace = ({
   actions: ReactNode
   /** Runs the workflow; sits beside undo and redo. */
   runAction?: ReactNode
-  /** The kinds of machine that can run the workflow, or null while it loads. */
-  runsOn?: readonly WorkflowTargetKind[] | null
+  /** What the workflow runs on, or null until that is known. */
+  type: WorkflowMachineType | null
   children: ReactNode
   yamlOpen: boolean
   disabled?: boolean
@@ -47,6 +42,7 @@ export const WorkflowEditorWorkspace = ({
 }) => {
   // On xl the toolbar floats as panels in both modes, so switching between the canvas and YAML moves nothing.
   const t = useTranslations('automationEditor.workspace')
+  const typeName = useTranslations('sharedUi.machineType')
   const workspaceRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLElement>(null)
 
@@ -125,15 +121,16 @@ export const WorkflowEditorWorkspace = ({
             }
           />
           {/* Holds the line's place while the workflow loads. */}
-          {runsOn === null ? <Skeleton className='my-0.5 h-4 w-36 max-w-full xl:ml-3' /> : null}
-          {runsOn?.length ? (
+          {type === null ? (
+            <Skeleton className='my-0.5 h-4 w-28 max-w-full xl:ml-3' />
+          ) : (
             <p
-              data-workflow-runs-on=''
+              data-workflow-type=''
               className='text-sm text-foreground-muted xl:ml-3 xl:shrink-0 xl:border-l xl:border-border xl:pl-3'
             >
-              {t('runsOn', { kinds: runsOnText(runsOn) })}
+              {t('type', { type: typeName('name', { type }) })}
             </p>
-          ) : null}
+          )}
         </div>
         <div
           role='group'

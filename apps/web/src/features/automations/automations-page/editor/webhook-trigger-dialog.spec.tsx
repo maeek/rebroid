@@ -9,13 +9,13 @@ vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
   createWebhookAction: vi.fn()
 }))
 
-const dialog = (runsOn: AutomationOption['runsOn']) => (
+const dialog = (machineInputs: AutomationOption['machineInputs']) => (
   <AddTriggerDialog
     open
     onOpenChange={() => undefined}
     canWebhook
     onSchedule={() => undefined}
-    workflow={{ id: 'w', name: 'Start server', runsOn, description: null, tags: [], topLevelStepCount: 1 }}
+    workflow={{ id: 'w', name: 'Start server', machineInputs, description: null, tags: [], topLevelStepCount: 1 }}
     endpoints={[]}
     targets={[]}
     canStart={false}
@@ -25,10 +25,10 @@ const dialog = (runsOn: AutomationOption['runsOn']) => (
   />
 )
 
-it('offers no trigger for a workflow that only virtual machines can run', () => {
-  const { rerender } = render(dialog(['device']))
+it('offers no trigger for a workflow for virtual machines', () => {
+  const { rerender } = render(dialog([{ key: 'machine', type: 'android' }]))
   expect(screen.getByRole('button', { name: /^Schedule/ })).toBeVisible()
-  rerender(dialog(['virtual-machine']))
+  rerender(dialog([{ key: 'machine', type: 'virtual-machine' }]))
   expect(screen.queryByRole('button', { name: /^Schedule/ })).toBeNull()
   expect(screen.getByText('Schedules, webhooks and shortcuts run workflows on devices.')).toBeVisible()
 })

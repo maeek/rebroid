@@ -63,7 +63,13 @@ test('chooses a device for a saved workflow before visiting its run form', async
         ok: true,
         requestId: 'preview',
         data: {
-          workflows: [{ id: 'preview-workflow', name: 'Daily inventory check', runsOn: ['device'] }],
+          workflows: [
+            {
+              id: 'preview-workflow',
+              name: 'Daily inventory check',
+              machineInputs: [{ key: 'machine', type: 'android' }]
+            }
+          ],
           targets: [{ kind: 'external', id: 'preview-device', name: 'Shop phone' }]
         }
       }
@@ -101,7 +107,13 @@ test('offers virtual machines beside devices and says why one cannot run the wor
         ok: true,
         requestId: 'preview',
         data: {
-          workflows: [{ id: 'preview-workflow', name: 'Daily inventory check', runsOn: ['virtual-machine'] }],
+          workflows: [
+            {
+              id: 'preview-workflow',
+              name: 'Daily inventory check',
+              machineInputs: [{ key: 'machine', type: 'virtual-machine' }]
+            }
+          ],
           targets: [
             { kind: 'managed', id: 'phone', name: 'Shop phone' },
             { ...machine, id: 'build', name: 'Build server' },

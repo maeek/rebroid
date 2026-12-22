@@ -60,17 +60,17 @@ it('checks management access before either editor read', async () => {
 })
 
 it.each([
-  { on: ['feature.android'], targetKinds: ['device'], hidden: ['machine.start'], canUseAi: true },
-  { on: ['feature.virtual-machines'], targetKinds: ['virtual-machine'], hidden: ['android.tap'], canUseAi: false },
+  { on: ['feature.android'], machineTypes: ['android'], hidden: ['machine.start'], canUseAi: true },
+  { on: ['feature.virtual-machines'], machineTypes: ['virtual-machine'], hidden: ['android.tap'], canUseAi: false },
   {
     on: ['feature.android', 'feature.virtual-machines'],
-    targetKinds: ['device', 'virtual-machine'],
+    machineTypes: ['android', 'virtual-machine'],
     hidden: [],
     canUseAi: true
   }
 ])(
   'offers only steps that a kind of machine that is on can run: $on',
-  async ({ on, targetKinds, hidden, canUseAi }) => {
+  async ({ on, machineTypes, hidden, canUseAi }) => {
     vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({
       ownerUserId: 'owner',
       isPlatformAdmin: false,
@@ -97,7 +97,7 @@ it.each([
     })
     const result = await loadWorkflowEditor()
     if (!result.ok) throw new Error(result.error.message)
-    expect(result.data).toMatchObject({ targetKinds, canUseAi })
+    expect(result.data).toMatchObject({ machineTypes, canUseAi })
     expect(result.data.initialCommands).toHaveLength(3)
     expect(result.data.initialCommands.flatMap(({ uses, notOffered }) => (notOffered ? [uses] : []))).toEqual(hidden)
   }

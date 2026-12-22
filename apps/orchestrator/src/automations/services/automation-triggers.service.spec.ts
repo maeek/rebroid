@@ -19,7 +19,6 @@ import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { WORKFLOW_TARGETS } from '../../workflow-targets/contracts/workflow-targets.port';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import { androidWorkflowTargets } from '../testing/android-workflow-targets';
-import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationTriggerSchedulerService } from './automation-trigger-scheduler.service';
@@ -68,10 +67,6 @@ describe('trigger configuration', () => {
       providers: [
         AutomationTriggersService,
         AutomationsDtoMapper,
-        {
-          provide: AutomationCommandRegistryService,
-          useValue: { needsOf: () => [] },
-        },
         {
           provide: AutomationTriggersRepository,
           useValue: repository,
@@ -151,6 +146,25 @@ describe('trigger configuration', () => {
         ).resolves.toMatchObject({ name: 'Renamed', enabled: false });
       },
     );
+  });
+
+  it('can still be renamed and turned off on a connected phone after its workflow changed its type', async () => {
+    assertOwnerAccess
+      .mockResolvedValueOnce({ kind: 'external' })
+      .mockResolvedValueOnce({ kind: 'external' });
+    const { id } = await service.create(input);
+    getEntity.mockResolvedValue({
+      id: input.automationId,
+      definitionJson: storedDefinitionJson({
+        spec: {
+          inputs: [{ key: 'machine', type: 'virtual-machine', required: true }],
+          steps: [{ id: 'start', uses: 'machine.start', with: {} }],
+        },
+      }),
+    });
+    await expect(
+      service.update('owner', id, { name: 'Renamed', enabled: false }),
+    ).resolves.toMatchObject({ name: 'Renamed', enabled: false });
   });
 
   it('schedules a workflow whose only input is its machine without a value for it', async () => {

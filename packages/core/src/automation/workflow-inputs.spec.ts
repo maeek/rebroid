@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 import type { WorkflowInputDeclaration } from "./definition";
-import { machineInputs, valueInputs } from "./workflow-inputs";
+import { machineInputs, machineTypeOf, valueInputs } from "./workflow-inputs";
 
 const machine = {
   key: "machine",
@@ -18,6 +18,7 @@ describe("workflow inputs", () => {
     const inputs = [values[0], machine, values[1]];
     assert.deepEqual(valueInputs(inputs), values);
     assert.deepEqual(machineInputs(inputs), [machine]);
+    assert.equal(machineTypeOf({ spec: { inputs, steps: [] } }), machine.type);
     assert.deepEqual(
       [valueInputs(undefined), machineInputs(undefined)],
       [[], []],

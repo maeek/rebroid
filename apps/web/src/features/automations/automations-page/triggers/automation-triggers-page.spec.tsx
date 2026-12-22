@@ -367,12 +367,16 @@ describe('Triggers editor workflow', () => {
     )
   })
 
-  it('explains that schedules run on devices when the workflow fits virtual machines only', async () => {
+  it('keeps a schedule editable after its workflow changed to virtual machines, but not on another device', async () => {
+    const other = { ...applicationPreview, id: 'owned', name: 'Owned worker' }
+    vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(previewTrigger))
     render(
       <AutomationTriggersPage
         initialApplications={[applicationPreview]}
-        targetApps={[applicationPreview]}
-        initialAutomations={[{ ...previewWorkflowOption, runsOn: ['virtual-machine'] }]}
+        targetApps={[applicationPreview, other]}
+        initialAutomations={[
+          { ...previewWorkflowOption, machineInputs: [{ key: 'machine', type: 'virtual-machine' }] }
+        ]}
         triggersPage={{
           items: [previewTrigger],
           total: 1,
@@ -386,7 +390,23 @@ describe('Triggers editor workflow', () => {
     fireEvent.click(screen.getByRole('button', { name: previewTrigger.name }))
     const dialog = within(await screen.findByRole('dialog', { name: 'Edit schedule' }))
     expect(dialog.getByText('Schedules, webhooks and shortcuts run workflows on devices.')).toBeVisible()
-    expect(dialog.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+    const save = dialog.getByRole('button', { name: 'Save changes' })
+    const target = dialog.getByRole('combobox', { name: /Target device/ })
+    const choose = async (name: string) => {
+      fireEvent.click(target)
+      fireEvent.input(target, { target: { value: name } })
+      fireEvent.click(await screen.findByRole('option', { name: new RegExp(name) }))
+    }
+    await choose('Owned worker')
+    expect(save).toBeDisabled()
+    await choose(applicationPreview.name)
+    fireEvent.click(dialog.getByRole('switch', { name: /^Enabled/ }))
+    fireEvent.click(save)
+    await waitFor(() =>
+      expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id, {
+        enabled: !previewTrigger.enabled
+      })
+    )
   })
 
   it.each([true, false])('repairs obsolete overrides with current text inputs present: %s', async hasTextInput => {

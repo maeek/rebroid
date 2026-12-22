@@ -16,7 +16,7 @@ import type {
 } from '@/shared/contracts/automation'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
 import type { WebhookDelivery, WebhookEndpoint } from '@/shared/contracts/webhooks'
-import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export interface AutomationsListPageProps {
   loading?: boolean
@@ -52,8 +52,8 @@ export interface AutomationEditorPageProps {
   initialAutomation?: Automation | null
   draftOwnerUserId?: string
   initialCommands: AutomationCommand[]
-  /** The kinds of machine that are on. */
-  targetKinds: WorkflowTargetKind[]
+  /** The types a workflow can have here. */
+  machineTypes: WorkflowMachineType[]
   canRun?: boolean
   canUseAi: boolean
   canManageAi: boolean

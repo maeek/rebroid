@@ -30,7 +30,7 @@ describe('private execution authorization endpoint', () => {
         body: JSON.stringify({
           ownerUserId: 'u',
           targetDeviceId: 'a',
-          definition: { spec: { steps: [] } },
+          definition: { spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] } },
           operation: 'start'
         })
       })
@@ -49,7 +49,7 @@ describe('private execution authorization endpoint', () => {
           headers: { 'x-orchestrator-secret': 'secret' },
           body: JSON.stringify({
             ownerUserId: 'u',
-            definition: { spec: { steps: [] } },
+            definition: { spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] } },
             operation: 'attach',
             ...fields
           })
@@ -82,7 +82,7 @@ describe('private execution authorization endpoint', () => {
         body: JSON.stringify({
           ownerUserId: 'u',
           targetDeviceId: 'a',
-          definition: { spec: { steps: [] } },
+          definition: { spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] } },
           startPolicy: 'start-if-needed'
         })
       })
@@ -106,7 +106,7 @@ describe('private execution authorization endpoint', () => {
           body: JSON.stringify({
             ownerUserId: 'u',
             targetDeviceId: 'a',
-            definition: { spec: { steps: [] } },
+            definition: { spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] } },
             operation: 'attach'
           })
         })

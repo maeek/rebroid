@@ -4,7 +4,7 @@ import type { ShortcutOptions } from '@/shared/contracts/workflow-shortcut'
 
 type Workflow = ShortcutOptions['workflows'][number]
 const workflow = (id: string, name: string, extra: Partial<Workflow> = {}) =>
-  ({ id, name, runsOn: ['device'], ...extra }) as Workflow
+  ({ id, name, machineInputs: [{ key: 'machine', type: 'android' }], ...extra }) as Workflow
 const workflows = [workflow('a', 'Show card'), workflow('b', 'Check parking')]
 
 describe('shortcutDraftReducer', () => {
@@ -74,6 +74,12 @@ describe('shortcutDraftInput', () => {
   it('does not save a workflow that only virtual machines can run', () => {
     const draft = { ...initialShortcutDraft(), name: 'Start server' }
     expect(canSaveShortcutDraft(draft, workflows[0], target)).toBe(true)
-    expect(canSaveShortcutDraft(draft, { ...workflows[0], runsOn: ['virtual-machine'] }, target)).toBe(false)
+    expect(
+      canSaveShortcutDraft(
+        draft,
+        { ...workflows[0], machineInputs: [{ key: 'machine', type: 'virtual-machine' }] },
+        target
+      )
+    ).toBe(false)
   })
 })

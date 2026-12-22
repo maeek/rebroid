@@ -22965,6 +22965,27 @@
           "with"
         ]
       },
+      "WorkflowMachineRequestDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "android",
+              "docker",
+              "virtual-machine"
+            ],
+            "description": "The type of machine the workflow runs on."
+          }
+        },
+        "required": [
+          "key",
+          "type"
+        ]
+      },
       "AutomationGridRowDto": {
         "type": "object",
         "properties": {
@@ -22980,6 +23001,12 @@
           "description": {
             "type": "string",
             "nullable": true
+          },
+          "machineInputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowMachineRequestDto"
+            }
           },
           "tags": {
             "type": "array",
@@ -23030,6 +23057,7 @@
           "ownerUserId",
           "name",
           "description",
+          "machineInputs",
           "tags",
           "lastRunAt",
           "lastRunId",
@@ -23121,15 +23149,10 @@
       "AutomationOptionDto": {
         "type": "object",
         "properties": {
-          "runsOn": {
+          "machineInputs": {
             "type": "array",
-            "description": "The kinds of machine that can run every step.",
             "items": {
-              "type": "string",
-              "enum": [
-                "device",
-                "virtual-machine"
-              ]
+              "$ref": "#/components/schemas/WorkflowMachineRequestDto"
             }
           },
           "inputRevision": {
@@ -23170,7 +23193,7 @@
           }
         },
         "required": [
-          "runsOn",
+          "machineInputs",
           "id",
           "name",
           "description",
@@ -23181,15 +23204,10 @@
       "RunnableAutomationOptionDto": {
         "type": "object",
         "properties": {
-          "runsOn": {
+          "machineInputs": {
             "type": "array",
-            "description": "The kinds of machine that can run every step.",
             "items": {
-              "type": "string",
-              "enum": [
-                "device",
-                "virtual-machine"
-              ]
+              "$ref": "#/components/schemas/WorkflowMachineRequestDto"
             }
           },
           "inputRevision": {
@@ -23216,7 +23234,7 @@
           }
         },
         "required": [
-          "runsOn",
+          "machineInputs",
           "id",
           "name"
         ]
@@ -23268,6 +23286,12 @@
             "type": "string",
             "nullable": true
           },
+          "machineInputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowMachineRequestDto"
+            }
+          },
           "tags": {
             "type": "array",
             "items": {
@@ -23301,17 +23325,6 @@
           "updatedAt": {
             "type": "string"
           },
-          "runsOn": {
-            "type": "array",
-            "description": "The kinds of machine that can run every step.",
-            "items": {
-              "type": "string",
-              "enum": [
-                "device",
-                "virtual-machine"
-              ]
-            }
-          },
           "configuredSecrets": {
             "type": "array",
             "items": {
@@ -23333,6 +23346,7 @@
           "ownerUserId",
           "name",
           "description",
+          "machineInputs",
           "tags",
           "lastRunAt",
           "lastRunId",
@@ -23340,7 +23354,6 @@
           "lastError",
           "createdAt",
           "updatedAt",
-          "runsOn",
           "definition",
           "yaml"
         ]

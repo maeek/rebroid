@@ -44,6 +44,18 @@ export class WorkflowValueInputDto {
   default?: string;
 }
 
+/** A machine to choose for each run. There is one for now. */
+export class WorkflowMachineRequestDto {
+  @ApiProperty()
+  key!: string;
+
+  @ApiProperty({
+    enum: workflowMachineTypes,
+    description: 'The type of machine the workflow runs on.',
+  })
+  type!: WorkflowMachineType;
+}
+
 class WorkflowInputDeclarationDto {
   @ApiProperty()
   key!: string;

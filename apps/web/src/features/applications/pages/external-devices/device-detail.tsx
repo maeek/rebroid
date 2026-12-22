@@ -18,7 +18,7 @@ import { externalDeviceHref, linkedAttachment } from '@/shared/model/application
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { runSelectorPattern } from '@/shared/model/input-limits'
 import { firstSearchParamValue } from '@/shared/model/search-params'
-import { runsOnDevices } from '@/shared/model/workflows/workflow-machine'
+import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { hasPermission } from '@/shared/permissions/permissions'
 import {
   canInspectWorkflowRuns,
@@ -178,7 +178,7 @@ export const externalDeviceSectionPage =
         const runnable = attachment
           ? await orchestratorAutomationsClient.listRunnableOptions(user.ownerUserId).catch(() => [])
           : []
-        const workflows = runnable.filter(runsOnDevices)
+        const workflows = runnable.filter(isAndroidWorkflow)
         let workflowRun: ReactNode = requiresConnection
         if (attachment && workflows.length) {
           workflowRun = (

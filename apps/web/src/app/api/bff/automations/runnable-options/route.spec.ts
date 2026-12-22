@@ -11,9 +11,9 @@ vi.mock('@/server/orchestrator/automations/client', () => ({
 it('leaves out workflows that a device cannot run', async () => {
   vi.mocked(requireAutomationUser, { partial: true }).mockResolvedValue({ ownerUserId: 'owner' })
   vi.mocked(orchestratorAutomationsClient.listRunnableOptions, { partial: true, deep: true }).mockResolvedValue([
-    { id: 'tap', runsOn: ['device'] },
-    { id: 'start', runsOn: ['virtual-machine'] },
-    { id: 'log', runsOn: ['device', 'virtual-machine'] }
+    { id: 'tap', machineInputs: [{ key: 'machine', type: 'android' }] },
+    { id: 'start', machineInputs: [{ key: 'machine', type: 'virtual-machine' }] },
+    { id: 'log', machineInputs: [{ key: 'machine', type: 'android' }] }
   ])
   const body = (await (await GET()).json()) as { data: { id: string }[] }
   expect(body.data.map(({ id }) => id)).toEqual(['tap', 'log'])

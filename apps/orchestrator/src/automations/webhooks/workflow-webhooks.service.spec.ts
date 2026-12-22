@@ -833,13 +833,13 @@ it('requires the reviewed workflow revision on listener creation and update, inc
   }
 });
 
-it('refuses a listener on a device for a workflow that switches a virtual machine', async () => {
+it('refuses a listener on a device for a workflow for virtual machines', async () => {
   const { db, listen } = await fixture({
-    steps: [{ id: 'boot', uses: 'machine.start', with: {} }],
+    inputs: [{ key: 'machine', type: 'virtual-machine', required: true }],
   });
   try {
     await expect(listen('first')).rejects.toThrow(
-      'cannot run on a device because of its steps "boot" (machine.start)',
+      'This workflow is for virtual machines and cannot run on a device.',
     );
   } finally {
     await db.destroy();

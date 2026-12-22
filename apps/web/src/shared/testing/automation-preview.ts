@@ -7,17 +7,18 @@ export const previewWorkflowOption: AutomationOption = {
   id: 'preview-workflow',
   name: 'Daily inventory check',
   description: null,
-  runsOn: ['device'],
+  machineInputs: [{ key: 'machine', type: 'android' }],
   tags: [],
   topLevelStepCount: 0
 }
 
-const { id, name, description, tags } = previewWorkflowOption
+const { id, name, description, tags, machineInputs } = previewWorkflowOption
 const previewSummary = {
   id,
   name,
   description,
   tags,
+  machineInputs,
   ownerUserId: 'preview-owner',
   lastRunAt: null,
   lastRunId: null,
@@ -31,7 +32,6 @@ export const previewWorkflowGridRow: AutomationGridRow = { ...previewSummary, st
 
 export const previewWorkflow: Automation = {
   ...previewSummary,
-  runsOn: previewWorkflowOption.runsOn,
   definition: {
     apiVersion: AUTOMATION_API_VERSION,
     kind: AUTOMATION_KIND,

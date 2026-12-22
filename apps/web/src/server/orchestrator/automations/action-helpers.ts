@@ -5,6 +5,7 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { assertPermission } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import { allPermissionIds, hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 import { requireOwnedRuntimeContext, ownedRuntimeControlMessage } from '../applications/actions/common/action-helpers'
@@ -12,7 +13,13 @@ import { externalDeviceClient } from '../external-devices/client'
 import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { orchestratorAutomationsClient } from './client'
-import { assertMayRunOnVirtualMachine, mayRunOnSomeKind, runsOnKind } from './target-permissions'
+import {
+  assertMayRunOnKind,
+  assertWorkflowType,
+  mayRunOnSomeKind,
+  runsOnKind,
+  targetKindOf
+} from './target-permissions'
 import type { AutomationCommand, RunAutomationInput } from '@/shared/contracts/automation'
 
 type CurrentAutomationUser = Pick<Awaited<ReturnType<typeof getCurrentUserContext>>, 'permissions' | 'isPlatformAdmin'>
@@ -87,13 +94,18 @@ export const assertExternalCommandPermission = (user: CurrentAutomationUser, use
   }
 }
 
-/** Checks every step of a workflow, on the kind of target when it is known. */
+/**
+ * Checks every step of a workflow on the type of machine it declares. `target` is what it is about to run on, which
+ * has to be of that type; without one the workflow is only being saved.
+ */
 export const assertDefinitionPermissions = async (
   user: CurrentAutomationUser,
   definition: AutomationDefinition,
-  target?: 'external' | 'virtual-machine'
+  target?: 'device' | 'external' | 'virtual-machine'
 ) => {
   const external = target === 'external'
+  if (target) assertWorkflowType(definition, external ? 'device' : target)
+  const kind = targetKindOf(definition)
   if (external) {
     assertAutomationPermission(user, 'devices:use-external')
     const issue = externalDefinitionIssue(definition)
@@ -116,13 +128,7 @@ export const assertDefinitionPermissions = async (
       }
       assertAutomationPermission(user, permission)
     }
-    if (target === 'virtual-machine') assertMayRunOnVirtualMachine(user.permissions, command)
-    else if (!mayRunOnSomeKind(user.permissions, command)) {
-      throw new PublicActionError(`You do not have permission to use "${uses}" in a workflow.`, {
-        code: 'forbidden',
-        status: 403
-      })
-    }
+    assertMayRunOnKind(user.permissions, kind, command)
     if (command.administratorOnly && !user.isPlatformAdmin) throw administratorOnlyError()
   }
   visitAutomationSteps(definition.spec.steps, step => {
@@ -233,7 +239,13 @@ export const requireRunnableWorkflow = async (
   user: CurrentAutomationUser & { ownerUserId: string },
   automationId: string,
   target: RunAutomationInput,
-  options?: { manualRun: true; unattended?: true; definition?: AutomationDefinition }
+  options?: {
+    manualRun?: true
+    unattended?: true
+    definition?: AutomationDefinition
+    /** The schedule already has this workflow and this device, and only the rest of it changes. */
+    stored?: boolean
+  }
 ) => {
   if (options?.manualRun && target.startPolicy === 'start-if-needed') {
     assertAutomationPermission(user, 'applications:start')
@@ -249,8 +261,10 @@ export const requireRunnableWorkflow = async (
     })
   }
   const workflow = await orchestratorAutomationsClient.get(user.ownerUserId, automationId)
+  // A schedule cannot run once its workflow is for another type, but it can still be renamed or turned off.
+  if (options?.stored && !isAndroidWorkflow(workflow)) return workflow
   // A draft run checks the steps it will actually run.
-  await assertDefinitionPermissions(user, options?.definition ?? workflow.definition, external && 'external')
+  await assertDefinitionPermissions(user, options?.definition ?? workflow.definition, external ? 'external' : 'device')
   return workflow
 }
 

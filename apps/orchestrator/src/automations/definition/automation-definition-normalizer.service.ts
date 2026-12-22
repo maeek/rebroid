@@ -26,9 +26,10 @@ import {
 } from '../condition/automation-condition.service';
 import { acceptsWorkflowInput } from '@rebroid/core/automation/command-registry';
 import {
-  targetConflict,
-  type UnsupportedStep,
-} from '@rebroid/core/automation/target-capabilities';
+  machineTypeOffers,
+  machineTypePurpose,
+} from '@rebroid/core/automation/machine-types';
+import { unsupportedSteps } from '@rebroid/core/automation/target-capabilities';
 import {
   automationDefinitionFormat,
   automationDefinitionKinds,
@@ -36,12 +37,16 @@ import {
   upgradeAutomationDefinition,
 } from '@rebroid/core/automation/definition-upgrade';
 import { controlStepOutputs } from '@rebroid/core/automation/metadata';
-import { isMachineInput } from '@rebroid/core/automation/workflow-inputs';
+import {
+  isMachineInput,
+  machineTypeOf,
+} from '@rebroid/core/automation/workflow-inputs';
 import {
   workflowInputDeclarations,
   workflowInputReference,
 } from './workflow-inputs';
 import { normalizeActionInputs } from './automation-action-input-bindings';
+import { namedSteps } from './named-steps';
 import { currentAutomationDefinitionFormat } from './stored-automation-definition';
 import { normalizeAutomationTags } from '../tags/automation-tags';
 import {
@@ -109,18 +114,20 @@ export class AutomationDefinitionNormalizerService {
       metadata,
       spec: { inputs, steps },
     };
-    this.assertSomeTargetRuns(definition);
+    this.assertStepsFitType(definition);
     return definition;
   }
 
-  private assertSomeTargetRuns(definition: AutomationDefinition) {
-    const conflict = targetConflict(definition, (uses) =>
-      this.registry.needsOf(uses),
+  private assertStepsFitType(definition: AutomationDefinition) {
+    const type = machineTypeOf(definition);
+    const steps = unsupportedSteps(
+      definition,
+      (uses) => this.registry.needsOf(uses),
+      machineTypeOffers(type),
     );
-    if (!conflict) return;
-    const named = ({ id, uses }: UnsupportedStep) => `"${id}" (${uses})`;
+    if (steps.length === 0) return;
     throw new BadRequestException(
-      `No machine can run all steps of this workflow: a device cannot run ${named(conflict.device)} and a virtual machine cannot run ${named(conflict['virtual-machine'])}.`,
+      `${machineTypePurpose(type)}. These steps do not work there: ${namedSteps(steps)}.`,
     );
   }
 

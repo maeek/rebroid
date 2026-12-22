@@ -52,7 +52,7 @@ beforeEach(() => {
   })
   vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
     id: 'workflow',
-    definition: { spec: { steps: [] } }
+    definition: { spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] } }
   } as never)
   vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
   vi.mocked(readVisibleVirtualMachines).mockResolvedValue(null)
@@ -155,7 +155,12 @@ it('runs an editor draft only with edit permission and checks the draft steps, n
   const draft = 'apiVersion: rebroid.io/automation/v3'
   vi.mocked(orchestratorAutomationsClient.validateYaml).mockResolvedValue({
     valid: true,
-    definition: { spec: { steps: [{ id: 'shell', uses: 'android.adbShell', with: {} }] } },
+    definition: {
+      spec: {
+        inputs: [{ key: 'machine', type: 'android', required: true }],
+        steps: [{ id: 'shell', uses: 'android.adbShell', with: {} }]
+      }
+    },
     yaml: draft,
     errors: []
   } as never)
@@ -219,7 +224,7 @@ it("runs from the editor on the external device's current verified connection", 
 const uuid = '7d1c0c5e-0000-4000-8000-000000000001'
 const onVirtualMachine = { target: { kind: 'virtual-machine' as const, hostId: 'lab', uuid } }
 
-it('runs on a virtual machine only with the permission of every step on that kind', async () => {
+it('runs on a virtual machine only a workflow for them, with the permission of every step', async () => {
   const command = (uses: string, needs: string[]) => ({
     uses,
     needs,
@@ -230,10 +235,12 @@ it('runs on a virtual machine only with the permission of every step on that kin
     command('machine.start', ['start']),
     command('android.tap', ['android'])
   ])
-  const steps = (uses: string) =>
+  const steps = (uses: string, type = 'virtual-machine') =>
     vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
       id: 'workflow',
-      definition: { spec: { steps: [{ id: 'step', uses, with: {} }] } }
+      definition: {
+        spec: { inputs: [{ key: 'machine', type, required: true }], steps: [{ id: 'step', uses, with: {} }] }
+      }
     } as never)
   const run = () => runOnVirtualMachineAction('workflow', onVirtualMachine)
   steps('machine.start')
@@ -245,6 +252,9 @@ it('runs on a virtual machine only with the permission of every step on that kin
   steps('android.tap')
   await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'validation' } })
   expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
+  steps('machine.start', 'android')
+  await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'validation' } })
+  expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
   steps('machine.start')
   await expect(run()).resolves.toMatchObject({ ok: true })
   expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', onVirtualMachine)
@@ -252,6 +262,10 @@ it('runs on a virtual machine only with the permission of every step on that kin
 })
 
 it('records the name of the virtual machine a run is on', async () => {
+  vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
+    id: 'workflow',
+    definition: { spec: { inputs: [{ key: 'machine', type: 'virtual-machine', required: true }], steps: [] } }
+  } as never)
   signIn({ 'automations:run': true, 'virtual-machines:view': true })
   vi.mocked(orchestratorAutomationsClient.run, { partial: true }).mockResolvedValue({
     id: 'run',
@@ -291,7 +305,7 @@ it('needs the manage permission to run an unsaved draft on a virtual machine', a
   await expect(run()).resolves.toMatchObject({ ok: false, error: { status: 403 } })
   signIn({ 'automations:run': true, 'automations:manage': true, 'virtual-machines:view': true })
   vi.mocked(orchestratorAutomationsClient.validateYaml, { partial: true }).mockResolvedValue({
-    definition: { spec: { steps: [] } } as never
+    definition: { spec: { inputs: [{ key: 'machine', type: 'virtual-machine', required: true }], steps: [] } } as never
   })
   await expect(run()).resolves.toMatchObject({ ok: true })
   expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', {

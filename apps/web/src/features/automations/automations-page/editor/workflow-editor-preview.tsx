@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { summaryOutput } from '@rebroid/core/automation/command-registry'
-import { valueInputs } from '@rebroid/core/automation/workflow-inputs'
+import { machineTypeOf, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
@@ -14,10 +14,10 @@ import { AutomationDetailsSection } from './automation-details-section'
 import { AutomationEditorActions } from './automation-editor-actions'
 import { AutomationYamlEditorSection } from './automation-yaml-editor-section'
 import { defaultForm, defaultStep, type AutomationFormState } from './builder-utils'
+import { unsupportedStepsFor } from './unsupported-steps'
 import { useAutomationEditorHistory } from './use-automation-editor-history'
 import { useAutomationEditorSelection } from './use-automation-editor-selection'
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
-import { workflowFit } from './workflow-fit'
 import { WorkflowInputsProvider } from './workflow-input-settings'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -83,7 +83,8 @@ export const WorkflowEditorPreview = ({
   const hasBrokenReferences = !yamlOpen && referenceIssues.size > 0
   const updateForm = (patch: Partial<AutomationFormState>) =>
     commitEditorChange(snapshot => ({ ...snapshot, form: { ...snapshot.form, ...patch } }))
-  const fit = workflowFit(visualDefinition, previewCommands)
+  const type = visualDefinition && machineTypeOf(visualDefinition)
+  const unsupportedSteps = type ? unsupportedStepsFor(type, visualDefinition, previewCommands) : []
   const workflowId = form.id
   const selection = useAutomationEditorSelection(form.steps)
   const toggleYaml = () =>
@@ -91,7 +92,7 @@ export const WorkflowEditorPreview = ({
   return (
     <WorkflowEditorWorkspace
       title={form.name.trim() || t('newWorkflow')}
-      runsOn={fit?.runsOn}
+      type={type}
       onRename={name => updateForm({ name })}
       runAction={workflowId ? <RunWorkflowOnDevice workflow={{ id: workflowId, name: form.name }} /> : undefined}
       actions={
@@ -103,7 +104,7 @@ export const WorkflowEditorPreview = ({
             />
           }
           busy={false}
-          canSaveOrExport={yamlOpen || (!hasBrokenReferences && !fit?.conflict && visualYaml !== null)}
+          canSaveOrExport={yamlOpen || (!hasBrokenReferences && unsupportedSteps.length === 0 && visualYaml !== null)}
           canDraftFromPrompt={canDraftFromPrompt}
           canDelete={!creating}
           yamlOpen={yamlOpen}
@@ -138,7 +139,7 @@ export const WorkflowEditorPreview = ({
             history={history}
             steps={form.steps}
             referenceIssues={referenceIssues}
-            conflict={fit?.conflict}
+            unsupported={type && unsupportedSteps.length > 0 ? { type, steps: unsupportedSteps } : null}
             commands={previewCommands}
             selectedStepKey={selection.selectedStepKey}
             yamlStepKey={selection.yamlStepKey}

@@ -62,7 +62,8 @@ it('checks the saved profile for omitted fields in a trigger patch', async () =>
 
 it('preserves explicit profile clears and audits only fields sent to the orchestrator', async () => {
   vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
-    definition: { spec: { steps: [] } }
+    machineInputs: [{ key: 'machine', type: 'android' }],
+    definition: { spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] } }
   } as unknown as Automation)
   vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
   vi.mocked(orchestratorAutomationsClient.updateTrigger).mockResolvedValue({
@@ -124,7 +125,8 @@ it('runs the other schedules when one needs a permission the account lacks', asy
     } as unknown as AutomationTrigger)
   )
   vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
-    definition: { spec: { steps: [] } }
+    machineInputs: [{ key: 'machine', type: 'android' }],
+    definition: { spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] } }
   } as unknown as Automation)
   vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
   vi.mocked(orchestratorAutomationsClient.runTrigger).mockImplementation((_, id) =>
@@ -147,7 +149,8 @@ it('changes only the enabled state of the chosen schedules', async () => {
     targetDeviceId: 'app'
   } as AutomationTrigger)
   vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
-    definition: { spec: { steps: [] } }
+    machineInputs: [{ key: 'machine', type: 'android' }],
+    definition: { spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] } }
   } as unknown as Automation)
   vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
   vi.mocked(orchestratorAutomationsClient.updateTrigger).mockImplementation((_, id) =>
@@ -161,4 +164,26 @@ it('changes only the enabled state of the chosen schedules', async () => {
     ['owner', 'first', { enabled: false }],
     ['owner', 'last', { enabled: false }]
   ])
+})
+
+it('still pauses and renames a schedule whose workflow is now for virtual machines, and nothing more', async () => {
+  vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
+    machineInputs: [{ key: 'machine', type: 'virtual-machine' }],
+    definition: { spec: { inputs: [{ key: 'machine', type: 'virtual-machine', required: true }], steps: [] } }
+  } as unknown as Automation)
+  vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
+  vi.mocked(orchestratorAutomationsClient.updateTrigger).mockResolvedValue({ id: 'trigger' } as AutomationTrigger)
+  vi.mocked(orchestratorAutomationsClient.getTrigger).mockResolvedValue({
+    automationId: 'workflow',
+    targetDeviceId: 'app'
+  } as AutomationTrigger)
+  await expect(updateAutomationTriggerAction('trigger', { name: 'Paused', enabled: false })).resolves.toMatchObject({
+    ok: true
+  })
+  for (const changed of [{ targetDeviceId: 'other' }, { automationId: 'another' }])
+    await expect(updateAutomationTriggerAction('trigger', changed)).resolves.toMatchObject({
+      ok: false,
+      error: { message: 'This workflow is for virtual machines and cannot run on a device.' }
+    })
+  expect(orchestratorAutomationsClient.updateTrigger).toHaveBeenCalledTimes(1)
 })

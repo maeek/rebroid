@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { valueInputs } from '@rebroid/core/automation/workflow-inputs'
+import { machineTypeOf, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -25,6 +25,7 @@ import {
   type PendingAutomationDraft
 } from '@/shared/model/automation-draft/pending-automation-draft'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { UnsavedChangesDialog } from '@/shared/ui/unsaved-changes-dialog'
 import { TestWorkflowOnDevice, type WorkflowTestRun } from '../shared/test-workflow-on-device'
@@ -44,13 +45,13 @@ import {
   type AutomationFormState,
   type AutomationStepForm
 } from './builder-utils'
+import { unsupportedStepsFor } from './unsupported-steps'
 import { useAutomationAiDraft } from './use-automation-ai-draft'
 import { useAutomationEditorDraft } from './use-automation-editor-draft'
 import { useAutomationEditorHistory } from './use-automation-editor-history'
 import { useAutomationEditorSelection } from './use-automation-editor-selection'
 import { downloadWorkflowYaml, useAutomationWorkflowFiles } from './use-automation-workflow-files'
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
-import { shownTargetKinds, workflowFit } from './workflow-fit'
 import { WorkflowInputsProvider } from './workflow-input-settings'
 import { WorkflowStartSection } from './workflow-starts'
 import type { AutomationEditorPageProps, WorkflowLastRun } from './types'
@@ -62,7 +63,7 @@ export function AutomationEditorPage({
   starts,
   draftOwnerUserId,
   initialCommands,
-  targetKinds,
+  machineTypes,
   canUseAi,
   canRun = false,
   canManageAi
@@ -74,7 +75,7 @@ export function AutomationEditorPage({
   const [initialForm] = useState(() =>
     initialAutomation
       ? automationToForm(initialAutomation)
-      : defaultForm(firstWorkflowAction(initialCommands, targetKinds), t('newWorkflow'))
+      : defaultForm(firstWorkflowAction(initialCommands, machineTypes), t('newWorkflow'))
   )
   const history = useAutomationEditorHistory(initialForm)
   const {
@@ -93,7 +94,11 @@ export function AutomationEditorPage({
     () => collectStepReferenceIssues(form.steps, initialCommands, valueInputs(form.inputs)),
     [form.steps, initialCommands, form.inputs]
   )
-  const visualFit = useMemo(() => workflowFit(visualDefinition, initialCommands), [visualDefinition, initialCommands])
+  const visualType = visualDefinition && machineTypeOf(visualDefinition)
+  const unsupportedSteps = useMemo(
+    () => (visualType ? unsupportedStepsFor(visualType, visualDefinition, initialCommands) : []),
+    [visualType, visualDefinition, initialCommands]
+  )
   const { resetSelectionForSteps, selectedStepKey, setSelectedStepKey, setYamlStepKey, yamlStepKey } =
     useAutomationEditorSelection(form.steps)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -139,24 +144,18 @@ export function AutomationEditorPage({
     yamlDraft,
     visualYaml,
     hasBrokenReferences: referenceIssues.size > 0,
-    fitsNoMachine: Boolean(visualFit?.conflict),
+    hasUnsupportedSteps: unsupportedSteps.length > 0,
     saving,
     validateImmediately: incomingDraft?.yaml === yamlDraft,
     changeEditorView
   })
   const { currentYaml, yamlForSaveOrExport, toggleYamlEditor, visualError, yamlError, yamlPending } = draft
-  const validatedFit = useMemo(
-    () => workflowFit(draft.validatedDefinition, initialCommands),
-    [draft.validatedDefinition, initialCommands]
-  )
-  const hasDefinition = Boolean(yamlOpen ? draft.validatedDefinition : visualDefinition)
-  const currentFit = yamlOpen ? validatedFit : visualFit
+  const yamlType = draft.validatedDefinition && machineTypeOf(draft.validatedDefinition)
+  const currentType = yamlOpen ? yamlType : visualType
   // Text that is still being checked or has an error says nothing new, so the last answer stays.
-  const [lastFit, setLastFit] = useState(visualFit)
-  if (hasDefinition && currentFit !== lastFit) setLastFit(currentFit)
-  const fit = hasDefinition ? currentFit : lastFit
-  const runsOn = fit?.runsOn ?? automation?.runsOn ?? []
-  const shownKinds = shownTargetKinds(runsOn, targetKinds)
+  const [lastType, setLastType] = useState(automation ? workflowMachineType(automation) : visualType)
+  if (currentType && currentType !== lastType) setLastType(currentType)
+  const machineType = currentType ?? lastType
   const saveInFlight = useRef(false)
   const saveFeedback = useSaveFeedback(currentYaml)
   const navigation = useUnsavedNavigation({
@@ -219,7 +218,7 @@ export function AutomationEditorPage({
     // A draft handed over through browser storage is applied once, before the first paint.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIncomingDraft(pendingDraft)
-    setLastFit(null)
+    setLastType(null)
     commitEditorChange(snapshot => ({ ...snapshot, yamlOpen: true, yamlDraft: pendingDraft.yaml }))
   }, [isNew, draftOwnerUserId, commitEditorChange])
 
@@ -369,7 +368,7 @@ export function AutomationEditorPage({
       <TestWorkflowOnDevice
         workflow={automation}
         inputs={valueInputs(form.inputs)}
-        runsOn={runsOn}
+        type={machineType}
         unsaved={hasUnsavedChanges}
         draftYaml={currentYaml}
         open={reviewRunOpen}
@@ -400,7 +399,7 @@ export function AutomationEditorPage({
     <>
       <WorkflowEditorWorkspace
         title={title}
-        runsOn={shownKinds}
+        type={machineType}
         onRename={name => updateForm({ name })}
         runAction={runAction}
         actions={
@@ -492,7 +491,9 @@ export function AutomationEditorPage({
                   startChips={startChips}
                   steps={form.steps}
                   referenceIssues={referenceIssues}
-                  conflict={visualFit?.conflict}
+                  unsupported={
+                    unsupportedSteps.length > 0 && visualType ? { type: visualType, steps: unsupportedSteps } : null
+                  }
                   commands={initialCommands}
                   selectedStepKey={selectedStepKey}
                   yamlStepKey={yamlStepKey}

@@ -1,7 +1,7 @@
 import { machineKinds, type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import type { AutomationRun, WorkflowMachine, WorkflowMachineRef } from '@/shared/contracts/automation'
 import type { FeatureCheck } from '@/shared/navigation/area'
-import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 type RunTarget = Pick<AutomationRun, 'targetKind' | 'targetDeviceId' | 'targetHostId'>
 
@@ -28,23 +28,28 @@ export const workflowMachineLookup = (machines: readonly WorkflowMachine[]) => {
   }
 }
 
-/** The kind in the Machines list, and what a workflow's steps are checked against. */
+/** The kind in the Machines list, and the type of workflow the machine runs. */
 export const workflowMachineKinds: Record<
   WorkflowMachine['kind'],
-  { listed: MachineKindId; target: WorkflowTargetKind }
+  { listed: MachineKindId; type: WorkflowMachineType }
 > = {
-  managed: { listed: 'android', target: 'device' },
-  external: { listed: 'external', target: 'device' },
-  'virtual-machine': { listed: 'virtual-machine', target: 'virtual-machine' }
+  managed: { listed: 'android', type: 'android' },
+  external: { listed: 'external', type: 'android' },
+  'virtual-machine': { listed: 'virtual-machine', type: 'virtual-machine' }
 }
 
-/** The kinds of target that are on, by the feature of any machine of that kind. Devices when none is. */
-export const enabledTargetKinds = (enabled: FeatureCheck): WorkflowTargetKind[] => {
-  const kinds = Object.values(workflowMachineKinds)
+/** The types a workflow can have here: those with a kind of machine that is on. Android when none is. */
+export const availableTypes = (enabled: FeatureCheck): WorkflowMachineType[] => {
+  const types = Object.values(workflowMachineKinds)
     .filter(({ listed }) => enabled(machineKinds[listed].feature))
-    .map(({ target }) => target)
-  return kinds.length ? [...new Set(kinds)] : ['device']
+    .map(({ type }) => type)
+  return types.length ? [...new Set(types)] : ['android']
 }
 
-/** Schedules, webhooks, shortcuts and a device's own pages run workflows on devices only. */
-export const runsOnDevices = ({ runsOn }: { runsOn: readonly WorkflowTargetKind[] }) => runsOn.includes('device')
+type TypedWorkflow = { machineInputs: readonly { type: WorkflowMachineType }[] }
+
+/** The type of machine a workflow is for. */
+export const workflowMachineType = ({ machineInputs }: TypedWorkflow) => machineInputs[0].type
+
+/** Schedules, webhooks, shortcuts and a device's own pages run workflows for Android only. */
+export const isAndroidWorkflow = (workflow: TypedWorkflow) => workflowMachineType(workflow) === 'android'

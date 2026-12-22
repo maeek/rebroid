@@ -1,6 +1,5 @@
 import type { AutomationCommandEditorMetadata } from '@rebroid/core/automation/command-registry'
 import type { AutomationCommandOutput, AutomationDefinition, AutomationTag } from '@rebroid/core/automation/definition'
-import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 import type { VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
@@ -19,8 +18,8 @@ export type WorkflowMachine =
   | { kind: 'virtual-machine'; hostId: string; id: string; name: string; icon: string | null }
 
 export interface Automation {
-  /** The kinds of machine that can run every step. */
-  runsOn: WorkflowTargetKind[]
+  /** The machines to choose for each run, with their type. One for now. */
+  machineInputs: OrchestratorApiSchemas['WorkflowMachineRequestDto'][]
   configuredSecrets?: string[]
   inputRevision?: number
   id: string

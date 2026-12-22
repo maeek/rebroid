@@ -3,7 +3,6 @@ import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
 import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
-import { runsOnDevices } from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
@@ -74,15 +73,13 @@ async function resolveShortcut(user: ShortcutUser, shortcut: WorkflowShortcutInp
   await assertDefinitionPermissions(
     user,
     workflow.definition,
-    shortcut.target.kind === 'external' ? 'external' : undefined
+    shortcut.target.kind === 'external' ? 'external' : 'device'
   )
   return { workflow, ...target }
 }
 
 export async function validateShortcutExecution(user: ShortcutUser, shortcut: WorkflowShortcutInput) {
   const { workflow, targetName } = await resolveShortcut(user, shortcut, false)
-  if (!runsOnDevices(workflow))
-    throw new PublicActionError('This workflow has steps that a device cannot run.', { code: 'validation' })
   const settings = shortcut.inputSettings
   if (settings) {
     if (settings.revision !== (workflow.inputRevision ?? 0))
@@ -120,7 +117,7 @@ export async function executeShortcut(
   const option: RunnableAutomationOption = {
     id: workflow.id,
     name: workflow.name,
-    runsOn: workflow.runsOn,
+    machineInputs: workflow.machineInputs,
     inputs: valueInputs(workflow.definition.spec.inputs),
     inputRevision: workflow.inputRevision ?? 0,
     configuredSecrets: workflow.configuredSecrets

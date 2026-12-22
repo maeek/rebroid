@@ -15,7 +15,7 @@ vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
 const workflow = {
   id: 'w',
   name: 'Prepare release',
-  runsOn: ['device'],
+  machineInputs: [{ key: 'machine', type: 'android' }],
   description: null,
   tags: [],
   topLevelStepCount: 0,
@@ -127,7 +127,7 @@ it('says why a new listener cannot use a workflow for virtual machines', async (
     <WebhookListenerDialog
       endpointId='endpoint'
       workflows={[]}
-      fixedWorkflow={{ ...workflow, runsOn: ['virtual-machine'], inputRevision: 4 }}
+      fixedWorkflow={{ ...workflow, machineInputs: [{ key: 'machine', type: 'virtual-machine' }], inputRevision: 4 }}
       targets={[{ id: 'phone', name: 'Shop phone', transport: 'tcp', verified: true }]}
       canStart={false}
       canSwitchProfile={false}

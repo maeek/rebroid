@@ -1,4 +1,5 @@
 import type { AutomationCommandOutputMetadata } from '@rebroid/core/automation/definition';
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
 import { AutomationConditionService } from '../condition/automation-condition.service';
 import { AutomationDefinitionNormalizerService } from './automation-definition-normalizer.service';
 
@@ -69,17 +70,42 @@ const alwaysTrue = {
 };
 
 describe('AutomationDefinitionNormalizerService', () => {
-  it('refuses steps that no single machine can run and names them', () => {
-    const { registry, service } = createService();
-    registry.needsOf.mockImplementation((uses) =>
-      uses === 'machine.start' ? ['start'] : ['android'],
-    );
-    const start = { id: 'start', uses: 'machine.start', with: {} };
-    const tap = { id: 'tap', uses: 'android.tap', with: {} };
-    expect(service.normalize(definition([start])).spec.steps).toHaveLength(1);
-    expect(() => service.normalize(definition([start, tap]))).toThrow(
-      'a device cannot run "start" (machine.start) and a virtual machine cannot run "tap" (android.tap).',
-    );
+  describe('steps against the declared type', () => {
+    const step = (id: string, uses: string) => ({ id, uses, with: {} });
+    const start = step('start', 'machine.start');
+    const tap = step('tap', 'android.tap');
+    const normalize = (type: string, steps: object[]) => {
+      const { registry, service } = createService();
+      const needs: Record<string, TargetCapability[]> = {
+        'machine.start': ['start'],
+        'debug.log': [],
+      };
+      registry.needsOf.mockImplementation((uses) => needs[uses] ?? ['android']);
+      return service.normalize({
+        ...definition(steps),
+        spec: { inputs: [{ key: 'machine', type }], steps },
+      });
+    };
+
+    it('takes the steps of the type and those that work anywhere', () => {
+      for (const [type, steps] of [
+        ['android', [tap, logStep('log')]],
+        ['virtual-machine', [start, logStep('log')]],
+      ] as const)
+        expect(normalize(type, [...steps]).spec.steps).toHaveLength(2);
+    });
+
+    it('names the others', () => {
+      expect(() => normalize('android', [tap, start])).toThrow(
+        'This workflow is for Android. These steps do not work there: "start" (machine.start).',
+      );
+      const taps = Array.from({ length: 8 }, (_, index) =>
+        step(`tap-${index + 1}`, 'android.tap'),
+      );
+      expect(() => normalize('virtual-machine', [start, ...taps])).toThrow(
+        'This workflow is for virtual machines. These steps do not work there: "tap-1" (android.tap), "tap-2" (android.tap), "tap-3" (android.tap), "tap-4" (android.tap), "tap-5" (android.tap) and 3 more.',
+      );
+    });
   });
 
   describe('step outcomes', () => {

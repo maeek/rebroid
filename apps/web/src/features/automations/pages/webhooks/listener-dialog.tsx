@@ -23,7 +23,7 @@ import {
   updateWebhookListenerAction
 } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { runsOnDevices } from '@/shared/model/workflows/workflow-machine'
+import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { DevicesOnlyNotice } from '@/shared/ui/automation/devices-only-notice'
 import {
   triggerWorkflowOption,
@@ -70,7 +70,7 @@ export const WebhookListenerDialog = ({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const device = target.device ?? targets.find(item => item.id === listener?.targetDeviceId)
-  const mayAdd = Boolean(target.device && workflow && runsOnDevices(workflow))
+  const mayAdd = Boolean(target.device && workflow && isAndroidWorkflow(workflow))
   function changeOpen(next: boolean) {
     if (pending) return
     if (next) {

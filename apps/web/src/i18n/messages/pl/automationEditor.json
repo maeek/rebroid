@@ -54,7 +54,7 @@
     "mode": "Tryb edytora",
     "visualMode": "Edytor wizualny",
     "yamlMode": "YAML",
-    "runsOn": "{kinds, select, virtualMachine {Działa na maszynach wirtualnych} both {Działa na urządzeniach i maszynach wirtualnych} other {Działa na urządzeniach}}"
+    "type": "Typ: {type}"
   },
   "aiDraft": {
     "title": "Utwórz szkic przepływu z AI",
@@ -214,5 +214,9 @@
     "creating": "Tworzenie…",
     "adding": "Dodawanie…",
     "createAndAdd": "Utwórz webhook i dodaj wyzwalacz"
+  },
+  "unsupportedSteps": {
+    "title": "Te kroki nie działają na {type, select, android {Androidzie} other {maszynach wirtualnych}}",
+    "steps": "{steps}{more, plural, =0 {} other { i jeszcze #}}"
   }
 }

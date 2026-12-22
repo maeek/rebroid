@@ -13,7 +13,10 @@ import {
 } from '../dto/automation.dto';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
-import { AutomationsDtoMapper } from './automations-dto-mapper.service';
+import {
+  AutomationsDtoMapper,
+  machineRequests,
+} from './automations-dto-mapper.service';
 
 @Injectable()
 export class AutomationsQueryService {
@@ -40,7 +43,7 @@ export class AutomationsQueryService {
           id,
           name,
           description,
-          runsOn: this.mapper.runsOn(definition),
+          machineInputs: machineRequests(definition.spec.inputs),
           inputRevision,
           ...(inputs.length > 0 && {
             inputs,
@@ -66,7 +69,7 @@ export class AutomationsQueryService {
         return {
           id,
           name,
-          runsOn: this.mapper.runsOn(definition),
+          machineInputs: machineRequests(definition.spec.inputs),
           inputRevision,
           ...(inputs.length > 0 && {
             inputs,
@@ -91,7 +94,7 @@ export class AutomationsQueryService {
         return {
           ...this.mapper.automationSummary(
             automation,
-            definition.metadata.tags ?? [],
+            definition,
             automation.latestRun,
           ),
           stepCount: countAutomationSteps(definition.spec.steps),

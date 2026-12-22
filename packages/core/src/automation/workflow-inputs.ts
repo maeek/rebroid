@@ -1,9 +1,13 @@
 import type {
+  AutomationDefinition,
   WorkflowInputDeclaration,
   WorkflowMachineInput,
   WorkflowValueInput,
 } from "./definition";
-import { isWorkflowMachineType } from "./machine-types";
+import {
+  isWorkflowMachineType,
+  type WorkflowMachineType,
+} from "./machine-types";
 
 /** The most text and secret inputs a workflow can declare. */
 export const maxWorkflowInputs = 32;
@@ -32,3 +36,9 @@ export const valueInputs = (inputs: Inputs = []): WorkflowValueInput[] =>
 
 export const machineInputs = (inputs: Inputs = []): WorkflowMachineInput[] =>
   inputs.filter(isMachineInput);
+
+/** The type of a definition that passed the normalizer or the upgrade. */
+export const machineTypeOf = ({
+  spec,
+}: Pick<AutomationDefinition, "spec">): WorkflowMachineType =>
+  machineInputs(spec.inputs)[0].type;

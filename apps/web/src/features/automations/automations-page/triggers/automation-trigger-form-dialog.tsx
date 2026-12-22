@@ -8,7 +8,7 @@ import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/u
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { runsOnDevices } from '@/shared/model/workflows/workflow-machine'
+import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { DevicesOnlyNotice } from '@/shared/ui/automation/devices-only-notice'
 import {
   TriggerDescriptionFields,
@@ -60,7 +60,14 @@ export function AutomationTriggerFormDialog({
   const t = useTranslations('automationTriggers.form')
   const tOptions = useTranslations('automationTriggers.options')
   const selectedWorkflow = automations.find(automation => automation.id === form?.automationId)
-  const validTarget = Boolean(selectedApplication && selectedWorkflow && runsOnDevices(selectedWorkflow))
+  // One that is already stored can still be renamed or turned off after its workflow changed its type.
+  const storedTarget =
+    Boolean(form?.id) &&
+    form?.automationId === baseline?.automationId &&
+    form?.targetDeviceId === baseline?.targetDeviceId
+  const validTarget = Boolean(
+    selectedApplication && selectedWorkflow && (storedTarget || isAndroidWorkflow(selectedWorkflow))
+  )
   const fieldProps = { saving, onUpdateForm }
   const targetProps = { ...fieldProps, baseline, applications, selectedApplication, onUpdateTargetApplication }
   const inputProps = { selectedWorkflow, onUpdateForm }

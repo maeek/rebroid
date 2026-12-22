@@ -6350,11 +6350,20 @@ export interface components {
             };
             timeoutMs?: number;
         };
+        WorkflowMachineRequestDto: {
+            key: string;
+            /**
+             * @description The type of machine the workflow runs on.
+             * @enum {string}
+             */
+            type: "android" | "docker" | "virtual-machine";
+        };
         AutomationGridRowDto: {
             id: string;
             ownerUserId: string;
             name: string;
             description: string | null;
+            machineInputs: components["schemas"]["WorkflowMachineRequestDto"][];
             tags: components["schemas"]["AutomationTagDto"][];
             lastRunAt: string | null;
             lastRunId: string | null;
@@ -6386,8 +6395,7 @@ export interface components {
             default?: string;
         };
         AutomationOptionDto: {
-            /** @description The kinds of machine that can run every step. */
-            runsOn: ("device" | "virtual-machine")[];
+            machineInputs: components["schemas"]["WorkflowMachineRequestDto"][];
             inputRevision?: number;
             inputs?: components["schemas"]["WorkflowValueInputDto"][];
             configuredSecrets?: string[];
@@ -6398,8 +6406,7 @@ export interface components {
             topLevelStepCount: number;
         };
         RunnableAutomationOptionDto: {
-            /** @description The kinds of machine that can run every step. */
-            runsOn: ("device" | "virtual-machine")[];
+            machineInputs: components["schemas"]["WorkflowMachineRequestDto"][];
             inputRevision?: number;
             inputs?: components["schemas"]["WorkflowValueInputDto"][];
             configuredSecrets?: string[];
@@ -6423,6 +6430,7 @@ export interface components {
             ownerUserId: string;
             name: string;
             description: string | null;
+            machineInputs: components["schemas"]["WorkflowMachineRequestDto"][];
             tags: components["schemas"]["AutomationTagDto"][];
             lastRunAt: string | null;
             lastRunId: string | null;
@@ -6431,8 +6439,6 @@ export interface components {
             lastError: string | null;
             createdAt: string;
             updatedAt: string;
-            /** @description The kinds of machine that can run every step. */
-            runsOn: ("device" | "virtual-machine")[];
             configuredSecrets?: string[];
             inputRevision?: number;
             definition: components["schemas"]["AutomationDefinitionDto"];

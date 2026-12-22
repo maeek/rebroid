@@ -44,7 +44,9 @@ export const updateAutomationTriggerAction = async (triggerId: string, request: 
       const current = await orchestratorAutomationsClient.getTrigger(user.ownerUserId, id)
       const patch = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined))
       const effective = { ...current, ...patch }
-      await requireRunnableWorkflow(user, effective.automationId, effective)
+      const stored =
+        effective.automationId === current.automationId && effective.targetDeviceId === current.targetDeviceId
+      await requireRunnableWorkflow(user, effective.automationId, effective, { stored })
       const trigger = await orchestratorAutomationsClient.updateTrigger(user.ownerUserId, id, patch)
       revalidatePath(pagePath('/automations/schedules'))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.update', trigger.id, trigger.name, {

@@ -57,14 +57,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('workflow canvas editor', () => {
-  it('names the steps that no single machine can run', () => {
+  it('names the steps that do not work on the type of the workflow', () => {
     render(
       <WorkflowStepsEditor
         steps={[first]}
-        conflict={{
-          device: { id: 'start', uses: 'machine.start' },
-          'virtual-machine': { id: 'open', uses: 'android.launchPackage' }
-        }}
+        unsupported={{ type: 'virtual-machine', steps: ['android.launchPackage', 'android.tap'] }}
         commands={commands}
         selectedStepKey={null}
         yamlStepKey={null}
@@ -74,7 +71,8 @@ describe('workflow canvas editor', () => {
         onStepChange={() => undefined}
       />
     )
-    expect(screen.getByText('“Launch app” needs a device and “Start machine” needs a virtual machine.')).toBeVisible()
+    expect(screen.getByText('These steps do not work on virtual machines')).toBeVisible()
+    expect(screen.getByText('Launch app, Tap by pixels')).toBeVisible()
   })
 
   it('adds a library step right after the selected step', () => {

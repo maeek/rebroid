@@ -22,7 +22,10 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
-import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
+import {
+  machineTypeOf,
+  valueInputs,
+} from '@rebroid/core/automation/workflow-inputs';
 import {
   AutomationTriggersGridPageDto,
   CreateAutomationTriggerDto,
@@ -155,6 +158,7 @@ export class AutomationTriggersService implements OnModuleInit {
       dto.triggerType,
       dto.triggerConfig,
     );
+    this.assertRunsOnDevice(workflow);
     if (device?.kind === 'external')
       this.assertExternalConfiguration(
         workflow,
@@ -162,7 +166,6 @@ export class AutomationTriggersService implements OnModuleInit {
         dto.profileName,
         triggerConfig,
       );
-    this.assertRunsOnDevice(workflow);
     const trigger = this.triggers.create({
       id: randomUUID(),
       ownerUserId,
@@ -364,7 +367,7 @@ export class AutomationTriggersService implements OnModuleInit {
     return binding.inputSecretsJson;
   }
 
-  /** A trigger runs on a device, so it is refused for a workflow that only another kind of machine can run. */
+  /** A trigger runs on a device, so it is refused for a workflow of another type. */
   private assertRunsOnDevice({ definitionJson }: Automation) {
     this.runner.assertRunsOn(
       'device',
@@ -382,9 +385,10 @@ export class AutomationTriggersService implements OnModuleInit {
       throw new BadRequestException(
         'External triggers use a verified connection without startup or profiles.',
       );
-    const issue = externalDefinitionIssue(
-      readStoredAutomationDefinition(workflow.definitionJson),
-    );
+    const definition = readStoredAutomationDefinition(workflow.definitionJson);
+    // Only a stored trigger gets here with another type. It cannot run, but it can be renamed or turned off.
+    if (machineTypeOf(definition) !== 'android') return;
+    const issue = externalDefinitionIssue(definition);
     if (issue) throw new BadRequestException(issue);
   }
 

@@ -219,9 +219,7 @@
     "brokenReferences": "{count, plural, one {# step has broken references} other {# steps have broken references}}",
     "invalidStepsHidden": "Some invalid steps are hidden. Fix the YAML before saving.",
     "brokenReferencesDescription": "Select an affected step to fix its references before saving.",
-    "issueStep": "{step} ({id})",
-    "noMachineTitle": "No machine can run all steps",
-    "noMachine": "“{deviceStep}” needs a device and “{machineStep}” needs a virtual machine."
+    "issueStep": "{step} ({id})"
   },
   "condition": {
     "groupsHint": "All rules in a group must match. Any matching group passes.",

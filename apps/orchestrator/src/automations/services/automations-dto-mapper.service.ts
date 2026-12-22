@@ -2,13 +2,11 @@ import { readStoredTriggerConfig } from '../persistence/stored-trigger-config';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { Injectable } from '@nestjs/common';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
-import type {
-  AutomationDefinition,
-  AutomationTag,
-} from '@rebroid/core/automation/definition';
-import { kindsThatRun } from '@rebroid/core/automation/target-capabilities';
-import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
-import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
+import {
+  machineInputs,
+  valueInputs,
+} from '@rebroid/core/automation/workflow-inputs';
 import { AutomationDto, AutomationSummaryDto } from '../dto/automation.dto';
 import {
   AutomationRunDto,
@@ -30,26 +28,14 @@ import { parseAutomationTagsJson } from '../tags/automation-tags';
 
 @Injectable()
 export class AutomationsDtoMapper {
-  constructor(
-    private readonly definitions: AutomationDefinitionService,
-    private readonly commands: AutomationCommandRegistryService,
-  ) {}
-
-  runsOn(definition: AutomationDefinition) {
-    return kindsThatRun(definition, (uses) => this.commands.needsOf(uses));
-  }
+  constructor(private readonly definitions: AutomationDefinitionService) {}
 
   automation(automation: Automation, latestRun?: AutomationRun): AutomationDto {
     const definition = readStoredAutomationDefinition(
       automation.definitionJson,
     );
     return {
-      ...this.automationSummary(
-        automation,
-        definition.metadata.tags ?? [],
-        latestRun,
-      ),
-      runsOn: this.runsOn(definition),
+      ...this.automationSummary(automation, definition, latestRun),
       inputRevision: automation.inputRevision ?? 0,
       ...(valueInputs(definition.spec.inputs).length > 0 && {
         configuredSecrets: Object.keys(
@@ -63,7 +49,7 @@ export class AutomationsDtoMapper {
 
   automationSummary(
     automation: Automation,
-    tags: AutomationTag[],
+    { metadata, spec }: AutomationDefinition,
     latestRun?: AutomationRun,
   ): AutomationSummaryDto {
     return {
@@ -71,7 +57,8 @@ export class AutomationsDtoMapper {
       ownerUserId: automation.ownerUserId,
       name: automation.name,
       description: automation.description,
-      tags,
+      machineInputs: machineRequests(spec.inputs),
+      tags: metadata.tags ?? [],
       ...runSummary(latestRun),
       createdAt: toIso(automation.createdAt) ?? new Date().toISOString(),
       updatedAt: toIso(automation.updatedAt) ?? new Date().toISOString(),
@@ -158,6 +145,11 @@ export class AutomationsDtoMapper {
     return readStoredTriggerConfig(trigger.triggerConfigJson);
   }
 }
+
+/** The machines a run has to be given, without their always equal `required`. */
+export const machineRequests = (
+  inputs: AutomationDefinition['spec']['inputs'],
+) => machineInputs(inputs).map(({ key, type }) => ({ key, type }));
 
 /** The kind of machine a run is on, and the host of a virtual machine. */
 export const targetKindOf = ({

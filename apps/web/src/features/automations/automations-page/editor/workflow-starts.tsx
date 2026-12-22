@@ -55,7 +55,7 @@ export function WorkflowStartSection({
   const option: AutomationOption = {
     id: workflow.id,
     name: workflow.name,
-    runsOn: workflow.runsOn,
+    machineInputs: workflow.machineInputs,
     description: workflow.description,
     tags: workflow.tags,
     inputRevision: workflow.inputRevision,

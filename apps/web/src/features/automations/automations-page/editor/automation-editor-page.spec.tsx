@@ -13,7 +13,7 @@ import { buildYaml, defaultStep, definitionToForm, type AutomationStepForm } fro
 import { WorkflowInputSettings } from './workflow-input-settings'
 import type { Automation, AutomationCommand, AutomationValidation } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
-import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -85,13 +85,16 @@ const definition: AutomationDefinition = {
   apiVersion: 'rebroid.io/automation/v3',
   kind: 'Workflow',
   metadata: { name: 'Saved workflow' },
-  spec: { steps: [{ id: 'start', uses: 'debug.log', with: { message: 'Start' } }] }
+  spec: {
+    inputs: [{ key: 'machine', type: 'android', required: true }],
+    steps: [{ id: 'start', uses: 'debug.log', with: { message: 'Start' } }]
+  }
 }
 const savedYaml = buildYaml(definitionToForm(definition))
 const savedWorkflow = {
   id: 'workflow-1',
   name: definition.metadata.name,
-  runsOn: ['device', 'virtual-machine'],
+  machineInputs: [{ key: 'machine', type: 'android' }],
   description: null,
   tags: [],
   ownerUserId: 'owner-1',
@@ -107,14 +110,14 @@ const savedWorkflow = {
 const renderEditor = (
   initialAutomation?: Automation,
   commands: AutomationCommand[] = [],
-  targetKinds: WorkflowTargetKind[] = ['device']
+  machineTypes: WorkflowMachineType[] = ['android']
 ) =>
   render(
     <FeatureFlagsProvider manifest={null}>
       <AutomationEditorPage
         initialAutomation={initialAutomation}
         initialCommands={commands}
-        targetKinds={targetKinds}
+        machineTypes={machineTypes}
         canUseAi={false}
         canManageAi={false}
       />
@@ -182,7 +185,10 @@ it.each([
 it('blocks Visual Save and Export until the input referenced by a step is declared', async () => {
   const withBinding: AutomationDefinition = {
     ...definition,
-    spec: { steps: [{ id: 'log-copy', uses: 'debug.log', with: { message: { $input: 'release' } } }] }
+    spec: {
+      inputs: [{ key: 'machine', type: 'android', required: true }],
+      steps: [{ id: 'log-copy', uses: 'debug.log', with: { message: { $input: 'release' } } }]
+    }
   }
   renderEditor({ ...savedWorkflow, definition: withBinding, yaml: buildYaml(definitionToForm(withBinding)) }, [
     {
@@ -390,7 +396,10 @@ it.each([false, true])(
   async redo => {
     const assertion: AutomationDefinition = {
       ...definition,
-      spec: { steps: [{ id: 'check', uses: 'android.assertTextExists', with: { text: 'Ready' } }] }
+      spec: {
+        inputs: [{ key: 'machine', type: 'android', required: true }],
+        steps: [{ id: 'check', uses: 'android.assertTextExists', with: { text: 'Ready' } }]
+      }
     }
     const workflow = { ...savedWorkflow, definition: assertion, yaml: buildYaml(definitionToForm(assertion)) }
     vi.mocked(saveAutomationAction).mockResolvedValue(actionOk(workflow))
@@ -472,7 +481,7 @@ it('tests unsaved changes on a device without saving or leaving the editor', asy
         <AutomationEditorPage
           initialAutomation={savedWorkflow}
           initialCommands={[]}
-          targetKinds={['device']}
+          machineTypes={['android']}
           canRun
           canUseAi={false}
           canManageAi={false}
@@ -523,7 +532,7 @@ it('starts a new workflow with the machine when only virtual machines are on', a
     ],
     ['virtual-machine']
   )
-  expect(screen.getByText('Runs on virtual machines')).toBeVisible()
+  expect(screen.getByText('Type: Virtual machine')).toBeVisible()
   fireEvent.click(saveButton())
   await waitFor(() => expect(saveAutomationAction).toHaveBeenCalled())
   expect(vi.mocked(saveAutomationAction).mock.calls[0][1].yaml).toContain('uses: machine.start')
@@ -534,27 +543,32 @@ it('starts a new workflow without a step while devices and virtual machines are 
   renderEditor(
     undefined,
     [command('android.viewerCommand', ['android']), command('machine.start', ['start'])],
-    ['device', 'virtual-machine']
+    ['android', 'virtual-machine']
   )
-  expect(screen.getByText('Runs on devices and virtual machines')).toBeVisible()
+  expect(screen.getByText('Type: Android')).toBeVisible()
   fireEvent.click(saveButton())
   await waitFor(() => expect(saveAutomationAction).toHaveBeenCalled())
   expect(vi.mocked(saveAutomationAction).mock.calls[0][1].yaml).not.toContain('uses:')
 })
 
-it('keeps saying what the workflow runs on while its YAML is checked or has an error', async () => {
+it('keeps showing the type while its YAML is checked or has an error', async () => {
   vi.useFakeTimers()
-  const withStep = (uses: string): AutomationDefinition => ({
+  const withStep = (uses: string, type: WorkflowMachineType): AutomationDefinition => ({
     ...definition,
-    spec: { steps: [{ id: 'first', uses, with: {} }] }
+    spec: { inputs: [{ key: 'machine', type, required: true }], steps: [{ id: 'first', uses, with: {} }] }
   })
-  const tap = withStep('android.tap')
-  const start = withStep('machine.start')
+  const tap = withStep('android.tap', 'android')
+  const start = withStep('machine.start', 'virtual-machine')
   const startYaml = buildYaml(definitionToForm(start))
   renderEditor(
-    { ...savedWorkflow, runsOn: ['device'], definition: tap, yaml: buildYaml(definitionToForm(tap)) },
+    {
+      ...savedWorkflow,
+      machineInputs: [{ key: 'machine', type: 'android' }],
+      definition: tap,
+      yaml: buildYaml(definitionToForm(tap))
+    },
     [command('machine.start', ['start']), command('android.tap', ['android'])],
-    ['device', 'virtual-machine']
+    ['android', 'virtual-machine']
   )
   const type = (value: string) =>
     fireEvent.change(screen.getByRole('textbox', { name: 'Workflow YAML' }), { target: { value } })
@@ -564,23 +578,24 @@ it('keeps saying what the workflow runs on while its YAML is checked or has an e
   }
 
   fireEvent.click(screen.getByRole('radio', { name: 'YAML' }))
-  expect(screen.getByText('Runs on devices')).toBeVisible()
+  expect(screen.getByText('Type: Android')).toBeVisible()
   type(startYaml)
-  expect(screen.getByText('Runs on devices')).toBeVisible()
+  expect(screen.getByText('Type: Android')).toBeVisible()
   await check({ valid: true, definition: start })
-  expect(screen.getByText('Runs on virtual machines')).toBeVisible()
+  expect(screen.getByText('Type: Virtual machine')).toBeVisible()
 
   type(`${startYaml}\n`)
-  expect(screen.getByText('Runs on virtual machines')).toBeVisible()
+  expect(screen.getByText('Type: Virtual machine')).toBeVisible()
   await check({ valid: false, errors: ['Invalid workflow root'] })
   expect(screen.getByRole('alert')).toHaveTextContent('Invalid workflow root')
-  expect(screen.getByText('Runs on virtual machines')).toBeVisible()
+  expect(screen.getByText('Type: Virtual machine')).toBeVisible()
 })
 
-it('does not save steps that no single machine can run', () => {
+it('does not save steps that do not work on the type', () => {
   const mixed: AutomationDefinition = {
     ...definition,
     spec: {
+      inputs: [{ key: 'machine', type: 'android', required: true }],
       steps: [
         { id: 'start', uses: 'machine.start', with: {} },
         { id: 'tap', uses: 'android.tap', with: {} }
@@ -588,9 +603,9 @@ it('does not save steps that no single machine can run', () => {
     }
   }
   const commands = [command('machine.start', ['start']), command('android.tap', ['android'])]
-  renderEditor({ ...savedWorkflow, definition: mixed }, commands, ['device', 'virtual-machine'])
+  renderEditor({ ...savedWorkflow, definition: mixed }, commands, ['android', 'virtual-machine'])
   expect(saveButton()).toBeDisabled()
-  expect(screen.queryByText(/^Runs on/)).toBeNull()
+  expect(screen.getByText('Type: Android')).toBeVisible()
 })
 
 it('undoes and redoes with the keyboard after a click on the canvas leaves focus on the page', () => {

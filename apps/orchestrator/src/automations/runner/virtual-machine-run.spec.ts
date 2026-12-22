@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition';
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
 import { SerialQueue } from '../../common/serial-queue';
 import { orchestratorMigrations } from '../../database/migrations';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
@@ -187,12 +188,17 @@ const openWorld = async () => {
     egress as never,
     targets,
   );
-  const workflowOf = (steps: AutomationDefinitionStep[]) =>
+  const workflowOf = (
+    steps: AutomationDefinitionStep[],
+    type: WorkflowMachineType = 'virtual-machine',
+  ) =>
     (saved.workflow = Object.assign(new Automation(), {
       id: 'workflow',
       ownerUserId: 'owner',
       name: 'Nightly',
-      definitionJson: storedDefinitionJson({ spec: { steps } }),
+      definitionJson: storedDefinitionJson({
+        spec: { inputs: [{ key: 'machine', type, required: true }], steps },
+      }),
     }));
   const finished = async (id: string) => {
     for (;;) {
@@ -222,7 +228,7 @@ const openWorld = async () => {
     request: new AutomationRunRequestsService(
       runs,
       runner,
-      new AutomationsDtoMapper({} as never, {} as never),
+      new AutomationsDtoMapper({} as never),
       {
         getEntity: async () => workflowOf([step('machine.shutdown')]),
       } as never,
@@ -464,23 +470,40 @@ describe('a workflow run on a virtual machine', () => {
     expect(world.power.start).not.toHaveBeenCalled();
   });
 
-  it('refuses a power step on a device', async () => {
+  it('fails before it touches the machine when the workflow changed its type since it was queued', async () => {
+    const queued = world.start([step('debug.log', { with: { message: 'a' } })]);
+    world.edit([step('debug.log', { with: { message: 'a' } })], 'android');
+    const { id } = await queued;
+
+    expect(await world.finished(id)).toMatchObject({
+      status: AutomationRunStatus.Failed,
+      error:
+        'This workflow is for Android and cannot run on a virtual machine.',
+    });
+    expect(await world.results(id)).toEqual([]);
+  });
+
+  it('refuses a device, also when every step would work there', async () => {
+    const log = step('debug.log', { with: { message: 'a' } });
+    await expect(
+      world.runner.enqueue(world.edit([log]), AutomationRunTrigger.Manual, {
+        targetDeviceId: 'phone',
+      }),
+    ).rejects.toThrow(
+      'This workflow is for virtual machines and cannot run on a device.',
+    );
     await expect(
       world.runner.enqueue(
-        Object.assign(new Automation(), {
-          id: 'workflow',
-          ownerUserId: 'owner',
-          name: 'Nightly',
-          definitionJson: storedDefinitionJson({
-            spec: { steps: [step('machine.start')] },
-          }),
-        }),
+        world.edit([log], 'android'),
         AutomationRunTrigger.Manual,
-        { targetDeviceId: 'phone' },
+        {
+          targetKind: machine.kind,
+          targetHostId: machine.hostId,
+          targetDeviceId: machine.uuid,
+        },
       ),
-    ).rejects.toThrow(
-      'cannot run on a device because of its steps "machine-start"',
-    );
+    ).rejects.toThrow('cannot run on a virtual machine.');
+    expect(await world.db.getRepository(AutomationRun).count()).toBe(0);
   });
 
   describe('requested by target', () => {

@@ -126,7 +126,7 @@ export class AutomationRunnerService
     this.shutdown.abort();
   }
 
-  /** Refuses a workflow with steps that a kind of target cannot run. */
+  /** Refuses a workflow that a kind of target cannot run. */
   assertRunsOn(kind: WorkflowTarget['kind'], definition: AutomationDefinition) {
     assertTargetRuns(this.targets.providerOf(kind), definition, this.commands);
   }

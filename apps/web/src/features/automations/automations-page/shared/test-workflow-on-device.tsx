@@ -29,7 +29,7 @@ import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { canRunOnMachine, useWorkflowRunTargets, WorkflowTargetField } from './workflow-target-field'
 import type { AutomationRun, WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { WorkflowValueInput } from '@rebroid/core/automation/definition'
-import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 const lastTargetKey = 'rebroid.workflow.test-target'
 
@@ -58,7 +58,7 @@ export type WorkflowTestRun = { run: AutomationRun; target: WorkflowRunMachine }
 export function TestWorkflowOnDevice({
   workflow,
   inputs,
-  runsOn,
+  type,
   unsaved,
   draftYaml,
   disabled,
@@ -69,8 +69,8 @@ export function TestWorkflowOnDevice({
 }: {
   workflow: { id: string; name: string; inputRevision?: number; configuredSecrets?: string[] }
   inputs?: WorkflowValueInput[]
-  /** The kinds of machine that can run every step as edited. */
-  runsOn: readonly WorkflowTargetKind[]
+  /** What the workflow runs on as edited, or null while a handed-over draft is read. */
+  type: WorkflowMachineType | null
   unsaved: boolean
   /** The draft as YAML, or null when it has errors and cannot run. */
   draftYaml: string | null
@@ -108,7 +108,7 @@ export function TestWorkflowOnDevice({
         <TestRunDialog
           workflow={workflow}
           inputs={inputs}
-          runsOn={runsOn}
+          type={type}
           unsaved={unsaved}
           draftYaml={draftYaml}
           close={() => setOpen(false)}
@@ -122,7 +122,7 @@ export function TestWorkflowOnDevice({
 function TestRunDialog({
   workflow,
   inputs = [],
-  runsOn,
+  type,
   unsaved,
   draftYaml,
   close,
@@ -130,8 +130,8 @@ function TestRunDialog({
 }: {
   workflow: { id: string; name: string; inputRevision?: number; configuredSecrets?: string[] }
   inputs?: WorkflowValueInput[]
-  /** The kinds of machine that can run every step as edited. */
-  runsOn: readonly WorkflowTargetKind[]
+  /** What the workflow runs on as edited, or null while a handed-over draft is read. */
+  type: WorkflowMachineType | null
   unsaved: boolean
   draftYaml: string | null
   close: () => void
@@ -147,7 +147,7 @@ function TestRunDialog({
   const pending = useRef(false)
   const options = useWorkflowRunTargets(['workflow-test-targets'])
   const target = options.data?.targets.find(
-    machine => workflowMachineKey(machine) === choice && canRunOnMachine(machine, runsOn)
+    machine => workflowMachineKey(machine) === choice && canRunOnMachine(machine, type)
   )
   const blocked = unsaved && draftYaml === null
 
@@ -217,7 +217,7 @@ function TestRunDialog({
         ) : null}
         <WorkflowTargetField
           options={options}
-          runsOn={runsOn}
+          type={type}
           value={target ? choice : ''}
           onValueChange={setChoice}
           empty={

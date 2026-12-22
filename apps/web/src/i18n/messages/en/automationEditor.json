@@ -54,7 +54,7 @@
     "mode": "Editor mode",
     "visualMode": "Visual editor",
     "yamlMode": "YAML",
-    "runsOn": "{kinds, select, virtualMachine {Runs on virtual machines} both {Runs on devices and virtual machines} other {Runs on devices}}"
+    "type": "Type: {type}"
   },
   "aiDraft": {
     "title": "Draft workflow with AI",
@@ -214,5 +214,9 @@
     "creating": "Creating…",
     "adding": "Adding…",
     "createAndAdd": "Create webhook and add trigger"
+  },
+  "unsupportedSteps": {
+    "title": "These steps do not work on {type, select, android {Android} other {virtual machines}}",
+    "steps": "{steps}{more, plural, =0 {} other { and # more}}"
   }
 }
