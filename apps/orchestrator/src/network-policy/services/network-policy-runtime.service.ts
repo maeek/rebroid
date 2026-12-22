@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type {
   NetworkPolicyTarget,
   RestrictedRuntimePolicyTarget,
-} from '../../android-apps/contracts/android-apps-runtime-inventory.port';
+} from '../contracts/network-policy-targets.port';
 import { getErrorMessage } from '../../common/error-message';
 import {
   DEVICE_RUNTIME_OBSERVATION,

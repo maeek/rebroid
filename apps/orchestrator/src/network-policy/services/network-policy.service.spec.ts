@@ -1,6 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import type { NetworkPolicyTarget } from '../../android-apps/contracts/android-apps-runtime-inventory.port';
+import type { NetworkPolicyTarget } from '../contracts/network-policy-targets.port';
 import type { DockerNetworkRuntimePort } from '../../docker/contracts/docker-network-runtime.port';
 import type { DockerSidecarNetworkPort as DockerSidecarPort } from '../../docker/contracts/docker-sidecar-network.port';
 import {

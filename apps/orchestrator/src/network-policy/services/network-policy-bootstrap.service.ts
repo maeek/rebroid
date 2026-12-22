@@ -7,10 +7,10 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { setTimeout as delay } from 'node:timers/promises';
 import {
-  ANDROID_APPS_RUNTIME_INVENTORY,
-  type AndroidAppsRuntimeInventoryPort,
+  NETWORK_POLICY_TARGETS,
+  type NetworkPolicyTargetsPort,
   type RestrictedRuntimePolicyTarget,
-} from '../../android-apps/contracts/android-apps-runtime-inventory.port';
+} from '../contracts/network-policy-targets.port';
 import { getErrorMessage } from '../../common/error-message';
 import { NetworkPolicyService } from './network-policy.service';
 import { NetworkPolicyRuntimeService } from './network-policy-runtime.service';
@@ -26,8 +26,8 @@ export class NetworkPolicyBootstrapService implements OnApplicationBootstrap {
 
   constructor(
     private readonly config: ConfigService,
-    @Inject(ANDROID_APPS_RUNTIME_INVENTORY)
-    private readonly applications: AndroidAppsRuntimeInventoryPort,
+    @Inject(NETWORK_POLICY_TARGETS)
+    private readonly applications: NetworkPolicyTargetsPort,
     private readonly policies: NetworkPolicyService,
     private readonly runtimes: NetworkPolicyRuntimeService,
     @Inject(DOCKER_CONTAINER_LIFECYCLE)

@@ -163,10 +163,13 @@ const kindsRegisterThemselves = [
         "health",
         "logging",
         "metrics",
+        "network-policy",
         "raw-routes",
         "security-audit",
         "system-resources",
       ]),
+      // Its imports bring the one implementer of the firewall's targets.
+      pathNot: "/network-policy/network-policy\\.module\\.ts$",
     },
     to: anyKind,
   },

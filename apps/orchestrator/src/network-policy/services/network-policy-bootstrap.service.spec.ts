@@ -2,9 +2,9 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ContainerInspectInfo } from 'dockerode';
 import type {
-  AndroidAppsRuntimeInventoryPort,
+  NetworkPolicyTargetsPort,
   RestrictedRuntimePolicyTarget,
-} from '../../android-apps/contracts/android-apps-runtime-inventory.port';
+} from '../contracts/network-policy-targets.port';
 import type { DockerContainerLifecyclePort } from '../../docker/contracts/docker-container-lifecycle.port';
 import type { DockerNetworkRuntimePort } from '../../docker/contracts/docker-network-runtime.port';
 import type { DockerSidecarNetworkPort as DockerSidecarPort } from '../../docker/contracts/docker-sidecar-network.port';
@@ -110,8 +110,7 @@ function setup(...apps: RestrictedRuntimePolicyTarget[]) {
   const config = new ConfigService({
     app: { networkPolicy: { bootstrap: true, defaultAllowDestinations: [] } },
   });
-  const inventory: AndroidAppsRuntimeInventoryPort = {
-    findExistingIds: jest.fn(),
+  const inventory: NetworkPolicyTargetsPort = {
     findRestrictedRuntimePolicyTargets: jest.fn().mockResolvedValue(apps),
   };
   const containers = {

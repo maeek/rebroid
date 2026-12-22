@@ -3,7 +3,7 @@ import {
   type DeviceRuntimeObservation,
   type DeviceRuntimeObservationPort,
 } from '../../device-runtime/contracts/device-runtime-observation.port';
-import type { NetworkPolicyTarget } from '../../android-apps/contracts/android-apps-runtime-inventory.port';
+import type { NetworkPolicyTarget } from '../contracts/network-policy-targets.port';
 import { NetworkPolicyRuntimeService } from './network-policy-runtime.service';
 
 describe('NetworkPolicyRuntimeService', () => {

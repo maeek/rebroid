@@ -23,10 +23,11 @@ import type {
   AndroidAppsImageReferencesPort,
 } from '../contracts/android-apps-image-references.port';
 import { AndroidApplicationStatus } from '../contracts/android-application-status';
+import type { AndroidAppsRuntimeInventoryPort } from '../contracts/android-apps-runtime-inventory.port';
 import type {
-  AndroidAppsRuntimeInventoryPort,
+  NetworkPolicyTargetsPort,
   RestrictedRuntimePolicyTarget,
-} from '../contracts/android-apps-runtime-inventory.port';
+} from '../../network-policy/contracts/network-policy-targets.port';
 
 const applicationNavigationColumns = {
   id: true,
@@ -69,7 +70,8 @@ export class AndroidApplicationsRepository
   implements
     AndroidAppsApkReferencesPort,
     AndroidAppsImageReferencesPort,
-    AndroidAppsRuntimeInventoryPort
+    AndroidAppsRuntimeInventoryPort,
+    NetworkPolicyTargetsPort
 {
   constructor(
     @InjectRepository(AndroidApplication)

@@ -14,7 +14,7 @@ import { lookup } from 'node:dns/promises';
 import type {
   NetworkPolicyTarget,
   RestrictedRuntimePolicyTarget,
-} from '../../android-apps/contracts/android-apps-runtime-inventory.port';
+} from '../contracts/network-policy-targets.port';
 import { getErrorMessage } from '../../common/error-message';
 import {
   DOCKER_NETWORK_RUNTIME,
