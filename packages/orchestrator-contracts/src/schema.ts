@@ -8304,6 +8304,31 @@ export interface components {
             /** @description How many filesystems the guest agent froze or thawed. */
             count: number;
         };
+        VirtualMachineConsoleStateDto: {
+            hostId: string;
+            uuid: string;
+            console: components["schemas"]["ConsoleAutomationDto"];
+        };
+        VirtualMachineStreamEventDto: {
+            /** @enum {string} */
+            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed" | "console";
+            hosts?: components["schemas"]["HostReadStatusDto"][];
+            host?: components["schemas"]["HostReadStatusDto"];
+            machines?: components["schemas"]["MachineSummaryDto"][];
+            machine?: components["schemas"]["MachineSummaryDto"];
+            /** @description In a snapshot: the machines whose console an automation holds. Absent when none does. */
+            consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
+            console?: components["schemas"]["ConsoleAutomationDto"];
+            hostId?: string;
+            uuid?: string;
+        };
+        VirtualMachineStreamMessageDto: {
+            /** @enum {string} */
+            type: "event" | "heartbeat";
+            event?: components["schemas"]["VirtualMachineStreamEventDto"];
+            /** Format: date-time */
+            at?: string;
+        };
         VirtualMachineStreamTokenDto: {
             /** @description Single-use token for the WebSocket at /api/v1/virtual-machines/events/ws?token=... */
             token: string;
@@ -9342,6 +9367,11 @@ export interface components {
             payload?: components["schemas"]["ScheduledTaskPayloadDto"] | null;
         };
         SystemResourceCapacityDto: {
+            /**
+             * @description Why the container engine was not read. Absent when it was.
+             * @enum {string}
+             */
+            unavailable?: "feature_unsupported" | "container_engine_unavailable";
             hostMemoryBytes: number | null;
             hostCpuCores: number | null;
         };
@@ -9352,6 +9382,11 @@ export interface components {
             status: string;
         };
         SystemResourcesDto: {
+            /**
+             * @description Why the container engine was not read. Absent when it was.
+             * @enum {string}
+             */
+            unavailable?: "feature_unsupported" | "container_engine_unavailable";
             hostMemoryBytes: number | null;
             hostCpuCores: number | null;
             dockerRootAvailableBytes: number | null;
@@ -9405,6 +9440,11 @@ export interface components {
             text: string;
         };
         ServiceLogsDto: {
+            /**
+             * @description Why the container engine was not read. Absent when it was.
+             * @enum {string}
+             */
+            unavailable?: "feature_unsupported" | "container_engine_unavailable";
             collectedAt: string;
             sources: components["schemas"]["ServiceLogSourceDto"][];
             /** @description The newest lines across the sources, oldest first. */
@@ -9436,31 +9476,6 @@ export interface components {
              */
             fields?: string[];
             retryable?: boolean;
-        };
-        VirtualMachineConsoleStateDto: {
-            hostId: string;
-            uuid: string;
-            console: components["schemas"]["ConsoleAutomationDto"];
-        };
-        VirtualMachineStreamEventDto: {
-            /** @enum {string} */
-            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed" | "console";
-            hosts?: components["schemas"]["HostReadStatusDto"][];
-            host?: components["schemas"]["HostReadStatusDto"];
-            machines?: components["schemas"]["MachineSummaryDto"][];
-            machine?: components["schemas"]["MachineSummaryDto"];
-            /** @description In a snapshot: the machines whose console an automation holds. Absent when none does. */
-            consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
-            console?: components["schemas"]["ConsoleAutomationDto"];
-            hostId?: string;
-            uuid?: string;
-        };
-        VirtualMachineStreamMessageDto: {
-            /** @enum {string} */
-            type: "event" | "heartbeat";
-            event?: components["schemas"]["VirtualMachineStreamEventDto"];
-            /** Format: date-time */
-            at?: string;
         };
     };
     responses: never;

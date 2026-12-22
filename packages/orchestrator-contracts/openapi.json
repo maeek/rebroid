@@ -30462,6 +30462,100 @@
           "count"
         ]
       },
+      "VirtualMachineConsoleStateDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          },
+          "console": {
+            "$ref": "#/components/schemas/ConsoleAutomationDto"
+          }
+        },
+        "required": [
+          "hostId",
+          "uuid",
+          "console"
+        ]
+      },
+      "VirtualMachineStreamEventDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "snapshot",
+              "host",
+              "host-machines",
+              "machine",
+              "machine-removed",
+              "console"
+            ]
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostReadStatusDto"
+            }
+          },
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "machines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineSummaryDto"
+            }
+          },
+          "machine": {
+            "$ref": "#/components/schemas/MachineSummaryDto"
+          },
+          "consoles": {
+            "description": "In a snapshot: the machines whose console an automation holds. Absent when none does.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VirtualMachineConsoleStateDto"
+            }
+          },
+          "console": {
+            "$ref": "#/components/schemas/ConsoleAutomationDto"
+          },
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "VirtualMachineStreamMessageDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "event",
+              "heartbeat"
+            ]
+          },
+          "event": {
+            "$ref": "#/components/schemas/VirtualMachineStreamEventDto"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
       "VirtualMachineStreamTokenDto": {
         "type": "object",
         "properties": {
@@ -34149,6 +34243,14 @@
       "SystemResourceCapacityDto": {
         "type": "object",
         "properties": {
+          "unavailable": {
+            "type": "string",
+            "enum": [
+              "feature_unsupported",
+              "container_engine_unavailable"
+            ],
+            "description": "Why the container engine was not read. Absent when it was."
+          },
           "hostMemoryBytes": {
             "type": "number",
             "nullable": true
@@ -34189,6 +34291,14 @@
       "SystemResourcesDto": {
         "type": "object",
         "properties": {
+          "unavailable": {
+            "type": "string",
+            "enum": [
+              "feature_unsupported",
+              "container_engine_unavailable"
+            ],
+            "description": "Why the container engine was not read. Absent when it was."
+          },
           "hostMemoryBytes": {
             "type": "number",
             "nullable": true
@@ -34400,6 +34510,14 @@
       "ServiceLogsDto": {
         "type": "object",
         "properties": {
+          "unavailable": {
+            "type": "string",
+            "enum": [
+              "feature_unsupported",
+              "container_engine_unavailable"
+            ],
+            "description": "Why the container engine was not read. Absent when it was."
+          },
           "collectedAt": {
             "type": "string"
           },
@@ -34610,100 +34728,6 @@
           "statusCode",
           "code",
           "message"
-        ]
-      },
-      "VirtualMachineConsoleStateDto": {
-        "type": "object",
-        "properties": {
-          "hostId": {
-            "type": "string"
-          },
-          "uuid": {
-            "type": "string"
-          },
-          "console": {
-            "$ref": "#/components/schemas/ConsoleAutomationDto"
-          }
-        },
-        "required": [
-          "hostId",
-          "uuid",
-          "console"
-        ]
-      },
-      "VirtualMachineStreamEventDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "snapshot",
-              "host",
-              "host-machines",
-              "machine",
-              "machine-removed",
-              "console"
-            ]
-          },
-          "hosts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/HostReadStatusDto"
-            }
-          },
-          "host": {
-            "$ref": "#/components/schemas/HostReadStatusDto"
-          },
-          "machines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MachineSummaryDto"
-            }
-          },
-          "machine": {
-            "$ref": "#/components/schemas/MachineSummaryDto"
-          },
-          "consoles": {
-            "description": "In a snapshot: the machines whose console an automation holds. Absent when none does.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VirtualMachineConsoleStateDto"
-            }
-          },
-          "console": {
-            "$ref": "#/components/schemas/ConsoleAutomationDto"
-          },
-          "hostId": {
-            "type": "string"
-          },
-          "uuid": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "VirtualMachineStreamMessageDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "event",
-              "heartbeat"
-            ]
-          },
-          "event": {
-            "$ref": "#/components/schemas/VirtualMachineStreamEventDto"
-          },
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "type"
         ]
       }
     }

@@ -8,6 +8,9 @@ import type {
 } from '@/shared/contracts/diagnostics'
 import type { SystemResourceCapacity, SystemResources } from '@/shared/contracts/system-resources'
 
+/** Why the container engine was not read. Absent when it was. */
+export const engineUnavailableSchema = z.enum(['feature_unsupported', 'container_engine_unavailable']).optional()
+
 export const serviceHealthSchema = contractObject<ServiceHealth>()({
   ok: z.boolean(),
   status: z.enum(['healthy', 'unhealthy', 'offline', 'disabled']),
@@ -51,6 +54,7 @@ export const dockerMetricsSnapshotSchema = contractObject<DockerMetricsSnapshot>
 })
 
 export const systemResourcesSchema = contractObject<SystemResources>()({
+  unavailable: engineUnavailableSchema,
   hostMemoryBytes: z.number().nullable(),
   hostCpuCores: z.number().nullable(),
   dockerRootAvailableBytes: z.number().nullable(),
@@ -65,6 +69,7 @@ export const systemResourcesSchema = contractObject<SystemResources>()({
 })
 
 export const systemResourceCapacitySchema = contractObject<SystemResourceCapacity>()({
+  unavailable: engineUnavailableSchema,
   hostMemoryBytes: z.number().nullable(),
   hostCpuCores: z.number().nullable()
 })

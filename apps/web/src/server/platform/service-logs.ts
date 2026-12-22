@@ -2,6 +2,7 @@ import 'server-only'
 import { z } from 'zod'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { engineUnavailableSchema } from '@/server/orchestrator/diagnostics/schemas'
 import { request } from '@/server/orchestrator/request'
 import { contractObject } from '@/server/orchestrator/response-schema'
 import { maxServiceLogTail } from '@/shared/model/platform/service-log-tail'
@@ -23,6 +24,7 @@ const entrySchema = contractObject<ServiceLogEntry>()({
 })
 
 const serviceLogsSchema = contractObject<ServiceLogs>()({
+  unavailable: engineUnavailableSchema,
   collectedAt: z.string(),
   sources: z.array(sourceSchema),
   entries: z.array(entrySchema)
