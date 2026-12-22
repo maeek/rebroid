@@ -33,6 +33,7 @@ const SUMMARY_PROBE_FRESHNESS_MS = 5_000;
 const RUNTIME_PROBE_FRESHNESS_MS = 60_000;
 /** Summary probes back the shell and page gates, so a stalled Docker must not hold them. */
 const SUMMARY_DOCKER_DEADLINE_MS = 3_000;
+const FULL_DOCKER_DEADLINE_MS = 5_000;
 const FULL_CONTRIBUTION_DEADLINE_MS = 10_000;
 
 const notChecked = (message: string): ServiceHealthDto => ({
@@ -153,7 +154,7 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
           enabled && (key === DOCKER_FEATURE || key === ANDROID_FEATURE),
       );
     const docker = needsEngine
-      ? await this.docker.dockerHealth()
+      ? await this.docker.dockerHealth(this.dockerDeadline(false))
       : notChecked('Docker and Android are turned off.');
     return { ok: docker.ok || !needsEngine, services: { docker } };
   }
@@ -183,7 +184,7 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     const [docker, display, firewall, ocr] = await Promise.all([
       engine
         ? this.dockerAvailability.read(summary, () =>
-            this.docker.dockerHealth(this.summaryDeadline(summary)),
+            this.docker.dockerHealth(this.dockerDeadline(summary)),
           )
         : notChecked('This deployment has no container engine.'),
       android
@@ -242,7 +243,7 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
           'Docker is unavailable, so runtime suitability cannot be inspected.',
       };
     return this.runtime.read(summary, () =>
-      this.docker.runtimeSuitabilityHealth(this.summaryDeadline(summary)),
+      this.docker.runtimeSuitabilityHealth(this.dockerDeadline(summary)),
     );
   }
 
@@ -322,10 +323,12 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     }
   }
 
-  private summaryDeadline(summary: boolean) {
-    return summary
-      ? { deadline: new OperationDeadline(SUMMARY_DOCKER_DEADLINE_MS) }
-      : undefined;
+  private dockerDeadline(summary: boolean) {
+    return {
+      deadline: new OperationDeadline(
+        summary ? SUMMARY_DOCKER_DEADLINE_MS : FULL_DOCKER_DEADLINE_MS,
+      ),
+    };
   }
 
   private firewallHealth() {

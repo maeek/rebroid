@@ -1,3 +1,4 @@
+import type { OperationDeadline } from '../common/operation-deadline';
 import { OrchestratorDiagnosticsService } from './orchestrator-diagnostics.service';
 
 const healthy = { ok: true, status: 'healthy', message: 'Healthy' } as const;
@@ -177,13 +178,29 @@ it('bounds summary Docker probes and retries a failed runtime probe before its h
   expect(dockerOptions.deadline.remainingMs()).toBeLessThanOrEqual(3_000);
   expect(runtimeOptions.deadline.remainingMs()).toBeLessThanOrEqual(3_000);
 
-  // Full diagnostics wait for Docker without the summary deadline.
   await diagnostics.read(false);
-  expect(docker.dockerHealth).toHaveBeenLastCalledWith(undefined);
 
   jest.advanceTimersByTime(5_001);
   await diagnostics.read(true);
   expect(docker.runtimeSuitabilityHealth).toHaveBeenCalledTimes(3);
+});
+
+it('answers full diagnostics and readiness while the engine is silent', async () => {
+  jest.useFakeTimers();
+  const { diagnostics, docker } = setup();
+  const busy = { ok: false, status: 'unhealthy', message: 'No answer.' };
+  docker.dockerHealth.mockImplementation(
+    ({ deadline }: { deadline: OperationDeadline }) =>
+      new Promise((resolve) =>
+        setTimeout(() => resolve(busy), deadline.remainingMs()),
+      ),
+  );
+  const readings = Promise.all([diagnostics.read(false), diagnostics.ready()]);
+  await jest.advanceTimersByTimeAsync(5_000);
+  expect(await readings).toMatchObject([
+    { ok: false, services: { docker: busy } },
+    { ok: false, services: { docker: busy } },
+  ]);
 });
 
 const offline = { ok: false, status: 'offline', message: 'Offline' } as const;

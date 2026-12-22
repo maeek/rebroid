@@ -275,8 +275,11 @@ export class DockerSidecarService
       };
     }
 
+    const options = {
+      deadline: new OperationDeadline(CONTAINER_LOOKUP_DEADLINE_MS),
+    };
     try {
-      const sidecar = await this.findSidecar();
+      const sidecar = await this.findSidecar(options);
       if (!sidecar) {
         return {
           ok: false,
@@ -296,7 +299,7 @@ export class DockerSidecarService
 
       const inspect =
         sidecar.inspect ??
-        (await this.lifecycle.inspectContainer(sidecar.container.id));
+        (await this.lifecycle.inspectContainer(sidecar.container.id, options));
       const state = inspect.State;
 
       return {
