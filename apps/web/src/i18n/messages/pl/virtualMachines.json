@@ -1004,6 +1004,8 @@
         "searchPlaceholder": "Szukaj po nazwie lub formacie",
         "emptyTitle": "Brak woluminów",
         "emptyDescription": "Ta pula nie ma woluminów.",
+        "unknownTitle": "Woluminy nieznane",
+        "unknownDescription": "Woluminy puli są widoczne, gdy jest aktywna.",
         "columns": {
           "name": "Nazwa",
           "format": "Format",

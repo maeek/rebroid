@@ -181,9 +181,7 @@ const volumes = (list: VirtualMachineVolumeList['volumes'], users: Record<string
     pool: first.list?.pools[0] ?? null,
     volumes: {
       host: localStatus,
-      poolUuid: first.list?.pools[0].uuid ?? '',
-      volumes: list,
-      refreshedAt: localStatus.refreshedAt
+      volumes: list
     },
     users
   }

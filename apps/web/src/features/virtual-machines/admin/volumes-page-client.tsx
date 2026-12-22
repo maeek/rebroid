@@ -28,33 +28,32 @@ import { CapacityBreakdown } from './capacity-bar'
 import { poolStateTone, poolViewHref, poolViews, type PoolView, poolPage } from './inventory-model'
 import { DeactivatePoolsDialog, RemovePoolDialog, usePoolActions, type PoolTarget } from './pool-actions'
 import { VolumesGrid } from './volumes-grid'
-import type { VirtualMachineStoragePoolList, VirtualMachineVolumeList } from '@/shared/contracts/virtual-machines'
+import type {
+  HostReadStatus,
+  VirtualMachineStoragePoolList,
+  VirtualMachineVolumeList
+} from '@/shared/contracts/virtual-machines'
 
 type Pool = VirtualMachineStoragePoolList['pools'][number]
+
+/** The volumes with their host. Null while the pool is not running: libvirt lists none then. */
+type PoolVolumes = { host: HostReadStatus; volumes: VirtualMachineVolumeList['volumes'] | null }
 
 export type VolumesPageData = {
   hostName: string
   pool: Pool | null
-  volumes: VirtualMachineVolumeList
+  volumes: PoolVolumes
   /** Machines using each volume, by volume name. */
   users?: Record<string, string[]>
 }
 
 /** Allocation of the listed volumes, or null when the host could not list them all. */
-const volumeAllocation = (list: VirtualMachineVolumeList) =>
-  !list.host.available || list.host.stale
+const volumeAllocation = (list: PoolVolumes) =>
+  !list.volumes || !list.host.available || list.host.stale
     ? null
     : list.volumes.reduce((total, volume) => total + (volume.allocationBytes ?? 0), 0)
 
-const PoolOverview = ({
-  pool,
-  hostName,
-  volumes
-}: {
-  pool: Pool
-  hostName: string
-  volumes: VirtualMachineVolumeList
-}) => {
+const PoolOverview = ({ pool, hostName, volumes }: { pool: Pool; hostName: string; volumes: PoolVolumes }) => {
   const t = useTranslations('virtualMachines.admin.volumes')
   const tPool = useTranslations('virtualMachines.admin.pools.grid')
   const { change, pending } = usePoolActions()
@@ -69,11 +68,12 @@ const PoolOverview = ({
     },
     {
       label: t('page.views.volumes'),
-      value: volumes.host.available ? (
-        <ResourceLink href={poolViewHref(pool, 'volumes')}>
-          {t('page.volumeCount', { count: volumes.volumes.length })}
-        </ResourceLink>
-      ) : null
+      value:
+        volumes.volumes && volumes.host.available ? (
+          <ResourceLink href={poolViewHref(pool, 'volumes')}>
+            {t('page.volumeCount', { count: volumes.volumes.length })}
+          </ResourceLink>
+        ) : null
     },
     { label: t('uuid'), value: pool.uuid, code: true, copyValue: pool.uuid },
     {
@@ -314,7 +314,7 @@ export const VolumesPageClient = ({
             ) : null}
             {view === 'volumes' ? (
               <VolumesGrid
-                volumes={data?.volumes.volumes ?? []}
+                volumes={data ? data.volumes.volumes : []}
                 pool={pool}
                 users={data?.users}
                 loading={loading}

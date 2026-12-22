@@ -1004,6 +1004,8 @@
         "searchPlaceholder": "Search by name or format",
         "emptyTitle": "No volumes",
         "emptyDescription": "This pool has no volumes.",
+        "unknownTitle": "Volumes unknown",
+        "unknownDescription": "The volumes of a pool are listed while it is active.",
         "columns": {
           "name": "Name",
           "format": "Format",

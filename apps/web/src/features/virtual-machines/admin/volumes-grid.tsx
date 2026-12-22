@@ -27,6 +27,7 @@ export type VolumeRow = VirtualMachineVolumeList['volumes'][number]
 
 const formatParam = 'format'
 const anyFormat = 'all'
+const noVolumes: readonly VolumeRow[] = []
 
 /** The `?format=` filter, kept in the address without a navigation. */
 const useFormatParam = () => {
@@ -47,13 +48,14 @@ const useFormatParam = () => {
 
 /** The volumes of one storage pool. Selected volumes can be deleted together; a volume in use asks first. */
 export const VolumesGrid = ({
-  volumes,
+  volumes: listed,
   pool,
   users = {},
   loading = false,
   initialSearch = ''
 }: {
-  volumes: readonly VolumeRow[]
+  /** Null when they are unknown because the pool is not running. */
+  volumes: readonly VolumeRow[] | null
   pool?: VolumePool | null
   users?: VolumeUsers
   loading?: boolean
@@ -63,6 +65,7 @@ export const VolumesGrid = ({
   const t = useTranslations('virtualMachines.admin.volumes.grid')
   const tActions = useTranslations('virtualMachines.admin.volumes.actions')
   const locale = useLocale()
+  const volumes = listed ?? noVolumes
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState(initialSearch)
   const [search, setSearch] = useState(initialSearch)
@@ -286,8 +289,8 @@ export const VolumesGrid = ({
             <DataGridEmptyState
               artwork='inventory'
               artworkSize='page'
-              title={t('emptyTitle')}
-              description={t('emptyDescription')}
+              title={listed ? t('emptyTitle') : t('unknownTitle')}
+              description={listed ? t('emptyDescription') : t('unknownDescription')}
             />
           }
         />

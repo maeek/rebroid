@@ -337,6 +337,26 @@ describe('VolumesPageClient', () => {
     expect(screen.getByText('No volumes')).toBeTruthy()
   })
 
+  it('says that the volumes of a pool that is not running are unknown, not that there are none', () => {
+    const pool = previewVolumes.pool && { ...previewVolumes.pool, state: 'inactive' as const }
+    const unknown = { ...previewVolumes, pool, volumes: { ...previewVolumes.volumes, volumes: null }, users: {} }
+    const { unmount } = render(<VolumesPageClient data={unknown} />, wrap)
+    expect(screen.getByText('Not available')).toBeTruthy()
+    expect(screen.queryByText('0 volumes')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Activate' })).toBeEnabled()
+    unmount()
+
+    render(
+      <VolumesPageClient
+        data={unknown}
+        view='volumes'
+      />,
+      wrap
+    )
+    expect(screen.getByText('Volumes unknown')).toBeTruthy()
+    expect(screen.queryByText('No volumes')).toBeNull()
+  })
+
   it('notes a stale host above the last known volumes', () => {
     const stale = {
       ...previewVolumes,
