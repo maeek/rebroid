@@ -80,6 +80,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         { deleteIfStale: jest.fn() } as never,
         new AndroidApplicationsRepository(apps),
         new LifecycleJobsRepository(),
+        { publish: jest.fn() },
       );
       const tracker = new AndroidAppsProvisioningTrackerService();
       const cancel = tracker.cancel.bind(tracker);

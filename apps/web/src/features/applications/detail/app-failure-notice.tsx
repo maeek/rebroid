@@ -44,7 +44,11 @@ const StartAppButton = ({
   const start = () =>
     runAction(async () => {
       const command = unwrapActionResult(await requestApplicationStartAction(app.id))
-      setApp(current => (current?.id === app.id ? applyApplicationPowerAcknowledgement(current, command) : current))
+      setApp(current => {
+        // A start that already moved on, or failed, says more than its acceptance.
+        if (current?.id !== app.id || current.updatedAt > app.updatedAt) return current
+        return applyApplicationPowerAcknowledgement(current, command)
+      })
     }, t('startError'))
 
   return (

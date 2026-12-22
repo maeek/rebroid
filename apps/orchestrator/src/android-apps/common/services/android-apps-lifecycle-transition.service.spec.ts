@@ -32,8 +32,10 @@ describe('committed application changes', () => {
   let app: AndroidApplication;
   let transitions: AndroidAppsLifecycleTransitionService;
   let appendLifecycle: jest.Mock;
+  const publish = jest.fn();
 
   beforeEach(async () => {
+    publish.mockReset();
     database = await new SerializedSqliteDataSource({
       type: 'better-sqlite3',
       database: ':memory:',
@@ -65,6 +67,7 @@ describe('committed application changes', () => {
       { deleteIfStale: async () => {} } as never,
       new AndroidApplicationsRepository(rows),
       new LifecycleJobsRepository(),
+      { publish },
     );
   });
 
@@ -100,6 +103,77 @@ describe('committed application changes', () => {
     await finished;
     expect(worker).toHaveBeenCalledTimes(1);
     expect(appendLifecycle).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells the owner of each saved step, and of the removal when the row is gone', async () => {
+    const rows = database.getRepository(AndroidApplication);
+    await rows.update(app.id, { ownerUserId: 'alice' });
+    const heard: Array<[string, string | null, string | undefined]> = [];
+    const reads: Promise<unknown>[] = [];
+    publish.mockImplementation((topic, ownerUserId) => {
+      // A browser reads as soon as it hears, so the write has to be visible by then.
+      reads.push(
+        rows
+          .findOneBy({ id: app.id })
+          .then((read) => heard.push([topic, ownerUserId, read?.status])),
+      );
+    });
+
+    const removal = await transitions.beginJob(
+      app.id,
+      AndroidAppLifecycleJobKind.Remove,
+      { status: AndroidApplicationStatus.Removing },
+    );
+    await Promise.all(reads);
+    await transitions.claimJob(removal);
+    expect(publish).toHaveBeenCalledTimes(1);
+    await expect(transitions.completeRemoval(removal)).resolves.toBe(true);
+    await Promise.all(reads);
+
+    expect(heard).toEqual([
+      ['devices', 'alice', AndroidApplicationStatus.Removing],
+      ['devices', 'alice', undefined],
+    ]);
+  });
+
+  it('says nothing about a write that is refused or rolled back', async () => {
+    const rows = database.getRepository(AndroidApplication);
+    const reservation = await transitions.beginJob(
+      app.id,
+      AndroidAppLifecycleJobKind.Start,
+      { status: AndroidApplicationStatus.Provisioning },
+    );
+    await transitions.claimJob(reservation);
+    publish.mockClear();
+    const remove = jest
+      .spyOn(LifecycleJobsRepository.prototype, 'remove')
+      .mockRejectedValueOnce(new Error('disk full'));
+
+    await expect(
+      transitions.completeJob(reservation, {
+        status: AndroidApplicationStatus.Running,
+      }),
+    ).rejects.toThrow('disk full');
+    remove.mockRestore();
+    await expect(rows.findOneByOrFail({ id: app.id })).resolves.toMatchObject({
+      status: AndroidApplicationStatus.Provisioning,
+    });
+    await expect(
+      transitions.completeJob(
+        { ...reservation, id: 'another-job' },
+        { status: AndroidApplicationStatus.Running },
+      ),
+    ).resolves.toBe(false);
+    await expect(
+      transitions.admitInactiveStop({
+        id: app.id,
+        containerId: null,
+        lastStartedAt: null,
+      }),
+    ).resolves.toBeNull();
+    await transitions.updateConfiguration(app.id, () => ({}));
+
+    expect(publish).not.toHaveBeenCalled();
   });
 
   it('holds a backup reservation that refuses Start, Stop, changes and Remove until it is released', async () => {
@@ -332,9 +406,14 @@ describe('committed application changes', () => {
       {} as never,
       status,
       queries,
-      new AndroidAppsStateWriter(applications, status, {
-        deleteIfStale: jest.fn(),
-      } as never),
+      new AndroidAppsStateWriter(
+        applications,
+        status,
+        {
+          deleteIfStale: jest.fn(),
+        } as never,
+        { publish },
+      ),
       new AndroidAppsProvisioningTrackerService(),
     );
     const removeStoppedRuntime = jest.fn(async (app: AndroidApplication) => {
@@ -455,6 +534,7 @@ describe('open application admission', () => {
         { deleteIfStale: jest.fn() } as never,
         new AndroidApplicationsRepository(apps),
         new LifecycleJobsRepository(),
+        { publish: jest.fn() },
       );
       const makeApp = (name: string, ownerUserId = 'owner') =>
         apps.create({
@@ -607,6 +687,7 @@ describe('AndroidAppsLifecycleTransitionService', () => {
       snapshots as never,
       new AndroidApplicationsRepository(applicationRepository as never),
       new LifecycleJobsRepository(),
+      { publish: jest.fn() },
     );
     return { app, jobs, logs, service, snapshots };
   };

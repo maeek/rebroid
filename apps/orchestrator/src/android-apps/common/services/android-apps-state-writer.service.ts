@@ -1,6 +1,7 @@
 import {
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
 } from '@nestjs/common';
 import { AndroidApplication } from '../../android-application.entity';
@@ -12,6 +13,10 @@ import { AndroidApplicationStatus } from '../../contracts/android-application-st
 import { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';
 import { viewerActivityRuntimeKey } from '../../persistence/android-runtime-identity';
 import { AndroidAppsStatusService } from './android-apps-status.service';
+import {
+  CHANGE_BUS,
+  type ChangeBus,
+} from '../../../browser-events/contracts/change-bus.port';
 import { errorBody } from '../../../common/errors/error-body';
 
 export type AndroidApplicationLifecyclePatch = Partial<
@@ -32,12 +37,30 @@ export type AndroidApplicationLifecyclePatch = Partial<
   >
 >;
 
+type StoredDevice = Pick<AndroidApplication, 'id' | 'ownerUserId'>;
+type NetworkPolicyPatch = Parameters<
+  AndroidApplicationsRepository['updateNetworkPolicyState']
+>[1];
+
+/**
+ * Applying a policy again usually gives the same result at a later time. It
+ * happens for every thumbnail too, so the time alone is not announced.
+ */
+const policyResultChanged = (
+  app: AndroidApplication,
+  patch: NetworkPolicyPatch,
+) =>
+  patch.networkPolicyStatus !== app.networkPolicyStatus ||
+  patch.networkPolicyMessage !== app.networkPolicyMessage;
+
+/** Device writes outside a lifecycle transition. Browsers are told of each one they can see, but not of viewer activity. */
 @Injectable()
 export class AndroidAppsStateWriter {
   constructor(
     private readonly applications: AndroidApplicationsRepository,
     private readonly status: AndroidAppsStatusService,
     private readonly snapshots: AndroidAppRuntimeSnapshotsRepository,
+    @Inject(CHANGE_BUS) private readonly changes: Pick<ChangeBus, 'publish'>,
   ) {}
 
   async saveFields(
@@ -57,6 +80,7 @@ export class AndroidAppsStateWriter {
           'The app changed while it was being prepared. Refresh and try again.',
         ),
       );
+    this.announce(app);
   }
 
   async saveRuntimeReplacement(app: AndroidApplication) {
@@ -92,6 +116,7 @@ export class AndroidAppsStateWriter {
       next,
     );
     if (result.affected !== 1) return false;
+    this.announce(previous);
     if (
       previous.status === AndroidApplicationStatus.Running &&
       (next.status !== AndroidApplicationStatus.Running ||
@@ -102,17 +127,19 @@ export class AndroidAppsStateWriter {
     return true;
   }
 
-  async setApkPackageName(applicationId: string, apkPackageName: string) {
-    await this.applications.updateApkPackageName(applicationId, apkPackageName);
+  async setApkPackageName(app: StoredDevice, apkPackageName: string) {
+    await this.applications.updateApkPackageName(app.id, apkPackageName);
+    this.announce(app);
   }
 
+  /** `app` still has the result that `patch` replaces. */
   async setNetworkPolicyState(
-    applicationId: string,
-    patch: Parameters<
-      AndroidApplicationsRepository['updateNetworkPolicyState']
-    >[1],
+    app: AndroidApplication,
+    patch: NetworkPolicyPatch,
   ) {
-    await this.applications.updateNetworkPolicyState(applicationId, patch);
+    await this.applications.updateNetworkPolicyState(app.id, patch);
+    if (patch.lastStartedAt || policyResultChanged(app, patch))
+      this.announce(app);
   }
 
   async recordViewerActivity(app: AndroidApplication) {
@@ -170,32 +197,46 @@ export class AndroidAppsStateWriter {
       message: string;
     },
   ) {
-    const update = await this.applications.updateViewerNetworkPolicyState(app, {
+    const patch = {
       networkPolicyStatus: result.status,
       networkPolicyMessage: result.message,
       networkPolicyAppliedAt: new Date(),
-    });
-    return update.affected === 1;
+    };
+    const update = await this.applications.updateViewerNetworkPolicyState(
+      app,
+      patch,
+    );
+    if (update.affected !== 1) return false;
+    if (policyResultChanged(app, patch)) this.announce(app);
+    return true;
   }
 
-  async saveEgressRoute(applicationId: string, egressGatewayId: string | null) {
+  async saveEgressRoute(app: StoredDevice, egressGatewayId: string | null) {
     const result = await this.applications.updateEgressRoute(
-      applicationId,
+      app.id,
       egressGatewayId,
     );
-    return result.affected === 1;
+    if (result.affected !== 1) return false;
+    this.announce(app);
+    return true;
   }
 
   async saveNetworkPolicyConfiguration(
-    applicationId: string,
+    app: StoredDevice,
     patch: Parameters<
       AndroidApplicationsRepository['updateNetworkPolicyConfiguration']
     >[1],
   ) {
     const result = await this.applications.updateNetworkPolicyConfiguration(
-      applicationId,
+      app.id,
       patch,
     );
-    return result.affected === 1;
+    if (result.affected !== 1) return false;
+    this.announce(app);
+    return true;
+  }
+
+  private announce({ ownerUserId }: StoredDevice) {
+    this.changes.publish('devices', ownerUserId);
   }
 }

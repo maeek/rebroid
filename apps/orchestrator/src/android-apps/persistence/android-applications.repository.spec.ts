@@ -15,6 +15,7 @@ describe('Android application runtime observations', () => {
   let database: DataSource;
   let apps: Repository<AndroidApplication>;
   let repository: AndroidApplicationsRepository;
+  const publish = jest.fn();
 
   beforeEach(async () => {
     database = await new DataSource({
@@ -131,6 +132,7 @@ describe('Android application runtime observations', () => {
       repository,
       new AndroidAppsStatusService(),
       {} as never,
+      { publish },
     );
     const key = viewerActivityRuntimeKey(expected);
     await expect(
@@ -143,6 +145,7 @@ describe('Android application runtime observations', () => {
     await expect(apps.findOneByOrFail({ id: app.id })).resolves.toMatchObject({
       lastScrcpyActivityAt: first,
     });
+    expect(publish).not.toHaveBeenCalled();
 
     const next = {
       lastStartedAt: new Date(first.getTime() + 1),
@@ -173,6 +176,7 @@ describe('Android application runtime observations', () => {
       repository,
       new AndroidAppsStatusService(),
       {} as never,
+      { publish },
     );
     await expect(
       writer.recordOwnedViewerActivity(

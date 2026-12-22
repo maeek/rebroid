@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
+import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import { recentAppsUpdatedEvent } from '@/shared/model/recent-apps/recent-apps'
 import { sidebarCollapsedCookie } from '@/shared/model/settings/sidebar-preference'
 import { WorkspaceSearchDock } from '@/shared/ui/workspace-search/header-slot'
@@ -40,16 +41,22 @@ export const ProtectedShell = ({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(initialSidebarCollapsed)
   const [animateSidebar, setAnimateSidebar] = useState(false)
   const isDesktop = useDesktopViewport()
+  const { meta, refetchInterval } = useLiveQueryOptions(['devices', 'virtual-machines'], 5_000)
   const recentAppsQuery = usePollingQuery<RecentApp[]>(
     'navigation:recent-apps',
     () => getBff<RecentApp[]>('/api/bff/shell/recent-devices'),
-    { enabled: pollNavigation, intervalMs: isDesktop === true ? 5000 : null, initialData: initialRecentApps }
+    {
+      enabled: pollNavigation,
+      initialData: initialRecentApps,
+      // On a small screen the list is in a menu, which reads it when it opens.
+      ...(isDesktop === true && { meta, intervalMs: refetchInterval || null })
+    }
   )
   const { mutate: refreshRecentApps } = recentAppsQuery
 
   useEffect(() => {
     if (!pollNavigation) return
-    const onRecentAppsUpdated = () => void refreshRecentApps()
+    const onRecentAppsUpdated = () => void refreshRecentApps({ restart: true })
     window.addEventListener(recentAppsUpdatedEvent, onRecentAppsUpdated)
     return () => window.removeEventListener(recentAppsUpdatedEvent, onRecentAppsUpdated)
   }, [pollNavigation, refreshRecentApps])

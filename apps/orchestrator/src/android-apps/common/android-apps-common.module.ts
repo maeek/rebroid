@@ -1,4 +1,5 @@
 import { ApkModule } from '../../apk/apk.module';
+import { BrowserEventsModule } from '../../browser-events/browser-events.module';
 import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
 import { Module } from '@nestjs/common';
 import { AppConfigModule } from '../../config/app-config.module';
@@ -27,6 +28,7 @@ import { AndroidAppsTcpAdbService } from './services/android-apps-tcp-adb.servic
 @Module({
   imports: [
     ApkModule,
+    BrowserEventsModule,
     FeatureFlagsModule,
     OpenMachineLedgerModule,
     AppConfigModule,

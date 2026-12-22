@@ -53,7 +53,7 @@ export class ExternalDeviceRememberedVerification {
         trustedAt,
         trustExpiresAt: trustExpiry(trustedAt, policy.days),
       };
-      if (await this.devices.updateAttempt(device.id, attemptId, trust))
+      if (await this.devices.updateAttempt(device, attemptId, trust))
         Object.assign(device, trust);
     } catch {
       // The attachment stays verified; the next connection asks again.

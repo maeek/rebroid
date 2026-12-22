@@ -87,7 +87,7 @@ export class ExternalDevicePolicyService {
     for (const device of await this.devices.findTrusted()) {
       if (!device.trustedAt) continue;
       await this.devices.updateTrustExpiry(
-        device.id,
+        device,
         device.trustDigest!,
         trustExpiry(device.trustedAt, saved.days),
       );

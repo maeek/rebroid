@@ -41,7 +41,7 @@ export class ExternalDevicesSweeper implements OnModuleInit {
   /** A restarted orchestrator cannot vouch for earlier verification. */
   async onModuleInit() {
     for (const device of await this.devices.findActive()) {
-      await this.devices.updateAttempt(device.id, device.attemptId!, {
+      await this.devices.updateAttempt(device, device.attemptId!, {
         connection: {
           ...disconnected(device.connection),
           state: 'offline',

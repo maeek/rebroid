@@ -86,20 +86,14 @@ export class AndroidAppsRuntimeNetworkService {
       options.retryAttempts ?? 1,
       options.generation ?? Date.now(),
     );
-    app.networkPolicyStatus = result.status;
-    app.networkPolicyMessage = result.message;
-    app.networkPolicyAppliedAt = new Date();
-    if (options.recordLastStartedAt) {
-      app.lastStartedAt = new Date();
-    }
-    await this.writer.setNetworkPolicyState(app.id, {
-      networkPolicyStatus: app.networkPolicyStatus,
-      networkPolicyMessage: app.networkPolicyMessage,
-      networkPolicyAppliedAt: app.networkPolicyAppliedAt,
-      ...(options.recordLastStartedAt
-        ? { lastStartedAt: app.lastStartedAt }
-        : {}),
-    });
+    const patch = {
+      networkPolicyStatus: result.status,
+      networkPolicyMessage: result.message,
+      networkPolicyAppliedAt: new Date(),
+      ...(options.recordLastStartedAt ? { lastStartedAt: new Date() } : {}),
+    };
+    await this.writer.setNetworkPolicyState(app, patch);
+    Object.assign(app, patch);
 
     if (
       options.failClosed &&

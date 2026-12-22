@@ -1,28 +1,66 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import type { ExternalDeviceConnection } from '@rebroid/core/android/android-device';
+import { isDeepStrictEqual } from 'node:util';
 import { IsNull, Not, type EntityManager, type Repository } from 'typeorm';
+import {
+  CHANGE_BUS,
+  type ChangeBus,
+} from '../../../browser-events/contracts/change-bus.port';
 import { ExternalAndroidDevice } from './external-android-device.entity';
 import { forgottenTrust } from './external-device-trust';
 
-type DeviceChanges = Parameters<Repository<ExternalAndroidDevice>['update']>[1];
+type DeviceChanges = Partial<
+  Pick<
+    ExternalAndroidDevice,
+    | 'selector'
+    | 'attemptId'
+    | 'connection'
+    | 'lastActivityAt'
+    | 'maxSessionSeconds'
+    | 'trustDigest'
+    | 'trustedAt'
+    | 'trustExpiresAt'
+  >
+>;
+type StoredDevice = Pick<ExternalAndroidDevice, 'id' | 'ownerUserId'>;
+
+/** A connection as it is stored, without the time it was observed. */
+const observed = (connection: ExternalDeviceConnection) =>
+  JSON.parse(
+    JSON.stringify({ ...connection, observedAt: undefined }),
+  ) as unknown;
+
+/** Every attached device is observed every few seconds, usually with the same result. */
+const isNews = (
+  device: Pick<ExternalAndroidDevice, 'connection'>,
+  { connection, ...others }: DeviceChanges,
+) =>
+  Object.keys(others).length > 0 ||
+  (connection !== undefined &&
+    !isDeepStrictEqual(observed(connection), observed(device.connection)));
 
 /**
  * External device rows. Connection writes are guarded by the attempt that holds the
  * device, or by the absence of one, so a stale operation cannot overwrite a newer attempt.
+ * They take the device as it was before the write. Browsers are told of every write except
+ * viewer activity and an observation that found nothing new.
  */
 @Injectable()
 export class ExternalDevicesRepository {
   constructor(
     @InjectRepository(ExternalAndroidDevice)
     private readonly devices: Repository<ExternalAndroidDevice>,
+    @Inject(CHANGE_BUS) private readonly changes: Pick<ChangeBus, 'publish'>,
   ) {}
 
   create(values: Partial<ExternalAndroidDevice>) {
     return this.devices.create(values);
   }
 
-  insert(device: ExternalAndroidDevice) {
-    return this.devices.insert(device);
+  async insert(device: ExternalAndroidDevice) {
+    await this.devices.insert(device);
+    this.announce(device);
   }
 
   findById(id: string) {
@@ -67,7 +105,12 @@ export class ExternalDevicesRepository {
   findTrusted() {
     return this.devices.find({
       where: { trustDigest: Not(IsNull()) },
-      select: { id: true, trustDigest: true, trustedAt: true },
+      select: {
+        id: true,
+        ownerUserId: true,
+        trustDigest: true,
+        trustedAt: true,
+      },
     });
   }
 
@@ -85,35 +128,56 @@ export class ExternalDevicesRepository {
     return device?.connection.attachmentId ?? null;
   }
 
-  transaction<T>(operation: (manager: EntityManager) => Promise<T>) {
-    return this.devices.manager.transaction(operation);
-  }
-
-  /** Gives a free device to a new attempt inside the reservation transaction. */
+  /**
+   * Gives a free device to a new attempt; false when another one has it. `admit` can
+   * refuse it by throwing, in the same transaction.
+   */
   async reserveAttempt(
-    manager: EntityManager,
-    id: string,
+    device: StoredDevice,
     changes: DeviceChanges,
+    admit: (manager: EntityManager) => Promise<void>,
   ) {
-    const admitted = await manager
-      .getRepository(ExternalAndroidDevice)
-      .update({ id, attemptId: IsNull() }, changes);
-    return admitted.affected === 1;
+    const reserved = await this.devices.manager.transaction(async (manager) => {
+      await admit(manager);
+      return manager
+        .getRepository(ExternalAndroidDevice)
+        .update({ id: device.id, attemptId: IsNull() }, changes);
+    });
+    if (reserved.affected !== 1) return false;
+    this.announce(device);
+    return true;
   }
 
   /** Writes only while `attemptId` still holds the device. */
-  async updateAttempt(id: string, attemptId: string, changes: DeviceChanges) {
-    const changed = await this.devices.update({ id, attemptId }, changes);
-    return changed.affected === 1;
+  async updateAttempt(
+    device: ExternalAndroidDevice,
+    attemptId: string,
+    changes: DeviceChanges,
+  ) {
+    const { affected } = await this.devices.update(
+      { id: device.id, attemptId },
+      changes,
+    );
+    if (affected !== 1) return false;
+    if (isNews(device, changes)) this.announce(device);
+    return true;
   }
 
   /** Writes only while no attempt holds the device. */
-  async updateDetached(id: string, changes: DeviceChanges) {
-    await this.devices.update({ id, attemptId: IsNull() }, changes);
+  async updateDetached(device: ExternalAndroidDevice, changes: DeviceChanges) {
+    const { affected } = await this.devices.update(
+      { id: device.id, attemptId: IsNull() },
+      changes,
+    );
+    if (affected && isNews(device, changes)) this.announce(device);
   }
 
-  deleteDetached(id: string) {
-    return this.devices.delete({ id, attemptId: IsNull() });
+  async deleteDetached(device: StoredDevice) {
+    const { affected } = await this.devices.delete({
+      id: device.id,
+      attemptId: IsNull(),
+    });
+    if (affected) this.announce(device);
   }
 
   /** Records viewer activity only for the attachment that is still current. */
@@ -129,24 +193,36 @@ export class ExternalDevicesRepository {
       .execute();
   }
 
-  async setUnattendedConnect(id: string, unattendedConnect: boolean) {
-    await this.devices.update({ id }, { unattendedConnect });
+  async setUnattendedConnect(device: StoredDevice, unattendedConnect: boolean) {
+    await this.devices.update({ id: device.id }, { unattendedConnect });
+    this.announce(device);
   }
 
-  async forgetTrust(id: string) {
-    await this.devices.update({ id }, forgottenTrust);
+  async forgetTrust(device: StoredDevice) {
+    await this.devices.update({ id: device.id }, forgottenTrust);
+    this.announce(device);
   }
 
   async forgetAllTrust() {
+    const trusted = await this.findTrusted();
     await this.devices.update({ trustDigest: Not(IsNull()) }, forgottenTrust);
+    for (const device of trusted) this.announce(device);
   }
 
   /** Changes the expiry only while the same remembered secret is stored. */
   async updateTrustExpiry(
-    id: string,
+    device: StoredDevice,
     trustDigest: string,
     trustExpiresAt: Date | null,
   ) {
-    await this.devices.update({ id, trustDigest }, { trustExpiresAt });
+    await this.devices.update(
+      { id: device.id, trustDigest },
+      { trustExpiresAt },
+    );
+    this.announce(device);
+  }
+
+  private announce({ ownerUserId }: StoredDevice) {
+    this.changes.publish('devices', ownerUserId);
   }
 }

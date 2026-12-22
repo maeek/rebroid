@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { ProtectedShell } from './protected-shell'
 
 vi.mock('next/navigation', () => ({
@@ -14,6 +15,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/hooks/use-polling-query', () => ({
   usePollingQuery: vi.fn(() => ({ isLoading: false, mutate: vi.fn() }))
 }))
+vi.mock('@/shared/model/live/live-events-provider', () => ({ useStreamLive: vi.fn() }))
 vi.mock('./restore-in-progress-notice', () => ({ RestoreInProgressNotice: () => null }))
 
 describe('protected shell service health', () => {
@@ -35,6 +37,27 @@ describe('protected shell service health', () => {
     )
 
     expect(vi.mocked(usePollingQuery).mock.calls.map(([key]) => key)).not.toContain('orchestrator:health')
+  })
+
+  it.each([
+    ['a large screen without a stream', true, false, 5_000],
+    ['a large screen with a stream', true, true, 60_000],
+    ['a small screen, where the list is read when its menu opens', false, true, undefined]
+  ])('keeps the recent devices current on %s', (_, matches, live, intervalMs) => {
+    vi.stubGlobal('matchMedia', () => ({ matches, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    vi.mocked(useStreamLive).mockReturnValue(live)
+    render(
+      <TooltipProvider>
+        <FeatureFlagsProvider manifest={null}>
+          <ProtectedShell user={{ name: 'Test user', avatarDataUrl: null, isPlatformAdmin: false }}>
+            Apps
+          </ProtectedShell>
+        </FeatureFlagsProvider>
+      </TooltipProvider>
+    )
+    const options = vi.mocked(usePollingQuery).mock.calls.findLast(([key]) => key === 'navigation:recent-apps')?.[2]
+    expect(options?.intervalMs).toBe(intervalMs)
+    expect(options?.meta).toEqual(matches ? { topics: ['devices', 'virtual-machines'] } : undefined)
   })
 
   it('keeps Health in the System group of the sidebar and the collapsed rail', () => {

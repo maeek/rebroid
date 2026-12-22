@@ -91,13 +91,13 @@ export class AndroidAppsEgressRouteService
       }
       await beforeChange?.(app.egressGatewayId);
       if (app.egressGatewayId !== gatewayId) {
-        if (gatewayId === null) await this.saveRoute(id, null);
+        if (gatewayId === null) await this.saveRoute(app, null);
         else
           // Turning the features off checks for routed devices and writes in one step; this save
           // lands before that check or sees the features off.
           await this.features.runWithStableFlags(async () => {
             assertEgressRoutingEnabled(this.features);
-            await this.saveRoute(id, gatewayId);
+            await this.saveRoute(app, gatewayId);
           });
       }
       return this.network.applyStoredPolicy(id);
@@ -145,8 +145,8 @@ export class AndroidAppsEgressRouteService
     }
   }
 
-  private async saveRoute(id: string, gatewayId: string | null) {
-    if (await this.writer.saveEgressRoute(id, gatewayId)) return;
+  private async saveRoute(app: AndroidApplication, gatewayId: string | null) {
+    if (await this.writer.saveEgressRoute(app, gatewayId)) return;
     throw new ConflictException(
       errorBody(
         'application_busy',

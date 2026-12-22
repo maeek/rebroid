@@ -56,10 +56,10 @@
       },
       "lists": {
         "title": "Listy",
-        "description": "Jak konsola utrzymuje aktualność list urządzeń i uruchomień.",
+        "description": "Listy urządzeń aktualizują się od razu po zmianie urządzenia.",
         "refreshInterval": {
           "label": "Interwał odświeżania list",
-          "description": "Krótsze interwały zwiększają obciążenie orkiestratora.",
+          "description": "Jak często lista urządzeń z Androidem jest odczytywana, gdy aktualizacje na żywo są niedostępne.",
           "unit": "s"
         }
       },

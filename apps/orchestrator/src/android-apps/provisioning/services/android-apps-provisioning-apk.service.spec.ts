@@ -93,7 +93,10 @@ describe('AndroidAppsProvisioningApkService', () => {
         'app-1.apk',
       );
       expect(target.apkPackageName).toBe('com.new');
-      expect(writer.setApkPackageName).toHaveBeenCalledWith('app-1', 'com.new');
+      expect(writer.setApkPackageName).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'app-1' }),
+        'com.new',
+      );
     });
 
     it('fails when Android reports no installed package', async () => {
@@ -146,7 +149,10 @@ describe('AndroidAppsProvisioningApkService', () => {
     it('launches the recorded package', async () => {
       await service.launchInstalledApk(app({ apkPackageName: 'com.new' }));
 
-      expect(writer.setApkPackageName).toHaveBeenCalledWith('app-1', 'com.new');
+      expect(writer.setApkPackageName).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'app-1' }),
+        'com.new',
+      );
       expect(logs.append).toHaveBeenCalledWith(
         'app-1',
         'Installed APK launch command completed',

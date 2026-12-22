@@ -62,7 +62,7 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
     }).initialize();
     devices = db.getRepository(ExternalAndroidDevice);
     service = new ExternalAutomationDeviceService(
-      new ExternalDevicesRepository(devices),
+      new ExternalDevicesRepository(devices, { publish: jest.fn() }),
       broker as unknown as ExternalAdbBrokerClient,
       registrations as unknown as ExternalAndroidDevicesService,
       {} as ExternalDeviceUnattendedConnect,

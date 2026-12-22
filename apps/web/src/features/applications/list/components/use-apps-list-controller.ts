@@ -28,6 +28,7 @@ import {
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
 import { compareAppNames } from '@/shared/model/applications/app-sort'
+import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
@@ -102,8 +103,7 @@ export const useAppsListController = ({
         ? undefined
         : yourApps.map(app => ({ ...app, updatedAt: app.updatedAt.toISOString() })),
     initialDataUpdatedAt: appsLoadedAt,
-    staleTime: refreshIntervalMs,
-    refetchInterval: refreshIntervalMs
+    ...useLiveQueryOptions(['devices'], refreshIntervalMs)
   })
 
   // A conflict means Android was turned off after this page loaded, so read the page again and let it stop the poll.
@@ -137,7 +137,10 @@ export const useAppsListController = ({
     if (isFetched && refreshedApps) applyRefresh(refreshedApps.map(toAppGalleryItem))
   }, [applyRefresh, isFetched, refreshedApps, dataUpdatedAt])
 
-  /** A failed action may still have changed its device, and the state it puts back may be old by now. */
+  /**
+   * The state an action leaves on screen may be old by now: a failed one may still have changed its device, and the
+   * device may have moved on before an accepted one was answered. The change that says so is not announced twice.
+   */
   const rereadList = () => void queryClient.invalidateQueries({ queryKey: listQueryKey })
 
   const updateApp = (updatedApp: AppGalleryItem, preserveDuringRefresh = false, acknowledgedAfter?: number) => {
@@ -174,12 +177,13 @@ export const useAppsListController = ({
       acceptPower(app, unwrapActionResult(await requestApplicationStartAction(app.id)))
     } catch (error) {
       updateApp(app)
-      rereadList()
       toast({
         title: t('toast.startFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
+    } finally {
+      rereadList()
     }
   }
 
@@ -190,12 +194,13 @@ export const useAppsListController = ({
       notifyRecentAppsUpdated()
     } catch (error) {
       updateApp(app)
-      rereadList()
       toast({
         title: t('toast.stopFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
+    } finally {
+      rereadList()
     }
   }
 
@@ -206,12 +211,13 @@ export const useAppsListController = ({
       notifyRecentAppsUpdated()
     } catch (error) {
       updateApp(app)
-      rereadList()
       toast({
         title: t('toast.deleteFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
+    } finally {
+      rereadList()
     }
   }
 

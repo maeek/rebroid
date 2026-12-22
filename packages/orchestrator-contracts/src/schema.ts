@@ -854,6 +854,40 @@ export interface paths {
         patch: operations["AndroidAppsController_update"];
         trace?: never;
     };
+    "/api/v1/events/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A single-use token that opens or renews the live stream of one browser tab for 60 seconds. */
+        post: operations["BrowserEventsController_createToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the live streams of the supplied accounts and drop their unused tokens. */
+        post: operations["BrowserEventsController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devices/{id}/viewer/session": {
         parameters: {
             query?: never;
@@ -3607,40 +3641,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/events/token": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** A single-use token that opens or renews the live stream of one browser tab for 60 seconds. */
-        post: operations["BrowserEventsController_createToken"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/events/revoke": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Close the live streams of the supplied accounts and drop their unused tokens. */
-        post: operations["BrowserEventsController_revoke"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/backups/restore/preflights": {
         parameters: {
             query?: never;
@@ -5581,6 +5581,40 @@ export interface components {
             cleanupQueued: boolean;
             /** @example true */
             removedData: boolean;
+        };
+        BrowserEventFrameDto: {
+            /** @enum {string} */
+            type: "ready" | "changed" | "event" | "heartbeat";
+            /** @enum {string} */
+            topic?: "devices" | "features" | "restore";
+            event?: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            at?: string;
+        };
+        CreateBrowserEventsTokenDto: {
+            userId: string;
+            /**
+             * @description `all` for administrators; `owner` limits the stream to what the account owns.
+             * @enum {string}
+             */
+            scope: "all" | "owner";
+            /** @description The features whose feeds the account may receive, whether or not they are on. */
+            feeds: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
+        };
+        BrowserEventsTokenDto: {
+            /** @description Single-use token: it opens the WebSocket at /api/v1/events/ws?token=..., or renews an open one that is sent `{"type":"renew","token":"..."}`. */
+            token: string;
+            /**
+             * Format: date-time
+             * @description When the token stops working. The stream it opened or renewed ends then too, unless it was renewed again.
+             */
+            expiresAt: string;
+        };
+        RevokeBrowserEventsDto: {
+            /** @description Accounts whose streams close and whose unused tokens stop. */
+            ownerUserIds: string[];
         };
         ScrcpyViewerErrorDto: {
             /** @enum {string} */
@@ -8685,40 +8719,6 @@ export interface components {
             maxPerUser?: number | null;
             enabled: boolean;
         };
-        BrowserEventFrameDto: {
-            /** @enum {string} */
-            type: "ready" | "changed" | "event" | "heartbeat";
-            /** @enum {string} */
-            topic?: "features" | "restore";
-            event?: {
-                [key: string]: unknown;
-            };
-            /** Format: date-time */
-            at?: string;
-        };
-        CreateBrowserEventsTokenDto: {
-            userId: string;
-            /**
-             * @description `all` for administrators; `owner` limits the stream to what the account owns.
-             * @enum {string}
-             */
-            scope: "all" | "owner";
-            /** @description The features whose feeds the account may receive, whether or not they are on. */
-            feeds: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
-        };
-        BrowserEventsTokenDto: {
-            /** @description Single-use token: it opens the WebSocket at /api/v1/events/ws?token=..., or renews an open one that is sent `{"type":"renew","token":"..."}`. */
-            token: string;
-            /**
-             * Format: date-time
-             * @description When the token stops working. The stream it opened or renewed ends then too, unless it was renewed again.
-             */
-            expiresAt: string;
-        };
-        RevokeBrowserEventsDto: {
-            /** @description Accounts whose streams close and whose unused tokens stop. */
-            ownerUserIds: string[];
-        };
         StartRestorePreflightDto: {
             /** @example rebroid-backup-20261213T100000Z.zip */
             fileName: string;
@@ -11187,6 +11187,50 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApplicationCommandResultDto"];
                 };
+            };
+        };
+    };
+    BrowserEventsController_createToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBrowserEventsTokenDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowserEventsTokenDto"];
+                };
+            };
+        };
+    };
+    BrowserEventsController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeBrowserEventsDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -16802,50 +16846,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    BrowserEventsController_createToken: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateBrowserEventsTokenDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BrowserEventsTokenDto"];
-                };
-            };
-        };
-    };
-    BrowserEventsController_revoke: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RevokeBrowserEventsDto"];
-            };
-        };
         responses: {
             204: {
                 headers: {

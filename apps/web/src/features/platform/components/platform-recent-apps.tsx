@@ -10,6 +10,7 @@ import { panelSurfaceClassName } from '@/components/ui/surface'
 import { getBff } from '@/lib/http/bff'
 import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-status'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
+import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import { recentAppsUpdatedEvent } from '@/shared/model/recent-apps/recent-apps'
 import { pagePath } from '@/shared/navigation/path'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
@@ -25,10 +26,13 @@ export const recentlyOpenedAppsQueryKey = (ownerId: string) => ['applications', 
 
 export const useRecentApps = (ownerId: string) => {
   const queryClient = useQueryClient()
+  const live = useLiveQueryOptions(['devices', 'virtual-machines'], false)
   const query = useQuery({
     queryKey: recentlyOpenedAppsQueryKey(ownerId),
     queryFn: ({ signal }) => getBff<RecentApp[]>('/api/bff/devices/recent', signal),
+    ...live,
     refetchInterval: current => {
+      if (live.refetchInterval) return live.refetchInterval
       const apps = current.state.data
       if (apps?.some(canShowLiveSnapshot)) return 5_000
       return apps?.some(app => app.canViewSnapshot) ? 15_000 : false

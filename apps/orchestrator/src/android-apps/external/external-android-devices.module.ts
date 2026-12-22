@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { BrowserEventsModule } from '../../browser-events/browser-events.module';
 import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
 import { OpenMachineLedgerModule } from '../../open-machine-ledger/open-machine-ledger.module';
 import { MetricsModule } from '../../metrics/metrics.module';
@@ -25,6 +26,7 @@ import { ExternalDevicesFeatureSupportService } from './devices/external-devices
 @Module({
   imports: [
     TypeOrmModule.forFeature([ExternalAndroidDevice]),
+    BrowserEventsModule,
     FeatureFlagsModule,
     LoggingModule,
     MetricsModule,

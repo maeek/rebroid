@@ -12,6 +12,7 @@ import {
 import { ActionResultError, actionError, actionOk } from '@/shared/actions/action-result'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { galleryPreviewApplications } from '../apps-gallery-preview-data'
 import { useAppsListController } from './use-apps-list-controller'
@@ -35,10 +36,12 @@ vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
   stopApplicationsAction: vi.fn(),
   deleteApplicationsAction: vi.fn()
 }))
+vi.mock('@/shared/model/live/live-events-provider', () => ({ useStreamLive: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
 beforeEach(() => {
   vi.mocked(getBff).mockReset().mockRejectedValue(new Error('offline'))
+  vi.mocked(useStreamLive).mockReturnValue(false)
   router.refresh.mockReset()
   vi.mocked(startApplicationsAction).mockReset()
   vi.useFakeTimers({ now: pageLoadedAt })
@@ -58,7 +61,7 @@ const renderController = (initialProps: PageData, yourApps = noApps) => {
     revision: 1,
     features: [{ key: 'feature.android', effective: !initialProps.androidEnabled }]
   } as FeatureFlagManifest
-  return renderHook(
+  const view = renderHook(
     (page: PageData) =>
       useAppsListController({
         ...page,
@@ -80,6 +83,7 @@ const renderController = (initialProps: PageData, yourApps = noApps) => {
       )
     }
   )
+  return { ...view, client }
 }
 const tenMinutes = () => act(() => vi.advanceTimersByTimeAsync(10 * 60_000))
 
@@ -140,7 +144,16 @@ const answerChanged = (apps: AppGalleryItem[]) =>
     .mockImplementation(() =>
       Promise.resolve(apps.map(app => ({ ...app, updatedAt: new Date(pageLoadedAt).toISOString() })))
     )
-const settle = () => act(() => vi.advanceTimersByTimeAsync(0))
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+const settle = () => wait(0)
+/** The page with the read it does on opening out of the way. */
+const openList = async (apps: AppGalleryItem[]) => {
+  vi.mocked(getBff).mockResolvedValueOnce(apps)
+  const view = renderController({ androidEnabled: true }, apps)
+  await settle()
+  vi.mocked(getBff).mockClear()
+  return view
+}
 const refused = actionError({ message: 'Refused.', code: 'conflict' })
 const started = actionOk({ status: 'provisioning' as const, lifecycleStage: 'queued' as const, message: null })
 
@@ -150,8 +163,8 @@ it.each([
   ['the request fails', refused]
 ])('reads the list again after a bulk action when %s', async (_, answer) => {
   vi.mocked(startApplicationsAction).mockResolvedValue(answer)
+  const { result } = await openList([device('Alpha', 'stopped'), device('Beta', 'stopped')])
   answerChanged([device('Alpha', 'running'), device('Beta', 'running')])
-  const { result } = renderController({ androidEnabled: true }, [device('Alpha', 'stopped'), device('Beta', 'stopped')])
   act(() => result.current.contextValue.selectAll())
   act(() => result.current.contextValue.openBulkAction('start'))
   expect(result.current.allApps.map(app => app.status)).toEqual(['provisioning', 'provisioning'])
@@ -168,8 +181,8 @@ it('reads the list again after a failed start, stop or deletion of one device', 
   vi.mocked(requestApplicationStopAction).mockResolvedValue(refused)
   vi.mocked(requestApplicationDeletionAction).mockResolvedValue(refused)
   const app = device('Alpha', 'stopped')
+  const { result } = await openList([app])
   answerChanged([device('Alpha', 'running')])
-  const { result } = renderController({ androidEnabled: true }, [app])
   const actions = ['startApp', 'stopApp', 'deleteApp'] as const
   for (const [index, action] of actions.entries()) {
     // The second and third answers equal the first, and still replace the older state that the failure puts back.
@@ -179,4 +192,44 @@ it('reads the list again after a failed start, stop or deletion of one device', 
     expect(result.current.allApps[0].status).toBe('running')
     await act(() => vi.advanceTimersByTimeAsync(1))
   }
+})
+
+it('shows on opening what changed since the server rendered the page', async () => {
+  answerChanged([device('Alpha', 'running')])
+  const { result } = renderController({ androidEnabled: true }, [device('Alpha', 'stopped')])
+  expect(result.current.allApps[0].status).toBe('stopped')
+  await settle()
+  expect(result.current.allApps[0].status).toBe('running')
+})
+
+it('follows announced changes, and reads at the interval of the setting only without them', async () => {
+  const apps = [device('Alpha', 'stopped')]
+  vi.mocked(useStreamLive).mockReturnValue(true)
+  const live = await openList(apps)
+  expect(live.client.getQueryCache().getAll()[0].meta).toEqual({ topics: ['devices'] })
+  vi.mocked(getBff).mockResolvedValue(apps)
+  await wait(59_999)
+  expect(getBff).not.toHaveBeenCalled()
+  await wait(1)
+  expect(getBff).toHaveBeenCalledOnce()
+  live.unmount()
+
+  vi.mocked(useStreamLive).mockReturnValue(false)
+  await openList(apps)
+  await wait(defaultOrchestratorUiSettings.appListRefreshIntervalSeconds * 1000)
+  expect(getBff).toHaveBeenCalledOnce()
+})
+
+it('does not keep an accepted stop on screen when the device had already stopped', async () => {
+  const app = device('Alpha', 'running')
+  vi.mocked(useStreamLive).mockReturnValue(true)
+  const { result } = await openList([app])
+  answerChanged([device('Alpha', 'stopped')])
+  vi.mocked(requestApplicationStopAction).mockResolvedValue(
+    actionOk({ status: 'stopped' as const, lifecycleStage: 'stopping' as const, message: null })
+  )
+  await act(() => result.current.contextValue.stopApp(app))
+  await settle()
+  expect(getBff).toHaveBeenCalledOnce()
+  expect(result.current.allApps[0].lifecycleStage).toBe('stopped')
 })

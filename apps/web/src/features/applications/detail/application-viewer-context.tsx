@@ -20,6 +20,7 @@ import { useHydrated } from '@/hooks/use-hydrated'
 import { useValueChange } from '@/hooks/use-value-change'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { ownedViewerCapabilities } from '@/shared/permissions/viewer-capabilities'
@@ -184,8 +185,7 @@ export const ApplicationViewerProvider = ({
     },
     initialData: { app: null, state: null, revision: undefined },
     enabled: Boolean(currentAppId),
-    refetchOnMount: false,
-    refetchInterval: refreshIntervalMs ?? false,
+    ...useLiveQueryOptions(['devices'], refreshIntervalMs ?? false),
     gcTime: 0,
     retry: (count, failure) => count < 2 && !detailAccessLost(failure)
   })

@@ -176,7 +176,7 @@ describe('application network policy', () => {
       enabled: false,
       allowCidrs: ['10.0.0.0/8'],
     });
-    expect(save).toHaveBeenCalledWith(app.id, {
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: app.id }), {
       networkPolicyEnabled: false,
       networkPolicyAllowCidrs: '["10.0.0.0/8"]',
     });

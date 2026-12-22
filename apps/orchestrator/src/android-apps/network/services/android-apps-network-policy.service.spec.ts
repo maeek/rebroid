@@ -12,7 +12,7 @@ it('applies workflow CIDR deltas to the latest administrative replacement', asyn
     networkPolicyAllowCidrs: '["192.0.2.1/32"]',
   };
   const saveNetworkPolicyConfiguration = jest.fn(
-    async (_id: string, update: Partial<AndroidApplication>) => {
+    async (_app: AndroidApplication, update: Partial<AndroidApplication>) => {
       stored = { ...stored, ...update };
       return true;
     },
@@ -25,12 +25,14 @@ it('applies workflow CIDR deltas to the latest administrative replacement', asyn
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  saveNetworkPolicyConfiguration.mockImplementationOnce(async (_id, update) => {
-    entered();
-    await held;
-    stored = { ...stored, ...update };
-    return true;
-  });
+  saveNetworkPolicyConfiguration.mockImplementationOnce(
+    async (_app, update) => {
+      entered();
+      await held;
+      stored = { ...stored, ...update };
+      return true;
+    },
+  );
   const service = new AndroidAppsNetworkPolicyService(
     { reconcilePolicy: jest.fn() } as never,
     { decorate: (app: AndroidApplication) => app } as never,
@@ -144,7 +146,7 @@ describe('internet-only access', () => {
       networkPolicyAllowInternet,
     };
     const saveNetworkPolicyConfiguration = jest.fn(
-      async (_id: string, update: Partial<AndroidApplication>) => {
+      async (_app: AndroidApplication, update: Partial<AndroidApplication>) => {
         stored = { ...stored, ...update };
         return true;
       },

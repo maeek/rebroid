@@ -1,5 +1,5 @@
 /** What a browser can be told to read again. */
-export const changeTopics = ['features', 'restore'] as const;
+export const changeTopics = ['devices', 'features', 'restore'] as const;
 export type ChangeTopic = (typeof changeTopics)[number];
 
 export type ChangeListener = (

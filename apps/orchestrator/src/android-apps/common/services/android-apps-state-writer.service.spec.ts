@@ -11,12 +11,20 @@ describe('AndroidAppsStateWriter', () => {
     updateReconciledRuntime: jest.fn(),
     findOwnedViewerActivityRuntime: jest.fn(),
     updateViewerActivity: jest.fn(),
+    updateRuntimePreparation: jest.fn(),
+    updateApkPackageName: jest.fn(),
+    updateNetworkPolicyState: jest.fn(),
+    updateViewerNetworkPolicyState: jest.fn(),
+    updateEgressRoute: jest.fn(),
+    updateNetworkPolicyConfiguration: jest.fn(),
   };
+  const publish = jest.fn();
   const snapshots = { deleteIfStale: jest.fn() };
   const writer = new AndroidAppsStateWriter(
     applications as unknown as AndroidApplicationsRepository,
     {} as AndroidAppsStatusService,
     snapshots as unknown as AndroidAppRuntimeSnapshotsRepository,
+    { publish },
   );
   const running = {
     id: 'app-1',
@@ -69,6 +77,93 @@ describe('AndroidAppsStateWriter', () => {
     });
   });
 
+  describe('announcements', () => {
+    const applied = {
+      networkPolicyStatus: 'applied',
+      networkPolicyMessage: 'Policy applied.',
+    };
+    const guarded = { ...running, ...applied } as AndroidApplication;
+    const writes: Array<
+      [string, keyof typeof applications, () => Promise<unknown>]
+    > = [
+      [
+        'runtime preparation',
+        'updateRuntimePreparation',
+        () => writer.saveFields(running, 'containerId'),
+      ],
+      [
+        'reconciled state',
+        'updateReconciledRuntime',
+        () => writer.saveReconciledRuntime(running, { ...running }),
+      ],
+      [
+        'egress route',
+        'updateEgressRoute',
+        () => writer.saveEgressRoute(running, 'gateway'),
+      ],
+      [
+        'policy configuration',
+        'updateNetworkPolicyConfiguration',
+        () =>
+          writer.saveNetworkPolicyConfiguration(running, {
+            networkPolicyEnabled: true,
+          }),
+      ],
+      [
+        'new viewer policy result',
+        'updateViewerNetworkPolicyState',
+        () =>
+          writer.recordViewerNetworkPolicy(guarded, {
+            status: 'error',
+            message: 'Firewall unavailable',
+          }),
+      ],
+    ];
+
+    it.each(writes)(
+      'tells the owner of a saved %s, and nobody when the guard refused it',
+      async (_label, update, write) => {
+        applications[update].mockResolvedValue({ affected: 0 });
+        await write().catch(() => undefined);
+        expect(publish).not.toHaveBeenCalled();
+
+        applications[update].mockResolvedValue({ affected: 1 });
+        await write();
+        expect(publish.mock.calls).toEqual([['devices', 'owner']]);
+      },
+    );
+
+    it('tells the owner of a new package name', async () => {
+      await writer.setApkPackageName(running, 'com.example');
+      expect(publish.mock.calls).toEqual([['devices', 'owner']]);
+    });
+
+    it('stays silent when the same policy was applied again', async () => {
+      applications.updateViewerNetworkPolicyState.mockResolvedValue({
+        affected: 1,
+      });
+      await expect(
+        writer.recordViewerNetworkPolicy(guarded, {
+          status: applied.networkPolicyStatus,
+          message: applied.networkPolicyMessage,
+        }),
+      ).resolves.toBe(true);
+      const again = { ...applied, networkPolicyAppliedAt: new Date() };
+      await writer.setNetworkPolicyState(guarded, again);
+      expect(applications.updateNetworkPolicyState).toHaveBeenCalledWith(
+        'app-1',
+        again,
+      );
+      expect(publish).not.toHaveBeenCalled();
+
+      await writer.setNetworkPolicyState(guarded, {
+        ...again,
+        lastStartedAt: new Date(),
+      });
+      expect(publish).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('recordOwnedViewerActivity', () => {
     const runtimeKey = viewerActivityRuntimeKey(running);
 
@@ -116,6 +211,7 @@ describe('AndroidAppsStateWriter', () => {
         observedAt,
         'owner',
       );
+      expect(publish).not.toHaveBeenCalled();
     });
 
     it('returns the concurrent heartbeat time when the guarded write loses', async () => {

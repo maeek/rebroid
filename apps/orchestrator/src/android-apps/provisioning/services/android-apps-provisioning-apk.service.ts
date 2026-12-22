@@ -129,7 +129,7 @@ export class AndroidAppsProvisioningApkService {
     }
 
     app.apkPackageName = packageName;
-    await this.writer.setApkPackageName(app.id, packageName);
+    await this.writer.setApkPackageName(app, packageName);
 
     await this.logs.append(app.id, 'APK install command completed', {
       target: targetPath,
@@ -164,7 +164,7 @@ export class AndroidAppsProvisioningApkService {
     }
 
     app.apkPackageName = packageName;
-    await this.writer.setApkPackageName(app.id, packageName);
+    await this.writer.setApkPackageName(app, packageName);
     await this.logs.append(app.id, 'Launching installed APK', {
       packageName,
     });

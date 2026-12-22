@@ -185,7 +185,7 @@ export class ExternalDeviceUnattendedConnect {
           const device = await this.devices.findById(id);
           if (!device || device.attemptId !== attemptId) return;
           await this.attempts.detach(device);
-          await this.devices.updateDetached(id, {
+          await this.devices.updateDetached(device, {
             connection: {
               ...disconnected(device.connection),
               observedAt: new Date().toISOString(),

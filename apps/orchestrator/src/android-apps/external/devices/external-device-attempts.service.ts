@@ -62,7 +62,7 @@ export class ExternalDeviceAttempts {
       );
     }
     connection = withLastReported(device, connection);
-    const changed = await this.devices.updateAttempt(device.id, attemptId, {
+    const changed = await this.devices.updateAttempt(device, attemptId, {
       connection,
       ...(connection.state === 'ready' &&
         device.connection.state !== 'ready' && {
@@ -84,7 +84,7 @@ export class ExternalDeviceAttempts {
       failure,
       observedAt: new Date().toISOString(),
     };
-    await this.devices.updateAttempt(device.id, device.attemptId, {
+    await this.devices.updateAttempt(device, device.attemptId, {
       connection,
     });
     Object.assign(device, { connection });
@@ -105,7 +105,7 @@ export class ExternalDeviceAttempts {
       failure: device.connection.failure ?? 'verification_required',
       observedAt: new Date().toISOString(),
     };
-    await this.devices.updateAttempt(device.id, attemptId, { connection });
+    await this.devices.updateAttempt(device, attemptId, { connection });
     Object.assign(device, { connection });
     const measure = this.metrics?.beginExternalAttachmentOperation(
       device.transport,
@@ -113,7 +113,7 @@ export class ExternalDeviceAttempts {
     );
     try {
       await this.broker.detach(device.id, attemptId);
-      await this.devices.updateAttempt(device.id, attemptId, {
+      await this.devices.updateAttempt(device, attemptId, {
         attemptId: null,
       });
       measure?.('disconnected');

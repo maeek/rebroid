@@ -73,7 +73,7 @@ describe('ExternalDeviceAttempts', () => {
       const recorded = await attempts.record(target, ready);
 
       expect(devices.updateAttempt).toHaveBeenCalledWith(
-        'device-1',
+        target,
         'attempt-1',
         expect.objectContaining({
           connection: expect.objectContaining({
@@ -107,7 +107,7 @@ describe('ExternalDeviceAttempts', () => {
 
       expect(broker.detach).toHaveBeenCalledWith('device-1', 'attempt-1');
       expect(devices.updateAttempt).toHaveBeenLastCalledWith(
-        'device-1',
+        target,
         'attempt-1',
         { attemptId: null },
       );
@@ -147,7 +147,7 @@ describe('ExternalDeviceAttempts', () => {
       const target = device();
       broker.detach.mockImplementation(async () => {
         expect(devices.updateAttempt).toHaveBeenCalledWith(
-          'device-1',
+          target,
           'attempt-1',
           {
             connection: expect.objectContaining({

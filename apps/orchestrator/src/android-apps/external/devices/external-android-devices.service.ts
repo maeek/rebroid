@@ -368,7 +368,7 @@ export class ExternalAndroidDevicesService
         });
       const remembered = await this.remembered.remember(device);
       if (unattendedConnect && isTrustedExternalDevice(remembered)) {
-        await this.devices.setUnattendedConnect(id, true);
+        await this.devices.setUnattendedConnect(remembered, true);
         remembered.unattendedConnect = true;
       }
       return remembered;
@@ -399,7 +399,7 @@ export class ExternalAndroidDevicesService
         throw new ConflictException(
           'Remember this device before letting workflows connect it.',
         );
-      await this.devices.setUnattendedConnect(id, enabled);
+      await this.devices.setUnattendedConnect(device, enabled);
       return Object.assign(device, { unattendedConnect: enabled });
     });
   }
@@ -408,7 +408,7 @@ export class ExternalAndroidDevicesService
   forgetTrust(id: string, actor: ExternalDeviceActor) {
     return this.lock.run(id, async () => {
       const device = await this.get(id, actor);
-      await this.devices.forgetTrust(id);
+      await this.devices.forgetTrust(device);
       this.remembered.forget(id);
       const { attemptId, state } = device.connection;
       if (attemptId && device.attemptId === attemptId && state === 'ready')
@@ -462,7 +462,7 @@ export class ExternalAndroidDevicesService
         const device = await this.devices.findById(id);
         if (!device?.attemptId) return;
         await this.attempts.detach(device);
-        await this.devices.updateDetached(id, {
+        await this.devices.updateDetached(device, {
           connection: {
             ...disconnected(device.connection),
             observedAt: new Date().toISOString(),
@@ -480,7 +480,7 @@ export class ExternalAndroidDevicesService
         ...disconnected(device.connection),
         observedAt: new Date().toISOString(),
       };
-      await this.devices.updateDetached(id, { connection });
+      await this.devices.updateDetached(device, { connection });
       return Object.assign(device, { connection });
     });
   }
@@ -489,7 +489,7 @@ export class ExternalAndroidDevicesService
     return this.lock.run(id, async () => {
       const device = await this.get(id, actor);
       if (device.attemptId) await this.attempts.detach(device);
-      await this.devices.deleteDetached(id);
+      await this.devices.deleteDetached(device);
       this.remembered.forget(id);
       return { id };
     });
@@ -519,26 +519,27 @@ export class ExternalAndroidDevicesService
       state: 'connecting',
       observedAt: new Date().toISOString(),
     };
-    await this.devices
-      .transaction(async (manager) => {
-        await this.ledger.assertOpenMachineSlot(
-          manager,
-          device.ownerUserId,
-          limits.maxOpenDevices,
-          openDeviceQuotaError,
-          'feature.android',
-        );
-        const admitted = await this.devices.reserveAttempt(manager, device.id, {
+    const reserved = await this.devices
+      .reserveAttempt(
+        device,
+        {
           selector,
           attemptId,
           connection,
           lastActivityAt: null,
           maxSessionSeconds: limits.maxSessionSeconds ?? null,
-        });
-        if (!admitted)
-          throw new ConflictException('Device connection changed.');
-      })
+        },
+        (manager) =>
+          this.ledger.assertOpenMachineSlot(
+            manager,
+            device.ownerUserId,
+            limits.maxOpenDevices,
+            openDeviceQuotaError,
+            'feature.android',
+          ),
+      )
       .catch(rethrowAlreadyRegistered);
+    if (!reserved) throw new ConflictException('Device connection changed.');
     Object.assign(device, { attemptId, connection, selector });
     return attemptId;
   }

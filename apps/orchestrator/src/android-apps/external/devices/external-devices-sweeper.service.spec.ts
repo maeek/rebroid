@@ -70,11 +70,12 @@ describe('ExternalDevicesSweeper', () => {
   });
 
   it('marks held attempts offline after a restart, bound to each attempt', async () => {
-    stored(device('a', { state: 'ready', attachmentId: 'x' }));
+    const held = device('a', { state: 'ready', attachmentId: 'x' });
+    stored(held);
 
     await sweeper.onModuleInit();
 
-    expect(devices.updateAttempt).toHaveBeenCalledWith('a', 'attempt-a', {
+    expect(devices.updateAttempt).toHaveBeenCalledWith(held, 'attempt-a', {
       connection: expect.objectContaining({
         state: 'offline',
         failure: 'verification_required',

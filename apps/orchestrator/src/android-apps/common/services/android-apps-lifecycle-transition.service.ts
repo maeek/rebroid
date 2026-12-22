@@ -26,6 +26,10 @@ import { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-
 import { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';
 import { LifecycleJobsRepository } from '../../persistence/lifecycle-jobs.repository';
 import type { AndroidApplicationLifecyclePatch } from './android-apps-state-writer.service';
+import {
+  CHANGE_BUS,
+  type ChangeBus,
+} from '../../../browser-events/contracts/change-bus.port';
 import { errorBody } from '../../../common/errors/error-body';
 import { settleFailure } from '../utils/application-failure';
 
@@ -118,6 +122,7 @@ export class AndroidAppsLifecycleTransitionService {
     private readonly snapshots: AndroidAppRuntimeSnapshotsRepository,
     private readonly applications: AndroidApplicationsRepository,
     private readonly jobs: LifecycleJobsRepository,
+    @Inject(CHANGE_BUS) private readonly changes: Pick<ChangeBus, 'publish'>,
   ) {}
 
   hasRecreateJob(applicationId: string) {
@@ -181,7 +186,7 @@ export class AndroidAppsLifecycleTransitionService {
     applicationId: string,
     prepare: (app: AndroidApplication) => ConfigurationPatch,
   ) {
-    return this.transaction(async (manager) => {
+    return this.transaction(async (manager, written) => {
       const app = await this.getApplication(manager, applicationId);
       if (
         app.status === AndroidApplicationStatus.Removing ||
@@ -201,12 +206,13 @@ export class AndroidAppsLifecycleTransitionService {
       if (!Object.values(patch).some((value) => value !== undefined))
         return app;
       await this.applications.updateIn(manager, applicationId, patch);
+      written(app);
       return this.applications.findByIdOrFailIn(manager, applicationId);
     });
   }
 
   async createProvisionJob(app: AndroidApplication, maxOpenApps?: number) {
-    return this.transaction(async (manager) => {
+    return this.transaction(async (manager, written) => {
       await this.ledger.assertOpenMachineSlot(
         manager,
         app.ownerUserId,
@@ -215,6 +221,7 @@ export class AndroidAppsLifecycleTransitionService {
         'feature.android',
       );
       await this.applications.saveIn(manager, app);
+      written(app);
       return this.jobs.insertPending(manager, {
         applicationId: app.id,
         kind: AndroidAppLifecycleJobKind.Provision,
@@ -230,7 +237,7 @@ export class AndroidAppsLifecycleTransitionService {
     replaceExisting = false,
     maxOpenApps?: number,
   ) {
-    const reservation = await this.transaction(async (manager) => {
+    const reservation = await this.transaction(async (manager, written) => {
       const app = await this.getApplication(manager, applicationId);
 
       const existing = await this.jobs.findForApplication(
@@ -277,6 +284,7 @@ export class AndroidAppsLifecycleTransitionService {
 
       if (existing) await this.jobs.remove(manager, existing);
       await this.applications.saveIn(manager, app);
+      written(app);
       return this.jobs.insertPending(manager, {
         applicationId,
         kind,
@@ -296,13 +304,14 @@ export class AndroidAppsLifecycleTransitionService {
     patch: AndroidApplicationLifecyclePatch,
   ) {
     const { applicationId } = reservation;
-    const next = await this.transaction(async (manager) => {
+    const next = await this.transaction(async (manager, written) => {
       const current = await this.jobs.findRunning(manager, reservation);
       if (!current) return null;
 
       const app = await this.getApplication(manager, applicationId);
       this.applyPatch(app, patch);
       await this.applications.saveIn(manager, app);
+      written(app);
       await this.jobs.remove(manager, current);
       return this.jobs.insertPending(manager, {
         applicationId,
@@ -330,10 +339,13 @@ export class AndroidAppsLifecycleTransitionService {
   }
 
   async completeRemoval(reservation: AndroidAppLifecycleReservation) {
-    return this.transaction(async (manager) => {
+    return this.transaction(async (manager, written) => {
       if (!(await this.jobs.deleteRunningRemoval(manager, reservation)))
         return false;
-      await this.applications.deleteIn(manager, reservation.applicationId);
+      const { applicationId } = reservation;
+      const app = await this.applications.findByIdIn(manager, applicationId);
+      await this.applications.deleteIn(manager, applicationId);
+      if (app) written(app);
       return true;
     });
   }
@@ -343,7 +355,7 @@ export class AndroidAppsLifecycleTransitionService {
     patch: AndroidApplicationLifecyclePatch,
   ) {
     const { applicationId } = reservation;
-    const changed = await this.transaction(async (manager) => {
+    const changed = await this.transaction(async (manager, written) => {
       const job = await this.jobs.findReserved(manager, reservation);
       if (!job) {
         return false;
@@ -352,6 +364,7 @@ export class AndroidAppsLifecycleTransitionService {
       const app = await this.getApplication(manager, applicationId);
       this.applyPatch(app, patch);
       await this.applications.saveIn(manager, app);
+      written(app);
       await this.jobs.remove(manager, job);
       return true;
     });
@@ -367,7 +380,7 @@ export class AndroidAppsLifecycleTransitionService {
     patch: AndroidApplicationLifecyclePatch,
   ) {
     const { applicationId } = reservation;
-    const changed = await this.transaction(async (manager) => {
+    const changed = await this.transaction(async (manager, written) => {
       const job = await this.jobs.findRunning(manager, reservation);
       if (!job) {
         return false;
@@ -378,6 +391,7 @@ export class AndroidAppsLifecycleTransitionService {
       job.status = AndroidAppLifecycleJobStatus.Pending;
       job.lastError = error;
       await this.applications.saveIn(manager, app);
+      written(app);
       await this.jobs.save(manager, job);
       return true;
     });
@@ -401,7 +415,7 @@ export class AndroidAppsLifecycleTransitionService {
     configurationUsed?: RuntimeConfigurationUsed,
   ) {
     const { applicationId } = reservation;
-    const changed = await this.transaction(async (manager) => {
+    const changed = await this.transaction(async (manager, written) => {
       const job = await this.jobs.findRunning(manager, reservation);
       if (!job) {
         return false;
@@ -425,6 +439,7 @@ export class AndroidAppsLifecycleTransitionService {
           app.cpuLimitCpus !== configurationUsed.cpuLimitCpus;
       }
       await this.applications.saveIn(manager, app);
+      written(app);
       return true;
     });
     if (changed) {
@@ -439,7 +454,7 @@ export class AndroidAppsLifecycleTransitionService {
       lifecycleStage: AndroidApplicationLifecycleStage.Stopping,
       statusMessage: 'Stopping application container.',
     };
-    const admitted = await this.transaction(async (manager) => {
+    const admitted = await this.transaction(async (manager, written) => {
       const app = await this.applications.findByIdIn(manager, expected.id);
       // A failed job parked for review does not keep an idle device running; Stop retires it.
       if (
@@ -452,6 +467,7 @@ export class AndroidAppsLifecycleTransitionService {
 
       await this.jobs.deleteForApplication(manager, expected.id);
       await this.applications.updateIn(manager, app.id, patch);
+      written(app);
       return Object.assign(app, patch);
     });
     if (admitted) {
@@ -465,7 +481,7 @@ export class AndroidAppsLifecycleTransitionService {
     applicationId: string,
     patch: AndroidApplicationLifecyclePatch,
   ) {
-    const leftRunning = await this.transaction(async (manager) => {
+    const leftRunning = await this.transaction(async (manager, written) => {
       this.assertRecreateNotActive(
         await this.jobs.findForApplication(manager, applicationId),
       );
@@ -473,6 +489,7 @@ export class AndroidAppsLifecycleTransitionService {
       const wasRunning = app.status === AndroidApplicationStatus.Running;
       this.applyPatch(app, patch);
       await this.applications.saveIn(manager, app);
+      written(app);
       await this.jobs.deleteForApplication(manager, applicationId);
       return wasRunning && app.status !== AndroidApplicationStatus.Running;
     });
@@ -505,10 +522,11 @@ export class AndroidAppsLifecycleTransitionService {
     applicationId: string,
     patch: AndroidApplicationLifecyclePatch,
   ) {
-    await this.transaction(async (manager) => {
+    await this.transaction(async (manager, written) => {
       const app = await this.getApplication(manager, applicationId);
       this.applyPatch(app, patch);
       await this.applications.saveIn(manager, app);
+      written(app);
     });
     this.recordLifecycle(applicationId, patch);
   }
@@ -546,8 +564,21 @@ export class AndroidAppsLifecycleTransitionService {
     return app;
   }
 
-  private transaction<T>(operation: (manager: EntityManager) => Promise<T>) {
-    return this.dataSource.transaction(operation);
+  /** Browsers are told of the device that `operation` reports as written, once the transaction is saved. */
+  private async transaction<T>(
+    operation: (
+      manager: EntityManager,
+      written: (app: AndroidApplication) => void,
+    ) => Promise<T>,
+  ) {
+    let changed: AndroidApplication | undefined;
+    const result = await this.dataSource.transaction((manager) =>
+      operation(manager, (app) => {
+        changed = app;
+      }),
+    );
+    if (changed) this.changes.publish('devices', changed.ownerUserId);
+    return result;
   }
 
   private applyPatch(

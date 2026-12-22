@@ -53,13 +53,16 @@ const setup = (initial: Partial<StoredDevice> = {}) => {
   };
   const savedWithStableFlags: boolean[] = [];
   const writer = {
-    saveEgressRoute: jest.fn(async (id: string, gatewayId: string | null) => {
-      savedWithStableFlags.push(stable.held);
-      const device = devices.get(id)!;
-      if (device.status === AndroidApplicationStatus.Provisioning) return false;
-      device.egressGatewayId = gatewayId;
-      return true;
-    }),
+    saveEgressRoute: jest.fn(
+      async ({ id }: AndroidApplication, gatewayId: string | null) => {
+        savedWithStableFlags.push(stable.held);
+        const device = devices.get(id)!;
+        if (device.status === AndroidApplicationStatus.Provisioning)
+          return false;
+        device.egressGatewayId = gatewayId;
+        return true;
+      },
+    ),
   };
   let reapplier: ((gatewayId: string) => Promise<void>) | undefined;
   const unregister = jest.fn();

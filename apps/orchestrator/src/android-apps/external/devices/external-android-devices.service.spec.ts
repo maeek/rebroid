@@ -45,6 +45,7 @@ describe('external device enrollment', () => {
   let unattended: ExternalDeviceUnattendedConnect;
   let sweeper: ExternalDevicesSweeper;
   let config: ConfigService;
+  const publish = jest.fn();
   const externalEnabled = jest.fn();
   const quotaEnabled = jest.fn();
   const inactivitySeconds = jest.fn();
@@ -74,6 +75,7 @@ describe('external device enrollment', () => {
   const createServices = (settings: object) => {
     const devices = new ExternalDevicesRepository(
       db.getRepository(ExternalAndroidDevice),
+      { publish },
     );
     const client = broker as unknown as ExternalAdbBrokerClient;
     const policy = new ExternalDevicePolicyService(
@@ -154,6 +156,69 @@ describe('external device enrollment', () => {
   });
 
   afterEach(async () => db.destroy());
+
+  it('tells the owner of every change, but not of an observation without news', async () => {
+    const attachmentId = '3f0c2b7a-5d0e-4a53-9c1a-0f2f6a1c9e10';
+    const announced = () => {
+      const calls = [...publish.mock.calls];
+      publish.mockClear();
+      for (const call of calls) expect(call).toEqual(['devices', 'owner']);
+      return calls.length;
+    };
+    const observe =
+      (state: string) => async (_id: string, attemptId: string) => ({
+        state,
+        attemptId,
+        attachmentId: state === 'ready' ? attachmentId : null,
+        failure: null,
+        observedAt: new Date().toISOString(),
+      });
+    const device = await service.register(makeInput(), ownerEnroller);
+    expect(announced()).toBe(1);
+    await expect(
+      service.register(makeInput(), ownerEnroller),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(announced()).toBe(0);
+
+    // The refused limit rolls the reservation back.
+    await expect(service.connect(device.id, owner, 0)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(announced()).toBe(0);
+
+    broker.connect.mockImplementation(observe('awaiting_verification'));
+    broker.inspect.mockImplementation(observe('awaiting_verification'));
+    await service.connect(device.id, owner);
+    expect(announced()).toBe(2);
+    await sweeper.synchronize();
+    await sweeper.synchronize();
+    expect(announced()).toBe(0);
+
+    broker.inspect.mockImplementation(observe('ready'));
+    await sweeper.synchronize();
+    expect(announced()).toBe(1);
+    const before = await service.get(device.id, owner);
+    await sweeper.synchronize();
+    await service.recordAttachmentActivity(device.id, attachmentId);
+    const after = await service.get(device.id, owner);
+    expect(after.connection.observedAt).not.toBe(before.connection.observedAt);
+    expect(announced()).toBe(0);
+
+    // The broker is gone: the device is offline once, however often it is tried again.
+    broker.inspect.mockRejectedValue(new Error('unreachable'));
+    broker.detach.mockRejectedValue(new Error('unreachable'));
+    await sweeper.synchronize();
+    expect(announced()).toBe(1);
+    await sweeper.synchronize();
+    await sweeper.synchronize();
+    expect(announced()).toBe(0);
+
+    broker.detach.mockResolvedValue(undefined);
+    await service.disconnect(device.id, owner);
+    expect(announced()).toBeGreaterThan(0);
+    await service.forget(device.id, owner);
+    expect(announced()).toBe(1);
+  });
 
   it('admits devices in an allowed CIDR independently of port', async () => {
     config.set('app.externalAdb.tcpEndpoints', ['192.168.1.0/24']);
@@ -475,6 +540,7 @@ describe('external device enrollment', () => {
       {} as never,
       new AndroidApplicationsRepository(db.getRepository(AndroidApplication)),
       new LifecycleJobsRepository(),
+      { publish: jest.fn() },
     );
     broker.connect.mockImplementation(
       async (_id: string, attemptId: string) => ({

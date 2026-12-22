@@ -101,7 +101,7 @@ export class AndroidAppsNetworkPolicyService {
           message: 'You do not have permission to allow broad internet access.',
         });
       }
-      const saved = await this.writer.saveNetworkPolicyConfiguration(id, {
+      const saved = await this.writer.saveNetworkPolicyConfiguration(app, {
         ...(dto.networkPolicyEnabled === undefined
           ? {}
           : { networkPolicyEnabled: dto.networkPolicyEnabled }),

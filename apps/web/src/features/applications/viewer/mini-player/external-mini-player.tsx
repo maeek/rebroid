@@ -8,6 +8,7 @@ import { getBff } from '@/lib/http/bff'
 import { externalDeviceBffPath, type ExternalDevice, ExternalViewerGrant } from '@/shared/contracts/external-device'
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import { useExternalViewerDisplay } from '../../pages/external-viewer/external-viewer-display'
 import {
   externalViewerSurface,
@@ -42,7 +43,9 @@ export function ExternalMiniPlayer({
   const inventory = useQuery({
     queryKey: ['mini-player-external', deviceId],
     queryFn: ({ signal }) => getBff<ExternalInventory>(externalDeviceBffPath, signal),
-    refetchInterval: query => (readyAttachment(query.state.data, deviceId) ? false : 2000),
+    // A failed read closes the player, so nothing is read any more once the screen can open.
+    enabled: query => !readyAttachment(query.state.data, deviceId),
+    ...useLiveQueryOptions(['devices'], 2_000),
     retry: false,
     gcTime: 0
   })

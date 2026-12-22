@@ -56,10 +56,10 @@
       },
       "lists": {
         "title": "Lists",
-        "description": "How the console keeps device and run lists current.",
+        "description": "Device lists update as soon as a device changes.",
         "refreshInterval": {
           "label": "List refresh interval",
-          "description": "Shorter intervals add load on the orchestrator.",
+          "description": "How often the Android device list is read while live updates are unavailable.",
           "unit": "seconds"
         }
       },

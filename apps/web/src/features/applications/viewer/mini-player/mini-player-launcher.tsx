@@ -6,6 +6,7 @@ import { mapAndroidApplicationToAppDefinition } from '@/features/applications/do
 import { DisplayViewerEmbed } from '@/features/applications/viewer/display/display-viewer-embed'
 import { loadViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
 import { getBff } from '@/lib/http/bff'
+import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import { onMiniPlayerRequest, type MiniPlayerTarget } from '@/shared/model/mini-player-request'
 import { ExternalMiniPlayer } from './external-mini-player'
 import type { AndroidApplication } from '@/shared/contracts/application'
@@ -78,7 +79,8 @@ function ActiveLaunch({ launch, pin, onDone }: { launch: Launch; pin: (appId: st
     queryKey: ['mini-player-launch', launch.id],
     queryFn: ({ signal }) => getBff<AndroidApplication>(`/api/bff/devices/${encodeURIComponent(launch.id)}`, signal),
     // A run that starts the device first: wait until it is running before opening its display.
-    refetchInterval: query => (query.state.data?.status.currentStatus === 'running' ? false : 2000),
+    enabled: query => query.state.data?.status.currentStatus !== 'running',
+    ...useLiveQueryOptions(['devices'], 2_000),
     retry: false,
     gcTime: 0
   })
