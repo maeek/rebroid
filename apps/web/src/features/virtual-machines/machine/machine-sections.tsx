@@ -315,7 +315,7 @@ export const MachineXmlSection = ({ xml }: { xml: RawMachineXml }) => {
     <div
       ref={workspaceRef}
       data-machine-device-workspace
-      className='min-w-0 lg:h-[var(--device-editor-height,calc(100dvh-16rem))]'
+      className='min-w-0 lg:h-[var(--device-editor-height,calc(100dvh-16rem))] lg:pb-2'
     >
       <XmlViewer
         fill

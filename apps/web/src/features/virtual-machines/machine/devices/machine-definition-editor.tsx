@@ -690,12 +690,13 @@ const DefinitionEditor = ({
               ref={navigationRef}
               className='scrollbar-thin hidden @min-[640px]:block min-w-0 pe-4 [scrollbar-gutter:stable] @min-[640px]:lg:min-h-0 @min-[640px]:lg:overflow-x-hidden @min-[640px]:lg:overflow-y-auto @min-[640px]:lg:overscroll-contain'
             >
-              {navigation}
+              {/* Each pane scrolls to the window's edge, so it ends with the page's own bottom space. */}
+              <div className='@min-[640px]:lg:pb-16'>{navigation}</div>
             </aside>
             {domainView ? (
               <div
                 data-machine-device-detail
-                className='flex min-h-0 min-w-0 flex-1 flex-col gap-3'
+                className='flex min-h-0 min-w-0 flex-1 flex-col gap-3 @min-[640px]:lg:pb-2'
               >
                 <div className='flex shrink-0 items-center justify-between gap-3'>
                   <div className='grid gap-1'>
@@ -735,33 +736,35 @@ const DefinitionEditor = ({
             ) : (
               <div
                 data-machine-device-detail
-                className='flex min-w-0 flex-col gap-5 @min-[640px]:lg:scrollbar-thin @min-[640px]:lg:min-h-0 @min-[640px]:lg:overflow-y-auto @min-[640px]:lg:overscroll-contain @min-[640px]:lg:pe-3 @min-[640px]:lg:[scrollbar-gutter:stable]'
+                className='min-w-0 @min-[640px]:lg:scrollbar-thin @min-[640px]:lg:min-h-0 @min-[640px]:lg:overflow-y-auto @min-[640px]:lg:overscroll-contain @min-[640px]:lg:pe-3 @min-[640px]:lg:[scrollbar-gutter:stable]'
               >
-                <div className='flex justify-between gap-2 @min-[640px]:hidden'>
-                  <Button
-                    variant='secondary'
-                    onClick={() => setBrowse(true)}
-                  >
-                    <IconSearch className='size-4' />
-                    {e('browse')}
-                  </Button>
-                  {add}
-                </div>
-                <PendingChangesNotice
-                  pending={pending.data}
-                  nameOf={pendingName}
-                  onSelect={pendingTarget}
-                  onDiscard={hostCurrent ? discardPending : undefined}
-                  discarding={discarding}
-                  unsavedEdits={changeCount > 0}
-                />
-                {savedDefinition.running && pendingCount(pending.data) === 0 ? (
-                  <div className='flex items-center gap-2 text-xs text-foreground-muted'>
-                    <IconClockHour4 className='size-4 shrink-0' />
-                    {t('note')}
+                <div className='flex min-w-0 flex-col gap-5 @min-[640px]:lg:pb-16'>
+                  <div className='flex justify-between gap-2 @min-[640px]:hidden'>
+                    <Button
+                      variant='secondary'
+                      onClick={() => setBrowse(true)}
+                    >
+                      <IconSearch className='size-4' />
+                      {e('browse')}
+                    </Button>
+                    {add}
                   </div>
-                ) : null}
-                {detail}
+                  <PendingChangesNotice
+                    pending={pending.data}
+                    nameOf={pendingName}
+                    onSelect={pendingTarget}
+                    onDiscard={hostCurrent ? discardPending : undefined}
+                    discarding={discarding}
+                    unsavedEdits={changeCount > 0}
+                  />
+                  {savedDefinition.running && pendingCount(pending.data) === 0 ? (
+                    <div className='flex items-center gap-2 text-xs text-foreground-muted'>
+                      <IconClockHour4 className='size-4 shrink-0' />
+                      {t('note')}
+                    </div>
+                  ) : null}
+                  {detail}
+                </div>
               </div>
             )}
           </div>
