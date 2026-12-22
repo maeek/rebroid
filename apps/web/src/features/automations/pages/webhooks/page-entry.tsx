@@ -60,7 +60,7 @@ export async function WebhookEditorPageEntry({ params }: { params: Promise<{ id:
       const canRun = enabled && hasPermission(user.permissions, 'automations:run')
       const { canStart, canSwitchProfile } = resolveRunLaunchAccess(user.permissions)
       const [workflows, managed, external, deliveries] = await Promise.all([
-        orchestratorAutomationsClient.listOptions(user.ownerUserId),
+        enabled ? orchestratorAutomationsClient.listOptions(user.ownerUserId) : [],
         canRun ? listVisibleApplications() : [],
         canRun ? listExternalWorkflowDevices(user) : [],
         webhookClient.deliveries(user.ownerUserId, id)

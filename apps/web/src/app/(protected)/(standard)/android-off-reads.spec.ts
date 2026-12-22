@@ -2,9 +2,11 @@ import type { ReactElement } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { AllRunsPageEntry } from '@/features/automations/pages/active-workflow-runs/all-runs-page-entry'
 import { loadActiveWorkflowRuns } from '@/features/automations/pages/active-workflow-runs/page-data.server'
+import { loadWorkflowEditor } from '@/features/automations/pages/automation-editor/page-data.server'
 import { loadAutomationTracesPageData } from '@/features/automations/pages/automation-traces/page-data.server'
 import { loadAutomationTriggersPageData } from '@/features/automations/pages/automation-triggers/page-data.server'
 import { loadAutomationsListPageData } from '@/features/automations/pages/automations-list/page-data.server'
+import { WebhookEditorPageEntry } from '@/features/automations/pages/webhooks/page-entry'
 import { loadFirewallPageData } from '@/features/platform/pages/firewall/page-data.server'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { listApplicationGallery } from '@/server/orchestrator/applications/application-gallery-query'
@@ -39,15 +41,23 @@ vi.mock('@/server/orchestrator/automations/client', () => ({
   orchestratorAutomationsClient: {
     get: vi.fn(),
     listActiveRuns: vi.fn(),
+    listCommands: () => Promise.resolve([]),
     listGrid: vi.fn(),
     listOptions: vi.fn(),
+    listRunHistory: () => Promise.resolve([]),
     listRunnableOptions: vi.fn(),
+    listTriggers: () => Promise.resolve([]),
     listTriggersGrid: vi.fn(),
     searchRunHistory: vi.fn()
   }
 }))
 vi.mock('@/server/orchestrator/automations/webhook-client', () => ({
-  webhookClient: { workflowDeliveries: () => Promise.resolve([]) }
+  webhookClient: {
+    deliveries: () => Promise.resolve([]),
+    get: () => Promise.resolve({ id: 'webhook' }),
+    list: () => Promise.resolve([]),
+    workflowDeliveries: () => Promise.resolve([])
+  }
 }))
 vi.mock('@/server/orchestrator/get-server-ui-settings', () => ({ getRequiredServerOrchestratorUiSettings: vi.fn() }))
 vi.mock('@/server/orchestrator/orchestrator-page-read', async importOriginal => ({
@@ -78,6 +88,7 @@ const run = { id: 'run', automationId: 'workflow', targetDeviceId: 'device', tar
 const refusedRequests = vi.fn()
 
 beforeEach(() => {
+  vi.clearAllMocks()
   vi.stubEnv('EXTERNAL_ADB_BROKER_SECRET', 'test')
   vi.stubGlobal('fetch', refusedRequests)
   refusedRequests.mockImplementation(() =>
@@ -123,6 +134,11 @@ const runsPage = async () => {
   return page.props
 }
 
+const webhookEditor = async () => {
+  const page = (await WebhookEditorPageEntry({ params: Promise.resolve({ id: 'webhook' }) })) as ReactElement
+  return page.props
+}
+
 it.each<[string, () => Promise<unknown>, unknown]>([
   ['workflow device names', () => listWorkflowDeviceNames(user), []],
   ['device list', () => listVisibleApplications(), []],
@@ -140,6 +156,12 @@ it.each<[string, () => Promise<unknown>, unknown]>([
   ['workflow runs page', () => loadAutomationTracesPageData('workflow'), expect.objectContaining({ runs: [run] })],
   ['workflows page', () => loadAutomationsListPageData({}), expect.objectContaining({ ok: true })],
   [
+    'workflow editor',
+    () => loadWorkflowEditor('workflow'),
+    expect.objectContaining({ data: expect.objectContaining({ starts: expect.objectContaining({ ok: true }) }) })
+  ],
+  ['webhook editor', webhookEditor, expect.objectContaining({ enabled: true, targets: [] })],
+  [
     'firewall page',
     () => loadFirewallPageData({ services: { docker: { ok: true } } } as OrchestratorHealth),
     expect.objectContaining({ initialApplications: [], container: undefined, policyFailure: undefined })
@@ -152,6 +174,12 @@ it.each<[string, () => Promise<unknown>, unknown]>([
 ])('reads %s without a refused request while Android and Docker are off', async (_name, read, expected) => {
   expect(await read()).toEqual(expected)
   expect(refusedRequests).not.toHaveBeenCalled()
+})
+
+it('opens the webhook editor without asking for workflows while they are off', async () => {
+  vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({ features: [] })
+  expect(await webhookEditor()).toMatchObject({ endpoint: { id: 'webhook' }, enabled: false, workflows: [] })
+  expect(orchestratorAutomationsClient.listOptions).not.toHaveBeenCalled()
 })
 
 it.each([

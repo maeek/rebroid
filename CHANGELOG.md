@@ -40,6 +40,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - Over WebSocket, a viewer on a slow connection skips to the newest picture instead of falling further behind.
 - With Android turned off, the **Runs** page opens again, and the machines page and the shortcuts in the sidebar no longer report a device list that could not be loaded.
 - With Android turned off, **Schedules** no longer offers to create an Android device.
+- With workflows turned off, a webhook opens from **Webhooks** again.
 - With Docker turned off while its engine still runs, the firewall, OCR and AI provider pages open again, and **Health** no longer reports container links that could not be loaded.
 - The `rebroid` and `display-sidecar` containers no longer forward packets, so a device cannot reach another device's network through them.
 - The overview, system health and service logs no longer fail when there is no container engine or it does not answer. They say what is missing instead of showing zeros or an empty log, and leave it out where Docker is turned off. Docker pages say that the engine is unavailable.
