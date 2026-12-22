@@ -70,7 +70,7 @@ const typesNothingValidates = new Set<unknown>([
   Boolean,
 ]);
 
-/** The methods that take a whole body or query which no schema, DTO class or pipe of its own checks. */
+/** The methods that take a whole body or query which no schema or DTO class checks. */
 const unvalidated = (controller: Type) => {
   const { prototype } = controller as { prototype: object };
   return Object.getOwnPropertyNames(prototype).filter((method) => {
@@ -85,16 +85,15 @@ const unvalidated = (controller: Type) => {
       method,
     ) ?? {}) as Record<
       string,
-      { index: number; data?: unknown; pipes?: unknown[]; schema?: unknown }
+      { index: number; data?: unknown; schema?: unknown }
     >;
     return Object.entries(parameters).some(
-      ([key, { index, data, pipes, schema }]) =>
+      ([key, { index, data, schema }]) =>
         [RouteParamtypes.BODY, RouteParamtypes.QUERY].includes(
           Number(key.split(':')[0]),
         ) &&
         data === undefined &&
         !schema &&
-        !pipes?.length &&
         typesNothingValidates.has(types[index]),
     );
   });
@@ -122,5 +121,6 @@ it('notices a body or query that nothing validates', () => {
     'typeOnlyBody',
     'typeOnlyQuery',
     'listBody',
+    'ownPipe',
   ]);
 });

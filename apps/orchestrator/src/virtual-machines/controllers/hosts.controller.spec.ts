@@ -201,8 +201,8 @@ describe('HostsController', () => {
       url: '/virtual-machines/hosts',
       payload: {
         kind: 'agent',
-        name: 'KVM 1',
-        address: 'rebroid.example.com',
+        name: ' KVM 1 ',
+        address: ' rebroid.example.com',
       },
     });
 
@@ -269,7 +269,12 @@ describe('HostsController', () => {
         payload,
       });
       expect(response.statusCode).toBe(400);
-      expect(response.json()).toHaveProperty('fields');
+      expect(response.json()).toHaveProperty(
+        'fields',
+        payload.kind === undefined || payload.kind === 'local'
+          ? ['kind']
+          : [expect.any(String)],
+      );
     }
     expect(hosts.createAgentHost).not.toHaveBeenCalled();
     expect(hosts.createSshHost).not.toHaveBeenCalled();
@@ -347,6 +352,15 @@ describe('HostsController', () => {
       '198.51.100.0/24',
     ]);
 
+    await server.inject({
+      method: 'GET',
+      url: '/virtual-machines/hosts/host-1/public-key?from=192.0.2.10&from=192.0.2.11',
+    });
+    expect(hosts.getPublicKey).toHaveBeenLastCalledWith('host-1', [
+      '192.0.2.10',
+      '192.0.2.11',
+    ]);
+
     const rekey = await server.inject({
       method: 'POST',
       url: '/virtual-machines/hosts/host-1/rekey',
@@ -376,35 +390,17 @@ describe('HostsController', () => {
     expect(hosts.enrol).toHaveBeenCalledWith('host-1', '[2001:db8::1]:8444');
   });
 
-  it.each([
-    ['rebroid', 200],
-    ['Rebroid.example.com:3444', 200],
-    ['192.0.2.1', 200],
-    ['192.0.2.1:65535', 200],
-    ['[2001:db8::1]', 200],
-    ['', 400],
-    ['2001:db8::1', 400],
-    ['rebroid.example.com:', 400],
-    ['rebroid.example.com:0', 400],
-    ['rebroid.example.com:65536', 400],
-    ['admin@rebroid.example.com', 400],
-    ['rebroid.example.com/agents', 400],
-    ['rebroid.example.com?x=1', 400],
-    ['https://rebroid.example.com', 400],
-    ['rebroid.example.com;reboot', 400],
-    ['rebroid\n.example.com', 400],
-    ['a'.repeat(256), 400],
-    [3444, 400],
-  ])('answers the address %j with %i', async (address, status) => {
-    hosts.enrol.mockResolvedValue(enrolment);
-
-    const response = await server.inject({
-      method: 'POST',
-      url: '/virtual-machines/hosts/host-1/enrolment',
-      payload: { address },
-    });
-
-    expect(response.statusCode).toBe(status);
+  it('refuses an enrolment without an agent address', async () => {
+    for (const address of ['', 'rebroid.example.com:0', 3444]) {
+      const response = await server.inject({
+        method: 'POST',
+        url: '/virtual-machines/hosts/host-1/enrolment',
+        payload: { address },
+      });
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toMatchObject({ fields: ['address'] });
+    }
+    expect(hosts.enrol).not.toHaveBeenCalled();
   });
 
   it('updates and removes a host', async () => {
@@ -443,7 +439,7 @@ describe('HostsController', () => {
   it('rejects an update without a change, with a bad name or with an unknown field', async () => {
     for (const payload of [
       {},
-      { name: ' x' },
+      { name: ' ' },
       { enabled: 'no' },
       { address: 'a b' },
       { port: 0 },

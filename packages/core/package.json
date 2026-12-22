@@ -38,6 +38,7 @@
       "default": "./dist/logging/*.js"
     },
     "./virtual-machines/*.spec": null,
+    "./virtual-machines/testing/*": null,
     "./virtual-machines/*": {
       "@rebroid/source": "./src/virtual-machines/*.ts",
       "types": "./dist/virtual-machines/*.d.ts",

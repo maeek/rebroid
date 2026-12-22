@@ -7,29 +7,8 @@ import {
   setNetworkAutostartSchema,
   updateNetworkConfigSchema,
 } from "./networks";
+import { accepted, type Change, changed } from "./testing/bodies";
 
-type Json = Record<string, unknown>;
-type Change = [path: string, value: unknown];
-
-/** The body with one value replaced, or taken out when it is undefined. */
-const changed = (body: Json, [path, value]: Change): Json => {
-  const copy = structuredClone(body);
-  const keys = path.split(".");
-  const last = keys.pop() as string;
-  const holder = keys.reduce((part, key) => part[key] as Json, copy);
-  if (value === undefined) delete holder[last];
-  else holder[last] = value;
-  return copy;
-};
-
-const accepted = (
-  schema: { safeParse(value: unknown): { success: boolean } },
-  body: Json,
-  changes: Change[],
-) =>
-  changes
-    .filter((change) => schema.safeParse(changed(body, change)).success)
-    .map(([path]) => path);
 const pathsOf = (changes: Change[]) => changes.map(([path]) => path);
 
 const network = {

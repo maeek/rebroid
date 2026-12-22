@@ -23,6 +23,8 @@ vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
 vi.mock('../../current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../../features', () => ({ requireFeature: vi.fn() }))
 
+const oldKey = `SHA256:${'A'.repeat(43)}`
+const newKey = `SHA256:${'B'.repeat(43)}`
 const host = {
   id: 'lab-1',
   name: 'Lab',
@@ -40,8 +42,8 @@ const ssh = {
     address: 'kvm.example.com',
     port: 22,
     username: 'root',
-    pinnedFingerprint: 'SHA256:old',
-    presentedFingerprint: 'SHA256:new',
+    pinnedFingerprint: oldKey,
+    presentedFingerprint: newKey,
     keyAuthorized: false
   },
   state: { state: 'host-key-changed' }
@@ -138,7 +140,10 @@ describe('host actions', () => {
     { username: '-oProxyCommand' },
     { hostKeyFingerprint: 'MD5:00:11' },
     { port: 0 },
-    { port: 65_536 }
+    { port: 65_536 },
+    { name: 'x'.repeat(81) },
+    { name: 'a\nb' },
+    { more: 1 }
   ])('refuses an SSH host with %o before calling the orchestrator', async wrong => {
     expect(await createHostAction({ ...newSshHost, ...wrong })).toMatchObject({
       ok: false,
@@ -150,15 +155,15 @@ describe('host actions', () => {
   it('pins the confirmed fingerprint, records it and returns the host read again', async () => {
     answer(null, 204)
     answer([ssh])
-    expect(await acceptHostKeyAction('lab-1', 'SHA256:new')).toMatchObject({ ok: true, data: { id: 'lab-1' } })
+    expect(await acceptHostKeyAction('lab-1', newKey)).toMatchObject({ ok: true, data: { id: 'lab-1' } })
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
     expect(new URL(url).pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/accept-host-key')
-    expect(JSON.parse(String(init.body))).toEqual({ fingerprint: 'SHA256:new' })
+    expect(JSON.parse(String(init.body))).toEqual({ fingerprint: newKey })
     expect(audited()).toEqual([
       expect.objectContaining({
         action: 'virtual_machine_host.accept_host_key',
         resourceId: 'lab-1',
-        details: { fingerprint: 'SHA256:new' }
+        details: { fingerprint: newKey }
       })
     ])
   })
@@ -222,6 +227,18 @@ describe('host actions', () => {
     })
   })
 
+  it('leaves the pinned key to the action that accepts a key', async () => {
+    expect(await updateHostAction('lab-1', { hostKeyFingerprint: newKey })).toMatchObject({
+      ok: false,
+      error: { fieldErrors: { hostKeyFingerprint: expect.any(Array) } }
+    })
+    expect(await acceptHostKeyAction('lab-1', 'SHA256:new')).toMatchObject({
+      ok: false,
+      error: { fieldErrors: { fingerprint: expect.any(Array) } }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('disables several hosts, each with its own result and record', async () => {
     answer(host)
     answer({ statusCode: 409, code: 'conflict', message: 'x' }, 409)
@@ -272,7 +289,7 @@ describe('host actions for an account that is not an administrator', () => {
     ['createHost', () => createHostAction(newHost)],
     ['updateHost', () => updateHostAction('lab-1', { enabled: false })],
     ['enrolHost', () => enrolHostAction('lab-1', 'rebroid.example.com')],
-    ['acceptHostKey', () => acceptHostKeyAction('lab-1', 'SHA256:new')],
+    ['acceptHostKey', () => acceptHostKeyAction('lab-1', newKey)],
     ['rekeyHost', () => rekeyHostAction('lab-1')],
     ['reconnectHost', () => reconnectHostAction('lab-1')],
     ['removeHost', () => removeHostAction('lab-1')]

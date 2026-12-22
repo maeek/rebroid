@@ -1,4 +1,5 @@
 import type { HostReadStatus } from '@rebroid/core/virtual-machines/common'
+import type { CreateHost, UpdateHost } from '@rebroid/core/virtual-machines/hosts'
 import type { CreateMachineSnapshot } from '@rebroid/core/virtual-machines/machines'
 import type {
   CreateNetwork,
@@ -101,9 +102,8 @@ export type VirtualMachineHostPublicKey = OrchestratorApiSchemas['HostPublicKeyD
 /** A new host with what its admin does next: `enrolment` for an agent, `publicKey` for SSH. */
 export type VirtualMachineCreatedHost = OrchestratorApiSchemas['CreatedHostDto']
 /** `address` is where an agent reaches this instance, but where Rebroid reaches an SSH host. */
-export type CreateVirtualMachineHostInput =
-  OrchestratorApiSchemas['CreateAgentHostDto'] | OrchestratorApiSchemas['CreateSshHostDto']
-export type UpdateVirtualMachineHostInput = OrchestratorApiSchemas['UpdateHostDto']
+export type CreateVirtualMachineHostInput = CreateHost
+export type UpdateVirtualMachineHostInput = UpdateHost
 
 export type VirtualMachineNetworkList = NetworkList
 export type VirtualMachineNetwork = VirtualMachineNetworkList['networks'][number]

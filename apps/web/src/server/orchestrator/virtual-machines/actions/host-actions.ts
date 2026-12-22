@@ -1,5 +1,12 @@
 'use server'
 
+import {
+  acceptHostKeySchema,
+  createAgentHostSchema,
+  createSshHostSchema,
+  enrolHostSchema,
+  updateHostSchema
+} from '@rebroid/core/virtual-machines/hosts'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
@@ -7,7 +14,6 @@ import { parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { routeResourceId } from '@/server/http/route-input'
-import { isAgentAddress } from '@/shared/model/virtual-machines/agent-address'
 import { authorizeAdminChange } from '../admin-change'
 import { orchestratorVirtualMachinesClient as client } from '../client'
 import { readHost } from '../reads'
@@ -21,30 +27,9 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 
 const hostId = routeResourceId
-const hostName = z.string().trim().min(1).max(80)
-/** Where an agent reaches this instance. */
-const agentAddress = z.string().trim().refine(isAgentAddress)
 const agentAddressMessages = {
   fieldMessages: { address: 'Enter a host name or an IP address, with a port if needed.' }
 }
-/** Where Rebroid reaches an SSH host. These accept what the orchestrator does, so that a mistake shows at its field. */
-const sshAddress = z
-  .string()
-  .trim()
-  .min(1)
-  .max(253)
-  .regex(/^[A-Za-z0-9._:%-]+$/)
-const port = z.number().int().min(1).max(65_535)
-const username = z
-  .string()
-  .trim()
-  .min(1)
-  .max(64)
-  .regex(/^[A-Za-z0-9._][A-Za-z0-9._-]*$/)
-const knownFingerprint = z
-  .string()
-  .trim()
-  .regex(/^SHA256:[A-Za-z0-9+/]{43}$/)
 const sshMessages = {
   fieldMessages: {
     address: 'Enter a host name or an IP address.',
@@ -52,23 +37,13 @@ const sshMessages = {
     hostKeyFingerprint: 'Enter the fingerprint as ssh-keygen prints it, starting with SHA256:.'
   }
 }
-const fingerprint = z.string().trim().min(1).max(200)
 
-const createAgentInput = z.strictObject({ kind: z.literal('agent'), name: hostName, address: agentAddress })
-const createSshInput = z.strictObject({
-  kind: z.literal('ssh'),
-  name: hostName,
-  address: sshAddress,
-  port,
-  username,
-  hostKeyFingerprint: knownFingerprint.optional()
-})
-const enrolInput = z.strictObject({ hostId, address: agentAddress })
-const hostChanges = z
-  .strictObject({ name: hostName, enabled: z.boolean(), address: sshAddress, port, username })
-  .partial()
+const enrolInput = enrolHostSchema.extend({ hostId })
+/** The key of a host changes only with `acceptHostKeyAction`. */
+const hostChanges = updateHostSchema
+  .omit({ hostKeyFingerprint: true })
   .refine(changes => Object.keys(changes).length > 0, 'Change at least one field.')
-const acceptInput = z.strictObject({ hostId, fingerprint })
+const acceptInput = acceptHostKeySchema.extend({ hostId })
 const hostOnly = z.strictObject({ hostId })
 
 const authorizeAdmin = async () => (await authorizeAdminChange()).admin
@@ -97,8 +72,8 @@ export const createHostAction = async (input: CreateVirtualMachineHostInput) =>
       const admin = await authorizeAdmin()
       const parsed =
         input.kind === 'ssh'
-          ? parseActionInput(createSshInput, input, sshMessages)
-          : parseActionInput(createAgentInput, input, agentAddressMessages)
+          ? parseActionInput(createSshHostSchema, input, sshMessages)
+          : parseActionInput(createAgentHostSchema, input, agentAddressMessages)
       const created = await client.createHost(parsed)
       recordHostEvent(admin, 'create', created.host, { kind: created.host.kind })
       return created

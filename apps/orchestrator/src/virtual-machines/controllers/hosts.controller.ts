@@ -13,15 +13,24 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import {
-  ApiBody,
   ApiCreatedResponse,
-  ApiExtraModels,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
-  getSchemaPath,
 } from '@nestjs/swagger';
+import {
+  type AcceptHostKey,
+  acceptHostKeySchema,
+  type CreateHost,
+  createHostSchema,
+  type EnrolHost,
+  enrolHostSchema,
+  type PublicKeyQuery,
+  publicKeyQuerySchema,
+  type UpdateHost,
+  updateHostSchema,
+} from '@rebroid/core/virtual-machines/hosts';
 import {
   LIBVIRT_HOSTS,
   type LibvirtHostsPort,
@@ -31,20 +40,13 @@ import {
   type LibvirtInventoryPort,
 } from '@rebroid/libvirt-adapter/contracts';
 import {
-  AcceptHostKeyDto,
-  CreateAgentHostDto,
   CreatedHostDto,
-  CreateHostPipe,
-  CreateSshHostDto,
-  EnrolHostDto,
   HostAgentCommandDto,
   HostDto,
   HostEnrolmentDto,
   HostPublicKeyDto,
-  PublicKeyQueryDto,
   hostDto,
   hostEnrolmentDto,
-  UpdateHostDto,
 } from '../dto/host.dto';
 import { HostResourcesDto, hostResourcesDto } from '../dto/host-resources.dto';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
@@ -87,25 +89,9 @@ export class HostsController {
     summary:
       'Add a host. Answers with the command that starts its agent, or with the key to authorize on an SSH host.',
   })
-  @ApiExtraModels(CreateAgentHostDto, CreateSshHostDto)
-  @ApiBody({
-    schema: {
-      oneOf: [
-        { $ref: getSchemaPath(CreateAgentHostDto) },
-        { $ref: getSchemaPath(CreateSshHostDto) },
-      ],
-      discriminator: {
-        propertyName: 'kind',
-        mapping: {
-          agent: getSchemaPath(CreateAgentHostDto),
-          ssh: getSchemaPath(CreateSshHostDto),
-        },
-      },
-    },
-  })
   @ApiCreatedResponse({ type: CreatedHostDto })
   async create(
-    @Body(CreateHostPipe) dto: CreateAgentHostDto | CreateSshHostDto,
+    @Body({ schema: createHostSchema }) dto: CreateHost,
   ): Promise<CreatedHostDto> {
     if (dto.kind === 'ssh') {
       const { kind: _, ...input } = dto;
@@ -133,7 +119,7 @@ export class HostsController {
   @ApiOkResponse({ type: HostEnrolmentDto })
   async enrol(
     @Param('hostId') hostId: string,
-    @Body() dto: EnrolHostDto,
+    @Body({ schema: enrolHostSchema }) dto: EnrolHost,
   ): Promise<HostEnrolmentDto> {
     return hostEnrolmentDto(await this.hosts.enrol(hostId, dto.address));
   }
@@ -145,7 +131,7 @@ export class HostsController {
   @ApiOkResponse({ type: HostDto })
   async update(
     @Param('hostId') hostId: string,
-    @Body() dto: UpdateHostDto,
+    @Body({ schema: updateHostSchema }) dto: UpdateHost,
   ): Promise<HostDto> {
     if (Object.values(dto).every((value) => value === undefined)) {
       throw new BadRequestException('Give at least one field.');
@@ -179,7 +165,7 @@ export class HostsController {
   @ApiOkResponse({ type: HostPublicKeyDto })
   publicKey(
     @Param('hostId') hostId: string,
-    @Query() query: PublicKeyQueryDto,
+    @Query({ schema: publicKeyQuerySchema }) query: PublicKeyQuery,
   ): Promise<HostPublicKeyDto> {
     return this.hosts.getPublicKey(hostId, query.from);
   }
@@ -193,7 +179,7 @@ export class HostsController {
   @ApiOkResponse({ type: HostPublicKeyDto })
   rekey(
     @Param('hostId') hostId: string,
-    @Query() query: PublicKeyQueryDto,
+    @Query({ schema: publicKeyQuerySchema }) query: PublicKeyQuery,
   ): Promise<HostPublicKeyDto> {
     return this.hosts.rekey(hostId, query.from);
   }
@@ -217,7 +203,7 @@ export class HostsController {
   @ApiNoContentResponse()
   async acceptHostKey(
     @Param('hostId') hostId: string,
-    @Body() dto: AcceptHostKeyDto,
+    @Body({ schema: acceptHostKeySchema }) dto: AcceptHostKey,
   ): Promise<void> {
     await this.hosts.acceptHostKey(hostId, dto.fingerprint);
   }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defaultAgentAddress, isAgentAddress } from './agent-address'
+import { defaultAgentAddress } from './agent-address'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -20,22 +20,6 @@ describe('the default Rebroid address', () => {
     'is empty on %s, which no agent can reach',
     name => {
       expect(at(name)).toBe('')
-    }
-  )
-})
-
-describe('isAgentAddress', () => {
-  it.each(['rebroid.example.com', 'rebroid.example.com:7443', '192.0.2.5', '[2001:db8::1]:7443'])(
-    'accepts %s',
-    value => {
-      expect(isAgentAddress(value)).toBe(true)
-    }
-  )
-
-  it.each(['', 'two words', 'https://rebroid.example.com', 'rebroid.example.com/x', 'user@host', 'host:99999'])(
-    'refuses "%s"',
-    value => {
-      expect(isAgentAddress(value)).toBe(false)
     }
   )
 })

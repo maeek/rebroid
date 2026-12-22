@@ -1,8 +1,3 @@
-export {
-  authorizedKeyAddressPattern,
-  sshUserPattern,
-} from '@rebroid/libvirt-adapter/ssh';
-
 /** How a host is reached over SSH, as an administrator gives it. */
 export interface SshHostInput {
   name: string;
@@ -36,6 +31,3 @@ export interface SshHostPublicKey {
   /** True while this is a re-keyed key that has not connected yet; the old key stays in use until it does. */
   pending: boolean;
 }
-
-/** An OpenSSH `SHA256:` host key fingerprint, as `ssh-keygen -lf` prints it. */
-export const hostKeyFingerprintPattern = /^SHA256:[A-Za-z0-9+/]{43}$/;

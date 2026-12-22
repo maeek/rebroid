@@ -10028,11 +10028,14 @@
             "in": "query",
             "description": "Comma-separated addresses for from= in the suggested line. Never detected.",
             "schema": {
+              "description": "Comma-separated addresses for from= in the suggested line. Never detected.",
+              "example": "192.0.2.10,198.51.100.0/24",
+              "maxItems": 32,
               "type": "array",
               "items": {
-                "type": "string"
-              },
-              "example": "192.0.2.10,198.51.100.0/24"
+                "type": "string",
+                "pattern": "^[A-Za-z0-9.:*?/!_-]+$"
+              }
             }
           }
         ],
@@ -10072,11 +10075,14 @@
             "in": "query",
             "description": "Comma-separated addresses for from= in the suggested line. Never detected.",
             "schema": {
+              "description": "Comma-separated addresses for from= in the suggested line. Never detected.",
+              "example": "192.0.2.10,198.51.100.0/24",
+              "maxItems": 32,
               "type": "array",
               "items": {
-                "type": "string"
-              },
-              "example": "192.0.2.10,198.51.100.0/24"
+                "type": "string",
+                "pattern": "^[A-Za-z0-9.:*?/!_-]+$"
+              }
             }
           }
         ],
@@ -24984,7 +24990,8 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 80
+            "maxLength": 80,
+            "pattern": "^.*$"
           },
           "address": {
             "type": "string",
@@ -24998,7 +25005,8 @@
           "kind",
           "name",
           "address"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateSshHostDto": {
         "type": "object",
@@ -25012,27 +25020,35 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 80
+            "maxLength": 80,
+            "pattern": "^.*$"
           },
           "address": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 253,
+            "pattern": "^[A-Za-z0-9._:%-]+$",
             "example": "kvm1.example.com",
             "description": "Where Rebroid reaches the host."
           },
           "port": {
-            "type": "number",
+            "default": 22,
+            "type": "integer",
             "minimum": 1,
-            "maximum": 65535,
-            "default": 22
+            "maximum": 65535
           },
           "username": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9._][A-Za-z0-9._-]*$",
             "example": "root"
           },
           "hostKeyFingerprint": {
-            "type": "string",
             "description": "The host key fingerprint, when known. Without it the first connect pins the key the host presents.",
-            "example": "SHA256:..."
+            "example": "SHA256:...",
+            "type": "string",
+            "pattern": "^SHA256:[A-Za-z0-9+/]{43}$"
           }
         },
         "required": [
@@ -25040,7 +25056,8 @@
           "name",
           "address",
           "username"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostEnrolmentDto": {
         "type": "object",
@@ -25137,7 +25154,8 @@
         },
         "required": [
           "address"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateHostDto": {
         "type": "object",
@@ -25145,30 +25163,39 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 80
+            "maxLength": 80,
+            "pattern": "^.*$"
           },
           "enabled": {
             "type": "boolean"
           },
           "address": {
+            "description": "SSH hosts only.",
             "type": "string",
-            "description": "SSH hosts only."
+            "minLength": 1,
+            "maxLength": 253,
+            "pattern": "^[A-Za-z0-9._:%-]+$"
           },
           "port": {
-            "type": "number",
+            "description": "SSH hosts only.",
+            "type": "integer",
             "minimum": 1,
-            "maximum": 65535,
-            "description": "SSH hosts only."
+            "maximum": 65535
           },
           "username": {
+            "description": "SSH hosts only.",
             "type": "string",
-            "description": "SSH hosts only."
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9._][A-Za-z0-9._-]*$"
           },
           "hostKeyFingerprint": {
+            "description": "SSH hosts only. Pins this host key fingerprint.",
             "type": "string",
-            "description": "SSH hosts only. Pins this host key fingerprint."
+            "pattern": "^SHA256:[A-Za-z0-9+/]{43}$"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "HostCpuDto": {
         "type": "object",
@@ -25254,13 +25281,15 @@
         "properties": {
           "fingerprint": {
             "type": "string",
+            "pattern": "^SHA256:[A-Za-z0-9+/]{43}$",
             "description": "The fingerprint the admin confirmed.",
             "example": "SHA256:..."
           }
         },
         "required": [
           "fingerprint"
-        ]
+        ],
+        "additionalProperties": false
       },
       "HostReadStatusDto": {
         "type": "object",
