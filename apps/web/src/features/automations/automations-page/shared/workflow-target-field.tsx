@@ -31,14 +31,14 @@ type KnownType = WorkflowMachineType | null | undefined
 
 const isOfType = ({ kind }: WorkflowRunMachine, type: KnownType) => workflowMachineKinds[kind].type === type
 
-/** Whether a workflow of this type can run on the machine now. */
+/** Whether a workflow of this type can run on the machine now. One without an owner cannot. */
 export const canRunOnMachine = (machine: WorkflowRunMachine, type: KnownType) =>
   !machine.unowned && isOfType(machine, type)
 
 /**
  * The machine field of a run dialog: the load failure with a retry, a loading line, `unavailable` when set, `empty`
- * when there are no machines, and otherwise the machines grouped by kind. One that cannot run the workflow stays in
- * the list, disabled, with the reason. When only the virtual machines could not be read, it says so beside the rest.
+ * when there are no machines, and otherwise the machines of the workflow's type grouped by kind. One without an owner
+ * stays in the list, disabled, with the reason. When only the virtual machines could not be read, it says so.
  */
 export function WorkflowTargetField({
   options,
@@ -57,7 +57,7 @@ export function WorkflowTargetField({
 }) {
   const t = useTranslations('automationWorkflows')
   const failureText = useFailureText()
-  const targets = options.data?.targets ?? []
+  const targets = (options.data?.targets ?? []).filter(machine => isOfType(machine, type))
   const retry: NoticeRetry = {
     onRetry: () => void options.refetch(),
     label: t('targetField.retry'),
@@ -83,7 +83,8 @@ export function WorkflowTargetField({
         retry={retry}
       />
     ) : null
-  if (!targets.length) return virtualMachinesFailed ?? empty
+  // The type of a handed-over draft is not known until it is read.
+  if (!targets.length) return virtualMachinesFailed ?? (type ? empty : null)
 
   const groups: Record<MachineKindId, string> = {
     android: t('inventory.managed'),
@@ -91,14 +92,11 @@ export function WorkflowTargetField({
     external: t('inventory.external')
   }
   const description = (machine: WorkflowRunMachine) => {
-    if (!isOfType(machine, type))
-      return t('targetField.cannotRun', { kind: machine.kind === 'virtual-machine' ? 'virtualMachine' : 'device' })
     if (machine.unowned) return t('targetField.noOwner')
     return machine.description ?? machine.id
   }
   const kinds = Object.keys(machineKinds) as MachineKindId[]
-  // An owner does not help a machine that is of another type anyway.
-  const unowned = targets.filter(machine => machine.unowned && isOfType(machine, type)).length
+  const unowned = targets.filter(machine => machine.unowned).length
   return (
     <div className='grid gap-2'>
       <FormField
@@ -118,7 +116,7 @@ export function WorkflowTargetField({
                 Artwork: workflowMachineArtwork(machine),
                 label: machine.name,
                 description: description(machine),
-                disabled: !canRunOnMachine(machine, type),
+                disabled: machine.unowned,
                 group: groups[kind]
               }))
           )}

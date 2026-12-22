@@ -222,7 +222,7 @@ function TestRunDialog({
           onValueChange={setChoice}
           empty={
             <Notice
-              title={tField('emptyTitle')}
+              title={tField('emptyTitle', { type: type ?? 'android' })}
               description={tField('emptyDescription')}
             />
           }

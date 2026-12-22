@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { useWorkflowRunTargets, WorkflowTargetField } from './workflow-target-field'
@@ -67,18 +67,37 @@ const machines = [
   { kind: 'virtual-machine', hostId: 'lab', id: 'free', name: 'Old server', icon: null, unowned: true }
 ]
 
-it('groups machines by kind and says why one cannot run the workflow', async () => {
-  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines })
-  renderField(undefined, 'virtual-machine')
-  fireEvent.click(await screen.findByRole('combobox', { name: /Machine/ }))
-  const device = await screen.findByRole('option', { name: /^Shop phone/ })
-  expect(device).toHaveAttribute('aria-disabled', 'true')
-  expect(device).toHaveTextContent('This workflow has steps a device cannot run')
-  const server = screen.getByRole('option', { name: /^Build server/ })
-  expect(server).not.toHaveAttribute('aria-disabled', 'true')
-  expect(server).toHaveTextContent('Lab host')
-  expect(screen.getByRole('group', { name: 'Virtual devices' })).toContainElement(device)
-  expect(screen.getByRole('group', { name: 'Virtual machines' })).toContainElement(server)
+it('lists only the machines of the type, grouped by kind', async () => {
+  const phone = { kind: 'external', id: 'usb', name: 'Lab phone' }
+  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: [phone, ...machines] })
+  const names = async (type: WorkflowMachineType) => {
+    const { unmount } = renderField(undefined, type)
+    fireEvent.click(await screen.findByRole('combobox', { name: /Machine/ }))
+    const found = (await screen.findAllByRole('option')).map(option => option.textContent)
+    const grouped = (group: string) =>
+      within(screen.getByRole('group', { name: group }))
+        .getAllByRole('option')
+        .map(option => option.textContent)
+    const groups = type === 'android' ? ['Virtual devices', 'External devices'] : ['Virtual machines']
+    expect(groups.flatMap(grouped)).toEqual(found)
+    unmount()
+    return found
+  }
+  expect(await names('android')).toEqual([
+    expect.stringMatching(/^Shop phone.*com\.shop/),
+    expect.stringMatching(/^Lab phone/)
+  ])
+  expect(await names('virtual-machine')).toEqual([
+    expect.stringMatching(/^Build server.*Lab host/),
+    expect.stringMatching(/^Old server/)
+  ])
+})
+
+it('is empty when the account has machines of other types only', async () => {
+  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines.slice(1) })
+  renderField()
+  expect(await screen.findByText('No machines')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Set an owner' })).not.toBeInTheDocument()
 })
 
 it('shows a machine without an owner disabled, with a way to set one', async () => {
@@ -94,23 +113,13 @@ it('shows a machine without an owner disabled, with a way to set one', async () 
   expect(unowned).toHaveTextContent('This machine has no owner')
 })
 
-it('gives the type as the reason, not the owner, for a machine of another type without one', async () => {
-  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines })
-  renderField()
-  fireEvent.click(await screen.findByRole('combobox', { name: /Machine/ }))
-  expect(await screen.findByRole('option', { name: /^Old server/ })).toHaveTextContent(
-    'This workflow has steps a virtual machine cannot run'
-  )
-  expect(screen.queryByRole('link', { name: 'Set an owner' })).not.toBeInTheDocument()
-})
-
 describe('when the virtual machines cannot be read', () => {
   const failed = 'Could not load virtual machines'
   const answer = (targets: object[]) => ({ workflows: [], targets, virtualMachinesUnavailable: true })
 
   it('offers a retry beside what could be read', async () => {
     vi.mocked(getBff)
-      .mockResolvedValueOnce(answer([machines[0]]))
+      .mockResolvedValueOnce(answer([machines[1]]))
       .mockResolvedValue({ workflows: [], targets: machines })
     renderField(undefined, 'virtual-machine')
     expect(await screen.findByText(failed)).toBeInTheDocument()
@@ -120,7 +129,7 @@ describe('when the virtual machines cannot be read', () => {
   })
 
   it('does not claim that there are no machines', async () => {
-    vi.mocked(getBff).mockResolvedValue(answer([]))
+    vi.mocked(getBff).mockResolvedValue(answer([machines[0]]))
     renderField(undefined, 'virtual-machine')
     expect(await screen.findByText(failed)).toBeInTheDocument()
     expect(screen.queryByText('No machines')).not.toBeInTheDocument()

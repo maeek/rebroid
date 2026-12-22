@@ -598,30 +598,43 @@ export default async function SkeletonContractPage({
     )
   if (editor === 'workflows')
     return (
-      <AutomationsListPage
-        initialApplications={[
-          { id: applicationPreview.id, name: applicationPreview.name, kind: 'managed' },
-          { id: 'preview-phone', name: 'External lab phone', kind: 'external' }
-        ]}
-        workflowHistoryRetention={actionOk({ retentionDays: defaultWorkflowHistoryRetentionDays, enabled: true })}
-        automationsPage={{
-          items: [
-            {
-              ...previewWorkflowGridRow,
-              targetDeviceIds: [applicationPreview.id, 'preview-phone'],
-              tags: [{ name: 'Inventory', color: '#2563eb' }],
-              lastStatus: 'failed',
-              lastRunAt: '2026-11-07T10:00:00Z',
-              lastRunId: 'preview-run'
-            }
-          ],
-          total: 1,
-          page: 1,
-          pageSize: 20,
-          facets: { tags: [], targetDeviceIds: [applicationPreview.id] }
-        }}
-        gridQuery={{}}
-      />
+      <FeatureFlagsProvider manifest={appResourcePreviewFeatures}>
+        <AutomationsListPage
+          initialApplications={[
+            { id: applicationPreview.id, name: applicationPreview.name, kind: 'managed' },
+            { id: 'preview-phone', name: 'External lab phone', kind: 'external' }
+          ]}
+          workflowHistoryRetention={actionOk({ retentionDays: defaultWorkflowHistoryRetentionDays, enabled: true })}
+          automationsPage={{
+            items: [
+              {
+                ...previewWorkflowGridRow,
+                targetDeviceIds: [applicationPreview.id, 'preview-phone'],
+                tags: [{ name: 'Inventory', color: '#2563eb' }],
+                lastStatus: 'failed',
+                lastRunAt: '2026-11-07T10:00:00Z',
+                lastRunId: 'preview-run'
+              },
+              ...(params.state === 'types'
+                ? [
+                    {
+                      ...previewWorkflowGridRow,
+                      id: 'preview-machine-workflow',
+                      name: 'Restart the build server',
+                      stepCount: 3,
+                      machineInputs: [{ key: 'machine', type: 'virtual-machine' as const }]
+                    }
+                  ]
+                : [])
+            ],
+            total: params.state === 'types' ? 2 : 1,
+            page: 1,
+            pageSize: 20,
+            facets: { tags: [], targetDeviceIds: [applicationPreview.id] }
+          }}
+          gridQuery={{}}
+        />
+      </FeatureFlagsProvider>
     )
   if (editor === 'run-history')
     return (
@@ -632,7 +645,12 @@ export default async function SkeletonContractPage({
         runs={[]}
       />
     )
-  if (editor === 'workflows-loading') return <AutomationsListPageSkeleton canManageHistoryRetention />
+  if (editor === 'workflows-loading')
+    return (
+      <FeatureFlagsProvider manifest={appResourcePreviewFeatures}>
+        <AutomationsListPageSkeleton canManageHistoryRetention />
+      </FeatureFlagsProvider>
+    )
   if (editor === 'triggers-loading') return <AutomationTriggersPageSkeleton />
   if (editor === 'run-history-loading') return <AutomationTracesPageSkeleton />
   if (editor === 'overview-loading') return <PlatformOverviewPageSkeleton />

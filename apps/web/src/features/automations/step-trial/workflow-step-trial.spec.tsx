@@ -76,8 +76,8 @@ describe('WorkflowStepTrial', () => {
     const commands = ['flow.stop', 'flow.wait', 'flow.fail'].map(uses => ({ ...tapCommand, uses }))
     vi.mocked(getBff).mockResolvedValue({ ownerUserId: 'owner-1', commands })
     renderTrial()
-    await waitFor(() => expect(getBff).toHaveBeenCalled())
     const step = screen.getByRole('combobox')
+    await waitFor(() => expect(step).toBeEnabled())
     await act(async () => step.focus())
     fireEvent.keyDown(step, { key: 'ArrowDown' })
     expect((await screen.findAllByRole('option')).map(option => option.textContent)).toEqual([

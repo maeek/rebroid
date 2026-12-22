@@ -180,7 +180,7 @@ function WorkflowMachineChoices({
         unavailable={workflow ? null : <Notice>{t('runOnDevice.unavailable')}</Notice>}
         empty={
           <Notice
-            title={t('targetField.emptyTitle')}
+            title={t('targetField.emptyTitle', { type: type ?? 'android' })}
             description={t('targetField.emptyDescription')}
           >
             <Button

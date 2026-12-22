@@ -53,12 +53,11 @@
     "loading": "Loading machines…",
     "label": "Machine",
     "placeholder": "Choose a machine",
-    "emptyTitle": "No machines available",
+    "emptyTitle": "{type, select, android {No devices available} other {No virtual machines available}}",
     "emptyDescription": "A workflow runs on a machine you own.",
     "openMachines": "Open Machines",
     "noOwner": "This machine has no owner",
-    "unowned": "{count, plural, one {# virtual machine has no owner.} other {# virtual machines have no owner.}} <link>Set an owner</link>",
-    "cannotRun": "{kind, select, virtualMachine {This workflow has steps a virtual machine cannot run} other {This workflow has steps a device cannot run}}"
+    "unowned": "{count, plural, one {# virtual machine has no owner.} other {# virtual machines have no owner.}} <link>Set an owner</link>"
   },
   "runOnDevice": {
     "button": "Run…",
@@ -96,6 +95,7 @@
     "deleteFailed": "Some workflows could not be deleted",
     "columns": {
       "workflow": "Workflow",
+      "type": "Type",
       "scheduledTargets": "Scheduled targets",
       "steps": "Steps",
       "runStatus": "Run status",

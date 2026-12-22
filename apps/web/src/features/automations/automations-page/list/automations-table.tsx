@@ -12,6 +12,8 @@ import { Dialog } from '@/components/ui/dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteAutomationsAction } from '@/server/orchestrator/automations/automation-management-actions'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { availableTypes, workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { workflowMachineHref } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -68,6 +70,8 @@ export function AutomationsTable({
   gridQuery: AutomationsGridQuery
 }) {
   const t = useTranslations('automationWorkflows.list')
+  const typeName = useTranslations('sharedUi.machineType')
+  const { isFeatureEnabled } = useFeatureFlags()
   const failureText = useFailureText()
   const router = useRouter()
   const pages = useAutomationGridPages({
@@ -121,8 +125,19 @@ export function AutomationsTable({
     }
   }
 
-  const columns = useMemo<DataGridColumnDef<AutomationGridRow>[]>(
-    () => [
+  const [type, ...otherTypes] = availableTypes(isFeatureEnabled)
+  const showType = otherTypes.length > 0 || pages.rows.some(row => workflowMachineType(row) !== type)
+  const columns = useMemo<DataGridColumnDef<AutomationGridRow>[]>(() => {
+    const typeOf = (row: AutomationGridRow) => typeName('name', { type: workflowMachineType(row) })
+    const typeColumn: DataGridColumnDef<AutomationGridRow> = {
+      id: 'type',
+      header: t('columns.type'),
+      size: 136,
+      enableSorting: false,
+      meta: { label: t('columns.type'), skeleton: { kind: 'text', width: 'w-20' } },
+      cell: ({ row }) => <span className='text-sm text-foreground-muted'>{typeOf(row.original)}</span>
+    }
+    return [
       {
         id: 'name',
         accessorFn: automation => automation.name,
@@ -157,6 +172,7 @@ export function AutomationsTable({
           )
         }
       },
+      ...(showType ? [typeColumn] : []),
       {
         id: 'apps',
         header: t('columns.scheduledTargets'),
@@ -209,6 +225,9 @@ export function AutomationsTable({
             <span className='text-sm tabular-nums text-foreground-muted'>
               {t('stepCount', { count: row.original.stepCount })}
             </span>
+            {showType ? (
+              <span className={`text-sm text-foreground-muted ${styles.settingsOnly}`}>{typeOf(row.original)}</span>
+            ) : null}
             <div className={styles.settingsOnly}>
               <WorkflowRunDetailsLink
                 status={row.original.lastStatus}
@@ -249,9 +268,8 @@ export function AutomationsTable({
           </div>
         )
       }
-    ],
-    [t, targetsById]
-  )
+    ]
+  }, [showType, t, targetsById, typeName])
 
   const { q, tag, status, targetDeviceId, lastRun } = committedQuery
   const filtered = Boolean(q || tag || status || targetDeviceId || (lastRun && lastRun !== 'all'))

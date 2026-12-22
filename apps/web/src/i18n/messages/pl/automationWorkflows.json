@@ -53,12 +53,11 @@
     "loading": "Wczytywanie maszyn…",
     "label": "Maszyna",
     "placeholder": "Wybierz maszynę",
-    "emptyTitle": "Brak dostępnych maszyn",
+    "emptyTitle": "{type, select, android {Brak dostępnych urządzeń} other {Brak dostępnych maszyn wirtualnych}}",
     "emptyDescription": "Przepływ działa na maszynie, której jesteś właścicielem.",
     "openMachines": "Otwórz Maszyny",
     "noOwner": "Ta maszyna nie ma właściciela",
-    "unowned": "{count, plural, one {# maszyna wirtualna nie ma właściciela.} few {# maszyny wirtualne nie mają właściciela.} many {# maszyn wirtualnych nie ma właściciela.} other {# maszyny wirtualnej nie ma właściciela.}} <link>Ustaw właściciela</link>",
-    "cannotRun": "{kind, select, virtualMachine {Ten przepływ zawiera kroki, których maszyna wirtualna nie wykona} other {Ten przepływ zawiera kroki, których urządzenie nie wykona}}"
+    "unowned": "{count, plural, one {# maszyna wirtualna nie ma właściciela.} few {# maszyny wirtualne nie mają właściciela.} many {# maszyn wirtualnych nie ma właściciela.} other {# maszyny wirtualnej nie ma właściciela.}} <link>Ustaw właściciela</link>"
   },
   "runOnDevice": {
     "button": "Uruchom…",
@@ -96,6 +95,7 @@
     "deleteFailed": "Nie udało się usunąć niektórych przepływów",
     "columns": {
       "workflow": "Przepływ",
+      "type": "Typ",
       "scheduledTargets": "Zaplanowane urządzenia",
       "steps": "Kroki",
       "runStatus": "Stan uruchomienia",

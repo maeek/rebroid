@@ -97,7 +97,7 @@ test('chooses a device for a saved workflow before visiting its run form', async
   await request
 })
 
-test('offers virtual machines beside devices and says why one cannot run the workflow', async ({ page, isMobile }) => {
+test('runs a virtual machine workflow on the machines of its type only', async ({ page, isMobile }) => {
   const width = isMobile ? 390 : 1440
   await page.setViewportSize({ width, height: 844 })
   const machine = { kind: 'virtual-machine', hostId: 'lab', icon: null }
@@ -127,7 +127,8 @@ test('offers virtual machines beside devices and says why one cannot run the wor
   await page.getByRole('button', { name: 'Run…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Run workflow' })
   await dialog.getByRole('combobox', { name: /Machine/ }).click()
-  await expect(page.getByRole('option', { name: /Shop phone.*steps a device cannot run/ })).toBeDisabled()
+  await expect(page.getByRole('option', { name: /Build server/ })).toBeVisible()
+  await expect(page.getByRole('option', { name: /Shop phone/ })).toHaveCount(0)
   await expect(page.getByRole('option', { name: /Old import.*This machine has no owner/ })).toBeDisabled()
   await page.getByRole('option', { name: /Build server/ }).click()
   await expect(dialog.getByRole('button', { name: 'Run', exact: true })).toBeEnabled()
@@ -883,4 +884,15 @@ test('starts a new virtual machine workflow with a step that works there', async
   await page.screenshot({ path: testInfo.outputPath('new-machine-workflow.png'), animations: 'disabled' })
   await page.goto('/skeleton-contract-test?editor=workflow-create')
   await expect(canvas.getByRole('button', { name: /^Edit step 1: / })).not.toHaveText(/Start machine/)
+})
+
+test('shows the type of each workflow while there are several', async ({ page, isMobile }, testInfo) => {
+  const width = isMobile ? 390 : 1440
+  await page.setViewportSize({ width, height: 844 })
+  await page.goto('/skeleton-contract-test?editor=workflows&state=types')
+  await expect(page.getByRole('columnheader', { name: 'Type' })).toHaveCount(isMobile ? 0 : 1)
+  await expect(page.getByRole('row', { name: /Restart the build server/ })).toContainText('Virtual machine')
+  await expect(page.getByRole('row', { name: /Daily inventory check/ })).toContainText('Android')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  await page.screenshot({ path: testInfo.outputPath('workflow-types.png'), animations: 'disabled' })
 })
