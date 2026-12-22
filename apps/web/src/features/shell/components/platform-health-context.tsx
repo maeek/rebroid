@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
@@ -9,6 +9,7 @@ import {
   serviceHealthState,
   type DisplayServiceHealth
 } from '@/shared/model/diagnostics/service-health'
+import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 import type { NavigationHealthId } from '@/shared/navigation/area'
 
@@ -46,17 +47,29 @@ const getSystemStatus = (
   }
 }
 
+/** The orchestrator checks its services when asked, so there is no change to announce. */
+const healthIntervalMs = 30_000
+
 const PlatformHealthContext = createContext<Partial<Record<NavigationHealthId, NavigationHealthStatus>>>({})
 
 export const PlatformHealthProvider = ({ polling, children }: { polling: boolean; children: ReactNode }) => {
   const t = useTranslations('shell.health')
   const descriptions = { checking: t('checking'), unknown: t('unknown'), degraded: t('degraded') }
   const checking = { label: 'Checking', tone: 'neutral', description: descriptions.checking } as const
-  const { data, error } = usePollingQuery<OrchestratorHealth>(
+  const { data, error, mutate } = usePollingQuery<OrchestratorHealth>(
     'orchestrator:health',
     ({ signal }) => getBff<OrchestratorHealth>('/api/bff/platform/health', signal),
-    { enabled: polling, intervalMs: 10_000 }
+    { enabled: polling, intervalMs: healthIntervalMs }
   )
+  const live = useStreamLive()
+  const lastLive = useRef(live)
+  const readAgain = useEffectEvent(() => void mutate({ restart: true }))
+  useEffect(() => {
+    if (lastLive.current === live) return
+    lastLive.current = live
+    // The stream drops when the orchestrator does and is live again once it answers.
+    readAgain()
+  }, [live])
   const health = error ? undefined : data
   const serviceIssue = (service?: DisplayServiceHealth) => {
     if (!health && !error) return checking

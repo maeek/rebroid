@@ -8687,7 +8687,9 @@ export interface components {
         };
         BrowserEventFrameDto: {
             /** @enum {string} */
-            type: "ready" | "event" | "heartbeat";
+            type: "ready" | "changed" | "event" | "heartbeat";
+            /** @enum {string} */
+            topic?: "features" | "restore";
             event?: {
                 [key: string]: unknown;
             };

@@ -211,7 +211,11 @@ describe('AppModule', () => {
     const minted = await post('token', grant);
     expect(minted.statusCode).toBe(201);
 
-    const frames: { type: string; event?: { kind: string } }[] = [];
+    const frames: {
+      type: string;
+      topic?: string;
+      event?: { kind: string };
+    }[] = [];
     const closed: [number, string][] = [];
     await app
       .getHttpAdapter()
@@ -235,7 +239,9 @@ describe('AppModule', () => {
     };
     const heard = async (count: number) => {
       await until(() => frames.length >= count);
-      return frames.map(({ type, event }) => event?.kind ?? type);
+      return frames.map(
+        ({ type, topic, event }) => event?.kind ?? topic ?? type,
+      );
     };
     expect(await heard(1)).toEqual(['ready']);
 
@@ -249,7 +255,7 @@ describe('AppModule', () => {
       },
     });
     expect(enabled.statusCode).toBe(200);
-    expect(await heard(2)).toEqual(['ready', 'snapshot']);
+    expect(await heard(3)).toEqual(['ready', 'snapshot', 'features']);
 
     expect((await post('revoke', owners)).statusCode).toBe(204);
     await until(() => closed.length > 0);

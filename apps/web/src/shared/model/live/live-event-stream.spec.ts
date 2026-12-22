@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { startLiveEventStream, type LiveStreamStatus } from './live-event-stream'
-import type { LiveEvent, LiveEventStream } from '@/shared/contracts/live-events'
+import type { LiveEvent, LiveEventStream, LiveTopic } from '@/shared/contracts/live-events'
 
 class FakeSocket {
   onmessage: ((message: { data: string }) => void) | null = null
@@ -50,12 +50,14 @@ let sockets: FakeSocket[]
 let statuses: LiveStreamStatus[]
 let mint: Mock<(signal: AbortSignal) => Promise<LiveEventStream>>
 let events: LiveEvent[]
+let changes: LiveTopic[]
 let stop: () => void
 
 const start = () => {
   stop = startLiveEventStream({
     mint,
     onEvent: event => events.push(event),
+    onChange: topic => changes.push(topic),
     onStatus: status => statuses.push(status),
     createSocket: url => {
       const socket = new FakeSocket(url)
@@ -70,6 +72,7 @@ beforeEach(() => {
   sockets = []
   statuses = []
   events = []
+  changes = []
   mint = vi.fn(() =>
     Promise.resolve({ streamUrl: `wss://rebroid.test/ws?token=${sockets.length}`, token: `t${mint.mock.calls.length}` })
   )
@@ -95,16 +98,34 @@ describe('live event stream', () => {
     expect(events).toEqual([snapshot, removal])
   })
 
+  it('passes on what changed', async () => {
+    start()
+    await flush()
+    sockets[0]?.ready()
+    sockets[0]?.receive({ type: 'changed', topic: 'restore' })
+    sockets[0]?.receive({ type: 'changed', topic: 'features' })
+    expect(changes).toEqual(['restore', 'features'])
+    expect(events).toEqual([])
+  })
+
   it('ignores events before it is ready, and frames it does not know', async () => {
     start()
     await flush()
     sockets[0]?.receive({ type: 'event', event: removal })
+    sockets[0]?.receive({ type: 'changed', topic: 'restore' })
     sockets[0]?.ready()
-    for (const frame of [{ type: 'heartbeat', at: 'now' }, { type: 'later' }, { type: 'event' }, {}])
+    for (const frame of [
+      { type: 'heartbeat', at: 'now' },
+      { type: 'later' },
+      { type: 'event' },
+      { type: 'changed' },
+      {}
+    ])
       sockets[0]?.receive(frame)
     sockets[0]?.onmessage?.({ data: 'not json' })
     sockets[0]?.onmessage?.({ data: 'null' })
     expect(events).toEqual([])
+    expect(changes).toEqual([])
     expect(statuses).toEqual(['live'])
   })
 

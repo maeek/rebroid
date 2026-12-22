@@ -2,9 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '../virtual-machines/query-keys'
 import { consoleAutomationQueryKey } from '../virtual-machines/virtual-machine-cache'
-import { LiveEventsProvider, useStreamLive } from './live-events-provider'
+import { LiveEventsProvider, useStreamLive, useStreamStatus } from './live-events-provider'
 import type { LiveEvent } from '@/shared/contracts/live-events'
 import type { VirtualMachineList } from '@/shared/contracts/virtual-machines'
 
@@ -35,7 +36,12 @@ class FakeSocket {
   }
 }
 
-const Live = () => <p data-testid='live'>{String(useStreamLive())}</p>
+const Live = () => (
+  <>
+    <p data-testid='live'>{String(useStreamLive())}</p>
+    <p data-testid='status'>{useStreamStatus()}</p>
+  </>
+)
 const flush = () => act(() => vi.advanceTimersByTimeAsync(0))
 
 const host = {
@@ -173,6 +179,22 @@ it('opens no stream while disabled, and ends it when it becomes so', async () =>
   // The next stream is not live before it says so.
   rerender(tree(true))
   await flush()
+  expect(screen.getByTestId('live')).toHaveTextContent('false')
+})
+
+it('says that it stopped when a renewal is refused', async () => {
+  render(tree())
+  await flush()
+  act(() => FakeSocket.instances[0]!.ready())
+  expect(screen.getByTestId('status')).toHaveTextContent('live')
+
+  vi.mocked(sendBff).mockRejectedValue(
+    new ActionResultError({ code: 'unauthenticated', message: 'Sign in', requestId: 'r', status: 401 })
+  )
+  await act(() => vi.advanceTimersByTimeAsync(44_000))
+  act(() => FakeSocket.instances[0]!.receive({ type: 'heartbeat', at: 'now' }))
+  await act(() => vi.advanceTimersByTimeAsync(1_000))
+  expect(screen.getByTestId('status')).toHaveTextContent('stopped')
   expect(screen.getByTestId('live')).toHaveTextContent('false')
 })
 

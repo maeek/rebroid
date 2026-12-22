@@ -69,6 +69,23 @@ describe('usePollingQuery', () => {
     client.clear()
   })
 
+  it('can start a read over instead of joining one that began too early', async () => {
+    const fetcher = vi.fn<() => Promise<string>>().mockResolvedValue('initial')
+    const client = new QueryClient()
+    const wrapper = ({ children }: PropsWithChildren) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+    const { result } = renderHook(() => usePollingQuery('health', fetcher), { wrapper })
+    await waitFor(() => expect(result.current.data).toBe('initial'))
+    fetcher.mockReturnValueOnce(new Promise(() => {})).mockResolvedValueOnce('current')
+    act(() => void result.current.mutate())
+    await act(async () => {
+      await result.current.mutate({ restart: true })
+    })
+    await waitFor(() => expect(result.current.data).toBe('current'))
+    client.clear()
+  })
+
   it('keeps refresh stable across query updates and joins an in-flight refresh', async () => {
     const fetcher = vi.fn<() => Promise<string>>().mockResolvedValue('initial')
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })

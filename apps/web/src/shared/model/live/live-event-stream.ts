@@ -1,6 +1,6 @@
 import { backoffMs } from '@/lib/reconnect'
 import { ActionResultError } from '@/shared/actions/action-result'
-import type { LiveEvent, LiveEventStream } from '@/shared/contracts/live-events'
+import type { LiveEvent, LiveEventStream, LiveTopic } from '@/shared/contracts/live-events'
 
 export type LiveStreamStatus = 'connecting' | 'live' | 'reconnecting' | 'paused' | 'stopped'
 
@@ -23,13 +23,18 @@ const isDenied = (error: unknown) =>
   error instanceof ActionResultError &&
   (deniedCodes.has(error.failure.code) || deniedStatuses.has(error.failure.status ?? 0))
 
-type Frame = { type: 'ready' } | { type: 'event'; event: LiveEvent }
+type Frame = { type: 'ready' } | { type: 'changed'; topic: LiveTopic } | { type: 'event'; event: LiveEvent }
 
 /** The frames this page acts on. A heartbeat or a type it does not know only shows the socket is alive. */
 const readFrame = (data: unknown): Frame | null => {
   try {
-    const frame = JSON.parse(String(data)) as { type?: unknown; event?: Partial<LiveEvent> | null } | null
+    const frame = JSON.parse(String(data)) as {
+      type?: unknown
+      topic?: unknown
+      event?: Partial<LiveEvent> | null
+    } | null
     if (frame?.type === 'ready') return { type: 'ready' }
+    if (frame?.type === 'changed' && typeof frame.topic === 'string') return frame as Frame
     if (frame?.type === 'event' && typeof frame.event?.kind === 'string') return frame as Frame
   } catch {
     // An unreadable frame is dropped; the snapshot after the next reconnect repairs any gap.
@@ -41,6 +46,7 @@ export type LiveEventStreamOptions = {
   /** Asks the BFF for a token and the URL it opens. */
   mint: (signal: AbortSignal) => Promise<LiveEventStream>
   onEvent: (event: LiveEvent) => void
+  onChange: (topic: LiveTopic) => void
   onStatus: (status: LiveStreamStatus) => void
   createSocket?: (url: string) => WebSocket
 }
@@ -55,6 +61,7 @@ export type LiveEventStreamOptions = {
 export const startLiveEventStream = ({
   mint,
   onEvent,
+  onChange,
   onStatus,
   createSocket = url => new WebSocket(url)
 }: LiveEventStreamOptions) => {
@@ -174,8 +181,10 @@ export const startLiveEventStream = ({
       watchSilence()
       const frame = readFrame(message.data)
       if (!frame) return
-      if (frame.type === 'event') {
-        if (ready) onEvent(frame.event)
+      if (frame.type !== 'ready') {
+        if (!ready) return
+        if (frame.type === 'event') onEvent(frame.event)
+        else onChange(frame.topic)
         return
       }
       if (ready) return

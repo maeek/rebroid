@@ -31775,8 +31775,16 @@
             "type": "string",
             "enum": [
               "ready",
+              "changed",
               "event",
               "heartbeat"
+            ]
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "features",
+              "restore"
             ]
           },
           "event": {

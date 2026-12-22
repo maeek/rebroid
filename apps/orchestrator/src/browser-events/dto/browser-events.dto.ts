@@ -12,6 +12,7 @@ import {
   featureFlagKeys,
   type FeatureFlagKey,
 } from '../../feature-flags/feature-flag.registry';
+import { changeTopics, type ChangeTopic } from '../contracts/change-bus.port';
 
 const maxUserIdLength = 200;
 const grantScopes = ['all', 'owner'] as const;
@@ -73,17 +74,25 @@ export class RevokeBrowserEventsDto {
   ownerUserIds!: string[];
 }
 
-export const browserEventFrameTypes = ['ready', 'event', 'heartbeat'] as const;
+export const browserEventFrameTypes = [
+  'ready',
+  'changed',
+  'event',
+  'heartbeat',
+] as const;
 
 /**
  * What the WebSocket sends: `ready` once it is open and hears every change
- * from then on, so what was read before may be out of date, `event` (event:
- * one change of a domain's feed, whose snapshot comes first) and `heartbeat`
- * (at) every 15 seconds.
+ * from then on, so what was read before may be out of date, `changed` (topic:
+ * what to read again), `event` (event: one change of a domain's feed, whose
+ * snapshot comes first) and `heartbeat` (at) every 15 seconds.
  */
 export class BrowserEventFrameDto {
   @ApiProperty({ enum: browserEventFrameTypes })
   type!: (typeof browserEventFrameTypes)[number];
+
+  @ApiPropertyOptional({ enum: changeTopics })
+  topic?: ChangeTopic;
 
   @ApiPropertyOptional({ type: 'object', additionalProperties: true })
   event?: object;

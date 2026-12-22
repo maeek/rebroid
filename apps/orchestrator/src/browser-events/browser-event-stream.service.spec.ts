@@ -9,6 +9,7 @@ import {
   maxStreamsPerAccount,
 } from './browser-event-stream.service';
 import type { BrowserFeed, BrowserGrant } from './contracts/browser-feed.port';
+import { InProcessChangeBus } from './in-process-change-bus';
 
 const machines: FeatureFlagKey = 'feature.virtual-machines';
 const docker: FeatureFlagKey = 'feature.docker';
@@ -19,6 +20,7 @@ const alice: BrowserGrant = {
   feeds: [machines],
 };
 const bob: BrowserGrant = { userId: 'bob', scope: 'owner', feeds: [] };
+const admin: BrowserGrant = { userId: 'admin', scope: 'all', feeds: [] };
 
 type Socket = EventEmitter & {
   readyState: number;
@@ -35,6 +37,11 @@ const createSocket = (): Socket =>
     send: jest.fn(),
     close: jest.fn(),
   });
+
+const framesOf = (socket: Socket) =>
+  socket.send.mock.calls.map(
+    ([frame]) => JSON.parse(frame as string) as { type: string },
+  );
 
 const wait = (ms: number) => jest.advanceTimersByTimeAsync(ms);
 
@@ -73,9 +80,11 @@ const setup = (enabled: FeatureFlagKey[] = [machines, docker]) => {
     },
   };
   const feeds: BrowserFeed[] = [];
+  const changes = new InProcessChangeBus();
   const service = new BrowserEventStreamService(
     features as unknown as FeatureFlagsService,
     feeds,
+    changes,
   );
   // A module adds its feed after the service was made.
   const machineFeed = createFeed(machines);
@@ -96,6 +105,7 @@ const setup = (enabled: FeatureFlagKey[] = [machines, docker]) => {
   return {
     service,
     feeds,
+    changes,
     machineFeed,
     dockerFeed,
     open,
@@ -112,12 +122,13 @@ const setup = (enabled: FeatureFlagKey[] = [machines, docker]) => {
       else on.delete(key);
       announce?.();
     },
-    frames: (socket: Socket) =>
-      socket.send.mock.calls.map(([frame]) => JSON.parse(frame as string)),
+    frames: framesOf,
   };
 };
 
 const snapshot = { kind: 'snapshot', feature: machines };
+const events = (socket: Socket) =>
+  framesOf(socket).filter(({ type }) => type === 'event');
 
 describe('BrowserEventStreamService', () => {
   beforeAll(() => {
@@ -159,6 +170,7 @@ describe('BrowserEventStreamService', () => {
       expect(frames(socket)).toEqual([
         { type: 'ready' },
         { type: 'event', event: snapshot },
+        { type: 'changed', topic: 'features' },
       ]);
     });
 
@@ -371,35 +383,96 @@ describe('BrowserEventStreamService', () => {
 
       turn(machines, true);
       expect(machineFeed.openFor()).toEqual(['alice']);
-      expect(frames(socket).at(-1)).toEqual({ type: 'event', event: snapshot });
+      expect(frames(socket)).toContainEqual({ type: 'event', event: snapshot });
 
       turn(machines, false);
       machineFeed.emit({ kind: 'change' });
       expect(machineFeed.openFor()).toEqual([]);
       expect(dockerFeed.openFor()).toEqual(['alice']);
-      expect(frames(socket)).toHaveLength(3);
+      expect(events(socket)).toHaveLength(2);
 
       turn(machines, true);
-      expect(frames(socket)).toHaveLength(4);
+      expect(events(socket)).toHaveLength(3);
       expect(socket.close).not.toHaveBeenCalled();
     });
 
     it('does not open a feed twice when something else changes', () => {
-      const { connect, frames, turn } = setup();
+      const { connect, turn } = setup();
       const socket = connect(alice);
 
       turn(docker, false);
 
-      expect(frames(socket)).toHaveLength(2);
+      expect(events(socket)).toEqual([{ type: 'event', event: snapshot }]);
     });
 
     it('does not open a feed the account was not granted', () => {
-      const { connect, frames, turn } = setup([]);
+      const { connect, turn } = setup([]);
       const socket = connect(bob);
 
       turn(machines, true);
 
-      expect(frames(socket)).toEqual([{ type: 'ready' }]);
+      expect(events(socket)).toEqual([]);
+    });
+
+    it('tells every account that the features changed', () => {
+      const { connect, frames, turn } = setup();
+      const sockets = [connect(bob), connect(admin)];
+
+      turn(docker, false);
+
+      for (const socket of sockets) {
+        expect(frames(socket)).toEqual([
+          { type: 'ready' },
+          { type: 'changed', topic: 'features' },
+        ]);
+      }
+    });
+  });
+
+  describe('changes', () => {
+    const changed = { type: 'changed', topic: 'restore' };
+
+    it('without an owner reach everyone', () => {
+      const { changes, connect, frames } = setup([]);
+      const sockets = [connect(alice), connect(bob), connect(admin)];
+
+      changes.publish('restore');
+
+      for (const socket of sockets)
+        expect(frames(socket)).toEqual([{ type: 'ready' }, changed]);
+    });
+
+    it('with an owner reach every tab of the owner and administrators, and nobody else', () => {
+      const { changes, connect, frames } = setup([]);
+      const told = [connect(alice), connect(alice), connect(admin)];
+      const other = connect(bob);
+
+      changes.publish('restore', 'alice');
+
+      for (const socket of told) expect(frames(socket).at(-1)).toEqual(changed);
+      expect(frames(other)).toEqual([{ type: 'ready' }]);
+    });
+
+    it('during `ready` are not missed', () => {
+      const { changes, connect, frames } = setup([]);
+      const socket = createSocket();
+      socket.send.mockImplementationOnce(() => changes.publish('restore'));
+
+      connect(bob, socket);
+
+      expect(frames(socket)).toEqual([{ type: 'ready' }, changed]);
+    });
+
+    it('reach the others when one tab is too slow', () => {
+      const { changes, connect, frames } = setup([]);
+      const slow = connect(alice);
+      const other = connect(alice);
+      slow.bufferedAmount = 2 * 1024 * 1024;
+
+      changes.publish('restore');
+
+      expect(slow.close).toHaveBeenCalledWith(1013, expect.any(String));
+      expect(frames(other).at(-1)).toEqual(changed);
     });
   });
 
@@ -518,12 +591,14 @@ describe('BrowserEventStreamService', () => {
   );
 
   it('ends every stream when Rebroid shuts down, and takes no new one', () => {
-    const { service, connect, open, machineFeed } = setup();
+    const { service, changes, connect, open, frames, machineFeed } = setup();
     const socket = connect(alice);
     const { token } = service.createToken(alice);
 
     service.onModuleDestroy();
+    changes.publish('restore');
 
+    expect(frames(socket)).toHaveLength(2);
     expect(socket.close).toHaveBeenCalledWith(
       1001,
       'Rebroid is shutting down.',

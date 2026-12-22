@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { PlatformHealthProvider } from './platform-health-context'
 import { ProtectedNavigation } from './protected-navigation'
 import type { OrchestratorHealth, ServiceHealth } from '@/shared/contracts/diagnostics'
@@ -14,6 +15,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/hooks/use-polling-query', () => ({ usePollingQuery: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+vi.mock('@/shared/model/live/live-events-provider', () => ({ useStreamLive: vi.fn(() => false) }))
 
 const healthy = { ok: true, status: 'healthy', message: 'Ready' } satisfies ServiceHealth
 const summary: OrchestratorHealth = {
@@ -82,7 +84,7 @@ const sidebar = (optionalServicesEnabled = true, canManage = true, externalDevic
   </FeatureFlagsProvider>
 )
 
-const mockPoll = (data?: OrchestratorHealth, error?: Error) =>
+const mockPoll = (data?: OrchestratorHealth, error?: Error, mutate = vi.fn()) =>
   vi.mocked(usePollingQuery).mockImplementation(key => ({
     data: key === 'orchestrator:health' ? data : undefined,
     error: key === 'orchestrator:health' ? error : undefined,
@@ -90,7 +92,7 @@ const mockPoll = (data?: OrchestratorHealth, error?: Error) =>
     isLoading: false,
     isValidating: false,
     replaceData: vi.fn(),
-    mutate: vi.fn()
+    mutate
   }))
 
 describe('platform health navigation', () => {
@@ -131,6 +133,23 @@ describe('platform health navigation', () => {
     render(sidebar())
     expect(screen.getByRole('link', { name: 'Docker' })).not.toHaveAccessibleDescription()
     expect(screen.getByRole('button', { name: 'Expand System menu' })).not.toHaveAccessibleDescription()
+  })
+  it('reads every 30 seconds, and at once when the stream drops or is live again', () => {
+    const mutate = vi.fn()
+    mockPoll(summary, undefined, mutate)
+    vi.mocked(useStreamLive).mockReturnValue(true)
+    const { rerender } = render(sidebar())
+    const [, , options] = vi.mocked(usePollingQuery).mock.calls.findLast(([key]) => key === 'orchestrator:health')!
+    expect(options?.intervalMs).toBe(30_000)
+    rerender(sidebar())
+    expect(mutate).not.toHaveBeenCalled()
+
+    for (const [reads, live] of [false, true].entries()) {
+      vi.mocked(useStreamLive).mockReturnValue(live)
+      rerender(sidebar())
+      expect(mutate).toHaveBeenCalledTimes(reads + 1)
+      expect(mutate).toHaveBeenLastCalledWith({ restart: true })
+    }
   })
   it('distinguishes an unavailable check and hides disabled service links', () => {
     navigation.pathname = '/admin/system/health'

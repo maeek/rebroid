@@ -18,6 +18,11 @@ import {
   type BrowserFeed,
   type BrowserGrant,
 } from './contracts/browser-feed.port';
+import {
+  CHANGE_BUS,
+  type ChangeBus,
+  type ChangeTopic,
+} from './contracts/change-bus.port';
 import type {
   BrowserEventFrameDto,
   BrowserEventsTokenDto,
@@ -31,6 +36,7 @@ interface Authorization {
 interface OpenStream {
   readonly grant: BrowserGrant;
   end(code: number, reason: string): void;
+  send(frame: BrowserEventFrameDto): void;
   /** Opens the granted feeds whose feature is on and closes the others. */
   updateFeeds(): void;
 }
@@ -79,23 +85,32 @@ export class BrowserEventStreamService implements OnModuleDestroy {
   private readonly logger = new Logger(BrowserEventStreamService.name);
   private readonly tokens = new Map<string, Authorization>();
   private readonly streams = new Map<string, Set<OpenStream>>();
-  private readonly stopFeatureWatch: () => void;
+  private readonly stopListening: () => void;
   private nextExpiry = Infinity;
   private stopped = false;
 
   constructor(
     private readonly features: FeatureFlagsService,
     @Inject(BROWSER_FEEDS) private readonly feeds: readonly BrowserFeed[],
+    @Inject(CHANGE_BUS) changes: Pick<ChangeBus, 'subscribe'>,
   ) {
-    this.stopFeatureWatch = features.subscribe(() => {
+    const stopFeatures = features.subscribe(() => {
       for (const stream of this.openStreams()) stream.updateFeeds();
+      this.announce('features', null);
     });
+    const stopChanges = changes.subscribe((topic, ownerUserId) =>
+      this.announce(topic, ownerUserId),
+    );
+    this.stopListening = () => {
+      stopFeatures();
+      stopChanges();
+    };
   }
 
   onModuleDestroy() {
     // Requests are still served while the other modules stop.
     this.stopped = true;
-    this.stopFeatureWatch();
+    this.stopListening();
     this.tokens.clear();
     for (const stream of this.openStreams()) {
       stream.end(1001, 'Rebroid is shutting down.');
@@ -228,7 +243,7 @@ export class BrowserEventStreamService implements OnModuleDestroy {
       expiry = endAt(renewal.expiresAt);
     };
 
-    const stream: OpenStream = { grant, end, updateFeeds };
+    const stream: OpenStream = { grant, end, send, updateFeeds };
     let expiry = endAt(expiresAt);
     const heartbeat = setInterval(
       () => send({ type: 'heartbeat', at: new Date().toISOString() }),
@@ -247,6 +262,18 @@ export class BrowserEventStreamService implements OnModuleDestroy {
     this.add(stream);
     send({ type: 'ready' });
     updateFeeds();
+  }
+
+  /** A frame names the topic and nothing else, so it tells no account about another's objects. */
+  private announce(topic: ChangeTopic, ownerUserId: string | null) {
+    for (const { grant, send } of this.openStreams()) {
+      if (
+        ownerUserId === null ||
+        grant.scope === 'all' ||
+        grant.userId === ownerUserId
+      )
+        send({ type: 'changed', topic });
+    }
   }
 
   private add(stream: OpenStream) {

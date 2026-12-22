@@ -13,6 +13,10 @@ import {
   ANDROID_APPS_BACKUP,
   type AndroidAppsBackupPort,
 } from '../../android-apps/contracts/android-apps-backup.port';
+import {
+  CHANGE_BUS,
+  type ChangeBus,
+} from '../../browser-events/contracts/change-bus.port';
 import { errorBody } from '../../common/errors/error-body';
 import { getErrorMessage } from '../../common/error-message';
 import {
@@ -139,6 +143,7 @@ export class RestoreService implements OnModuleDestroy {
     private readonly setupEligibility: BackupSetupEligibilityPort,
     @Inject(BackupFilesService)
     private readonly files: Pick<BackupFilesService, 'directory'>,
+    @Inject(CHANGE_BUS) private readonly changes: Pick<ChangeBus, 'publish'>,
     @Optional() @Inject(RESTORE_SUPERVISOR) supervisor?: RestoreSupervisor,
     @Optional() @Inject(RESTORE_TIMING) timing?: Partial<RestoreTiming>,
   ) {
@@ -210,8 +215,7 @@ export class RestoreService implements OnModuleDestroy {
           );
       },
     );
-    this.state = 'quiescing';
-    this.blockedBy = null;
+    this.setState('quiescing');
     void this.quiesce(claimed, request, pid);
     return { state: 'quiescing' as const };
   }
@@ -278,7 +282,7 @@ export class RestoreService implements OnModuleDestroy {
         await removeRestoreMarker(this.files.directory);
         throw error;
       }
-      this.state = 'restarting';
+      this.setState('restarting');
       this.logger.log(
         `Restore of ${claimed.fileName} scheduled; waiting for the supervisor to restart Rebroid.`,
       );
@@ -314,9 +318,20 @@ export class RestoreService implements OnModuleDestroy {
       'an abandoned restore',
       this.logger,
     );
-    this.blockedBy = devicesNotRestarted.length
-      ? { ...blockedBy, devicesNotRestarted }
-      : blockedBy;
-    this.state = 'idle';
+    this.setState(
+      'idle',
+      devicesNotRestarted.length
+        ? { ...blockedBy, devicesNotRestarted }
+        : blockedBy,
+    );
+  }
+
+  private setState(
+    state: RestoreService['state'],
+    blockedBy: RestoreBlocker | null = null,
+  ) {
+    this.state = state;
+    this.blockedBy = blockedBy;
+    this.changes.publish('restore');
   }
 }

@@ -1,9 +1,10 @@
 'use client'
 
+import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
-import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
+import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import type { ConsoleRestoreStatus } from '@/shared/contracts/backups'
 
 // The orchestrator answers from memory, so this is the cheapest poll every console can run.
@@ -15,11 +16,12 @@ const restoreStatusIntervalMs = 15_000
  */
 export const RestoreInProgressNotice = ({ polling }: { polling: boolean }) => {
   const t = useTranslations('shell.restore')
-  const { data } = usePollingQuery<ConsoleRestoreStatus>(
-    'shell:restore-status',
-    ({ signal }) => getBff<ConsoleRestoreStatus>('/api/bff/shell/restore-status', signal),
-    { enabled: polling, intervalMs: restoreStatusIntervalMs }
-  )
+  const { data } = useQuery({
+    queryKey: ['shell', 'restore-status'],
+    queryFn: ({ signal }) => getBff<ConsoleRestoreStatus>('/api/bff/shell/restore-status', signal),
+    enabled: polling,
+    ...useLiveQueryOptions(['restore'], restoreStatusIntervalMs)
+  })
   if (data?.state !== 'quiescing' && data?.state !== 'restarting') return null
   return (
     <div className='px-(--page-inline-gutter) pt-3'>

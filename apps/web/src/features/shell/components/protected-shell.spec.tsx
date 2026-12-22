@@ -14,6 +14,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/hooks/use-polling-query', () => ({
   usePollingQuery: vi.fn(() => ({ isLoading: false, mutate: vi.fn() }))
 }))
+vi.mock('./restore-in-progress-notice', () => ({ RestoreInProgressNotice: () => null }))
 
 describe('protected shell service health', () => {
   afterEach(() => {

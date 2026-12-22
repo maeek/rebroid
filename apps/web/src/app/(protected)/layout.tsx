@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { ConnectDeviceProvider } from '@/features/applications/connect-device/connect-device-dialog'
 import { SessionStatusMonitor } from '@/features/auth/session-status-monitor'
+import { FeatureChangeRefresh } from '@/features/shell/feature-change-refresh'
 import { WorkspaceSearchProvider } from '@/features/shell/search/workspace-search-provider'
 import { firstPaintBudgetMs, settleWithin } from '@/lib/async/settle-within'
 import { mfaSetupRequired } from '@/server/auth/account-policy'
@@ -61,6 +62,7 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
     >
       <LiveEventsProvider enabled={!setupScreen}>
         <SessionStatusMonitor />
+        <FeatureChangeRefresh />
         {setupScreen ? (
           children
         ) : (

@@ -50,9 +50,12 @@ export const usePollingQuery = <Data, Error = unknown>(
   }, [query.error])
 
   const mutate = useCallback(
-    async (options?: { throwOnError?: boolean }) => {
+    /** Joins a read that is under way, unless `restart` asks for one that starts now. */
+    async (options?: { throwOnError?: boolean; restart?: boolean }) => {
       if (!active) return undefined
-      return refetch({ cancelRefetch: false, throwOnError: options?.throwOnError }).then(result => result.data)
+      return refetch({ cancelRefetch: options?.restart ?? false, throwOnError: options?.throwOnError }).then(
+        result => result.data
+      )
     },
     [active, refetch]
   )

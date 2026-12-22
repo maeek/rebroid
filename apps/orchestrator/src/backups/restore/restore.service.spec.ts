@@ -141,7 +141,9 @@ function setup(
   );
   const admission = new InstanceAdmissionService();
   const signals: number[] = [];
-  const service = new RestoreService(
+  /** The state each published change could be read with. */
+  const published: unknown[] = [];
+  const service: RestoreService = new RestoreService(
     preflights,
     { active: async () => (options.activeBackup ? ({} as never) : null) },
     devices,
@@ -154,6 +156,9 @@ function setup(
     },
     { directory: backupsDir },
     {
+      publish: (topic) => published.push([topic, service.status()]),
+    },
+    {
       supervisorPid: () =>
         options.supervisorPid === undefined ? 4242 : options.supervisorPid,
       requestRestart: (pid) => {
@@ -163,7 +168,7 @@ function setup(
     },
     { drainTimeoutMs: options.drainTimeoutMs ?? 1_000 },
   );
-  return { service, preflights, devices, admission, signals };
+  return { service, preflights, devices, admission, signals, published };
 }
 
 const request = (
@@ -189,7 +194,7 @@ const markerPath = () => join(backupsDir, 'restore-pending.json');
 
 describe('RestoreService', () => {
   it('stops admitting work, stops running devices, writes the marker and asks the supervisor to restart', async () => {
-    const { service, devices, admission, signals } = setup();
+    const { service, devices, admission, signals, published } = setup();
 
     await expect(service.request(request())).resolves.toEqual({
       state: 'quiescing',
@@ -201,6 +206,10 @@ describe('RestoreService', () => {
     );
 
     await expect(quiesced(service)).resolves.toEqual({ state: 'restarting' });
+    expect(published).toEqual([
+      ['restore', { state: 'quiescing' }],
+      ['restore', { state: 'restarting' }],
+    ]);
     expect(devices.stopped).toEqual(['running-1', 'running-2']);
     expect(signals).toEqual([4242]);
     expect(JSON.parse(await readFile(markerPath(), 'utf8'))).toEqual({
@@ -317,14 +326,19 @@ describe('RestoreService', () => {
   });
 
   it('abandons the restore when the supervisor cannot be signalled', async () => {
-    const { service, admission } = setup({ signalFails: true });
+    const { service, admission, published } = setup({ signalFails: true });
 
     await service.request(request());
 
-    await expect(quiesced(service)).resolves.toMatchObject({
+    const abandoned = await quiesced(service);
+    expect(abandoned).toMatchObject({
       state: 'idle',
       blockedBy: { deviceId: null },
     });
+    expect(published).toEqual([
+      ['restore', { state: 'quiescing' }],
+      ['restore', abandoned],
+    ]);
     expect(admission.state).toBe('open');
     expect(existsSync(markerPath())).toBe(false);
   });

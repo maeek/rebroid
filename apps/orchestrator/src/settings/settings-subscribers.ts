@@ -14,10 +14,7 @@ export class SettingsSubscribers<T = void> {
       try {
         listener(value);
       } catch {
-        Logger.warn(
-          'A settings subscriber failed after persistence.',
-          this.context,
-        );
+        Logger.warn('A subscriber failed after persistence.', this.context);
       }
     }
   }
