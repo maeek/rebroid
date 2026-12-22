@@ -12,7 +12,7 @@ import {
   ApiOkResponse,
   ApiOperation,
 } from '@nestjs/swagger';
-import { snapshotNamePattern } from '@rebroid/core/virtual-machines/limits';
+import { libvirtNamePattern } from '@rebroid/core/virtual-machines/limits';
 import {
   type CreateMachineSnapshot,
   createMachineSnapshotSchema,
@@ -39,7 +39,7 @@ import { VirtualMachinesController } from './virtual-machines-controller.decorat
 
 /** A name in the path that no snapshot can have is not found. */
 const snapshotName = (name: string) => {
-  if (!snapshotNamePattern.test(name)) throw new NotFoundException();
+  if (!libvirtNamePattern.test(name)) throw new NotFoundException();
   return name;
 };
 

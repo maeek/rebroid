@@ -1,4 +1,4 @@
-import { snapshotNamePattern } from '@rebroid/core/virtual-machines/limits'
+import { libvirtNamePattern } from '@rebroid/core/virtual-machines/limits'
 import type { VirtualMachineSnapshot } from '@/shared/contracts/virtual-machines'
 
 /** What a snapshot brings back: a running machine with its memory, a stopped machine, or disks alone. */
@@ -48,7 +48,7 @@ type SnapshotNameProblem = 'required' | 'invalid' | 'taken'
 
 export const snapshotNameProblem = (name: string, taken: ReadonlySet<string>): SnapshotNameProblem | null => {
   if (name === '') return 'required'
-  if (!snapshotNamePattern.test(name)) return 'invalid'
+  if (!libvirtNamePattern.test(name)) return 'invalid'
   if (taken.has(name)) return 'taken'
   return null
 }

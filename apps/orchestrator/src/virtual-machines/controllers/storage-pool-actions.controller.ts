@@ -13,14 +13,16 @@ import {
   ApiOperation,
   ApiParam,
 } from '@nestjs/swagger';
+import {
+  type CreateDiskVolume,
+  createDiskVolumeSchema,
+  type SetStoragePoolAutostart,
+  setStoragePoolAutostartSchema,
+} from '@rebroid/core/virtual-machines/storage';
 import type { StoragePoolRef } from '@rebroid/libvirt-adapter/contracts';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { storagePoolDto } from '../dto/host-inventory.dto';
-import {
-  CreateDiskVolumeDto,
-  SetStoragePoolAutostartDto,
-  StoragePoolActionResponseDto,
-} from '../dto/storage-pool-action.dto';
+import { StoragePoolActionResponseDto } from '../dto/storage-pool-action.dto';
 import {
   type StoragePoolAction,
   type StoragePoolActionResult,
@@ -68,7 +70,8 @@ export class StoragePoolActionsController {
   async autostart(
     @CallerParam() caller: Caller,
     @StoragePoolRefParam() ref: StoragePoolRef,
-    @Body() dto: SetStoragePoolAutostartDto,
+    @Body({ schema: setStoragePoolAutostartSchema })
+    dto: SetStoragePoolAutostart,
   ): Promise<StoragePoolActionResponseDto> {
     return respond(await this.pools.setAutostart(caller, ref, dto.enabled));
   }
@@ -79,7 +82,7 @@ export class StoragePoolActionsController {
   async createVolume(
     @CallerParam() caller: Caller,
     @StoragePoolRefParam() ref: StoragePoolRef,
-    @Body() dto: CreateDiskVolumeDto,
+    @Body({ schema: createDiskVolumeSchema }) dto: CreateDiskVolume,
   ): Promise<void> {
     await this.pools.createVolume(caller, ref, {
       name: dto.name,

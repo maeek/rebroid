@@ -3,8 +3,8 @@
  * no zod, so browser code can import it.
  */
 
-/** Letters, digits, dot, dash and underscore, starting with a letter or digit. */
-export const snapshotNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+/** A snapshot, checkpoint or storage pool made in Rebroid: letters, digits, dot, dash and underscore, starting with a letter or digit. */
+export const libvirtNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 export const snapshotNameMaxLength = 64;
 export const snapshotDescriptionMaxLength = 500;
 
@@ -12,3 +12,17 @@ export const snapshotDescriptionMaxLength = 500;
 export const sshUserPattern = /^[A-Za-z0-9._][A-Za-z0-9._-]*$/;
 /** Entries of an `authorized_keys` `from=` list. */
 export const authorizedKeyAddressPattern = /^[A-Za-z0-9.:*?/!_-]+$/;
+
+/** What a guest disk target is called: `vda`, `sdb`, `hdc`, `xvda`... */
+export const diskTargetPattern = /^[a-z][a-z0-9]{0,31}$/;
+
+export const hostPathMaxLength = 4096;
+/** An absolute path on a host, without `..` segments or control characters. */
+export const isHostPath = (path: string) =>
+  path.startsWith("/") &&
+  path.length <= hostPathMaxLength &&
+  !/[\u0000-\u001f\u007f]/.test(path) &&
+  !path.split("/").includes("..");
+/** A host path that libvirt can write an image or a backup to. */
+export const isHostWritePath = (path: string) =>
+  path !== "/" && isHostPath(path);

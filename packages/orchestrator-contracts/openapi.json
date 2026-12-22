@@ -30921,33 +30921,15 @@
         "type": "object",
         "properties": {
           "bytes": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 1,
             "description": "The new size the guest sees, in bytes. Only growing is allowed."
           }
         },
         "required": [
           "bytes"
-        ]
-      },
-      "CopyDestinationDto": {
-        "type": "object",
-        "properties": {
-          "path": {
-            "type": "string",
-            "description": "An absolute path on the machine’s host for the new image."
-          },
-          "format": {
-            "type": "string",
-            "enum": [
-              "qcow2",
-              "raw"
-            ]
-          }
-        },
-        "required": [
-          "path",
-          "format"
-        ]
+        ],
+        "additionalProperties": false
       },
       "StartBlockJobDto": {
         "type": "object",
@@ -30962,21 +30944,25 @@
             ]
           },
           "bandwidthMiBs": {
-            "type": "number",
-            "description": "Speed limit in MiB/s; 0 or absent runs unthrottled."
+            "description": "Speed limit in MiB/s; 0 or absent runs unthrottled.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
           },
           "base": {
-            "type": "number",
+            "description": "Rebase and commit: the backing image index the job stops at.",
             "nullable": true,
-            "description": "Rebase and commit: the backing image index the job stops at."
+            "type": "integer",
+            "minimum": 0
           },
           "top": {
-            "type": "number",
-            "description": "Commit: the backing image index the commit starts from."
+            "description": "Commit: the backing image index the commit starts from.",
+            "type": "integer",
+            "minimum": 0
           },
           "active": {
-            "type": "boolean",
-            "description": "Commit: commit the top image itself; the job then waits for a pivot."
+            "description": "Commit: commit the top image itself; the job then waits for a pivot.",
+            "type": "boolean"
           },
           "destination": {
             "description": "Copy: where the new image goes.",
@@ -30987,17 +30973,40 @@
             ]
           },
           "shallow": {
-            "type": "boolean",
-            "description": "Copy: copy only the top image and keep the backing chain."
+            "description": "Copy: copy only the top image and keep the backing chain.",
+            "type": "boolean"
           },
           "reuseExternal": {
-            "type": "boolean",
-            "description": "Copy: write into a file that already exists."
+            "description": "Copy: write into a file that already exists.",
+            "type": "boolean"
           }
         },
         "required": [
           "kind"
-        ]
+        ],
+        "additionalProperties": false
+      },
+      "CopyDestinationDto": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "An absolute path on the machine’s host for the new image."
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "qcow2",
+              "raw"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "format"
+        ],
+        "additionalProperties": false
       },
       "BlockJobResponseDto": {
         "type": "object",
@@ -31021,19 +31030,52 @@
         "type": "object",
         "properties": {
           "bandwidthMiBs": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
             "description": "Speed limit in MiB/s; 0 removes it."
           }
         },
         "required": [
           "bandwidthMiBs"
-        ]
+        ],
+        "additionalProperties": false
+      },
+      "CreateCheckpointDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "disks": {
+            "description": "Absent: every disk that can hold a bitmap.",
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiskChoiceDto"
+            }
+          },
+          "quiesce": {
+            "description": "Freeze the guest’s filesystems through the guest agent while it is taken.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
       },
       "DiskChoiceDto": {
         "type": "object",
         "properties": {
           "target": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]{0,31}$"
           },
           "include": {
             "type": "boolean"
@@ -31042,37 +31084,15 @@
         "required": [
           "target",
           "include"
-        ]
-      },
-      "CreateCheckpointDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "disks": {
-            "description": "Absent: every disk that can hold a bitmap.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DiskChoiceDto"
-            }
-          },
-          "quiesce": {
-            "type": "boolean",
-            "description": "Freeze the guest’s filesystems through the guest agent while it is taken."
-          }
-        },
-        "required": [
-          "name"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BeginBackupDto": {
         "type": "object",
         "properties": {
           "disks": {
+            "minItems": 1,
+            "maxItems": 64,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DiskChoiceDto"
@@ -31080,33 +31100,40 @@
           },
           "destinationDir": {
             "type": "string",
+            "maxLength": 4096,
             "description": "An existing directory on the machine’s host; each disk is written as `<target>.qcow2`."
           },
           "incrementalFrom": {
+            "description": "Copy only what changed since this checkpoint.",
             "type": "string",
-            "description": "Copy only what changed since this checkpoint."
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
           },
           "checkpointName": {
+            "description": "Create a checkpoint with the backup, for the next incremental one.",
             "type": "string",
-            "description": "Create a checkpoint with the backup, for the next incremental one."
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
           }
         },
         "required": [
           "disks",
           "destinationDir"
-        ]
+        ],
+        "additionalProperties": false
       },
       "FilesystemsDto": {
         "type": "object",
         "properties": {
           "mountpoints": {
             "description": "Mount points in the guest; absent: every filesystem.",
+            "maxItems": 64,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 4096
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "FilesystemCountDto": {
         "type": "object",
@@ -31274,17 +31301,19 @@
         },
         "required": [
           "enabled"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateDiskVolumeDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
+            "pattern": "^[A-Za-z0-9](?!.*\\.\\.)[A-Za-z0-9._-]{0,121}\\.([Qq][Cc][Oo][Ww]2|[Rr][Aa][Ww])$",
             "example": "disk.qcow2"
           },
           "sizeGiB": {
-            "type": "number",
+            "type": "integer",
             "minimum": 1,
             "maximum": 512
           }
@@ -31292,13 +31321,15 @@
         "required": [
           "name",
           "sizeGiB"
-        ]
+        ],
+        "additionalProperties": false
       },
       "CreateStoragePoolDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
             "description": "The pool name: a letter or digit first, then letters, digits, dots, underscores and hyphens, at most 64 characters.",
             "example": "images"
           },
@@ -31311,6 +31342,7 @@
           },
           "path": {
             "type": "string",
+            "maxLength": 4096,
             "description": "The absolute target directory on the host.",
             "example": "/var/lib/libvirt/images"
           },
@@ -31329,7 +31361,8 @@
           "path",
           "autostart",
           "start"
-        ]
+        ],
+        "additionalProperties": false
       },
       "FirmwareSupportDto": {
         "type": "object",

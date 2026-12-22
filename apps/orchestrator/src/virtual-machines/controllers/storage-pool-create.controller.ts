@@ -1,11 +1,12 @@
 import { Body, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOperation } from '@nestjs/swagger';
+import {
+  type CreateStoragePool,
+  createStoragePoolSchema,
+} from '@rebroid/core/virtual-machines/storage';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { storagePoolDto } from '../dto/host-inventory.dto';
-import {
-  CreateStoragePoolDto,
-  StoragePoolActionResponseDto,
-} from '../dto/storage-pool-action.dto';
+import { StoragePoolActionResponseDto } from '../dto/storage-pool-action.dto';
 import { StoragePoolLifecycleService } from '../lifecycle/storage-pool-lifecycle.service';
 import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
@@ -26,15 +27,9 @@ export class StoragePoolCreateController {
   async create(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
-    @Body() dto: CreateStoragePoolDto,
+    @Body({ schema: createStoragePoolSchema }) dto: CreateStoragePool,
   ): Promise<StoragePoolActionResponseDto> {
-    const { host, pool } = await this.pools.create(caller, hostId, {
-      name: dto.name,
-      type: dto.type,
-      path: dto.path,
-      autostart: dto.autostart,
-      start: dto.start,
-    });
+    const { host, pool } = await this.pools.create(caller, hostId, dto);
     return { host: hostReadStatusDto(host), pool: storagePoolDto(pool) };
   }
 }

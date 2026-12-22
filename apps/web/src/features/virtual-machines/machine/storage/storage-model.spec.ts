@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   bytesFromGiB,
   checkpointNameProblem,
-  isHostPath,
   resizeProblem,
   sourceText,
   suggestedCheckpointName
@@ -35,12 +34,6 @@ describe('storage model', () => {
     const at = new Date(2026, 11, 21, 15, 30)
     expect(suggestedCheckpointName(at, new Set())).toBe('cp-20261221-1530')
     expect(suggestedCheckpointName(at, new Set(['cp-20261221-1530']))).toBe('cp-20261221-1530-2')
-  })
-
-  it('accepts only absolute host paths without parent segments', () => {
-    expect(isHostPath('/var/backups')).toBe(true)
-    expect(isHostPath('backups')).toBe(false)
-    expect(isHostPath('/var/../etc')).toBe(false)
   })
 
   it('describes a source by path, volume or network name', () => {

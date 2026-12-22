@@ -1,5 +1,14 @@
 'use server'
 
+import {
+  beginBackupSchema,
+  blockJobSpeedSchema,
+  checkpointNameSchema,
+  createCheckpointSchema,
+  diskTargetSchema,
+  resizeDiskSchema,
+  startBlockJobSchema
+} from '@rebroid/core/virtual-machines/storage'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
@@ -16,14 +25,6 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
-const diskTarget = z.string().regex(/^[a-z][a-z0-9]{0,31}$/)
-const checkpointName = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/)
-/** An absolute host path without `..` segments. */
-const hostPath = z
-  .string()
-  .max(4096)
-  .regex(/^\//)
-  .refine(path => !path.split('/').includes('..'))
 const count = z.number().int().nonnegative()
 const cpus = z.array(count).max(4096)
 const numbers = z.record(z.string(), z.number().int())
@@ -77,7 +78,9 @@ const tuningChange = z.strictObject({
     .max(64)
     .optional(),
   disks: z
-    .array(z.strictObject({ target: diskTarget, limits: numbers.optional(), groupName: z.string().max(64).optional() }))
+    .array(
+      z.strictObject({ target: diskTargetSchema, limits: numbers.optional(), groupName: z.string().max(64).optional() })
+    )
     .max(64)
     .optional(),
   lifecycle: z
@@ -87,33 +90,6 @@ const tuningChange = z.strictObject({
       crash: lifecycleAction.optional()
     })
     .optional()
-})
-
-const blockJob = z.strictObject({
-  kind: z.enum(['pull', 'rebase', 'commit', 'copy']),
-  bandwidthMiBs: count.optional(),
-  base: count.nullable().optional(),
-  top: count.optional(),
-  active: z.boolean().optional(),
-  destination: z.strictObject({ path: hostPath, format: z.enum(['qcow2', 'raw']) }).optional(),
-  shallow: z.boolean().optional(),
-  reuseExternal: z.boolean().optional()
-})
-
-const diskChoice = z.strictObject({ target: diskTarget, include: z.boolean() })
-
-const checkpoint = z.strictObject({
-  name: checkpointName,
-  description: z.string().trim().max(1000).optional(),
-  disks: z.array(diskChoice).max(64).optional(),
-  quiesce: z.boolean().optional()
-})
-
-const backup = z.strictObject({
-  disks: z.array(diskChoice).min(1).max(64),
-  destinationDir: hostPath,
-  incrementalFrom: checkpointName.optional(),
-  checkpointName: checkpointName.optional()
 })
 
 /** Applies tuning changes in one scope. A refused part comes back as a field error keyed by its path. Administrators. */
@@ -136,7 +112,7 @@ export const resizeVirtualMachineDiskAction = async (hostId: string, uuid: strin
   runSafeAction<void>(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ disk: diskTarget, bytes: z.number().int().positive() }), {
+      const input = parseActionInput(target.extend({ disk: diskTargetSchema, ...resizeDiskSchema.shape }), {
         hostId,
         uuid,
         disk,
@@ -157,7 +133,12 @@ export const startVirtualMachineBlockJobAction = async (
   runSafeAction(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ disk: diskTarget, job: blockJob }), { hostId, uuid, disk, job })
+      const input = parseActionInput(target.extend({ disk: diskTargetSchema, job: startBlockJobSchema }), {
+        hostId,
+        uuid,
+        disk,
+        job
+      })
       return client.startBlockJob(caller, input.hostId, input.uuid, input.disk, input.job)
     },
     { fallbackMessage: 'Could not start the disk job.' }
@@ -173,7 +154,7 @@ export const setVirtualMachineBlockJobSpeedAction = async (
   runSafeAction<void>(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ disk: diskTarget, bandwidthMiBs: count }), {
+      const input = parseActionInput(target.extend({ disk: diskTargetSchema, ...blockJobSpeedSchema.shape }), {
         hostId,
         uuid,
         disk,
@@ -189,7 +170,7 @@ export const endVirtualMachineBlockJobAction = async (hostId: string, uuid: stri
   runSafeAction<void>(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ disk: diskTarget, pivot: z.boolean() }), {
+      const input = parseActionInput(target.extend({ disk: diskTargetSchema, pivot: z.boolean() }), {
         hostId,
         uuid,
         disk,
@@ -208,7 +189,7 @@ export const createVirtualMachineCheckpointAction = async (
   runSafeAction<VirtualMachineCheckpoint>(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ request: checkpoint }), { hostId, uuid, request })
+      const input = parseActionInput(target.extend({ request: createCheckpointSchema }), { hostId, uuid, request })
       return client.createCheckpoint(caller, input.hostId, input.uuid, input.request)
     },
     { fallbackMessage: 'Could not create the checkpoint.' }
@@ -224,7 +205,7 @@ export const deleteVirtualMachineCheckpointAction = async (
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
       const input = parseActionInput(
-        target.extend({ name: checkpointName, children: z.enum(['none', 'children', 'children-only']) }),
+        target.extend({ name: checkpointNameSchema, children: z.enum(['none', 'children', 'children-only']) }),
         { hostId, uuid, name, children }
       )
       await client.deleteCheckpoint(caller, input.hostId, input.uuid, input.name, input.children)
@@ -241,7 +222,7 @@ export const beginVirtualMachineBackupAction = async (
   runSafeAction<void>(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ request: backup }), { hostId, uuid, request })
+      const input = parseActionInput(target.extend({ request: beginBackupSchema }), { hostId, uuid, request })
       await client.beginBackup(caller, input.hostId, input.uuid, input.request)
     },
     { fallbackMessage: 'Could not start the backup.' }

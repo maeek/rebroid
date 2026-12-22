@@ -1,0 +1,85 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
+import { getCurrentUserContext } from '../../current-user'
+import { requireFeature } from '../../features'
+import {
+  beginVirtualMachineBackupAction,
+  createVirtualMachineCheckpointAction,
+  resizeVirtualMachineDiskAction,
+  setVirtualMachineBlockJobSpeedAction,
+  startVirtualMachineBlockJobAction
+} from './machine-tuning-storage-actions'
+
+vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
+vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
+vi.mock('../../current-user', () => ({ getCurrentUserContext: vi.fn() }))
+vi.mock('../../features', () => ({ requireFeature: vi.fn() }))
+
+const hostId = 'lab-1'
+const uuid = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
+const disks = [{ target: 'vda', include: true }]
+const destination = { path: '/images/copy.raw', format: 'raw' as const }
+const backup = { disks, destinationDir: '/var/backups' }
+const fetchMock = vi.fn()
+
+const startJob = (job: Parameters<typeof startVirtualMachineBlockJobAction>[3]) =>
+  startVirtualMachineBlockJobAction(hostId, uuid, 'vda', job)
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.stubGlobal('fetch', fetchMock)
+  vi.mocked(requireFeature).mockResolvedValue(undefined)
+  vi.mocked(getCurrentUserContext).mockResolvedValue({
+    ownerUserId: 'user-1',
+    isPlatformAdmin: true,
+    permissions: fullPermissions as PermissionMap,
+    quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
+  })
+})
+afterEach(() => vi.unstubAllGlobals())
+
+describe('machine storage actions', () => {
+  it('sends a block job as the form fills it in', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ job: null }))
+    expect(await startJob({ kind: 'copy', destination, shallow: false, bandwidthMiBs: undefined })).toMatchObject({
+      ok: true
+    })
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(new URL(url).pathname).toBe(
+      `/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/storage/disks/vda/job`
+    )
+    expect(JSON.parse(String(init.body))).toEqual({ kind: 'copy', destination, shallow: false })
+  })
+
+  it.each([
+    ['job.bandwidthMiBs', () => startJob({ kind: 'pull', bandwidthMiBs: 1_000_001 })],
+    ['job.destination.path', () => startJob({ kind: 'copy', destination: { ...destination, path: '/' } })],
+    ['job.destination.more', () => startJob({ kind: 'copy', destination: { ...destination, more: 1 } as never })],
+    ['disk', () => resizeVirtualMachineDiskAction(hostId, uuid, '../vda', 1)],
+    ['bytes', () => resizeVirtualMachineDiskAction(hostId, uuid, 'vda', 0)],
+    ['bandwidthMiBs', () => setVirtualMachineBlockJobSpeedAction(hostId, uuid, 'vda', 1_000_001)],
+    [
+      'request.description',
+      () => createVirtualMachineCheckpointAction(hostId, uuid, { name: 'cp-1', description: 'x'.repeat(1001) })
+    ],
+    [
+      'request.disks.0.more',
+      () =>
+        createVirtualMachineCheckpointAction(hostId, uuid, {
+          name: 'cp-1',
+          disks: [{ ...disks[0], more: 1 } as never]
+        })
+    ],
+    [
+      'request.destinationDir',
+      () => beginVirtualMachineBackupAction(hostId, uuid, { ...backup, destinationDir: '/a\nb' })
+    ],
+    ['request.more', () => beginVirtualMachineBackupAction(hostId, uuid, { ...backup, more: 1 } as never)]
+  ])('refuses a wrong %s before calling the orchestrator', async (field, run) => {
+    expect(await run()).toMatchObject({
+      ok: false,
+      error: { code: 'validation', fieldErrors: { [field]: expect.any(Array) } }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

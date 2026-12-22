@@ -18,6 +18,20 @@ import {
   ApiQuery,
 } from '@nestjs/swagger';
 import {
+  type BeginBackup,
+  beginBackupSchema,
+  type BlockJobSpeed,
+  blockJobSpeedSchema,
+  type CreateCheckpoint,
+  createCheckpointSchema,
+  type Filesystems,
+  filesystemsSchema,
+  type ResizeDisk,
+  resizeDiskSchema,
+  type StartBlockJob,
+  startBlockJobSchema,
+} from '@rebroid/core/virtual-machines/storage';
+import {
   type MachineRef,
   CHECKPOINT_NAME_PATTERN,
   DISK_TARGET_PATTERN,
@@ -25,16 +39,10 @@ import {
 } from '@rebroid/libvirt-adapter/contracts';
 import { errorBody } from '../../common/errors/error-body';
 import {
-  BeginBackupDto,
   BlockJobResponseDto,
-  BlockJobSpeedDto,
-  CreateCheckpointDto,
   FilesystemCountDto,
-  FilesystemsDto,
   MachineCheckpointDto,
   MachineStorageDto,
-  ResizeDiskDto,
-  StartBlockJobDto,
   backupRequestOf,
   blockJobRequestOf,
   checkpointRequestOf,
@@ -94,7 +102,7 @@ export class MachineStorageController {
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Param('target') target: string,
-    @Body() dto: ResizeDiskDto,
+    @Body({ schema: resizeDiskSchema }) dto: ResizeDisk,
   ): Promise<void> {
     await this.storage.resizeDisk(
       userContext(caller),
@@ -115,7 +123,7 @@ export class MachineStorageController {
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Param('target') target: string,
-    @Body() dto: StartBlockJobDto,
+    @Body({ schema: startBlockJobSchema }) dto: StartBlockJob,
   ): Promise<BlockJobResponseDto> {
     const request = blockJobRequestOf(dto);
     if (!request) {
@@ -142,7 +150,7 @@ export class MachineStorageController {
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Param('target') target: string,
-    @Body() dto: BlockJobSpeedDto,
+    @Body({ schema: blockJobSpeedSchema }) dto: BlockJobSpeed,
   ): Promise<void> {
     await this.storage.setBlockJobSpeed(
       userContext(caller),
@@ -183,7 +191,7 @@ export class MachineStorageController {
   async createCheckpoint(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: CreateCheckpointDto,
+    @Body({ schema: createCheckpointSchema }) dto: CreateCheckpoint,
   ): Promise<MachineCheckpointDto> {
     return this.storage.createCheckpoint(
       userContext(caller),
@@ -232,7 +240,7 @@ export class MachineStorageController {
   async backup(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: BeginBackupDto,
+    @Body({ schema: beginBackupSchema }) dto: BeginBackup,
   ): Promise<void> {
     await this.storage.beginBackup(
       userContext(caller),
@@ -264,7 +272,7 @@ export class MachineStorageController {
   async freeze(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: FilesystemsDto,
+    @Body({ schema: filesystemsSchema }) dto: Filesystems,
   ): Promise<FilesystemCountDto> {
     return {
       count: await this.storage.freezeFilesystems(
@@ -284,7 +292,7 @@ export class MachineStorageController {
   async thaw(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: FilesystemsDto,
+    @Body({ schema: filesystemsSchema }) dto: Filesystems,
   ): Promise<FilesystemCountDto> {
     return {
       count: await this.storage.thawFilesystems(

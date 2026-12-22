@@ -13,6 +13,12 @@ import type {
   NetworkXmlResponse,
   UpdateNetworkConfig
 } from '@rebroid/core/virtual-machines/networks'
+import type {
+  BeginBackup,
+  CreateCheckpoint,
+  CreateStoragePool,
+  StartBlockJob
+} from '@rebroid/core/virtual-machines/storage'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type VirtualMachineSummary = OrchestratorApiSchemas['MachineSummaryDto']
@@ -85,9 +91,9 @@ export type VirtualMachineTuningUpdate = OrchestratorApiSchemas['MachineTuningUp
 export type VirtualMachineStorage = OrchestratorApiSchemas['MachineStorageDto']
 export type VirtualMachineStorageDisk = VirtualMachineStorage['disks'][number]
 export type VirtualMachineCheckpoint = OrchestratorApiSchemas['MachineCheckpointDto']
-export type VirtualMachineBlockJobRequest = OrchestratorApiSchemas['StartBlockJobDto']
-export type VirtualMachineCheckpointRequest = OrchestratorApiSchemas['CreateCheckpointDto']
-export type VirtualMachineBackupRequest = OrchestratorApiSchemas['BeginBackupDto']
+export type VirtualMachineBlockJobRequest = StartBlockJob
+export type VirtualMachineCheckpointRequest = CreateCheckpoint
+export type VirtualMachineBackupRequest = BeginBackup
 export type VirtualMachineSnapshotInput = CreateMachineSnapshot
 
 export type { HostReadStatus }
@@ -128,7 +134,7 @@ export type VirtualMachineStoragePoolList = OrchestratorApiSchemas['StoragePoolL
 /** What activating, deactivating or changing the autostart of a pool returns: the pool read again. */
 export type VirtualMachineStoragePoolActionResponse = OrchestratorApiSchemas['StoragePoolActionResponseDto']
 /** What defining a pool takes. Only directory pools exist so far. */
-export type CreateStoragePoolInput = OrchestratorApiSchemas['CreateStoragePoolDto']
+export type CreateStoragePoolInput = CreateStoragePool
 export type VirtualMachineStoragePoolAction = 'activate' | 'deactivate'
 export type VirtualMachineVolumeList = OrchestratorApiSchemas['VolumeListDto']
 export type VirtualMachineVolume = VirtualMachineVolumeList['volumes'][number]

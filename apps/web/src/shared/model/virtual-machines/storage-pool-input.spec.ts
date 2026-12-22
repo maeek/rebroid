@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isStoragePoolTargetPath, storagePoolNameIssue, storagePoolPathIssue } from './storage-pool-input'
+import { storagePoolNameIssue, storagePoolPathIssue } from './storage-pool-input'
 
 describe('storage pool input', () => {
   it('accepts libvirt-safe names and refuses the rest', () => {
@@ -18,6 +18,6 @@ describe('storage pool input', () => {
     expect(storagePoolPathIssue('images')).toBe('pathNotAbsolute')
     expect(storagePoolPathIssue('/a/../b')).toBe('pathInvalid')
     expect(storagePoolPathIssue('/a\nb')).toBe('pathInvalid')
-    expect(isStoragePoolTargetPath(`/${'a'.repeat(4096)}`)).toBe(false)
+    expect(storagePoolPathIssue(`/${'a'.repeat(4096)}`)).toBe('pathInvalid')
   })
 })

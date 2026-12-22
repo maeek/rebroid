@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { isHostWritePath } from '@rebroid/core/virtual-machines/limits'
 import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FormField } from '@/components/ui/form-field'
@@ -24,7 +25,6 @@ import {
   bytesFromGiB,
   checkpointNameProblem,
   gibText,
-  isHostPath,
   resizeProblem,
   suggestedCheckpointName
 } from './storage-model'
@@ -133,7 +133,7 @@ export const BlockJobDialog = ({
   const topIndex = top === NONE ? null : Number(top)
   // Commit merges into an image below where it starts.
   const commitBases = backings.filter(image => topIndex === null || image.index > topIndex)
-  const pathProblem = kind === 'copy' && !isHostPath(path.trim())
+  const pathProblem = kind === 'copy' && !isHostWritePath(path.trim())
   const commitProblem = kind === 'commit' && commitBases.length === 0
   const request = (): VirtualMachineBlockJobRequest => {
     const bandwidthMiBs = wholeOrZero(speed) || undefined
@@ -531,7 +531,7 @@ export const BackupDialog = ({
   const taken = new Set(checkpoints)
   const checkpointName = suggestedCheckpointName(suggestedAt, taken, 'backup')
   const [submitted, setSubmitted] = useState(false)
-  const directoryProblem = !isHostPath(directory.trim())
+  const directoryProblem = !isHostWritePath(directory.trim())
   const noDisks = disks.every(disk => excluded.has(disk.target))
   const submit = async () => {
     setSubmitted(true)

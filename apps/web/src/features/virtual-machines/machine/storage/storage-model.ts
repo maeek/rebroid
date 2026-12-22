@@ -1,3 +1,4 @@
+import { libvirtNamePattern } from '@rebroid/core/virtual-machines/limits'
 import type { VirtualMachineStorage, VirtualMachineStorageDisk } from '@/shared/contracts/virtual-machines'
 
 type DiskSource = NonNullable<VirtualMachineStorageDisk['source']>
@@ -71,13 +72,11 @@ export const resizeProblem = (bytes: number | null, capacity: number | null): Re
   return null
 }
 
-const checkpointNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
-
 export type CheckpointNameProblem = 'required' | 'invalid' | 'taken'
 
 export const checkpointNameProblem = (name: string, taken: ReadonlySet<string>): CheckpointNameProblem | null => {
   if (!name) return 'required'
-  if (!checkpointNamePattern.test(name)) return 'invalid'
+  if (!libvirtNamePattern.test(name)) return 'invalid'
   if (taken.has(name)) return 'taken'
   return null
 }
@@ -94,10 +93,6 @@ export const suggestedCheckpointName = (at: Date, taken: ReadonlySet<string>, pr
     if (!taken.has(name)) return name
   }
 }
-
-/** An absolute host path without `..` segments, as the server accepts. */
-export const isHostPath = (path: string) =>
-  path.startsWith('/') && !path.split('/').includes('..') && path.length <= 4096
 
 /** The checkpoints newest first; those with no time keep their order at the end. */
 export const checkpointsNewestFirst = (checkpoints: NonNullable<VirtualMachineStorage['checkpoints']>) =>

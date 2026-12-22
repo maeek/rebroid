@@ -8394,12 +8394,6 @@ export interface components {
             /** @description The new size the guest sees, in bytes. Only growing is allowed. */
             bytes: number;
         };
-        CopyDestinationDto: {
-            /** @description An absolute path on the machine’s host for the new image. */
-            path: string;
-            /** @enum {string} */
-            format: "qcow2" | "raw";
-        };
         StartBlockJobDto: {
             /** @enum {string} */
             kind: "pull" | "rebase" | "commit" | "copy";
@@ -8418,6 +8412,12 @@ export interface components {
             /** @description Copy: write into a file that already exists. */
             reuseExternal?: boolean;
         };
+        CopyDestinationDto: {
+            /** @description An absolute path on the machine’s host for the new image. */
+            path: string;
+            /** @enum {string} */
+            format: "qcow2" | "raw";
+        };
         BlockJobResponseDto: {
             /** @description Null when the job already ended. */
             job: components["schemas"]["BlockJobDto"] | null;
@@ -8426,10 +8426,6 @@ export interface components {
             /** @description Speed limit in MiB/s; 0 removes it. */
             bandwidthMiBs: number;
         };
-        DiskChoiceDto: {
-            target: string;
-            include: boolean;
-        };
         CreateCheckpointDto: {
             name: string;
             description?: string;
@@ -8437,6 +8433,10 @@ export interface components {
             disks?: components["schemas"]["DiskChoiceDto"][];
             /** @description Freeze the guest’s filesystems through the guest agent while it is taken. */
             quiesce?: boolean;
+        };
+        DiskChoiceDto: {
+            target: string;
+            include: boolean;
         };
         BeginBackupDto: {
             disks: components["schemas"]["DiskChoiceDto"][];

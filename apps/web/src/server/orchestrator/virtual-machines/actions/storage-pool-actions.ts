@@ -1,11 +1,15 @@
 'use server'
 
+import {
+  createDiskVolumeSchema,
+  createStoragePoolSchema,
+  setStoragePoolAutostartSchema
+} from '@rebroid/core/virtual-machines/storage'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
-import { isStoragePoolTargetPath, storagePoolNamePattern } from '@/shared/model/virtual-machines/storage-pool-input'
 import { authorizeAdminChange, recordInventoryChange } from '../admin-change'
 import { orchestratorVirtualMachinesClient as client } from '../client'
 import type {
@@ -15,18 +19,10 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, poolUuid: z.uuid() })
-const createInput = z.strictObject({
-  hostId: routeResourceId,
-  pool: z.strictObject({
-    name: z.string().regex(storagePoolNamePattern),
-    type: z.literal('dir'),
-    path: z.string().refine(isStoragePoolTargetPath),
-    autostart: z.boolean(),
-    start: z.boolean()
-  })
-})
+const createInput = z.strictObject({ hostId: routeResourceId, pool: createStoragePoolSchema })
 const volumeInput = target.extend({ volumeName: z.string().min(1).max(255) })
-const autostartInput = target.extend({ enabled: z.boolean() })
+const newVolumeInput = target.extend(createDiskVolumeSchema.shape)
+const autostartInput = target.extend(setStoragePoolAutostartSchema.shape)
 
 const failure = {
   activate: 'Could not activate the storage pool.',
@@ -140,13 +136,7 @@ export const createDiskVolumeAction = async (hostId: string, poolUuid: string, n
   runSafeAction<void>(
     async () => {
       const account = await authorizeAdminChange()
-      const input = parseActionInput(
-        target.extend({
-          name: z.string().regex(/^[A-Za-z0-9](?!.*\.\.)[A-Za-z0-9._-]{0,121}\.(qcow2|raw)$/i),
-          sizeGiB: z.number().int().min(1).max(512)
-        }),
-        { hostId, poolUuid, name, sizeGiB }
-      )
+      const input = parseActionInput(newVolumeInput, { hostId, poolUuid, name, sizeGiB })
       await client.createVolume(account.caller, input.hostId, input.poolUuid, input.name, input.sizeGiB)
       recordInventoryChange(account, 'volume.create', volumeRef(input, input.name), {
         poolUuid: input.poolUuid,
