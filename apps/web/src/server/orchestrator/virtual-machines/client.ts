@@ -263,10 +263,8 @@ export const orchestratorVirtualMachinesClient = {
     return emptyRequest(`${hostPath(hostId)}/resources`, hostResourcesSchema, { signal })
   },
 
-  /** `from` is the comma-separated address list of the suggested `authorized_keys` line. */
-  getHostPublicKey(hostId: string, from?: string) {
-    const query = from ? `?${new URLSearchParams({ from })}` : ''
-    return emptyRequest(`${hostPath(hostId)}/public-key${query}`, hostPublicKeySchema)
+  getHostPublicKey(hostId: string) {
+    return emptyRequest(`${hostPath(hostId)}/public-key`, hostPublicKeySchema)
   },
 
   createHost(input: CreateVirtualMachineHostInput) {

@@ -236,15 +236,9 @@ describe('machine detail', () => {
 })
 
 describe('host public key', () => {
-  it('forwards the address list', async () => {
-    const request = new Request('https://rebroid.example/x?from=10.0.0.1,192.0.2.0/24')
-    await getPublicKey(request, { params: Promise.resolve(hostParams) })
-    expect(client.getHostPublicKey).toHaveBeenCalledWith(hostId, '10.0.0.1,192.0.2.0/24')
-  })
-
-  it('asks without addresses when none are given', async () => {
+  it('reads the key of the host', async () => {
     await get(getPublicKey as never, hostParams)
-    expect(client.getHostPublicKey).toHaveBeenCalledWith(hostId, undefined)
+    expect(client.getHostPublicKey).toHaveBeenCalledWith(hostId)
   })
 })
 

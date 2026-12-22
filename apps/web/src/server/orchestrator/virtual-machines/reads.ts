@@ -14,7 +14,6 @@ import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machin
 
 const hostIdSchema = routeResourceId
 const uuidSchema = z.uuid()
-const publicKeyFromSchema = z.string().trim().max(2000).optional()
 
 const hostId = (value: string) => parseRouteInput(hostIdSchema, value, 'Invalid host.')
 const uuid = (value: string, message: string) => parseRouteInput(uuidSchema, value, message)
@@ -125,10 +124,9 @@ export const readHostResources = async (hostIdParam: string, signal?: AbortSigna
   return client.getHostResources(hostId(hostIdParam), signal)
 }
 
-export const readHostPublicKey = async (hostIdParam: string, from: string | null) => {
+export const readHostPublicKey = async (hostIdParam: string) => {
   await authorizeVirtualMachines('admin')
-  const addresses = parseRouteInput(publicKeyFromSchema, from ?? undefined, 'Invalid address list.')
-  return client.getHostPublicKey(hostId(hostIdParam), addresses)
+  return client.getHostPublicKey(hostId(hostIdParam))
 }
 
 export const readNetworks = async (hostIdParam: string) => {

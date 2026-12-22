@@ -267,7 +267,7 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
     queryClient.setQueryData(virtualMachineHostsQueryKey, hosts)
     queryClient.setQueryData(virtualMachineListQueryKey, list)
     for (const id of [...hosts.map(host => host.id), 'lab-new'])
-      queryClient.setQueryData(hostPublicKeyQueryKey(id, ''), hostKey)
+      queryClient.setQueryData(hostPublicKeyQueryKey(id), hostKey)
     return queryClient
   })
   const hostId = {

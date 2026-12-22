@@ -31,10 +31,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   serverHosts = hosts
   vi.mocked(getBff).mockImplementation((url: string) => {
-    if (url.includes('/public-key')) {
-      const from = new URL(url, 'https://localhost').searchParams.get('from')
-      return Promise.resolve(from ? { ...hostKey, authorizedKey: `from="${from}" ${hostKey.authorizedKey}` } : hostKey)
-    }
+    if (url.endsWith('/public-key')) return Promise.resolve(hostKey)
+    if (url.includes('/public-key?')) return Promise.reject(new Error('The list is applied in the browser.'))
     if (url.endsWith('/hosts')) return Promise.resolve(serverHosts)
     return Promise.resolve({ hosts: [], machines: [] })
   })
@@ -139,14 +137,26 @@ describe('adding an SSH host', () => {
     const dialog = await fill()
     submit(dialog)
     const from = await within(dialog).findByLabelText('Restrict by address')
-    fireEvent.change(from, { target: { value: '10.0.0.5' } })
-    await waitFor(() =>
-      expect(within(dialog).getByLabelText('authorized_keys line')).toHaveProperty(
-        'textContent',
-        `from="10.0.0.5" ${hostKey.authorizedKey}`
-      )
-    )
-    expect(within(dialog).getByLabelText('Run this on the host as root').textContent).toContain('from="10.0.0.5"')
+    fireEvent.change(from, { target: { value: '10.0.0.5 192.0.2.0/24' } })
+    const line = hostKey.authorizedKey.replace('command=', 'from="10.0.0.5,192.0.2.0/24",command=')
+    expect(within(dialog).getByLabelText('authorized_keys line')).toHaveProperty('textContent', line)
+    expect(within(dialog).getByLabelText('Run this on the host as root')).toHaveTextContent(line)
+  })
+
+  it('names a refused address at the field and offers no line without it', async () => {
+    vi.mocked(createHostAction).mockResolvedValue(actionOk(created))
+    renderPage()
+    const dialog = await fill()
+    submit(dialog)
+    const from = await within(dialog).findByLabelText('Restrict by address')
+    fireEvent.change(from, { target: { value: '10.0.0.5,"' } })
+    expect(from).toHaveAccessibleDescription(/addresses/i)
+    expect(from).toBeInvalid()
+    expect(within(dialog).queryByLabelText('Run this on the host as root')).toBeNull()
+    expect(within(dialog).queryByLabelText('authorized_keys line')).toBeNull()
+
+    fireEvent.change(from, { target: { value: '' } })
+    expect(within(dialog).getByLabelText('authorized_keys line')).toHaveProperty('textContent', hostKey.authorizedKey)
   })
 
   it('moves to the connection step on request and goes back', async () => {

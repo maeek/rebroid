@@ -1121,7 +1121,7 @@
       "authorizedKeyDescription": "Dodaj ją jako jedną linię do ~{user}/.ssh/authorized_keys. Klucz może uruchomić tylko pomocnika libvirt.",
       "publicKey": "Klucz publiczny",
       "from": "Ogranicz do adresów",
-      "fromDescription": "Opcjonalnie. Adresy źródłowe, które mogą użyć klucza, rozdzielone przecinkami. Trafiają do linii jako from=.",
+      "fromDescription": "Opcjonalnie. Adresy źródłowe, które mogą użyć klucza, rozdzielone przecinkami lub spacjami. Trafiają do linii jako from=.",
       "restrict": "Dodatkowo ogranicz to konto (opcjonalnie)",
       "sshd": "Blok sshd_config",
       "sshdDescription": "Dodaj go do /etc/ssh/sshd_config na hoście i przeładuj sshd. Ogranicza to, co {user} może otworzyć przez SSH.",

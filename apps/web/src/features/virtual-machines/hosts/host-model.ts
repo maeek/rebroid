@@ -1,3 +1,4 @@
+import { authorizedKeyAddressPattern } from '@rebroid/core/virtual-machines/limits'
 import type { BadgeTone } from '@/components/ui/badge'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
@@ -27,9 +28,7 @@ export const hostKeyChange = (host: VirtualMachineHost) =>
     : null
 
 export const hostConsolesQueryKey = ['virtual-machines', 'host-consoles'] as const
-/** Without `from`, the key of a host for any address list. */
-export const hostPublicKeyQueryKey = (hostId: string, from?: string) =>
-  ['virtual-machines', 'host-key', hostId, ...(from === undefined ? [] : [from])] as const
+export const hostPublicKeyQueryKey = (hostId: string) => ['virtual-machines', 'host-key', hostId] as const
 export const virtualMachineHostsQueryKey = ['virtual-machines', 'hosts'] as const
 
 /** The reason code the orchestrator reports for the host, or null. */
@@ -53,12 +52,10 @@ export const authorizedKeysCommand = (line: string) => {
   ].join(' && ')
 }
 
-const fromAddressPattern = /^[A-Za-z0-9.:*?/!_-]+$/
-
 /** Splits an address list typed with commas or spaces. `invalid` is set when an entry could not go in a `from=` list. */
 export const parseFromList = (value: string) => {
   const addresses = value.split(/[\s,]+/).filter(Boolean)
-  return { addresses, invalid: !addresses.every(address => fromAddressPattern.test(address)) }
+  return { addresses, invalid: !addresses.every(address => authorizedKeyAddressPattern.test(address)) }
 }
 
 /** Adds the `from=` option to a suggested line, before the forced command, as the orchestrator does. */

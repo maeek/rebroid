@@ -1121,7 +1121,7 @@
       "authorizedKeyDescription": "Add it as one line to ~{user}/.ssh/authorized_keys. It lets the key start only the libvirt helper.",
       "publicKey": "Public key",
       "from": "Restrict by address",
-      "fromDescription": "Optional. Source addresses allowed to use the key, separated by commas. Added to the line as from=.",
+      "fromDescription": "Optional. Source addresses allowed to use the key, separated by commas or spaces. Added to the line as from=.",
       "restrict": "Restrict this account further (optional)",
       "sshd": "sshd_config block",
       "sshdDescription": "Add it to /etc/ssh/sshd_config on the host and reload sshd. It limits what {user} can open over SSH.",

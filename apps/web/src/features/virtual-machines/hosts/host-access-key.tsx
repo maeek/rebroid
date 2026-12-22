@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
@@ -13,17 +13,6 @@ import { getBff } from '@/lib/http/bff'
 import { CopyBlock } from './copy-block'
 import { authorizedKeysCommand, authorizedKeyWithFrom, hostPublicKeyQueryKey, parseFromList } from './host-model'
 import type { VirtualMachineHostPublicKey } from '@/shared/contracts/virtual-machines'
-
-const fromDelayMs = 400
-
-const useDebounced = (value: string, delayMs: number) => {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delayMs)
-    return () => clearTimeout(timer)
-  }, [value, delayMs])
-  return debounced
-}
 
 const securingParts = ['restrict', 'command', 'from', 'pin', 'sshd', 'rekey'] as const
 
@@ -56,9 +45,9 @@ const SecuringGuidance = ({ username }: { username: string }) => {
 
 /**
  * What an admin puts on the host: one command for the SSH user that adds the `authorized_keys` line, the line itself
- * with an optional `from=` list, and an optional `sshd_config` block. `seed` is the key already in hand, such as the
- * one a new host came with. `fixed` is a key Rebroid just generated and will not return again: it is held here, the
- * `from=` list is applied to it in the browser and nothing is read from the server.
+ * with an optional `from=` list, and an optional `sshd_config` block. The list is applied here, and while an address in
+ * it is refused no line is offered. `seed` is the key already in hand, such as the one a new host came with. `fixed`
+ * is a key Rebroid just generated and will not return again: nothing is read from the server.
  */
 export const HostAccessKey = ({
   hostId,
@@ -74,19 +63,15 @@ export const HostAccessKey = ({
   const t = useTranslations('virtualMachines.hosts.accessKey')
   const failureText = useFailureText()
   const [from, setFrom] = useState('')
-  const applied = useDebounced(from.trim(), fromDelayMs)
   const key = useQuery({
-    queryKey: hostPublicKeyQueryKey(hostId, applied),
+    queryKey: hostPublicKeyQueryKey(hostId),
     queryFn: ({ signal }) =>
       getBff<VirtualMachineHostPublicKey>(
-        `/api/bff/virtual-machines/hosts/${encodeURIComponent(hostId)}/public-key${
-          applied ? `?${new URLSearchParams({ from: applied })}` : ''
-        }`,
+        `/api/bff/virtual-machines/hosts/${encodeURIComponent(hostId)}/public-key`,
         signal
       ),
     ...(fixed ? { enabled: false } : {}),
-    ...(applied === '' && seed ? { initialData: seed } : {}),
-    placeholderData: previous => previous,
+    ...(seed ? { initialData: seed } : {}),
     staleTime: 10_000
   })
 
@@ -98,11 +83,9 @@ export const HostAccessKey = ({
         description={failureText.message(key.error)}
       />
     )
-  const parsedFrom = parseFromList(from)
-  const data =
-    fixed && !parsedFrom.invalid
-      ? { ...fixed, authorizedKey: authorizedKeyWithFrom(fixed.authorizedKey, parsedFrom.addresses) }
-      : (fixed ?? key.data)
+  const { addresses, invalid } = parseFromList(from)
+  const data = fixed ?? key.data
+  const authorizedKey = data && !invalid ? authorizedKeyWithFrom(data.authorizedKey, addresses) : null
   return (
     <div className='grid min-w-0 gap-5'>
       <p className='text-sm leading-relaxed'>{t('intro', { user: username })}</p>
@@ -119,7 +102,7 @@ export const HostAccessKey = ({
             layout='vertical'
             label={t('from')}
             description={t('fromDescription')}
-            error={fixed && parsedFrom.invalid ? t('fromInvalid') : undefined}
+            error={invalid ? t('fromInvalid') : undefined}
           >
             <Input
               name='from'
@@ -130,22 +113,26 @@ export const HostAccessKey = ({
               onChange={event => setFrom(event.target.value)}
             />
           </FormField>
-          <CopyBlock
-            label={t('command', { user: username })}
-            description={t('commandDescription')}
-            value={authorizedKeysCommand(data.authorizedKey)}
-          />
+          {authorizedKey ? (
+            <CopyBlock
+              label={t('command', { user: username })}
+              description={t('commandDescription')}
+              value={authorizedKeysCommand(authorizedKey)}
+            />
+          ) : null}
           <Disclosure className='grid gap-4'>
             <DisclosureSummary className='flex items-center gap-2 text-sm font-medium'>
               <DisclosureChevron direction='right' />
               {t('manual')}
             </DisclosureSummary>
             <div className='grid min-w-0 gap-5 pt-4'>
-              <CopyBlock
-                label={t('authorizedKey')}
-                description={t('authorizedKeyDescription', { user: username })}
-                value={data.authorizedKey}
-              />
+              {authorizedKey ? (
+                <CopyBlock
+                  label={t('authorizedKey')}
+                  description={t('authorizedKeyDescription', { user: username })}
+                  value={authorizedKey}
+                />
+              ) : null}
               <CopyBlock
                 label={t('publicKey')}
                 description={t('publicKeyDescription')}

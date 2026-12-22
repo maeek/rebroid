@@ -55,13 +55,12 @@ it('encodes path segments and sends the address of a new command', async () => {
   expect(() => client.enrolHost('..', 'rebroid.example.com')).toThrow('Invalid resource identifier.')
 })
 
-it('sends the address list of a public key', async () => {
+it('reads the public key of a host', async () => {
   fetchMock.mockImplementation(() =>
     Promise.resolve(Response.json({ publicKey: 'k', authorizedKey: 'a', suggestedSshdConfig: 's', pending: false }))
   )
-  await client.getHostPublicKey('kvm 1', '10.0.0.1,192.0.2.0/24')
+  await client.getHostPublicKey('kvm 1')
   expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/kvm%201/public-key')
-  expect(lastCall().url.searchParams.get('from')).toBe('10.0.0.1,192.0.2.0/24')
   expect(() => client.getHostPublicKey('..')).toThrow('Invalid resource identifier.')
 })
 
