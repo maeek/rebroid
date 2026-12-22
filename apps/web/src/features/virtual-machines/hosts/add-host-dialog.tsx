@@ -64,7 +64,8 @@ const toInput = (draft: Draft): CreateVirtualMachineHostInput =>
         kind: 'ssh',
         name: draft.name.trim(),
         address: draft.address.trim(),
-        port: Number(draft.port),
+        // The request has a default for a port that is left out.
+        ...(draft.port.trim() ? { port: Number(draft.port) } : {}),
         username: draft.username.trim(),
         ...(draft.fingerprint.trim() ? { hostKeyFingerprint: draft.fingerprint.trim() } : {})
       }
@@ -111,7 +112,7 @@ const SshFields = ({
         <FormField
           layout='vertical'
           label={t('port')}
-          error={fieldError('port')}
+          error={fieldError('port') && t('portInvalid')}
         >
           <Input
             name='port'
@@ -119,6 +120,7 @@ const SshFields = ({
             inputMode='numeric'
             min={1}
             max={65_535}
+            placeholder={emptyDraft.port}
             value={draft.port}
             onChange={event => onChange({ port: event.target.value })}
           />

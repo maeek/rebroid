@@ -118,6 +118,16 @@ describe('a connected SSH host', () => {
     expect(screen.getByLabelText('Address')).toHaveValue('bad')
   })
 
+  it('says which ports a host may have when one is refused', async () => {
+    vi.mocked(updateHostAction).mockResolvedValue(
+      actionError({ message: 'Invalid', code: 'validation', fieldErrors: { port: ['Enter a larger value.'] } })
+    )
+    renderHost(sshHost('lab-1', connectedState, {}, 'Lab 1'))
+    fireEvent.change(screen.getByLabelText('Port'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText('Enter a port from 1 to 65535.')).toBeInTheDocument()
+  })
+
   it('never reads or shows the key of an authorized host', async () => {
     renderHost(sshHost('lab-1', connectedState, { keyAuthorized: true }, 'Lab 1'))
     expect(screen.getByText(/Rebroid does not show it again/)).toBeInTheDocument()

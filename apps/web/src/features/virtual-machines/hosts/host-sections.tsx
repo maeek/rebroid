@@ -276,7 +276,7 @@ export const HostConnectionSection = ({
                     label={t('port')}
                     controlId='host-port'
                     field='port'
-                    error={fieldError('port')}
+                    error={fieldError('port') && t('portInvalid')}
                   >
                     <Input
                       id='host-port'

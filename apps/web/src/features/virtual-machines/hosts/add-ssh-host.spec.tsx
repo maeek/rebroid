@@ -99,6 +99,20 @@ describe('adding an SSH host', () => {
     expect(within(dialog).getByLabelText('Expected host key fingerprint')).toBeInTheDocument()
   })
 
+  it('leaves an empty port to its default and names a refused one', async () => {
+    vi.mocked(createHostAction).mockResolvedValue(
+      actionError({ message: 'Invalid', code: 'validation', fieldErrors: { port: ['Enter a smaller value.'] } })
+    )
+    renderPage()
+    const dialog = await fill()
+    const port = within(dialog).getByLabelText(/^Port/)
+    fireEvent.change(port, { target: { value: '' } })
+    submit(dialog)
+    await waitFor(() => expect(createHostAction).toHaveBeenCalled())
+    expect(vi.mocked(createHostAction).mock.calls[0][0]).not.toHaveProperty('port')
+    expect(await within(dialog).findByText('Enter a port from 1 to 65535.')).toBeInTheDocument()
+  })
+
   it('sends the details, then says where the key goes and gives one command for the host', async () => {
     vi.mocked(createHostAction).mockResolvedValue(actionOk(created))
     serverHosts = [...hosts, sshHost('lab-3', { state: 'connecting' }, {}, 'Lab 3')]
