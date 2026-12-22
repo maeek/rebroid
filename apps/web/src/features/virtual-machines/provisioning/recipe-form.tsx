@@ -1,18 +1,15 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { Radio } from '@base-ui/react/radio'
-import { RadioGroup } from '@base-ui/react/radio-group'
 import { useLocale, useTranslations } from 'next-intl'
+import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { FormField } from '@/components/ui/form-field'
 import { NumberSliderField } from '@/components/ui/number-slider-field'
 import { Section } from '@/components/ui/section'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { controlHoverClassName, controlSurfaceClassName, focusRingClassName } from '@/components/ui/surface'
 import { Switch } from '@/components/ui/switch'
 import { formatBytes } from '@/lib/format-bytes'
-import { cn } from '@/lib/utils'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { formGridClassName } from './form-grid'
 import { NewPoolShortcut, UploadImageShortcut } from './form-shortcuts'
@@ -99,65 +96,6 @@ export const useMemoryText = () => {
   const locale = useLocale()
   return (memoryMib: number) => formatBytes(memoryMib * mib, { precision: 'compact', locale })
 }
-
-/** A grid of large choices, each a radio: systems and sizes. Every tile has the same height and one line per text. */
-const ChoiceTiles = <Value extends string>({
-  label,
-  value,
-  onValueChange,
-  options,
-  className
-}: {
-  label: string
-  value: Value
-  onValueChange: (value: Value) => void
-  options: readonly {
-    value: Value
-    title: string
-    detail?: ReactNode
-    badge?: ReactNode
-    leading?: ReactNode
-    disabled?: boolean
-  }[]
-  className?: string
-}) => (
-  <RadioGroup
-    aria-label={label}
-    value={value}
-    onValueChange={(next: Value) => onValueChange(next)}
-    className={cn('grid gap-2.5', className)}
-  >
-    {options.map(option => (
-      <Radio.Root
-        key={option.value}
-        value={option.value}
-        disabled={option.disabled}
-        className={cn(
-          controlSurfaceClassName,
-          controlHoverClassName,
-          focusRingClassName,
-          '@container/tile flex h-16 min-w-0 cursor-pointer items-center gap-3 rounded-control px-3.5 text-start motion-safe:transition-[background-color,border-color,box-shadow]',
-          'data-[checked]:border-primary/70 data-[checked]:bg-primary/10 data-[checked]:inset-ring data-[checked]:inset-ring-primary/35',
-          'data-[disabled]:pointer-events-none data-[disabled]:opacity-50'
-        )}
-      >
-        {option.leading}
-        <span className='grid min-w-0 flex-1 gap-0.5'>
-          <span className='flex min-w-0 items-center gap-2'>
-            <span
-              className='truncate text-sm font-medium'
-              title={option.title}
-            >
-              {option.title}
-            </span>
-            {option.badge}
-          </span>
-          {option.detail ? <span className='truncate text-xs text-foreground-muted'>{option.detail}</span> : null}
-        </span>
-      </Radio.Root>
-    ))}
-  </RadioGroup>
-)
 
 const familyOrder = ['linux', 'windows', 'bsd', 'other'] as const
 
