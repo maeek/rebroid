@@ -2,6 +2,7 @@
 
 import { machineIconKeys } from '@rebroid/core/machines/icons'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
@@ -25,6 +26,8 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
+
+type MachineTarget = z.infer<typeof target>
 
 const metadataInput = target.extend({
   details: z
@@ -78,9 +81,15 @@ const runLifecycle = (action: keyof typeof lifecycle, hostId: string, uuid: stri
 /** Starts a stopped machine. It passes the account's open-machine limit, which counts running devices too. */
 export const startVirtualMachineAction = async (hostId: string, uuid: string) => runLifecycle('start', hostId, uuid)
 
+export const startVirtualMachinesAction = async (machines: MachineTarget[]) =>
+  runBulk(machines, ({ hostId, uuid }) => startVirtualMachineAction(hostId, uuid))
+
 /** Asks the guest to shut down. The machine usually still runs when this returns; the stop arrives later. */
 export const shutdownVirtualMachineAction = async (hostId: string, uuid: string) =>
   runLifecycle('shutdown', hostId, uuid)
+
+export const shutdownVirtualMachinesAction = async (machines: MachineTarget[]) =>
+  runBulk(machines, ({ hostId, uuid }) => shutdownVirtualMachineAction(hostId, uuid))
 
 export const rebootVirtualMachineAction = async (hostId: string, uuid: string) => runLifecycle('reboot', hostId, uuid)
 

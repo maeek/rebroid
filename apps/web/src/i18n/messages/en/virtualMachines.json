@@ -37,6 +37,14 @@
       "details": "Could not save the machine details",
       "consoleSetup": "Could not set up the console",
       "keyboardLayout": "Could not change the keyboard layout"
+    },
+    "bulkDone": {
+      "start": "{count, plural, one {Machine started} other {# machines started}}",
+      "shutdown": "{count, plural, one {Shutdown requested} other {Shutdown requested for # machines}}"
+    },
+    "bulkFailed": {
+      "start": "{count, plural, one {Could not start the machine} other {Some machines could not be started}}",
+      "shutdown": "{count, plural, one {Could not shut down the machine} other {Some machines could not be shut down}}"
     }
   },
   "confirm": {

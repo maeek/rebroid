@@ -224,18 +224,8 @@ export const RawMachinesGrid = ({
     if (targets.length === 0 || bulkRunning) return
     setBulkRunning(true)
     try {
-      const results = await Promise.allSettled(targets.map(machine => runner.run(machine, action)))
-      // The runner toasts each failure; the machines that succeeded leave the selection.
-      deselect(
-        new Set(
-          targets
-            .filter((_, index) => {
-              const result = results[index]
-              return result.status === 'fulfilled' && result.value.ok
-            })
-            .map(rowId)
-        )
-      )
+      const done = await runner.runMany(targets, action)
+      deselect(new Set(done.map(rowId)))
     } finally {
       setBulkRunning(false)
     }

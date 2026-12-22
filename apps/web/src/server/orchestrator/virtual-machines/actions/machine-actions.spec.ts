@@ -12,7 +12,9 @@ import {
   setVirtualMachineAutostartAction,
   setVirtualMachineKeyboardLayoutAction,
   shutdownVirtualMachineAction,
+  shutdownVirtualMachinesAction,
   startVirtualMachineAction,
+  startVirtualMachinesAction,
   updateVirtualMachineDetailsAction
 } from './machine-actions'
 
@@ -98,6 +100,42 @@ describe('lifecycle actions', () => {
     expect(result).toMatchObject({ ok: true, data: { machine: { uuid, state: 'running' } } })
     expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/actions/${name}`)
     expect(lastCall().init.method).toBe('POST')
+  })
+
+  it.each([
+    ['start', startVirtualMachinesAction],
+    ['shutdown', shutdownVirtualMachinesAction]
+  ] as const)('posts %s for each of several machines and answers in order', async (name, action) => {
+    const other = '7a3d6e2b-4c9f-4d58-8b21-6f3e8a9c0d12'
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes(other)
+        ? Response.json({ code: 'invalid_state', message: 'x' }, { status: 409 })
+        : Response.json({ host: hostStatus, machine })
+    )
+    expect(
+      await action([
+        { hostId, uuid: other },
+        { hostId, uuid }
+      ])
+    ).toMatchObject({
+      ok: true,
+      data: [
+        { ok: false, error: { status: 409 } },
+        { ok: true, data: { machine: { uuid } } }
+      ]
+    })
+    expect(fetchMock.mock.calls.map(([url]) => new URL(url as string).pathname)).toEqual(
+      [other, uuid].map(id => `/api/v1/virtual-machines/hosts/${hostId}/machines/${id}/actions/${name}`)
+    )
+  })
+
+  it('refuses each machine of a bulk action without the permission', async () => {
+    signIn({ permissions: permissionsFor('virtual-machines:view') })
+    expect(await startVirtualMachinesAction([{ hostId, uuid }])).toMatchObject({
+      ok: true,
+      data: [{ ok: false, error: { code: 'forbidden', status: 403 } }]
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it.each(lifecycleCases)('%s needs its permission and view', async (_name, action, permission) => {

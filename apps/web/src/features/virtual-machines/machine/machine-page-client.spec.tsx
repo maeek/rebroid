@@ -43,8 +43,10 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () =>
 vi.mock('@/lib/http/force-off-virtual-machine', () => ({ forceOffVirtualMachine: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
   startVirtualMachineAction: vi.fn(),
+  startVirtualMachinesAction: vi.fn(),
   resumeVirtualMachineAction: vi.fn(),
   shutdownVirtualMachineAction: vi.fn(),
+  shutdownVirtualMachinesAction: vi.fn(),
   pauseVirtualMachineAction: vi.fn(),
   rebootVirtualMachineAction: vi.fn(),
   resetVirtualMachineAction: vi.fn(),

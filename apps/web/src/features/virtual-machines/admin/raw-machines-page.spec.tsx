@@ -11,6 +11,7 @@ import {
 } from '@/server/orchestrator/virtual-machines/actions/adoption-actions'
 import {
   shutdownVirtualMachineAction,
+  shutdownVirtualMachinesAction,
   startVirtualMachineAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
@@ -40,8 +41,10 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () =>
 vi.mock('@/lib/http/force-off-virtual-machine', () => ({ forceOffVirtualMachine: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
   startVirtualMachineAction: vi.fn(),
+  startVirtualMachinesAction: vi.fn(),
   resumeVirtualMachineAction: vi.fn(),
   shutdownVirtualMachineAction: vi.fn(),
+  shutdownVirtualMachinesAction: vi.fn(),
   pauseVirtualMachineAction: vi.fn(),
   rebootVirtualMachineAction: vi.fn(),
   resetVirtualMachineAction: vi.fn(),
@@ -345,17 +348,45 @@ describe('lifecycle from the list', () => {
     await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith('local', build.uuid))
   })
 
-  it('shuts selected machines down in bulk after confirming', async () => {
-    vi.mocked(shutdownVirtualMachineAction).mockResolvedValue(
-      actionOk({ host: previewList.hosts[0], machine: { ...build, state: 'running' as const } })
+  it('shuts selected machines down in one request after confirming, and keeps the failed one selected', async () => {
+    vi.mocked(shutdownVirtualMachinesAction).mockImplementation(async targets =>
+      actionOk(
+        targets.map(({ uuid }) =>
+          uuid === build.uuid
+            ? actionOk({ host: previewList.hosts[0], machine: build })
+            : actionError({ message: 'The guest did not answer.', code: 'conflict' })
+        )
+      )
     )
-    renderPage()
-    fireEvent.click(within(row('build-ubuntu')).getByRole('checkbox', { name: 'Select row' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Shut down (1)' }))
+    const running = { ...bsd, state: 'running' as const }
+    const list = {
+      ...previewList,
+      machines: previewList.machines.map(machine => (machine.uuid === bsd.uuid ? running : machine))
+    }
+    render(
+      <RawMachinesPageClient
+        initialList={list}
+        accounts={previewAccounts}
+        live={false}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    const checkbox = (name: string) => within(row(name)).getByRole('checkbox', { name: 'Select row' })
+    fireEvent.click(checkbox('build-ubuntu'))
+    fireEvent.click(checkbox('legacy-bsd'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Shut down (2)' }))
     const dialog = await screen.findByRole('dialog')
-    expect(shutdownVirtualMachineAction).not.toHaveBeenCalled()
+    expect(shutdownVirtualMachinesAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Shut down' }))
-    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith('local', build.uuid))
+    await waitFor(() => expect(checkbox('build-ubuntu')).not.toBeChecked())
+    expect(checkbox('legacy-bsd')).toBeChecked()
+    expect(shutdownVirtualMachinesAction).toHaveBeenCalledTimes(1)
+    expect(shutdownVirtualMachineAction).not.toHaveBeenCalled()
+    expect(toastFailure).not.toHaveBeenCalled()
+    expect(toast).toHaveBeenCalledTimes(1)
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Some machines could not be shut down', variant: 'danger' })
+    )
   })
 
   it('asks before forcing a machine off', async () => {

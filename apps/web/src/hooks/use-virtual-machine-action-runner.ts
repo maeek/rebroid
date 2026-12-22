@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { toast } from '@/hooks/use-toast'
 import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import {
   pauseVirtualMachineAction,
@@ -14,12 +15,16 @@ import {
   setVirtualMachineAutostartAction,
   setVirtualMachineKeyboardLayoutAction,
   shutdownVirtualMachineAction,
+  shutdownVirtualMachinesAction,
   startVirtualMachineAction,
+  startVirtualMachinesAction,
   updateVirtualMachineDetailsAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { actionError, ActionResultError, type ActionResult } from '@/shared/actions/action-result'
+import { bulkFailure, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
+import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 import type {
   VirtualMachineActionResponse,
   VirtualMachineAnnotation,
@@ -37,6 +42,8 @@ export type VirtualMachineActionRunner = ReturnType<typeof useVirtualMachineActi
 
 export type VirtualMachineTarget = { hostId: string; uuid: string }
 
+type LifecycleResult = ActionResult<VirtualMachineActionResponse>
+
 /** What a machine is busy with: a lifecycle action or one of the other changes. */
 export type VirtualMachineRequest =
   VirtualMachineLifecycleAction | 'autostart' | 'details' | 'consoleSetup' | 'keyboardLayout'
@@ -50,6 +57,8 @@ const lifecycleActions = {
   reboot: rebootVirtualMachineAction,
   reset: resetVirtualMachineAction
 } as const satisfies Record<VirtualMachineLifecycleAction, (hostId: string, uuid: string) => Promise<unknown>>
+
+const bulkActions = { start: startVirtualMachinesAction, shutdown: shutdownVirtualMachinesAction } as const
 
 /** Force off has a slot of its own: it is the way out of an action that hangs. */
 type RequestSlot = 'request' | 'force-off'
@@ -156,7 +165,8 @@ export const useVirtualMachineActionRunner = () => {
       target: VirtualMachineTarget,
       request: VirtualMachineRequest,
       operation: () => Promise<ActionResult<T>>,
-      onSuccess: (data: T) => void
+      onSuccess: (data: T) => void,
+      { quiet = false }: { quiet?: boolean } = {}
     ) => {
       const key = keyOf(target)
       const slot = slotOf(request)
@@ -173,8 +183,9 @@ export const useVirtualMachineActionRunner = () => {
       else setBusy(current => new Map(current).set(key, request))
       try {
         const result = await operation()
-        if (!result.ok) failure.toast(t(`failure.${request}`), new ActionResultError(result.error))
-        else if (slot === 'request' && overtaken.current.has(key))
+        if (!result.ok) {
+          if (!quiet) failure.toast(t(`failure.${request}`), new ActionResultError(result.error))
+        } else if (slot === 'request' && overtaken.current.has(key))
           void queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
         else {
           onSuccess(result.data)
@@ -221,6 +232,13 @@ export const useVirtualMachineActionRunner = () => {
   return useMemo(() => {
     const pending = (target: VirtualMachineTarget): VirtualMachineRequest | undefined =>
       forcingOff.has(keyOf(target)) ? 'force-off' : busy.get(keyOf(target))
+    const applyLifecycle =
+      (target: VirtualMachineTarget, action: VirtualMachineLifecycleAction) =>
+      (response: VirtualMachineActionResponse) => {
+        applyResponse(response)
+        if (action === 'shutdown' && !isVirtualMachineOff(response.machine.state)) beginShutdown(target)
+        else endShutdown(keyOf(target))
+      }
     return {
       /** Runs a lifecycle action. A shutdown that libvirt accepts stays in flight until the machine stops. */
       run: (target: VirtualMachineTarget, action: VirtualMachineLifecycleAction) =>
@@ -228,12 +246,62 @@ export const useVirtualMachineActionRunner = () => {
           target,
           action,
           () => lifecycleActions[action](target.hostId, target.uuid),
-          response => {
-            applyResponse(response)
-            if (action === 'shutdown' && !isVirtualMachineOff(response.machine.state)) beginShutdown(target)
-            else endShutdown(keyOf(target))
-          }
+          applyLifecycle(target, action)
         ),
+      /**
+       * Runs an action on several machines in one request and one toast, and resolves to the machines it worked for.
+       * Each is busy until its own result arrives. One that is already busy is left out and counts as failed.
+       */
+      runMany: async <Target extends VirtualMachineTarget>(
+        targets: readonly Target[],
+        action: 'start' | 'shutdown'
+      ) => {
+        const sent: {
+          target: VirtualMachineTarget
+          resolve: (result: LifecycleResult) => void
+          reject: (reason: unknown) => void
+        }[] = []
+        const settled = Promise.allSettled(
+          targets.map(target =>
+            track(
+              target,
+              action,
+              () =>
+                new Promise<LifecycleResult>((resolve, reject) =>
+                  sent.push({ target: { hostId: target.hostId, uuid: target.uuid }, resolve, reject })
+                ),
+              applyLifecycle(target, action),
+              { quiet: true }
+            )
+          )
+        )
+        try {
+          await runBulkItems(
+            sent.map(({ target }) => target),
+            bulkActions[action],
+            (result, index) => {
+              if ('status' in result) sent[index].reject(result.reason)
+              else sent[index].resolve(result)
+            }
+          )
+        } catch (error) {
+          // Next is leaving the page, such as for sign-in. The machines sent must not stay busy.
+          for (const { reject } of sent) reject(error)
+          throw error
+        }
+        const results = await settled
+        const count = targets.length
+        toast({
+          variant: 'success',
+          ...summarizeBulkResults(
+            failure,
+            results,
+            t(`bulkDone.${action}`, { count }),
+            t(`bulkFailed.${action}`, { count })
+          )
+        })
+        return targets.filter((_, index) => !bulkFailure(results[index]))
+      },
       setAutostart: (target: VirtualMachineTarget, enabled: boolean) =>
         track(
           target,
@@ -275,5 +343,17 @@ export const useVirtualMachineActionRunner = () => {
       /** Whether an accepted shutdown ran out `shutdownInFlightTimeoutMs` without the machine stopping. */
       shutdownExpired: (target: VirtualMachineTarget) => expired.has(keyOf(target))
     }
-  }, [applyResponse, beginShutdown, busy, endShutdown, expired, forcingOff, queryClient, shuttingDown, track])
+  }, [
+    applyResponse,
+    beginShutdown,
+    busy,
+    endShutdown,
+    expired,
+    failure,
+    forcingOff,
+    queryClient,
+    shuttingDown,
+    t,
+    track
+  ])
 }

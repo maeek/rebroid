@@ -37,6 +37,14 @@
       "details": "Nie udało się zapisać szczegółów maszyny",
       "consoleSetup": "Nie udało się skonfigurować konsoli",
       "keyboardLayout": "Nie udało się zmienić układu klawiatury"
+    },
+    "bulkDone": {
+      "start": "{count, plural, one {Uruchomiono maszynę} few {Uruchomiono # maszyny} many {Uruchomiono # maszyn} other {Uruchomiono # maszyny}}",
+      "shutdown": "{count, plural, one {Wysłano żądanie wyłączenia} other {Wysłano żądanie wyłączenia do # maszyn}}"
+    },
+    "bulkFailed": {
+      "start": "{count, plural, one {Nie udało się uruchomić maszyny} other {Nie udało się uruchomić niektórych maszyn}}",
+      "shutdown": "{count, plural, one {Nie udało się wyłączyć maszyny} other {Nie udało się wyłączyć niektórych maszyn}}"
     }
   },
   "confirm": {

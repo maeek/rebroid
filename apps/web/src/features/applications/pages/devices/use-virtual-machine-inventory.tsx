@@ -85,11 +85,12 @@ export function useVirtualMachineInventory({
     if (items.length === 0 || working) return
     setWorking(true)
     try {
-      const results = await Promise.allSettled(items.map(item => runner.run(targetOf(item), action)))
-      const failed = items.filter((_, index) => {
-        const result = results[index]
-        return result.status === 'rejected' || !result.value.ok
-      })
+      const done = await runner.runMany(
+        items.map(item => ({ id: item.id, ...targetOf(item) })),
+        action
+      )
+      const doneIds = new Set(done.map(({ id }) => id))
+      const failed = items.filter(item => !doneIds.has(item.id))
       selection.setMachineIds(new Set(failed.map(item => item.id)))
       if (failed.length === 0 && selection.deviceCount === 0) selection.end()
     } finally {

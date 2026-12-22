@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
+import { redirect } from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
@@ -9,8 +10,10 @@ import type { VirtualMachineList } from '@/shared/contracts/virtual-machines'
 
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
+  startMany: vi.fn(),
   resume: vi.fn(),
   shutdown: vi.fn(),
+  shutdownMany: vi.fn(),
   forceOff: vi.fn(),
   pause: vi.fn(),
   reboot: vi.fn(),
@@ -19,14 +22,17 @@ const mocks = vi.hoisted(() => ({
   details: vi.fn(),
   setUp: vi.fn(),
   layout: vi.fn(),
-  toast: vi.fn()
+  toast: vi.fn(),
+  summary: vi.fn()
 }))
 
 vi.mock('@/lib/http/force-off-virtual-machine', () => ({ forceOffVirtualMachine: mocks.forceOff }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
   startVirtualMachineAction: mocks.start,
+  startVirtualMachinesAction: mocks.startMany,
   resumeVirtualMachineAction: mocks.resume,
   shutdownVirtualMachineAction: mocks.shutdown,
+  shutdownVirtualMachinesAction: mocks.shutdownMany,
   pauseVirtualMachineAction: mocks.pause,
   rebootVirtualMachineAction: mocks.reboot,
   resetVirtualMachineAction: mocks.reset,
@@ -37,6 +43,7 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => 
 }))
 vi.mock('@/hooks/use-toast', async importOriginal => ({
   ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
+  toast: mocks.summary,
   toastFailure: mocks.toast
 }))
 
@@ -226,6 +233,119 @@ describe('Force off while another action is pending', () => {
     })
     expect(mocks.forceOff).toHaveBeenCalledTimes(1)
     expect(mocks.start).not.toHaveBeenCalled()
+  })
+})
+
+describe('several machines at once', () => {
+  const second = { ...target, uuid: other }
+  const refused = actionError({ message: 'Open machine limit reached.', code: 'conflict' })
+  const accepted = (uuid = target.uuid) => actionOk({ host, machine: summary('running', uuid) })
+  /** A bulk request that answers when the test says so. */
+  const hold = (action: typeof mocks.startMany) => {
+    const request = Promise.withResolvers<unknown>()
+    action.mockReturnValueOnce(request.promise)
+    return request
+  }
+
+  it('sends one request, resolves to the machines it worked for and shows one toast', async () => {
+    mocks.startMany.mockResolvedValue(actionOk([accepted(), refused]))
+    const { result } = renderHook(() => useVirtualMachineActionRunner(), { wrapper })
+    let done: unknown
+    await act(async () => {
+      done = await result.current.runMany([target, second], 'start')
+    })
+    expect(mocks.startMany.mock.calls).toEqual([[[target, second]]])
+    expect(done).toEqual([target])
+    expect(machines()?.[0]?.state).toBe('running')
+    expect(mocks.toast).not.toHaveBeenCalled()
+    expect(mocks.summary).toHaveBeenCalledTimes(1)
+    expect(mocks.summary).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Some machines could not be started',
+        description: expect.stringContaining('Open machine limit reached.'),
+        variant: 'danger'
+      })
+    )
+  })
+
+  it('frees each machine when its own result arrives', async () => {
+    const rest = Promise.withResolvers<unknown>()
+    mocks.shutdownMany.mockResolvedValueOnce(actionOk([accepted()])).mockReturnValueOnce(rest.promise)
+    const { result } = renderHook(() => useVirtualMachineActionRunner(), { wrapper })
+    let pending: Promise<unknown> = Promise.resolve()
+    act(() => {
+      pending = result.current.runMany([target, second], 'shutdown')
+    })
+    expect(result.current.pending(target)).toBe('shutdown')
+    expect(result.current.pending(second)).toBe('shutdown')
+    await act(async () => vi.advanceTimersByTimeAsync(0))
+    expect(result.current.pending(target)).toBeUndefined()
+    expect(result.current.shutdownInFlight(target)).toBe(true)
+    expect(result.current.pending(second)).toBe('shutdown')
+    await act(async () => {
+      rest.resolve(actionOk([accepted(other)]))
+      await pending
+    })
+    expect(mocks.shutdownMany.mock.calls).toEqual([[[target, second]], [[second]]])
+    expect(result.current.pending(second)).toBeUndefined()
+    expect(mocks.summary).toHaveBeenCalledWith({ title: 'Shutdown requested for 2 machines', variant: 'success' })
+  })
+
+  it('leaves a busy machine out of the request and counts it as failed', async () => {
+    mocks.reboot.mockReturnValue(new Promise(() => undefined))
+    mocks.startMany.mockResolvedValue(actionOk([accepted(other)]))
+    const { result } = renderHook(() => useVirtualMachineActionRunner(), { wrapper })
+    act(() => void result.current.run(target, 'reboot'))
+    let done: unknown
+    await act(async () => {
+      done = await result.current.runMany([target, second], 'start')
+    })
+    expect(mocks.startMany.mock.calls).toEqual([[[second]]])
+    expect(done).toEqual([second])
+    expect(result.current.pending(target)).toBe('reboot')
+    expect(mocks.summary).toHaveBeenCalledTimes(1)
+    expect(mocks.summary).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' }))
+  })
+
+  it('does not put back the state of a machine a Force off overtook', async () => {
+    const request = hold(mocks.startMany)
+    const { result } = renderHook(() => useVirtualMachineActionRunner(), { wrapper })
+    let pending: Promise<unknown> = Promise.resolve()
+    act(() => {
+      pending = result.current.runMany([target, second], 'start')
+    })
+    mocks.forceOff.mockResolvedValue(actionOk({ host, machine: summary('crashed') }))
+    await act(async () => {
+      await result.current.run(target, 'force-off')
+    })
+    await act(async () => {
+      request.resolve(actionOk([accepted(), accepted(other)]))
+      await pending
+    })
+    expect(machines()?.[0]?.state).toBe('crashed')
+  })
+
+  it('counts every machine as failed when the request is lost', async () => {
+    mocks.startMany.mockRejectedValue(new Error('Failed to fetch'))
+    const { result } = renderHook(() => useVirtualMachineActionRunner(), { wrapper })
+    let done: unknown
+    await act(async () => {
+      done = await result.current.runMany([target, second], 'start')
+    })
+    expect(done).toEqual([])
+    expect(mocks.summary).toHaveBeenCalledTimes(1)
+    expect(result.current.pending(target)).toBeUndefined()
+    expect(result.current.pending(second)).toBeUndefined()
+  })
+
+  it('frees the machines when the server redirects', async () => {
+    mocks.startMany.mockImplementation(async () => redirect('/login'))
+    const { result } = renderHook(() => useVirtualMachineActionRunner(), { wrapper })
+    await act(async () => {
+      await expect(result.current.runMany([target, second], 'start')).rejects.toThrow('NEXT_REDIRECT')
+    })
+    expect(result.current.pending(target)).toBeUndefined()
+    expect(mocks.summary).not.toHaveBeenCalled()
   })
 })
 

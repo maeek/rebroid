@@ -12,15 +12,19 @@ import { inventoryPreviewVirtualMachineInventory } from './inventory-preview-dat
 const navigation = vi.hoisted(() => ({ refresh: vi.fn(), params: new URLSearchParams() }))
 const machineActions = vi.hoisted(() => ({
   start: vi.fn(),
+  startMany: vi.fn(),
   shutdown: vi.fn(),
+  shutdownMany: vi.fn(),
   forceOff: vi.fn(),
   reset: vi.fn()
 }))
 vi.mock('@/lib/http/force-off-virtual-machine', () => ({ forceOffVirtualMachine: machineActions.forceOff }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
   startVirtualMachineAction: machineActions.start,
+  startVirtualMachinesAction: machineActions.startMany,
   resumeVirtualMachineAction: vi.fn(),
   shutdownVirtualMachineAction: machineActions.shutdown,
+  shutdownVirtualMachinesAction: machineActions.shutdownMany,
   pauseVirtualMachineAction: vi.fn(),
   rebootVirtualMachineAction: vi.fn(),
   resetVirtualMachineAction: machineActions.reset,
@@ -301,8 +305,8 @@ it('lists the menu actions the account is allowed', async () => {
 })
 
 it('starts and shuts down selected machines from the selection bar, each kind by its own action', async () => {
-  machineActions.start.mockResolvedValue(actionOk(machineResponse('running')))
-  machineActions.shutdown.mockResolvedValue(actionOk(machineResponse('shutoff')))
+  machineActions.startMany.mockResolvedValue(actionOk([actionOk(machineResponse('running'))]))
+  machineActions.shutdownMany.mockResolvedValue(actionOk([actionOk(machineResponse('shutoff'))]))
   navigation.params = new URLSearchParams({ source: 'vm' })
   inventory(false, false, undefined, 'ready')
   fireEvent.click(screen.getByRole('button', { name: 'Select machines' }))
@@ -313,14 +317,14 @@ it('starts and shuts down selected machines from the selection bar, each kind by
   expect(screen.getByRole('menuitem', { name: 'Start 1 item' })).not.toHaveAttribute('aria-disabled', 'true')
   expect(screen.getByRole('menuitem', { name: 'Shut down 1 machine' })).not.toHaveAttribute('aria-disabled', 'true')
   fireEvent.click(screen.getByRole('menuitem', { name: 'Start 1 item' }))
-  await waitFor(() => expect(machineActions.start).toHaveBeenCalledTimes(1))
-  expect(machineActions.shutdown).not.toHaveBeenCalled()
+  await waitFor(() => expect(machineActions.startMany).toHaveBeenCalledTimes(1))
+  expect(machineActions.shutdownMany).not.toHaveBeenCalled()
 })
 
 it('starts devices and virtual machines chosen together, and shuts down only the machines', async () => {
   deviceActions.start.mockReturnValue(new Promise(() => {}))
-  machineActions.start.mockResolvedValue(actionOk(machineResponse('running')))
-  machineActions.shutdown.mockResolvedValue(actionOk(machineResponse('shutoff')))
+  machineActions.startMany.mockResolvedValue(actionOk([actionOk(machineResponse('running'))]))
+  machineActions.shutdownMany.mockResolvedValue(actionOk([actionOk(machineResponse('shutoff'))]))
   inventory(false, false, undefined, 'ready')
   fireEvent.click(screen.getByRole('button', { name: 'Select machines' }))
   const openActions = async () => {
@@ -332,13 +336,13 @@ it('starts devices and virtual machines chosen together, and shuts down only the
   await openActions()
   expect(screen.getByRole('menuitem', { name: 'Start 1 item' })).not.toHaveAttribute('aria-disabled', 'true')
   fireEvent.click(screen.getByRole('menuitem', { name: 'Shut down 1 machine' }))
-  await waitFor(() => expect(machineActions.shutdown).toHaveBeenCalledTimes(1))
+  await waitFor(() => expect(machineActions.shutdownMany).toHaveBeenCalledTimes(1))
   // The chosen device keeps the selection open once the machines are done.
   await waitFor(() => expect(screen.getByText('1 selected')).toBeVisible())
   fireEvent.click(screen.getByRole('button', { name: /^Select Windows 11 test/ }))
   await openActions()
   fireEvent.click(screen.getByRole('menuitem', { name: 'Start 2 items' }))
-  await waitFor(() => expect(machineActions.start).toHaveBeenCalledTimes(1))
+  await waitFor(() => expect(machineActions.startMany).toHaveBeenCalledTimes(1))
   expect(deviceActions.start).toHaveBeenCalledTimes(1)
 })
 
