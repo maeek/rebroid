@@ -22,6 +22,7 @@ import { canBrowseApks } from '@/shared/permissions/applications'
 import { hasPermission } from '@/shared/permissions/permissions'
 import type { AndroidApplicationLifecycleStage, AndroidApplicationStatus } from '@/shared/contracts/application'
 import type { WorkspaceSearchCandidate, WorkspaceSearchResponse } from '@/shared/contracts/workspace-search'
+import type { MachineKindId } from '@/shared/model/machines/machine-kinds'
 
 type User = Awaited<ReturnType<typeof getCurrentUserContext>>
 type Candidates = Promise<WorkspaceSearchCandidate[]>
@@ -42,7 +43,7 @@ const appStateLabel = (text: SearchText, status: AndroidApplicationStatus, stage
   return text.appState.has(key) ? text.appState(key) : key
 }
 
-const managedDeviceCandidates = async (user: User, text: SearchText): Candidates => {
+const managedDeviceCandidates = async (text: SearchText, user: User): Candidates => {
   const devices = await readWhileOn('feature.android', () => listApplicationGallery(user), [])
   return devices.map(device => ({
     area: 'Devices',
@@ -78,6 +79,13 @@ const externalDeviceCandidates = async (text: SearchText): Candidates => {
       })
     }
   })
+}
+
+/** Null for a kind that search does not cover. */
+const machineCandidates: Record<MachineKindId, ((text: SearchText, user: User) => Candidates) | null> = {
+  android: managedDeviceCandidates,
+  external: externalDeviceCandidates,
+  'virtual-machine': null
 }
 
 const apkCandidates = (user: User, text: SearchText): Candidates =>
@@ -152,7 +160,7 @@ export async function searchWorkspace(params: URLSearchParams): Promise<Workspac
   const needsFlags = searchDevices || searchWorkflows
   const flags = needsFlags ? loadFeatureFlags() : Promise.resolve(null)
   const sources: Candidates[] = []
-  if (searchDevices) sources.push(managedDeviceCandidates(user, text), externalDeviceCandidates(text))
+  if (searchDevices) sources.push(...Object.values(machineCandidates).flatMap(read => read?.(text, user) ?? []))
   if (exclude !== 'APK library' && canBrowseApks(user.permissions)) sources.push(apkCandidates(user, text))
   if (searchWorkflows) sources.push(workflowCandidates(user, text))
 
