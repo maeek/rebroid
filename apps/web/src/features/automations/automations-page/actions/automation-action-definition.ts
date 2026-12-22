@@ -64,5 +64,7 @@ export interface AutomationActionDefinition {
   fromBackendInput?: (input: Record<string, unknown>) => Record<string, unknown>
   toBackendInput?: (input: Record<string, unknown>, uiState: Record<string, unknown>) => Record<string, unknown>
   summary: (input: Record<string, unknown>, t: AutomationActionTranslator) => string
+  /** The summary says every setting in words, so a card with one does not list the settings under it. */
+  summaryIsComplete?: boolean
   renderEditor: (props: AutomationActionEditorProps) => ReactNode
 }

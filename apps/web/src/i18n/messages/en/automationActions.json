@@ -300,7 +300,7 @@
     "runningDescription": "The guest system may still be starting.",
     "shutOffDescription": "A crashed machine counts as shut off.",
     "guestAgentDescription": "The guest system has started and its agent is reachable.",
-    "timeLimit": "Time limit",
+    "waitUpTo": "Wait up to",
     "summary": "{state}, up to {seconds, number} s"
   }
 }

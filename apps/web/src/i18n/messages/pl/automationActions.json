@@ -300,7 +300,7 @@
     "runningDescription": "System gościa może się jeszcze uruchamiać.",
     "shutOffDescription": "Maszyna po awarii liczy się jako wyłączona.",
     "guestAgentDescription": "System gościa się uruchomił, a jego agent odpowiada.",
-    "timeLimit": "Limit czasu",
+    "waitUpTo": "Czekaj maksymalnie",
     "summary": "{state}, do {seconds, number} s"
   }
 }

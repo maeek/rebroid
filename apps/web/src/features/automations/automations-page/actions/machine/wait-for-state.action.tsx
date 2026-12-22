@@ -29,7 +29,7 @@ function WaitForStateEditor({ input, patchInput }: Pick<AutomationActionEditorPr
       <DurationField
         input={input}
         field='timeoutMs'
-        label={t('timeLimit')}
+        label={t('waitUpTo')}
         fallback={defaultTimeoutMs}
         min={1_000}
         max={1_800_000}
@@ -49,7 +49,10 @@ export const waitForMachineStateAction: AutomationActionDefinition = {
     ...normalizeStringInput(input, 'state', defaultState),
     timeoutMs: numberInputValue(input, 'timeoutMs', defaultTimeoutMs)
   }),
+  summaryIsComplete: true,
   summary: (input, t) => {
+    // A value from an input or an earlier step is known only during the run.
+    if (Object.values(input).some(value => typeof value === 'object')) return ''
     const key = stateKey(stringInputValue(input, 'state', defaultState))
     if (!key) return ''
     return t('waitForState.summary', {

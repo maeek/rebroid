@@ -119,6 +119,11 @@ describe('automation action registry', () => {
     )
   })
 
+  it('has no summary for a machine state that comes from an input', () => {
+    const input = { state: { $input: 'goal' }, timeoutMs: 60_000 }
+    expect(summarizeActionInput(englishActionTranslator(), 'machine.waitForState', input)).toBe('')
+  })
+
   it('normalizes imported swipe inputs to backend fields', () => {
     expect(normalizeActionInput('android.swipe', { x1: 'bad', y1: 10 })).toEqual({
       x1: 100,

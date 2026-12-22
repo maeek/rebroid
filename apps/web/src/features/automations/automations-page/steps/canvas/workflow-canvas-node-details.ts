@@ -1,5 +1,6 @@
 import { actionInputBinding } from '@rebroid/core/automation/command-registry'
 import { cutText } from '@rebroid/core/text/cut-text'
+import { getAutomationActionDefinition } from '../../actions/action-registry'
 import { parseStepInput } from '../shared/automation-step-utils'
 import { workflowInputKey } from '../value-ref/workflow-input-key'
 import type { AutomationStepForm } from '../../editor/builder-utils'
@@ -59,6 +60,7 @@ export const stepDetailRows = (
   text: StepDetailText = englishDetailText
 ): StepDetailRow[] => {
   if (step.kind !== 'action') return []
+  if (summary && getAutomationActionDefinition(step.uses).summaryIsComplete) return []
   const said = summary.toLowerCase()
   const rows: StepDetailRow[] = []
   for (const [key, value] of Object.entries(parseStepInput(step))) {

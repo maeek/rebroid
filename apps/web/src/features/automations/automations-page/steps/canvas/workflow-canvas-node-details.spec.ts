@@ -16,4 +16,16 @@ describe('stepDetailRows', () => {
     const step = action({ start: { x: 0.5, y: 0.8 }, points: [1, 2], durationMs: 300, retries: 2 })
     expect(stepDetailRows(step, 'Swipe up · 0.3 s')).toEqual([{ label: 'Retries', value: '2' }])
   })
+
+  it('leaves out every setting when the summary says them all in words', () => {
+    const step = {
+      ...defaultStep('machine.waitForState'),
+      withJson: JSON.stringify({ state: 'shut-off', timeoutMs: 60000 })
+    }
+    expect(stepDetailRows(step, 'Is shut off, up to 60 s')).toEqual([])
+    // A value that comes from an input has no summary, so the card names the input.
+    expect(stepDetailRows({ ...step, withJson: JSON.stringify({ state: { $input: 'goal' } }) })).toEqual([
+      { label: 'State', value: 'input goal' }
+    ])
+  })
 })
