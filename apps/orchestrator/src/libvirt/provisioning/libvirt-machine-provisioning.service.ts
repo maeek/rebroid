@@ -9,6 +9,7 @@ import {
   type NonnullStorageVol,
 } from '@rebroid/libvirt-rpc';
 import type { Element } from '@xmldom/xmldom';
+import { mapWithConcurrency } from '../../common/map-with-concurrency';
 import { editConsoleXml } from '../console/console-setup-xml';
 import { libvirtErrorKind, rawErrorDetail } from '../connection/error-mapping';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
@@ -28,7 +29,9 @@ import {
 } from '../contracts/libvirt-machine-provisioning';
 import { VOLUME_NAME_PATTERN } from '../contracts/libvirt-storage-pool-lifecycle.port';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
-import { formatUuid, parseUuid } from '../inventory/uuid';
+import { domainHandle } from '../inventory/handles';
+import { READ_CONCURRENCY, slowCalls, together } from '../inventory/read-calls';
+import { formatUuid, parseUuid, uuidBytes } from '../inventory/uuid';
 import {
   attribute,
   childElements,
@@ -291,31 +294,35 @@ export class LibvirtMachineProvisioningService implements LibvirtMachineProvisio
       ref.hostId,
       { procedure: 'domainGetXmlDesc', kind: 'read', signal },
       async (client, callSignal) => {
-        const options = { signal: callSignal };
-        const dom = await this.lookup(client, ref, callSignal);
         const { xml } = await client.domainGetXmlDesc(
-          { dom, flags: DomainXMLFlags.INACTIVE },
-          options,
+          {
+            dom: domainHandle(uuidBytes(ref.uuid)),
+            flags: DomainXMLFlags.INACTIVE,
+          },
+          { signal: callSignal },
         );
         const devices = firstChild(parseXml(xml, 'domain').root, 'devices');
-        const disks: RemovalDisk[] = [];
-        for (const disk of devices ? childElements(devices, 'disk') : []) {
-          const target = firstChild(disk, 'target');
-          const location = diskLocation(disk);
-          disks.push({
-            target: (target && attribute(target, 'dev')) ?? '',
-            device: removalDevice(attribute(disk, 'device')),
-            source:
-              location &&
-              (location.kind === 'path'
-                ? location.path
-                : `${location.pool}/${location.volume}`),
-            volume: location
-              ? await this.resolveVolume(client, location, callSignal)
-              : null,
-          });
-        }
-        return disks;
+        const slow = slowCalls();
+        return mapWithConcurrency(
+          devices ? childElements(devices, 'disk') : [],
+          READ_CONCURRENCY,
+          async (disk): Promise<RemovalDisk> => {
+            const target = firstChild(disk, 'target');
+            const location = diskLocation(disk);
+            return {
+              target: (target && attribute(target, 'dev')) ?? '',
+              device: removalDevice(attribute(disk, 'device')),
+              source:
+                location &&
+                (location.kind === 'path'
+                  ? location.path
+                  : `${location.pool}/${location.volume}`),
+              volume: location
+                ? await this.resolveVolume(client, location, slow, callSignal)
+                : null,
+            };
+          },
+        );
       },
     );
   }
@@ -648,6 +655,7 @@ export class LibvirtMachineProvisioningService implements LibvirtMachineProvisio
   private async resolveVolume(
     client: LibvirtClient,
     location: DiskLocation,
+    slow: ReturnType<typeof slowCalls>,
     signal: AbortSignal,
   ): Promise<RemovalDisk['volume']> {
     const options = { signal };
@@ -668,9 +676,9 @@ export class LibvirtMachineProvisioningService implements LibvirtMachineProvisio
           options,
         ));
       }
-      const { pool } = await client.storagePoolLookupByVolume({ vol }, options);
-      const [info, path] = await Promise.all([
-        client.storageVolGetInfo({ vol }, options),
+      const [{ pool }, info, path] = await together([
+        client.storagePoolLookupByVolume({ vol }, options),
+        slow(() => client.storageVolGetInfo({ vol }, options)),
         client.storageVolGetPath({ vol }, options),
       ]);
       return {

@@ -32,19 +32,13 @@ import type {
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
 import { domainHandle, networkHandle, storagePoolHandle } from './handles';
 import { MachineStatsSampler } from './machine-stats-sampler';
+import { READ_CONCURRENCY } from './read-calls';
 import { SharedRead } from './shared-read';
 import { readMachineXml, type MachineXmlFacts } from './machine-xml';
 import { machineStateOf } from './machine-state';
 import { readNetworkXml } from './network-xml';
 import { readPoolXml, readVolumeXml } from './storage-xml';
 import { formatUuid, uuidBytes } from './uuid';
-
-/**
- * Objects of one list read at once. Their calls go out together, so a list
- * costs a few round trips instead of one per object; the pool spreads them
- * over its connections.
- */
-const READ_CONCURRENCY = 32;
 
 /**
  * How long a host's resources answer further reads. Shorter than the console's

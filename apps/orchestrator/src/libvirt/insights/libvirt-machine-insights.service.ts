@@ -1,15 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { mapWithConcurrency } from '../../common/map-with-concurrency';
 import {
   DomainGuestInfoTypes,
   DomainInterfaceAddressesSource,
   DomainMessageType,
   DomainXMLFlags,
   ErrorNumber,
-  LibvirtError,
   type LibvirtClient,
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
-import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { MachineRef } from '../contracts/libvirt-host';
 import type {
   GuestAddressReport,
@@ -23,10 +22,20 @@ import type {
   MachinePendingChanges,
 } from '../contracts/libvirt-machine-insights';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
+import { domainHandle } from '../inventory/handles';
+import {
+  READ_CONCURRENCY,
+  findMachine,
+  hasCode,
+  optionalRead,
+  slowCalls,
+  speculative,
+  together,
+  xmlReader,
+} from '../inventory/read-calls';
 import { uuidBytes } from '../inventory/uuid';
 import { domainCapabilityArgs } from '../xml/domain-capabilities';
 import { readDefinitionXml } from '../xml/machine-definition-xml';
-import { XmlParseError } from '../xml/xml-document';
 import { compatibilityOf } from './compatibility';
 import { pendingChangesOf } from './definition-drift';
 import { guestFactsOf, guestInterfacesOf } from './guest-info';
@@ -50,27 +59,9 @@ const unavailableCodes: ReadonlySet<number> = new Set([
   ErrorNumber.ERR_INVALID_ARG,
 ]);
 
-/** Runs an optional read; null when the host says it cannot answer it. Other failures still fail the call. */
-const optional = async <T>(read: () => Promise<T>): Promise<T | null> => {
-  try {
-    return await read();
-  } catch (error) {
-    if (error instanceof LibvirtError && unavailableCodes.has(error.code))
-      return null;
-    throw error;
-  }
-};
+const optional = optionalRead(hasCode(unavailableCodes));
 
-/** The XML could not be read: its text may hold paths, so it is not logged. */
-const parsed = <T>(read: () => T): T => {
-  try {
-    return read();
-  } catch (error) {
-    if (!(error instanceof XmlParseError)) throw error;
-    logger.warn("A machine's XML could not be read.");
-    throw new LibvirtAdapterError('Failed');
-  }
-};
+const parsed = xmlReader(logger, "A machine's XML could not be read.");
 
 const addressSources: readonly [GuestAddressSource, number][] = [
   ['agent', DomainInterfaceAddressesSource.AGENT],
@@ -84,18 +75,18 @@ const messageKinds: readonly [MachineHealthMessage['kind'], number][] = [
   ['io-error', DomainMessageType.IOERRORS],
 ];
 
-interface Loaded {
-  dom: NonnullDomain;
-  running: boolean;
-  persistent: boolean;
-  /** The public XML the machine runs with, or its stored one while it is off. */
-  liveXml: string;
-}
+/** The changes between the running configuration and the stored one, with both. */
+const driftOf = ({ running, next }: { running: string; next: string }) => ({
+  changes: parsed(() => pendingChangesOf(running, next)),
+  xml: { running, next },
+});
 
 /**
  * `LibvirtMachineInsightsPort` on the host registry's call pool. Each read is
- * one pooled read call; nothing here changes a machine. XML is read without
- * `SECURE`, so console passwords never reach a result.
+ * one pooled read call of at most two round trips: the machine and its XML,
+ * then what only a machine in that state can answer. Nothing here changes a
+ * machine. XML is read without `SECURE`, so console passwords never reach a
+ * result.
  */
 @Injectable()
 export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort {
@@ -109,13 +100,18 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
       ref.hostId,
       { procedure: 'domainGetXmlDesc', kind: 'read', signal },
       async (client, callSignal) => {
-        const loaded = await this.load(client, ref, callSignal);
-        const drift = await this.drift(client, loaded, callSignal);
-        return {
-          running: loaded.running,
-          changes: drift?.changes ?? [],
-          xml: drift?.xml ?? null,
-        };
+        const uuid = uuidBytes(ref.uuid);
+        const both = speculative(
+          this.bothSides(client, domainHandle(uuid), callSignal),
+        );
+        const { running, persistent } = await findMachine(
+          client,
+          uuid,
+          callSignal,
+        );
+        // A machine that is off starts with its stored definition; a transient one has none.
+        if (!running || !persistent) return { running, changes: [], xml: null };
+        return { running, ...driftOf(await both) };
       },
     );
   }
@@ -128,22 +124,23 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
       ref.hostId,
       { procedure: 'connectGetDomainCapabilities', kind: 'read', signal },
       async (client, callSignal) => {
-        const { dom, persistent, liveXml } = await this.load(
-          client,
-          ref,
-          callSignal,
+        const options = { signal: callSignal };
+        const uuid = uuidBytes(ref.uuid);
+        const dom = domainHandle(uuid);
+        const live = speculative(
+          client.domainGetXmlDesc({ dom, flags: 0 }, options),
         );
-        const xml = persistent
-          ? (
-              await client.domainGetXmlDesc(
-                { dom, flags: DomainXMLFlags.INACTIVE },
-                { signal: callSignal },
-              )
-            ).xml
-          : liveXml;
+        const stored = speculative(
+          client.domainGetXmlDesc(
+            { dom, flags: DomainXMLFlags.INACTIVE },
+            options,
+          ),
+        );
+        const { persistent } = await findMachine(client, uuid, callSignal);
+        const { xml } = await (persistent ? stored : live);
         const { capabilities } = await client.connectGetDomainCapabilities(
           parsed(() => domainCapabilityArgs(xml)),
-          { signal: callSignal },
+          options,
         );
         return parsed(() => compatibilityOf(xml, capabilities));
       },
@@ -156,68 +153,89 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
       { procedure: 'domainGetBlockInfo', kind: 'read', signal },
       async (client, callSignal) => {
         const options = { signal: callSignal };
-        const loaded = await this.load(client, ref, callSignal);
-        const { dom, running } = loaded;
-        const errors = running
-          ? await optional(() =>
-              client.domainGetDiskErrors(
-                { dom, maxerrors: 64, flags: 0 },
-                options,
-              ),
-            )
-          : null;
+        const uuid = uuidBytes(ref.uuid);
+        const [{ dom, running, persistent }, { xml }] = await together([
+          findMachine(client, uuid, callSignal),
+          client.domainGetXmlDesc(
+            { dom: domainHandle(uuid), flags: 0 },
+            options,
+          ),
+        ]);
+        const { devices } = parsed(() => readDefinitionXml(xml));
+        const slow = slowCalls();
+        const [errors, disks, stats, messages, both] = await together([
+          running
+            ? optional(() =>
+                slow(() =>
+                  client.domainGetDiskErrors(
+                    { dom, maxerrors: 64, flags: 0 },
+                    options,
+                  ),
+                ),
+              )
+            : null,
+          mapWithConcurrency(
+            devices.flatMap((device) =>
+              device.kind === 'disk' && typeof device.fields.target === 'string'
+                ? [{ fields: device.fields, target: device.fields.target }]
+                : [],
+            ),
+            READ_CONCURRENCY,
+            async ({ fields, target }) => ({
+              target,
+              device: String(fields.device ?? 'disk'),
+              info:
+                fields.sourceType === 'none'
+                  ? null
+                  : await optional(() =>
+                      slow(() =>
+                        client.domainGetBlockInfo(
+                          { dom, path: target, flags: 0 },
+                          options,
+                        ),
+                      ),
+                    ),
+            }),
+          ),
+          running
+            ? optional(() =>
+                slow(() =>
+                  client.domainMemoryStats(
+                    { dom, maxStats: MEMORY_STAT_COUNT, flags: 0 },
+                    options,
+                  ),
+                ),
+              )
+            : null,
+          together(
+            messageKinds.map(async ([kind, flag]) => {
+              const read = await optional(() =>
+                client.domainGetMessages({ dom, flags: flag }, options),
+              );
+              return messagesOf(kind, read?.msgs ?? []);
+            }),
+          ),
+          // A machine that is off starts with its stored definition; a transient one has none.
+          running && persistent
+            ? this.bothSides(client, dom, callSignal)
+            : null,
+        ]);
         const errorByDisk = new Map(
           (errors?.errors ?? []).map(({ disk, error }) => [disk, error]),
         );
-        const disks: MachineDiskHealth[] = [];
-        for (const device of parsed(() => readDefinitionXml(loaded.liveXml))
-          .devices) {
-          if (
-            device.kind !== 'disk' ||
-            typeof device.fields.target !== 'string'
-          )
-            continue;
-          const target = device.fields.target;
-          const info =
-            device.fields.sourceType === 'none'
-              ? null
-              : await optional(() =>
-                  client.domainGetBlockInfo(
-                    { dom, path: target, flags: 0 },
-                    options,
-                  ),
-                );
-          disks.push({
+        return {
+          running,
+          disks: disks.map(({ target, device, info }): MachineDiskHealth => ({
             target,
-            device: String(device.fields.device ?? 'disk'),
+            device,
             capacityBytes: info ? Number(info.capacity) : null,
             allocationBytes: info ? Number(info.allocation) : null,
             physicalBytes: info ? Number(info.physical) : null,
             error: diskErrorOf(errorByDisk.get(target) ?? 0),
-          });
-        }
-        const stats = running
-          ? await optional(() =>
-              client.domainMemoryStats(
-                { dom, maxStats: MEMORY_STAT_COUNT, flags: 0 },
-                options,
-              ),
-            )
-          : null;
-        const messages: MachineHealthMessage[] = [];
-        for (const [kind, flag] of messageKinds) {
-          const read = await optional(() =>
-            client.domainGetMessages({ dom, flags: flag }, options),
-          );
-          messages.push(...messagesOf(kind, read?.msgs ?? []));
-        }
-        return {
-          running,
-          disks,
+          })),
           memory: running ? memoryHealthOf(stats?.stats ?? []) : null,
-          messages,
-          pendingChanges:
-            (await this.drift(client, loaded, callSignal))?.changes.length ?? 0,
+          messages: messages.flat(),
+          pendingChanges: both ? driftOf(both).changes.length : 0,
         };
       },
     );
@@ -232,7 +250,11 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
       { procedure: 'domainGetGuestInfo', kind: 'read', signal },
       async (client, callSignal) => {
         const options = { signal: callSignal };
-        const { dom, running } = await this.load(client, ref, callSignal);
+        const { dom } = await client.domainLookupByUuid(
+          { uuid: uuidBytes(ref.uuid) },
+          options,
+        );
+        const running = dom.id >= 0;
         const empty: MachineGuestInfo = {
           running,
           agent: 'unavailable',
@@ -245,31 +267,38 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
         };
         if (!running) return empty;
         const types = DomainGuestInfoTypes;
-        const info = await optional(() =>
-          client.domainGetGuestInfo(
-            {
-              dom,
-              types:
-                types.OS | types.HOSTNAME | types.TIMEZONE | types.FILESYSTEM,
-              flags: 0,
-            },
-            options,
-          ),
-        );
-        const addresses: GuestAddressReport[] = [];
-        for (const [source, code] of addressSources) {
-          const read = await optional(() =>
-            client.domainInterfaceAddresses(
-              { dom, source: code, flags: 0 },
+        // Four calls: two may wait for a guest agent that does not answer, and
+        // the daemon's limit of five per client leaves room for others.
+        const [info, addresses] = await together([
+          optional(() =>
+            client.domainGetGuestInfo(
+              {
+                dom,
+                types:
+                  types.OS | types.HOSTNAME | types.TIMEZONE | types.FILESYSTEM,
+                flags: 0,
+              },
               options,
             ),
-          );
-          addresses.push({
-            source,
-            status: read ? 'ok' : 'unavailable',
-            interfaces: read ? guestInterfacesOf(read.ifaces) : [],
-          });
-        }
+          ),
+          together(
+            addressSources.map(
+              async ([source, code]): Promise<GuestAddressReport> => {
+                const read = await optional(() =>
+                  client.domainInterfaceAddresses(
+                    { dom, source: code, flags: 0 },
+                    options,
+                  ),
+                );
+                return {
+                  source,
+                  status: read ? 'ok' : 'unavailable',
+                  interfaces: read ? guestInterfacesOf(read.ifaces) : [],
+                };
+              },
+            ),
+          ),
+        ]);
         return {
           ...empty,
           ...(info ? guestFactsOf(info.params) : {}),
@@ -281,19 +310,17 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
   }
 
   /**
-   * The running configuration and the stored one, and what differs. The
-   * running side is read as migratable XML: without what the hypervisor fills
-   * in at start (resolved listen addresses, a network's actual interface type,
-   * implicit input devices), which is also what discarding the changes stores.
+   * The running configuration and the stored one. The running side is read as
+   * migratable XML: without what the hypervisor fills in at start (resolved
+   * listen addresses, a network's actual interface type, implicit input
+   * devices), which is also what discarding the changes stores.
    */
-  private async drift(
+  private async bothSides(
     client: LibvirtClient,
-    { dom, running, persistent }: Loaded,
+    dom: NonnullDomain,
     signal: AbortSignal,
-  ) {
-    // A machine that is off starts with its stored definition; a transient one has none.
-    if (!running || !persistent) return null;
-    const [{ xml: runningXml }, { xml: nextXml }] = await Promise.all([
+  ): Promise<{ running: string; next: string }> {
+    const [running, next] = await together([
       client.domainGetXmlDesc(
         { dom, flags: DomainXMLFlags.MIGRATABLE },
         { signal },
@@ -303,29 +330,6 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
         { signal },
       ),
     ]);
-    return {
-      changes: parsed(() => pendingChangesOf(runningXml, nextXml)),
-      xml: { running: runningXml, next: nextXml },
-    };
-  }
-
-  private async load(
-    client: LibvirtClient,
-    ref: MachineRef,
-    signal: AbortSignal,
-  ): Promise<Loaded> {
-    const options = { signal };
-    const uuid = uuidBytes(ref.uuid);
-    const { dom } = await client.domainLookupByUuid({ uuid }, options);
-    const [{ persistent }, { xml }] = await Promise.all([
-      client.domainIsPersistent({ dom }, options),
-      client.domainGetXmlDesc({ dom, flags: 0 }, options),
-    ]);
-    return {
-      dom,
-      running: dom.id >= 0,
-      persistent: persistent !== 0,
-      liveXml: xml,
-    };
+    return { running: running.xml, next: next.xml };
   }
 }

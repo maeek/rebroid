@@ -20,7 +20,7 @@ import type {
   MachineDefinitionOutcome,
 } from '../contracts/libvirt-machine-definition';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
-import { domainHandle } from '../inventory/handles';
+import { READ_CONCURRENCY, findMachine } from '../inventory/read-calls';
 import { uuidBytes } from '../inventory/uuid';
 import {
   definitionRevision,
@@ -90,22 +90,26 @@ export class LibvirtMachineDefinitionService implements LibvirtMachineDefinition
           },
           { signal: callSignal },
         );
-        const items = await mapWithConcurrency(devices, 8, async ({ name }) => {
-          try {
-            const { xml } = await client.nodeDeviceGetXmlDesc(
-              { name, flags: 0 },
-              { signal: callSignal },
-            );
-            return hostDevice(name, xml);
-          } catch (error) {
-            if (
-              error instanceof LibvirtError &&
-              error.code === ErrorNumber.ERR_NO_NODE_DEVICE
-            )
-              return null;
-            throw error;
-          }
-        });
+        const items = await mapWithConcurrency(
+          devices,
+          READ_CONCURRENCY,
+          async ({ name }) => {
+            try {
+              const { xml } = await client.nodeDeviceGetXmlDesc(
+                { name, flags: 0 },
+                { signal: callSignal },
+              );
+              return hostDevice(name, xml);
+            } catch (error) {
+              if (
+                error instanceof LibvirtError &&
+                error.code === ErrorNumber.ERR_NO_NODE_DEVICE
+              )
+                return null;
+              throw error;
+            }
+          },
+        );
         return items.filter((item) => item !== null);
       },
     );
@@ -341,24 +345,14 @@ export class LibvirtMachineDefinitionService implements LibvirtMachineDefinition
     uuid: Uint8Array,
     signal: AbortSignal,
   ): Promise<{ dom: NonnullDomain; persistent: boolean; xml: string }> {
-    const options = { signal };
-    // libvirt finds a domain by its UUID alone, so this read does not wait
-    // for the lookup: both are one round trip to the host. For a machine
-    // that is gone both fail, and the lookup's error is the one reported.
-    const persistence = client.domainIsPersistent(
-      { dom: domainHandle(uuid) },
-      options,
-    );
-    persistence.catch(() => undefined);
-    const { dom } = await client.domainLookupByUuid({ uuid }, options);
-    const { persistent } = await persistence;
+    const { dom, persistent } = await findMachine(client, uuid, signal);
     const { xml } = await client.domainGetXmlDesc(
       {
         dom,
-        flags: persistent === 0 ? DomainXMLFlags.SECURE : STORED_WITH_SECRETS,
+        flags: persistent ? STORED_WITH_SECRETS : DomainXMLFlags.SECURE,
       },
-      options,
+      { signal },
     );
-    return { dom, persistent: persistent !== 0, xml };
+    return { dom, persistent, xml };
   }
 }

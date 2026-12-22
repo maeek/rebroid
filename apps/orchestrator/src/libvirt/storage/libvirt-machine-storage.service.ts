@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { mapWithConcurrency } from '../../common/map-with-concurrency';
 import {
   DomainBlockJobAbortFlags,
   DomainBlockResizeFlags,
@@ -29,8 +30,16 @@ import type {
   MachineStorageDisk,
 } from '../contracts/libvirt-machine-storage';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
+import { domainHandle } from '../inventory/handles';
+import {
+  READ_CONCURRENCY,
+  hasCode,
+  optionalRead,
+  slowCalls,
+  together,
+  xmlReader,
+} from '../inventory/read-calls';
 import { uuidBytes } from '../inventory/uuid';
-import { XmlParseError } from '../xml/xml-document';
 import {
   bandwidthArg,
   blockCommitFlags,
@@ -93,27 +102,9 @@ const notFoundCodes: ReadonlySet<number> = new Set([
   ErrorNumber.ERR_NO_DOMAIN_BACKUP,
 ]);
 
-/** Runs an optional read; null when the host says it cannot answer it. Other failures still fail the call. */
-const optional = async <T>(read: () => Promise<T>): Promise<T | null> => {
-  try {
-    return await read();
-  } catch (error) {
-    if (error instanceof LibvirtError && unavailableCodes.has(error.code))
-      return null;
-    throw error;
-  }
-};
+const optional = optionalRead(hasCode(unavailableCodes));
 
-/** The XML could not be read: its text may hold paths, so it is not logged. */
-const parsed = <T>(read: () => T): T => {
-  try {
-    return read();
-  } catch (error) {
-    if (!(error instanceof XmlParseError)) throw error;
-    logger.warn('XML from libvirt could not be read.');
-    throw new LibvirtAdapterError('Failed');
-  }
-};
+const parsed = xmlReader(logger, 'XML from libvirt could not be read.');
 
 /**
  * The libvirt errors this port reads more precisely than the shared mapping:
@@ -260,8 +251,9 @@ const assertRunning = (loaded: Loaded): void => {
 /**
  * `LibvirtMachineStoragePort` on the host registry's call pool. Reads are
  * pooled read calls; anything that changes a disk, a job or a checkpoint is a
- * lifecycle call. Each call looks the machine up by UUID and reads its XML
- * first, so an unknown disk target is `NotFound` before libvirt is asked.
+ * lifecycle call. A call that names a disk first looks the machine up and
+ * reads its XML, in one round trip, so an unknown disk target is `NotFound`
+ * before libvirt is asked.
  */
 @Injectable()
 export class LibvirtMachineStorageService implements LibvirtMachineStoragePort {
@@ -278,32 +270,43 @@ export class LibvirtMachineStorageService implements LibvirtMachineStoragePort {
         const options = { signal: callSignal };
         const loaded = await this.load(client, ref, callSignal);
         const { dom, running } = loaded;
-        const disks: MachineStorageDisk[] = [];
-        for (const disk of loaded.disks) {
-          const path = disk.target;
-          const info = disk.source
-            ? await optional(() =>
-                client.domainGetBlockInfo({ dom, path, flags: 0 }, options),
-              )
-            : null;
-          const job =
-            running && disk.source
-              ? await optional(() =>
-                  client.domainGetBlockJobInfo(
-                    { dom, path, flags: 0 },
-                    options,
-                  ),
-                )
-              : null;
-          disks.push({
-            ...disk,
-            capacityBytes: info ? Number(info.capacity) : null,
-            allocationBytes: info ? Number(info.allocation) : null,
-            physicalBytes: info ? Number(info.physical) : null,
-            job: job ? blockJobOf(job) : null,
-          });
-        }
-        return disks;
+        const slow = slowCalls();
+        return mapWithConcurrency(
+          loaded.disks,
+          READ_CONCURRENCY,
+          async (disk): Promise<MachineStorageDisk> => {
+            const path = disk.target;
+            const [info, job] = await together([
+              disk.source
+                ? optional(() =>
+                    slow(() =>
+                      client.domainGetBlockInfo(
+                        { dom, path, flags: 0 },
+                        options,
+                      ),
+                    ),
+                  )
+                : null,
+              running && disk.source
+                ? optional(() =>
+                    slow(() =>
+                      client.domainGetBlockJobInfo(
+                        { dom, path, flags: 0 },
+                        options,
+                      ),
+                    ),
+                  )
+                : null,
+            ]);
+            return {
+              ...disk,
+              capacityBytes: info ? Number(info.capacity) : null,
+              allocationBytes: info ? Number(info.allocation) : null,
+              physicalBytes: info ? Number(info.physical) : null,
+              job: job ? blockJobOf(job) : null,
+            };
+          },
+        );
       },
     );
   }
@@ -526,10 +529,9 @@ export class LibvirtMachineStorageService implements LibvirtMachineStoragePort {
       ref,
       { procedure: 'domainGetJobStats', kind: 'read', signal },
       async (client, callSignal) => {
-        const dom = await this.domain(client, ref, callSignal);
         const { type, params } = await client.domainGetJobStats(
           {
-            dom,
+            dom: domainHandle(uuidBytes(ref.uuid)),
             flags: options?.completed ? DomainGetJobStatsFlags.COMPLETED : 0,
           },
           { signal: callSignal },
@@ -558,15 +560,19 @@ export class LibvirtMachineStorageService implements LibvirtMachineStoragePort {
       ref,
       { procedure: 'domainListAllCheckpoints', kind: 'read', signal },
       async (client, callSignal) => {
-        const dom = await this.domain(client, ref, callSignal);
         const { checkpoints } = await client.domainListAllCheckpoints(
-          { dom, needResults: 1, flags: 0 },
+          {
+            dom: domainHandle(uuidBytes(ref.uuid)),
+            needResults: 1,
+            flags: 0,
+          },
           { signal: callSignal },
         );
-        const read: MachineCheckpoint[] = [];
-        for (const checkpoint of checkpoints) {
-          read.push(await this.describe(client, checkpoint, callSignal));
-        }
+        const read = await mapWithConcurrency(
+          checkpoints,
+          READ_CONCURRENCY,
+          (checkpoint) => this.describe(client, checkpoint, callSignal),
+        );
         return read.sort(byCheckpointAge);
       },
     );
@@ -772,11 +778,13 @@ export class LibvirtMachineStorageService implements LibvirtMachineStoragePort {
     ref: MachineRef,
     signal: AbortSignal,
   ): Promise<Loaded> {
-    const dom = await this.domain(client, ref, signal);
-    const { xml } = await client.domainGetXmlDesc(
-      { dom, flags: publicXml },
-      { signal },
-    );
+    const [dom, { xml }] = await together([
+      this.domain(client, ref, signal),
+      client.domainGetXmlDesc(
+        { dom: domainHandle(uuidBytes(ref.uuid)), flags: publicXml },
+        { signal },
+      ),
+    ]);
     return {
       dom,
       running: dom.id >= 0,

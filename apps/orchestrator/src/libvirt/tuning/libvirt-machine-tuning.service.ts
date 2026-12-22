@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { mapWithConcurrency } from '../../common/map-with-concurrency';
 import {
   DomainModificationImpact,
   DomainVcpuFlags,
@@ -38,8 +39,19 @@ import {
   type VcpuPlacement,
 } from '../contracts/libvirt-machine-tuning';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
+import { domainHandle } from '../inventory/handles';
+import {
+  READ_CONCURRENCY,
+  findMachine,
+  hasCode,
+  optionalRead,
+  slowCalls,
+  speculative,
+  together,
+  xmlReader,
+  type FoundMachine,
+} from '../inventory/read-calls';
 import { uuidBytes } from '../inventory/uuid';
-import { XmlParseError } from '../xml/xml-document';
 import {
   cpumapLength,
   decodeCpumap,
@@ -102,67 +114,30 @@ const unavailableCodes: ReadonlySet<number> = new Set([
   ErrorNumber.ERR_INVALID_ARG,
 ]);
 
-const isUnavailable = (error: unknown): boolean =>
-  error instanceof UnknownProcedureError ||
-  (error instanceof LibvirtError && unavailableCodes.has(error.code));
+const isRefused = hasCode(unavailableCodes);
 
 /** Runs a section's read; null when the host cannot answer it. Other failures fail the read. */
-const optional = async <T>(read: () => Promise<T>): Promise<T | null> => {
-  try {
-    return await read();
-  } catch (error) {
-    if (isUnavailable(error)) return null;
-    throw error;
-  }
-};
+const optional = optionalRead(
+  (error) => error instanceof UnknownProcedureError || isRefused(error),
+);
 
 /**
  * Runs one device's read; null on any libvirt refusal, because a device that
  * has no medium or no shaping support should not hide the others. A machine
  * that vanished still fails the read.
  */
-const perDevice = async <T>(read: () => Promise<T>): Promise<T | null> => {
-  try {
-    return await read();
-  } catch (error) {
-    if (
-      error instanceof LibvirtError &&
-      error.code !== ErrorNumber.ERR_NO_DOMAIN
-    )
-      return null;
-    throw error;
-  }
-};
+const perDevice = optionalRead(
+  (error) =>
+    error instanceof LibvirtError && error.code !== ErrorNumber.ERR_NO_DOMAIN,
+);
 
 /** Host facts that are nice to have: any libvirt refusal leaves them out. */
-const bestEffort = async <T>(read: () => Promise<T>): Promise<T | null> => {
-  try {
-    return await read();
-  } catch (error) {
-    if (error instanceof LibvirtError) return null;
-    throw error;
-  }
-};
+const bestEffort = optionalRead((error) => error instanceof LibvirtError);
 
-/** The XML could not be read: its text may hold paths, so it is not logged. */
-const parsed = <T>(read: () => T): T => {
-  try {
-    return read();
-  } catch (error) {
-    if (!(error instanceof XmlParseError)) throw error;
-    logger.warn("A machine's XML could not be read.");
-    throw new LibvirtAdapterError('Failed');
-  }
-};
+const parsed = xmlReader(logger, "A machine's XML could not be read.");
 
 const LIVE = DomainModificationImpact.LIVE;
 const CONFIG = DomainModificationImpact.CONFIG;
-
-interface Target {
-  dom: NonnullDomain;
-  running: boolean;
-  persistent: boolean;
-}
 
 /** What a write runs with, after the scope was checked against the machine's state. */
 interface WriteContext {
@@ -192,9 +167,12 @@ const readParams = async (
 /**
  * `LibvirtMachineTuningPort` on the host registry's call pool. A read is one
  * pooled read call with a longer deadline that asks libvirt for each section
- * on both sides (live and stored); a write is one lifecycle call that looks
- * the machine up, checks the scope against its state and the input against
- * the host, then makes one libvirt call. XML is read without `SECURE`.
+ * on both sides (live and stored), in three round trips: the machine, its XML
+ * and the host; then every section and the size of each parameter list; then
+ * the lists and the CPU pins, whose size only those answers give. A write is
+ * one lifecycle call that looks the machine up, checks the scope against its
+ * state and the input against the host, then makes one libvirt call. XML is
+ * read without `SECURE`.
  */
 @Injectable()
 export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
@@ -211,23 +189,41 @@ export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
       },
       async (client, callSignal) => {
         const options = { signal: callSignal };
-        const target = await this.target(client, ref, callSignal);
-        const { dom } = target;
-        const [host, xml] = await Promise.all([
+        const uuid = uuidBytes(ref.uuid);
+        const xmlOf = (flags: number) =>
+          speculative(
+            client.domainGetXmlDesc(
+              { dom: domainHandle(uuid), flags },
+              options,
+            ),
+          );
+        const liveXml = xmlOf(0);
+        const configXml = xmlOf(DomainXMLFlags.INACTIVE);
+        const [target, host] = await together([
+          findMachine(client, uuid, callSignal),
           this.hostFacts(client, callSignal),
-          this.xmlFacts(client, target, callSignal),
         ]);
+        const { dom } = target;
+        const factsOf = async (read: ReturnType<typeof xmlOf>) => {
+          const { xml } = await read;
+          return parsed(() => readTuningXml(xml));
+        };
+        const xml: TuningPair<TuningXmlFacts> = {
+          live: target.running ? await factsOf(liveXml) : null,
+          config: target.persistent ? await factsOf(configXml) : null,
+        };
         const maplen = cpumapLength(host.cpuCount);
-        const vcpus = await this.pair(target, async (flags) => ({
-          current: (await client.domainGetVcpusFlags({ dom, flags }, options))
-            .num,
-          maximum: (
-            await client.domainGetVcpusFlags(
+        const slow = slowCalls();
+        const vcpuCounts = this.pair(target, async (flags) => {
+          const [current, maximum] = await together([
+            client.domainGetVcpusFlags({ dom, flags }, options),
+            client.domainGetVcpusFlags(
               { dom, flags: flags | DomainVcpuFlags.MAXIMUM },
               options,
-            )
-          ).num,
-        }));
+            ),
+          ]);
+          return { current: current.num, maximum: maximum.num };
+        });
         const pinsOf = async (
           side: VcpuCounts | null,
           flags: number,
@@ -251,9 +247,8 @@ export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
           );
         };
         const [
-          liveVcpuPins,
-          configVcpuPins,
-          vcpuPlacement,
+          vcpus,
+          [liveVcpuPins, configVcpuPins, vcpuPlacement],
           emulatorPin,
           iothreads,
           scheduler,
@@ -261,10 +256,15 @@ export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
           numa,
           interfaces,
           disks,
-        ] = await Promise.all([
-          target.running ? pinsOf(vcpus.live, LIVE) : null,
-          target.persistent ? pinsOf(vcpus.config, CONFIG) : null,
-          this.placement(client, target, vcpus.live, callSignal),
+        ] = await together([
+          vcpuCounts,
+          vcpuCounts.then((counts) =>
+            together([
+              pinsOf(counts.live, LIVE),
+              pinsOf(counts.config, CONFIG),
+              this.placement(client, target, counts.live, callSignal),
+            ]),
+          ),
           this.pair(target, async (flags) => {
             const read = await client.domainGetEmulatorPinInfo(
               { dom, maplen, flags },
@@ -275,9 +275,8 @@ export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
               : decodeCpumap(read.cpumaps.subarray(0, maplen), host.cpuCount);
           }),
           this.pair(target, async (flags): Promise<IothreadPin[]> => {
-            const { info } = await client.domainGetIothreadInfo(
-              { dom, flags },
-              options,
+            const { info } = await slow(() =>
+              client.domainGetIothreadInfo({ dom, flags }, options),
             );
             return info
               .map(({ iothreadId, cpumap }) => ({
@@ -308,7 +307,7 @@ export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
             ),
           ),
           this.interfaces(client, dom, xml, callSignal),
-          this.disks(client, dom, xml, callSignal),
+          this.disks(client, dom, xml, slow, callSignal),
         ]);
         return {
           running: target.running,
@@ -638,7 +637,11 @@ export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
       ref.hostId,
       { procedure, kind: 'lifecycle', signal },
       async (client, callSignal): Promise<MachineTuningInputError | null> => {
-        const target = await this.target(client, ref, callSignal);
+        const target = await findMachine(
+          client,
+          uuidBytes(ref.uuid),
+          callSignal,
+        );
         if (scopeIncludesLive(checkedScope) && !target.running)
           throw new LibvirtAdapterError('InvalidState');
         if (checkedScope !== 'live' && !target.persistent)
@@ -722,26 +725,12 @@ export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
     return Math.max(1, read?.cells.length ?? 0);
   }
 
-  private async target(
-    client: LibvirtClient,
-    ref: MachineRef,
-    signal: AbortSignal,
-  ): Promise<Target> {
-    const options = { signal };
-    const { dom } = await client.domainLookupByUuid(
-      { uuid: uuidBytes(ref.uuid) },
-      options,
-    );
-    const { persistent } = await client.domainIsPersistent({ dom }, options);
-    return { dom, running: dom.id >= 0, persistent: persistent !== 0 };
-  }
-
   /** Reads a section live (running machines) and stored (persistent machines). */
   private async pair<T>(
-    target: Target,
+    target: FoundMachine,
     read: (flags: number) => Promise<T>,
   ): Promise<TuningPair<T>> {
-    const [live, config] = await Promise.all([
+    const [live, config] = await together([
       target.running ? optional(() => read(LIVE)) : null,
       target.persistent ? optional(() => read(CONFIG)) : null,
     ]);
@@ -753,32 +742,35 @@ export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
     signal: AbortSignal,
   ): Promise<HostTuningFacts> {
     const options = { signal };
-    const map = await client.nodeGetCpuMap(
-      { needMap: 1, needOnline: 1, flags: 0 },
-      options,
-    );
-    const cells = await bestEffort(() =>
-      client.nodeGetCellsFreeMemory(
-        { startCell: 0, maxcells: MAX_CELLS },
-        options,
+    const [map, cells, pages] = await together([
+      client.nodeGetCpuMap({ needMap: 1, needOnline: 1, flags: 0 }, options),
+      bestEffort(() =>
+        client.nodeGetCellsFreeMemory(
+          { startCell: 0, maxcells: MAX_CELLS },
+          options,
+        ),
       ),
-    );
+      together(
+        HUGE_PAGE_SIZES_KIB.map((sizeKib) =>
+          // Cell -1 is the whole host; a size the host lacks is refused on its own.
+          bestEffort(() =>
+            client.nodeGetFreePages(
+              { pages: [sizeKib], startCell: -1, cellCount: 1, flags: 0 },
+              options,
+            ),
+          ),
+        ),
+      ),
+    ]);
     const numaCells: HostNumaCell[] = (cells?.cells ?? []).map(
       (free, cell) => ({ cell, freeBytes: Number(free) }),
     );
-    const hugePages: HostHugePages[] = [];
-    for (const sizeKib of HUGE_PAGE_SIZES_KIB) {
-      // Cell -1 is the whole host; a size the host lacks is refused on its own.
-      const read = await bestEffort(() =>
-        client.nodeGetFreePages(
-          { pages: [sizeKib], startCell: -1, cellCount: 1, flags: 0 },
-          options,
-        ),
-      );
-      const free = read?.counts[0];
-      if (free !== undefined)
-        hugePages.push({ sizeKib, freePages: Number(free) });
-    }
+    const hugePages: HostHugePages[] = HUGE_PAGE_SIZES_KIB.flatMap(
+      (sizeKib, index) => {
+        const free = pages[index]?.counts[0];
+        return free === undefined ? [] : [{ sizeKib, freePages: Number(free) }];
+      },
+    );
     return {
       cpuCount: map.ret,
       onlineCpus: decodeCpumap(map.cpumap, map.ret),
@@ -787,25 +779,9 @@ export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
     };
   }
 
-  private async xmlFacts(
-    client: LibvirtClient,
-    { dom, running, persistent }: Target,
-    signal: AbortSignal,
-  ): Promise<TuningPair<TuningXmlFacts>> {
-    const read = async (flags: number): Promise<TuningXmlFacts> => {
-      const { xml } = await client.domainGetXmlDesc({ dom, flags }, { signal });
-      return parsed(() => readTuningXml(xml));
-    };
-    const [live, config] = await Promise.all([
-      running ? read(0) : null,
-      persistent ? read(DomainXMLFlags.INACTIVE) : null,
-    ]);
-    return { live, config };
-  }
-
   private async placement(
     client: LibvirtClient,
-    { dom, running }: Target,
+    { dom, running }: FoundMachine,
     live: VcpuCounts | null,
     signal: AbortSignal,
   ): Promise<VcpuPlacement[] | null> {
@@ -826,7 +802,7 @@ export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
 
   private async scheduler(
     client: LibvirtClient,
-    target: Target,
+    target: FoundMachine,
     signal: AbortSignal,
   ): Promise<MachineScheduler | null> {
     const { dom } = target;
@@ -865,25 +841,24 @@ export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
           ),
         ),
       );
-    return Promise.all(
-      macs.map(async (mac) => {
-        const [liveBandwidth, configBandwidth] = await Promise.all([
-          live.has(mac) ? read(mac, LIVE) : null,
-          config.has(mac) ? read(mac, CONFIG) : null,
-        ]);
-        return {
-          mac,
-          target: live.get(mac)?.target ?? null,
-          bandwidth: { live: liveBandwidth, config: configBandwidth },
-        };
-      }),
-    );
+    return mapWithConcurrency(macs, READ_CONCURRENCY, async (mac) => {
+      const [liveBandwidth, configBandwidth] = await together([
+        live.has(mac) ? read(mac, LIVE) : null,
+        config.has(mac) ? read(mac, CONFIG) : null,
+      ]);
+      return {
+        mac,
+        target: live.get(mac)?.target ?? null,
+        bandwidth: { live: liveBandwidth, config: configBandwidth },
+      };
+    });
   }
 
   private async disks(
     client: LibvirtClient,
     dom: NonnullDomain,
     xml: TuningPair<TuningXmlFacts>,
+    slow: ReturnType<typeof slowCalls>,
     signal: AbortSignal,
   ): Promise<DiskTuning[]> {
     const live = new Map(xml.live?.disks.map((d) => [d.target, d]) ?? []);
@@ -893,25 +868,25 @@ export class LibvirtMachineTuningService implements LibvirtMachineTuningPort {
       perDevice(async () =>
         blockIoTuneOf(
           await readParams((nparams) =>
-            client.domainGetBlockIoTune(
-              { dom, disk, nparams, flags },
-              { signal },
+            slow(() =>
+              client.domainGetBlockIoTune(
+                { dom, disk, nparams, flags },
+                { signal },
+              ),
             ),
           ),
         ),
       );
-    return Promise.all(
-      targets.map(async (target) => {
-        const [liveTune, configTune] = await Promise.all([
-          live.has(target) ? read(target, LIVE) : null,
-          config.has(target) ? read(target, CONFIG) : null,
-        ]);
-        return {
-          target,
-          device: (live.get(target) ?? config.get(target))?.device ?? 'disk',
-          ioTune: { live: liveTune, config: configTune },
-        };
-      }),
-    );
+    return mapWithConcurrency(targets, READ_CONCURRENCY, async (target) => {
+      const [liveTune, configTune] = await together([
+        live.has(target) ? read(target, LIVE) : null,
+        config.has(target) ? read(target, CONFIG) : null,
+      ]);
+      return {
+        target,
+        device: (live.get(target) ?? config.get(target))?.device ?? 'disk',
+        ioTune: { live: liveTune, config: configTune },
+      };
+    });
   }
 }

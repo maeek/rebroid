@@ -16,7 +16,9 @@ import type {
   NetworkLiveUpdate,
 } from '../contracts/libvirt-network-config';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
-import { formatUuid, parseUuid } from '../inventory/uuid';
+import { networkHandle } from '../inventory/handles';
+import { speculative, together } from '../inventory/read-calls';
+import { formatUuid, uuidBytes } from '../inventory/uuid';
 
 /** libvirt's internal feature number: the daemon reads `command` and `section` in API order. */
 const FEATURE_NETWORK_UPDATE_HAS_CORRECT_ORDER = 16;
@@ -42,7 +44,8 @@ const isoOf = (seconds: bigint): string | null =>
 
 /**
  * `LibvirtNetworkConfigPort` on the host registry's call pool. Reads are one
- * read call each; defining and live updates are lifecycle calls.
+ * read call and one round trip each; defining and live updates are lifecycle
+ * calls.
  */
 @Injectable()
 export class LibvirtNetworkConfigService implements LibvirtNetworkConfigPort {
@@ -53,25 +56,22 @@ export class LibvirtNetworkConfigService implements LibvirtNetworkConfigPort {
       ref.hostId,
       { procedure: 'networkGetXmlDesc', kind: 'read', signal },
       async (client, callSignal) => {
-        const net = await this.lookup(client, ref, callSignal);
-        const { active } = await client.networkIsActive(
-          { net },
-          { signal: callSignal },
+        const options = { signal: callSignal };
+        const net = networkHandle(uuidBytes(ref.uuid));
+        // Only an active network has a live side; one that is off ignores this read.
+        const running = speculative(
+          client.networkGetXmlDesc({ net, flags: 0 }, options),
         );
-        const { xml: config } = await client.networkGetXmlDesc(
-          { net, flags: NetworkXMLFlags.INACTIVE },
-          { signal: callSignal },
-        );
-        const live =
-          active !== 0
-            ? (
-                await client.networkGetXmlDesc(
-                  { net, flags: 0 },
-                  { signal: callSignal },
-                )
-              ).xml
-            : null;
-        return { name: net.name, active: active !== 0, config, live };
+        const [{ name }, { active }, { xml: config }] = await together([
+          this.lookup(client, ref, callSignal),
+          client.networkIsActive({ net }, options),
+          client.networkGetXmlDesc(
+            { net, flags: NetworkXMLFlags.INACTIVE },
+            options,
+          ),
+        ]);
+        const live = active !== 0 ? (await running).xml : null;
+        return { name, active: active !== 0, config, live };
       },
     );
   }
@@ -136,7 +136,7 @@ export class LibvirtNetworkConfigService implements LibvirtNetworkConfigPort {
       ref.hostId,
       { procedure: 'networkGetDhcpLeases', kind: 'read', signal },
       async (client, callSignal) => {
-        const net = await this.lookup(client, ref, callSignal);
+        const net = networkHandle(uuidBytes(ref.uuid));
         const { leases } = await client.networkGetDhcpLeases(
           { net, mac: null, needResults: 1, flags: 0 },
           { signal: callSignal },
@@ -160,8 +160,7 @@ export class LibvirtNetworkConfigService implements LibvirtNetworkConfigPort {
     ref: NetworkRef,
     signal: AbortSignal,
   ): Promise<NonnullNetwork> {
-    const uuid = parseUuid(ref.uuid);
-    if (!uuid) throw new LibvirtAdapterError('NotFound');
+    const uuid = uuidBytes(ref.uuid);
     const { net } = await client.networkLookupByUuid({ uuid }, { signal });
     return net;
   }

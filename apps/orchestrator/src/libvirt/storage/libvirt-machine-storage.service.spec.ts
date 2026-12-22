@@ -16,6 +16,7 @@ import {
 import { mapLibvirtError } from '../connection/error-mapping';
 import type { HostCallFunction } from '../connection/host-call';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
+import { domainHandle } from '../inventory/handles';
 import { parseUuid } from '../inventory/uuid';
 import { libvirtError } from '../testing/fake-libvirt';
 import {
@@ -200,7 +201,7 @@ describe('LibvirtMachineStorageService', () => {
     });
     expect(client.domainGetBlockInfo).toHaveBeenCalledTimes(1);
     expect(client.domainGetXmlDesc).toHaveBeenCalledWith(
-      { dom, flags: 0 },
+      { dom: domainHandle(dom.uuid), flags: 0 },
       expect.anything(),
     );
   });
@@ -353,7 +354,10 @@ describe('LibvirtMachineStorageService', () => {
     const stats = await service.jobStats(ref, { completed: true });
 
     expect(client.domainGetJobStats).toHaveBeenCalledWith(
-      { dom, flags: DomainGetJobStatsFlags.COMPLETED },
+      {
+        dom: domainHandle(dom.uuid),
+        flags: DomainGetJobStatsFlags.COMPLETED,
+      },
       expect.anything(),
     );
     expect(stats).toMatchObject({

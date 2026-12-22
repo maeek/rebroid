@@ -8,6 +8,7 @@ import {
 } from '@rebroid/libvirt-rpc';
 import { mapLibvirtError } from '../connection/error-mapping';
 import type { HostCallFunction } from '../connection/host-call';
+import { domainHandle } from '../inventory/handles';
 import { parseUuid } from '../inventory/uuid';
 import { fakeDomainCapabilities } from '../testing/fake-domain-capabilities';
 import { libvirtError } from '../testing/fake-libvirt';
@@ -141,7 +142,7 @@ describe('LibvirtMachineInsightsService', () => {
     });
     // The running side is read without what the hypervisor fills in at start.
     expect(client.domainGetXmlDesc).toHaveBeenCalledWith(
-      { dom, flags: DomainXMLFlags.MIGRATABLE },
+      { dom: domainHandle(dom.uuid), flags: DomainXMLFlags.MIGRATABLE },
       expect.anything(),
     );
   });
