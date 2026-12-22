@@ -18,9 +18,12 @@ import { orchestratorAppLifecycleClient } from '../../lifecycle-client'
 import { requestApplicationCloneAction } from './clone-actions'
 import {
   deleteApplicationProfileAction,
+  deleteApplicationsAction,
   requestApplicationDeletionAction,
   requestApplicationStartAction,
-  requestApplicationStopAction
+  requestApplicationStopAction,
+  startApplicationsAction,
+  stopApplicationsAction
 } from './lifecycle-actions'
 import type { AndroidApplication } from '@/shared/contracts/application'
 
@@ -42,6 +45,7 @@ vi.mock('../../lifecycle-client', () => ({
 }))
 
 const id = '98a530d6-a45d-466a-9cb4-c023067c4971'
+const secondId = '1fc7af3e-3a9d-4c83-b077-35513d85d8ef'
 
 describe('application lifecycle acknowledgements', () => {
   let directory: string
@@ -233,6 +237,35 @@ describe('application lifecycle acknowledgements', () => {
     })
     await expect(requestApplicationStopAction(id)).resolves.toMatchObject({ ok: false, error: { code: 'forbidden' } })
     expect(orchestratorAppLifecycleClient.stopApplication).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [startApplicationsAction, orchestratorAppLifecycleClient.startApplication, 'application.start'],
+    [stopApplicationsAction, orchestratorAppLifecycleClient.stopApplication, 'application.stop'],
+    [deleteApplicationsAction, orchestratorAppCatalogClient.deleteApplication, 'application.delete']
+  ] as const)('checks, runs and records each device of a bulk action on its own: %#', async (bulk, client, action) => {
+    vi.mocked(orchestratorAppCatalogClient.getApplication)
+      .mockReset()
+      .mockImplementation(appId =>
+        Promise.resolve({
+          id: appId,
+          ownerUserId: 'owner',
+          runtime: { image: 'fixture', resources: {}, inactivityTimeoutSeconds: null }
+        } as unknown as AndroidApplication)
+      )
+    vi.mocked(client as (appId: string) => Promise<unknown>).mockImplementation(appId =>
+      appId === secondId
+        ? Promise.reject(new OrchestratorRequestError('Busy', 409))
+        : Promise.resolve({ id: appId, name: 'App', status: 'stopped', lifecycleStage: 'stopped', message: null })
+    )
+    await expect(bulk([id, secondId, 'not-a-device'])).resolves.toMatchObject({
+      ok: true,
+      data: [{ ok: true }, { ok: false, error: { code: 'conflict' } }, { ok: false, error: { code: 'not_found' } }]
+    })
+    expect(client).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(recordAuditEvent).mock.calls.map(([event]) => [event.action, event.resourceId])).toEqual([
+      [action, id]
+    ])
   })
 
   it('starts the current profile for an empty profile input without the switch permission', async () => {

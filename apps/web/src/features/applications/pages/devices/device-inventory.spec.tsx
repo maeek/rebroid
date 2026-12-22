@@ -31,9 +31,12 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => 
 }))
 const deviceActions = vi.hoisted(() => ({ start: vi.fn() }))
 vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions', () => ({
-  requestApplicationStartAction: deviceActions.start,
+  requestApplicationStartAction: vi.fn(),
   requestApplicationStopAction: vi.fn(),
-  requestApplicationDeletionAction: vi.fn()
+  requestApplicationDeletionAction: vi.fn(),
+  startApplicationsAction: deviceActions.start,
+  stopApplicationsAction: vi.fn(),
+  deleteApplicationsAction: vi.fn()
 }))
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),

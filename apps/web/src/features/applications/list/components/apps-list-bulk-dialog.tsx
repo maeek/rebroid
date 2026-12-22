@@ -12,7 +12,7 @@ export const AppsListBulkDialog = () => {
   const {
     activeBulkApps,
     bulkAction,
-    bulkProgress,
+    bulkRun,
     closeBulkAction,
     closePendingAppAction,
     confirmBulkAction,
@@ -29,7 +29,7 @@ export const AppsListBulkDialog = () => {
 
   const selectedAction = bulkAction ?? 'delete'
   const pendingAction = pendingAppAction?.action ?? 'delete'
-  const confirmedApps = bulkProgress?.apps ?? activeBulkApps
+  const confirmedApps = bulkRun?.apps ?? activeBulkApps
   const appCount = confirmedApps.length
   let stopTargets = confirmedApps
   if (bulkAction !== 'stop') stopTargets = pendingAppAction?.action === 'stop' ? [pendingAppAction.app] : []
@@ -49,7 +49,7 @@ export const AppsListBulkDialog = () => {
         description={
           selectedAction === 'stop'
             ? stop.description
-            : deleteDescription(bulkProgress?.removeDataOnDelete ?? removeDataOnDelete, true)
+            : deleteDescription(bulkRun?.removeDataOnDelete ?? removeDataOnDelete, true)
         }
         details={selectedAction === 'stop' ? (stop.details ?? selectedDetails) : selectedDetails}
         tone={dialogTones[selectedAction]}
@@ -63,21 +63,7 @@ export const AppsListBulkDialog = () => {
           }
         }}
         onConfirm={() => void confirmBulkAction()}
-      >
-        {bulkProgress ? (
-          <p
-            role='status'
-            aria-atomic='true'
-            className='text-sm tabular-nums text-foreground-muted'
-          >
-            {t('progress', {
-              accepted: bulkProgress.accepted,
-              pending: appCount - bulkProgress.accepted - bulkProgress.failed,
-              failed: bulkProgress.failed
-            })}
-          </p>
-        ) : null}
-      </ConfirmMutationDialog>
+      />
       <ConfirmMutationDialog
         open={pendingAppAction !== null}
         title={

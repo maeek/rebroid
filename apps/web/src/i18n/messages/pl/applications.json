@@ -1154,17 +1154,14 @@
     "bulkResult": {
       "start": {
         "failedTitle": "Nie udało się uruchomić części aplikacji",
-        "failedDescription": "{count, plural, one {# żądanie uruchomienia nie powiodło się.} few {# żądania uruchomienia nie powiodły się.} many {# żądań uruchomienia nie powiodło się.} other {# żądania uruchomienia nie powiodło się.}}",
         "requested": "Wysłano żądanie uruchomienia wybranych aplikacji"
       },
       "stop": {
         "failedTitle": "Nie udało się zatrzymać części aplikacji",
-        "failedDescription": "{count, plural, one {# żądanie zatrzymania nie powiodło się.} few {# żądania zatrzymania nie powiodły się.} many {# żądań zatrzymania nie powiodło się.} other {# żądania zatrzymania nie powiodło się.}}",
         "requested": "Wysłano żądanie zatrzymania wybranych aplikacji"
       },
       "delete": {
         "failedTitle": "Nie udało się usunąć części aplikacji",
-        "failedDescription": "{count, plural, one {# żądanie usunięcia nie powiodło się.} few {# żądania usunięcia nie powiodły się.} many {# żądań usunięcia nie powiodło się.} other {# żądania usunięcia nie powiodło się.}}",
         "requested": "Wysłano żądanie usunięcia wybranych aplikacji"
       }
     },
@@ -1186,8 +1183,7 @@
       "sendingStop": "Wysyłanie żądań zatrzymania…",
       "sendingDelete": "Wysyłanie żądań usunięcia…",
       "stopping": "Zatrzymywanie…",
-      "deleting": "Usuwanie…",
-      "progress": "Przyjęte: {accepted, number} · oczekujące: {pending, number} · nieudane: {failed, number}"
+      "deleting": "Usuwanie…"
     },
     "selection": {
       "actions": "Działania",

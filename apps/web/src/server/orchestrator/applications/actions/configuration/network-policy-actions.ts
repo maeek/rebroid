@@ -1,5 +1,6 @@
 'use server'
 
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
@@ -86,6 +87,8 @@ export const applyNetworkPolicyAction = async (applicationId: string) =>
       logLabel: 'applyNetworkPolicyAction failed'
     }
   )
+
+export const applyNetworkPoliciesAction = async (ids: string[]) => runBulk(ids, applyNetworkPolicyAction)
 
 export const reconcileNetworkPoliciesAction = async () => {
   const user = await getCurrentUserContext()

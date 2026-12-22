@@ -1,33 +1,34 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
 import {
-  requestApplicationDeletionAction,
-  requestApplicationStopAction
+  deleteApplicationsAction,
+  stopApplicationsAction
 } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
-import { actionOk } from '@/shared/actions/action-result'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { galleryPreviewApplications } from '../apps-gallery-preview-data'
 import { AppsListBulkDialog } from './apps-list-bulk-dialog'
 import { AppsListProvider, type BulkAction } from './apps-list-context'
 import { useAppsListController } from './use-apps-list-controller'
 
-const refreshPage = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
-  useRouter: () => ({ refresh: refreshPage })
+  useRouter: () => ({ refresh: vi.fn() })
 }))
-vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: undefined, isFetched: false }) }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/lib/http/bff', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/http/bff')>()),
+  getBff: vi.fn(() => new Promise(() => {})),
   sendBff: vi.fn()
 }))
 vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions', () => ({
-  requestApplicationStartAction: vi.fn(),
-  requestApplicationStopAction: vi.fn(),
-  requestApplicationDeletionAction: vi.fn()
+  startApplicationsAction: vi.fn(),
+  stopApplicationsAction: vi.fn(),
+  deleteApplicationsAction: vi.fn()
 }))
 
 const apps = ['Alpha', 'Beta', 'Gamma'].map(name => ({
@@ -38,6 +39,10 @@ const apps = ['Alpha', 'Beta', 'Gamma'].map(name => ({
   lifecycleStage: 'ready' as const,
   running: true
 }))
+
+beforeEach(() => {
+  vi.mocked(toast).mockClear()
+})
 
 const Fixture = ({ action }: { action: BulkAction }) => {
   const { contextValue } = useAppsListController({
@@ -72,25 +77,21 @@ const Fixture = ({ action }: { action: BulkAction }) => {
 it.each([
   ['stop', 'Stop'],
   ['delete', 'Delete']
-] as const)('keeps confirmed targets and reports each %s request as it settles', async (action, verb) => {
+] as const)('keeps the confirmed targets while one %s request runs and reports it once', async (action, verb) => {
   vi.mocked(sendBff).mockResolvedValue({ Alpha: 'temporary-lost', Beta: 'persistent-kept', Gamma: 'runtime-kept' })
-  const accepted = Promise.withResolvers<void>()
-  const failed = Promise.withResolvers<void>()
-  const last = Promise.withResolvers<void>()
-  const requests = new Map([
-    ['Alpha', accepted.promise],
-    ['Beta', failed.promise],
-    ['Gamma', last.promise]
-  ])
-  vi.mocked(requestApplicationStopAction).mockImplementation(async id => {
-    await requests.get(id)
-    return actionOk({ status: 'running', lifecycleStage: 'stopping', message: null })
+  const answered = Promise.withResolvers<void>()
+  const refused = actionError({ message: 'Beta is busy.', code: 'conflict' })
+  vi.mocked(stopApplicationsAction).mockImplementation(async () => {
+    await answered.promise
+    const accepted = actionOk({ status: 'running' as const, lifecycleStage: 'stopping' as const, message: null })
+    return actionOk([accepted, refused, accepted])
   })
-  vi.mocked(requestApplicationDeletionAction).mockImplementation(async id => {
-    await requests.get(id)
-    return actionOk({ id, deleted: false, cleanupQueued: true, removedData: false })
+  vi.mocked(deleteApplicationsAction).mockImplementation(async () => {
+    await answered.promise
+    const accepted = actionOk({ id: 'queued', deleted: false, cleanupQueued: true, removedData: false })
+    return actionOk([accepted, refused, accepted])
   })
-  render(<Fixture action={action} />)
+  render(<Fixture action={action} />, { wrapper: QueryClientWrapper })
   fireEvent.click(screen.getByRole('button', { name: 'Select all' }))
   fireEvent.click(screen.getByRole('button', { name: 'Open confirmation' }))
   const dialog = await screen.findByRole('dialog', { name: `${verb} 3 selected apps?` })
@@ -105,24 +106,19 @@ it.each([
   } else {
     expect(within(dialog).getByText('Alpha, Beta, Gamma')).toBeInTheDocument()
   }
-  expect(within(dialog).getByRole('status')).toHaveTextContent('0 accepted · 3 pending · 0 failed')
+  expect(toast).not.toHaveBeenCalled()
 
   await act(() => {
-    accepted.resolve()
-    failed.reject(new Error('Unavailable'))
-    return Promise.allSettled([accepted.promise, failed.promise])
-  })
-  expect(within(dialog).getByRole('status')).toHaveTextContent('1 accepted · 1 pending · 1 failed')
-  const request = action === 'stop' ? requestApplicationStopAction : requestApplicationDeletionAction
-  expect(request).toHaveBeenCalledTimes(3)
-  for (const call of vi.mocked(request).mock.calls) expect(call.at(-1)).toEqual({ refreshPages: false })
-  expect(refreshPage).not.toHaveBeenCalled()
-
-  await act(() => {
-    last.resolve()
-    return last.promise
+    answered.resolve()
+    return answered.promise
   })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(screen.getByLabelText('Selected IDs')).toHaveTextContent('Beta')
-  expect(refreshPage).toHaveBeenCalledTimes(1)
+  const request = action === 'stop' ? stopApplicationsAction : deleteApplicationsAction
+  expect(request).toHaveBeenCalledExactlyOnceWith(['Alpha', 'Beta', 'Gamma'])
+  expect(screen.getByLabelText('Selected IDs')).toHaveTextContent(/^Beta$/)
+  expect(toast).toHaveBeenCalledExactlyOnceWith({
+    variant: 'danger',
+    title: `Some apps could not be ${action === 'stop' ? 'stopped' : 'deleted'}`,
+    description: expect.stringMatching(/^2 succeeded, 1 failed\. .*Beta is busy\.$/) as string
+  })
 })

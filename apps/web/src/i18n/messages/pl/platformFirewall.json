@@ -45,7 +45,6 @@
     "allSynced": "Zsynchronizowano reguły zapory",
     "allSyncedDescription": "Zapora odświeżyła reguły na podstawie zapisanych zasad i usunęła nieaktualne reguły.",
     "partialTitle": "Nie udało się potwierdzić części reguł zapory",
-    "partialDescription": "Zsynchronizowano: {synced, number}. Do ponowienia pozostają zaznaczone: {failed, number}.",
     "selectedSynced": "Zsynchronizowano zaznaczone reguły zapory",
     "failed": "Nie udało się zsynchronizować reguł zapory",
     "failedFallback": "Sprawdź usługę zapory i spróbuj ponownie."

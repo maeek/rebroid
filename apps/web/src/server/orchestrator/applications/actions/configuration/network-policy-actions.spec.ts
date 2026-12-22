@@ -9,6 +9,7 @@ import { orchestratorAppNetworkPolicyClient } from '../../network-policy-client'
 import { enforceResourceQuotas } from '../../safety'
 import { submitCreateApplicationAction, updateApplicationAction } from './create-update-actions'
 import {
+  applyNetworkPoliciesAction,
   applyNetworkPolicyAction,
   reconcileNetworkPoliciesAction,
   updateNetworkPolicyAction
@@ -184,6 +185,18 @@ describe('network policy actions', () => {
     expect(orchestratorAppNetworkPolicyClient.updateNetworkPolicy).toHaveBeenCalledWith(networkPolicyAppId, input, true)
     expect(orchestratorAppNetworkPolicyClient.applyNetworkPolicy).toHaveBeenCalledWith(networkPolicyAppId)
     expect(requireFeature).not.toHaveBeenCalled()
+  })
+
+  it('applies the policy of each selected device and reports each one', async () => {
+    const deniedId = '715145a8-936a-4db3-a825-f50efedceddf'
+    vi.mocked(orchestratorAppCatalogClient.getApplication).mockImplementation(id =>
+      Promise.resolve({ id, ownerUserId: id === deniedId ? 'owner-2' : 'owner-1' } as never)
+    )
+    expect(await applyNetworkPoliciesAction([deniedId, networkPolicyAppId])).toMatchObject({
+      ok: true,
+      data: [{ ok: false }, { ok: true, data: { id: networkPolicyAppId } }]
+    })
+    expect(orchestratorAppNetworkPolicyClient.applyNetworkPolicy).toHaveBeenCalledExactlyOnceWith(networkPolicyAppId)
   })
 
   it('sends the group egress decision and reports a denied update', async () => {

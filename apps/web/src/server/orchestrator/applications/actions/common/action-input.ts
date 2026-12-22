@@ -75,6 +75,3 @@ export const runtimeFileName = z
   .min(1)
   .max(255)
   .refine(fileName => !/[/\0]/.test(fileName) && fileName !== '.' && fileName !== '..')
-
-/** Options of a lifecycle action that a bulk change sends once per device. */
-export const lifecycleActionOptions = z.strictObject({ refreshPages: z.boolean().optional() }).optional()

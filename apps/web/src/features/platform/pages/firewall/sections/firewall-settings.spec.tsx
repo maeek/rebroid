@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import {
-  applyNetworkPolicyAction,
+  applyNetworkPoliciesAction,
   reconcileNetworkPoliciesAction
 } from '@/server/orchestrator/applications/actions/configuration/network-policy-actions'
 import { actionOk, actionError } from '@/shared/actions/action-result'
@@ -13,7 +13,7 @@ const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/applications/actions/configuration/network-policy-actions', () => ({
-  applyNetworkPolicyAction: vi.fn(),
+  applyNetworkPoliciesAction: vi.fn(),
   reconcileNetworkPoliciesAction: vi.fn()
 }))
 const applications = [applicationPreview, { ...applicationPreview, id: 'reports', name: 'Reports worker' }]
@@ -56,9 +56,9 @@ describe('Network policies workflow', () => {
   })
 
   it('retains only failed policies for retry after a partial bulk failure', async () => {
-    vi.mocked(applyNetworkPolicyAction)
-      .mockResolvedValueOnce(actionOk(applicationPreview))
-      .mockResolvedValueOnce(actionError({ message: 'Unavailable' }))
+    vi.mocked(applyNetworkPoliciesAction).mockResolvedValue(
+      actionOk([actionOk(applicationPreview), actionError({ message: 'Unavailable', code: 'conflict' })])
+    )
     render(
       <FirewallSettings initialApplications={[{ ...applicationPreview, ownerUsername: 'alice' }, applications[1]]} />
     )
@@ -68,9 +68,13 @@ describe('Network policies workflow', () => {
     expect(screen.getByRole('link', { name: 'Inventory worker · alice' })).toBeVisible()
     expect(within(screen.getByRole('row', { name: /Inventory worker/ })).getByRole('checkbox')).not.toBeChecked()
     expect(within(screen.getByRole('row', { name: /Reports worker/ })).getByRole('checkbox')).toBeChecked()
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ variant: 'danger', description: '1 synced. 1 remain selected for retry.' })
-    )
+    expect(applyNetworkPoliciesAction).toHaveBeenCalledExactlyOnceWith([applicationPreview.id, 'reports'])
+    expect(toast).toHaveBeenCalledExactlyOnceWith({
+      variant: 'danger',
+      title: 'Some firewall rules could not be confirmed',
+      description: expect.stringMatching(/^1 succeeded, 1 failed\. .*Unavailable$/) as string
+    })
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
   it('keeps a failed policy selected when its new enforcement state falls outside the filter', async () => {
@@ -94,7 +98,7 @@ describe('Network policies workflow', () => {
         }
       }
     }
-    vi.mocked(applyNetworkPolicyAction).mockResolvedValue(actionOk(failed))
+    vi.mocked(applyNetworkPoliciesAction).mockResolvedValue(actionOk([actionOk(failed)]))
     render(<FirewallSettings initialApplications={[running, applications[1]]} />)
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
     const drawer = await screen.findByRole('dialog')
@@ -109,9 +113,15 @@ describe('Network policies workflow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sync 1 selected' }))
 
     expect(await screen.findByText('Needs attention')).toBeVisible()
+    expect(toast).toHaveBeenCalledExactlyOnceWith({
+      variant: 'danger',
+      title: 'Some firewall rules could not be confirmed',
+      description: 'Firewall unavailable'
+    })
+    expect(refresh).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Sync 1 selected' }))
-    await waitFor(() => expect(applyNetworkPolicyAction).toHaveBeenCalledTimes(2))
-    expect(applyNetworkPolicyAction).toHaveBeenLastCalledWith(running.id)
+    await waitFor(() => expect(applyNetworkPoliciesAction).toHaveBeenCalledTimes(2))
+    expect(applyNetworkPoliciesAction).toHaveBeenLastCalledWith([running.id])
     expect(reconcileNetworkPoliciesAction).not.toHaveBeenCalled()
   })
 

@@ -8,10 +8,9 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
-  applyNetworkPolicyAction,
+  applyNetworkPoliciesAction,
   reconcileNetworkPoliciesAction
 } from '@/server/orchestrator/applications/actions/configuration/network-policy-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { outboundAccessMode, type OutboundAccessMode } from '@/shared/model/network/outbound-policy'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -22,6 +21,7 @@ import {
   dataGridFilterValueOptions
 } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { reportBulkResults, runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import {
@@ -33,6 +33,7 @@ import {
   sortFirewallApplications
 } from '../model/firewall-settings-model'
 import { useFirewallPolicyColumns } from '../ui/firewall-policy-columns'
+import type { BulkItemResult } from '@/shared/actions/bulk-action-results'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { SortingState } from '@tanstack/react-table'
 
@@ -42,6 +43,15 @@ const isAccessMode = (value: string): value is OutboundAccessMode => accessModes
 
 const matchesAccess = (application: FirewallPolicyApplication, filter: string) =>
   filter === 'all' || outboundAccessMode(application.network.policy) === filter
+
+/** Applying a policy can succeed without the firewall confirming it, which counts as a failure here. */
+const confirmedEnforcement = (result: BulkItemResult<FirewallPolicyApplication>): typeof result => {
+  if (!('ok' in result) || !result.ok) return result
+  const { tone, description } = firewallPolicyEnforcement(result.data)
+  if (tone !== 'danger' && tone !== 'warning') return result
+  const reported = tone === 'danger' ? result.data.network.policy.result?.message : undefined
+  return { status: 'rejected', reason: new Error(reported ?? description) }
+}
 
 export const FirewallSettings = ({
   initialApplications,
@@ -97,77 +107,67 @@ export const FirewallSettings = ({
   const { selectedIds, setSelectedIds } = useRowSelection(sortedApplications)
   const selectedApplications = selectedFirewallApplicationsFromIds(sortedApplications, selectedIds)
 
-  const syncRules = async (targets: 'all' | FirewallPolicyApplication[]) => {
-    if (mutationPending.current || refreshing) return
-    mutationPending.current = true
-    setReconciling(true)
+  const refreshPage = () => startRefresh(() => router.refresh())
+
+  const syncAll = async () => {
     try {
-      if (targets === 'all') {
-        await reconcileNetworkPoliciesAction()
-        startRefresh(() => router.refresh())
-        toast({
-          title: t('sync.allSynced'),
-          description: t('sync.allSyncedDescription'),
-          variant: 'success'
-        })
-        return
-      }
-      const results = await Promise.allSettled(
-        targets.map(async application => {
-          const updated = unwrapActionResult(await applyNetworkPolicyAction(application.id))
-          return {
-            ...updated,
-            ownerUsername: updated.ownerUserId === application.ownerUserId ? application.ownerUsername : undefined
-          }
-        })
-      )
-      const updated = results.flatMap(result => (result.status === 'fulfilled' ? [result.value] : []))
-      const failedIds = new Set(
-        targets
-          .filter((_, index) => {
-            const result = results[index]
-            if (result?.status !== 'fulfilled') return true
-            const { tone } = firewallPolicyEnforcement(result.value)
-            return tone === 'danger' || tone === 'warning'
-          })
-          .map(application => application.id)
-      )
-      const failedUpdates = updated.filter(application => failedIds.has(application.id))
-      if (failedUpdates.some(application => !matchesAccess(application, accessFilter))) setAccessFilter('all')
-      if (
-        runtimeFilter !== 'all' &&
-        failedUpdates.some(application => application.status.currentStatus !== runtimeFilter)
-      ) {
-        setRuntimeFilter('all')
-      }
-      if (
-        enforcementFilter !== 'all' &&
-        failedUpdates.some(application => firewallPolicyEnforcement(application).label !== enforcementFilter)
-      ) {
-        setEnforcementFilter('all')
-      }
-      if (filterFirewallApplications(failedUpdates, submittedSearch).length !== failedUpdates.length) {
-        setSearch('')
-        setSubmittedSearch('')
-      }
-      setApplications(current => mergeFirewallApplications(current, updated))
-      setSelectedIds(failedIds)
-      const syncedCount = targets.length - failedIds.size
-      toast(
-        failedIds.size > 0
-          ? {
-              title: t('sync.partialTitle'),
-              description: t('sync.partialDescription', { synced: syncedCount, failed: failedIds.size }),
-              variant: 'danger'
-            }
-          : { title: t('sync.selectedSynced'), variant: 'success' }
-      )
+      await reconcileNetworkPoliciesAction()
+      refreshPage()
+      toast({
+        title: t('sync.allSynced'),
+        description: t('sync.allSyncedDescription'),
+        variant: 'success'
+      })
     } catch (error) {
       toast({
         title: t('sync.failed'),
         ...failureText.toastFields(error, t('sync.failedFallback')),
         variant: 'danger'
       })
+    }
+  }
+
+  const syncSelected = async (targets: FirewallPolicyApplication[]) => {
+    const results = await runBulkItems(targets, items => applyNetworkPoliciesAction(items.map(({ id }) => id)))
+    const updated = results.flatMap((result, index) => {
+      if (!('ok' in result) || !result.ok) return []
+      const { ownerUserId, ownerUsername } = targets[index]
+      return [{ ...result.data, ownerUsername: result.data.ownerUserId === ownerUserId ? ownerUsername : undefined }]
+    })
+    const syncedIds = reportBulkResults(failureText, targets, results.map(confirmedEnforcement), {
+      successTitle: t('sync.selectedSynced'),
+      failureTitle: t('sync.partialTitle')
+    })
+    const failedUpdates = updated.filter(application => !syncedIds.has(application.id))
+    if (failedUpdates.some(application => !matchesAccess(application, accessFilter))) setAccessFilter('all')
+    if (
+      runtimeFilter !== 'all' &&
+      failedUpdates.some(application => application.status.currentStatus !== runtimeFilter)
+    ) {
+      setRuntimeFilter('all')
+    }
+    if (
+      enforcementFilter !== 'all' &&
+      failedUpdates.some(application => firewallPolicyEnforcement(application).label !== enforcementFilter)
+    ) {
+      setEnforcementFilter('all')
+    }
+    if (filterFirewallApplications(failedUpdates, submittedSearch).length !== failedUpdates.length) {
+      setSearch('')
+      setSubmittedSearch('')
+    }
+    setApplications(current => mergeFirewallApplications(current, updated))
+    setSelectedIds(new Set(targets.flatMap(({ id }) => (syncedIds.has(id) ? [] : [id]))))
+    // A failed request may have applied rules without saying so.
+    if (updated.length < targets.length) refreshPage()
+  }
+
+  const syncRules = async () => {
+    if (mutationPending.current || refreshing) return
+    mutationPending.current = true
+    setReconciling(true)
+    try {
+      await (selectedApplications.length ? syncSelected(selectedApplications) : syncAll())
     } finally {
       mutationPending.current = false
       setReconciling(false)
@@ -247,7 +247,7 @@ export const FirewallSettings = ({
           disabled={loading || syncDisabled}
           pending={reconciling}
           pendingLabel={t('sync.pending')}
-          onClick={() => void syncRules(selectedApplications.length ? selectedApplications : 'all')}
+          onClick={() => void syncRules()}
         >
           <IconShieldCheck className='size-4' />
           {selectedApplications.length ? t('sync.selected', { count: selectedApplications.length }) : t('sync.all')}

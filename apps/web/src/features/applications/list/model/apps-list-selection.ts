@@ -1,14 +1,7 @@
 import { isAppStartable } from '@/shared/model/applications/app-gallery-status'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
-import type { useTranslations } from 'next-intl'
 
 type AppsListBulkAction = 'stop' | 'delete'
-
-type AppsListOperationToast = {
-  title: string
-  description?: string
-  variant?: 'danger'
-}
 
 export const deriveAppsListSelection = ({
   apps,
@@ -46,36 +39,3 @@ export const deriveAppsListSelection = ({
     stoppableSelectedApps
   }
 }
-
-export const fulfilledBulkDeleteAppIds = (results: PromiseSettledResult<string>[]) =>
-  results
-    .filter((result): result is PromiseFulfilledResult<string> => result.status === 'fulfilled')
-    .map(result => result.value)
-
-/** Translates the bulk result toasts (`applications.list.bulkResult`). */
-export type BulkResultTranslator = ReturnType<typeof useTranslations<'applications.list.bulkResult'>>
-
-const summarize = (t: BulkResultTranslator, action: 'start' | 'stop' | 'delete', failedCount: number) =>
-  failedCount > 0
-    ? {
-        title: t(`${action}.failedTitle`),
-        description: t(`${action}.failedDescription`, { count: failedCount }),
-        variant: 'danger' as const
-      }
-    : { title: t(`${action}.requested`) }
-
-export const summarizeBulkStopAppsResult = (
-  t: BulkResultTranslator,
-  results: PromiseSettledResult<unknown>[]
-): AppsListOperationToast => summarize(t, 'stop', results.filter(result => result.status === 'rejected').length)
-
-export const summarizeBulkStartAppsResult = (
-  t: BulkResultTranslator,
-  results: PromiseSettledResult<unknown>[]
-): AppsListOperationToast => summarize(t, 'start', results.filter(result => result.status === 'rejected').length)
-
-export const summarizeBulkDeleteAppsResult = (
-  t: BulkResultTranslator,
-  results: PromiseSettledResult<unknown>[],
-  removedIds: string[]
-): AppsListOperationToast => summarize(t, 'delete', results.length - removedIds.length)

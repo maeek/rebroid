@@ -1154,17 +1154,14 @@
     "bulkResult": {
       "start": {
         "failedTitle": "Some apps could not be started",
-        "failedDescription": "{count, plural, one {# start request failed.} other {# start requests failed.}}",
         "requested": "Start requested for selected apps"
       },
       "stop": {
         "failedTitle": "Some apps could not be stopped",
-        "failedDescription": "{count, plural, one {# stop request failed.} other {# stop requests failed.}}",
         "requested": "Stop requested for selected apps"
       },
       "delete": {
         "failedTitle": "Some apps could not be deleted",
-        "failedDescription": "{count, plural, one {# delete request failed.} other {# delete requests failed.}}",
         "requested": "Removal requested for selected apps"
       }
     },
@@ -1186,8 +1183,7 @@
       "sendingStop": "Sending stop requests…",
       "sendingDelete": "Sending delete requests…",
       "stopping": "Stopping…",
-      "deleting": "Deleting…",
-      "progress": "{accepted, number} accepted · {pending, number} pending · {failed, number} failed"
+      "deleting": "Deleting…"
     },
     "selection": {
       "actions": "Actions",

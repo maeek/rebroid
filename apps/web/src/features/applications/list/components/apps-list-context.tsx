@@ -5,18 +5,14 @@ export type BulkAction = 'stop' | 'delete'
 /** Start runs at once; Stop and Delete ask first. */
 export type BulkRunAction = BulkAction | 'start'
 export type PendingAppAction = { action: BulkAction; app: AppGalleryItem }
-export type BulkAppProgress = {
-  apps: AppGalleryItem[]
-  removeDataOnDelete: boolean
-  accepted: number
-  failed: number
-}
+/** What a running bulk action was confirmed for. The list itself changes while it runs. */
+export type BulkRun = { apps: AppGalleryItem[]; removeDataOnDelete: boolean }
 
 export type AppsListContextValue = {
   activeBulkApps: AppGalleryItem[]
   allSelected: boolean
   bulkAction: BulkAction | null
-  bulkProgress: BulkAppProgress | null
+  bulkRun: BulkRun | null
   canStart: boolean
   canStop: boolean
   canDelete: boolean
