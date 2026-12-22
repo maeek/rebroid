@@ -110,12 +110,14 @@ export class DockerSidecarApiService
    * Pushes display feature state to a reachable sidecar. Covers a sidecar that
    * was already running when the orchestrator started and one that restarted
    * on its own and lost its snapshot. An unreachable sidecar stays pending.
+   * It also runs while Android is off, because the sidecar keeps running then.
    */
   @Cron('*/15 * * * * *', {
     name: 'display-sidecar-features',
     waitForCompletion: true,
   })
   async reconcileFeatures() {
+    if (!this.features.isInstalled('feature.docker')) return;
     if (await this.probeHealth()) return;
     await this.synchronizeFeatures().catch(() => undefined);
   }

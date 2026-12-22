@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  Logger,
-  OnApplicationBootstrap,
-  OnModuleDestroy,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type Dockerode from 'dockerode';
 import { platformContainerFromInfo } from '../utils/platform-container.utils';
 import { DockerEngineService } from '../engine/services/docker-engine.service';
@@ -22,7 +17,6 @@ import {
 import {
   DockerInventoryEvents,
   dockerInventoryTopics,
-  type DockerContainerLifecycleEvent,
   type DockerInventoryTopic,
 } from './docker-inventory-events';
 
@@ -62,9 +56,7 @@ const snapshot = <T>(
  * writes made through the engine invalidate every snapshot at once.
  */
 @Injectable()
-export class DockerInventoryService
-  implements OnApplicationBootstrap, OnModuleDestroy
-{
+export class DockerInventoryService {
   private readonly containers = snapshot<PlatformContainer>('container');
   private readonly managedContainers =
     snapshot<ManagedContainerSummary>('container');
@@ -74,9 +66,6 @@ export class DockerInventoryService
   // Volume rows list the containers that mount them.
   private readonly volumes = snapshot<InventoryVolume>('volume', 'container');
   private readonly events: DockerInventoryEvents;
-  private readonly lifecycleListeners = new Set<
-    (event: DockerContainerLifecycleEvent) => void
-  >();
 
   constructor(private readonly engine: DockerEngineService) {
     this.events = new DockerInventoryEvents(
@@ -87,31 +76,15 @@ export class DockerInventoryService
           ...{ abortSignal: signal },
         }),
       new Logger(DockerInventoryService.name),
-      (event) => {
-        for (const listener of this.lifecycleListeners) listener(event);
-      },
     );
   }
 
-  /**
-   * Calls the listener when a container starts or stops, while the Docker
-   * events stream is connected. Events missed during an outage are not replayed.
-   * Returns a function that removes the listener.
-   */
-  onContainerLifecycle(
-    listener: (event: DockerContainerLifecycleEvent) => void,
-  ) {
-    this.lifecycleListeners.add(listener);
-    return () => {
-      this.lifecycleListeners.delete(listener);
-    };
-  }
-
-  onApplicationBootstrap() {
+  /** Opens the Docker events stream and keeps it open until `unwatch`. */
+  watch() {
     this.events.start();
   }
 
-  onModuleDestroy() {
+  unwatch() {
     this.events.stop();
   }
 

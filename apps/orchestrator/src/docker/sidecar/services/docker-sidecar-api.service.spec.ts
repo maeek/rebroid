@@ -28,7 +28,7 @@ describe('DockerSidecarApiService', () => {
     jest.restoreAllMocks();
   });
 
-  const service = () =>
+  const service = (engineInstalled = true) =>
     new DockerSidecarApiService(
       {
         get: jest.fn((key: string) =>
@@ -62,6 +62,7 @@ describe('DockerSidecarApiService', () => {
           ],
         })),
         markSynchronization: jest.fn(),
+        isInstalled: () => engineInstalled,
       } as never,
     );
 
@@ -206,6 +207,12 @@ describe('DockerSidecarApiService', () => {
       4,
       'applied',
     );
+  });
+
+  it('does not look for a sidecar while the deployment has no engine', async () => {
+    global.fetch = jest.fn();
+    await service(false).reconcileFeatures();
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('leaves features pending while the sidecar is unreachable', async () => {

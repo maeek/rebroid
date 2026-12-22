@@ -299,7 +299,7 @@ describe('Docker display inventory', () => {
       .spyOn(engine.streamDocker, 'getEvents')
       .mockResolvedValueOnce(events as never)
       .mockRejectedValue(new Error('connect ENOENT'));
-    inventory.onApplicationBootstrap();
+    inventory.watch();
     await jest.advanceTimersByTimeAsync(0);
     expect(getEvents).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -350,7 +350,7 @@ describe('Docker display inventory', () => {
     await jest.advanceTimersByTimeAsync(1);
     await inventory.listNetworks();
     expect(listNetworks).toHaveBeenCalledTimes(3);
-    inventory.onModuleDestroy();
+    inventory.unwatch();
   });
 
   it('treats a read that overlaps an event as already changed', async () => {
@@ -360,7 +360,7 @@ describe('Docker display inventory', () => {
     jest
       .spyOn(engine.streamDocker, 'getEvents')
       .mockResolvedValue(events as never);
-    inventory.onApplicationBootstrap();
+    inventory.watch();
     await jest.advanceTimersByTimeAsync(0);
 
     let release!: (value: Dockerode.ContainerInfo[]) => void;
@@ -378,7 +378,7 @@ describe('Docker display inventory', () => {
     release([container]);
     await Promise.all([read, fresh]);
     expect(listContainers).toHaveBeenCalledTimes(2);
-    inventory.onModuleDestroy();
+    inventory.unwatch();
   });
 
   it('lists volumes with the containers that mount them and rereads them on volume events', async () => {
@@ -442,7 +442,7 @@ describe('Docker display inventory', () => {
         ],
       },
     ]);
-    inventory.onApplicationBootstrap();
+    inventory.watch();
     await jest.advanceTimersByTimeAsync(0);
 
     await expect(inventory.listVolumes()).resolves.toEqual([
@@ -481,7 +481,7 @@ describe('Docker display inventory', () => {
     await jest.advanceTimersByTimeAsync(1_000);
     await inventory.listVolumes();
     expect(listVolumes).toHaveBeenCalledTimes(2);
-    inventory.onModuleDestroy();
+    inventory.unwatch();
   });
 
   it('returns an oversized inventory without retaining it', async () => {

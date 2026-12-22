@@ -27,16 +27,6 @@ const retryMaxMs = 30_000;
 /** A stream that lived this long resets the retry backoff. */
 const stableStreamMs = 5_000;
 
-/** Container actions after which its mounted volumes may hold different data. */
-const lifecycleContainerActions = new Set(['start', 'die']);
-
-/** A container started or stopped. Labels come from the event, when Docker sends them. */
-export type DockerContainerLifecycleEvent = {
-  id: string;
-  action: 'start' | 'die';
-  labels: Record<string, string>;
-};
-
 type Logger = {
   log(message: string): void;
   warn(message: string): void;
@@ -69,9 +59,6 @@ export class DockerInventoryEvents {
       signal: AbortSignal,
     ) => Promise<NodeJS.ReadableStream>,
     private readonly logger: Logger,
-    private readonly onContainerLifecycle?: (
-      event: DockerContainerLifecycleEvent,
-    ) => void,
   ) {}
 
   get isWatching() {
@@ -132,10 +119,12 @@ export class DockerInventoryEvents {
     const finish = (error?: unknown) => {
       if (ended) return;
       ended = true;
-      if (performance.now() - connectedAt >= stableStreamMs) this.failures = 0;
       stream.removeListener('data', onData);
-      this.setWatching(false);
       destroy(stream);
+      // A stopped stream can end after the next one is up.
+      if (signal.aborted) return;
+      if (performance.now() - connectedAt >= stableStreamMs) this.failures = 0;
+      this.setWatching(false);
       this.retry(signal, error);
     };
     const onData = (chunk: Buffer | string) => {
@@ -180,37 +169,8 @@ export class DockerInventoryEvents {
         return;
       }
       this.generations.container += 1;
-      this.reportLifecycle(record, action);
     } else if (type === 'image' || type === 'network' || type === 'volume') {
       this.generations[type] += 1;
-    }
-  }
-
-  private reportLifecycle(record: Record<string, unknown>, action: unknown) {
-    if (!this.onContainerLifecycle || typeof action !== 'string') return;
-    if (!lifecycleContainerActions.has(action)) return;
-    const actor =
-      record.Actor && typeof record.Actor === 'object'
-        ? (record.Actor as { ID?: unknown; Attributes?: unknown })
-        : {};
-    const id = actor.ID ?? record.id;
-    if (typeof id !== 'string' || !id) return;
-    const labels: Record<string, string> = {};
-    if (actor.Attributes && typeof actor.Attributes === 'object') {
-      for (const [key, value] of Object.entries(actor.Attributes)) {
-        if (typeof value === 'string') labels[key] = value;
-      }
-    }
-    try {
-      this.onContainerLifecycle({
-        id,
-        action: action as DockerContainerLifecycleEvent['action'],
-        labels,
-      });
-    } catch (error) {
-      this.logger.warn(
-        `A container lifecycle listener failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
     }
   }
 

@@ -69,6 +69,7 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
     .mockResolvedValue({ stdout: 'device', stderr: '', exitCode: 0 });
   const revokeDisplaySessions = jest.fn();
   const flags = { android: false, engine: true };
+  const subscribers = new Set<() => void>();
   const service = new DockerSidecarService(
     config,
     engine,
@@ -85,10 +86,20 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
     {
       isEnabled: () => flags.android,
       isInstalled: () => flags.engine,
+      subscribe: (listener: () => void) => {
+        subscribers.add(listener);
+        return () => subscribers.delete(listener);
+      },
     } as never,
   );
+  const setAndroid = async (on: boolean) => {
+    flags.android = on;
+    for (const listener of subscribers) listener();
+    await new Promise(setImmediate);
+  };
   return {
     flags,
+    setAndroid,
     revokeDisplaySessions,
     service,
     container,
@@ -173,6 +184,43 @@ describe('viewer revocation', () => {
 
     flags.android = true;
     await expect(service.revokeDisplaySessions(['a'])).rejects.toBe(refused);
+  });
+});
+
+describe('automatic start', () => {
+  it('starts the sidecar each time Android turns on and leaves it running', async () => {
+    const { service, container, setAndroid } = setup(undefined, false, true);
+    service.onApplicationBootstrap();
+    await setAndroid(false);
+    expect(container.start).not.toHaveBeenCalled();
+
+    await setAndroid(true);
+    await setAndroid(true);
+    expect(container.start).toHaveBeenCalledTimes(1);
+
+    await setAndroid(false);
+    expect(container.start).toHaveBeenCalledTimes(1);
+    await setAndroid(true);
+    expect(container.start).toHaveBeenCalledTimes(2);
+
+    service.onModuleDestroy();
+    await setAndroid(false);
+    await setAndroid(true);
+    expect(container.start).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts at boot while Android is on, unless autostart is disabled', async () => {
+    for (const autoStart of [true, false]) {
+      const { service, container, flags, setAndroid } = setup(
+        undefined,
+        false,
+        autoStart,
+      );
+      flags.android = true;
+      service.onApplicationBootstrap();
+      await setAndroid(true);
+      expect(container.start).toHaveBeenCalledTimes(autoStart ? 1 : 0);
+    }
   });
 });
 

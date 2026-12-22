@@ -7,6 +7,8 @@ import { DockerFeatureSupportService } from './health/services/docker-feature-su
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { DockerImageRuntimeModule } from './images/docker-image-runtime.module';
 import { DockerImagesModule } from './images/docker-images.module';
+import { DockerInventoryModule } from './inventory/docker-inventory.module';
+import { DockerInventoryWatchService } from './inventory/docker-inventory-watch.service';
 import { DockerNetworksModule } from './networks/docker-networks.module';
 import { DockerPruneModule } from './prune/docker-prune.module';
 import { DockerResourcesModule } from './resources/docker-resources.module';
@@ -27,11 +29,13 @@ import { RUNTIME_HOST_CAPABILITIES } from '../device-runtime/contracts/runtime-h
     DockerPruneModule,
     DockerSidecarModule,
     DockerEgressModule,
+    DockerInventoryModule,
     FeatureFlagsModule,
   ],
   providers: [
     DockerHealthService,
     DockerFeatureSupportService,
+    DockerInventoryWatchService,
     { provide: DOCKER_HEALTH, useExisting: DockerHealthService },
     { provide: RUNTIME_HOST_CAPABILITIES, useExisting: DockerHealthService },
   ],

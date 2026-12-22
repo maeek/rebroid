@@ -5,13 +5,7 @@ const flush = async () => {
   for (let turn = 0; turn < 10; turn++) await Promise.resolve();
 };
 
-function setup(
-  onContainer?: (event: {
-    id: string;
-    action: string;
-    labels: Record<string, string>;
-  }) => void,
-) {
+function setup() {
   const streams: PassThrough[] = [];
   const open = jest.fn((signal: AbortSignal) => {
     const stream = new PassThrough();
@@ -20,7 +14,7 @@ function setup(
     return Promise.resolve(stream);
   });
   const logger = { log: jest.fn(), warn: jest.fn() };
-  const events = new DockerInventoryEvents(open, logger, onContainer);
+  const events = new DockerInventoryEvents(open, logger);
   const send = (event: object) =>
     streams.at(-1)?.write(`${JSON.stringify(event)}\n`);
   return { events, open, streams, logger, send };
@@ -48,38 +42,6 @@ describe(DockerInventoryEvents.name, () => {
     await flush();
     expect(events.version(['container'])).not.toBe(containers);
     expect(events.version(['network'])).toBe(networks);
-    events.stop();
-  });
-
-  it('reports container starts and stops with their labels', async () => {
-    const seen: unknown[] = [];
-    const { events, send } = setup((event) => seen.push(event));
-    events.start();
-    await flush();
-
-    send({
-      Type: 'container',
-      Action: 'start',
-      Actor: {
-        ID: 'one',
-        Attributes: { name: 'a', 'com.rebroid.managed': 'true' },
-      },
-    });
-    send({ Type: 'container', Action: 'die', Actor: { ID: 'two' } });
-    send({ Type: 'container', Action: 'health_status', Actor: { ID: 'two' } });
-    send({ Type: 'container', Action: 'create', Actor: { ID: 'three' } });
-    send({ Type: 'volume', Action: 'create', Actor: { ID: 'data' } });
-    send({ Type: 'container', Action: 'die' });
-    await flush();
-
-    expect(seen).toEqual([
-      {
-        id: 'one',
-        action: 'start',
-        labels: { name: 'a', 'com.rebroid.managed': 'true' },
-      },
-      { id: 'two', action: 'die', labels: {} },
-    ]);
     events.stop();
   });
 
@@ -136,5 +98,30 @@ describe(DockerInventoryEvents.name, () => {
     await jest.advanceTimersByTimeAsync(60_000);
     expect(open).toHaveBeenCalledTimes(3);
     expect(events.version(['container'])).toBeNull();
+  });
+
+  it('keeps the new stream when the stopped one ends late', async () => {
+    jest.useFakeTimers();
+    const { events, open } = setup();
+    const late = new PassThrough();
+    open.mockResolvedValueOnce(late);
+    events.start();
+    await flush();
+    const before = events.version(['container']);
+
+    events.stop();
+    events.start();
+    await flush();
+    const after = events.version(['container']);
+    expect(after).not.toBeNull();
+    expect(after).not.toBe(before);
+
+    late.end();
+    late.resume();
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(late.destroyed).toBe(true);
+    expect(events.version(['container'])).toBe(after);
+    expect(open).toHaveBeenCalledTimes(2);
+    events.stop();
   });
 });

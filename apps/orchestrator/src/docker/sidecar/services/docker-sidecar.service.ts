@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { connectionNeverMade } from '../../../common/errors/connection-never-made';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
@@ -39,7 +44,11 @@ interface DiscoveredSidecar {
 
 @Injectable()
 export class DockerSidecarService
-  implements OnModuleInit, DockerSidecarNetworkPort, DockerSidecarShellPort
+  implements
+    OnApplicationBootstrap,
+    OnModuleDestroy,
+    DockerSidecarNetworkPort,
+    DockerSidecarShellPort
 {
   private readonly logger = new Logger(DockerSidecarService.name);
   private readonly displaySidecarContainerId?: string;
@@ -56,6 +65,8 @@ export class DockerSidecarService
   private readonly sidecarMutation = new DockerOperationQueue();
   private discoveredSidecarId?: string;
   private observedAdbTargetGeneration = 0;
+  private androidOn = false;
+  private unsubscribeFeatures?: () => void;
   private observedSidecar?: { id: string; startedAt?: string };
 
   constructor(
@@ -128,12 +139,25 @@ export class DockerSidecarService
     };
   }
 
-  onModuleInit() {
-    if (!this.displaySidecarAutoStart) {
-      return;
-    }
+  onApplicationBootstrap() {
+    if (!this.displaySidecarAutoStart) return;
+    this.unsubscribeFeatures = this.features.subscribe(() =>
+      this.startWithAndroid(),
+    );
+    this.startWithAndroid();
+  }
 
-    void this.initializeSidecarOnStartup().catch((error) => {
+  onModuleDestroy() {
+    this.unsubscribeFeatures?.();
+  }
+
+  /** Starts the sidecar each time Android becomes available. Turning Android off leaves it running. */
+  private startWithAndroid() {
+    const wasOn = this.androidOn;
+    this.androidOn = this.features.isEnabled('feature.android');
+    if (wasOn || !this.androidOn) return;
+
+    void this.initializeSidecar().catch((error) => {
       this.displaySidecarLastError = this.engine.errorMessage(error);
       this.logger.warn(
         `Display sidecar was not started automatically: ${this.displaySidecarLastError}`,
@@ -529,7 +553,7 @@ export class DockerSidecarService
     };
   }
 
-  private async initializeSidecarOnStartup() {
+  private async initializeSidecar() {
     return this.queueSidecarMutation(async () => {
       const sidecar = await this.ensureSidecarUnlocked();
       if (!sidecar) {
