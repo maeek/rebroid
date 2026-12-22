@@ -11,9 +11,11 @@ import {
   removeVirtualMachineNetworksAction,
   setVirtualMachineNetworkAutostartAction,
   startVirtualMachineNetworksAction,
-  stopVirtualMachineNetworksAction
+  stopVirtualMachineNetworksAction,
+  updateVirtualMachineNetworkConfigAction
 } from './network-actions'
 import type { ActionResult } from '@/shared/actions/action-result'
+import type { VirtualMachineNetworkSettings } from '@/shared/contracts/virtual-machines'
 
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
@@ -177,7 +179,8 @@ describe('network actions', () => {
     )
     expect(
       await readNetworksAttachedMachinesAction([
-        { hostId, networkName: 'default' },
+        // libvirt allows longer names than Rebroid gives.
+        { hostId, networkName: 'x'.repeat(255) },
         { hostId: 'lab-2', networkName: 'default' },
         { hostId, networkName: '' }
       ])
@@ -223,6 +226,17 @@ describe('network actions', () => {
       expect(fetchMock).not.toHaveBeenCalled()
     })
 
+    it.each([
+      ['a long name', { name: 'x'.repeat(64) }, 'name'],
+      ['an unknown field of a part', { ipv4: { ...input.ipv4, gateway: '192.168.50.1' } }, 'ipv4.gateway']
+    ])('names the field of %s', async (_label, change, field) => {
+      expect(await createVirtualMachineNetworkAction(hostId, { ...input, ...change })).toMatchObject({
+        ok: false,
+        error: { code: 'validation', fieldErrors: { [field]: [expect.any(String)] } }
+      })
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
     it('words a taken name with the action’s own message and keeps raw failures out', async () => {
       fetchMock.mockResolvedValueOnce(
         Response.json({ code: 'conflict', message: 'raw upstream detail' }, { status: 409 })
@@ -246,6 +260,53 @@ describe('network actions', () => {
       signIn(false)
       expect(await createVirtualMachineNetworkAction(hostId, input)).toMatchObject({ ok: false })
       expect(await only(removeVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({ ok: false })
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('configuration', () => {
+    const settings = {
+      forward: { mode: 'nat', device: null, interfaces: [], natPorts: null },
+      bridge: { name: 'virbr0', stp: true, delay: 0 },
+      mtu: null,
+      domain: { name: null, localOnly: false },
+      ips: [{ family: 'ipv4', address: '192.168.50.1', prefix: 24, dhcp: null }],
+      dns: { enabled: true, forwarders: [], hosts: [] },
+      portGroups: [],
+      bandwidth: { inbound: null, outbound: null }
+    } satisfies VirtualMachineNetworkSettings
+    const update = (change: object) =>
+      updateVirtualMachineNetworkConfigAction(hostId, uuid, { expectedRevision: 'r', ...change })
+
+    it('puts the settings and returns what the host stored, whatever its size', async () => {
+      // Made with virsh: longer and larger than a request may be.
+      const stored = { ...settings, domain: { name: 'x'.repeat(300), localOnly: false }, mtu: 2 ** 33 }
+      const config = {
+        revision: 'r2',
+        name: 'default',
+        active: true,
+        xml: '<x/>',
+        settings: stored,
+        restartPending: false
+      }
+      fetchMock.mockResolvedValueOnce(Response.json({ config: { ...config, later: 1 }, live: 'applied' }))
+      expect(await update({ settings: { ...settings, bridge: { ...settings.bridge, name: ' virbr0 ' } } })).toEqual({
+        ok: true,
+        requestId: 'request-id',
+        data: { config, live: 'applied' }
+      })
+      expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/networks/${uuid}/config`)
+      expect(lastCall().init.method).toBe('PUT')
+      expect(JSON.parse(String(lastCall().init.body))).toEqual({ expectedRevision: 'r', settings })
+    })
+
+    it.each([
+      ['settings and XML together', { settings, xml: '<network/>' }],
+      ['neither settings nor XML', {}],
+      ['a value over its limit', { settings: { ...settings, mtu: 2 ** 32 } }],
+      ['an unknown field of a part', { settings: { ...settings, dns: { ...settings.dns, more: 1 } } }]
+    ])('rejects %s before calling the orchestrator', async (_label, change) => {
+      expect(await update(change)).toMatchObject({ ok: false, error: { code: 'validation' } })
       expect(fetchMock).not.toHaveBeenCalled()
     })
   })

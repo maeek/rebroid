@@ -15,6 +15,7 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+import type { Network } from '@rebroid/core/virtual-machines/networks';
 import { MACHINE_NAME_PATTERN } from '@rebroid/libvirt-adapter/contracts';
 import {
   cpuModes,
@@ -27,7 +28,7 @@ import {
 import { osPresetIds } from '../provisioning/os-presets';
 import { HostReadStatusDto } from './host-read-status.dto';
 import { MachineActionResponseDto } from './machine-action.dto';
-import { NetworkDto, StoragePoolDto, VolumeDto } from './host-inventory.dto';
+import { StoragePoolDto, VolumeDto } from './host-inventory.dto';
 
 export class VolumeRefDto {
   @ApiProperty({ format: 'uuid' }) poolUuid!: string;
@@ -256,7 +257,11 @@ export class CreationOptionsDto {
     description: 'The volumes of the running pools.',
   })
   volumes!: VolumeDto[];
-  @ApiProperty({ type: NetworkDto, isArray: true }) networks!: NetworkDto[];
+  @ApiProperty({
+    type: 'array',
+    items: { $ref: '#/components/schemas/NetworkDto' },
+  })
+  networks!: Network[];
 }
 
 export class RemovalVolumeDto {

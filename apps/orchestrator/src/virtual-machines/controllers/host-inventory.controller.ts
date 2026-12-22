@@ -1,8 +1,11 @@
 import { Get, Param } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import {
+  type NetworkList,
+  networkListSchema,
+} from '@rebroid/core/virtual-machines/networks';
+import {
   networkDto,
-  NetworkListDto,
   storagePoolDto,
   StoragePoolListDto,
   volumeDto,
@@ -22,11 +25,11 @@ export class HostInventoryController {
 
   @Get('networks')
   @ApiOperation({ summary: 'A host’s networks.' })
-  @ApiOkResponse({ type: NetworkListDto })
+  @ApiOkResponse({ standardSchema: networkListSchema })
   networks(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
-  ): NetworkListDto {
+  ): NetworkList {
     const { host, networks } = this.model.listNetworks(caller, hostId);
     return {
       host: hostReadStatusDto(host),

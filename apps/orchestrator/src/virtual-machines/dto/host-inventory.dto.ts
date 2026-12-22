@@ -1,8 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { Network } from '@rebroid/core/virtual-machines/networks';
 import type {
-  DhcpRange,
-  NetworkForwardMode,
-  NetworkIpRange,
   NetworkSummary,
   StoragePoolState,
   StoragePoolSummary,
@@ -11,19 +9,6 @@ import type {
 } from '@rebroid/libvirt-adapter/contracts';
 import { HostReadStatusDto } from './host-read-status.dto';
 import { InventoryWarningDto } from './machine.dto';
-
-const forwardModes = [
-  'isolated',
-  'nat',
-  'route',
-  'open',
-  'bridge',
-  'private',
-  'vepa',
-  'passthrough',
-  'hostdev',
-  'other',
-] as const satisfies readonly NetworkForwardMode[];
 
 const poolTypes = [
   'dir',
@@ -49,34 +34,6 @@ const poolStates = [
   'degraded',
   'inaccessible',
 ] as const satisfies readonly StoragePoolState[];
-
-class DhcpRangeDto {
-  @ApiProperty() start!: string;
-  @ApiProperty() end!: string;
-}
-
-class NetworkIpRangeDto {
-  @ApiProperty({ enum: ['ipv4', 'ipv6'] }) family!: 'ipv4' | 'ipv6';
-  @ApiProperty() address!: string;
-  @ApiProperty({ type: Number, nullable: true }) prefix!: number | null;
-  @ApiProperty({ type: DhcpRangeDto, isArray: true })
-  dhcpRanges!: DhcpRange[];
-}
-
-export class NetworkDto {
-  @ApiProperty() hostId!: string;
-  @ApiProperty() uuid!: string;
-  @ApiProperty() name!: string;
-  @ApiProperty({ enum: ['active', 'inactive'] }) state!: 'active' | 'inactive';
-  @ApiProperty() autostart!: boolean;
-  @ApiProperty({ enum: forwardModes, nullable: true })
-  forward!: NetworkForwardMode | null;
-  @ApiProperty({ type: String, nullable: true }) bridge!: string | null;
-  @ApiProperty({ type: NetworkIpRangeDto, isArray: true })
-  ipRanges!: NetworkIpRange[];
-  @ApiPropertyOptional({ type: InventoryWarningDto })
-  warning?: InventoryWarningDto;
-}
 
 export class StoragePoolDto {
   @ApiProperty() hostId!: string;
@@ -106,11 +63,6 @@ export class VolumeDto {
   warning?: InventoryWarningDto;
 }
 
-export class NetworkListDto {
-  @ApiProperty({ type: HostReadStatusDto }) host!: HostReadStatusDto;
-  @ApiProperty({ type: NetworkDto, isArray: true }) networks!: NetworkDto[];
-}
-
 export class StoragePoolListDto {
   @ApiProperty({ type: HostReadStatusDto }) host!: HostReadStatusDto;
   @ApiProperty({ type: StoragePoolDto, isArray: true })
@@ -130,7 +82,7 @@ export class VolumeListDto {
   refreshedAt!: string | null;
 }
 
-export const networkDto = (network: NetworkSummary): NetworkDto =>
+export const networkDto = (network: NetworkSummary): Network =>
   structuredClone(network);
 
 export const storagePoolDto = (pool: StoragePoolSummary): StoragePoolDto =>

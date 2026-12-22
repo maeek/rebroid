@@ -1,4 +1,13 @@
 import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
+import {
+  createNetworkResponseSchema,
+  networkActionResponseSchema,
+  networkConfigSchema,
+  networkConfigUpdateResponseSchema,
+  networkDhcpLeaseListSchema,
+  networkListSchema,
+  networkXmlResponseSchema
+} from '@rebroid/core/virtual-machines/networks'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { groupDefinitionErrors } from '@/shared/model/virtual-machines/machine-definition-errors'
@@ -35,13 +44,6 @@ import {
   machinePulsesSchema,
   machineStatsReadSchema,
   machineXmlSchema,
-  networkActionResponseSchema,
-  networkCreateResponseSchema,
-  networkListSchema,
-  networkXmlSchema,
-  networkConfigSchema,
-  networkConfigUpdateSchema,
-  networkDhcpLeaseListSchema,
   storagePoolActionResponseSchema,
   storagePoolListSchema,
   volumeListSchema
@@ -310,7 +312,7 @@ export const orchestratorVirtualMachinesClient = {
 
   /** Defines a NAT or isolated network and optionally starts it. A taken name is a 409. */
   createNetwork(caller: VirtualMachineCaller, hostId: string, input: CreateVirtualMachineNetworkInput) {
-    return jsonRequest(`${hostPath(hostId)}/networks`, 'POST', input, networkCreateResponseSchema, {
+    return jsonRequest(`${hostPath(hostId)}/networks`, 'POST', input, createNetworkResponseSchema, {
       headers: virtualMachineCallerHeaders(caller)
     })
   },
@@ -321,7 +323,7 @@ export const orchestratorVirtualMachinesClient = {
   },
 
   getNetworkXml(caller: VirtualMachineCaller, hostId: string, uuid: string) {
-    return emptyRequest(`${networkPath(hostId, uuid)}/xml`, networkXmlSchema, scoped(caller))
+    return emptyRequest(`${networkPath(hostId, uuid)}/xml`, networkXmlResponseSchema, scoped(caller))
   },
 
   /** The stored definition with its revision and structured settings. */
@@ -337,9 +339,15 @@ export const orchestratorVirtualMachinesClient = {
     change: VirtualMachineNetworkConfigChange
   ) {
     try {
-      return await jsonRequest(`${networkPath(hostId, uuid)}/config`, 'PUT', change, networkConfigUpdateSchema, {
-        headers: virtualMachineCallerHeaders(caller)
-      })
+      return await jsonRequest(
+        `${networkPath(hostId, uuid)}/config`,
+        'PUT',
+        change,
+        networkConfigUpdateResponseSchema,
+        {
+          headers: virtualMachineCallerHeaders(caller)
+        }
+      )
     } catch (error) {
       const refused = error instanceof OrchestratorRequestError ? error.details?.definitionErrors : undefined
       if (!refused) throw error

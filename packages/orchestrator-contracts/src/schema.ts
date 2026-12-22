@@ -7695,16 +7695,9 @@ export interface components {
             /** @description Machines that lost their owner. */
             cleared: number;
         };
-        DhcpRangeDto: {
-            start: string;
-            end: string;
-        };
-        NetworkIpRangeDto: {
-            /** @enum {string} */
-            family: "ipv4" | "ipv6";
-            address: string;
-            prefix: number | null;
-            dhcpRanges: components["schemas"]["DhcpRangeDto"][];
+        NetworkListDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            networks: components["schemas"]["NetworkDto"][];
         };
         NetworkDto: {
             hostId: string;
@@ -7719,9 +7712,16 @@ export interface components {
             ipRanges: components["schemas"]["NetworkIpRangeDto"][];
             warning?: components["schemas"]["InventoryWarningDto"];
         };
-        NetworkListDto: {
-            host: components["schemas"]["HostReadStatusDto"];
-            networks: components["schemas"]["NetworkDto"][];
+        NetworkIpRangeDto: {
+            /** @enum {string} */
+            family: "ipv4" | "ipv6";
+            address: string;
+            prefix: number | null;
+            dhcpRanges: components["schemas"]["DhcpRangeDto"][];
+        };
+        DhcpRangeDto: {
+            start: string;
+            end: string;
         };
         MachineHardwareDto: {
             /** Format: uuid */
@@ -7774,22 +7774,6 @@ export interface components {
              */
             refreshedAt: string | null;
         };
-        NetworkDhcpRangeDto: {
-            /** @example 192.168.50.100 */
-            start: string;
-            /** @example 192.168.50.200 */
-            end: string;
-        };
-        NetworkIpv4Dto: {
-            /**
-             * @description The network’s own address on the host.
-             * @example 192.168.50.1
-             */
-            address: string;
-            prefix: number;
-            /** @description The DHCP range; absent or null runs no DHCP. */
-            dhcp?: components["schemas"]["NetworkDhcpRangeDto"] | null;
-        };
         CreateNetworkDto: {
             /** @example lab */
             name: string;
@@ -7802,6 +7786,22 @@ export interface components {
             autostart: boolean;
             /** @description Whether to start the network after defining it. */
             start: boolean;
+        };
+        NetworkIpv4Dto: {
+            /**
+             * @description The network’s own address on the host.
+             * @example 192.168.50.1
+             */
+            address: string;
+            prefix: number;
+            /** @description The DHCP range; absent or null runs no DHCP. */
+            dhcp?: components["schemas"]["NetworkDhcpRangeDto"] | null;
+        };
+        NetworkDhcpRangeDto: {
+            /** @example 192.168.50.100 */
+            start: string;
+            /** @example 192.168.50.200 */
+            end: string;
         };
         CreateNetworkResponseDto: {
             host: components["schemas"]["HostReadStatusDto"];
@@ -7824,83 +7824,6 @@ export interface components {
             /** @description Whether libvirt starts the network when its host starts. */
             enabled: boolean;
         };
-        NetworkNatPortsDto: {
-            start: number;
-            end: number;
-        };
-        NetworkForwardSettingsDto: {
-            /** @enum {string} */
-            mode: "isolated" | "nat" | "route" | "open" | "bridge" | "private" | "vepa" | "passthrough";
-            device: string | null;
-            interfaces: string[];
-            natPorts: components["schemas"]["NetworkNatPortsDto"] | null;
-        };
-        NetworkBridgeSettingsDto: {
-            name: string | null;
-            stp: boolean;
-            delay: number | null;
-        };
-        NetworkDomainSettingsDto: {
-            name: string | null;
-            localOnly: boolean;
-        };
-        NetworkDhcpRangeSettingsDto: {
-            start: string;
-            end: string;
-        };
-        NetworkDhcpHostDto: {
-            mac: string | null;
-            name: string | null;
-            ip: string;
-        };
-        NetworkDhcpSettingsDto: {
-            ranges: components["schemas"]["NetworkDhcpRangeSettingsDto"][];
-            hosts: components["schemas"]["NetworkDhcpHostDto"][];
-        };
-        NetworkIpSettingsDto: {
-            /** @enum {string} */
-            family: "ipv4" | "ipv6";
-            address: string;
-            prefix: number;
-            dhcp: components["schemas"]["NetworkDhcpSettingsDto"] | null;
-        };
-        NetworkDnsHostDto: {
-            ip: string;
-            hostnames: string[];
-        };
-        NetworkDnsSettingsDto: {
-            enabled: boolean;
-            forwarders: string[];
-            hosts: components["schemas"]["NetworkDnsHostDto"][];
-        };
-        NetworkRateDto: {
-            /** @description Average rate in KiB/s. */
-            average: number;
-            /** @description Peak rate in KiB/s. */
-            peak: number | null;
-            /** @description Burst size in KiB. */
-            burst: number | null;
-        };
-        NetworkBandwidthDto: {
-            inbound: components["schemas"]["NetworkRateDto"] | null;
-            outbound: components["schemas"]["NetworkRateDto"] | null;
-        };
-        NetworkPortGroupDto: {
-            name: string;
-            isDefault: boolean;
-            vlanTag: number | null;
-            bandwidth: components["schemas"]["NetworkBandwidthDto"] | null;
-        };
-        NetworkSettingsDto: {
-            forward: components["schemas"]["NetworkForwardSettingsDto"];
-            bridge: components["schemas"]["NetworkBridgeSettingsDto"];
-            mtu: number | null;
-            domain: components["schemas"]["NetworkDomainSettingsDto"];
-            ips: components["schemas"]["NetworkIpSettingsDto"][];
-            dns: components["schemas"]["NetworkDnsSettingsDto"];
-            portGroups: components["schemas"]["NetworkPortGroupDto"][];
-            bandwidth: components["schemas"]["NetworkBandwidthDto"];
-        };
         NetworkConfigDto: {
             /** @description A hash of the stored XML. Send it back with a change. */
             revision: string;
@@ -7913,11 +7836,165 @@ export interface components {
             /** @description The running network uses another configuration than the stored one until it restarts. */
             restartPending: boolean;
         };
+        NetworkSettingsDto: {
+            forward: components["schemas"]["NetworkForwardSettingsDto"];
+            bridge: components["schemas"]["NetworkBridgeSettingsDto"];
+            mtu: number | null;
+            domain: components["schemas"]["NetworkDomainSettingsDto"];
+            ips: components["schemas"]["NetworkIpSettingsDto"][];
+            dns: components["schemas"]["NetworkDnsSettingsDto"];
+            portGroups: components["schemas"]["NetworkPortGroupDto"][];
+            bandwidth: components["schemas"]["NetworkBandwidthDto"];
+        };
+        NetworkForwardSettingsDto: {
+            /** @enum {string} */
+            mode: "isolated" | "nat" | "route" | "open" | "bridge" | "private" | "vepa" | "passthrough";
+            device: string | null;
+            interfaces: string[];
+            natPorts: components["schemas"]["NetworkNatPortsDto"] | null;
+        };
+        NetworkNatPortsDto: {
+            start: number;
+            end: number;
+        };
+        NetworkBridgeSettingsDto: {
+            name: string | null;
+            stp: boolean;
+            delay: number | null;
+        };
+        NetworkDomainSettingsDto: {
+            name: string | null;
+            localOnly: boolean;
+        };
+        NetworkIpSettingsDto: {
+            /** @enum {string} */
+            family: "ipv4" | "ipv6";
+            address: string;
+            prefix: number;
+            dhcp: components["schemas"]["NetworkDhcpSettingsDto"] | null;
+        };
+        NetworkDhcpSettingsDto: {
+            ranges: components["schemas"]["NetworkDhcpRangeSettingsDto"][];
+            hosts: components["schemas"]["NetworkDhcpHostDto"][];
+        };
+        NetworkDhcpRangeSettingsDto: {
+            start: string;
+            end: string;
+        };
+        NetworkDhcpHostDto: {
+            mac: string | null;
+            name: string | null;
+            ip: string;
+        };
+        NetworkDnsSettingsDto: {
+            enabled: boolean;
+            forwarders: string[];
+            hosts: components["schemas"]["NetworkDnsHostDto"][];
+        };
+        NetworkDnsHostDto: {
+            ip: string;
+            hostnames: string[];
+        };
+        NetworkPortGroupDto: {
+            name: string;
+            isDefault: boolean;
+            vlanTag: number | null;
+            bandwidth: components["schemas"]["NetworkBandwidthDto"] | null;
+        };
+        NetworkBandwidthDto: {
+            inbound: components["schemas"]["NetworkRateDto"] | null;
+            outbound: components["schemas"]["NetworkRateDto"] | null;
+        };
+        NetworkRateDto: {
+            /** @description Average rate in KiB/s. */
+            average: number;
+            /** @description Peak rate in KiB/s. */
+            peak: number | null;
+            /** @description Burst size in KiB. */
+            burst: number | null;
+        };
         UpdateNetworkConfigDto: {
             expectedRevision: string;
-            settings?: components["schemas"]["NetworkSettingsDto"];
+            settings?: components["schemas"]["NetworkSettingsInputDto"];
             /** @description Replaces the stored XML. Exclusive with `settings`. */
             xml?: string;
+        };
+        NetworkSettingsInputDto: {
+            forward: components["schemas"]["NetworkForwardSettingsInputDto"];
+            bridge: components["schemas"]["NetworkBridgeSettingsInputDto"];
+            mtu: number | null;
+            domain: components["schemas"]["NetworkDomainSettingsInputDto"];
+            ips: components["schemas"]["NetworkIpSettingsInputDto"][];
+            dns: components["schemas"]["NetworkDnsSettingsInputDto"];
+            portGroups: components["schemas"]["NetworkPortGroupInputDto"][];
+            bandwidth: components["schemas"]["NetworkBandwidthInputDto"];
+        };
+        NetworkForwardSettingsInputDto: {
+            /** @enum {string} */
+            mode: "isolated" | "nat" | "route" | "open" | "bridge" | "private" | "vepa" | "passthrough";
+            device: string | null;
+            interfaces: string[];
+            natPorts: components["schemas"]["NetworkNatPortsInputDto"] | null;
+        };
+        NetworkNatPortsInputDto: {
+            start: number;
+            end: number;
+        };
+        NetworkBridgeSettingsInputDto: {
+            name: string | null;
+            stp: boolean;
+            delay: number | null;
+        };
+        NetworkDomainSettingsInputDto: {
+            name: string | null;
+            localOnly: boolean;
+        };
+        NetworkIpSettingsInputDto: {
+            /** @enum {string} */
+            family: "ipv4" | "ipv6";
+            address: string;
+            prefix: number;
+            dhcp: components["schemas"]["NetworkDhcpSettingsInputDto"] | null;
+        };
+        NetworkDhcpSettingsInputDto: {
+            ranges: components["schemas"]["NetworkDhcpRangeSettingsInputDto"][];
+            hosts: components["schemas"]["NetworkDhcpHostInputDto"][];
+        };
+        NetworkDhcpRangeSettingsInputDto: {
+            start: string;
+            end: string;
+        };
+        NetworkDhcpHostInputDto: {
+            mac: string | null;
+            name: string | null;
+            ip: string;
+        };
+        NetworkDnsSettingsInputDto: {
+            enabled: boolean;
+            forwarders: string[];
+            hosts: components["schemas"]["NetworkDnsHostInputDto"][];
+        };
+        NetworkDnsHostInputDto: {
+            ip: string;
+            hostnames: string[];
+        };
+        NetworkPortGroupInputDto: {
+            name: string;
+            isDefault: boolean;
+            vlanTag: number | null;
+            bandwidth: components["schemas"]["NetworkBandwidthInputDto"] | null;
+        };
+        NetworkBandwidthInputDto: {
+            inbound: components["schemas"]["NetworkRateInputDto"] | null;
+            outbound: components["schemas"]["NetworkRateInputDto"] | null;
+        };
+        NetworkRateInputDto: {
+            /** @description Average rate in KiB/s. */
+            average: number;
+            /** @description Peak rate in KiB/s. */
+            peak: number | null;
+            /** @description Burst size in KiB. */
+            burst: number | null;
         };
         NetworkConfigUpdateResponseDto: {
             config: components["schemas"]["NetworkConfigDto"];
@@ -7926,6 +8003,9 @@ export interface components {
              * @enum {string}
              */
             live: "applied" | "restart" | "inactive";
+        };
+        NetworkDhcpLeaseListDto: {
+            leases: components["schemas"]["NetworkDhcpLeaseDto"][];
         };
         NetworkDhcpLeaseDto: {
             interfaceName: string;
@@ -7938,9 +8018,6 @@ export interface components {
             clientId: string | null;
             /** Format: date-time */
             expiresAt: string | null;
-        };
-        NetworkDhcpLeaseListDto: {
-            leases: components["schemas"]["NetworkDhcpLeaseDto"][];
         };
         HostNumaCellDto: {
             cell: number;

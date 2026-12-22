@@ -1,6 +1,8 @@
+import { hostReadStatusSchema } from '@rebroid/core/virtual-machines/common'
+import { networkSchema } from '@rebroid/core/virtual-machines/networks'
 import { z } from 'zod'
 import { contractObject } from '../response-schema'
-import { hostReadStatusSchema, networkSchema, storagePoolSchema, volumeSchema } from './schemas'
+import { storagePoolSchema, volumeSchema } from './schemas'
 import type {
   VirtualMachineCreationOptions,
   VirtualMachineDeleteResult,

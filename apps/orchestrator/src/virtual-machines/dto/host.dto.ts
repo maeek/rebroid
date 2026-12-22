@@ -21,6 +21,7 @@ import {
   ValidateBy,
   ValidateIf,
 } from 'class-validator';
+import { hostKinds, hostStates } from '@rebroid/core/virtual-machines/common';
 import { HttpValidationPipe } from '../../common/http-validation.pipe';
 import type { HostEnrolment } from '../../libvirt/contracts/libvirt-hosts.port';
 import {
@@ -36,22 +37,6 @@ import type {
   HostState,
   HostSummary,
 } from '@rebroid/libvirt-adapter/contracts';
-
-export const hostKinds = [
-  'local',
-  'agent',
-  'ssh',
-] as const satisfies readonly HostKind[];
-
-export const hostStates = [
-  'disabled',
-  'not-enrolled',
-  'connecting',
-  'connected',
-  'unreachable',
-  'unsupported',
-  'host-key-changed',
-] as const satisfies readonly HostState['state'][];
 
 export class HostReasonDto {
   @ApiProperty({ example: 'connection-refused' })

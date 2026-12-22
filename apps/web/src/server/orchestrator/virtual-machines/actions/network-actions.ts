@@ -1,5 +1,10 @@
 'use server'
 
+import {
+  createNetworkSchema,
+  setNetworkAutostartSchema,
+  updateNetworkConfigSchema
+} from '@rebroid/core/virtual-machines/networks'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
@@ -18,77 +23,14 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
-const autostartInput = target.extend({ enabled: z.boolean() })
-
-const ipv4Text = z.string().trim().min(1).max(15)
-const createInput = z.strictObject({
-  name: z.string().trim().min(1).max(63),
-  forward: z.enum(['nat', 'isolated']),
-  bridge: z.string().trim().min(1).max(15).nullish(),
-  ipv4: z.strictObject({
-    address: ipv4Text,
-    prefix: z.number().int().min(8).max(30),
-    dhcp: z.strictObject({ start: ipv4Text, end: ipv4Text }).nullish()
-  }),
-  autostart: z.boolean(),
-  start: z.boolean()
-})
+const autostartInput = target.extend(setNetworkAutostartSchema.shape)
 const hostOnly = z.strictObject({ hostId: routeResourceId })
-const attachedInput = target.pick({ hostId: true }).extend({ networkName: z.string().min(1).max(63) })
-
-const address = z.string().trim().min(1).max(45)
-const nullableText = (max: number) => z.string().trim().max(max).nullable()
-const count = z.number().int().min(0).max(4_294_967_295)
-const rate = z.strictObject({ average: count, peak: count.nullable(), burst: count.nullable() })
-const bandwidth = z.strictObject({ inbound: rate.nullable(), outbound: rate.nullable() })
-const settingsInput = z.strictObject({
-  forward: z.strictObject({
-    mode: z.enum(['isolated', 'nat', 'route', 'open', 'bridge', 'private', 'vepa', 'passthrough']),
-    device: nullableText(15),
-    interfaces: z.array(z.string().trim().min(1).max(15)).max(64),
-    natPorts: z.strictObject({ start: count, end: count }).nullable()
-  }),
-  bridge: z.strictObject({ name: nullableText(15), stp: z.boolean(), delay: count.nullable() }),
-  mtu: count.nullable(),
-  domain: z.strictObject({ name: nullableText(253), localOnly: z.boolean() }),
-  ips: z
-    .array(
-      z.strictObject({
-        family: z.enum(['ipv4', 'ipv6']),
-        address,
-        prefix: z.number().int().min(0).max(128),
-        dhcp: z
-          .strictObject({
-            ranges: z.array(z.strictObject({ start: address, end: address })).max(1024),
-            hosts: z.array(z.strictObject({ mac: nullableText(17), name: nullableText(253), ip: address })).max(1024)
-          })
-          .nullable()
-      })
-    )
-    .max(16),
-  dns: z.strictObject({
-    enabled: z.boolean(),
-    forwarders: z.array(address).max(16),
-    hosts: z
-      .array(z.strictObject({ ip: address, hostnames: z.array(z.string().trim().min(1).max(253)).max(32) }))
-      .max(1024)
-  }),
-  portGroups: z
-    .array(
-      z.strictObject({
-        name: z.string().trim().min(1).max(63),
-        isDefault: z.boolean(),
-        vlanTag: count.nullable(),
-        bandwidth: bandwidth.nullable()
-      })
-    )
-    .max(256),
-  bandwidth
-})
+const attachedInput = target.pick({ hostId: true }).extend({ networkName: z.string().min(1).max(255) })
+/** A change has either settings or XML. */
 const configInput = target.extend({
   change: z.union([
-    z.strictObject({ expectedRevision: z.string().min(1).max(64), settings: settingsInput }),
-    z.strictObject({ expectedRevision: z.string().min(1).max(64), xml: z.string().min(1).max(1_048_576) })
+    updateNetworkConfigSchema.omit({ xml: true }).required(),
+    updateNetworkConfigSchema.omit({ settings: true }).required()
   ])
 })
 
@@ -169,7 +111,11 @@ export const createVirtualMachineNetworkAction = async (hostId: string, input: C
     async () => {
       const account = await authorizeAdminChange()
       const host = parseActionInput(hostOnly, { hostId })
-      const created = await client.createNetwork(account.caller, host.hostId, parseActionInput(createInput, input))
+      const created = await client.createNetwork(
+        account.caller,
+        host.hostId,
+        parseActionInput(createNetworkSchema, input)
+      )
       recordInventoryChange(account, 'network.create', { ...ref(created.network), name: created.network.name })
       return created
     },

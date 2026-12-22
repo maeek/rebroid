@@ -1,10 +1,15 @@
 import { machineIconKeys } from '@rebroid/core/machines/icons'
+import {
+  hostKinds,
+  hostReadStatusSchema,
+  hostStates,
+  inventoryWarningSchema
+} from '@rebroid/core/virtual-machines/common'
 import { z } from 'zod'
 import { deviceKinds } from '@/shared/model/virtual-machines/device-kinds'
 import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { contractObject } from '../response-schema'
 import type {
-  HostReadStatus,
   VirtualMachineActionResponse,
   VirtualMachineAnnotation,
   VirtualMachineCompatibility,
@@ -24,14 +29,6 @@ import type {
   VirtualMachineHostPublicKey,
   VirtualMachineHostResources,
   VirtualMachineList,
-  VirtualMachineNetworkActionResponse,
-  VirtualMachineNetworkConfig,
-  VirtualMachineNetworkConfigUpdate,
-  VirtualMachineNetworkCreateResponse,
-  VirtualMachineNetworkDhcpLease,
-  VirtualMachineNetworkList,
-  VirtualMachineNetworkSettings,
-  VirtualMachineNetworkXml,
   VirtualMachinePendingChanges,
   VirtualMachinePulses,
   VirtualMachineSnapshot,
@@ -47,29 +44,6 @@ import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 type Schemas = OrchestratorApiSchemas
 
-const hostStateName = z.enum([
-  'disabled',
-  'not-enrolled',
-  'connecting',
-  'connected',
-  'unreachable',
-  'unsupported',
-  'host-key-changed'
-])
-const hostKind = z.enum(['local', 'agent', 'ssh'])
-
-const warningSchema = z.object({ code: z.literal('xml-unreadable'), message: z.string() })
-
-export const hostReadStatusSchema = contractObject<HostReadStatus>()({
-  hostId: z.string(),
-  name: z.string(),
-  kind: hostKind,
-  state: hostStateName,
-  available: z.boolean(),
-  stale: z.boolean(),
-  refreshedAt: z.string().nullable()
-})
-
 const machineSummarySchema = contractObject<VirtualMachineSummary>()({
   hostId: z.string(),
   uuid: z.string(),
@@ -82,7 +56,7 @@ const machineSummarySchema = contractObject<VirtualMachineSummary>()({
   autostart: z.boolean(),
   persistent: z.boolean(),
   ownerUserId: z.string().nullable(),
-  warning: warningSchema.optional(),
+  warning: inventoryWarningSchema.optional(),
   tags: z.array(z.string()),
   note: z.string(),
   displayName: z.string().nullable(),
@@ -402,7 +376,7 @@ export const machineDefinitionUpdateSchema = contractObject<VirtualMachineDefini
 })
 
 const hostStateSchema = z.object({
-  state: hostStateName,
+  state: z.enum(hostStates),
   since: z.string().optional(),
   reason: z.object({ code: z.string(), message: z.string() }).optional(),
   info: z
@@ -413,7 +387,7 @@ const hostStateSchema = z.object({
 export const hostSchema = contractObject<VirtualMachineHost>()({
   id: z.string(),
   name: z.string(),
-  kind: hostKind,
+  kind: z.enum(hostKinds),
   enabled: z.boolean(),
   agent: z
     .object({
@@ -485,140 +459,6 @@ export const createdHostSchema = contractObject<VirtualMachineCreatedHost>()({
   publicKey: hostPublicKeySchema.nullable()
 })
 
-export const networkSchema = contractObject<Schemas['NetworkDto']>()({
-  hostId: z.string(),
-  uuid: z.string(),
-  name: z.string(),
-  state: z.enum(['active', 'inactive']),
-  autostart: z.boolean(),
-  forward: z
-    .enum(['isolated', 'nat', 'route', 'open', 'bridge', 'private', 'vepa', 'passthrough', 'hostdev', 'other'])
-    .nullable(),
-  bridge: z.string().nullable(),
-  ipRanges: z.array(
-    z.object({
-      family: z.enum(['ipv4', 'ipv6']),
-      address: z.string(),
-      prefix: z.number().nullable(),
-      dhcpRanges: z.array(z.object({ start: z.string(), end: z.string() }))
-    })
-  ),
-  warning: warningSchema.optional()
-})
-
-export const networkListSchema = contractObject<VirtualMachineNetworkList>()({
-  host: hostReadStatusSchema,
-  networks: z.array(networkSchema)
-})
-
-export const networkActionResponseSchema = contractObject<VirtualMachineNetworkActionResponse>()({
-  host: hostReadStatusSchema,
-  network: networkSchema
-})
-
-export const networkCreateResponseSchema = contractObject<VirtualMachineNetworkCreateResponse>()({
-  host: hostReadStatusSchema,
-  network: networkSchema,
-  incomplete: z.array(z.enum(['start', 'autostart']))
-})
-
-export const networkXmlSchema = contractObject<VirtualMachineNetworkXml>()({
-  host: hostReadStatusSchema,
-  xml: z.string()
-})
-
-const networkRateSchema = contractObject<Schemas['NetworkRateDto']>()({
-  average: z.number(),
-  peak: z.number().nullable(),
-  burst: z.number().nullable()
-})
-
-const networkBandwidthSchema = contractObject<Schemas['NetworkBandwidthDto']>()({
-  inbound: networkRateSchema.nullable(),
-  outbound: networkRateSchema.nullable()
-})
-
-const networkSettingsSchema = contractObject<VirtualMachineNetworkSettings>()({
-  forward: contractObject<Schemas['NetworkForwardSettingsDto']>()({
-    mode: z.enum(['isolated', 'nat', 'route', 'open', 'bridge', 'private', 'vepa', 'passthrough']),
-    device: z.string().nullable(),
-    interfaces: z.array(z.string()),
-    natPorts: contractObject<Schemas['NetworkNatPortsDto']>()({ start: z.number(), end: z.number() }).nullable()
-  }),
-  bridge: contractObject<Schemas['NetworkBridgeSettingsDto']>()({
-    name: z.string().nullable(),
-    stp: z.boolean(),
-    delay: z.number().nullable()
-  }),
-  mtu: z.number().nullable(),
-  domain: contractObject<Schemas['NetworkDomainSettingsDto']>()({
-    name: z.string().nullable(),
-    localOnly: z.boolean()
-  }),
-  ips: z.array(
-    contractObject<Schemas['NetworkIpSettingsDto']>()({
-      family: z.enum(['ipv4', 'ipv6']),
-      address: z.string(),
-      prefix: z.number(),
-      dhcp: contractObject<Schemas['NetworkDhcpSettingsDto']>()({
-        ranges: z.array(
-          contractObject<Schemas['NetworkDhcpRangeSettingsDto']>()({ start: z.string(), end: z.string() })
-        ),
-        hosts: z.array(
-          contractObject<Schemas['NetworkDhcpHostDto']>()({
-            mac: z.string().nullable(),
-            name: z.string().nullable(),
-            ip: z.string()
-          })
-        )
-      }).nullable()
-    })
-  ),
-  dns: contractObject<Schemas['NetworkDnsSettingsDto']>()({
-    enabled: z.boolean(),
-    forwarders: z.array(z.string()),
-    hosts: z.array(contractObject<Schemas['NetworkDnsHostDto']>()({ ip: z.string(), hostnames: z.array(z.string()) }))
-  }),
-  portGroups: z.array(
-    contractObject<Schemas['NetworkPortGroupDto']>()({
-      name: z.string(),
-      isDefault: z.boolean(),
-      vlanTag: z.number().nullable(),
-      bandwidth: networkBandwidthSchema.nullable()
-    })
-  ),
-  bandwidth: networkBandwidthSchema
-})
-
-export const networkConfigSchema = contractObject<VirtualMachineNetworkConfig>()({
-  revision: z.string(),
-  name: z.string(),
-  active: z.boolean(),
-  xml: z.string(),
-  settings: networkSettingsSchema.nullable(),
-  restartPending: z.boolean()
-})
-
-export const networkConfigUpdateSchema = contractObject<VirtualMachineNetworkConfigUpdate>()({
-  config: networkConfigSchema,
-  live: z.enum(['applied', 'restart', 'inactive'])
-})
-
-export const networkDhcpLeaseListSchema = contractObject<Schemas['NetworkDhcpLeaseListDto']>()({
-  leases: z.array(
-    contractObject<VirtualMachineNetworkDhcpLease>()({
-      interfaceName: z.string(),
-      family: z.enum(['ipv4', 'ipv6']),
-      ip: z.string(),
-      prefix: z.number(),
-      mac: z.string().nullable(),
-      hostname: z.string().nullable(),
-      clientId: z.string().nullable(),
-      expiresAt: z.string().nullable()
-    })
-  )
-})
-
 export const storagePoolSchema = contractObject<Schemas['StoragePoolDto']>()({
   hostId: z.string(),
   uuid: z.string(),
@@ -647,7 +487,7 @@ export const storagePoolSchema = contractObject<Schemas['StoragePoolDto']>()({
     ])
     .nullable(),
   path: z.string().nullable(),
-  warning: warningSchema.optional()
+  warning: inventoryWarningSchema.optional()
 })
 
 export const storagePoolListSchema = contractObject<VirtualMachineStoragePoolList>()({
@@ -667,7 +507,7 @@ export const volumeSchema = contractObject<Schemas['VolumeDto']>()({
   format: z.string().nullable(),
   capacityBytes: z.number().nullable(),
   allocationBytes: z.number().nullable(),
-  warning: warningSchema.optional()
+  warning: inventoryWarningSchema.optional()
 })
 
 export const volumeListSchema = contractObject<VirtualMachineVolumeList>()({

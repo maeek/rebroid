@@ -25300,10 +25300,10 @@
             "description": "True when the inventory is the last known one, because the host is down or is being read again."
           },
           "refreshedAt": {
-            "type": "string",
-            "format": "date-time",
             "nullable": true,
-            "description": "When the inventory was last known to be current."
+            "format": "date-time",
+            "description": "When the inventory was last known to be current.",
+            "type": "string"
           }
         },
         "required": [
@@ -27877,50 +27877,22 @@
           "cleared"
         ]
       },
-      "DhcpRangeDto": {
+      "NetworkListDto": {
         "type": "object",
         "properties": {
-          "start": {
-            "type": "string"
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
           },
-          "end": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "start",
-          "end"
-        ]
-      },
-      "NetworkIpRangeDto": {
-        "type": "object",
-        "properties": {
-          "family": {
-            "type": "string",
-            "enum": [
-              "ipv4",
-              "ipv6"
-            ]
-          },
-          "address": {
-            "type": "string"
-          },
-          "prefix": {
-            "type": "number",
-            "nullable": true
-          },
-          "dhcpRanges": {
+          "networks": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/DhcpRangeDto"
+              "$ref": "#/components/schemas/NetworkDto"
             }
           }
         },
         "required": [
-          "family",
-          "address",
-          "prefix",
-          "dhcpRanges"
+          "host",
+          "networks"
         ]
       },
       "NetworkDto": {
@@ -27946,6 +27918,7 @@
             "type": "boolean"
           },
           "forward": {
+            "nullable": true,
             "type": "string",
             "enum": [
               "isolated",
@@ -27958,12 +27931,11 @@
               "passthrough",
               "hostdev",
               "other"
-            ],
-            "nullable": true
+            ]
           },
           "bridge": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "ipRanges": {
             "type": "array",
@@ -27972,7 +27944,11 @@
             }
           },
           "warning": {
-            "$ref": "#/components/schemas/InventoryWarningDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InventoryWarningDto"
+              }
+            ]
           }
         },
         "required": [
@@ -27986,22 +27962,50 @@
           "ipRanges"
         ]
       },
-      "NetworkListDto": {
+      "NetworkIpRangeDto": {
         "type": "object",
         "properties": {
-          "host": {
-            "$ref": "#/components/schemas/HostReadStatusDto"
+          "family": {
+            "type": "string",
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ]
           },
-          "networks": {
+          "address": {
+            "type": "string"
+          },
+          "prefix": {
+            "nullable": true,
+            "type": "number"
+          },
+          "dhcpRanges": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/NetworkDto"
+              "$ref": "#/components/schemas/DhcpRangeDto"
             }
           }
         },
         "required": [
-          "host",
-          "networks"
+          "family",
+          "address",
+          "prefix",
+          "dhcpRanges"
+        ]
+      },
+      "DhcpRangeDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
         ]
       },
       "MachineHardwareDto": {
@@ -28213,59 +28217,14 @@
           "refreshedAt"
         ]
       },
-      "NetworkDhcpRangeDto": {
-        "type": "object",
-        "properties": {
-          "start": {
-            "type": "string",
-            "example": "192.168.50.100"
-          },
-          "end": {
-            "type": "string",
-            "example": "192.168.50.200"
-          }
-        },
-        "required": [
-          "start",
-          "end"
-        ]
-      },
-      "NetworkIpv4Dto": {
-        "type": "object",
-        "properties": {
-          "address": {
-            "type": "string",
-            "example": "192.168.50.1",
-            "description": "The network’s own address on the host."
-          },
-          "prefix": {
-            "type": "number",
-            "minimum": 8,
-            "maximum": 30
-          },
-          "dhcp": {
-            "nullable": true,
-            "description": "The DHCP range; absent or null runs no DHCP.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NetworkDhcpRangeDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "address",
-          "prefix"
-        ]
-      },
       "CreateNetworkDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
-            "example": "lab",
-            "maxLength": 63
+            "minLength": 1,
+            "maxLength": 63,
+            "example": "lab"
           },
           "forward": {
             "type": "string",
@@ -28275,10 +28234,11 @@
             ]
           },
           "bridge": {
-            "type": "string",
+            "description": "The host bridge’s name; absent lets libvirt pick one.",
             "nullable": true,
-            "maxLength": 15,
-            "description": "The host bridge’s name; absent lets libvirt pick one."
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15
           },
           "ipv4": {
             "$ref": "#/components/schemas/NetworkIpv4Dto"
@@ -28298,7 +28258,61 @@
           "ipv4",
           "autostart",
           "start"
-        ]
+        ],
+        "additionalProperties": false
+      },
+      "NetworkIpv4Dto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15,
+            "example": "192.168.50.1",
+            "description": "The network’s own address on the host."
+          },
+          "prefix": {
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 30
+          },
+          "dhcp": {
+            "description": "The DHCP range; absent or null runs no DHCP.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkDhcpRangeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "address",
+          "prefix"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkDhcpRangeDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15,
+            "example": "192.168.50.100"
+          },
+          "end": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 15,
+            "example": "192.168.50.200"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "additionalProperties": false
       },
       "CreateNetworkResponseDto": {
         "type": "object",
@@ -28316,14 +28330,14 @@
           },
           "incomplete": {
             "type": "array",
-            "description": "The steps after defining that failed. The network exists either way.",
             "items": {
               "type": "string",
               "enum": [
                 "start",
                 "autostart"
               ]
-            }
+            },
+            "description": "The steps after defining that failed. The network exists either way."
           }
         },
         "required": [
@@ -28378,320 +28392,47 @@
         },
         "required": [
           "enabled"
-        ]
+        ],
+        "additionalProperties": false
       },
-      "NetworkNatPortsDto": {
+      "NetworkConfigDto": {
         "type": "object",
         "properties": {
-          "start": {
-            "type": "number"
-          },
-          "end": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "start",
-          "end"
-        ]
-      },
-      "NetworkForwardSettingsDto": {
-        "type": "object",
-        "properties": {
-          "mode": {
+          "revision": {
             "type": "string",
-            "enum": [
-              "isolated",
-              "nat",
-              "route",
-              "open",
-              "bridge",
-              "private",
-              "vepa",
-              "passthrough"
-            ]
+            "description": "A hash of the stored XML. Send it back with a change."
           },
-          "device": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 15
-          },
-          "interfaces": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "natPorts": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NetworkNatPortsDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "mode",
-          "device",
-          "interfaces",
-          "natPorts"
-        ]
-      },
-      "NetworkBridgeSettingsDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 15
-          },
-          "stp": {
-            "type": "boolean"
-          },
-          "delay": {
-            "type": "number",
-            "nullable": true
-          }
-        },
-        "required": [
-          "name",
-          "stp",
-          "delay"
-        ]
-      },
-      "NetworkDomainSettingsDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 253
-          },
-          "localOnly": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "name",
-          "localOnly"
-        ]
-      },
-      "NetworkDhcpRangeSettingsDto": {
-        "type": "object",
-        "properties": {
-          "start": {
-            "type": "string"
-          },
-          "end": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "start",
-          "end"
-        ]
-      },
-      "NetworkDhcpHostDto": {
-        "type": "object",
-        "properties": {
-          "mac": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 17
-          },
-          "name": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 253
-          },
-          "ip": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "mac",
-          "name",
-          "ip"
-        ]
-      },
-      "NetworkDhcpSettingsDto": {
-        "type": "object",
-        "properties": {
-          "ranges": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NetworkDhcpRangeSettingsDto"
-            }
-          },
-          "hosts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NetworkDhcpHostDto"
-            }
-          }
-        },
-        "required": [
-          "ranges",
-          "hosts"
-        ]
-      },
-      "NetworkIpSettingsDto": {
-        "type": "object",
-        "properties": {
-          "family": {
-            "type": "string",
-            "enum": [
-              "ipv4",
-              "ipv6"
-            ]
-          },
-          "address": {
-            "type": "string"
-          },
-          "prefix": {
-            "type": "number"
-          },
-          "dhcp": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NetworkDhcpSettingsDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "family",
-          "address",
-          "prefix",
-          "dhcp"
-        ]
-      },
-      "NetworkDnsHostDto": {
-        "type": "object",
-        "properties": {
-          "ip": {
-            "type": "string"
-          },
-          "hostnames": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "ip",
-          "hostnames"
-        ]
-      },
-      "NetworkDnsSettingsDto": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "forwarders": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "hosts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NetworkDnsHostDto"
-            }
-          }
-        },
-        "required": [
-          "enabled",
-          "forwarders",
-          "hosts"
-        ]
-      },
-      "NetworkRateDto": {
-        "type": "object",
-        "properties": {
-          "average": {
-            "type": "number",
-            "description": "Average rate in KiB/s."
-          },
-          "peak": {
-            "type": "number",
-            "nullable": true,
-            "description": "Peak rate in KiB/s."
-          },
-          "burst": {
-            "type": "number",
-            "nullable": true,
-            "description": "Burst size in KiB."
-          }
-        },
-        "required": [
-          "average",
-          "peak",
-          "burst"
-        ]
-      },
-      "NetworkBandwidthDto": {
-        "type": "object",
-        "properties": {
-          "inbound": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NetworkRateDto"
-              }
-            ]
-          },
-          "outbound": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NetworkRateDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "inbound",
-          "outbound"
-        ]
-      },
-      "NetworkPortGroupDto": {
-        "type": "object",
-        "properties": {
           "name": {
             "type": "string"
           },
-          "isDefault": {
+          "active": {
             "type": "boolean"
           },
-          "vlanTag": {
-            "type": "number",
-            "nullable": true
+          "xml": {
+            "type": "string",
+            "description": "The stored XML."
           },
-          "bandwidth": {
+          "settings": {
             "nullable": true,
-            "type": "object",
+            "description": "The structured settings; null when the XML uses something only the XML editor changes.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/NetworkBandwidthDto"
+                "$ref": "#/components/schemas/NetworkSettingsDto"
               }
             ]
+          },
+          "restartPending": {
+            "type": "boolean",
+            "description": "The running network uses another configuration than the stored one until it restarts."
           }
         },
         "required": [
+          "revision",
           "name",
-          "isDefault",
-          "vlanTag",
-          "bandwidth"
+          "active",
+          "xml",
+          "settings",
+          "restartPending"
         ]
       },
       "NetworkSettingsDto": {
@@ -28704,8 +28445,8 @@
             "$ref": "#/components/schemas/NetworkBridgeSettingsDto"
           },
           "mtu": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "domain": {
             "$ref": "#/components/schemas/NetworkDomainSettingsDto"
@@ -28740,45 +28481,308 @@
           "bandwidth"
         ]
       },
-      "NetworkConfigDto": {
+      "NetworkForwardSettingsDto": {
         "type": "object",
         "properties": {
-          "revision": {
+          "mode": {
             "type": "string",
-            "description": "A hash of the stored XML. Send it back with a change."
-          },
-          "name": {
-            "type": "string"
-          },
-          "active": {
-            "type": "boolean"
-          },
-          "xml": {
-            "type": "string",
-            "description": "The stored XML."
-          },
-          "settings": {
-            "nullable": true,
-            "description": "The structured settings; null when the XML uses something only the XML editor changes.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NetworkSettingsDto"
-              }
+            "enum": [
+              "isolated",
+              "nat",
+              "route",
+              "open",
+              "bridge",
+              "private",
+              "vepa",
+              "passthrough"
             ]
           },
-          "restartPending": {
-            "type": "boolean",
-            "description": "The running network uses another configuration than the stored one until it restarts."
+          "device": {
+            "nullable": true,
+            "type": "string"
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "natPorts": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkNatPortsDto"
+              }
+            ]
           }
         },
         "required": [
-          "revision",
+          "mode",
+          "device",
+          "interfaces",
+          "natPorts"
+        ]
+      },
+      "NetworkNatPortsDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "number"
+          },
+          "end": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "NetworkBridgeSettingsDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "stp": {
+            "type": "boolean"
+          },
+          "delay": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
           "name",
-          "active",
-          "xml",
-          "settings",
-          "restartPending"
+          "stp",
+          "delay"
+        ]
+      },
+      "NetworkDomainSettingsDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "localOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "localOnly"
+        ]
+      },
+      "NetworkIpSettingsDto": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "type": "string",
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ]
+          },
+          "address": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "number"
+          },
+          "dhcp": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkDhcpSettingsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "family",
+          "address",
+          "prefix",
+          "dhcp"
+        ]
+      },
+      "NetworkDhcpSettingsDto": {
+        "type": "object",
+        "properties": {
+          "ranges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDhcpRangeSettingsDto"
+            }
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDhcpHostDto"
+            }
+          }
+        },
+        "required": [
+          "ranges",
+          "hosts"
+        ]
+      },
+      "NetworkDhcpRangeSettingsDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "NetworkDhcpHostDto": {
+        "type": "object",
+        "properties": {
+          "mac": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "ip": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mac",
+          "name",
+          "ip"
+        ]
+      },
+      "NetworkDnsSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "forwarders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDnsHostDto"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "forwarders",
+          "hosts"
+        ]
+      },
+      "NetworkDnsHostDto": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string"
+          },
+          "hostnames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ip",
+          "hostnames"
+        ]
+      },
+      "NetworkPortGroupDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "vlanTag": {
+            "nullable": true,
+            "type": "number"
+          },
+          "bandwidth": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkBandwidthDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "isDefault",
+          "vlanTag",
+          "bandwidth"
+        ]
+      },
+      "NetworkBandwidthDto": {
+        "type": "object",
+        "properties": {
+          "inbound": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkRateDto"
+              }
+            ]
+          },
+          "outbound": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkRateDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "inbound",
+          "outbound"
+        ]
+      },
+      "NetworkRateDto": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "number",
+            "description": "Average rate in KiB/s."
+          },
+          "peak": {
+            "nullable": true,
+            "description": "Peak rate in KiB/s.",
+            "type": "number"
+          },
+          "burst": {
+            "nullable": true,
+            "description": "Burst size in KiB.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "average",
+          "peak",
+          "burst"
         ]
       },
       "UpdateNetworkConfigDto": {
@@ -28786,20 +28790,445 @@
         "properties": {
           "expectedRevision": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 64
           },
           "settings": {
-            "$ref": "#/components/schemas/NetworkSettingsDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkSettingsInputDto"
+              }
+            ]
           },
           "xml": {
+            "description": "Replaces the stored XML. Exclusive with `settings`.",
             "type": "string",
-            "maxLength": 1048576,
-            "description": "Replaces the stored XML. Exclusive with `settings`."
+            "minLength": 1,
+            "maxLength": 1048576
           }
         },
         "required": [
           "expectedRevision"
-        ]
+        ],
+        "additionalProperties": false
+      },
+      "NetworkSettingsInputDto": {
+        "type": "object",
+        "properties": {
+          "forward": {
+            "$ref": "#/components/schemas/NetworkForwardSettingsInputDto"
+          },
+          "bridge": {
+            "$ref": "#/components/schemas/NetworkBridgeSettingsInputDto"
+          },
+          "mtu": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "domain": {
+            "$ref": "#/components/schemas/NetworkDomainSettingsInputDto"
+          },
+          "ips": {
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkIpSettingsInputDto"
+            }
+          },
+          "dns": {
+            "$ref": "#/components/schemas/NetworkDnsSettingsInputDto"
+          },
+          "portGroups": {
+            "maxItems": 256,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkPortGroupInputDto"
+            }
+          },
+          "bandwidth": {
+            "$ref": "#/components/schemas/NetworkBandwidthInputDto"
+          }
+        },
+        "required": [
+          "forward",
+          "bridge",
+          "mtu",
+          "domain",
+          "ips",
+          "dns",
+          "portGroups",
+          "bandwidth"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkForwardSettingsInputDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "isolated",
+              "nat",
+              "route",
+              "open",
+              "bridge",
+              "private",
+              "vepa",
+              "passthrough"
+            ]
+          },
+          "device": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 15
+          },
+          "interfaces": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 15
+            }
+          },
+          "natPorts": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkNatPortsInputDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "device",
+          "interfaces",
+          "natPorts"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkNatPortsInputDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkBridgeSettingsInputDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 15
+          },
+          "stp": {
+            "type": "boolean"
+          },
+          "delay": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "name",
+          "stp",
+          "delay"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkDomainSettingsInputDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 253
+          },
+          "localOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "localOnly"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkIpSettingsInputDto": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "type": "string",
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ]
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 45
+          },
+          "prefix": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 128
+          },
+          "dhcp": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkDhcpSettingsInputDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "family",
+          "address",
+          "prefix",
+          "dhcp"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkDhcpSettingsInputDto": {
+        "type": "object",
+        "properties": {
+          "ranges": {
+            "maxItems": 1024,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDhcpRangeSettingsInputDto"
+            }
+          },
+          "hosts": {
+            "maxItems": 1024,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDhcpHostInputDto"
+            }
+          }
+        },
+        "required": [
+          "ranges",
+          "hosts"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkDhcpRangeSettingsInputDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 45
+          },
+          "end": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 45
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkDhcpHostInputDto": {
+        "type": "object",
+        "properties": {
+          "mac": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 17
+          },
+          "name": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 253
+          },
+          "ip": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 45
+          }
+        },
+        "required": [
+          "mac",
+          "name",
+          "ip"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkDnsSettingsInputDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "forwarders": {
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 45
+            }
+          },
+          "hosts": {
+            "maxItems": 1024,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDnsHostInputDto"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "forwarders",
+          "hosts"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkDnsHostInputDto": {
+        "type": "object",
+        "properties": {
+          "ip": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 45
+          },
+          "hostnames": {
+            "maxItems": 32,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253
+            }
+          }
+        },
+        "required": [
+          "ip",
+          "hostnames"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkPortGroupInputDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "vlanTag": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "bandwidth": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkBandwidthInputDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "isDefault",
+          "vlanTag",
+          "bandwidth"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkBandwidthInputDto": {
+        "type": "object",
+        "properties": {
+          "inbound": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkRateInputDto"
+              }
+            ]
+          },
+          "outbound": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkRateInputDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "inbound",
+          "outbound"
+        ],
+        "additionalProperties": false
+      },
+      "NetworkRateInputDto": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "description": "Average rate in KiB/s."
+          },
+          "peak": {
+            "nullable": true,
+            "description": "Peak rate in KiB/s.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "burst": {
+            "nullable": true,
+            "description": "Burst size in KiB.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "average",
+          "peak",
+          "burst"
+        ],
+        "additionalProperties": false
       },
       "NetworkConfigUpdateResponseDto": {
         "type": "object",
@@ -28822,6 +29251,20 @@
           "live"
         ]
       },
+      "NetworkDhcpLeaseListDto": {
+        "type": "object",
+        "properties": {
+          "leases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkDhcpLeaseDto"
+            }
+          }
+        },
+        "required": [
+          "leases"
+        ]
+      },
       "NetworkDhcpLeaseDto": {
         "type": "object",
         "properties": {
@@ -28842,21 +29285,21 @@
             "type": "number"
           },
           "mac": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "hostname": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "clientId": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "expiresAt": {
-            "type": "string",
             "nullable": true,
-            "format": "date-time"
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
@@ -28868,20 +29311,6 @@
           "hostname",
           "clientId",
           "expiresAt"
-        ]
-      },
-      "NetworkDhcpLeaseListDto": {
-        "type": "object",
-        "properties": {
-          "leases": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NetworkDhcpLeaseDto"
-            }
-          }
-        },
-        "required": [
-          "leases"
         ]
       },
       "HostNumaCellDto": {

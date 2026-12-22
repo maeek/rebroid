@@ -15,16 +15,21 @@ import {
   ApiOperation,
   ApiParam,
 } from '@nestjs/swagger';
+import {
+  type CreateNetwork,
+  type CreateNetworkResponse,
+  createNetworkResponseSchema,
+  createNetworkSchema,
+  type NetworkActionResponse,
+  networkActionResponseSchema,
+  type NetworkXmlResponse,
+  networkXmlResponseSchema,
+  type SetNetworkAutostart,
+  setNetworkAutostartSchema,
+} from '@rebroid/core/virtual-machines/networks';
 import type { NetworkRef } from '@rebroid/libvirt-adapter/contracts';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { networkDto } from '../dto/host-inventory.dto';
-import {
-  CreateNetworkDto,
-  CreateNetworkResponseDto,
-  NetworkActionResponseDto,
-  NetworkXmlResponseDto,
-  SetNetworkAutostartDto,
-} from '../dto/network-action.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import {
   type NetworkActionResult,
@@ -53,12 +58,12 @@ export class NetworkActionsController {
     summary:
       'Defines a NAT or isolated network and optionally starts it. 409 when the name is taken; 400 when the settings are not valid.',
   })
-  @ApiCreatedResponse({ type: CreateNetworkResponseDto })
+  @ApiCreatedResponse({ standardSchema: createNetworkResponseSchema })
   async create(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
-    @Body() dto: CreateNetworkDto,
-  ): Promise<CreateNetworkResponseDto> {
+    @Body({ schema: createNetworkSchema }) dto: CreateNetwork,
+  ): Promise<CreateNetworkResponse> {
     const { host, network, incomplete } = await this.actions.create(
       caller,
       hostId,
@@ -87,11 +92,11 @@ export class NetworkActionsController {
 
   @Get(':uuid/xml')
   @ApiOperation({ summary: 'A network’s XML, read from the host.' })
-  @ApiOkResponse({ type: NetworkXmlResponseDto })
+  @ApiOkResponse({ standardSchema: networkXmlResponseSchema })
   async xml(
     @CallerParam() caller: Caller,
     @NetworkRefParam() ref: NetworkRef,
-  ): Promise<NetworkXmlResponseDto> {
+  ): Promise<NetworkXmlResponse> {
     const { host, xml } = await this.model.getNetworkXml(caller, ref);
     return { host: hostReadStatusDto(host), xml };
   }
@@ -103,12 +108,12 @@ export class NetworkActionsController {
       'Starts, stops or restarts a network and returns it read again. 409 when the network is already in that state (restart needs a running network).',
   })
   @ApiParam({ name: 'action', enum: networkPowerActions })
-  @ApiOkResponse({ type: NetworkActionResponseDto })
+  @ApiOkResponse({ standardSchema: networkActionResponseSchema })
   async act(
     @CallerParam() caller: Caller,
     @NetworkRefParam() ref: NetworkRef,
     @Param('action') action: string,
-  ): Promise<NetworkActionResponseDto> {
+  ): Promise<NetworkActionResponse> {
     if (!isPowerAction(action)) throw new NotFoundException();
     return this.respond(await this.actions.perform(caller, ref, action));
   }
@@ -118,12 +123,12 @@ export class NetworkActionsController {
     summary:
       'Turns a network’s autostart on or off and returns the network read again.',
   })
-  @ApiOkResponse({ type: NetworkActionResponseDto })
+  @ApiOkResponse({ standardSchema: networkActionResponseSchema })
   async autostart(
     @CallerParam() caller: Caller,
     @NetworkRefParam() ref: NetworkRef,
-    @Body() dto: SetNetworkAutostartDto,
-  ): Promise<NetworkActionResponseDto> {
+    @Body({ schema: setNetworkAutostartSchema }) dto: SetNetworkAutostart,
+  ): Promise<NetworkActionResponse> {
     return this.respond(
       await this.actions.setAutostart(caller, ref, dto.enabled),
     );
@@ -132,7 +137,7 @@ export class NetworkActionsController {
   private respond({
     host,
     network,
-  }: NetworkActionResult): NetworkActionResponseDto {
+  }: NetworkActionResult): NetworkActionResponse {
     return { host: hostReadStatusDto(host), network: networkDto(network) };
   }
 }

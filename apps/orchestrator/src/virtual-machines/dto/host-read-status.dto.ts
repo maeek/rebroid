@@ -1,9 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
+import {
+  type HostReadStatus as HostReadStatusAnswer,
+  hostKinds,
+  hostStates,
+} from '@rebroid/core/virtual-machines/common';
 import type { HostKind } from '@rebroid/libvirt-adapter/contracts';
 import type { HostReadStatus } from '../inventory/inventory-read-types';
-import { hostKinds, hostStates } from './host.dto';
 
-/** What a read says about one host's inventory. */
+/** `hostReadStatusSchema`, for the answers that are still classes. */
 export class HostReadStatusDto {
   @ApiProperty() hostId!: string;
   @ApiProperty() name!: string;
@@ -31,7 +35,9 @@ export class HostReadStatusDto {
   refreshedAt!: string | null;
 }
 
-export const hostReadStatusDto = (host: HostReadStatus): HostReadStatusDto => ({
+export const hostReadStatusDto = (
+  host: HostReadStatus,
+): HostReadStatusAnswer => ({
   hostId: host.hostId,
   name: host.name,
   kind: host.kind,

@@ -1,4 +1,17 @@
+import type { HostReadStatus } from '@rebroid/core/virtual-machines/common'
 import type { CreateMachineSnapshot } from '@rebroid/core/virtual-machines/machines'
+import type {
+  CreateNetwork,
+  CreateNetworkResponse,
+  NetworkActionResponse,
+  NetworkConfig,
+  NetworkConfigUpdateResponse,
+  NetworkDhcpLeaseList,
+  NetworkList,
+  NetworkSettings,
+  NetworkXmlResponse,
+  UpdateNetworkConfig
+} from '@rebroid/core/virtual-machines/networks'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type VirtualMachineSummary = OrchestratorApiSchemas['MachineSummaryDto']
@@ -76,9 +89,9 @@ export type VirtualMachineCheckpointRequest = OrchestratorApiSchemas['CreateChec
 export type VirtualMachineBackupRequest = OrchestratorApiSchemas['BeginBackupDto']
 export type VirtualMachineSnapshotInput = CreateMachineSnapshot
 
+export type { HostReadStatus }
 export type VirtualMachineHost = OrchestratorApiSchemas['HostDto']
 export type VirtualMachineHostResources = OrchestratorApiSchemas['HostResourcesDto']
-export type HostReadStatus = OrchestratorApiSchemas['HostReadStatusDto']
 /** A `docker run` command and a Compose file that start a host's agent. */
 export type VirtualMachineAgentCommand = OrchestratorApiSchemas['HostAgentCommandDto']
 /** The one command that starts a host's agent. It holds the enrolment token, so it is shown once and never stored. */
@@ -92,25 +105,25 @@ export type CreateVirtualMachineHostInput =
   OrchestratorApiSchemas['CreateAgentHostDto'] | OrchestratorApiSchemas['CreateSshHostDto']
 export type UpdateVirtualMachineHostInput = OrchestratorApiSchemas['UpdateHostDto']
 
-export type VirtualMachineNetworkList = OrchestratorApiSchemas['NetworkListDto']
+export type VirtualMachineNetworkList = NetworkList
 export type VirtualMachineNetwork = VirtualMachineNetworkList['networks'][number]
 /** What a network action returns: the network read again, with its host's freshness. */
-export type VirtualMachineNetworkActionResponse = OrchestratorApiSchemas['NetworkActionResponseDto']
-export type VirtualMachineNetworkXml = OrchestratorApiSchemas['NetworkXmlResponseDto']
+export type VirtualMachineNetworkActionResponse = NetworkActionResponse
+export type VirtualMachineNetworkXml = NetworkXmlResponse
 /** The settings of a network to define, as the orchestrator takes them. */
-export type CreateVirtualMachineNetworkInput = OrchestratorApiSchemas['CreateNetworkDto']
+export type CreateVirtualMachineNetworkInput = CreateNetwork
 /** A created network read again; `incomplete` names the steps after defining that failed (start, autostart). */
-export type VirtualMachineNetworkCreateResponse = OrchestratorApiSchemas['CreateNetworkResponseDto']
+export type VirtualMachineNetworkCreateResponse = CreateNetworkResponse
 /** The power actions of a network. A restart starts the stored definition, so pending changes take effect. */
 export type VirtualMachineNetworkAction = 'start' | 'stop' | 'restart'
 /** A network's stored definition: XML, revision, structured settings and whether the running network differs. */
-export type VirtualMachineNetworkConfig = OrchestratorApiSchemas['NetworkConfigDto']
+export type VirtualMachineNetworkConfig = NetworkConfig
 /** What the network editor writes. */
-export type VirtualMachineNetworkSettings = OrchestratorApiSchemas['NetworkSettingsDto']
-export type VirtualMachineNetworkConfigChange = OrchestratorApiSchemas['UpdateNetworkConfigDto']
+export type VirtualMachineNetworkSettings = NetworkSettings
+export type VirtualMachineNetworkConfigChange = UpdateNetworkConfig
 /** A stored change: the definition read again and whether the running network took it. */
-export type VirtualMachineNetworkConfigUpdate = OrchestratorApiSchemas['NetworkConfigUpdateResponseDto']
-export type VirtualMachineNetworkDhcpLease = OrchestratorApiSchemas['NetworkDhcpLeaseDto']
+export type VirtualMachineNetworkConfigUpdate = NetworkConfigUpdateResponse
+export type VirtualMachineNetworkDhcpLease = NetworkDhcpLeaseList['leases'][number]
 export type VirtualMachineStoragePoolList = OrchestratorApiSchemas['StoragePoolListDto']
 /** What activating, deactivating or changing the autostart of a pool returns: the pool read again. */
 export type VirtualMachineStoragePoolActionResponse = OrchestratorApiSchemas['StoragePoolActionResponseDto']
