@@ -48,7 +48,9 @@
   },
   "platformUnavailable": {
     "title": "Nie można połączyć się z usługą środowiska uruchomieniowego",
-    "description": "Spróbuj ponownie za chwilę. Jeśli usługa nadal będzie niedostępna, skontaktuj się z administratorem."
+    "description": "Spróbuj ponownie za chwilę. Jeśli usługa nadal będzie niedostępna, skontaktuj się z administratorem.",
+    "engineTitle": "Silnik kontenerów jest niedostępny",
+    "engineDescription": "Rebroid nie otrzymał odpowiedzi od Dockera ani Podmana."
   },
   "pageLoadFailure": {
     "retry": "Spróbuj ponownie",

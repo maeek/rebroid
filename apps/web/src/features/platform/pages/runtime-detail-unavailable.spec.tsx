@@ -37,6 +37,16 @@ describe('runtime detail failures', () => {
     expect(refresh).toHaveBeenCalledOnce()
   })
 
+  it('says that the container engine did not answer', async () => {
+    vi.mocked(loadRuntimeContainerDetailPageData).mockRejectedValueOnce(
+      new OrchestratorRequestError('connect ENOENT', 503, 'ref-123', { code: 'container_engine_unavailable' })
+    )
+    render(await loadPage())
+    expect(screen.getByRole('alert')).toHaveTextContent('Container details unavailable')
+    expect(screen.getByRole('alert')).toHaveTextContent('Rebroid got no answer from Docker or Podman.')
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
+  })
+
   it('provides a return link for a removed resource without retrying it', async () => {
     vi.mocked(loadRuntimeContainerDetailPageData).mockRejectedValueOnce(new OrchestratorRequestError('missing', 404))
     render(await loadPage())

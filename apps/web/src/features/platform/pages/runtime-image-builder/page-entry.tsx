@@ -9,10 +9,11 @@ export const RuntimeImageBuilderPageEntry = async ({ uploadedApkId }: { uploaded
   return (
     <OrchestratorPageBoundary
       load={loadRuntimeGappsBuilderPageData}
-      fallback={requestId => (
+      fallback={(requestId, engineUnavailable) => (
         <PlatformRouteUnavailable
           page='/admin/docker/images/build'
           requestId={requestId}
+          engineUnavailable={engineUnavailable}
           description={t('gappsUnavailableDescription')}
         />
       )}

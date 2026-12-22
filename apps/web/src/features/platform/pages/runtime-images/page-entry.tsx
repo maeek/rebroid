@@ -17,6 +17,7 @@ const RuntimeImagesPageContent = async ({ searchParams }: { searchParams?: Promi
         page='/admin/docker/images'
         description={t('description')}
         requestId={result.failure.requestId}
+        engineUnavailable={result.failure.engineUnavailable}
       />
     )
   }

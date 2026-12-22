@@ -9,10 +9,11 @@ export const CustomRuntimeImageBuilderPageEntry = async () => {
   return (
     <OrchestratorPageBoundary
       load={loadRuntimeImageBuilderPageData}
-      fallback={requestId => (
+      fallback={(requestId, engineUnavailable) => (
         <PlatformRouteUnavailable
           page='/admin/docker/images/build/custom'
           requestId={requestId}
+          engineUnavailable={engineUnavailable}
           description={t('customUnavailableDescription')}
         />
       )}

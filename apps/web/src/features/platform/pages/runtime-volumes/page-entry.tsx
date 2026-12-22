@@ -17,6 +17,7 @@ const RuntimeVolumesPageContent = async ({ searchParams }: { searchParams?: Prom
         page='/admin/docker/volumes'
         description={t('description')}
         requestId={result.failure.requestId}
+        engineUnavailable={result.failure.engineUnavailable}
       />
     )
   }

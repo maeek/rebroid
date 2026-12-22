@@ -17,6 +17,7 @@ const RuntimeNetworksPageContent = async ({ searchParams }: { searchParams?: Pro
         page='/admin/docker/networks'
         description={t('description')}
         requestId={result.failure.requestId}
+        engineUnavailable={result.failure.engineUnavailable}
       />
     )
   }

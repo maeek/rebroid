@@ -15,7 +15,7 @@ const resourceLists = {
 
 export type RuntimeDetailResource = keyof typeof resourceLists
 
-/** The detail page of a Docker resource that could not be read: missing, or the orchestrator did not answer. */
+/** The detail page of a Docker resource that could not be read: missing, or the orchestrator or the engine did not answer. */
 export const RuntimeDetailUnavailable = ({
   failure,
   page,
@@ -26,7 +26,11 @@ export const RuntimeDetailUnavailable = ({
   resource: RuntimeDetailResource
 }) => {
   const t = useTranslations('platformPages.runtimeDetail')
+  const tUnavailable = useTranslations('sharedUi.platformUnavailable')
   const missing = failure.kind === 'missing'
+  const unavailableDescription = failure.engineUnavailable
+    ? tUnavailable('engineDescription')
+    : t('unavailableDescription')
   return (
     <StandardPage className='gap-2'>
       <PageHeader
@@ -36,7 +40,7 @@ export const RuntimeDetailUnavailable = ({
       <PageContent>
         <PageLoadFailure
           title={missing ? t(`${resource}.notFound`) : t(`${resource}.unavailable`)}
-          description={missing ? t('missingDescription') : t('unavailableDescription')}
+          description={missing ? t('missingDescription') : unavailableDescription}
           requestId={failure.requestId}
           retry={!missing}
           backAction={{ label: t(`${resource}.back`), href: pagePath(resourceLists[resource]) }}

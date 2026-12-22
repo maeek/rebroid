@@ -48,7 +48,9 @@
   },
   "platformUnavailable": {
     "title": "Unable to reach the runtime service",
-    "description": "Try again in a moment. If the service stays offline, contact your administrator."
+    "description": "Try again in a moment. If the service stays offline, contact your administrator.",
+    "engineTitle": "Container engine unavailable",
+    "engineDescription": "Rebroid got no answer from Docker or Podman."
   },
   "pageLoadFailure": {
     "retry": "Try again",

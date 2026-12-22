@@ -20,6 +20,7 @@ const RuntimeContainersPageContent = async ({ searchParams }: { searchParams?: P
         page='/admin/docker/containers'
         description={t('description')}
         requestId={result.failure.requestId}
+        engineUnavailable={result.failure.engineUnavailable}
       />
     )
   }

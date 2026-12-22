@@ -169,6 +169,25 @@ describe('runtime page outage matrix', () => {
     expect(loadRuntimeContainersPageData).toHaveBeenCalledWith({ page: '2' })
   })
 
+  it('names the container engine when it does not answer the Docker pages', async () => {
+    const silent = new OrchestratorRequestError('connect ENOENT', 503, 'engine-ref', {
+      code: 'container_engine_unavailable'
+    })
+    vi.mocked(loadRuntimeContainersPageData).mockRejectedValueOnce(silent)
+    const list = render(await resolveBoundary(RuntimeContainersPageEntry({})))
+    expect(screen.getByRole('alert')).toHaveTextContent('Container engine unavailable')
+    expect(screen.getByRole('alert')).toHaveTextContent('Rebroid got no answer from Docker or Podman.')
+    expect(screen.queryByText('Unable to reach the runtime service')).toBeNull()
+    list.unmount()
+
+    health.mockResolvedValueOnce({ services: { orchestrator: { ok: true } } })
+    load.mockRejectedValueOnce(silent)
+    render(await resolveBoundary(CustomRuntimeImageBuilderPageEntry()))
+    expect(screen.getByRole('heading', { level: 1, name: 'Custom image' })).toBeVisible()
+    expect(screen.getByRole('alert')).toHaveTextContent('Container engine unavailable')
+    load.mockClear()
+  })
+
   it('propagates a runtime inventory permission failure', async () => {
     const denied = new OrchestratorRequestError('denied', 403)
     vi.mocked(loadRuntimeContainersPageData).mockRejectedValueOnce(denied)
