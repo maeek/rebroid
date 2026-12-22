@@ -264,14 +264,14 @@ The host needs Docker and must reach Rebroid on TCP port `3444`. It can be behin
 1. Allow port `3444` in the firewall of the Rebroid host, only from the addresses of your hosts: many connections from elsewhere can keep agents from connecting. `REBROID_AGENT_PORT` in `deploy/.env` publishes another port.
 2. Open **Administration → Virtual machines → Hosts**, choose **Add host** and keep **Agent** selected.
 3. Enter a name and the **Rebroid address**: the host name or IP address at which the libvirt host reaches Rebroid. Add a port only if it is not `REBROID_AGENT_PORT`, for example when a router forwards another one. It does not have to be in `REBROID_TLS_HOSTS`.
-4. Choose **Add host and copy command** and run the command on the host as root. It works once, within an hour, and holds a secret, so do not share it.
+4. Pick **docker run** or **Compose** and choose **Add host and copy**. On the host, run the command as root, or save the file as `compose.yaml` and run `docker compose up -d`. It works once, within an hour, and holds a secret, so do not share it.
 5. The dialog shows the host's name and address when its agent connects. Check that it is the host you meant.
 
-The command starts a container named `rebroid-host-agent`, which mounts `/var/run/libvirt` and `/var/lib/libvirt/qemu` and keeps its key in the volume of the same name.
+Both start a container named `rebroid-host-agent`, which mounts `/var/run/libvirt` and `/var/lib/libvirt/qemu` and keeps its key in the volume of the same name. Compose puts the name of its project before the volume's.
 
-- **SELinux.** If the agent's log reports that the libvirt socket refused access, add `--security-opt label=disable` to the `docker run` part of the command.
+- **SELinux.** If the agent's log reports that the libvirt socket refused access, add `--security-opt label=disable` to the `docker run` command, or `security_opt: [label=disable]` to the service.
 - **Podman.** Replace `docker` with `podman` in the command. This is not tested yet.
-- **No internet on the host.** Load the `host-agent` image from the [archives](#offline-hosts), then run the command without its first line, `docker pull … && {`, and its last one, `}`.
+- **No internet on the host.** Load the `host-agent` image from the [archives](#offline-hosts) before you start it.
 
 [Operations](operations.md#virtual-machine-hosts) covers updating agents, moving Rebroid and what to do when a host stays unreachable.
 

@@ -421,23 +421,21 @@ export class HostPublicKeyDto implements SshHostPublicKey {
   pending!: boolean;
 }
 
-export class HostEnrolmentDto {
-  @ApiProperty({
-    description:
-      'Shell command that starts the agent on the host in Docker. It holds a secret and works once.',
-  })
-  command!: string;
-
-  @ApiProperty({ type: String, format: 'date-time' })
-  expiresAt!: string;
-}
-
 export class HostAgentCommandDto {
   @ApiProperty({
     description:
-      'The shell command that starts an agent, with <token> in place of the token. A host that is added gets the command with its own.',
+      'The docker run command that starts an agent. <token> stands for the token until there is one.',
   })
   command!: string;
+
+  @ApiProperty({ description: 'A Compose file that does the same.' })
+  compose!: string;
+}
+
+/** Holds a secret and works once. */
+export class HostEnrolmentDto extends HostAgentCommandDto {
+  @ApiProperty({ type: String, format: 'date-time' })
+  expiresAt!: string;
 }
 
 export class CreatedHostDto {
@@ -460,9 +458,11 @@ export class CreatedHostDto {
 
 export const hostEnrolmentDto = ({
   command,
+  compose,
   expiresAt,
 }: HostEnrolment): HostEnrolmentDto => ({
   command,
+  compose,
   expiresAt: expiresAt.toISOString(),
 });
 

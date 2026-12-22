@@ -191,9 +191,11 @@ describe('adding a host', () => {
   const created = (expiresAt?: string) =>
     actionOk({ host: waiting, enrolment: hostEnrolment(expiresAt), publicKey: null })
   const commandField = 'Run this on the host'
-  const submitLabel = 'Add host and copy command'
+  const submitLabel = 'Add host and copy'
 
   const open = async () => {
+    const shown = screen.queryByRole('dialog')
+    if (shown) return shown
     fireEvent.click(screen.getByRole('button', { name: 'Add host' }))
     return screen.findByRole('dialog')
   }
@@ -221,27 +223,47 @@ describe('adding a host', () => {
     return write
   }
 
-  it('shows what will run on the host as soon as the dialog opens', async () => {
+  const command = (dialog: HTMLElement) => within(dialog).getByRole('group', { name: commandField })
+  /** The same field shows the command before there is a token, so wait for the one that has it. */
+  const issued = (dialog: HTMLElement) => waitFor(() => expect(command(dialog).textContent).toContain('example-token'))
+
+  it('shows and copies how to run the agent as soon as the dialog opens', async () => {
+    const write = stubClipboard(() => Promise.resolve())
     renderPage()
-    const preview = within(await open()).getByRole('group', { name: commandField })
-    expect(preview).toHaveTextContent('docker pull ghcr.io/maeek/rebroid/host-agent:latest')
-    expect(preview).toHaveTextContent('REBROID_AGENT_TOKEN=<token>')
+    const dialog = await open()
+    expect(command(dialog)).toHaveProperty('textContent', agentCommand.command)
+    fireEvent.click(within(dialog).getByRole('button', { name: `Copy ${commandField}` }))
+    await waitFor(() => expect(write).toHaveBeenLastCalledWith(agentCommand.command))
+
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Compose' }))
+    expect(command(dialog)).toHaveProperty('textContent', agentCommand.compose)
+    expect(dialog).toHaveTextContent('Save as compose.yaml and run docker compose up -d.')
     expect(createHostAction).not.toHaveBeenCalled()
   })
 
   it('copies the command of the added host', async () => {
     const write = stubClipboard(() => Promise.resolve())
     renderPage()
-    const dialog = await submit()
-    await within(dialog).findByRole('textbox', { name: commandField })
+    await issued(await submit())
     expect(write).toHaveBeenCalledExactlyOnceWith(hostEnrolment().command)
+  })
+
+  it('copies and keeps showing the Compose file when that was chosen', async () => {
+    const write = stubClipboard(() => Promise.resolve())
+    renderPage()
+    fireEvent.click(within(await open()).getByRole('radio', { name: 'Compose' }))
+    const dialog = await submit()
+    await issued(dialog)
+    expect(write).toHaveBeenCalledExactlyOnceWith(hostEnrolment().compose)
+    expect(command(dialog)).toHaveProperty('textContent', hostEnrolment().compose)
   })
 
   it('still shows the command when the browser refuses the clipboard', async () => {
     stubClipboard(() => Promise.reject(new Error('denied')))
     renderPage()
     const dialog = await submit()
-    expect(await within(dialog).findByRole('textbox', { name: commandField })).toHaveValue(hostEnrolment().command)
+    await issued(dialog)
+    expect(command(dialog)).toHaveProperty('textContent', hostEnrolment().command)
   })
 
   it('asks for the name and starts with the address of this page', async () => {
@@ -263,12 +285,12 @@ describe('adding a host', () => {
     serverHosts = [...hosts, waiting]
     renderPage()
     const dialog = await submit()
-    const command = await within(dialog).findByRole('textbox', { name: commandField })
+    await issued(dialog)
     expect(createHostAction).toHaveBeenCalledWith({ kind: 'agent', name: 'Lab 3', address: 'rebroid.example.com' })
-    expect(command).toHaveValue(hostEnrolment().command)
+    expect(command(dialog)).toHaveProperty('textContent', hostEnrolment().command)
     expect(current(dialog)).toBe('agent')
     expect(within(dialog).getByRole('button', { name: `Copy ${commandField}` })).toBeInTheDocument()
-    expect(dialog).toHaveTextContent('The command works once, until')
+    expect(dialog).toHaveTextContent('Works once, until')
     expect(dialog).toHaveTextContent('Waiting for the agent to connect.')
   })
 
@@ -277,7 +299,7 @@ describe('adding a host', () => {
     renderPage()
     const dialog = await submit()
     expect(await within(dialog).findByText('kvm1 is connected from 192.0.2.10.')).toBeInTheDocument()
-    expect(within(dialog).queryByRole('textbox', { name: commandField })).toBeNull()
+    expect(within(dialog).queryByRole('group', { name: commandField })).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
     expect(push).toHaveBeenCalledWith('/admin/virtual-machines/hosts/lab-3')
   })
@@ -288,9 +310,12 @@ describe('adding a host', () => {
     renderPage()
     const dialog = await submit(new Date(Date.now() - 1000).toISOString())
     expect(await within(dialog).findByText('The command has expired.')).toBeInTheDocument()
-    expect(within(dialog).queryByRole('textbox', { name: commandField })).toBeNull()
+    expect(within(dialog).queryByRole('group', { name: commandField })).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'New enrolment command' }))
-    expect(await within(dialog).findByRole('textbox', { name: commandField })).toHaveValue('docker run second')
+    expect(await within(dialog).findByRole('group', { name: commandField })).toHaveProperty(
+      'textContent',
+      'docker run second'
+    )
     expect(enrolHostAction).toHaveBeenCalledWith('lab-3', 'rebroid.example.com')
   })
 
@@ -298,12 +323,12 @@ describe('adding a host', () => {
     serverHosts = [...hosts, waiting]
     renderPage()
     const dialog = await submit()
-    await within(dialog).findByRole('textbox', { name: commandField })
+    await issued(dialog)
     fireEvent.click(within(dialog).getAllByRole('button', { name: 'Close' })[0])
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.body.innerHTML).not.toContain('example-command')
+    expect(document.body.innerHTML).not.toContain('example-token')
     const again = await open()
-    expect(within(again).queryByRole('textbox', { name: commandField })).toBeNull()
+    expect(command(again)).toHaveProperty('textContent', agentCommand.command)
     expect(within(again).getByLabelText(/^Name/)).toHaveValue('')
   })
 

@@ -5,6 +5,7 @@ import {
   FakeTransport,
   openEventClients,
 } from '@rebroid/libvirt-adapter/testing';
+import { parse } from 'yaml';
 import type { LibvirtHost } from '../persistence/libvirt-host.entity';
 import { LibvirtHostsService } from './libvirt-hosts.service';
 
@@ -276,8 +277,17 @@ describe('LibvirtHostsService', () => {
     expect(enrolment.expiresAt).toBe(expiresAt);
     expect(enrolment.command).toContain('-e REBROID_AGENT_TOKEN=rbh1_x ');
     expect(enrolment.command).toMatch(
-      /^docker pull registry\.example\/host-agent:v1\.2\.3 && \{/,
+      /^docker run .*registry\.example\/host-agent:v1\.2\.3$/s,
     );
+    expect(parse(enrolment.compose)).toMatchObject({
+      services: {
+        'rebroid-host-agent': {
+          image: 'registry.example/host-agent:v1.2.3',
+          environment: { REBROID_AGENT_TOKEN: 'rbh1_x' },
+        },
+      },
+      volumes: { 'rebroid-host-agent': null },
+    });
     await expect(service.enrol('new', '192.0.2.1:9')).resolves.toEqual(
       enrolment,
     );
@@ -288,10 +298,11 @@ describe('LibvirtHostsService', () => {
     const { service, agents, boot } = setup({ featureOn: true });
     await boot();
 
-    const command = service.agentCommand();
+    const { command, compose } = service.agentCommand();
 
     expect(command).toContain('-e REBROID_AGENT_TOKEN=<token> ');
     expect(command).toContain('registry.example/host-agent:v1.2.3');
+    expect(compose).toContain('REBROID_AGENT_TOKEN: <token>\n');
     expect(agents.issueToken).not.toHaveBeenCalled();
     await service.onModuleDestroy();
   });

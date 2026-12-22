@@ -13,6 +13,7 @@ import type {
   VirtualMachineConsoleSettings,
   VirtualMachineConsoleSetupResult,
   VirtualMachineCreateResponse,
+  VirtualMachineAgentCommand,
   VirtualMachineCreatedHost,
   VirtualMachineDefinition,
   VirtualMachineDefinitionUpdate,
@@ -461,12 +462,14 @@ export const hostResourcesSchema = contractObject<VirtualMachineHostResources>()
 
 export const hostListSchema = z.array(hostSchema)
 
-export const hostAgentCommandSchema = contractObject<Schemas['HostAgentCommandDto']>()({
-  command: z.string()
+export const hostAgentCommandSchema = contractObject<VirtualMachineAgentCommand>()({
+  command: z.string(),
+  compose: z.string()
 })
 
 export const hostEnrolmentSchema = contractObject<VirtualMachineHostEnrolment>()({
   command: z.string(),
+  compose: z.string(),
   expiresAt: z.string()
 })
 

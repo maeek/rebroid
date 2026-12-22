@@ -78,6 +78,8 @@ export type VirtualMachineSnapshotInput = OrchestratorApiSchemas['CreateMachineS
 export type VirtualMachineHost = OrchestratorApiSchemas['HostDto']
 export type VirtualMachineHostResources = OrchestratorApiSchemas['HostResourcesDto']
 export type HostReadStatus = OrchestratorApiSchemas['HostReadStatusDto']
+/** A `docker run` command and a Compose file that start a host's agent. */
+export type VirtualMachineAgentCommand = OrchestratorApiSchemas['HostAgentCommandDto']
 /** The one command that starts a host's agent. It holds the enrolment token, so it is shown once and never stored. */
 export type VirtualMachineHostEnrolment = OrchestratorApiSchemas['HostEnrolmentDto']
 /** The key an SSH host must authorize, with the lines that do it. */

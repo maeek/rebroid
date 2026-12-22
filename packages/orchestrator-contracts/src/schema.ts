@@ -2482,7 +2482,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Show the command that starts an agent, without a token. */
+        /** Show the command and the Compose file that start an agent, without a token. */
         get: operations["HostsController_agentCommand"];
         put?: never;
         post?: never;
@@ -6885,8 +6885,10 @@ export interface components {
             state: components["schemas"]["HostStateDto"];
         };
         HostAgentCommandDto: {
-            /** @description The shell command that starts an agent, with <token> in place of the token. A host that is added gets the command with its own. */
+            /** @description The docker run command that starts an agent. <token> stands for the token until there is one. */
             command: string;
+            /** @description A Compose file that does the same. */
+            compose: string;
         };
         CreateAgentHostDto: {
             /**
@@ -6924,8 +6926,10 @@ export interface components {
             hostKeyFingerprint?: string;
         };
         HostEnrolmentDto: {
-            /** @description Shell command that starts the agent on the host in Docker. It holds a secret and works once. */
+            /** @description The docker run command that starts an agent. <token> stands for the token until there is one. */
             command: string;
+            /** @description A Compose file that does the same. */
+            compose: string;
             /** Format: date-time */
             expiresAt: string;
         };

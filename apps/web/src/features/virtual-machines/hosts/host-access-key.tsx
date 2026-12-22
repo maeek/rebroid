@@ -134,7 +134,6 @@ export const HostAccessKey = ({
             label={t('command', { user: username })}
             description={t('commandDescription')}
             value={authorizedKeysCommand(data.authorizedKey)}
-            rows={5}
           />
           <Disclosure className='grid gap-4'>
             <DisclosureSummary className='flex items-center gap-2 text-sm font-medium'>

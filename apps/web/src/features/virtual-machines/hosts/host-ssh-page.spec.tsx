@@ -135,7 +135,7 @@ describe('a connected SSH host', () => {
     expect(screen.queryByLabelText('Public key')).toBeNull()
     expect(vi.mocked(getBff).mock.calls.some(([url]) => String(url).includes('/public-key'))).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Show setup' }))
-    expect(await screen.findByLabelText('Public key')).toHaveValue(hostKey.publicKey)
+    expect(await screen.findByLabelText('Public key')).toHaveProperty('textContent', hostKey.publicKey)
     expect(screen.getByText('How the connection is secured')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Hide' }))
     expect(screen.queryByLabelText('Public key')).toBeNull()
@@ -151,10 +151,11 @@ describe('a connected SSH host', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Re-key' }))
     await waitFor(() => expect(rekeyHostAction).toHaveBeenCalledWith('lab-1'))
     expect(await screen.findByText('Shown only on this page')).toBeInTheDocument()
-    expect(screen.getByLabelText('Public key')).toHaveValue(hostKey.publicKey)
+    expect(screen.getByLabelText('Public key')).toHaveProperty('textContent', hostKey.publicKey)
     expect(screen.getByText('A new key is waiting')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Restrict by address'), { target: { value: '10.0.0.5, 192.0.2.0/24' } })
-    expect(screen.getByLabelText('authorized_keys line')).toHaveValue(
+    expect(screen.getByLabelText('authorized_keys line')).toHaveProperty(
+      'textContent',
       hostKey.authorizedKey.replace('command=', 'from="10.0.0.5,192.0.2.0/24",command=')
     )
     expect(vi.mocked(getBff).mock.calls.some(([url]) => String(url).includes('/public-key'))).toBe(false)
@@ -397,7 +398,7 @@ describe('switching an SSH host to an agent', () => {
     const dialog = await openDialog()
     expect(dialog).toHaveTextContent('The host stays on SSH until the agent connects.')
     createCommand(dialog)
-    expect(await within(dialog).findByLabelText(commandField)).toHaveValue(hostEnrolment().command)
+    expect(await within(dialog).findByLabelText(commandField)).toHaveProperty('textContent', hostEnrolment().command)
     expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com')
     const reads = () => vi.mocked(getBff).mock.calls.filter(([url]) => String(url).endsWith('/hosts')).length
     const before = reads()

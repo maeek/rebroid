@@ -271,7 +271,8 @@ describe('the agent section', () => {
     expect(enrolHostAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'New enrolment command' }))
     await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com'))
-    expect(await within(section()).findByLabelText(commandField)).toHaveValue(hostEnrolment().command)
+    expect(await within(section()).findByLabelText(commandField)).toHaveProperty('textContent', hostEnrolment().command)
+    expect(section()).toHaveTextContent('First remove the agent that runs on the host: docker rm -f rebroid-host-agent')
     // The agent that is connected now is the old one, also after its connection was lost and came back.
     expect(section()).toHaveTextContent('Waiting for the agent to connect.')
     served = [
@@ -309,6 +310,7 @@ describe('the agent section', () => {
     enterAddress()
     renew()
     expect(await screen.findByLabelText(commandField)).toBeInTheDocument()
+    expect(section()).not.toHaveTextContent('First remove the agent')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

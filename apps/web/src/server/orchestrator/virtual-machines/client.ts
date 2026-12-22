@@ -258,7 +258,7 @@ export const orchestratorVirtualMachinesClient = {
     return emptyRequest('/virtual-machines/hosts', hostListSchema)
   },
 
-  /** The command that starts an agent, without a token. */
+  /** How to start an agent, without a token. */
   getAgentCommand() {
     return emptyRequest('/virtual-machines/hosts/agent-command', hostAgentCommandSchema)
   },

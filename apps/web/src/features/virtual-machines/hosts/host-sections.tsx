@@ -414,6 +414,7 @@ export const HostAgentSection = ({ host }: { host: VirtualMachineHost }) => {
           <HostEnrolment
             host={host}
             enrolment={enrol.enrolment}
+            replaces={host.state.state !== 'not-enrolled'}
           />
         </SettingsBlock>
       ) : null}

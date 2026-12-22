@@ -169,14 +169,22 @@ describe('HostsController', () => {
     expect(response.statusCode).toBe(503);
   });
 
-  const enrolment = { command: 'docker run ...', expiresAt: since };
+  const enrolment = {
+    command: 'docker run ...',
+    compose: 'services: ...',
+    expiresAt: since,
+  };
   const enrolmentDto = {
     command: 'docker run ...',
+    compose: 'services: ...',
     expiresAt: since.toISOString(),
   };
 
   it('shows the command that starts an agent', async () => {
-    hosts.agentCommand.mockReturnValue('docker run <token>');
+    hosts.agentCommand.mockReturnValue({
+      command: 'docker run <token>',
+      compose: 'services: <token>',
+    });
 
     const response = await server.inject({
       method: 'GET',
@@ -184,7 +192,10 @@ describe('HostsController', () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ command: 'docker run <token>' });
+    expect(response.json()).toEqual({
+      command: 'docker run <token>',
+      compose: 'services: <token>',
+    });
   });
 
   it('adds a host and answers with its enrolment command', async () => {

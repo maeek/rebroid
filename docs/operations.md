@@ -215,22 +215,22 @@ A host's page shows the version of its agent. Update Rebroid first. It works wit
 
 ```bash
 IMAGE=ghcr.io/maeek/rebroid/host-agent:v1.0.0
-docker pull $IMAGE && {
-  docker stop rebroid-host-agent; docker rm rebroid-host-agent
-  docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 30 \
-    --read-only --tmpfs /tmp --security-opt no-new-privileges \
-    -v rebroid-host-agent:/var/lib/rebroid-agent \
-    -v /var/run/libvirt:/var/run/libvirt \
-    -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \
-    $IMAGE
-}
+docker pull $IMAGE
+docker stop -t 30 rebroid-host-agent && docker rm rebroid-host-agent
+docker run -d --name rebroid-host-agent --restart unless-stopped \
+  -v rebroid-host-agent:/var/lib/rebroid-agent \
+  -v /var/run/libvirt:/var/run/libvirt \
+  -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \
+  $IMAGE
 ```
+
+With Compose, set the tag in `compose.yaml` and run `docker compose pull && docker compose up -d -t 30`.
 
 The agent keeps its key in the `rebroid-host-agent` volume, so it needs no new command. Virtual machines keep running. Open consoles close. A stopping agent waits up to 25 seconds for running changes and then cuts them off, so update while no disk is being copied and no image is uploading.
 
 ### Replace an agent
 
-Choose **New enrolment command** on the host's **Settings** page and run the command on the host. Do this when the volume with the agent's key is lost, when the host's address for Rebroid changes, or when someone else may have the key. The old agent works until the new one takes over and is refused from then on. The host keeps its machines' owners, tags and notes.
+Choose **New enrolment command** on the host's **Settings** page. On the host, remove the old agent with `docker rm -f rebroid-host-agent`, then run the command. Do this when the volume with the agent's key is lost, when the host's address for Rebroid changes, or when someone else may have the key. An old agent that still runs elsewhere is refused once the new one takes over. The host keeps its machines' owners, tags and notes.
 
 ### A host stays unreachable
 
@@ -265,6 +265,8 @@ Choose **Remove host** on its page, then remove the agent and its key:
 docker rm -f rebroid-host-agent
 docker volume rm rebroid-host-agent
 ```
+
+With Compose, run `docker compose down -v` in the folder of its `compose.yaml` instead.
 
 ### If the keyring is lost or a backup leaks
 

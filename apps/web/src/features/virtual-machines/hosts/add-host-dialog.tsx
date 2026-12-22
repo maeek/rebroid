@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -18,20 +18,20 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
-import { controlSurfaceClassName } from '@/components/ui/surface'
 import { toast } from '@/hooks/use-toast'
-import { cn } from '@/lib/utils'
 import { createHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
 import { pagePath } from '@/shared/navigation/path'
 import { AddHostStepper, type AddedHostKind } from './add-host-stepper'
 import { AddSshHostSteps, type SshStep } from './add-ssh-host-steps'
+import { AgentCommandBlock, type AgentCommandFormat } from './agent-command'
 import { AgentAddressField, HostDialogBody, HostEnrolmentStep } from './host-dialog-parts'
 import { useHostEnrolment } from './host-enrolment'
 import { virtualMachineHostsQueryKey } from './host-model'
 import type { ActionError } from '@/shared/actions/action-result'
 import type {
   CreateVirtualMachineHostInput,
+  VirtualMachineAgentCommand,
   VirtualMachineCreatedHost,
   VirtualMachineHost
 } from '@/shared/contracts/virtual-machines'
@@ -77,35 +77,6 @@ const copyCommand = async (command: string) => {
   } catch {
     return false
   }
-}
-
-/** What the host will run. It has no copy button: without a token the command does not work yet. */
-const AgentCommandPreview = ({ command }: { command: string }) => {
-  const t = useTranslations('virtualMachines.hosts')
-  const label = useId()
-  return (
-    <div className='grid min-w-0 gap-2'>
-      <div className='grid min-w-0 gap-0.5'>
-        <p
-          id={label}
-          className='text-sm font-medium'
-        >
-          {t('agent.command')}
-        </p>
-        <p className='text-xs text-foreground-muted'>{t('addDialog.commandPreview')}</p>
-      </div>
-      <pre
-        role='group'
-        aria-labelledby={label}
-        className={cn(
-          controlSurfaceClassName,
-          'max-h-44 select-none overflow-y-auto whitespace-pre-wrap rounded-control px-3 py-2 font-mono text-xs leading-5 text-foreground-muted [overflow-wrap:anywhere]'
-        )}
-      >
-        {command}
-      </pre>
-    </div>
-  )
 }
 
 const SshFields = ({
@@ -210,8 +181,8 @@ export const AddHostDialog = ({
 }: {
   open: boolean
   hosts: VirtualMachineHost[]
-  /** The command that starts an agent, without a token. */
-  agentCommand: string
+  /** How to start an agent, without a token. */
+  agentCommand: VirtualMachineAgentCommand
   onOpenChange: (open: boolean) => void
   /** Opens with a connection chosen or with a host already added, for previews. */
   initial?: { kind: AddedHostKind; created?: VirtualMachineCreatedHost; step?: SshStep }
@@ -222,6 +193,7 @@ export const AddHostDialog = ({
   const queryClient = useQueryClient()
   const router = useRouter()
   const [draft, setDraft] = useState<Draft>({ ...emptyDraft, kind: initial?.kind ?? emptyDraft.kind })
+  const [format, setFormat] = useState<AgentCommandFormat>('command')
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
   const [created, setCreated] = useState<VirtualMachineCreatedHost | null>(initial?.created ?? null)
@@ -242,7 +214,7 @@ export const AddHostDialog = ({
       }
       const { host, enrolment } = result.data
       if (enrolment) enrol.open(enrolment)
-      const copied = enrolment ? await copyCommand(enrolment.command) : false
+      const copied = enrolment ? await copyCommand(enrolment[format]) : false
       setCreated(result.data)
       await queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
       toast({
@@ -334,7 +306,12 @@ export const AddHostDialog = ({
                 error={fieldError('address')}
                 onChange={agentAddress => change({ agentAddress })}
               />
-              <AgentCommandPreview command={agentCommand} />
+              <AgentCommandBlock
+                commands={agentCommand}
+                format={format}
+                onFormatChange={setFormat}
+                note={t('commandPreview')}
+              />
             </>
           ) : (
             <SshFields
@@ -389,6 +366,7 @@ export const AddHostDialog = ({
           host={host}
           enrol={enrol}
           address={input.address}
+          format={format}
           onClose={close}
           onDone={openHost}
         />
@@ -404,6 +382,7 @@ export const AddHostDialog = ({
       onOpenChangeComplete={next => {
         if (next) return
         setDraft(emptyDraft)
+        setFormat('command')
         setFailure(null)
         setCreated(null)
         enrol.clear()

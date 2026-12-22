@@ -9,9 +9,14 @@ import type { SshHostInput, SshHostPublicKey } from './ssh-host';
 /** Injection token for the hosts port. */
 export const LIBVIRT_HOSTS = Symbol('LIBVIRT_HOSTS');
 
-/** What an administrator runs on a host to start its agent. It works once, until it expires. */
-export interface HostEnrolment {
+/** Two ways to start an agent: a `docker run` command and a Compose file. */
+export interface AgentCommand {
   command: string;
+  compose: string;
+}
+
+/** What an administrator runs on a host to start its agent. It works once, until it expires. */
+export interface HostEnrolment extends AgentCommand {
   expiresAt: Date;
 }
 
@@ -36,7 +41,7 @@ export interface LibvirtHostsPort {
   /** What the console transport knows about the host, for health. Never throws; an unknown host reads as `n/a`. */
   consoleStatus(hostId: HostId): HostConsoleStatus;
   /** The command that starts an agent, with `<token>` for the token. Changes nothing. */
-  agentCommand(): string;
+  agentCommand(): AgentCommand;
   /** Adds an agent host. `address` is where its agent reaches Rebroid. */
   createAgentHost(input: {
     name: string;

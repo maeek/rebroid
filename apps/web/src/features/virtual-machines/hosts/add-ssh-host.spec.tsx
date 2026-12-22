@@ -122,14 +122,17 @@ describe('adding an SSH host', () => {
     expect(current(dialog)).toBe('authorize')
     expect(dialog).toHaveTextContent('a key, never a password')
     expect(dialog).toHaveTextContent('~root/.ssh/authorized_keys')
-    const command = within(dialog).getByLabelText('Run this on the host as root') as HTMLTextAreaElement
-    expect(command.value).toContain('mkdir -p ~/.ssh && chmod 700 ~/.ssh')
-    expect(command.value).toContain('grep -qxF --')
-    expect(command.value).toContain(hostKey.authorizedKey)
+    const command = within(dialog).getByLabelText('Run this on the host as root')
+    expect(command.textContent).toContain('mkdir -p ~/.ssh && chmod 700 ~/.ssh')
+    expect(command.textContent).toContain('grep -qxF --')
+    expect(command.textContent).toContain(hostKey.authorizedKey)
     expect(within(dialog).getByRole('button', { name: 'Copy Run this on the host as root' })).toBeInTheDocument()
     // The raw line, the public key and the sshd block stay behind their disclosures.
-    expect(within(dialog).getByLabelText('authorized_keys line')).toHaveValue(hostKey.authorizedKey)
-    expect(within(dialog).getByLabelText('sshd_config block')).toHaveValue(hostKey.suggestedSshdConfig)
+    expect(within(dialog).getByLabelText('authorized_keys line')).toHaveProperty('textContent', hostKey.authorizedKey)
+    expect(within(dialog).getByLabelText('sshd_config block')).toHaveProperty(
+      'textContent',
+      hostKey.suggestedSshdConfig
+    )
     expect(within(dialog).getByText('Restrict this account further (optional)')).toBeInTheDocument()
   })
 
@@ -141,13 +144,12 @@ describe('adding an SSH host', () => {
     const from = await within(dialog).findByLabelText('Restrict by address')
     fireEvent.change(from, { target: { value: '10.0.0.5' } })
     await waitFor(() =>
-      expect(within(dialog).getByLabelText('authorized_keys line')).toHaveValue(
+      expect(within(dialog).getByLabelText('authorized_keys line')).toHaveProperty(
+        'textContent',
         `from="10.0.0.5" ${hostKey.authorizedKey}`
       )
     )
-    expect((within(dialog).getByLabelText('Run this on the host as root') as HTMLTextAreaElement).value).toContain(
-      'from="10.0.0.5"'
-    )
+    expect(within(dialog).getByLabelText('Run this on the host as root').textContent).toContain('from="10.0.0.5"')
   })
 
   it('moves to the connection step on request and goes back', async () => {

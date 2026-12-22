@@ -9842,7 +9842,7 @@
             }
           }
         },
-        "summary": "Show the command that starts an agent, without a token.",
+        "summary": "Show the command and the Compose file that start an agent, without a token.",
         "tags": [
           "virtual-machines-hosts"
         ]
@@ -24878,11 +24878,16 @@
         "properties": {
           "command": {
             "type": "string",
-            "description": "The shell command that starts an agent, with <token> in place of the token. A host that is added gets the command with its own."
+            "description": "The docker run command that starts an agent. <token> stands for the token until there is one."
+          },
+          "compose": {
+            "type": "string",
+            "description": "A Compose file that does the same."
           }
         },
         "required": [
-          "command"
+          "command",
+          "compose"
         ]
       },
       "CreateAgentHostDto": {
@@ -24960,7 +24965,11 @@
         "properties": {
           "command": {
             "type": "string",
-            "description": "Shell command that starts the agent on the host in Docker. It holds a secret and works once."
+            "description": "The docker run command that starts an agent. <token> stands for the token until there is one."
+          },
+          "compose": {
+            "type": "string",
+            "description": "A Compose file that does the same."
           },
           "expiresAt": {
             "type": "string",
@@ -24969,6 +24978,7 @@
         },
         "required": [
           "command",
+          "compose",
           "expiresAt"
         ]
       },

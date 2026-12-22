@@ -45,7 +45,11 @@ const ssh = {
   state: { state: 'host-key-changed' }
 }
 const key = { publicKey: 'ssh-ed25519 AAAA', authorizedKey: 'line', suggestedSshdConfig: 'Match', pending: true }
-const enrolment = { command: 'docker run rebroid-host-agent example-token', expiresAt: '2026-12-22T10:15:00.000Z' }
+const enrolment = {
+  command: 'docker run rebroid-host-agent example-token',
+  compose: 'services: example-token',
+  expiresAt: '2026-12-22T10:15:00.000Z'
+}
 const fetchMock = vi.fn()
 
 const signIn = (admin: boolean) =>

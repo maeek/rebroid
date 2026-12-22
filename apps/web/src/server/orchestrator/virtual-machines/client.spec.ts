@@ -45,7 +45,9 @@ it('sends no caller headers on host routes', async () => {
 
 it('encodes path segments and sends the address of a new command', async () => {
   fetchMock.mockImplementation(() =>
-    Promise.resolve(Response.json({ command: 'docker run', expiresAt: '2026-12-22T10:15:00.000Z' }))
+    Promise.resolve(
+      Response.json({ command: 'docker run', compose: 'services:', expiresAt: '2026-12-22T10:15:00.000Z' })
+    )
   )
   await client.enrolHost('kvm 1', 'rebroid.example.com')
   expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/kvm%201/enrolment')

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { useResponsiveDialogMode } from '@/components/ui/responsive-dialog'
 import { cn } from '@/lib/utils'
 import { enrolledAgentConnected, HostEnrolment, type useHostEnrolment } from './host-enrolment'
+import type { AgentCommandFormat } from './agent-command'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 export const HostDialogBody = ({ children }: { children: ReactNode }) => {
@@ -54,12 +55,15 @@ export const HostEnrolmentStep = ({
   host,
   enrol,
   address,
+  format,
   onClose,
   onDone
 }: {
   host: VirtualMachineHost
   enrol: ReturnType<typeof useHostEnrolment>
   address: string
+  /** The format chosen before this step. */
+  format?: AgentCommandFormat
   onClose: () => void
   onDone: () => void
 }) => {
@@ -71,6 +75,7 @@ export const HostEnrolmentStep = ({
         host={host}
         enrolment={enrol.enrolment}
         renewing={enrol.pending}
+        initialFormat={format}
         onRenew={() => void enrol.renew(host, address)}
       />
       <DialogFooter>

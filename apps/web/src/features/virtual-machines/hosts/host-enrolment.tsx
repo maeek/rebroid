@@ -11,11 +11,13 @@ import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interva
 import { enrolHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
-import { CopyBlock } from './copy-block'
+import { AgentCommandBlock, type AgentCommandFormat } from './agent-command'
 import { virtualMachineHostsQueryKey } from './host-model'
 import { useHostCache } from './use-host-cache'
 import { useHostReason } from './use-host-reason'
 import type { VirtualMachineHost, VirtualMachineHostEnrolment } from '@/shared/contracts/virtual-machines'
+
+const removeCommand = 'docker rm -f rebroid-host-agent'
 
 /** Whether the agent of the newest command is the one connected now. Until then the host keeps what it had. */
 export const enrolledAgentConnected = (host: VirtualMachineHost) =>
@@ -81,15 +83,21 @@ export const HostEnrolment = ({
   host,
   enrolment,
   renewing,
+  replaces = false,
+  initialFormat = 'command',
   onRenew
 }: {
   host: VirtualMachineHost
   enrolment: VirtualMachineHostEnrolment
   renewing?: boolean
+  /** Whether an agent may run on the host already. Its container has the name the new one needs. */
+  replaces?: boolean
+  initialFormat?: AgentCommandFormat
   /** Offers a new command in place of an expired one. Omit it where the page has its own button. */
   onRenew?: () => void
 }) => {
   const t = useTranslations('virtualMachines.hosts.agent')
+  const [format, setFormat] = useState(initialFormat)
   const hostReason = useHostReason(host)
   // What keeps SSH from connecting says nothing about the agent.
   const refusal = host.openEnrolment?.refusal
@@ -139,9 +147,11 @@ export const HostEnrolment = ({
   return (
     <div className='grid min-w-0 gap-4'>
       {timeIsUp ? null : (
-        <CopyBlock
-          label={t('command')}
-          description={t.rich('commandDescription', {
+        <AgentCommandBlock
+          commands={enrolment}
+          format={format}
+          onFormatChange={setFormat}
+          note={t.rich('commandDescription', {
             time: () => (
               <DateTimeValue
                 compact
@@ -149,10 +159,15 @@ export const HostEnrolment = ({
               />
             )
           })}
-          value={enrolment.command}
-          rows={8}
         />
       )}
+      {replaces && !timeIsUp ? (
+        <p className='text-xs text-foreground-muted'>
+          {t.rich('removeFirst', {
+            command: () => <code className='select-all font-mono text-foreground'>{removeCommand}</code>
+          })}
+        </p>
+      ) : null}
       <Notice
         tone={reason ? 'warning' : 'info'}
         title={t('waiting')}

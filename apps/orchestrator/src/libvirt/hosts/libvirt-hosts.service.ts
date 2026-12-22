@@ -37,6 +37,7 @@ import {
   type HostAgentsPort,
 } from '../../host-agents/contracts/host-agents.port';
 import type {
+  AgentCommand,
   HostEnrolment,
   HostUpdate,
   LibvirtHostsPort,
@@ -160,7 +161,7 @@ export class LibvirtHostsService
     );
   }
 
-  agentCommand(): string {
+  agentCommand(): AgentCommand {
     return this.commandWith('<token>');
   }
 
@@ -348,10 +349,10 @@ export class LibvirtHostsService
     address: string,
   ): Promise<HostEnrolment> {
     const { token, expiresAt } = await this.agents.issueToken(hostId, address);
-    return { command: this.commandWith(token), expiresAt };
+    return { ...this.commandWith(token), expiresAt };
   }
 
-  private commandWith(token: string): string {
+  private commandWith(token: string): AgentCommand {
     const image = this.config.getOrThrow<string>('app.hostAgents.image');
     return enrolmentCommand(image, token);
   }

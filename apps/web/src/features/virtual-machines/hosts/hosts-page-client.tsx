@@ -10,7 +10,7 @@ import { AddHostDialog } from './add-host-dialog'
 import { virtualMachineHostsQueryKey } from './host-model'
 import { HostsGrid } from './hosts-grid'
 import { useLiveHosts } from './use-live-hosts'
-import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineAgentCommand, VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const refreshedQueries = [virtualMachineHostsQueryKey]
 
@@ -20,8 +20,8 @@ const HostsPage = ({
   featureEnabled
 }: {
   initialHosts: VirtualMachineHost[]
-  /** The command that starts an agent, without a token. */
-  agentCommand: string
+  /** How to start an agent, without a token. */
+  agentCommand: VirtualMachineAgentCommand
   featureEnabled: boolean
 }) => {
   const t = useTranslations('virtualMachines.hosts')

@@ -74,11 +74,12 @@ export class HostsController {
 
   @Get('agent-command')
   @ApiOperation({
-    summary: 'Show the command that starts an agent, without a token.',
+    summary:
+      'Show the command and the Compose file that start an agent, without a token.',
   })
   @ApiOkResponse({ type: HostAgentCommandDto })
   agentCommand(): HostAgentCommandDto {
-    return { command: this.hosts.agentCommand() };
+    return this.hosts.agentCommand();
   }
 
   @Post()
