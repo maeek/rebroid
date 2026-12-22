@@ -187,7 +187,8 @@ const UINT_MAX = 4_294_967_295
 
 /** What the number fields of the tuning editor take, in the unit they show: memory limits in MiB. */
 export const tuningRanges = {
-  cpuShares: { min: 2, max: 262_144 },
+  /** cgroup v1 takes 2 to 262,144 and v2 1 to 10,000. The host does not say which it has, so it refuses the rest. */
+  cpuShares: { min: 1, max: 262_144 },
   vcpuCapPercent: { min: 1, max: 100 },
   memoryLimitMiB: { min: 1, max: Math.floor((Number.MAX_SAFE_INTEGER - 1) / 1024) },
   memoryStatsPeriod: { min: 0, max: 2_147_483_647 },

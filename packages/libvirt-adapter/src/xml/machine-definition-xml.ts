@@ -1331,7 +1331,7 @@ function applyTuning(doc: XmlDocument, patch: Record<string, string>) {
     if (
       next.shares &&
       (!/^\d{1,6}$/.test(next.shares) ||
-        Number(next.shares) < 2 ||
+        Number(next.shares) < 1 ||
         Number(next.shares) > 262144)
     )
       return false;

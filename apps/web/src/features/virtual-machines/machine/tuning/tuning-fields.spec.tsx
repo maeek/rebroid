@@ -79,10 +79,9 @@ beforeEach(() => vi.clearAllMocks())
 
 describe('a tuning value the host cannot take', () => {
   it.each([
-    ['CPU weight', '1', 'from 2 to 262,144'],
-    ['CPU weight', '0', 'from 2 to 262,144'],
-    ['CPU weight', '', 'from 2 to 262,144'],
-    ['CPU weight', '262145', 'from 2 to 262,144'],
+    ['CPU weight', '0', 'from 1 to 262,144'],
+    ['CPU weight', '', 'from 1 to 262,144'],
+    ['CPU weight', '262145', 'from 1 to 262,144'],
     ['CPU cap per vCPU', '0', 'from 1 to 100'],
     ['CPU cap per vCPU', '150', 'from 1 to 100'],
     ['Hard limit', '0', 'from 1 to 8,796,093,022,207'],
@@ -114,7 +113,7 @@ describe('a tuning value the host cannot take', () => {
 })
 
 it.each([
-  ['CPU weight', '2'],
+  ['CPU weight', '1'],
   ['CPU cap per vCPU', '100'],
   ['Hard limit', '512'],
   ['Memory statistics', '0'],

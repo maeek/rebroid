@@ -442,6 +442,19 @@ describe('additional hardware', () => {
   });
 });
 
+it.each([
+  ['1', true],
+  ['262144', true],
+  ['0', false],
+  ['262145', false],
+])('takes the CPU weight %s: %s', (shares, taken) => {
+  const { xml } = editDefinitionXml(domain, {
+    devices: [],
+    tuning: { shares },
+  });
+  expect(xml?.includes(`<shares>${shares}</shares>`) ?? false).toBe(taken);
+});
+
 it('applies topology, boot priority and tuning together without replacing other XML', () => {
   const source = domain.replace(
     '<devices>',
