@@ -6,7 +6,7 @@ A workflow runs on one **Workflow target**: a **Device**, a **Virtual machine**,
 
 ## Why
 
-Workflows run only on Android today, but the engine is hardly about Android. Triggers, reservation, ordered events, cancellation, inputs, conditions and webhooks would be the same for a virtual machine. What differs is how a target is found, held and operated. Two kinds now need the same few things, a screen and input, so ADR-0002 allows sharing the contract for them.
+Workflows ran only on Android when this was decided, but the engine is hardly about Android. Triggers, reservation, ordered events, cancellation, inputs, conditions and webhooks would be the same for a virtual machine. What differs is how a target is found, held and operated. Two kinds now need the same few things, a screen and input, so ADR-0002 allows sharing the contract for them.
 
 The idea is already in the code. An external device runs a workflow only when every step is on a list of screen, input and clipboard commands. That list becomes the general rule, and the external device becomes a target that offers less.
 

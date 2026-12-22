@@ -80,11 +80,11 @@ One user's permission to open the **Console** of one **Virtual machine** in its 
 _Avoid_: Connection, terminal session
 
 **Workflow target**:
-What a workflow run works on: a **Device** today. A **Virtual machine** and later kinds are planned (ADR-0011).
+What a workflow run works on: a **Device** or a **Virtual machine**. Later kinds are planned (ADR-0011).
 _Avoid_: Target device (when other kinds count too)
 
 **Target capability**:
-Something a **Workflow target** can do for a step, such as power, screen or text. Planned (ADR-0011).
+Something a **Workflow target** can do for a step, such as start it, read its state or show its screen. A step names the ones it needs.
 _Avoid_: Capability (alone: that is Android, Docker or virtual machines as a part of Rebroid), command
 
 **Outside change**:
