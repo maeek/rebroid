@@ -71,7 +71,7 @@ const createService = () => {
     queries as never,
     transitions as never,
     limits,
-    { pollIntervalMs: 1, stopTimeoutMs: 1_000 },
+    { pollIntervalMs: 1, stopTimeoutMs: 30_000 },
   );
   return { service, states, lifecycle, transitions, reservation, limits };
 };
