@@ -1,0 +1,492 @@
+import { ConflictException } from '@nestjs/common';
+import {
+  LibvirtAdapterError,
+  type MachineRef,
+} from '@rebroid/libvirt-adapter/contracts';
+import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
+import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
+import type {
+  PreparedTarget,
+  TargetAdapters,
+  TargetAuthorization,
+} from '../../workflow-targets/contracts/workflow-targets.port';
+import { WorkflowTargets } from '../../workflow-targets/workflow-targets';
+import type {
+  MachineActionJournal,
+  MachineActionRecord,
+} from '../lifecycle/machine-actions';
+import { userContext } from '../lifecycle/machine-actions';
+import {
+  lifecycleMachines as machines,
+  openLifecycleWorld,
+} from '../testing/lifecycle-world';
+import { lookIntervalMs } from './machine-state-wait';
+import { VirtualMachineWorkflowTargetProvider } from './virtual-machine-workflow-target.provider';
+
+const [seedA, seedB] = seedHosts(['a', 'b']);
+const connectionLost = new LibvirtAdapterError('ConnectionLost');
+const minuteMs = 60_000;
+
+describe('VirtualMachineWorkflowTargetProvider', () => {
+  let world: Awaited<ReturnType<typeof openLifecycleWorld>>;
+  let fake: InMemoryLibvirt;
+  let targets: WorkflowTargets;
+  const recorded: MachineActionRecord[] = [];
+  const journal: MachineActionJournal = {
+    begin: (record) => {
+      recorded.push(record);
+      return { finish: () => undefined };
+    },
+  };
+  const openDeviceLimit = jest.fn<Promise<number | undefined>, unknown[]>();
+  const authorize = jest.fn();
+  const authorization: TargetAuthorization = {
+    authorize,
+    assertWebhookGrant: () => Promise.resolve(),
+    revocable: false,
+  };
+
+  beforeEach(async () => {
+    jest.useFakeTimers({
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
+    recorded.length = 0;
+    openDeviceLimit.mockReset().mockResolvedValue(undefined);
+    authorize.mockReset().mockResolvedValue({ canUseInternet: false });
+    fake = new InMemoryLibvirt([
+      { id: 'a', seed: seedA },
+      { id: 'b', seed: seedB },
+    ]);
+    world = await openLifecycleWorld(fake, journal);
+    targets = new WorkflowTargets();
+    new VirtualMachineWorkflowTargetProvider(
+      targets,
+      world.model,
+      world.lifecycle,
+      fake.insightsPort,
+      { openDeviceLimit },
+      {
+        isEnabled: (key: string) => world.enabled.has(key),
+        assertEnabled: (key: string) => {
+          if (!world.enabled.has(key))
+            throw new ConflictException(`${key} is off.`);
+        },
+      } as never,
+    );
+  });
+
+  afterEach(async () => {
+    await world.flush();
+    await world.close();
+    jest.useRealTimers();
+  });
+
+  const definition = { spec: { steps: [] } } as never;
+  const provider = () => targets.providerOf('virtual-machine');
+  const admit = (ref: MachineRef, ownerUserId = 'alice') =>
+    provider().admit({
+      target: { kind: 'virtual-machine', ...ref },
+      ownerUserId,
+      definition,
+    });
+  const prepare = (
+    ref: MachineRef,
+    ownerUserId = 'alice',
+    workflowName = 'Nightly',
+  ) =>
+    provider().prepare({
+      target: { kind: 'virtual-machine', ...ref },
+      ownerUserId,
+      definition,
+      runId: 'run-1',
+      workflowName,
+      authorization,
+      signal: new AbortController().signal,
+      admitWork: (operation) => operation(),
+    });
+  /** Runs one operation as the engine does for a step. */
+  const use = <T>(
+    target: PreparedTarget,
+    operation: (adapters: TargetAdapters) => Promise<T>,
+    signal?: AbortSignal,
+  ) => target.use(target.grant, signal, operation);
+  const stateOf = async (ref: MachineRef) =>
+    (await world.model.readFresh(ref)).machine.state;
+
+  describe('whose machine', () => {
+    it('takes the machine of the owner of the workflow, and stores its host', async () => {
+      await expect(admit(machines.db)).resolves.toEqual({
+        targetKind: 'virtual-machine',
+        targetHostId: 'a',
+      });
+    });
+
+    it.each([
+      ['of another account', machines.ci],
+      [
+        'that its host does not have',
+        { hostId: 'a', uuid: 'a0000000-0000-4000-8000-0000000000ff' },
+      ],
+    ])('does not find a machine %s', async (_, ref) => {
+      await expect(admit(ref)).rejects.toThrow('was not found');
+      await expect(prepare(ref)).rejects.toThrow('was not found');
+      expect(authorize).not.toHaveBeenCalled();
+    });
+
+    it('does not find a machine without an owner', async () => {
+      const uuid = fake.defineMachine('a', { name: 'unowned' });
+      await jest.advanceTimersByTimeAsync(1_000);
+      await expect(admit({ hostId: 'a', uuid })).rejects.toThrow(
+        'was not found',
+      );
+    });
+
+    it('stops at the next operation once the machine has another owner', async () => {
+      const target = await prepare(machines.web);
+      await world.own(machines.web, 'bob');
+
+      await expect(
+        use(target, ({ power }) => power!.shutdown()),
+      ).rejects.toThrow('was not found');
+      expect(recorded).toEqual([]);
+    });
+  });
+
+  it('authorizes the run for the machine, and each command again', async () => {
+    const target = await prepare(machines.web);
+    expect(authorize).toHaveBeenLastCalledWith(
+      { operation: 'attach' },
+      expect.any(AbortSignal),
+    );
+
+    authorize.mockRejectedValue(new Error('revoked'));
+    await expect(
+      target.reauthorize!(undefined, 'machine.shutdown'),
+    ).rejects.toThrow('revoked');
+    expect(authorize).toHaveBeenLastCalledWith(
+      { operation: 'attach', command: 'machine.shutdown' },
+      undefined,
+    );
+  });
+
+  it('gives conditions the name Rebroid shows for the machine', async () => {
+    const target = await prepare(machines.web);
+    expect(target.conditionValues().target).toEqual({
+      id: machines.web.uuid,
+      name: 'a-web',
+      kind: 'virtual-machine',
+    });
+  });
+
+  describe('power', () => {
+    it('starts a machine for its owner, as their workflow run', async () => {
+      const target = await prepare(machines.db);
+
+      await expect(use(target, ({ power }) => power!.start())).resolves.toEqual(
+        { alreadyRunning: false },
+      );
+      await expect(stateOf(machines.db)).resolves.toBe('running');
+      expect(recorded).toMatchObject([
+        {
+          action: 'start',
+          actor: {
+            kind: 'user',
+            userId: 'alice',
+            workflow: { name: 'Nightly', runId: 'run-1' },
+          },
+        },
+      ]);
+    });
+
+    it('reports a long workflow name as far as the web app takes it', async () => {
+      const target = await prepare(machines.db, 'alice', 'n'.repeat(500));
+
+      await use(target, ({ power }) => power!.start());
+      expect(recorded).toMatchObject([
+        { actor: { workflow: { name: 'n'.repeat(200) } } },
+      ]);
+    });
+
+    it('succeeds at once on a machine that runs, without asking the host to start it', async () => {
+      const target = await prepare(machines.web);
+
+      await expect(use(target, ({ power }) => power!.start())).resolves.toEqual(
+        { alreadyRunning: true },
+      );
+      expect(fake.callCount('start')).toBe(0);
+      expect(openDeviceLimit).not.toHaveBeenCalled();
+    });
+
+    it('lets the ledger refuse a start at the limit, although the run was authorized as an attach', async () => {
+      // One slot is taken by a-web, which runs.
+      openDeviceLimit.mockResolvedValue(1);
+      const target = await prepare(machines.db);
+
+      await expect(
+        use(target, ({ power }) => power!.start()),
+      ).rejects.toMatchObject({
+        response: { code: 'open_machine_quota_exceeded' },
+      });
+      expect(openDeviceLimit).toHaveBeenCalledWith('alice');
+      expect(fake.callCount('start')).toBe(0);
+      await expect(stateOf(machines.db)).resolves.toBe('shutoff');
+    });
+
+    it('reads the limit when the machine is about to start, not when the run was prepared', async () => {
+      const target = await prepare(machines.db);
+      expect(openDeviceLimit).not.toHaveBeenCalled();
+      openDeviceLimit.mockResolvedValue(2);
+
+      await use(target, ({ power }) => power!.start());
+
+      expect(openDeviceLimit).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns from a shutdown when the host accepted it, not when the machine is off', async () => {
+      fake.ignoreShutdownRequests('a', machines.web.uuid);
+      const target = await prepare(machines.web);
+
+      await use(target, ({ power }) => power!.shutdown());
+
+      await expect(stateOf(machines.web)).resolves.toBe('running');
+    });
+
+    it.each([
+      ['forceOff', 'force-off'],
+      ['restart', 'reboot'],
+    ] as const)('%s goes through the lifecycle as %s', async (port, action) => {
+      const target = await prepare(machines.web);
+      await use(target, ({ power }) => power![port]());
+      expect(recorded.map((record) => record.action)).toEqual([action]);
+    });
+
+    it.each([
+      ['start', machines.db, 'start'],
+      ['shutdown', machines.web, 'shutdown'],
+      ['restart', machines.web, 'reboot'],
+    ] as const)(
+      'says that a %s may have run when its answer is lost, and does not repeat it',
+      async (port, ref, call) => {
+        const target = await prepare(ref);
+        fake.failNext(call, connectionLost);
+
+        const failure = await use<unknown>(target, ({ power }) =>
+          power![port](),
+        ).catch((error: unknown) => error);
+
+        expect(failure).toBeInstanceOf(TargetOperationError);
+        expect(failure).toMatchObject({
+          outcome: 'uncertain',
+          message: expect.stringContaining('may have run'),
+        });
+        await jest.advanceTimersByTimeAsync(minuteMs);
+        expect(recorded).toHaveLength(1);
+      },
+    );
+
+    it('says that a change may have run when the host was gone before the machine was read again', async () => {
+      const target = await prepare(machines.web);
+      fake.failNext('getMachine', new LibvirtAdapterError('HostUnavailable'));
+
+      await expect(
+        use(target, ({ power }) => power!.shutdown()),
+      ).rejects.toMatchObject({ outcome: 'uncertain' });
+    });
+
+    it('fails on a host that is not connected, without a change', async () => {
+      const target = await prepare(machines.web);
+      fake.drop('a');
+
+      await expect(
+        use(target, ({ power }) => power!.shutdown()),
+      ).rejects.toMatchObject({
+        outcome: 'failed',
+        message: 'The shutdown failed: the host is not connected.',
+      });
+      expect(recorded).toEqual([]);
+    });
+
+    it('passes on what the host refused', async () => {
+      const target = await prepare(machines.db);
+      await expect(
+        use(target, ({ power }) => power!.shutdown()),
+      ).rejects.toMatchObject({ outcome: 'failed' });
+    });
+
+    it('runs nothing once virtual machines are turned off', async () => {
+      const target = await prepare(machines.web);
+      world.enabled.delete('feature.virtual-machines');
+
+      await expect(
+        use(target, ({ power }) => power!.forceOff()),
+      ).rejects.toThrow('is off');
+      // The machine runs, but a start may not even look at it.
+      await expect(use(target, ({ power }) => power!.start())).rejects.toThrow(
+        'is off',
+      );
+      expect(recorded).toEqual([]);
+    });
+
+    describe('behind another change of the machine', () => {
+      const queued = async (signal?: AbortSignal) => {
+        const target = await prepare(machines.web);
+        const release = fake.hold('reboot');
+        const reboot = world.lifecycle.perform(
+          userContext({ userId: 'alice', scope: 'owner' }),
+          machines.web,
+          'reboot',
+        );
+        await world.flush();
+        const step = use(target, ({ power }) => power!.shutdown(signal));
+        const settled = step.then(
+          () => 'done',
+          (error: Error) => error.message,
+        );
+        await world.flush();
+        return { release, reboot, settled };
+      };
+
+      it('drops the change when the run is canceled before its turn', async () => {
+        const run = new AbortController();
+        const { release, reboot, settled } = await queued(run.signal);
+        run.abort(new Error('canceled'));
+        release();
+        await reboot;
+
+        await expect(settled).resolves.toBe('canceled');
+        expect(fake.callCount('shutdown')).toBe(0);
+      });
+
+      it('drops the change when virtual machines are turned off before its turn', async () => {
+        const { release, reboot, settled } = await queued();
+        world.enabled.delete('feature.virtual-machines');
+        release();
+        await reboot;
+
+        await expect(settled).resolves.toContain('is off');
+        expect(fake.callCount('shutdown')).toBe(0);
+      });
+    });
+
+    it('waits for a change that was sent, although the run is canceled meanwhile', async () => {
+      const target = await prepare(machines.web);
+      const run = new AbortController();
+      const release = fake.hold('shutdown');
+      let settled = false;
+      const step = use(
+        target,
+        ({ power }) => power!.shutdown(run.signal),
+        run.signal,
+      ).finally(() => {
+        settled = true;
+      });
+      await world.flush();
+      run.abort(new Error('canceled'));
+      await world.flush();
+      expect(settled).toBe(false);
+
+      release();
+      await step;
+      await expect(stateOf(machines.web)).resolves.toBe('shutoff');
+    });
+  });
+
+  describe('waiting for a state', () => {
+    const wait = async (
+      ref: MachineRef,
+      state: 'running' | 'shut-off' | 'guest-agent',
+      { timeoutMs = 10 * minuteMs, signal }: Partial<WaitOptions> = {},
+    ) => {
+      const target = await prepare(ref);
+      const outcome = { settled: 'waiting' };
+      void use(target, ({ state: machine }) =>
+        machine!.waitFor(state, { timeoutMs, signal }),
+      ).then(
+        () => (outcome.settled = 'reached'),
+        (error: Error) => (outcome.settled = error.message),
+      );
+      await world.flush();
+      return outcome;
+    };
+    type WaitOptions = { timeoutMs: number; signal: AbortSignal };
+
+    it('ends at once in the state, and soon after a change into it', async () => {
+      await expect(wait(machines.web, 'running')).resolves.toEqual({
+        settled: 'reached',
+      });
+      const off = await wait(machines.web, 'shut-off');
+      expect(off.settled).toBe('waiting');
+
+      fake.forceOffMachine('a', machines.web.uuid);
+      await jest.advanceTimersByTimeAsync(1_000);
+      await world.flush();
+
+      expect(off.settled).toBe('reached');
+    });
+
+    it('takes a crashed machine as shut off', async () => {
+      fake.changeMachineQuietly('a', machines.web.uuid, (detail) => {
+        detail.state = 'crashed';
+      });
+      await expect(wait(machines.web, 'shut-off')).resolves.toEqual({
+        settled: 'reached',
+      });
+    });
+
+    it('decides nothing on the snapshot of a host that is away', async () => {
+      fake.drop('a');
+      // The snapshot still says that the machine runs.
+      const running = await wait(machines.web, 'running');
+      await jest.advanceTimersByTimeAsync(minuteMs);
+      expect(running.settled).toBe('waiting');
+
+      fake.restore('a');
+      await jest.advanceTimersByTimeAsync(lookIntervalMs);
+      await world.flush();
+      expect(running.settled).toBe('reached');
+    });
+
+    it('asks the guest agent only every few seconds', async () => {
+      const before = fake.callCount('getInsights');
+      const agent = await wait(machines.db, 'guest-agent');
+      await jest.advanceTimersByTimeAsync(4 * lookIntervalMs + 100);
+      expect(agent.settled).toBe('waiting');
+      expect(fake.callCount('getInsights') - before).toBe(5);
+
+      fake.startMachine('a', machines.db.uuid);
+      await jest.advanceTimersByTimeAsync(lookIntervalMs);
+      await world.flush();
+      expect(agent.settled).toBe('reached');
+    });
+
+    it('stops at once when the run is canceled', async () => {
+      const run = new AbortController();
+      const off = await wait(machines.web, 'shut-off', { signal: run.signal });
+      run.abort(new Error('canceled'));
+      await world.flush();
+      expect(off.settled).toBe('canceled');
+    });
+
+    it('ends at its own time limit', async () => {
+      const off = await wait(machines.web, 'shut-off', { timeoutMs: 90_000 });
+      await jest.advanceTimersByTimeAsync(89_000);
+      expect(off.settled).toBe('waiting');
+      await jest.advanceTimersByTimeAsync(1_000);
+      await world.flush();
+      expect(off.settled).toBe('Timed out waiting for the machine to be off.');
+    });
+
+    it.each([
+      ['virtual machines are turned off', 'is off'],
+      ['the machine is gone', 'was not found'],
+    ])('ends when %s', async (what, message) => {
+      const off = await wait(machines.web, 'shut-off');
+      if (what === 'the machine is gone')
+        fake.removeMachineQuietly('a', machines.web.uuid);
+      else world.enabled.delete('feature.virtual-machines');
+      await jest.advanceTimersByTimeAsync(lookIntervalMs);
+      await world.flush();
+      expect(off.settled).toContain(message);
+    });
+  });
+});

@@ -1,0 +1,254 @@
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  LIBVIRT_MACHINE_INSIGHTS,
+  type LibvirtMachineInsightsPort,
+  type MachineRef,
+} from '@rebroid/libvirt-adapter/contracts';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import {
+  OWNER_OPEN_DEVICE_LIMIT,
+  type OwnerOpenDeviceLimitPort,
+} from '../../open-machine-ledger/contracts/owner-open-device-limit.port';
+import {
+  type MachinePowerPort,
+  TargetOperationError,
+} from '../../workflow-targets/contracts/machine-ports';
+import {
+  WORKFLOW_TARGETS,
+  type AdmitTarget,
+  type AdmittedTarget,
+  type PreparedTarget,
+  type PrepareTarget,
+  type VirtualMachineTarget,
+  type WorkflowTargetProvider,
+  type WorkflowTargetsPort,
+} from '../../workflow-targets/contracts/workflow-targets.port';
+import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import type {
+  MachineActor,
+  MachinePowerAction,
+} from '../lifecycle/machine-actions';
+import { startLimitOf } from '../lifecycle/start-limit';
+import {
+  lowerCased,
+  VirtualMachineLifecycleService,
+} from '../lifecycle/virtual-machine-lifecycle.service';
+import { machineOperationFailure } from './machine-operation-failure';
+import { isRunning, waitForMachineState } from './machine-state-wait';
+
+/** What the web app's audit log takes of a name. */
+const maxReportedNameLength = 200;
+
+/** One run's hold on a machine: who it acts for and as what it is reported. */
+interface HeldMachine {
+  ref: MachineRef;
+  ownerUserId: string;
+  actor: MachineActor;
+}
+
+/**
+ * Runs workflows on virtual machines. A run acts for the machine's owner and
+ * for nobody else, so an administrator's workflow cannot use the machine of
+ * another account or one without an owner.
+ */
+@Injectable()
+export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvider<VirtualMachineTarget> {
+  readonly kind = 'virtual-machine';
+  readonly noun = 'a virtual machine';
+  readonly feature = VIRTUAL_MACHINES_FEATURE;
+  readonly featureOffMessage =
+    'Virtual machines are turned off, so they cannot run workflows.';
+
+  constructor(
+    @Inject(WORKFLOW_TARGETS) registry: WorkflowTargetsPort,
+    private readonly model: InventoryReadModel,
+    private readonly lifecycle: VirtualMachineLifecycleService,
+    @Inject(LIBVIRT_MACHINE_INSIGHTS)
+    private readonly insights: LibvirtMachineInsightsPort,
+    @Inject(OWNER_OPEN_DEVICE_LIMIT)
+    private readonly limits: OwnerOpenDeviceLimitPort,
+    private readonly features: FeatureFlagsService,
+  ) {
+    registry.register(this);
+  }
+
+  async admit({
+    target,
+    ownerUserId,
+  }: AdmitTarget<VirtualMachineTarget>): Promise<AdmittedTarget> {
+    this.assertUsable(lowerCased(target), ownerUserId);
+    return { targetKind: this.kind, targetHostId: target.hostId };
+  }
+
+  async prepare({
+    target,
+    ownerUserId,
+    runId,
+    workflowName,
+    authorization,
+    signal,
+    onPhase,
+  }: PrepareTarget<VirtualMachineTarget>): Promise<PreparedTarget> {
+    const machine: HeldMachine = {
+      ref: lowerCased(target),
+      ownerUserId,
+      actor: {
+        kind: 'user',
+        userId: ownerUserId,
+        workflow: { name: workflowName.slice(0, maxReportedNameLength), runId },
+      },
+    };
+    const { ref } = machine;
+    signal.throwIfAborted();
+    this.assertUsable(ref, ownerUserId);
+    await onPhase?.({
+      phase: 'checking-target',
+      message: 'Checking the virtual machine.',
+    });
+    const authorize = (during?: AbortSignal, command?: string) =>
+      authorization.authorize(
+        { operation: 'attach', ...(command && { command }) },
+        during,
+      );
+    const { canUseInternet, defaultAiCapabilities } = await authorize(signal);
+    await authorization.assertWebhookGrant();
+    signal.throwIfAborted();
+    this.assertUsable(ref, ownerUserId);
+
+    const adapters = this.adaptersFor(machine);
+    return {
+      grant: { canUseInternet, defaultAiCapabilities },
+      binding: { targetProfileMode: null, targetProfileName: null },
+      conditionValues: () => ({
+        targetDeviceId: ref.uuid,
+        target: { id: ref.uuid, name: this.nameOf(ref), kind: this.kind },
+      }),
+      adapters: () => adapters,
+      reauthorize: async (during, command) => {
+        await authorize(during, command);
+      },
+      use: async (_grant, during, operation) => {
+        during?.throwIfAborted();
+        this.assertUsable(ref, ownerUserId);
+        return operation(adapters);
+      },
+    };
+  }
+
+  private adaptersFor(machine: HeldMachine) {
+    const { ref, ownerUserId } = machine;
+    const power: MachinePowerPort = {
+      start: async (signal) => {
+        const { state } = await this.readState(ref, signal);
+        // libvirt refuses a start of a running machine.
+        if (isRunning(state)) return { alreadyRunning: true };
+        const limit = await startLimitOf(
+          this.features,
+          this.limits,
+          ownerUserId,
+        );
+        await this.change(machine, 'start', 'The start', signal, limit);
+        return { alreadyRunning: false };
+      },
+      shutdown: (signal) =>
+        this.change(machine, 'shutdown', 'The shutdown', signal),
+      forceOff: (signal) =>
+        this.change(machine, 'force-off', 'Forcing the machine off', signal),
+      restart: (signal) =>
+        this.change(machine, 'reboot', 'The restart', signal),
+    };
+    return {
+      power,
+      state: {
+        waitFor: (
+          state: Parameters<typeof waitForMachineState>[0]['state'],
+          options: { timeoutMs: number; signal?: AbortSignal },
+        ) =>
+          waitForMachineState({
+            model: this.model,
+            insights: this.insights,
+            ref,
+            state,
+            ...options,
+            assertAllowed: () => this.assertUsable(ref, ownerUserId),
+          }),
+      },
+    };
+  }
+
+  private async readState(ref: MachineRef, signal?: AbortSignal) {
+    try {
+      const { machine } = await this.model.readFresh(ref, signal);
+      return machine;
+    } catch (error) {
+      signal?.throwIfAborted();
+      throw machineOperationFailure('Reading the machine', error, false);
+    }
+  }
+
+  /**
+   * Hands one power change to the lifecycle service. The signal refuses it only
+   * until its turn comes: a change that was sent is waited for, so the run
+   * knows how it ended.
+   */
+  private async change(
+    { ref, ownerUserId, actor }: HeldMachine,
+    action: MachinePowerAction,
+    subject: string,
+    signal?: AbortSignal,
+    maxOpenMachines?: number,
+  ): Promise<void> {
+    let sent = false;
+    try {
+      await this.lifecycle.perform(
+        {
+          caller: { userId: ownerUserId, scope: 'owner' },
+          actor,
+          maxOpenMachines,
+          assertStillAllowed: () => {
+            signal?.throwIfAborted();
+            this.assertUsable(ref, ownerUserId);
+            this.assertConnected(ref, subject);
+            sent = true;
+          },
+        },
+        ref,
+        action,
+      );
+    } catch (error) {
+      if (!sent) signal?.throwIfAborted();
+      throw machineOperationFailure(subject, error, sent);
+    }
+  }
+
+  private assertConnected({ hostId }: MachineRef, subject: string) {
+    if (this.model.hostStatus(hostId).state !== 'connected')
+      throw new TargetOperationError(
+        `${subject} failed: the host is not connected.`,
+        'failed',
+      );
+  }
+
+  /** Checked before every operation: the feature, the owner, and the machine while its host's snapshot is current. */
+  private assertUsable(ref: MachineRef, ownerUserId: string) {
+    this.features.assertEnabled(this.feature);
+    const snapshot = this.model.snapshotOf(ref.hostId);
+    if (
+      this.model.ownerOf(ref) !== ownerUserId ||
+      (snapshot?.live && !snapshot.machineIds.has(ref.uuid))
+    )
+      throw new NotFoundException('Virtual machine was not found.');
+  }
+
+  /** What Rebroid calls the machine, else its name on the host. */
+  private nameOf(ref: MachineRef): string {
+    const { displayName } = this.model.annotationOf(ref);
+    const machine = this.model
+      .snapshotAll()
+      .machines.find(
+        ({ hostId, uuid }) => hostId === ref.hostId && uuid === ref.uuid,
+      );
+    return displayName ?? machine?.name ?? ref.uuid;
+  }
+}

@@ -18,6 +18,7 @@ import {
 import { RawRoutesModule } from '../raw-routes/raw-routes.module';
 import { SecurityAuditContributionsModule } from '../security-audit/security-audit-contributions.module';
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
+import { WorkflowTargetsModule } from '../workflow-targets/workflow-targets.module';
 import { ActivityOutboxSender } from './activity/activity-outbox.sender';
 import { MachineActivityRecorder } from './activity/machine-activity.recorder';
 import { ConsoleAutomationService } from './console/automation/console-automation.service';
@@ -76,6 +77,7 @@ import { MachineMetadata } from './persistence/machine-metadata.entity';
 import { MachineMetadataRepository } from './persistence/machine-metadata.repository';
 import { VolumeUploadAuthorizationService } from './transfer/volume-upload-authorization.service';
 import { registerVolumeUploadRoutes } from './transfer/volume-upload-routes';
+import { VirtualMachineWorkflowTargetProvider } from './workflows/virtual-machine-workflow-target.provider';
 import { VirtualMachineFeed } from './stream/virtual-machine-feed';
 
 import { MachineTemplate } from './persistence/machine-template.entity';
@@ -97,6 +99,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     OpenMachineLedgerModule,
     RawRoutesModule,
     SecurityAuditContributionsModule,
+    WorkflowTargetsModule,
     TypeOrmModule.forFeature([
       MachineMetadata,
       MachineTemplate,
@@ -158,6 +161,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     MachineTemplatesService,
     MachineProvisioningService,
     VirtualMachinePowerScheduledTaskActions,
+    VirtualMachineWorkflowTargetProvider,
     VirtualMachineFeed,
     ConsoleAuthorizationClient,
     ConsoleMetrics,
