@@ -8219,6 +8219,57 @@ export interface components {
             disks: components["schemas"]["DiskTuningDto"][];
             lifecycle: components["schemas"]["LifecyclePairDto"];
         };
+        UpdateMachineTuningDto: {
+            /**
+             * @description `live` changes the running machine, `config` its next start, `both` each.
+             * @enum {string}
+             */
+            scope: "live" | "config" | "both";
+            /** @description Virtual CPUs to enable, up to the maximum. */
+            vcpus?: number;
+            vcpuPins?: components["schemas"]["VcpuPinInputDto"][];
+            /** @description Host CPUs for QEMU’s own threads. */
+            emulatorPin?: number[];
+            iothreadPins?: components["schemas"]["IothreadPinInputDto"][];
+            /** @description I/O thread ids to add. */
+            addIothreads?: number[];
+            /** @description I/O thread ids to remove. */
+            removeIothreads?: number[];
+            /** @description The guest memory the balloon sets, in KiB. */
+            memoryKib?: number;
+            /** @description Seconds between guest memory statistics; 0 stops them. */
+            memoryStatsPeriod?: number;
+            scheduler?: {
+                cpuShares?: number;
+                vcpuPeriod?: number;
+                vcpuQuota?: number;
+                emulatorPeriod?: number;
+                emulatorQuota?: number;
+                globalPeriod?: number;
+                globalQuota?: number;
+                iothreadPeriod?: number;
+                iothreadQuota?: number;
+            };
+            /** @description KiB; null is unlimited. */
+            memoryLimits?: {
+                hardLimitKib?: number | null;
+                softLimitKib?: number | null;
+                swapHardLimitKib?: number | null;
+                minGuaranteeKib?: number | null;
+            };
+            numa?: components["schemas"]["NumaTuningChangeDto"];
+            interfaces?: components["schemas"]["InterfaceBandwidthChangeDto"][];
+            disks?: components["schemas"]["DiskIoTuneChangeDto"][];
+            lifecycle?: components["schemas"]["LifecycleChangeDto"];
+        };
+        VcpuPinInputDto: {
+            vcpu: number;
+            cpus: number[];
+        };
+        IothreadPinInputDto: {
+            id: number;
+            cpus: number[];
+        };
         NumaTuningChangeDto: {
             /** @enum {string} */
             mode?: "strict" | "preferred" | "interleave" | "restrictive";
@@ -8228,9 +8279,19 @@ export interface components {
             /** @description The interface’s MAC address. */
             mac: string;
             /** @description Null removes the limit. */
-            inbound?: components["schemas"]["BandwidthLimitsDto"] | null;
+            inbound?: components["schemas"]["BandwidthLimitsInputDto"] | null;
             /** @description Null removes the limit. */
-            outbound?: components["schemas"]["BandwidthLimitsDto"] | null;
+            outbound?: components["schemas"]["BandwidthLimitsInputDto"] | null;
+        };
+        BandwidthLimitsInputDto: {
+            /** @description Average rate in KiB/s; at least 1. */
+            average: number;
+            /** @description Peak rate in KiB/s; 0 when not set. */
+            peak: number;
+            /** @description Burst size in KiB; 0 when not set. */
+            burst: number;
+            /** @description Inbound only: the guaranteed rate in KiB/s. */
+            floor?: number;
         };
         DiskIoTuneChangeDto: {
             /** @description The disk’s target, such as `vda`. */
@@ -8267,49 +8328,6 @@ export interface components {
             reboot?: "destroy" | "restart" | "rename-restart" | "preserve" | "coredump-destroy" | "coredump-restart";
             /** @enum {string} */
             crash?: "destroy" | "restart" | "rename-restart" | "preserve" | "coredump-destroy" | "coredump-restart";
-        };
-        UpdateMachineTuningDto: {
-            /**
-             * @description `live` changes the running machine, `config` its next start, `both` each.
-             * @enum {string}
-             */
-            scope: "live" | "config" | "both";
-            /** @description Virtual CPUs to enable, up to the maximum. */
-            vcpus?: number;
-            vcpuPins?: components["schemas"]["VcpuPinDto"][];
-            /** @description Host CPUs for QEMU’s own threads. */
-            emulatorPin?: number[];
-            iothreadPins?: components["schemas"]["IothreadPinDto"][];
-            /** @description I/O thread ids to add. */
-            addIothreads?: number[];
-            /** @description I/O thread ids to remove. */
-            removeIothreads?: number[];
-            /** @description The guest memory the balloon sets, in KiB. */
-            memoryKib?: number;
-            /** @description Seconds between guest memory statistics; 0 stops them. */
-            memoryStatsPeriod?: number;
-            scheduler?: {
-                cpuShares?: number;
-                vcpuPeriod?: number;
-                vcpuQuota?: number;
-                emulatorPeriod?: number;
-                emulatorQuota?: number;
-                globalPeriod?: number;
-                globalQuota?: number;
-                iothreadPeriod?: number;
-                iothreadQuota?: number;
-            };
-            /** @description KiB; null is unlimited. */
-            memoryLimits?: {
-                hardLimitKib?: number | null;
-                softLimitKib?: number | null;
-                swapHardLimitKib?: number | null;
-                minGuaranteeKib?: number | null;
-            };
-            numa?: components["schemas"]["NumaTuningChangeDto"];
-            interfaces?: components["schemas"]["InterfaceBandwidthChangeDto"][];
-            disks?: components["schemas"]["DiskIoTuneChangeDto"][];
-            lifecycle?: components["schemas"]["LifecycleChangeDto"];
         };
         MachineTuningUpdateResponseDto: {
             tuning: components["schemas"]["MachineTuningDto"];

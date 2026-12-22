@@ -1,10 +1,13 @@
 import { Body, Get, Patch } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import {
+  type UpdateMachineTuning,
+  updateMachineTuningSchema,
+} from '@rebroid/core/virtual-machines/tuning';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import {
   MachineTuningDto,
   MachineTuningUpdateResponseDto,
-  UpdateMachineTuningDto,
   machineTuningChangeOf,
   machineTuningDto,
   machineTuningUpdateDto,
@@ -45,7 +48,7 @@ export class MachineTuningController {
   async update(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: UpdateMachineTuningDto,
+    @Body({ schema: updateMachineTuningSchema }) dto: UpdateMachineTuning,
   ): Promise<MachineTuningUpdateResponseDto> {
     return machineTuningUpdateDto(
       await this.tuning.update(

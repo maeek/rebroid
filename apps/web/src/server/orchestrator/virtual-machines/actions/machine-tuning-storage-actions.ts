@@ -9,6 +9,7 @@ import {
   resizeDiskSchema,
   startBlockJobSchema
 } from '@rebroid/core/virtual-machines/storage'
+import { updateMachineTuningSchema } from '@rebroid/core/virtual-machines/tuning'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
@@ -25,72 +26,6 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
-const count = z.number().int().nonnegative()
-const cpus = z.array(count).max(4096)
-const numbers = z.record(z.string(), z.number().int())
-const bandwidth = z.strictObject({
-  average: z.number().int().positive(),
-  peak: count,
-  burst: count,
-  floor: count.optional()
-})
-const lifecycleAction = z.enum([
-  'destroy',
-  'restart',
-  'rename-restart',
-  'preserve',
-  'coredump-destroy',
-  'coredump-restart'
-])
-
-const tuningChange = z.strictObject({
-  scope: z.enum(['live', 'config', 'both']),
-  vcpus: z.number().int().positive().optional(),
-  vcpuPins: z
-    .array(z.strictObject({ vcpu: count, cpus }))
-    .max(512)
-    .optional(),
-  emulatorPin: cpus.optional(),
-  iothreadPins: z
-    .array(z.strictObject({ id: z.number().int().positive(), cpus }))
-    .max(512)
-    .optional(),
-  addIothreads: z.array(z.number().int().positive()).max(64).optional(),
-  removeIothreads: z.array(z.number().int().positive()).max(64).optional(),
-  memoryKib: z.number().int().min(1024).optional(),
-  memoryStatsPeriod: count.optional(),
-  scheduler: numbers.optional(),
-  memoryLimits: z.record(z.string(), z.number().int().nullable()).optional(),
-  numa: z
-    .strictObject({
-      mode: z.enum(['strict', 'preferred', 'interleave', 'restrictive']).optional(),
-      nodeset: z.array(count).max(1024).optional()
-    })
-    .optional(),
-  interfaces: z
-    .array(
-      z.strictObject({
-        mac: z.string().regex(/^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$/),
-        inbound: bandwidth.nullable().optional(),
-        outbound: bandwidth.nullable().optional()
-      })
-    )
-    .max(64)
-    .optional(),
-  disks: z
-    .array(
-      z.strictObject({ target: diskTargetSchema, limits: numbers.optional(), groupName: z.string().max(64).optional() })
-    )
-    .max(64)
-    .optional(),
-  lifecycle: z
-    .strictObject({
-      poweroff: lifecycleAction.optional(),
-      reboot: lifecycleAction.optional(),
-      crash: lifecycleAction.optional()
-    })
-    .optional()
-})
 
 /** Applies tuning changes in one scope. A refused part comes back as a field error keyed by its path. Administrators. */
 export const updateVirtualMachineTuningAction = async (
@@ -101,7 +36,7 @@ export const updateVirtualMachineTuningAction = async (
   runSafeAction<VirtualMachineTuningUpdate>(
     async () => {
       const { caller } = await authorizeVirtualMachines('admin')
-      const input = parseActionInput(target.extend({ change: tuningChange }), { hostId, uuid, change })
+      const input = parseActionInput(target.extend({ change: updateMachineTuningSchema }), { hostId, uuid, change })
       return client.updateTuning(caller, input.hostId, input.uuid, input.change)
     },
     { fallbackMessage: 'Could not apply the tuning.' }

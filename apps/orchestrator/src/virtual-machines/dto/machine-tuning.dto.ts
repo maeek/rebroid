@@ -1,101 +1,30 @@
+import { ApiProperty, type ApiPropertyOptions } from '@nestjs/swagger';
 import {
-  ApiProperty,
-  ApiPropertyOptional,
-  type ApiPropertyOptions,
-} from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-  ArrayMaxSize,
-  IsArray,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  Matches,
-  MaxLength,
-  Min,
-  ValidateIf,
-  ValidateNested,
-} from 'class-validator';
+  blockIoLimitFields,
+  lifecycleActions,
+  memoryLimitFields,
+  numaModes,
+  schedulerFields,
+  type UpdateMachineTuning,
+} from '@rebroid/core/virtual-machines/tuning';
 import type {
-  BandwidthLimits,
   BlockIoLimit,
-  LifecycleAction,
   MachineTuning,
   MemoryLimitField,
-  NumaMode,
   SchedulerField,
-  TuningScope,
 } from '@rebroid/libvirt-adapter/contracts';
 import type {
   MachineTuningChange,
   MachineTuningResult,
 } from '../tuning/machine-tuning.service';
 
-const tuningScopes: readonly TuningScope[] = ['live', 'config', 'both'];
-const numaModes: readonly NumaMode[] = [
-  'strict',
-  'preferred',
-  'interleave',
-  'restrictive',
-];
-const lifecycleActions: readonly LifecycleAction[] = [
-  'destroy',
-  'restart',
-  'rename-restart',
-  'preserve',
-  'coredump-destroy',
-  'coredump-restart',
-];
-const schedulerFields: readonly SchedulerField[] = [
-  'cpuShares',
-  'vcpuPeriod',
-  'vcpuQuota',
-  'emulatorPeriod',
-  'emulatorQuota',
-  'globalPeriod',
-  'globalQuota',
-  'iothreadPeriod',
-  'iothreadQuota',
-];
-const memoryLimitFields: readonly MemoryLimitField[] = [
-  'hardLimitKib',
-  'softLimitKib',
-  'swapHardLimitKib',
-  'minGuaranteeKib',
-];
-const blockIoLimits: readonly BlockIoLimit[] = [
-  'totalBytesSec',
-  'readBytesSec',
-  'writeBytesSec',
-  'totalIopsSec',
-  'readIopsSec',
-  'writeIopsSec',
-  'totalBytesSecMax',
-  'readBytesSecMax',
-  'writeBytesSecMax',
-  'totalIopsSecMax',
-  'readIopsSecMax',
-  'writeIopsSecMax',
-  'totalBytesSecMaxLength',
-  'readBytesSecMaxLength',
-  'writeBytesSecMaxLength',
-  'totalIopsSecMaxLength',
-  'readIopsSecMaxLength',
-  'writeIopsSecMaxLength',
-  'sizeIopsSec',
-];
-const MAX_CPUS = 4096;
-const MAX_ITEMS = 512;
+type NumaMode = (typeof numaModes)[number];
+type LifecycleAction = (typeof lifecycleActions)[number];
 
 /** An object of whole numbers by name, as the OpenAPI document describes it. */
 const numberMap = (
   keys: readonly string[],
-  options: {
-    nullableValues?: boolean;
-    nullable?: boolean;
-    description?: string;
-  } = {},
+  options: { nullableValues?: boolean; nullable?: boolean } = {},
 ): ApiPropertyOptions =>
   ({
     type: 'object',
@@ -109,28 +38,7 @@ const numberMap = (
       ]),
     ),
     ...(options.nullable ? { nullable: true } : {}),
-    ...(options.description ? { description: options.description } : {}),
   }) as ApiPropertyOptions;
-
-/** Picks the known keys with whole-number values, so nothing else reaches libvirt. */
-const pickNumbers = <K extends string>(
-  value: unknown,
-  keys: readonly K[],
-  nullable: boolean,
-): Partial<Record<K, number | null>> | undefined => {
-  if (typeof value !== 'object' || value === null) return undefined;
-  const source = value as Record<string, unknown>;
-  const result: Partial<Record<K, number | null>> = {};
-  for (const key of keys) {
-    const entry = source[key];
-    if (entry === null && nullable) result[key] = null;
-    else if (typeof entry === 'number' && Number.isInteger(entry))
-      result[key] = entry;
-  }
-  return result;
-};
-
-// ---------- reads ----------
 
 class HostNumaCellDto {
   @ApiProperty() cell!: number;
@@ -162,14 +70,10 @@ class VcpuCountsPairDto {
   config!: VcpuCountsDto | null;
 }
 
-export class VcpuPinDto {
-  @ApiProperty() @IsInt() @Min(0) vcpu!: number;
+class VcpuPinDto {
+  @ApiProperty() vcpu!: number;
 
   @ApiProperty({ type: [Number] })
-  @IsArray()
-  @ArrayMaxSize(MAX_CPUS)
-  @IsInt({ each: true })
-  @Min(0, { each: true })
   cpus!: number[];
 }
 
@@ -193,14 +97,10 @@ class CpuSetPairDto {
   @ApiProperty({ type: [Number], nullable: true }) config!: number[] | null;
 }
 
-export class IothreadPinDto {
-  @ApiProperty() @IsInt() @Min(1) id!: number;
+class IothreadPinDto {
+  @ApiProperty() id!: number;
 
   @ApiProperty({ type: [Number] })
-  @IsArray()
-  @ArrayMaxSize(MAX_CPUS)
-  @IsInt({ each: true })
-  @Min(0, { each: true })
   cpus!: number[];
 }
 
@@ -265,26 +165,18 @@ class NumaPairDto {
 
 class BandwidthLimitsDto {
   @ApiProperty({ description: 'Average rate in KiB/s; at least 1.' })
-  @IsInt()
-  @Min(1)
   average!: number;
 
   @ApiProperty({ description: 'Peak rate in KiB/s; 0 when not set.' })
-  @IsInt()
-  @Min(0)
   peak!: number;
 
   @ApiProperty({ description: 'Burst size in KiB; 0 when not set.' })
-  @IsInt()
-  @Min(0)
   burst!: number;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
+    required: false,
     description: 'Inbound only: the guaranteed rate in KiB/s.',
   })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
   floor?: number;
 }
 
@@ -310,7 +202,7 @@ class InterfaceTuningDto {
 }
 
 class BlockIoTuneDto {
-  @ApiProperty(numberMap(blockIoLimits))
+  @ApiProperty(numberMap(blockIoLimitFields))
   limits!: Partial<Record<BlockIoLimit, number>>;
   @ApiProperty({ type: String, nullable: true }) groupName!: string | null;
 }
@@ -387,303 +279,19 @@ export const machineTuningUpdateDto = (
   result: MachineTuningResult,
 ): MachineTuningUpdateResponseDto => result;
 
-// ---------- writes ----------
-
-class NumaTuningChangeDto {
-  @ApiPropertyOptional({ enum: numaModes })
-  @IsOptional()
-  @IsIn(numaModes)
-  mode?: NumaMode;
-
-  @ApiPropertyOptional({ type: [Number] })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(1024)
-  @IsInt({ each: true })
-  @Min(0, { each: true })
-  nodeset?: number[];
-}
-
-class InterfaceBandwidthChangeDto {
-  @ApiProperty({ description: 'The interface’s MAC address.' })
-  @IsString()
-  @Matches(/^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$/)
-  mac!: string;
-
-  @ApiPropertyOptional({
-    type: BandwidthLimitsDto,
-    nullable: true,
-    description: 'Null removes the limit.',
-  })
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @ValidateNested()
-  @Type(() => BandwidthLimitsDto)
-  inbound?: BandwidthLimitsDto | null;
-
-  @ApiPropertyOptional({
-    type: BandwidthLimitsDto,
-    nullable: true,
-    description: 'Null removes the limit.',
-  })
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @ValidateNested()
-  @Type(() => BandwidthLimitsDto)
-  outbound?: BandwidthLimitsDto | null;
-}
-
-class DiskIoTuneChangeDto {
-  @ApiProperty({ description: 'The disk’s target, such as `vda`.' })
-  @IsString()
-  @Matches(/^[a-z][a-z0-9]{0,31}$/)
-  target!: string;
-
-  @ApiPropertyOptional(
-    numberMap(blockIoLimits, { description: 'Limits by name; 0 removes one.' }),
-  )
-  @IsOptional()
-  limits?: Partial<Record<BlockIoLimit, number>>;
-
-  @ApiPropertyOptional({
-    description: 'A throttle group the disk shares its limits with.',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
-  groupName?: string;
-}
-
-class LifecycleChangeDto {
-  @ApiPropertyOptional({ enum: lifecycleActions })
-  @IsOptional()
-  @IsIn(lifecycleActions)
-  poweroff?: LifecycleAction;
-
-  @ApiPropertyOptional({ enum: lifecycleActions })
-  @IsOptional()
-  @IsIn(lifecycleActions)
-  reboot?: LifecycleAction;
-
-  @ApiPropertyOptional({ enum: lifecycleActions })
-  @IsOptional()
-  @IsIn(lifecycleActions)
-  crash?: LifecycleAction;
-}
-
-/** Tuning changes applied together in one scope; what is left out stays as it is. */
-export class UpdateMachineTuningDto {
-  @ApiProperty({
-    enum: tuningScopes,
-    description:
-      '`live` changes the running machine, `config` its next start, `both` each.',
-  })
-  @IsIn(tuningScopes)
-  scope!: TuningScope;
-
-  @ApiPropertyOptional({
-    description: 'Virtual CPUs to enable, up to the maximum.',
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  vcpus?: number;
-
-  @ApiPropertyOptional({ type: [VcpuPinDto] })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(MAX_ITEMS)
-  @ValidateNested({ each: true })
-  @Type(() => VcpuPinDto)
-  vcpuPins?: VcpuPinDto[];
-
-  @ApiPropertyOptional({
-    type: [Number],
-    description: 'Host CPUs for QEMU’s own threads.',
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(MAX_CPUS)
-  @IsInt({ each: true })
-  @Min(0, { each: true })
-  emulatorPin?: number[];
-
-  @ApiPropertyOptional({ type: [IothreadPinDto] })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(MAX_ITEMS)
-  @ValidateNested({ each: true })
-  @Type(() => IothreadPinDto)
-  iothreadPins?: IothreadPinDto[];
-
-  @ApiPropertyOptional({
-    type: [Number],
-    description: 'I/O thread ids to add.',
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(64)
-  @IsInt({ each: true })
-  @Min(1, { each: true })
-  addIothreads?: number[];
-
-  @ApiPropertyOptional({
-    type: [Number],
-    description: 'I/O thread ids to remove.',
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(64)
-  @IsInt({ each: true })
-  @Min(1, { each: true })
-  removeIothreads?: number[];
-
-  @ApiPropertyOptional({
-    description: 'The guest memory the balloon sets, in KiB.',
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(1024)
-  memoryKib?: number;
-
-  @ApiPropertyOptional({
-    description: 'Seconds between guest memory statistics; 0 stops them.',
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  memoryStatsPeriod?: number;
-
-  @ApiPropertyOptional(numberMap(schedulerFields))
-  @IsOptional()
-  scheduler?: Partial<Record<SchedulerField, number>>;
-
-  @ApiPropertyOptional(
-    numberMap(memoryLimitFields, {
-      nullableValues: true,
-      description: 'KiB; null is unlimited.',
-    }),
-  )
-  @IsOptional()
-  memoryLimits?: Partial<Record<MemoryLimitField, number | null>>;
-
-  @ApiPropertyOptional({ type: NumaTuningChangeDto })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => NumaTuningChangeDto)
-  numa?: NumaTuningChangeDto;
-
-  @ApiPropertyOptional({ type: [InterfaceBandwidthChangeDto] })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(64)
-  @ValidateNested({ each: true })
-  @Type(() => InterfaceBandwidthChangeDto)
-  interfaces?: InterfaceBandwidthChangeDto[];
-
-  @ApiPropertyOptional({ type: [DiskIoTuneChangeDto] })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(64)
-  @ValidateNested({ each: true })
-  @Type(() => DiskIoTuneChangeDto)
-  disks?: DiskIoTuneChangeDto[];
-
-  @ApiPropertyOptional({ type: LifecycleChangeDto })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => LifecycleChangeDto)
-  lifecycle?: LifecycleChangeDto;
-}
-
-const limitsOf = (value: BandwidthLimitsDto | null): BandwidthLimits | null => {
-  if (value === null) return null;
-  return {
-    average: value.average,
-    peak: value.peak,
-    burst: value.burst,
-    ...(value.floor === undefined ? {} : { floor: value.floor }),
-  };
-};
-
-/** The change as the service takes it; maps hold only known keys with whole numbers. */
-export const machineTuningChangeOf = (
-  dto: UpdateMachineTuningDto,
-): MachineTuningChange => ({
-  scope: dto.scope,
-  ...(dto.vcpus === undefined ? {} : { vcpus: dto.vcpus }),
-  ...(dto.vcpuPins
-    ? { vcpuPins: dto.vcpuPins.map(({ vcpu, cpus }) => ({ vcpu, cpus })) }
-    : {}),
-  ...(dto.emulatorPin ? { emulatorPin: dto.emulatorPin } : {}),
-  ...(dto.iothreadPins
-    ? { iothreadPins: dto.iothreadPins.map(({ id, cpus }) => ({ id, cpus })) }
-    : {}),
-  ...(dto.addIothreads ? { addIothreads: dto.addIothreads } : {}),
-  ...(dto.removeIothreads ? { removeIothreads: dto.removeIothreads } : {}),
-  ...(dto.memoryKib === undefined ? {} : { memoryKib: dto.memoryKib }),
-  ...(dto.memoryStatsPeriod === undefined
-    ? {}
-    : { memoryStatsPeriod: dto.memoryStatsPeriod }),
-  ...(dto.scheduler
-    ? {
-        scheduler: pickNumbers(
-          dto.scheduler,
-          schedulerFields,
-          false,
-        ) as Partial<Record<SchedulerField, number>>,
-      }
-    : {}),
-  ...(dto.memoryLimits
-    ? { memoryLimits: pickNumbers(dto.memoryLimits, memoryLimitFields, true) }
-    : {}),
-  ...(dto.numa
-    ? {
-        numa: {
-          ...(dto.numa.mode ? { mode: dto.numa.mode } : {}),
-          ...(dto.numa.nodeset ? { nodeset: dto.numa.nodeset } : {}),
-        },
-      }
-    : {}),
-  ...(dto.interfaces
-    ? {
-        interfaces: dto.interfaces.map((entry) => ({
-          mac: entry.mac.toLowerCase(),
-          ...(entry.inbound === undefined
-            ? {}
-            : { inbound: limitsOf(entry.inbound) }),
-          ...(entry.outbound === undefined
-            ? {}
-            : { outbound: limitsOf(entry.outbound) }),
-        })),
-      }
-    : {}),
-  ...(dto.disks
-    ? {
-        disks: dto.disks.map((entry) => ({
-          target: entry.target,
-          ...(entry.limits
-            ? {
-                limits: pickNumbers(
-                  entry.limits,
-                  blockIoLimits,
-                  false,
-                ) as Partial<Record<BlockIoLimit, number>>,
-              }
-            : {}),
-          ...(entry.groupName ? { groupName: entry.groupName } : {}),
-        })),
-      }
-    : {}),
-  ...(dto.lifecycle
-    ? {
-        lifecycle: {
-          ...(dto.lifecycle.poweroff
-            ? { poweroff: dto.lifecycle.poweroff }
-            : {}),
-          ...(dto.lifecycle.reboot ? { reboot: dto.lifecycle.reboot } : {}),
-          ...(dto.lifecycle.crash ? { crash: dto.lifecycle.crash } : {}),
-        },
-      }
-    : {}),
+/** The change as the service takes it. */
+export const machineTuningChangeOf = ({
+  interfaces,
+  disks,
+  ...change
+}: UpdateMachineTuning): MachineTuningChange => ({
+  ...change,
+  interfaces: interfaces?.map(({ mac, ...bandwidth }) => ({
+    mac: mac.toLowerCase(),
+    ...bandwidth,
+  })),
+  disks: disks?.map(({ groupName, ...disk }) => ({
+    ...disk,
+    ...(groupName && { groupName }),
+  })),
 });

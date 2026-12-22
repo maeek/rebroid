@@ -201,9 +201,9 @@ export const libvirtOperations = {
   machineTuning: {
     readTuning: read([ref], results.machineTuning),
     setVcpus: change([ref, args.number, scope], nothing), // S
-    pinVcpu: change([ref, args.number, args.numbers, scope], nothing), // S
-    pinEmulator: change([ref, args.numbers, scope], nothing), // S
-    pinIothread: change([ref, args.number, args.numbers, scope], nothing), // S
+    pinVcpu: change([ref, args.number, args.cpus, scope], nothing), // S
+    pinEmulator: change([ref, args.cpus, scope], nothing), // S
+    pinIothread: change([ref, args.number, args.cpus, scope], nothing), // S
     addIothread: change([ref, args.number, scope], nothing), // G
     removeIothread: change([ref, args.number, scope], nothing), // G
     setMemory: change([ref, args.number, scope], nothing), // S

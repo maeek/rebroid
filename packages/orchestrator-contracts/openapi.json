@@ -30229,6 +30229,208 @@
           "lifecycle"
         ]
       },
+      "UpdateMachineTuningDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "live",
+              "config",
+              "both"
+            ],
+            "description": "`live` changes the running machine, `config` its next start, `both` each."
+          },
+          "vcpus": {
+            "description": "Virtual CPUs to enable, up to the maximum.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "vcpuPins": {
+            "maxItems": 512,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VcpuPinInputDto"
+            }
+          },
+          "emulatorPin": {
+            "description": "Host CPUs for QEMU’s own threads.",
+            "maxItems": 4096,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "iothreadPins": {
+            "maxItems": 512,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IothreadPinInputDto"
+            }
+          },
+          "addIothreads": {
+            "description": "I/O thread ids to add.",
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "removeIothreads": {
+            "description": "I/O thread ids to remove.",
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "memoryKib": {
+            "description": "The guest memory the balloon sets, in KiB.",
+            "type": "integer",
+            "minimum": 1024
+          },
+          "memoryStatsPeriod": {
+            "description": "Seconds between guest memory statistics; 0 stops them.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "scheduler": {
+            "type": "object",
+            "properties": {
+              "cpuShares": {
+                "type": "integer"
+              },
+              "vcpuPeriod": {
+                "type": "integer"
+              },
+              "vcpuQuota": {
+                "type": "integer"
+              },
+              "emulatorPeriod": {
+                "type": "integer"
+              },
+              "emulatorQuota": {
+                "type": "integer"
+              },
+              "globalPeriod": {
+                "type": "integer"
+              },
+              "globalQuota": {
+                "type": "integer"
+              },
+              "iothreadPeriod": {
+                "type": "integer"
+              },
+              "iothreadQuota": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          },
+          "memoryLimits": {
+            "description": "KiB; null is unlimited.",
+            "type": "object",
+            "properties": {
+              "hardLimitKib": {
+                "nullable": true,
+                "type": "integer"
+              },
+              "softLimitKib": {
+                "nullable": true,
+                "type": "integer"
+              },
+              "swapHardLimitKib": {
+                "nullable": true,
+                "type": "integer"
+              },
+              "minGuaranteeKib": {
+                "nullable": true,
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          },
+          "numa": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NumaTuningChangeDto"
+              }
+            ]
+          },
+          "interfaces": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InterfaceBandwidthChangeDto"
+            }
+          },
+          "disks": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiskIoTuneChangeDto"
+            }
+          },
+          "lifecycle": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LifecycleChangeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "additionalProperties": false
+      },
+      "VcpuPinInputDto": {
+        "type": "object",
+        "properties": {
+          "vcpu": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cpus": {
+            "maxItems": 4096,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "vcpu",
+          "cpus"
+        ],
+        "additionalProperties": false
+      },
+      "IothreadPinInputDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cpus": {
+            "maxItems": 4096,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "id",
+          "cpus"
+        ],
+        "additionalProperties": false
+      },
       "NumaTuningChangeDto": {
         "type": "object",
         "properties": {
@@ -30242,53 +30444,89 @@
             ]
           },
           "nodeset": {
+            "maxItems": 1024,
             "type": "array",
             "items": {
-              "type": "number"
+              "type": "integer",
+              "minimum": 0
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "InterfaceBandwidthChangeDto": {
         "type": "object",
         "properties": {
           "mac": {
             "type": "string",
+            "pattern": "^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$",
             "description": "The interface’s MAC address."
           },
           "inbound": {
-            "nullable": true,
             "description": "Null removes the limit.",
-            "type": "object",
+            "nullable": true,
             "allOf": [
               {
-                "$ref": "#/components/schemas/BandwidthLimitsDto"
+                "$ref": "#/components/schemas/BandwidthLimitsInputDto"
               }
             ]
           },
           "outbound": {
-            "nullable": true,
             "description": "Null removes the limit.",
-            "type": "object",
+            "nullable": true,
             "allOf": [
               {
-                "$ref": "#/components/schemas/BandwidthLimitsDto"
+                "$ref": "#/components/schemas/BandwidthLimitsInputDto"
               }
             ]
           }
         },
         "required": [
           "mac"
-        ]
+        ],
+        "additionalProperties": false
+      },
+      "BandwidthLimitsInputDto": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Average rate in KiB/s; at least 1."
+          },
+          "peak": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Peak rate in KiB/s; 0 when not set."
+          },
+          "burst": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Burst size in KiB; 0 when not set."
+          },
+          "floor": {
+            "description": "Inbound only: the guaranteed rate in KiB/s.",
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "average",
+          "peak",
+          "burst"
+        ],
+        "additionalProperties": false
       },
       "DiskIoTuneChangeDto": {
         "type": "object",
         "properties": {
           "target": {
             "type": "string",
+            "pattern": "^[a-z][a-z0-9]{0,31}$",
             "description": "The disk’s target, such as `vda`."
           },
           "limits": {
+            "description": "Limits by name; 0 removes one.",
             "type": "object",
             "properties": {
               "totalBytesSec": {
@@ -30349,16 +30587,18 @@
                 "type": "integer"
               }
             },
-            "description": "Limits by name; 0 removes one."
+            "additionalProperties": false
           },
           "groupName": {
+            "description": "A throttle group the disk shares its limits with.",
             "type": "string",
-            "description": "A throttle group the disk shares its limits with."
+            "maxLength": 64
           }
         },
         "required": [
           "target"
-        ]
+        ],
+        "additionalProperties": false
       },
       "LifecycleChangeDto": {
         "type": "object",
@@ -30396,141 +30636,8 @@
               "coredump-restart"
             ]
           }
-        }
-      },
-      "UpdateMachineTuningDto": {
-        "type": "object",
-        "properties": {
-          "scope": {
-            "type": "string",
-            "enum": [
-              "live",
-              "config",
-              "both"
-            ],
-            "description": "`live` changes the running machine, `config` its next start, `both` each."
-          },
-          "vcpus": {
-            "type": "number",
-            "description": "Virtual CPUs to enable, up to the maximum."
-          },
-          "vcpuPins": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VcpuPinDto"
-            }
-          },
-          "emulatorPin": {
-            "description": "Host CPUs for QEMU’s own threads.",
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          },
-          "iothreadPins": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IothreadPinDto"
-            }
-          },
-          "addIothreads": {
-            "description": "I/O thread ids to add.",
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          },
-          "removeIothreads": {
-            "description": "I/O thread ids to remove.",
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          },
-          "memoryKib": {
-            "type": "number",
-            "description": "The guest memory the balloon sets, in KiB."
-          },
-          "memoryStatsPeriod": {
-            "type": "number",
-            "description": "Seconds between guest memory statistics; 0 stops them."
-          },
-          "scheduler": {
-            "type": "object",
-            "properties": {
-              "cpuShares": {
-                "type": "integer"
-              },
-              "vcpuPeriod": {
-                "type": "integer"
-              },
-              "vcpuQuota": {
-                "type": "integer"
-              },
-              "emulatorPeriod": {
-                "type": "integer"
-              },
-              "emulatorQuota": {
-                "type": "integer"
-              },
-              "globalPeriod": {
-                "type": "integer"
-              },
-              "globalQuota": {
-                "type": "integer"
-              },
-              "iothreadPeriod": {
-                "type": "integer"
-              },
-              "iothreadQuota": {
-                "type": "integer"
-              }
-            }
-          },
-          "memoryLimits": {
-            "type": "object",
-            "properties": {
-              "hardLimitKib": {
-                "type": "integer",
-                "nullable": true
-              },
-              "softLimitKib": {
-                "type": "integer",
-                "nullable": true
-              },
-              "swapHardLimitKib": {
-                "type": "integer",
-                "nullable": true
-              },
-              "minGuaranteeKib": {
-                "type": "integer",
-                "nullable": true
-              }
-            },
-            "description": "KiB; null is unlimited."
-          },
-          "numa": {
-            "$ref": "#/components/schemas/NumaTuningChangeDto"
-          },
-          "interfaces": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/InterfaceBandwidthChangeDto"
-            }
-          },
-          "disks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DiskIoTuneChangeDto"
-            }
-          },
-          "lifecycle": {
-            "$ref": "#/components/schemas/LifecycleChangeDto"
-          }
         },
-        "required": [
-          "scope"
-        ]
+        "additionalProperties": false
       },
       "MachineTuningUpdateResponseDto": {
         "type": "object",

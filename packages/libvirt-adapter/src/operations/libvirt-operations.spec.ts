@@ -69,7 +69,11 @@ const accepted = (schema: z.ZodType, changed: Changed[]): string[] =>
     .filter(({ value }) => schema.safeParse(value).success)
     .map(({ what }) => what);
 
-describe.each(table)('$name', ({ spec, args, result }) => {
+/** Pins list host CPUs, of which a host can have more than 1,024. */
+const longestList = (operation: string) =>
+  /^machineTuning\.pin/.test(operation) ? 4_096 : 1_024;
+
+describe.each(table)('$name', ({ name, spec, args, result }) => {
   it('takes its arguments as they are', () => {
     expect(inputOf(spec).parse(args)).toStrictEqual(args);
   });
@@ -89,7 +93,9 @@ describe.each(table)('$name', ({ spec, args, result }) => {
         const limit = part.startsWith('<') ? 2 * 1024 * 1024 : 4_096;
         return part.padEnd(limit + 1, 'x');
       }
-      return Array.isArray(part) ? Array(1_025).fill(part[0]) : undefined;
+      return Array.isArray(part)
+        ? Array(longestList(name) + 1).fill(part[0])
+        : undefined;
     });
     expect(accepted(inputOf(spec), long)).toEqual([]);
   });
@@ -132,6 +138,19 @@ describe.each(table)('$name', ({ spec, args, result }) => {
     const read = [...times].filter((time) => !storedTimes.includes(time));
     expect(read).toEqual(spec.agentTime ? [spec.agentTime] : []);
   });
+});
+
+it('takes a pin of 4,096 host CPUs', () => {
+  const ref = { hostId: 'h1', uuid: 'u1' };
+  const cpus = Array.from({ length: 4_096 }, (_, cpu) => cpu);
+  const { pinVcpu, pinEmulator, pinIothread } = libvirtOperations.machineTuning;
+  for (const [spec, args] of [
+    [pinVcpu, [ref, 0, cpus, 'live']],
+    [pinEmulator, [ref, cpus, 'live']],
+    [pinIothread, [ref, 1, cpus, 'live']],
+  ] as const) {
+    expect(inputOf(spec).safeParse(args).success).toBe(true);
+  }
 });
 
 it('leaves UUIDs, names and ranges to the adapter', () => {

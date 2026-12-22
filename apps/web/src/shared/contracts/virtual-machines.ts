@@ -19,6 +19,7 @@ import type {
   CreateStoragePool,
   StartBlockJob
 } from '@rebroid/core/virtual-machines/storage'
+import type { UpdateMachineTuning } from '@rebroid/core/virtual-machines/tuning'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type VirtualMachineSummary = OrchestratorApiSchemas['MachineSummaryDto']
@@ -84,7 +85,7 @@ export type VirtualMachineSnapshot = OrchestratorApiSchemas['MachineSnapshotDto'
 /** Everything that can be tuned on a machine: `live` as it runs, `config` as it starts next. Administrators only. */
 export type VirtualMachineTuning = OrchestratorApiSchemas['MachineTuningDto']
 /** Tuning changes applied together in one scope. */
-export type VirtualMachineTuningChange = OrchestratorApiSchemas['UpdateMachineTuningDto']
+export type VirtualMachineTuningChange = UpdateMachineTuning
 export type VirtualMachineTuningScope = VirtualMachineTuningChange['scope']
 export type VirtualMachineTuningUpdate = OrchestratorApiSchemas['MachineTuningUpdateResponseDto']
 /** A machine's disks with backing chains and block jobs, checkpoints and the running job. Administrators only. */

@@ -231,7 +231,9 @@ export const mountpoints = list(text).optional();
 export const scope = schemaOf<TuningScope>()(
   z.enum(['live', 'config', 'both']),
 );
-export const numbers = list(z.number());
+const numbers = list(z.number());
+/** Host CPUs. A host can have more than a list may otherwise hold. */
+export const cpus = z.array(z.number()).max(4_096);
 
 const keysOf = <Key extends string>(record: Readonly<Record<Key, unknown>>) =>
   Object.keys(record) as Key[];
