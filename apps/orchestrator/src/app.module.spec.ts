@@ -359,7 +359,6 @@ describe('AppModule', () => {
     const rawRoutes = [...routes].sort();
     await app.init();
     expect(rawRoutes).toEqual([
-      'GET /api/v1/automations/runs/events/ws',
       'GET /api/v1/events/ws',
       'GET /backups/transfer/files/:fileName',
       'GET /console/vm/sessions/:id',
@@ -413,7 +412,7 @@ describe('AppModule', () => {
           .catch(reject);
       });
     try {
-      // Automations, live events and backups are always on; they ask for a token or a session.
+      // Live events and backups are always on; they ask for a token or a session.
       await expect(closed('/api/v1/events/ws?token=unknown')).resolves.toEqual([
         1008,
         'Live events are not authorized.',

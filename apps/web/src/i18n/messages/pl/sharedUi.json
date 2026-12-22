@@ -302,7 +302,6 @@
     "stopFailed": "Nie udało się zatrzymać uruchomienia przepływu pracy",
     "stream": {
       "reconnecting": "Ponowne łączenie z aktualizacjami na żywo…",
-      "invalidEvent": "Nie udało się odczytać zdarzenia na żywo.",
       "unavailable": "Aktualizacje na żywo są chwilowo niedostępne.",
       "loadFailed": "Nie udało się wczytać zapisanych zdarzeń."
     },

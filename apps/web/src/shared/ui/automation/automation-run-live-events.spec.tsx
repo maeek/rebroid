@@ -1,14 +1,16 @@
-import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { getBff, sendBff } from '@/lib/http/bff'
+import { getBff } from '@/lib/http/bff'
+import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { AutomationRunEventsPanel } from './automation-run-live-events'
 import { AutomationRunStatusBadge } from './automation-run-status-badge'
 import { useAutomationRunEvents } from './use-automation-run-events'
 import type { AutomationRun, AutomationRunEvent } from '@/shared/contracts/automation'
 
-vi.mock('@/lib/http/bff', () => ({
-  getBff: vi.fn(),
-  sendBff: vi.fn()
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+vi.mock('@/shared/model/live/live-events-provider', () => ({
+  useStreamLive: vi.fn(() => false),
+  useTopicChange: vi.fn()
 }))
 
 const run: AutomationRun = {
@@ -135,14 +137,37 @@ describe('AutomationRunEventsPanel', () => {
     expect(clear).toHaveBeenCalledOnce()
   })
 
-  it('avoids opening a live socket after replay reaches a terminal status', async () => {
+  it('takes the status of a run from the event that ends it', async () => {
     vi.mocked(getBff).mockResolvedValue({ events: [failedEvent], nextAfter: null })
 
     render(<RunEvents run={run} />)
 
     expect(await screen.findByText('Failed')).toBeTruthy()
     expect(screen.getByText('Provider returned an invalid decision.')).toBeTruthy()
-    expect(sendBff).not.toHaveBeenCalled()
+  })
+  it('says that it reconnects from the moment the stream drops until the next read', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(getBff).mockResolvedValue({ events: [], nextAfter: null })
+      vi.mocked(useStreamLive).mockReturnValue(true)
+      const { result, rerender } = renderHook(() => useAutomationRunEvents(run))
+      expect(result.current.connected).toBe(false)
+      await act(() => vi.advanceTimersByTimeAsync(0))
+      expect(result.current).toMatchObject({ connected: true, streamError: null })
+
+      vi.mocked(useStreamLive).mockReturnValue(false)
+      rerender()
+      expect(result.current).toMatchObject({ connected: false, streamError: 'Reconnecting to live updates…' })
+      await act(() => vi.advanceTimersByTimeAsync(5_000))
+      expect(result.current).toMatchObject({ connected: false, streamError: null })
+
+      vi.mocked(getBff).mockRejectedValueOnce(new Error('offline'))
+      await act(() => vi.advanceTimersByTimeAsync(5_000))
+      expect(result.current.streamError).toBe('Live updates are temporarily unavailable.')
+    } finally {
+      vi.mocked(useStreamLive).mockReturnValue(false)
+      vi.useRealTimers()
+    }
   })
   it('describes missing historical events without suggesting a completed run is still active', async () => {
     vi.mocked(getBff).mockResolvedValue({ events: [], nextAfter: null })

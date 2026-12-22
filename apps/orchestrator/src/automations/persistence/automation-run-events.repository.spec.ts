@@ -339,7 +339,7 @@ it('translates a duplicate target reservation and preserves event constraint fai
 it('rolls back admission when its prompt cannot be written and commits the initial history together', async () => {
   const { db, events, run } = await createRunPersistence();
   try {
-    const bus = new AutomationRunEventBus(events);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
     const input = {
       automationId: run.automationId,
       automationTriggerId: null,
@@ -398,14 +398,13 @@ it('rolls back admission when its prompt cannot be written and commits the initi
 it('publishes step admission only while the owning run is active', async () => {
   const { db, events, run } = await createRunPersistence();
   try {
-    const bus = new AutomationRunEventBus(events);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
     const event = {
       runId: run.id,
       ownerUserId: run.ownerUserId,
       type: 'step.started' as const,
     };
-    const received = jest.fn();
-    bus.subscribe(run.id, received);
+    const received = jest.spyOn(bus, 'publish');
     await expect(
       bus.emitWhileRunning({ ...event, ownerUserId: 'another-user' }),
     ).resolves.toBe(false);
@@ -430,9 +429,8 @@ it('publishes preparation only while the owning run remains queued', async () =>
     AutomationRunStatus.Queued,
   );
   try {
-    const bus = new AutomationRunEventBus(events);
-    const received = jest.fn();
-    bus.subscribe(run.id, received);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
+    const received = jest.spyOn(bus, 'publish');
     const progress = {
       runId: run.id,
       ownerUserId: run.ownerUserId,
@@ -479,9 +477,8 @@ it('publishes workflow history after an unrelated SQLite rollback and preserves 
     const rolledBack = expect(transaction).rejects.toThrow('lifecycle failed');
     await started;
 
-    const bus = new AutomationRunEventBus(events);
-    const received = jest.fn();
-    bus.subscribe(run.id, received);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
+    const received = jest.spyOn(bus, 'publish');
     const event = bus.emitWhileRunning({
       runId: run.id,
       ownerUserId: run.ownerUserId,
@@ -520,9 +517,8 @@ it('commits the start event with the runtime profile and rolls both back on fail
     AutomationRunStatus.Queued,
   );
   try {
-    const bus = new AutomationRunEventBus(events);
-    const received = jest.fn();
-    bus.subscribe(run.id, received);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
+    const received = jest.spyOn(bus, 'publish');
     const startedAt = new Date();
     const start = () =>
       bus.transitionRun(run.id, {
@@ -575,12 +571,8 @@ it('commits the start event with the runtime profile and rolls both back on fail
 it('rolls back a terminal status and sequence when event insertion fails, then publishes only the committed winner', async () => {
   const { db, runs, events, run } = await createRunPersistence();
   try {
-    const bus = new AutomationRunEventBus(events);
-    const received = jest.fn();
-    bus.subscribe(run.id, () => {
-      throw new Error('subscriber failed');
-    });
-    bus.subscribe(run.id, received);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
+    const received = jest.spyOn(bus, 'publish');
     const finish = (
       status: AutomationRunStatus.Success | AutomationRunStatus.Canceled,
     ) =>
@@ -653,7 +645,7 @@ it('reads the failure code and request ID from the owner’s terminal event', as
   }
 });
 
-it('bounds HTTP history and WebSocket replay by payload bytes', async () => {
+it('bounds a page of run history by payload bytes', async () => {
   const { db, events, run } = await createRunPersistence();
   try {
     const append = (text: string) =>
@@ -678,7 +670,7 @@ it('bounds HTTP history and WebSocket replay by payload bytes', async () => {
       events.listReplayPage('other-owner', run.id, 0, 3),
     ).resolves.toEqual([]);
 
-    const bus = new AutomationRunEventBus(events);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
     const history = (after: number) =>
       bus.listPage(run.ownerUserId, run.id, after);
     await expect(history(0)).resolves.toMatchObject({
@@ -710,9 +702,8 @@ it('bounds HTTP history and WebSocket replay by payload bytes', async () => {
 it('projects ordered step results through the run and fences writes after cancellation', async () => {
   const { db, runs, events, run } = await createRunPersistence();
   try {
-    const bus = new AutomationRunEventBus(events);
-    const received = jest.fn();
-    bus.subscribe(run.id, received);
+    const bus = new AutomationRunEventBus(events, { publish: jest.fn() });
+    const received = jest.spyOn(bus, 'publish');
     const result = (stepId: string): AutomationStepResult => ({
       stepId,
       uses: 'android.wait',

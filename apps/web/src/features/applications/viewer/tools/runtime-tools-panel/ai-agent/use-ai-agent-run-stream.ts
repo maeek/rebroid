@@ -1,6 +1,5 @@
-import { useEffect } from 'react'
 import type { RefObject } from 'react'
-import { subscribeToRunEvents } from '@/shared/model/run-event-delivery'
+import { useRunEventSubscription } from '@/shared/model/live/use-run-event-subscription'
 import type { AutomationRunEvent } from '@/shared/contracts/automation'
 
 export const useAiAgentRunStream = ({
@@ -14,14 +13,12 @@ export const useAiAgentRunStream = ({
   conversationVersionRef: RefObject<number>
   runSequencesRef: RefObject<Map<string, number>>
 }) => {
-  useEffect(() => {
-    if (!runId) return
+  useRunEventSubscription(runId, () => {
     const version = conversationVersionRef.current
-    return subscribeToRunEvents({
-      runId,
-      after: runSequencesRef.current.get(runId),
+    return {
+      after: runSequencesRef.current.get(runId ?? ''),
       isCurrent: () => version === conversationVersionRef.current,
-      onEvents: events => appendRunEvents(runId, events)
-    })
-  }, [runId, appendRunEvents, conversationVersionRef, runSequencesRef])
+      onEvents: events => appendRunEvents(runId ?? '', events)
+    }
+  })
 }

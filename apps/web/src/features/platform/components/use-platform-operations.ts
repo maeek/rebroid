@@ -16,9 +16,7 @@ export const usePlatformOperations = (enabled: boolean) => {
     queryKey: platformOperationsQueryKey,
     queryFn: ({ signal }) => getBff<PlatformOperationsSnapshot>('/api/bff/platform/operations', signal),
     enabled,
-    ...useLiveQueryOptions(['devices'], operationsIntervalMs),
-    // Workflow runs are not announced, so the stream does not slow this down.
-    refetchInterval: operationsIntervalMs
+    ...useLiveQueryOptions(['devices', 'runs'], operationsIntervalMs)
   })
   const failure = query.error instanceof ActionResultError ? query.error.failure : undefined
   return {

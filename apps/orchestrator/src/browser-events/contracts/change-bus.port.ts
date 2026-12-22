@@ -1,6 +1,6 @@
-/** What a browser can be told to read again. */
-export const changeTopics = ['devices', 'features', 'restore'] as const;
-export type ChangeTopic = (typeof changeTopics)[number];
+/** What a browser can be told to read again. `run:<id>` is one workflow run, `runs` the lists of them. */
+export type ChangeTopic =
+  'devices' | 'features' | 'restore' | 'runs' | `run:${string}`;
 
 export type ChangeListener = (
   topic: ChangeTopic,

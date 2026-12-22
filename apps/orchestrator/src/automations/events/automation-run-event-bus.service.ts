@@ -1,21 +1,20 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { EventEmitter } from 'node:events';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  CHANGE_BUS,
+  type ChangeBus,
+} from '../../browser-events/contracts/change-bus.port';
 import { AutomationRunEventsRepository } from '../persistence/automation-run-events.repository';
 import type {
   AutomationRunEventInput,
   AutomationRunEventRecord,
 } from './automation-run-events.types';
 
-const maxBufferedReplayEvents = 1_000;
-
 @Injectable()
 export class AutomationRunEventBus {
-  private readonly logger = new Logger(AutomationRunEventBus.name);
-  private readonly emitter = new EventEmitter();
-
-  constructor(private readonly events: AutomationRunEventsRepository) {
-    this.emitter.setMaxListeners(200);
-  }
+  constructor(
+    private readonly events: AutomationRunEventsRepository,
+    @Inject(CHANGE_BUS) private readonly changes: Pick<ChangeBus, 'publish'>,
+  ) {}
 
   async enqueueRun(
     ...args: Parameters<AutomationRunEventsRepository['enqueueRun']>
@@ -53,14 +52,10 @@ export class AutomationRunEventBus {
     return event !== null;
   }
 
-  publish(event: AutomationRunEventRecord) {
-    for (const listener of this.emitter.listeners(event.runId)) {
-      try {
-        listener(event);
-      } catch {
-        this.logger.warn('Automation event listener failed after persistence.');
-      }
-    }
+  /** Has browsers read a stored event. Lists of runs show none of its steps, so they only hear of the run itself. */
+  publish({ runId, ownerUserId, type }: AutomationRunEventRecord) {
+    this.changes.publish(`run:${runId}`, ownerUserId);
+    if (type.startsWith('run.')) this.changes.publish('runs', ownerUserId);
   }
 
   async listPage(ownerUserId: string, runId: string, after: number) {
@@ -84,96 +79,5 @@ export class AutomationRunEventBus {
 
   findFailureDetails(ownerUserId: string, runId: string) {
     return this.events.findFailureDetails(ownerUserId, runId);
-  }
-
-  subscribe(
-    runId: string,
-    listener: (event: AutomationRunEventRecord) => void,
-  ) {
-    this.emitter.on(runId, listener);
-    return () => this.emitter.off(runId, listener);
-  }
-
-  async subscribeWithReplay(
-    ownerUserId: string,
-    runId: string,
-    after: number,
-    listener: (event: AutomationRunEventRecord) => void,
-    signal?: AbortSignal,
-  ) {
-    if (signal?.aborted) return () => undefined;
-    let lastSequence = Math.max(0, Math.trunc(after));
-    let replaying = true;
-    let overflow = false;
-    const buffered = new Map<number, AutomationRunEventRecord>();
-    const removeListener = this.subscribe(runId, (event) => {
-      if (
-        signal?.aborted ||
-        event.ownerUserId !== ownerUserId ||
-        event.sequence <= lastSequence
-      ) {
-        return;
-      }
-      if (replaying) {
-        if (buffered.has(event.sequence)) return;
-        if (buffered.size >= maxBufferedReplayEvents) {
-          overflow = true;
-          return;
-        }
-        buffered.set(event.sequence, event);
-        return;
-      }
-      listener(event);
-      lastSequence = event.sequence;
-    });
-    const unsubscribe = () => {
-      removeListener();
-      signal?.removeEventListener('abort', unsubscribe);
-    };
-    signal?.addEventListener('abort', unsubscribe, { once: true });
-
-    try {
-      const through = await this.events.latestSequence(ownerUserId, runId);
-      while (lastSequence < through && !signal?.aborted) {
-        const replay = await this.events.listReplayPage(
-          ownerUserId,
-          runId,
-          lastSequence,
-          through,
-        );
-        if (overflow)
-          throw new Error('Automation event replay buffer exceeded its limit.');
-        if (signal?.aborted) break;
-        if (replay.length === 0) break;
-        const previousSequence = lastSequence;
-        for (const event of replay) {
-          if (signal?.aborted || event.sequence > through) break;
-          listener(event);
-          lastSequence = event.sequence;
-          buffered.delete(event.sequence);
-        }
-        if (lastSequence === previousSequence) break;
-      }
-      if (signal?.aborted) {
-        unsubscribe();
-        return unsubscribe;
-      }
-      if (overflow)
-        throw new Error('Automation event replay buffer exceeded its limit.');
-      replaying = false;
-      for (const event of [...buffered.values()].sort(
-        (left, right) => left.sequence - right.sequence,
-      )) {
-        if (signal?.aborted) break;
-        if (event.sequence <= lastSequence) continue;
-        listener(event);
-        lastSequence = event.sequence;
-      }
-      buffered.clear();
-      return unsubscribe;
-    } catch (error) {
-      unsubscribe();
-      throw error;
-    }
   }
 }

@@ -29,8 +29,8 @@ describe('dev edge rewrites', () => {
     })
   })
 
-  it('exposes none of the orchestrator API beyond the two event streams', () => {
+  it('exposes none of the orchestrator API beyond the live stream', () => {
     const apiSources = orchestratorSocketPaths.filter((source: string) => source.startsWith('/api/'))
-    expect(apiSources).toEqual(['/api/v1/automations/runs/events/ws', '/api/v1/events/ws'])
+    expect(apiSources).toEqual(['/api/v1/events/ws'])
   })
 })

@@ -10,6 +10,7 @@ import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
+import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
@@ -143,13 +144,15 @@ export function AppWorkflowRunHistory({
       return getBff<ApplicationWorkflowRunPage>(`${endpoint}?${params}`, signal)
     }
   })
+  const { refetchInterval, ...liveOptions } = useLiveQueryOptions(['runs'], 5_000)
   const query = useQuery({
     ...runsPage(page),
+    ...liveOptions,
     enabled: Boolean(endpoint && enabled && !loading),
     refetchInterval: current => {
       const runs = current.state.data?.items
       if (!runs || current.state.error) return false
-      return runs.some(run => isActiveRunStatus(run.status)) ? 5000 : 15000
+      return runs.some(run => isActiveRunStatus(run.status)) ? refetchInterval : Math.max(refetchInterval, 15_000)
     },
     retry: false
   })

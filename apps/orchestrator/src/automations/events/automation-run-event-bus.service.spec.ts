@@ -1,13 +1,19 @@
 import { AutomationRunEventsRepository } from '../persistence/automation-run-events.repository';
 import { AutomationRunEventBus } from './automation-run-event-bus.service';
-import type { AutomationRunEventRecord } from './automation-run-events.types';
+import type {
+  AutomationRunEventRecord,
+  AutomationRunEventType,
+} from './automation-run-events.types';
 
-const event = (sequence: number): AutomationRunEventRecord => ({
+const event = (
+  sequence: number,
+  type: AutomationRunEventType,
+): AutomationRunEventRecord => ({
   id: `event-${sequence}`,
   runId: 'run-1',
   ownerUserId: 'owner-1',
   sequence,
-  type: sequence === 1 ? 'run.queued' : 'run.started',
+  type,
   stepId: null,
   parentStepId: null,
   message: `event ${sequence}`,
@@ -15,144 +21,84 @@ const event = (sequence: number): AutomationRunEventRecord => ({
   createdAt: new Date(sequence).toISOString(),
 });
 
+const openBus = (repository: Partial<AutomationRunEventsRepository>) => {
+  const publish = jest.fn();
+  return {
+    bus: new AutomationRunEventBus(
+      repository as AutomationRunEventsRepository,
+      { publish },
+    ),
+    publish,
+  };
+};
+
+const step = {
+  runId: 'run-1',
+  ownerUserId: 'owner-1',
+  type: 'step.completed',
+} as const;
+
 describe('AutomationRunEventBus', () => {
-  it('buffers live events while replay is loading and delivers each sequence once', async () => {
-    let resolveReplay!: (events: AutomationRunEventRecord[]) => void;
-    const replay = new Promise<AutomationRunEventRecord[]>((resolve) => {
-      resolveReplay = resolve;
+  it('tells the owner about the run for every event, and about the lists only when the run itself changed', async () => {
+    const { bus, publish } = openBus({
+      enqueueRun: jest.fn().mockResolvedValue({
+        run: {},
+        events: [event(1, 'run.queued'), event(2, 'ai.user.message')],
+      }),
+      transitionRun: jest
+        .fn()
+        .mockResolvedValue({ run: {}, event: event(4, 'run.completed') }),
+      recordStepOutcome: jest
+        .fn()
+        .mockResolvedValue(event(3, 'step.completed')),
     });
-    const repository = {
-      latestSequence: jest.fn().mockResolvedValue(2),
-      listReplayPage: jest.fn().mockReturnValue(replay),
-      appendWhileRunning: jest.fn().mockResolvedValue(event(2)),
-    } as unknown as AutomationRunEventsRepository;
-    const bus = new AutomationRunEventBus(repository);
-    const received: number[] = [];
 
-    const subscription = bus.subscribeWithReplay(
-      'owner-1',
-      'run-1',
-      0,
-      (record) => received.push(record.sequence),
-    );
-    await bus.emitWhileRunning({
-      runId: 'run-1',
-      ownerUserId: 'owner-1',
-      type: 'run.started',
-    });
-    resolveReplay([event(1), event(2)]);
-    const unsubscribe = await subscription;
-
-    expect(received).toEqual([1, 2]);
-    unsubscribe();
-  });
-
-  it('replays through the initial sequence across pages before handing off live events', async () => {
-    const page = Array.from({ length: 1000 }, (_, index) => event(index + 1));
-    const repository = {
-      latestSequence: jest.fn().mockResolvedValue(1002),
-      listReplayPage: jest.fn(),
-      appendWhileRunning: jest.fn().mockResolvedValue(event(1003)),
-    };
-    const bus = new AutomationRunEventBus(repository as never);
-    repository.listReplayPage
-      .mockResolvedValueOnce(page)
-      .mockImplementationOnce(async () => {
-        await bus.emitWhileRunning({
-          runId: 'run-1',
-          ownerUserId: 'owner-1',
-          type: 'run.started',
-        });
-        return [event(1001), event(1002), event(1003)];
-      });
-    const received: number[] = [];
-    const unsubscribe = await bus.subscribeWithReplay(
-      'owner-1',
-      'run-1',
-      0,
-      (record) => received.push(record.sequence),
-    );
-    expect(repository.listReplayPage.mock.calls).toEqual([
-      ['owner-1', 'run-1', 0, 1002],
-      ['owner-1', 'run-1', 1000, 1002],
+    await bus.enqueueRun({} as never);
+    expect(publish.mock.calls).toEqual([
+      ['run:run-1', 'owner-1'],
+      ['runs', 'owner-1'],
+      ['run:run-1', 'owner-1'],
     ]);
-    expect(received).toEqual(
-      Array.from({ length: 1003 }, (_, index) => index + 1),
-    );
-    unsubscribe();
+
+    publish.mockClear();
+    await bus.recordStepOutcome(step, {} as never);
+    expect(publish.mock.calls).toEqual([['run:run-1', 'owner-1']]);
+
+    publish.mockClear();
+    await bus.transitionRun('run-1', {} as never);
+    expect(publish.mock.calls).toEqual([
+      ['run:run-1', 'owner-1'],
+      ['runs', 'owner-1'],
+    ]);
   });
 
-  it.each([false, true])(
-    'counts distinct pending sequences toward the limit (overflow=%s)',
-    async (overflow) => {
-      const repository = {
-        latestSequence: jest.fn().mockResolvedValue(10),
-        listReplayPage: jest.fn(),
-        appendWhileRunning: jest.fn(),
-      };
-      const bus = new AutomationRunEventBus(repository as never);
-      const publish = async (sequence: number) => {
-        repository.appendWhileRunning.mockResolvedValueOnce(event(sequence));
-        await bus.emitWhileRunning({
-          runId: 'run-1',
-          ownerUserId: 'owner-1',
-          type: 'run.started',
-        });
-      };
-      repository.listReplayPage.mockImplementationOnce(async () => {
-        for (let i = 0; i < 1001; i++) await publish(overflow ? 11 + i : 11);
-        await publish(9);
-        return [event(10)];
-      });
-      const received: number[] = [];
-      const subscription = bus.subscribeWithReplay(
-        'owner-1',
-        'run-1',
-        9,
-        (record) => received.push(record.sequence),
-      );
-      if (overflow) {
-        await expect(subscription).rejects.toThrow('buffer exceeded');
-        await publish(1012);
-        expect(received).toEqual([]);
-      } else {
-        const unsubscribe = await subscription;
-        expect(received).toEqual([10, 11]);
-        unsubscribe();
-      }
-    },
-  );
-
-  it('filters live events by owner', async () => {
-    const repository = {
-      latestSequence: jest.fn().mockResolvedValue(0),
-      listForRun: jest.fn().mockResolvedValue([]),
+  it('says nothing before an event is stored, or when it is refused', async () => {
+    let store!: (event: AutomationRunEventRecord) => void;
+    const stored = new Promise<AutomationRunEventRecord>((resolve) => {
+      store = resolve;
+    });
+    const { bus, publish } = openBus({
       appendWhileRunning: jest
         .fn()
-        .mockResolvedValueOnce({ ...event(1), ownerUserId: 'owner-2' })
-        .mockResolvedValueOnce(event(2)),
-    } as unknown as AutomationRunEventsRepository;
-    const bus = new AutomationRunEventBus(repository);
-    const received: number[] = [];
-    const unsubscribe = await bus.subscribeWithReplay(
-      'owner-1',
-      'run-1',
-      0,
-      (record) => received.push(record.sequence),
+        .mockReturnValueOnce(stored)
+        .mockResolvedValue(null),
+      transitionRun: jest.fn().mockResolvedValue(null),
+      recordStepOutcome: jest.fn().mockRejectedValue(new Error('disk full')),
+    });
+
+    const emitted = bus.emitWhileRunning(step);
+    await Promise.resolve();
+    expect(publish).not.toHaveBeenCalled();
+    store(event(1, 'step.completed'));
+    await expect(emitted).resolves.toBe(true);
+    expect(publish).toHaveBeenCalledTimes(1);
+
+    publish.mockClear();
+    await expect(bus.emitWhileRunning(step)).resolves.toBe(false);
+    await expect(bus.transitionRun('run-1', {} as never)).resolves.toBeNull();
+    await expect(bus.recordStepOutcome(step, {} as never)).rejects.toThrow(
+      'disk full',
     );
-
-    await bus.emitWhileRunning({
-      runId: 'run-1',
-      ownerUserId: 'owner-2',
-      type: 'run.queued',
-    });
-    await bus.emitWhileRunning({
-      runId: 'run-1',
-      ownerUserId: 'owner-1',
-      type: 'run.started',
-    });
-
-    expect(received).toEqual([2]);
-    unsubscribe();
+    expect(publish).not.toHaveBeenCalled();
   });
 });

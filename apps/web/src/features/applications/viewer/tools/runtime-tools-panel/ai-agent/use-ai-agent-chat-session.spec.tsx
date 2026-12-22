@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getBff, sendBff } from '@/lib/http/bff'
+import { getBff } from '@/lib/http/bff'
 import * as actions from '@/server/orchestrator/automations/automation-run-actions'
 import { actionError, actionOk, type ActionResult } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -15,7 +15,7 @@ vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({
   listAdHocAiAutomationRunHistoryAction: vi.fn(),
   runAdHocAiAutomationAction: vi.fn()
 }))
-vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 
 vi.mock('./use-ai-agent-model-settings', () => ({
   useAiAgentModelSettings: vi.fn()
@@ -66,7 +66,6 @@ describe('useAiAgentChatSession', () => {
     vi.clearAllMocks()
     vi.mocked(actions.listAdHocAiAutomationRunHistoryAction).mockResolvedValue(actionOk([{ run, events: [userEvent] }]))
     vi.mocked(getBff).mockResolvedValue(eventPage([]))
-    vi.mocked(sendBff).mockResolvedValue({ streamUrl: 'ws://localhost/events' })
     vi.mocked(modelSettings.useAiAgentModelSettings).mockReturnValue({
       adHocTimeoutMinutes: 5,
       adHocTimeoutMs: 300_000,
@@ -148,11 +147,13 @@ describe('useAiAgentChatSession', () => {
       history.resolve(actionOk([{ run: { ...run, status: 'running' }, events: [userEvent] }]))
       return history.promise
     })
-    expect(result.current.turns.map(turn => [turn.prompt, turn.status])).toEqual([
-      ['Find Downloads', 'running'],
-      ['First', 'queued'],
-      ['Second', 'queued']
-    ])
+    await waitFor(() =>
+      expect(result.current.turns.map(turn => [turn.prompt, turn.status])).toEqual([
+        ['Find Downloads', 'running'],
+        ['First', 'queued'],
+        ['Second', 'queued']
+      ])
+    )
     expect(result.current.canRunQueuedTurn).toBe(false)
     expect(actions.runAdHocAiAutomationAction).not.toHaveBeenCalled()
   })
@@ -393,6 +394,22 @@ describe('useAiAgentChatSession', () => {
       status: 'canceled',
       events: [userEvent, assistantEvent, canceledEvent]
     })
+  })
+
+  it('follows the active run from its last known event to its end', async () => {
+    const next = (sequence: number, type: AutomationRunEvent['type']) =>
+      ({ ...userEvent, id: `event_${sequence}`, sequence, type, message: type }) satisfies AutomationRunEvent
+    const rest = [next(2, 'ai.tool.started'), next(3, 'ai.message.completed'), next(4, 'run.completed')]
+    vi.mocked(actions.listAdHocAiAutomationRunHistoryAction).mockResolvedValue(
+      actionOk([{ run: { ...run, status: 'running' }, events: [userEvent] }])
+    )
+    vi.mocked(getBff).mockResolvedValue(eventPage(rest))
+    const { result } = renderHook(() => useAiAgentChatSession({ app }), { wrapper: QueryClientWrapper })
+
+    await waitFor(() => expect(result.current.turns[0]?.run?.status).toBe('success'))
+    expect(result.current.turns[0]?.events).toEqual([userEvent, ...rest])
+    expect(result.current.activeTurn).toBeNull()
+    expect(vi.mocked(getBff).mock.calls.map(([url]) => url)).toEqual([eventPath(1)])
   })
 
   it('keeps stopped-device prompt drafts from starting a run', async () => {

@@ -302,7 +302,6 @@
     "stopFailed": "Could not stop workflow run",
     "stream": {
       "reconnecting": "Reconnecting to live updates…",
-      "invalidEvent": "A live event could not be read.",
       "unavailable": "Live updates are temporarily unavailable.",
       "loadFailed": "Could not load recorded events."
     },

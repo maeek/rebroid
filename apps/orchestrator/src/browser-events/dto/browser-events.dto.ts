@@ -12,7 +12,7 @@ import {
   featureFlagKeys,
   type FeatureFlagKey,
 } from '../../feature-flags/feature-flag.registry';
-import { changeTopics, type ChangeTopic } from '../contracts/change-bus.port';
+import type { ChangeTopic } from '../contracts/change-bus.port';
 
 const maxUserIdLength = 200;
 const grantScopes = ['all', 'owner'] as const;
@@ -91,7 +91,10 @@ export class BrowserEventFrameDto {
   @ApiProperty({ enum: browserEventFrameTypes })
   type!: (typeof browserEventFrameTypes)[number];
 
-  @ApiPropertyOptional({ enum: changeTopics })
+  @ApiPropertyOptional({
+    type: String,
+    description: '`devices`, `features`, `restore`, `runs` or `run:<run id>`.',
+  })
   topic?: ChangeTopic;
 
   @ApiPropertyOptional({ type: 'object', additionalProperties: true })

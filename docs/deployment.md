@@ -181,7 +181,7 @@ Your proxy must:
 - Allow WebSocket upgrades and long-lived connections.
 - Disable buffering, caching and compression for proxied responses.
 - Accept request bodies up to 513 MiB for APK uploads. If the proxy is nginx with HTTP/2 on, also set `client_body_buffer_size 4m;`: nginx sizes each upload's HTTP/2 window from it, and the 16 KB default caps uploads near 1 MB/s on high-latency links such as a VPN.
-- Keep the site out of CDN caches and keep query strings out of access logs (event streams carry short-lived tokens in the query).
+- Keep the site out of CDN caches and keep query strings out of access logs (the live event stream carries short-lived tokens in the query).
 
 Agents of [other hosts](#virtual-machine-hosts) do not go through the proxy: they connect to port `3444`, which both setups above leave published. If they must pass a proxy, forward the port as plain TCP. The agent and Rebroid check each other's certificates, so a proxy that ends TLS breaks the connection.
 

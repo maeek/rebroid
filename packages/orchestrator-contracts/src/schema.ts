@@ -2004,22 +2004,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/automations/runs/{runId}/events/token": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["AutomationsController_createRunEventStreamToken"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/automations/runs/history/search": {
         parameters: {
             query?: never;
@@ -5585,8 +5569,8 @@ export interface components {
         BrowserEventFrameDto: {
             /** @enum {string} */
             type: "ready" | "changed" | "event" | "heartbeat";
-            /** @enum {string} */
-            topic?: "devices" | "features" | "restore";
+            /** @description `devices`, `features`, `restore`, `runs` or `run:<run id>`. */
+            topic?: string;
             event?: {
                 [key: string]: unknown;
             };
@@ -6496,10 +6480,6 @@ export interface components {
         AutomationRunEventPageDto: {
             events: components["schemas"]["AutomationRunEventDto"][];
             nextAfter: number | null;
-        };
-        AutomationRunEventStreamTokenDto: {
-            token: string;
-            expiresAt: string;
         };
         WorkflowRunHistoryQueryDto: {
             /** @example user_123 */
@@ -13194,27 +13174,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutomationRunEventPageDto"];
-                };
-            };
-        };
-    };
-    AutomationsController_createRunEventStreamToken: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                runId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AutomationRunEventStreamTokenDto"];
                 };
             };
         };

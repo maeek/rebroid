@@ -172,7 +172,6 @@ export type DraftAutomationYamlInput = OrchestratorApiSchemas['DraftAutomationYa
 export type AutomationRunEvent = OrchestratorApiSchemas['AutomationRunEventDto']
 export type AutomationRunEventType = AutomationRunEvent['type']
 export type AutomationRunEventPage = OrchestratorApiSchemas['AutomationRunEventPageDto']
-export type AutomationRunEventStreamToken = OrchestratorApiSchemas['AutomationRunEventStreamTokenDto']
 
 export interface AutomationTrigger {
   inputRevision?: number

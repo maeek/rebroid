@@ -6,14 +6,12 @@ import {
 import type {
   AutomationRunEventDto,
   AutomationRunEventPageDto,
-  AutomationRunEventStreamTokenDto,
 } from '../dto/automation-run-event.dto';
 import {
   AutomationRun,
   AutomationRunStatus,
 } from '../entities/automation-run.entity';
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
-import { AutomationRunEventStreamService } from '../events/automation-run-event-stream.service';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
@@ -26,7 +24,6 @@ export class AutomationRunDetailsService {
     private readonly runs: AutomationRunsRepository,
     private readonly runner: AutomationRunnerService,
     private readonly events: AutomationRunEventBus,
-    private readonly eventStream: AutomationRunEventStreamService,
     private readonly mapper: AutomationsDtoMapper,
     private readonly targetApplications: AutomationTargetApplicationService,
   ) {}
@@ -91,14 +88,6 @@ export class AutomationRunDetailsService {
   ): Promise<AutomationRunEventPageDto> {
     await this.assertOwnedRun(ownerUserId, runId);
     return this.events.listPage(ownerUserId, runId, after);
-  }
-
-  async createRunEventStreamToken(
-    ownerUserId: string,
-    runId: string,
-  ): Promise<AutomationRunEventStreamTokenDto> {
-    await this.assertOwnedRun(ownerUserId, runId);
-    return this.eventStream.createSubscribeToken(ownerUserId, runId);
   }
 
   private async getOwnedRun(ownerUserId: string, id: string) {

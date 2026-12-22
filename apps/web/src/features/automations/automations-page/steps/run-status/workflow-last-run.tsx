@@ -8,6 +8,7 @@ import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
+import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -70,6 +71,8 @@ export function WorkflowLastRunProvider({
   children: ReactNode
 }) {
   const following = initial !== null && isActiveRunStatus(initial.status)
+  // The run itself rather than `runs`, which stays silent while its steps finish.
+  const { refetchInterval, ...liveOptions } = useLiveQueryOptions(initial ? [`run:${initial.id}`] : [], 2_000)
   const live = useQuery({
     queryKey: ['workflow-editor-last-run', workflowId, initial?.id],
     queryFn: async ({ signal }) => {
@@ -82,7 +85,9 @@ export function WorkflowLastRunProvider({
       return toLastRun(run, initial)
     },
     enabled: following,
-    refetchInterval: query => (query.state.data && !isActiveRunStatus(query.state.data.status) ? false : 2000),
+    ...liveOptions,
+    refetchInterval: query =>
+      query.state.data && !isActiveRunStatus(query.state.data.status) ? false : refetchInterval,
     retry: false
   })
   return (

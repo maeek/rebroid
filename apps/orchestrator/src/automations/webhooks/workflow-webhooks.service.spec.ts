@@ -90,7 +90,7 @@ const fixture = async ({
     auth as never,
     features as never,
     writer,
-    new AutomationRunEventBus(writer),
+    new AutomationRunEventBus(writer, { publish: jest.fn() }),
     runner as never,
     new ConfigService({ app: { sharedSecret: 'test-key' } }),
     admission,

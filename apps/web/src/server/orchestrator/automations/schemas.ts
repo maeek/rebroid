@@ -14,7 +14,6 @@ import type {
   AutomationRun,
   AutomationRunEvent,
   AutomationRunEventPage,
-  AutomationRunEventStreamToken,
   AutomationRunHistoryRow,
   AutomationsGridPage,
   AutomationStepResult,
@@ -222,11 +221,6 @@ export const automationRunEventSchema = contractObject<AutomationRunEvent>()({
 export const automationRunEventPageSchema = contractObject<AutomationRunEventPage>()({
   events: z.array(automationRunEventSchema),
   nextAfter: z.number().nullable()
-})
-
-export const automationRunEventStreamTokenSchema = contractObject<AutomationRunEventStreamToken>()({
-  token: z.string(),
-  expiresAt: z.string()
 })
 
 export const aiPromptSuggestionsSchema = contractObject<AiPromptSuggestions>()({

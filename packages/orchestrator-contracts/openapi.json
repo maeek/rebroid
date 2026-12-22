@@ -6277,36 +6277,6 @@
         ]
       }
     },
-    "/api/v1/automations/runs/{runId}/events/token": {
-      "post": {
-        "operationId": "AutomationsController_createRunEventStreamToken",
-        "parameters": [
-          {
-            "name": "runId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AutomationRunEventStreamTokenDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "automations"
-        ]
-      }
-    },
     "/api/v1/automations/runs/history/search": {
       "post": {
         "operationId": "AutomationsController_searchOwnerRunHistory",
@@ -20546,11 +20516,7 @@
           },
           "topic": {
             "type": "string",
-            "enum": [
-              "devices",
-              "features",
-              "restore"
-            ]
+            "description": "`devices`, `features`, `restore`, `runs` or `run:<run id>`."
           },
           "event": {
             "type": "object",
@@ -23550,21 +23516,6 @@
         "required": [
           "events",
           "nextAfter"
-        ]
-      },
-      "AutomationRunEventStreamTokenDto": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "token",
-          "expiresAt"
         ]
       },
       "WorkflowRunHistoryQueryDto": {

@@ -9,7 +9,6 @@ import {
   Query,
 } from '@nestjs/common';
 import {
-  ApiCreatedResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -27,13 +26,11 @@ import { AutomationOwnerDto } from '../dto/automation-request-target.dto';
 import {
   AutomationRunEventDto,
   AutomationRunEventPageDto,
-  AutomationRunEventStreamTokenDto,
 } from '../dto/automation-run-event.dto';
 import {
   ActiveAutomationRunDto,
   AutomationRunDto,
   ListActiveAutomationRunsQueryDto,
-  RunAutomationDto,
   WorkflowRunHistoryPageDto,
   WorkflowRunHistoryQueryDto,
 } from '../dto/automation-run.dto';
@@ -141,16 +138,6 @@ export class AutomationRunsController {
       runId,
       Number(after ?? 0),
     );
-  }
-
-  @Post(':runId/events/token')
-  @ApiOperation(automationsOperation('createRunEventStreamToken'))
-  @ApiCreatedResponse({ type: AutomationRunEventStreamTokenDto })
-  createRunEventStreamToken(
-    @Param('runId') runId: string,
-    @Body() dto: Pick<RunAutomationDto, 'ownerUserId'>,
-  ) {
-    return this.details.createRunEventStreamToken(dto.ownerUserId, runId);
   }
 
   @RequiresFeature('feature.workflows')

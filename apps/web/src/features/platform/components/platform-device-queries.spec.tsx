@@ -44,8 +44,13 @@ it.each([
   expect(getBff).toHaveBeenCalledOnce()
 })
 
-it('keeps reading workflow runs, which nothing announces, every half a minute', async () => {
-  expect(await open(() => usePlatformOperations(true), true)).toEqual({ topics: ['devices'] })
-  await wait(30_000)
+it.each([
+  ['once a minute while changes are announced', true, 60_000],
+  ['every half a minute without them', false, 30_000]
+])('reads device health and workflow runs %s', async (_, live, interval) => {
+  expect(await open(() => usePlatformOperations(true), live)).toEqual({ topics: ['devices', 'runs'] })
+  await wait(interval - 1)
+  expect(getBff).not.toHaveBeenCalled()
+  await wait(1)
   expect(getBff).toHaveBeenCalledOnce()
 })

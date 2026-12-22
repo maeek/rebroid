@@ -8,8 +8,11 @@ export type LiveEventsToken = OrchestratorApiSchemas['BrowserEventsTokenDto']
 /** A change a domain sends with its content. Virtual machines are the only domain that does. */
 export type LiveEvent = VirtualMachineStreamEvent
 
-/** What a page can follow. The orchestrator names the topics, except the last: the tab derives it from their events. */
-export type LiveTopic = NonNullable<OrchestratorApiSchemas['BrowserEventFrameDto']['topic']> | 'virtual-machines'
+/**
+ * What a page can follow, as the orchestrator's `ChangeTopic` names it, `run:<id>` being one workflow run. The last is
+ * not among those: the tab derives it from the machine events.
+ */
+export type LiveTopic = 'devices' | 'features' | 'restore' | 'runs' | `run:${string}` | 'virtual-machines'
 
 /**
  * What the BFF hands the browser for the live stream: an absolute `wss://` URL that opens it, and the token in that

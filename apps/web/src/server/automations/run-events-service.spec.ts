@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { POST as cancel } from '@/app/api/bff/automations/runs/[runId]/cancel/route'
-import { GET as history, POST as subscribe } from '@/app/api/bff/automations/runs/[runId]/events/route'
+import { GET as history } from '@/app/api/bff/automations/runs/[runId]/events/route'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { emptyRequest, jsonRequest } from '@/server/orchestrator/request'
@@ -24,7 +24,7 @@ it.each(['  ', '.', '..'])('rejects an invalid run selector %j', async runId => 
   expect(emptyRequest).not.toHaveBeenCalled()
 })
 
-it.each([history, subscribe, cancel])('returns an API authentication failure before reading the run', async route => {
+it.each([history, cancel])('returns an API authentication failure before reading the run', async route => {
   vi.mocked(getCurrentUser).mockRejectedValue(
     new PublicActionError('Sign in', { code: 'unauthenticated', status: 401 })
   )
@@ -35,24 +35,15 @@ it.each([history, subscribe, cancel])('returns an API authentication failure bef
   expect(jsonRequest).not.toHaveBeenCalled()
 })
 
-it('forwards the caller signal through history reads and stream token requests', async () => {
+it('forwards the caller signal through history reads', async () => {
   vi.mocked(getCurrentUser).mockResolvedValue({
     id: 'owner',
     effectivePermissions: { 'automations:run': true }
   } as Awaited<ReturnType<typeof getCurrentUser>>)
   vi.mocked(emptyRequest).mockResolvedValue({ events: [], nextAfter: null })
-  vi.mocked(jsonRequest).mockResolvedValue({ token: 'token' })
   expect((await history(request, context)).status).toBe(200)
   expect(emptyRequest).toHaveBeenCalledWith(
     '/automations/runs/run/events/page?ownerUserId=owner&after=2',
-    expect.anything(),
-    { signal: request.signal }
-  )
-  expect((await subscribe(request, context)).status).toBe(200)
-  expect(jsonRequest).toHaveBeenCalledWith(
-    '/automations/runs/run/events/token',
-    'POST',
-    { ownerUserId: 'owner' },
     expect.anything(),
     { signal: request.signal }
   )

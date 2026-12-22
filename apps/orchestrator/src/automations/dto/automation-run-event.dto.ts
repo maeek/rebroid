@@ -45,11 +45,3 @@ export class AutomationRunEventPageDto {
   @ApiProperty({ type: Number, nullable: true })
   nextAfter!: number | null;
 }
-
-export class AutomationRunEventStreamTokenDto {
-  @ApiProperty()
-  token!: string;
-
-  @ApiProperty()
-  expiresAt!: string;
-}

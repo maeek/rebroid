@@ -11,7 +11,6 @@ import {
   automationOptionSchema,
   automationRunEventPageSchema,
   automationRunEventSchema,
-  automationRunEventStreamTokenSchema,
   automationRunHistoryRowSchema,
   automationRunSchema,
   automationSchema,
@@ -164,16 +163,6 @@ export const orchestratorAutomationsClient = {
     return emptyRequest(
       `/automations/runs/${encodePathSegment(runId)}/events/page?${query}`,
       automationRunEventPageSchema,
-      { signal }
-    )
-  },
-
-  createRunEventStreamToken(ownerUserId: string, runId: string, signal: AbortSignal) {
-    return jsonRequest(
-      `/automations/runs/${encodePathSegment(runId)}/events/token`,
-      'POST',
-      { ownerUserId },
-      automationRunEventStreamTokenSchema,
       { signal }
     )
   },
