@@ -168,6 +168,14 @@ describe('host actions', () => {
     expect(await reconnectHostAction('lab-1')).toMatchObject({ ok: true, data: { id: 'lab-1' } })
     expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/reconnect')
     expect(lastCall().init.method).toBe('POST')
+    expect(audited()).toEqual([
+      expect.objectContaining({
+        action: 'virtual_machine_host.reconnect',
+        resourceId: 'lab-1',
+        resourceLabel: 'Lab',
+        details: { state: 'host-key-changed' }
+      })
+    ])
   })
 
   it('re-keys a host and records it', async () => {

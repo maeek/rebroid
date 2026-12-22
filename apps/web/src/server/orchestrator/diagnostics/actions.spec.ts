@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { recordAuditEvent } from '@/server/audit/events'
 import { getOrchestratorPageHealth } from '../orchestrator-page-read'
 import { getOrchestratorHealthSummaryAction, releaseDisplaySidecarSessionsAction } from './actions'
 import { orchestratorDiagnosticsClient } from './client'
@@ -12,6 +13,7 @@ vi.mock('@/server/auth/user', () => ({ userService: { getUserById } }))
 vi.mock('@/server/persistence/account-sessions-repository', () => ({
   findActiveAccountSession: () => ({ lastActiveAt: 0, passwordChangeRequired: 0 })
 }))
+vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
 vi.mock('next/navigation', () => ({
   unstable_rethrow: vi.fn(),
@@ -54,7 +56,9 @@ describe('orchestrator diagnostics actions', () => {
     const release = vi
       .mocked(orchestratorDiagnosticsClient.releaseDisplaySidecarSession)
       .mockImplementation(id =>
-        id === 'stuck' ? Promise.reject(new Error('refused')) : Promise.resolve({ id } as never)
+        id === 'stuck'
+          ? Promise.reject(new Error('refused'))
+          : Promise.resolve({ id, applicationId: 'app', ownerUserId: 'owner' } as never)
       )
     await expect(
       releaseDisplaySidecarSessionsAction([
@@ -71,6 +75,17 @@ describe('orchestrator diagnostics actions', () => {
       ]
     })
     expect(release.mock.calls).toEqual([['managed'], ['stuck'], ['phone', undefined, true]])
+    expect(vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event)).toEqual(
+      ['managed', 'phone'].map(id =>
+        expect.objectContaining({
+          actorUserId: 'test-user',
+          action: 'application.viewer.end_session',
+          resourceType: 'casting_session',
+          resourceId: id,
+          details: { applicationId: 'app', ownerUserId: 'owner' }
+        })
+      )
+    )
   })
 
   it('denies non-admin accounts before requesting diagnostics', async () => {

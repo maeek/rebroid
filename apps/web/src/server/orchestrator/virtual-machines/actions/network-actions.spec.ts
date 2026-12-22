@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { recordAuditEvent } from '@/server/audit/events'
+import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../current-user'
@@ -15,6 +17,8 @@ import type { ActionResult } from '@/shared/actions/action-result'
 
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
+vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
+vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
 vi.mock('../../current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../../features', () => ({ requireFeature: vi.fn() }))
 
@@ -63,10 +67,13 @@ const lastCall = () => {
   return { url: new URL(url), init, headers: new Headers(init.headers) }
 }
 
+const audited = () => vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event)
+
 beforeEach(() => {
   vi.resetAllMocks()
   vi.stubGlobal('fetch', fetchMock)
   vi.mocked(requireFeature).mockResolvedValue(undefined)
+  vi.mocked(requireAdmin).mockResolvedValue({ id: 'user-1', username: 'admin' } as never)
   signIn(true)
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -91,6 +98,9 @@ describe('network actions', () => {
     expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/networks/${uuid}/autostart`)
     expect(lastCall().init.method).toBe('PUT')
     expect(JSON.parse(String(lastCall().init.body))).toEqual({ enabled: false })
+    expect(audited()).toEqual([
+      expect.objectContaining({ action: 'virtual_machine.network.autostart', details: { hostId, enabled: false } })
+    ])
   })
 
   it('refuses an account that is not an administrator before calling the orchestrator', async () => {
@@ -101,6 +111,7 @@ describe('network actions', () => {
     })
     expect(await setVirtualMachineNetworkAutostartAction(hostId, uuid, true)).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
+    expect(recordAuditEvent).not.toHaveBeenCalled()
   })
 
   it('rejects an input that is not a host and a network id', async () => {
@@ -143,6 +154,19 @@ describe('network actions', () => {
     ])
     expect(outcome).toMatchObject({ ok: true, data: [{ ok: false, error: { status: 409 } }, { ok: true }] })
     expect(fetchMock).toHaveBeenCalledTimes(2)
+    // The refused network has no record.
+    expect(audited()).toEqual([
+      {
+        actorUserId: 'user-1',
+        actorLabel: 'admin',
+        category: 'virtual_machine',
+        action: 'virtual_machine.network.stop',
+        resourceType: 'virtual_machine_network',
+        resourceId: `${hostId}/${uuid}`,
+        resourceLabel: 'default',
+        details: { hostId }
+      }
+    ])
   })
 
   it('reads the attached machines of several networks and fails only the one it cannot read', async () => {
@@ -161,6 +185,7 @@ describe('network actions', () => {
       ok: true,
       data: [{ ok: true, data: [] }, { ok: false }, { ok: false, error: { code: 'validation' } }]
     })
+    expect(recordAuditEvent).not.toHaveBeenCalled()
   })
 
   describe('create and delete', () => {
@@ -182,6 +207,9 @@ describe('network actions', () => {
       expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/networks`)
       expect(lastCall().init.method).toBe('POST')
       expect(JSON.parse(String(lastCall().init.body))).toMatchObject({ name: 'lab', forward: 'nat' })
+      expect(audited()).toEqual([
+        expect.objectContaining({ action: 'virtual_machine.network.create', resourceId: `${hostId}/${uuid}` })
+      ])
     })
 
     it('rejects settings that are not a NAT or isolated network before calling the orchestrator', async () => {
@@ -209,6 +237,9 @@ describe('network actions', () => {
       expect(await only(removeVirtualMachineNetworksAction([{ hostId, uuid }]))).toMatchObject({ ok: true })
       expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/networks/${uuid}`)
       expect(lastCall().init.method).toBe('DELETE')
+      expect(audited()).toEqual([
+        expect.objectContaining({ action: 'virtual_machine.network.delete', resourceId: `${hostId}/${uuid}` })
+      ])
     })
 
     it('refuses create and delete for an account that is not an administrator', async () => {

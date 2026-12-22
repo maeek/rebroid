@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { recordAuditEvent } from '@/server/audit/events'
+import { requireAdmin } from '@/server/auth/authorization'
 import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
@@ -14,6 +16,8 @@ import type { ActionResult } from '@/shared/actions/action-result'
 
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
+vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
+vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
 vi.mock('../../current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../../features', () => ({ requireFeature: vi.fn() }))
 
@@ -69,10 +73,13 @@ const header = (name: string) => {
   return headers instanceof Headers ? headers.get(name) : headers[name]
 }
 
+const audited = () => vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event)
+
 beforeEach(() => {
   vi.resetAllMocks()
   vi.stubGlobal('fetch', fetchMock)
   vi.mocked(requireFeature).mockResolvedValue(undefined)
+  vi.mocked(requireAdmin).mockResolvedValue({ id: 'user-1', username: 'admin' } as never)
   signIn(true)
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -114,6 +121,9 @@ describe('storage pool actions', () => {
     )
     expect(outcome).toMatchObject({ ok: true, data: [{ ok: true }, { ok: true }, { ok: true }] })
     expect(most).toBe(1)
+    expect(audited().map(({ action, resourceId }) => [action, resourceId])).toEqual(
+      [1, 2, 3].map(index => ['virtual_machine.pool.activate', `lab-1/a2000000-0000-4000-8000-00000000000${index}`])
+    )
   })
 
   it('sets autostart with the flag in the body', async () => {
@@ -125,6 +135,13 @@ describe('storage pool actions', () => {
     expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}/autostart`)
     expect(lastCall().init.method).toBe('PUT')
     expect(JSON.parse(String(lastCall().init.body))).toEqual({ enabled: false })
+    expect(audited()).toEqual([
+      expect.objectContaining({
+        action: 'virtual_machine.pool.autostart',
+        resourceLabel: 'images',
+        details: { hostId: 'lab-1', enabled: false }
+      })
+    ])
   })
 
   it('removes a pool', async () => {
@@ -144,6 +161,30 @@ describe('storage pool actions', () => {
     expect(header('x-rebroid-vm-scope')).toBe('all')
   })
 
+  it('records each deleted volume and none for a refused one', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes('used.img')
+        ? Response.json({ code: 'invalid_state', message: 'x' }, { status: 409 })
+        : new Response(null, { status: 204 })
+    )
+    expect(await removeVolumesAction('lab-1', poolUuid, ['a.img', 'used.img', 'b.img'])).toMatchObject({
+      ok: true,
+      data: [{ ok: true }, { ok: false }, { ok: true }]
+    })
+    expect(audited()).toEqual(
+      ['a.img', 'b.img'].map(name => ({
+        actorUserId: 'user-1',
+        actorLabel: 'admin',
+        category: 'virtual_machine',
+        action: 'virtual_machine.volume.delete',
+        resourceType: 'storage_volume',
+        resourceId: `lab-1/${poolUuid}/${name}`,
+        resourceLabel: name,
+        details: { hostId: 'lab-1', poolUuid }
+      }))
+    )
+  })
+
   it('refuses a volume delete without a name or for a non-administrator', async () => {
     expect(await only(removeVolumesAction('lab-1', poolUuid, ['']))).toMatchObject({
       ok: false,
@@ -152,6 +193,7 @@ describe('storage pool actions', () => {
     signIn(false)
     expect(await only(removeVolumesAction('lab-1', poolUuid, ['a.img']))).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
+    expect(recordAuditEvent).not.toHaveBeenCalled()
   })
 
   it('reports a pool in the wrong state as a conflict', async () => {

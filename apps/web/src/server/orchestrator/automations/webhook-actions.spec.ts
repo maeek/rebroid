@@ -27,5 +27,11 @@ it('disables and deletes several webhooks, each with its own result and audit re
     ['owner', 'old', false]
   ])
   await expect(deleteWebhooksAction(['old'])).resolves.toMatchObject({ ok: true, data: [{ ok: true }] })
-  expect(vi.mocked(recordAutomationAudit).mock.calls.map(([, , id]) => id)).toEqual(['release', 'old', 'old'])
+  await setWebhooksEnabledAction(['release'], true)
+  expect(vi.mocked(recordAutomationAudit).mock.calls.map(([, action, id]) => [action, id])).toEqual([
+    ['webhook.disable', 'release'],
+    ['webhook.disable', 'old'],
+    ['webhook.delete', 'old'],
+    ['webhook.enable', 'release']
+  ])
 })

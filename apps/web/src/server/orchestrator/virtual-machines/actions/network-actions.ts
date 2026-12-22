@@ -5,7 +5,7 @@ import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
-import { authorizeVirtualMachines } from '../caller'
+import { authorizeAdminChange, recordInventoryChange } from '../admin-change'
 import { orchestratorVirtualMachinesClient as client } from '../client'
 import { readNetworkMachines } from '../reads'
 import type {
@@ -100,12 +100,16 @@ const failures = {
 
 type NetworkTarget = z.infer<typeof target>
 
+const ref = ({ hostId, uuid }: NetworkTarget) => ({ hostId, id: uuid })
+
 const runNetworkAction = (action: VirtualMachineNetworkAction, network: NetworkTarget) =>
   runSafeAction<VirtualMachineNetworkActionResponse>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const account = await authorizeAdminChange()
       const input = parseActionInput(target, network)
-      return client.runNetworkAction(caller, input.hostId, input.uuid, action)
+      const changed = await client.runNetworkAction(account.caller, input.hostId, input.uuid, action)
+      recordInventoryChange(account, `network.${action}`, { ...ref(input), name: changed.network.name })
+      return changed
     },
     { fallbackMessage: failures[action] }
   )
@@ -133,9 +137,11 @@ export const updateVirtualMachineNetworkConfigAction = async (
 ) =>
   runSafeAction<VirtualMachineNetworkConfigUpdate>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const account = await authorizeAdminChange()
       const input = parseActionInput(configInput, { hostId, uuid, change })
-      return client.updateNetworkConfig(caller, input.hostId, input.uuid, input.change)
+      const updated = await client.updateNetworkConfig(account.caller, input.hostId, input.uuid, input.change)
+      recordInventoryChange(account, 'network.update', { ...ref(input), name: updated.config.name })
+      return updated
     },
     { fallbackMessage: 'Could not save the network settings.' }
   )
@@ -143,9 +149,16 @@ export const updateVirtualMachineNetworkConfigAction = async (
 export const setVirtualMachineNetworkAutostartAction = async (hostId: string, uuid: string, enabled: boolean) =>
   runSafeAction<VirtualMachineNetworkActionResponse>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const account = await authorizeAdminChange()
       const input = parseActionInput(autostartInput, { hostId, uuid, enabled })
-      return client.setNetworkAutostart(caller, input.hostId, input.uuid, input.enabled)
+      const changed = await client.setNetworkAutostart(account.caller, input.hostId, input.uuid, input.enabled)
+      recordInventoryChange(
+        account,
+        'network.autostart',
+        { ...ref(input), name: changed.network.name },
+        { enabled: input.enabled }
+      )
+      return changed
     },
     { fallbackMessage: 'Could not change autostart.' }
   )
@@ -154,9 +167,11 @@ export const setVirtualMachineNetworkAutostartAction = async (hostId: string, uu
 export const createVirtualMachineNetworkAction = async (hostId: string, input: CreateVirtualMachineNetworkInput) =>
   runSafeAction<VirtualMachineNetworkCreateResponse>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const account = await authorizeAdminChange()
       const host = parseActionInput(hostOnly, { hostId })
-      return client.createNetwork(caller, host.hostId, parseActionInput(createInput, input))
+      const created = await client.createNetwork(account.caller, host.hostId, parseActionInput(createInput, input))
+      recordInventoryChange(account, 'network.create', { ...ref(created.network), name: created.network.name })
+      return created
     },
     { fallbackMessage: 'Could not create the network. Check that its name is not already in use.' }
   )
@@ -164,9 +179,10 @@ export const createVirtualMachineNetworkAction = async (hostId: string, input: C
 const removeNetwork = (network: NetworkTarget) =>
   runSafeAction<void>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const account = await authorizeAdminChange()
       const input = parseActionInput(target, network)
-      await client.removeNetwork(caller, input.hostId, input.uuid)
+      await client.removeNetwork(account.caller, input.hostId, input.uuid)
+      recordInventoryChange(account, 'network.delete', ref(input))
     },
     { fallbackMessage: 'Could not delete the network. Stop it first.' }
   )

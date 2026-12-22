@@ -4,6 +4,8 @@ import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
+import { auditActorLabel } from '@/server/audit/actor-label'
+import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { orchestratorDiagnosticsClient } from './client'
 
@@ -37,10 +39,21 @@ export const listDisplaySidecarSessionsAction = async (requestedProvider: 'manag
 
 const releaseDisplaySidecarSession = async (sessionId: string, requestedExternal: boolean) => {
   const { id, external } = parseActionInput(releaseSessionInput, { id: sessionId, external: requestedExternal })
-  await requireAdmin()
-  return external
+  const admin = await requireAdmin()
+  const session = await (external
     ? orchestratorDiagnosticsClient.releaseDisplaySidecarSession(id, undefined, true)
-    : orchestratorDiagnosticsClient.releaseDisplaySidecarSession(id)
+    : orchestratorDiagnosticsClient.releaseDisplaySidecarSession(id))
+  recordAuditEvent({
+    actorUserId: admin.id,
+    actorLabel: auditActorLabel(admin),
+    category: 'application',
+    action: 'application.viewer.end_session',
+    resourceType: 'casting_session',
+    resourceId: id,
+    resourceLabel: session.deviceName ?? undefined,
+    details: { applicationId: session.applicationId, ownerUserId: session.ownerUserId }
+  })
+  return session
 }
 
 export const releaseDisplaySidecarSessionsAction = async (sessions: { id: string; external: boolean }[]) =>

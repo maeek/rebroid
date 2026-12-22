@@ -6,10 +6,9 @@ import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
-import { requireAdmin } from '@/server/auth/authorization'
 import { routeResourceId } from '@/server/http/route-input'
 import { isAgentAddress } from '@/shared/model/virtual-machines/agent-address'
-import { authorizeVirtualMachines } from '../caller'
+import { authorizeAdminChange } from '../admin-change'
 import { orchestratorVirtualMachinesClient as client } from '../client'
 import { readHost } from '../reads'
 import type {
@@ -72,14 +71,11 @@ const hostChanges = z
 const acceptInput = z.strictObject({ hostId, fingerprint })
 const hostOnly = z.strictObject({ hostId })
 
-const authorizeAdmin = async () => {
-  await authorizeVirtualMachines('admin')
-  return requireAdmin('api')
-}
+const authorizeAdmin = async () => (await authorizeAdminChange()).admin
 
 const recordHostEvent = (
   admin: Awaited<ReturnType<typeof authorizeAdmin>>,
-  action: 'create' | 'enrol' | 'update' | 'accept_host_key' | 'rekey' | 'delete',
+  action: 'create' | 'enrol' | 'update' | 'accept_host_key' | 'rekey' | 'reconnect' | 'delete',
   host: { id: string; name?: string },
   details?: Record<string, unknown>
 ) =>
@@ -169,9 +165,11 @@ export const rekeyHostAction = async (id: string) =>
 export const reconnectHostAction = async (id: string) =>
   runSafeAction<VirtualMachineHost>(
     async () => {
-      await authorizeAdmin()
+      const admin = await authorizeAdmin()
       const parsed = parseActionInput(hostOnly, { hostId: id })
-      return client.reconnectHost(parsed.hostId)
+      const host = await client.reconnectHost(parsed.hostId)
+      recordHostEvent(admin, 'reconnect', host, { state: host.state.state })
+      return host
     },
     { fallbackMessage: 'Could not reach the host.' }
   )

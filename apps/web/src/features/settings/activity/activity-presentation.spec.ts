@@ -67,6 +67,17 @@ describe('audit event presentation', () => {
     expect(auditValueLabel('virtual_machine', polish)).toBe('Maszyna wirtualna')
   })
 
+  it('names webhook, network, storage and display session changes in both languages', () => {
+    const polish = auditMessageLookup(plAudit)
+    expect(auditActionLabel('webhook.disable')).toBe('Disable webhook')
+    expect(auditActionLabel('webhook.disable', polish)).toBe('Wyłączenie webhooka')
+    expect(auditActionLabel('virtual_machine.network.stop')).toBe('Stop virtual machine network')
+    expect(auditActionLabel('virtual_machine.pool.activate', polish)).toBe('Aktywacja puli pamięci')
+    expect(auditActionLabel('virtual_machine.volume.uploaded')).toBe('Upload storage volume')
+    expect(auditActionLabel('application.viewer.end_session')).toBe('End display session')
+    expect(auditValueLabel('storage_volume', polish)).toBe('Wolumin pamięci')
+  })
+
   it('uses the translation for known codes and the generated English label for the rest', () => {
     const polish = auditMessageLookup(plAudit)
     expect(auditActionLabel('auth.login.success', polish)).toBe('Logowanie')

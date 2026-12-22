@@ -158,7 +158,7 @@ export const rotateWebhookAction = async (endpointId: string) =>
     return { value: await webhookClient.rotate(owner, id), id }
   })
 export const setWebhookEnabledAction = async (endpointId: string, requestedEnabled: boolean) =>
-  change('webhook.enable', async owner => {
+  change(requestedEnabled ? 'webhook.enable' : 'webhook.disable', async owner => {
     const { id, enabled } = parseActionInput(endpointTarget.extend({ enabled: z.boolean() }), {
       id: endpointId,
       enabled: requestedEnabled

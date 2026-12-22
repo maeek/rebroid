@@ -58,7 +58,8 @@
         "capture": "Capture screenshot"
       },
       "viewer": {
-        "control": "Control application in viewer"
+        "control": "Control application in viewer",
+        "end_session": "End display session"
       }
     },
     "audit": {
@@ -268,7 +269,28 @@
       "undefine": "Undefine virtual machine",
       "console_opened": "Open virtual machine console",
       "create": "Create virtual machine",
-      "delete": "Delete virtual machine"
+      "delete": "Delete virtual machine",
+      "network": {
+        "create": "Create virtual machine network",
+        "start": "Start virtual machine network",
+        "stop": "Stop virtual machine network",
+        "restart": "Restart virtual machine network",
+        "update": "Update virtual machine network",
+        "autostart": "Change virtual machine network autostart",
+        "delete": "Delete virtual machine network"
+      },
+      "pool": {
+        "create": "Create storage pool",
+        "activate": "Activate storage pool",
+        "deactivate": "Deactivate storage pool",
+        "autostart": "Change storage pool autostart",
+        "delete": "Remove storage pool"
+      },
+      "volume": {
+        "create": "Create storage volume",
+        "uploaded": "Upload storage volume",
+        "delete": "Delete storage volume"
+      }
     },
     "virtual_machine_host": {
       "create": "Add virtual machine host",
@@ -276,7 +298,23 @@
       "update": "Update virtual machine host",
       "delete": "Remove virtual machine host",
       "accept_host_key": "Accept new key of virtual machine host",
-      "rekey": "Generate new key for virtual machine host"
+      "rekey": "Generate new key for virtual machine host",
+      "reconnect": "Reconnect virtual machine host"
+    },
+    "webhook": {
+      "create": "Create webhook",
+      "rename": "Rename webhook",
+      "settings": "Update webhook settings",
+      "copy-url": "Copy webhook link",
+      "rotate": "Rotate webhook URL",
+      "enable": "Enable webhook",
+      "disable": "Disable webhook",
+      "delete": "Delete webhook",
+      "listener": {
+        "add": "Add webhook listener",
+        "update": "Update webhook listener",
+        "remove": "Remove webhook listener"
+      }
     }
   },
   "value": {
@@ -297,6 +335,10 @@
     "user": "User",
     "virtual_machine": "Virtual machine",
     "virtual_machine_host": "Virtual machine host",
+    "virtual_machine_network": "Virtual machine network",
+    "storage_pool": "Storage pool",
+    "storage_volume": "Storage volume",
+    "casting_session": "Display session",
     "account_policy": "Account policy",
     "ai_provider": "AI provider",
     "android_rendering": "Android rendering",

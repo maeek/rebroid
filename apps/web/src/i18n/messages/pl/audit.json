@@ -58,7 +58,8 @@
         "capture": "Wykonanie zrzutu ekranu"
       },
       "viewer": {
-        "control": "Sterowanie aplikacją w podglądzie"
+        "control": "Sterowanie aplikacją w podglądzie",
+        "end_session": "Zakończenie sesji wyświetlania"
       }
     },
     "audit": {
@@ -268,7 +269,28 @@
       "undefine": "Usunięcie definicji maszyny wirtualnej",
       "console_opened": "Otwarcie konsoli maszyny wirtualnej",
       "create": "Utworzenie maszyny wirtualnej",
-      "delete": "Usunięcie maszyny wirtualnej"
+      "delete": "Usunięcie maszyny wirtualnej",
+      "network": {
+        "create": "Utworzenie sieci maszyn wirtualnych",
+        "start": "Uruchomienie sieci maszyn wirtualnych",
+        "stop": "Zatrzymanie sieci maszyn wirtualnych",
+        "restart": "Restart sieci maszyn wirtualnych",
+        "update": "Aktualizacja sieci maszyn wirtualnych",
+        "autostart": "Zmiana autostartu sieci maszyn wirtualnych",
+        "delete": "Usunięcie sieci maszyn wirtualnych"
+      },
+      "pool": {
+        "create": "Utworzenie puli pamięci",
+        "activate": "Aktywacja puli pamięci",
+        "deactivate": "Dezaktywacja puli pamięci",
+        "autostart": "Zmiana autostartu puli pamięci",
+        "delete": "Usunięcie puli pamięci"
+      },
+      "volume": {
+        "create": "Utworzenie woluminu pamięci",
+        "uploaded": "Przesłanie woluminu pamięci",
+        "delete": "Usunięcie woluminu pamięci"
+      }
     },
     "virtual_machine_host": {
       "create": "Dodanie hosta maszyn wirtualnych",
@@ -276,7 +298,23 @@
       "update": "Aktualizacja hosta maszyn wirtualnych",
       "delete": "Usunięcie hosta maszyn wirtualnych",
       "accept_host_key": "Zaakceptowanie nowego klucza hosta maszyn wirtualnych",
-      "rekey": "Wygenerowanie nowego klucza hosta maszyn wirtualnych"
+      "rekey": "Wygenerowanie nowego klucza hosta maszyn wirtualnych",
+      "reconnect": "Ponowne połączenie z hostem maszyn wirtualnych"
+    },
+    "webhook": {
+      "create": "Utworzenie webhooka",
+      "rename": "Zmiana nazwy webhooka",
+      "settings": "Aktualizacja ustawień webhooka",
+      "copy-url": "Skopiowanie linku webhooka",
+      "rotate": "Wygenerowanie nowego adresu URL webhooka",
+      "enable": "Włączenie webhooka",
+      "disable": "Wyłączenie webhooka",
+      "delete": "Usunięcie webhooka",
+      "listener": {
+        "add": "Dodanie odbiornika webhooka",
+        "update": "Aktualizacja odbiornika webhooka",
+        "remove": "Usunięcie odbiornika webhooka"
+      }
     }
   },
   "value": {
@@ -297,6 +335,10 @@
     "user": "Użytkownik",
     "virtual_machine": "Maszyna wirtualna",
     "virtual_machine_host": "Host maszyn wirtualnych",
+    "virtual_machine_network": "Sieć maszyn wirtualnych",
+    "storage_pool": "Pula pamięci",
+    "storage_volume": "Wolumin pamięci",
+    "casting_session": "Sesja wyświetlania",
     "account_policy": "Zasady kont",
     "ai_provider": "Dostawca AI",
     "android_rendering": "Renderowanie Androida",

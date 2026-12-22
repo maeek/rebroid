@@ -6,7 +6,7 @@ import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
 import { isStoragePoolTargetPath, storagePoolNamePattern } from '@/shared/model/virtual-machines/storage-pool-input'
-import { authorizeVirtualMachines } from '../caller'
+import { authorizeAdminChange, recordInventoryChange } from '../admin-change'
 import { orchestratorVirtualMachinesClient as client } from '../client'
 import type {
   CreateStoragePoolInput,
@@ -40,15 +40,20 @@ const createFieldMessages = {
 
 type PoolTarget = z.infer<typeof target>
 
+const ref = ({ hostId, poolUuid }: PoolTarget) => ({ hostId, id: poolUuid })
+const volumeRef = ({ hostId, poolUuid }: PoolTarget, name: string) => ({ hostId, id: `${poolUuid}/${name}`, name })
+
 /** Libvirt takes one change of a host's pools at a time. */
 const onePoolAtATime = { concurrency: 1 }
 
 const runPoolAction = (action: VirtualMachineStoragePoolAction, pool: PoolTarget) =>
   runSafeAction<VirtualMachineStoragePoolActionResponse>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const account = await authorizeAdminChange()
       const input = parseActionInput(target, pool)
-      return client.runPoolAction(caller, input.hostId, input.poolUuid, action)
+      const changed = await client.runPoolAction(account.caller, input.hostId, input.poolUuid, action)
+      recordInventoryChange(account, `pool.${action}`, { ...ref(input), name: changed.pool.name })
+      return changed
     },
     { fallbackMessage: failure[action] }
   )
@@ -64,9 +69,16 @@ export const deactivateStoragePoolsAction = async (pools: PoolTarget[]) =>
 const setPoolAutostart = (pool: PoolTarget, enabled: boolean) =>
   runSafeAction<VirtualMachineStoragePoolActionResponse>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const account = await authorizeAdminChange()
       const input = parseActionInput(autostartInput, { ...pool, enabled })
-      return client.setPoolAutostart(caller, input.hostId, input.poolUuid, input.enabled)
+      const changed = await client.setPoolAutostart(account.caller, input.hostId, input.poolUuid, input.enabled)
+      recordInventoryChange(
+        account,
+        'pool.autostart',
+        { ...ref(input), name: changed.pool.name },
+        { enabled: input.enabled }
+      )
+      return changed
     },
     { fallbackMessage: 'Could not change autostart.' }
   )
@@ -78,9 +90,10 @@ export const setStoragePoolsAutostartAction = async (pools: PoolTarget[], enable
 export const removeStoragePoolAction = async (hostId: string, poolUuid: string) =>
   runSafeAction<void>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const account = await authorizeAdminChange()
       const input = parseActionInput(target, { hostId, poolUuid })
-      await client.removePool(caller, input.hostId, input.poolUuid)
+      await client.removePool(account.caller, input.hostId, input.poolUuid)
+      recordInventoryChange(account, 'pool.delete', ref(input))
     },
     { fallbackMessage: 'Could not remove the storage pool.' }
   )
@@ -89,9 +102,15 @@ export const removeStoragePoolAction = async (hostId: string, poolUuid: string) 
 export const createStoragePoolAction = async (hostId: string, pool: CreateStoragePoolInput) =>
   runSafeAction<VirtualMachineStoragePoolActionResponse>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const account = await authorizeAdminChange()
       const input = parseActionInput(createInput, { hostId, pool }, { fieldMessages: createFieldMessages })
-      return client.createPool(caller, input.hostId, input.pool)
+      const created = await client.createPool(account.caller, input.hostId, input.pool)
+      recordInventoryChange(account, 'pool.create', {
+        hostId: input.hostId,
+        id: created.pool.uuid,
+        name: created.pool.name
+      })
+      return created
     },
     { fallbackMessage: 'Could not create the storage pool.' }
   )
@@ -99,9 +118,10 @@ export const createStoragePoolAction = async (hostId: string, pool: CreateStorag
 const removeVolume = (hostId: string, poolUuid: string, volumeName: string) =>
   runSafeAction<void>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const account = await authorizeAdminChange()
       const input = parseActionInput(volumeInput, { hostId, poolUuid, volumeName })
-      await client.removeVolume(caller, input.hostId, input.poolUuid, input.volumeName)
+      await client.removeVolume(account.caller, input.hostId, input.poolUuid, input.volumeName)
+      recordInventoryChange(account, 'volume.delete', volumeRef(input, input.volumeName), { poolUuid: input.poolUuid })
     },
     { fallbackMessage: 'Could not delete the volume.' }
   )
@@ -113,7 +133,7 @@ export const removeVolumesAction = async (hostId: string, poolUuid: string, volu
 export const createDiskVolumeAction = async (hostId: string, poolUuid: string, name: string, sizeGiB: number) =>
   runSafeAction<void>(
     async () => {
-      const { caller } = await authorizeVirtualMachines('admin')
+      const account = await authorizeAdminChange()
       const input = parseActionInput(
         target.extend({
           name: z.string().regex(/^[A-Za-z0-9](?!.*\.\.)[A-Za-z0-9._-]{0,121}\.(qcow2|raw)$/i),
@@ -121,7 +141,11 @@ export const createDiskVolumeAction = async (hostId: string, poolUuid: string, n
         }),
         { hostId, poolUuid, name, sizeGiB }
       )
-      await client.createVolume(caller, input.hostId, input.poolUuid, input.name, input.sizeGiB)
+      await client.createVolume(account.caller, input.hostId, input.poolUuid, input.name, input.sizeGiB)
+      recordInventoryChange(account, 'volume.create', volumeRef(input, input.name), {
+        poolUuid: input.poolUuid,
+        sizeGiB: input.sizeGiB
+      })
     },
     { fallbackMessage: 'Could not create the disk.' }
   )
