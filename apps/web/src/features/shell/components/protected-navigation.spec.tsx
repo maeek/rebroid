@@ -25,6 +25,15 @@ const navigation = () => (
 const groupButton = (label: string) =>
   screen.getByRole('button', { name: new RegExp(`^(Expand|Collapse) ${label} menu$`) })
 
+describe('workspace navigation', () => {
+  it('opens Machines from All machines without the landing page, and the overview for administrators', () => {
+    render(navigation())
+    expect(screen.getByRole('link', { name: 'All machines' })).toHaveAttribute('href', '/machines')
+    expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/platform')
+    expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).not.toContain('/')
+  })
+})
+
 describe('virtual machines navigation', () => {
   it('has no Virtual machines group while the flag is off', () => {
     render(navigation())

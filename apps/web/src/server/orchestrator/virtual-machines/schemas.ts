@@ -12,6 +12,7 @@ import type {
   VirtualMachineConsoleSessionMint,
   VirtualMachineConsoleSettings,
   VirtualMachineConsoleSetupResult,
+  VirtualMachineCreateResponse,
   VirtualMachineCreatedHost,
   VirtualMachineDefinition,
   VirtualMachineDefinitionUpdate,
@@ -148,6 +149,12 @@ export const machineHardwareListSchema = contractObject<Schemas['MachineHardware
 export const machineActionResponseSchema = contractObject<VirtualMachineActionResponse>()({
   host: hostReadStatusSchema,
   machine: machineSummarySchema
+})
+
+export const machineCreateResponseSchema = contractObject<VirtualMachineCreateResponse>()({
+  host: hostReadStatusSchema,
+  machine: machineSummarySchema,
+  incomplete: z.array(z.enum(['autostart']))
 })
 
 export const machineAnnotationSchema = contractObject<VirtualMachineAnnotation>()({

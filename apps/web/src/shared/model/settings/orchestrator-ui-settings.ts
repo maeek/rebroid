@@ -1,7 +1,6 @@
 import { sourceLocale } from '@/i18n/locales'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
 import { isViewerStreamingPreset, type ViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
-import type { ScrcpyTransport } from '@/shared/contracts/application'
 import type { OrchestratorSettingsResponse, WebSettingsResponse } from '@/shared/contracts/ui-settings'
 import type { AndroidContainerSecuritySettings, AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime'
 
@@ -16,7 +15,6 @@ export interface OrchestratorUiSettings {
   appListRefreshIntervalSeconds: number
   removeRuntimeOnStop: boolean
   removeDataOnDelete: boolean
-  scrcpyTransport: ScrcpyTransport
   defaultViewerPreset: ViewerStreamingPreset
   defaultViewerBitrateMbps: number
   defaultViewerMaxFps: number
@@ -99,7 +97,6 @@ export const defaultOrchestratorUiSettings: OrchestratorUiSettings = {
   appListRefreshIntervalSeconds: 5,
   removeRuntimeOnStop: false,
   removeDataOnDelete: true,
-  scrcpyTransport: 'webrtc',
   defaultViewerPreset: 'low-latency',
   defaultViewerBitrateMbps: 16,
   defaultViewerMaxFps: 60,
@@ -147,7 +144,6 @@ export const defaultRuntimeSettingsResponse: OrchestratorSettingsResponse = {
   defaultContainerImage: defaultOrchestratorUiSettings.defaultContainerImage,
   dockerImageRegistry: defaultOrchestratorUiSettings.dockerImageRegistry,
   removeRuntimeOnStop: defaultOrchestratorUiSettings.removeRuntimeOnStop,
-  defaultScrcpyTransport: defaultOrchestratorUiSettings.scrcpyTransport,
   defaultInactivityTimeoutSeconds: defaultOrchestratorUiSettings.defaultInactivityTimeoutSeconds,
   maxApkUploadSizeMb: defaultOrchestratorUiSettings.maxApkUploadSizeMb,
   services: defaultOrchestratorUiSettings.services
@@ -231,9 +227,5 @@ export const normalizeOrchestratorUiSettings = (
       ? orchestrator.defaultInactivityTimeoutSeconds
       : defaultOrchestratorUiSettings.defaultInactivityTimeoutSeconds,
   maxApkUploadSizeMb: Number(orchestrator.maxApkUploadSizeMb) || defaultOrchestratorUiSettings.maxApkUploadSizeMb,
-  scrcpyTransport:
-    orchestrator.defaultScrcpyTransport === 'websocket' || orchestrator.defaultScrcpyTransport === 'webrtc'
-      ? orchestrator.defaultScrcpyTransport
-      : defaultOrchestratorUiSettings.scrcpyTransport,
   services: normalizeServices(orchestrator.services)
 })

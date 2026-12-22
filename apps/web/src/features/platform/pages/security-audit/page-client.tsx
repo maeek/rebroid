@@ -35,13 +35,14 @@ export const SecurityAuditPageClient = ({
   loading?: boolean
 }) => {
   const t = useTranslations('platformSecurityAudit')
+  const navigation = useTranslations('shell.navigation')
   const format = useFormatters()
   const { isRefreshing, refresh } = useRouterRefresh()
 
   return (
     <StandardPage className='gap-2'>
       <CompactPageHeader
-        section={{ label: t('page.section') }}
+        section={{ label: navigation('groups.security') }}
         title={t('page.title')}
         description={t('page.description')}
         actions={

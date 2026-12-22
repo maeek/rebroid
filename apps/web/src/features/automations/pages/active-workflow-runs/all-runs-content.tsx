@@ -60,7 +60,7 @@ export function AllRunsContent({
         <StandardPage gridToolbar>
           <PageHeader
             title={t('allRuns.title')}
-            section={{ label: t('sections.workflows'), href: '/automations' }}
+            section={{ label: t('sections.automations'), href: '/automations' }}
             breadcrumbTools={toolbar}
             actions={
               <>
@@ -97,7 +97,7 @@ export function AllRunsUnavailable({ requestId }: { requestId?: string }) {
       title={t('allRuns.title')}
       description={t('allRuns.description')}
       requestId={requestId}
-      section={{ label: t('sections.workflows') }}
+      section={{ label: t('sections.automations'), href: '/automations' }}
     />
   )
 }

@@ -2,6 +2,7 @@
 
 import { Skeleton } from '@/components/ui/skeleton'
 import { virtualMachineViews } from '@/shared/model/machines/virtual-machine-links'
+import { useShellUser } from '@/shared/model/shell-user-context'
 import { MachineLayout } from './machine-layout'
 import { MachineViewSkeleton } from './machine-section-loading'
 import { useRouteMachineView } from './use-route-machine-view'
@@ -16,7 +17,10 @@ export const MachinePageLoading = () => {
       view={view}
       viewer={<Skeleton className='aspect-video max-h-[60vh] w-full rounded-panel' />}
     >
-      <MachineViewSkeleton view={view} />
+      <MachineViewSkeleton
+        view={view}
+        administration={useShellUser()?.isPlatformAdmin}
+      />
     </MachineLayout>
   )
 }

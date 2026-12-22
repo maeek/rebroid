@@ -24,7 +24,11 @@ import { AppsListItem } from '@/features/applications/list/components/apps-list-
 import { AppsSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
 import { useAppsListController } from '@/features/applications/list/components/use-apps-list-controller'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
-import { managedDeviceSearchArtwork, externalDeviceSearchArtwork } from '@/shared/contracts/workspace-search'
+import {
+  externalDeviceSearchArtwork,
+  managedDeviceSearchArtwork,
+  virtualMachineSearchArtwork
+} from '@/shared/contracts/workspace-search'
 import { addDeviceAction } from '@/shared/model/applications/add-device-action'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import { connectExternalDeviceHref, newMachineHref, newVirtualMachineHref } from '@/shared/model/machines/machine-kinds'
@@ -34,8 +38,9 @@ import {
   type VirtualMachineListItem
 } from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineRunning, isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
+import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
-import { readVirtualMachines, virtualMachinesQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DeviceGallery, DeviceGalleryTile } from '@/shared/ui/app-icon/device-gallery'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
@@ -93,6 +98,11 @@ export function DeviceInventory({ live = true, ...props }: Props) {
   )
 }
 const noVirtualMachines: VirtualMachineListItem[] = []
+const searchArtworkFor = (device: Parameters<typeof matchesInventory>[0]) => {
+  if (device.kind === 'managed') return managedDeviceSearchArtwork(device.icon)
+  if (device.kind === 'vm') return virtualMachineSearchArtwork(device.machine.icon ?? device.machine.osIcon)
+  return externalDeviceSearchArtwork
+}
 const pageKeys = new Set(['page', 'externalPage', 'vmPage'])
 function DeviceInventoryContent({ managed, external, externalError, virtualMachines, openedAt }: Props) {
   const t = useTranslations('machines')
@@ -107,7 +117,7 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
   const [vmSelectedIds, setVmSelectedIds] = useState<ReadonlySet<string>>(new Set())
   const vmReady = virtualMachines.status === 'ready' ? virtualMachines : null
   const { data: vmList } = useQuery<VirtualMachineList>({
-    queryKey: virtualMachinesQueryKey,
+    queryKey: virtualMachineListQueryKey,
     queryFn: ({ signal }) => readVirtualMachines(signal),
     // The live stream and the actions keep the cache current; the server's read seeds it.
     enabled: false,
@@ -116,9 +126,9 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
   })
   useEffect(() => {
     if (!vmReady) return
-    const cached = queryClient.getQueryState(virtualMachinesQueryKey)
+    const cached = queryClient.getQueryState(virtualMachineListQueryKey)
     if (!cached?.dataUpdatedAt || cached.dataUpdatedAt < vmReady.loadedAt)
-      queryClient.setQueryData(virtualMachinesQueryKey, vmReady.list, { updatedAt: vmReady.loadedAt })
+      queryClient.setQueryData(virtualMachineListQueryKey, vmReady.list, { updatedAt: vmReady.loadedAt })
   }, [vmReady, queryClient])
   const vmShown = virtualMachines.status !== 'hidden'
   const liveList = vmShown ? vmList : undefined
@@ -210,7 +220,7 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
           key: href,
           href,
           title: device.name,
-          artwork: device.kind === 'managed' ? managedDeviceSearchArtwork(device.icon) : externalDeviceSearchArtwork,
+          artwork: searchArtworkFor(device),
           detail: [text.source(device.kind), detail, device.id.slice(-8)].join(' · '),
           keywords: keywords.join(' ')
         }

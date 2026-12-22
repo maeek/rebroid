@@ -111,7 +111,6 @@ const Sections = ({
   return (
     <MachineViewNavigation
       views={views}
-      showConsole
       view={view}
       leadingAction={leadingAction}
       hrefFor={item => virtualMachineViewHref(identity.hostId, identity.uuid, item)}

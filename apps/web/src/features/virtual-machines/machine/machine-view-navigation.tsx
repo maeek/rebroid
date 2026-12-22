@@ -5,19 +5,17 @@ import { useTranslations } from 'next-intl'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import type { VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
 
-/** The tab switch of a machine's pages, on the machine page and on its administration page. */
+/** The tab switch of a machine's page. */
 export const MachineViewNavigation = ({
   views,
   view,
   hrefFor,
-  leadingAction,
-  showConsole = false
+  leadingAction
 }: {
   views: readonly VirtualMachineView[]
   view: VirtualMachineView
   hrefFor: (view: VirtualMachineView) => string
   leadingAction?: ReactNode
-  showConsole?: boolean
 }) => {
   const t = useTranslations('virtualMachines.machine')
   return (
@@ -26,7 +24,7 @@ export const MachineViewNavigation = ({
       preserveScroll
       leadingAction={leadingAction}
       items={views
-        .filter(item => item !== 'xml' && (showConsole || item !== 'console'))
+        .filter(item => item !== 'xml')
         .map(item => ({
           id: item,
           label: t(`views.${item}`),

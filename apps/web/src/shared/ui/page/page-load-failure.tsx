@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
+import { useHomeAction } from './use-home-action'
 import type { StateArtwork } from '@/shared/ui/state-illustration'
 
 export const PageLoadFailure = ({
@@ -19,7 +20,8 @@ export const PageLoadFailure = ({
   title: string
   description: string
   requestId?: string
-  backAction?: StateViewAction
+  /** `home` leads to the first page the account may open. */
+  backAction?: StateViewAction | 'home'
   retry?: boolean
   scope?: 'page' | 'immersive'
   headingLevel?: 1 | 2
@@ -27,6 +29,8 @@ export const PageLoadFailure = ({
   className?: string
 }) => {
   const t = useTranslations('sharedUi.pageLoadFailure')
+  const home = useHomeAction()
+  const back = backAction === 'home' ? home : backAction
   const { isRefreshing: pending, refresh } = useRouterRefresh()
   return (
     <StateView
@@ -50,7 +54,7 @@ export const PageLoadFailure = ({
               }
             ]
           : []),
-        ...(backAction ? [backAction] : [])
+        ...(back ? [back] : [])
       ]}
     />
   )

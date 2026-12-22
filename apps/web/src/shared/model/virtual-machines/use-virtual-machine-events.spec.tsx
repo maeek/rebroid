@@ -2,8 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
+import { virtualMachineListQueryKey } from './query-keys'
 import { useVirtualMachineEvents, VirtualMachineEventsProvider } from './use-virtual-machine-events'
-import { consoleAutomationQueryKey, virtualMachinesQueryKey } from './virtual-machine-cache'
+import { consoleAutomationQueryKey } from './virtual-machine-cache'
 import type { VirtualMachineList, VirtualMachineStreamEvent } from '@/shared/contracts/virtual-machines'
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
@@ -78,7 +79,7 @@ it('mints through the BFF, applies the snapshot and patches the cache', async ()
     })
   })
   expect(screen.getByTestId('status')).toHaveTextContent('live')
-  expect(client.getQueryData(virtualMachinesQueryKey)).toEqual({ hosts: [host], machines: [machine] })
+  expect(client.getQueryData(virtualMachineListQueryKey)).toEqual({ hosts: [host], machines: [machine] })
   expect(client.getQueryData(consoleAutomationQueryKey)).toEqual({
     'a/1': { automation: 'active', viewerInput: 'block' }
   })
@@ -87,7 +88,7 @@ it('mints through the BFF, applies the snapshot and patches the cache', async ()
     socket.send({ kind: 'host', host: { ...host, stale: true } })
     socket.send({ kind: 'console', hostId: 'a', uuid: '1', console: { automation: 'idle', viewerInput: 'allow' } })
   })
-  expect(client.getQueryData<VirtualMachineList>(virtualMachinesQueryKey)?.hosts[0]?.stale).toBe(true)
+  expect(client.getQueryData<VirtualMachineList>(virtualMachineListQueryKey)?.hosts[0]?.stale).toBe(true)
   expect(client.getQueryData(consoleAutomationQueryKey)).toEqual({
     'a/1': { automation: 'idle', viewerInput: 'allow' }
   })
@@ -105,7 +106,7 @@ it('takes the list from a reconnect’s snapshot without reading it again', asyn
   act(() => FakeSocket.instances[1]!.send({ kind: 'snapshot', hosts: [], machines: [machine] }))
   await flush()
   expect(getBff).not.toHaveBeenCalled()
-  expect(client.getQueryData<VirtualMachineList>(virtualMachinesQueryKey)?.machines).toEqual([machine])
+  expect(client.getQueryData<VirtualMachineList>(virtualMachineListQueryKey)?.machines).toEqual([machine])
 })
 
 it('holds one subscription when providers nest, and closes it on unmount', async () => {

@@ -90,7 +90,7 @@ const AppViewerPageContent = ({
       view={view}
       app={app}
       liveScreenAvailable={canAttach && app.status === 'running'}
-      viewer={<AppViewerPane placement='top' />}
+      viewer={<AppViewerPane />}
       contained={view === 'ai-agent'}
     >
       <AppResourceBody

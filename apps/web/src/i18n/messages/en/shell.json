@@ -24,7 +24,6 @@
       "administration": "Administration",
       "overview": "Overview",
       "systemMetrics": "System metrics",
-      "systemInfo": "System info",
       "docker": "Docker",
       "containers": "Containers",
       "images": "Images",
@@ -231,7 +230,7 @@
   },
   "pageStates": {
     "errorTitle": "This page couldn’t load",
-    "errorDescription": "Something interrupted the request. Try again, or return to Overview to check the platform’s status.",
+    "errorDescription": "Something interrupted the request. Try again, or leave this page.",
     "retry": "Try again",
     "goToOverview": "Go to overview",
     "notFoundTitle": "Page not found",

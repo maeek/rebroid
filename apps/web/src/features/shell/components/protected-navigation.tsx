@@ -102,7 +102,9 @@ export function ProtectedNavigation({
         onNavigate={onNavigate}
       />
       <ul className={styles.list}>
-        {link({ ...items[0], name: labels.page('allMachines') }, pathname === '/machines')}
+        {items
+          .filter(item => item.href === '/machines')
+          .map(item => link({ ...item, name: labels.page('allMachines') }, pathname === '/machines'))}
         {recentAppsQuery?.data
           ?.filter(app => isRecentAppVisible(app, isFeatureEnabled))
           .map(app => (

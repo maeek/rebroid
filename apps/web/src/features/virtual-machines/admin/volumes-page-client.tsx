@@ -22,7 +22,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { VmResourceTile, vmResourceIcons } from '../grid/vm-grid-cells'
-import { BadgesSkeleton, FieldsPanelSkeleton } from '../loading/vm-skeletons'
+import { BadgesSkeleton, BreadcrumbSkeleton, FieldsPanelSkeleton } from '../loading/vm-skeletons'
 import { CapacityBreakdown } from './capacity-bar'
 import { poolStateTone, poolViewHref, poolViews, type PoolView } from './inventory-model'
 import { DeactivatePoolsDialog, RemovePoolDialog, usePoolActions, type PoolTarget } from './pool-actions'
@@ -213,6 +213,9 @@ export const VolumesPageClient = ({
           action: <Skeleton className='h-8 w-20' />
         }
       : null
+  const name = pool?.name ?? poolUuid ?? t('title')
+  const nameCrumb = placeholder ? <BreadcrumbSkeleton /> : name
+  const overviewTarget = pool ?? tabTarget
   return (
     <StandardPage
       gridToolbar={view === 'volumes'}
@@ -220,9 +223,14 @@ export const VolumesPageClient = ({
     >
       <CompactPageHeader
         section={{ label: navigation('groups.virtualMachines') }}
-        trail={[{ label: t('section'), href: '/virtual-machines/storage-pools' }]}
-        title={placeholder?.title ?? pool?.name ?? poolUuid ?? t('title')}
-        breadcrumbLabel={t(`views.${view}`)}
+        trail={[
+          { label: t('section'), href: '/virtual-machines/storage-pools' },
+          ...(view === 'overview'
+            ? []
+            : [{ label: nameCrumb, href: overviewTarget ? poolViewHref(overviewTarget, 'overview') : undefined }])
+        ]}
+        title={placeholder?.title ?? name}
+        breadcrumbLabel={view === 'overview' ? nameCrumb : t(`views.${view}`)}
         leading={
           <VmResourceTile
             icon={vmResourceIcons.pool}
@@ -274,14 +282,14 @@ export const VolumesPageClient = ({
         ) : (
           <>
             {data ? <HostReadStatusNotices hosts={[data.volumes.host]} /> : null}
-            {pool || tabTarget ? (
+            {overviewTarget ? (
               <ResourceNavigation
                 label={t('sections')}
                 preserveScroll
                 items={poolViews.map(item => ({
                   id: item,
                   label: t(`views.${item}`),
-                  href: poolViewHref(pool ?? tabTarget ?? { hostId: '', uuid: '' }, item),
+                  href: poolViewHref(overviewTarget, item),
                   current: view === item
                 }))}
               />

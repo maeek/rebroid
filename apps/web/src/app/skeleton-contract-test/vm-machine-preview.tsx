@@ -89,6 +89,7 @@ export const VmMachinePreview = ({
       views={views}
       view={current}
       isAdmin={!minimal}
+      viewerUserId='ada'
       accounts={minimal ? [] : previewAccounts}
       xml={{ xml: { host: previewDetail.host, xml } }}
       links={minimal ? undefined : previewHardwareLinks}

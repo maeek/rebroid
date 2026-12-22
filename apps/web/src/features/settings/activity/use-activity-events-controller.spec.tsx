@@ -1,5 +1,8 @@
 import { act, renderHook as renderHookBase } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toastFailure } from '@/hooks/use-toast'
+import { purgeAllAuditEventsAction, saveAuditRetentionAction } from '@/server/audit/actions'
+import { actionError } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { useActivityEventsController } from './use-activity-events-controller'
 import type { ActivityEventsTableProps } from './activity-types'
@@ -10,6 +13,7 @@ const renderHook = ((callback: Parameters<typeof renderHookBase>[0], options?: P
 const { push } = vi.hoisted(() => ({ push: vi.fn<(url: string, options: { scroll: boolean }) => void>() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }))
 vi.mock('@/server/audit/actions', () => ({ purgeAllAuditEventsAction: vi.fn(), saveAuditRetentionAction: vi.fn() }))
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn(), toastFailure: vi.fn() }))
 const props: ActivityEventsTableProps = {
   application: { id: 'app-1', name: 'Example' },
   result: { events: [], total: 0, page: 1, pageSize: 20, summary: { success: 0, failure: 0, lastEventAt: null } },
@@ -18,7 +22,10 @@ const props: ActivityEventsTableProps = {
   facets: { actors: [], categories: [], actions: [], resourceTypes: [] },
   auditRetentionDays: 30
 }
-beforeEach(() => push.mockClear())
+beforeEach(() => {
+  push.mockClear()
+  vi.mocked(toastFailure).mockClear()
+})
 describe('embedded application activity navigation', () => {
   it('keeps search, sorting, pagination, and reset on the app activity tab', () => {
     const { result } = renderHook(() => useActivityEventsController(props))
@@ -148,5 +155,23 @@ describe('embedded application activity navigation', () => {
     expect(url.searchParams.has('outcome')).toBe(false)
     expect(url.searchParams.has('resourceId')).toBe(false)
     expect(result.current.localFilters.resourceId).toBe('app-1')
+  })
+})
+
+describe('refused audit maintenance', () => {
+  const refusal = actionError({ message: 'Only administrators can do this.', code: 'forbidden' })
+
+  it('shows why the purge was refused', async () => {
+    vi.mocked(purgeAllAuditEventsAction).mockResolvedValue(refusal)
+    const { result } = renderHook(() => useActivityEventsController({ ...props, application: undefined }))
+    await act(() => result.current.purgeAll())
+    expect(vi.mocked(toastFailure).mock.lastCall?.[2]).toMatchObject({ message: 'Only administrators can do this.' })
+  })
+
+  it('shows why the retention was refused', async () => {
+    vi.mocked(saveAuditRetentionAction).mockResolvedValue(refusal)
+    const { result } = renderHook(() => useActivityEventsController({ ...props, application: undefined }))
+    await act(async () => result.current.saveRetention(30))
+    expect(vi.mocked(toastFailure).mock.lastCall?.[2]).toMatchObject({ message: 'Only administrators can do this.' })
   })
 })

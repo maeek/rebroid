@@ -77,7 +77,6 @@ export const orchestratorSettingsSchema = contractObject<OrchestratorSettingsRes
   androidContainerSecurity: jsonObject,
   defaultContainerImage: z.string(),
   dockerImageRegistry: z.string().nullable().optional(),
-  defaultScrcpyTransport: z.enum(['webrtc', 'websocket']),
   defaultInactivityTimeoutSeconds: z.number(),
   removeRuntimeOnStop: z.boolean(),
   maxApkUploadSizeMb: z.number(),

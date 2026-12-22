@@ -95,7 +95,7 @@ import { ConsoleShellPreview } from '@/features/shell/components/console-shell-p
 import { ShortcutSidebar } from '@/features/shortcuts/shortcut-sidebar'
 import { ShortcutsPreview } from '@/features/shortcuts/shortcuts-preview'
 import { VmInventoryPreview, type VmInventoryPreviewVariant } from '@/features/virtual-machines/admin/inventory-preview'
-import { RawMachinePreview, RawMachinesPreview } from '@/features/virtual-machines/admin/raw-machines-preview'
+import { RawMachinesPreview } from '@/features/virtual-machines/admin/raw-machines-preview'
 import { HostsPreview, type HostsPreviewVariant } from '@/features/virtual-machines/hosts/hosts-preview'
 import { actionOk } from '@/shared/actions/action-result'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
@@ -741,14 +741,10 @@ export default async function SkeletonContractPage({
   if (editor === 'console-defaults' || editor === 'console-defaults-loading')
     return <ConsoleDefaultsPreview loading={editor === 'console-defaults-loading'} />
   if (editor === 'user' || editor === 'group') return <UserEditorPreview kind={editor} />
-  if (editor === 'vm-raw-machines' || editor === 'vm-raw-machine')
+  if (editor === 'vm-raw-machines')
     return (
       <ConsoleShellPreview>
-        {editor === 'vm-raw-machines' ? (
-          <RawMachinesPreview />
-        ) : (
-          <RawMachinePreview unowned={params.state === 'unowned'} />
-        )}
+        <RawMachinesPreview />
       </ConsoleShellPreview>
     )
   if (editor === 'vm-machine' || editor === 'vm-machine-loading')

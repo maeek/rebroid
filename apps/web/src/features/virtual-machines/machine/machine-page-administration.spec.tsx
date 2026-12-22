@@ -9,13 +9,20 @@ import {
   shutdownVirtualMachineAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { actionOk } from '@/shared/actions/action-result'
+import { virtualMachineViews } from '@/shared/model/machines/virtual-machine-links'
+import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
-import { previewDefinition } from '../machine/devices/preview-definition'
-import { RawMachinePageClient } from './raw-machine-page-client'
-import { previewAccounts, previewDetail, previewList } from './raw-machines-preview'
-import type { RawMachineXml } from './raw-machine-model'
+import { previewAccounts, previewDetail, previewList } from '../admin/raw-machines-preview'
+import { previewDefinition } from './devices/preview-definition'
+import { MachinePageClient, MachinePageFailure, type MachinePageProps } from './machine-page-client'
+import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 
+vi.mock('@/shared/model/recent-apps/recent-apps', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/shared/model/recent-apps/recent-apps')>()),
+  rememberRecentApp: vi.fn()
+}))
 vi.mock('../console/vm-docked-console', () => ({
   VmDockedConsole: () => <div data-testid='admin-console' />
 }))
@@ -26,11 +33,11 @@ vi.mock('@/hooks/use-toast', async importOriginal => ({
   toastFailure: vi.fn()
 }))
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/virtual-machines/machines/local/x',
+  usePathname: () => '/machines/vm/local/x',
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams()
 }))
-vi.mock('../machine/devices/preview-definition', () => ({ previewDefinition: vi.fn() }))
+vi.mock('./devices/preview-definition', () => ({ previewDefinition: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () => ({
   adoptVirtualMachineAction: vi.fn(),
   assignVirtualMachineOwnerAction: vi.fn(),
@@ -79,7 +86,7 @@ vi.mock('@/shared/ui/xml-editor', () => ({
   )
 }))
 
-vi.mock('../machine/devices/definition-xml-diff', () => ({
+vi.mock('./devices/definition-xml-diff', () => ({
   DefinitionXmlDiff: ({ before, after }: { before: string; after: string }) => (
     <div
       role='group'
@@ -90,7 +97,7 @@ vi.mock('../machine/devices/definition-xml-diff', () => ({
   )
 }))
 
-vi.mock('../machine/devices/use-machine-definition', () => ({
+vi.mock('./devices/use-machine-definition', () => ({
   machineDefinitionQueryKey: (hostId: string, uuid: string) => ['virtual-machines', 'definition', hostId, uuid],
   useMachineDefinition: () => ({
     data: {
@@ -135,13 +142,26 @@ const xml: RawMachineXml = {
   xml: { host: previewList.hosts[0], xml: "<domain type='kvm'><name>build-ubuntu</name></domain>" }
 }
 
+/** The machine page as an administrator who does not own the machine sees it. */
+const AdministratorPage = (props: Partial<MachinePageProps>) => (
+  <MachinePageClient
+    detail={previewDetail}
+    abilities={virtualMachineAbilities({}, true)}
+    views={virtualMachineViews}
+    view='overview'
+    isAdmin
+    viewerUserId='root'
+    accounts={previewAccounts}
+    live={false}
+    {...props}
+  />
+)
+
 const renderPage = (detail: VirtualMachineDetailRead = previewDetail, pageXml: RawMachineXml = xml) =>
   render(
-    <RawMachinePageClient
+    <AdministratorPage
       detail={detail}
       xml={pageXml}
-      accounts={previewAccounts}
-      live={false}
     />,
     { wrapper: QueryClientWrapper }
   )
@@ -151,12 +171,11 @@ const unowned = (overrides: Partial<VirtualMachineDetailRead['machine']> = {}): 
   machine: { ...previewDetail.machine, ownerUserId: null, ...overrides }
 })
 
-describe('raw machine page', () => {
+describe('machine page for an administrator', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('shows compact identity, collapsed technical details and a console tab', () => {
     renderPage()
-    expect(screen.getByRole('heading', { level: 1, name: 'Build server' })).toBeVisible()
     const tabs = screen.getByRole('navigation', { name: 'Machine sections' })
     expect(
       within(tabs)
@@ -165,9 +184,9 @@ describe('raw machine page', () => {
     ).toEqual(['Overview', 'Hardware', 'Health', 'Snapshots', 'Recovery', 'Console', 'Activity'])
     expect(within(tabs).getByRole('link', { name: 'Hardware' })).toHaveAttribute(
       'href',
-      `/virtual-machines/machines/local/${previewDetail.machine.uuid}/devices`
+      `/machines/vm/local/${previewDetail.machine.uuid}/devices`
     )
-    const identity = screen.getByRole('region', { name: 'Identity' })
+    const identity = screen.getByRole('region', { name: 'Overview' })
     expect(within(identity).queryByText(previewDetail.machine.uuid)).toBeNull()
     const technical = screen.getByRole('region', { name: 'Technical details' })
     expect(within(technical).getByText(previewDetail.machine.uuid)).not.toBeVisible()
@@ -178,7 +197,7 @@ describe('raw machine page', () => {
     expect(within(identity).getByText('8 GB')).toBeVisible()
     expect(within(tabs).getByRole('link', { name: 'Console' })).toHaveAttribute(
       'href',
-      `/virtual-machines/machines/local/${previewDetail.machine.uuid}/console`
+      `/machines/vm/local/${previewDetail.machine.uuid}/console`
     )
     expect(screen.queryByRole('link', { name: 'Open console' })).toBeNull()
     expect(screen.queryByRole('group', { name: 'Capabilities' })).toBeNull()
@@ -187,10 +206,9 @@ describe('raw machine page', () => {
 
   it('lists the capabilities with their states on the console subpage', () => {
     render(
-      <RawMachinePageClient
+      <AdministratorPage
         detail={previewDetail}
         view='console'
-        live={false}
       />,
       { wrapper: QueryClientWrapper }
     )
@@ -198,15 +216,13 @@ describe('raw machine page', () => {
     expect(within(console).getByText('Ready')).toBeVisible()
     expect(within(console).getByText('Guest agent connected')).toBeVisible()
     expect(within(console).getByText('Keyboard')).toBeVisible()
-    expect(screen.getByTestId('admin-console')).toBeVisible()
   })
 
   it('groups devices in the hardware navigation, with links to the pool volume and the network', () => {
     render(
-      <RawMachinePageClient
+      <AdministratorPage
         detail={previewDetail}
         view='devices'
-        live={false}
         links={{
           disks: { vda: { href: '/virtual-machines/storage-pools/local/p1?volume=a', pool: 'default', volume: 'a' } },
           networks: { default: '/virtual-machines/networks/local/n1' }
@@ -237,10 +253,9 @@ describe('raw machine page', () => {
       })
     )
     render(
-      <RawMachinePageClient
+      <AdministratorPage
         detail={previewDetail}
         view='devices'
-        live={false}
       />,
       { wrapper: QueryClientWrapper }
     )
@@ -303,10 +318,9 @@ describe('raw machine page', () => {
     }
     vi.mocked(previewDefinition).mockResolvedValueOnce(actionOk({ xml: domain, definition }))
     render(
-      <RawMachinePageClient
+      <AdministratorPage
         detail={previewDetail}
         view='devices'
-        live={false}
       />,
       { wrapper: QueryClientWrapper }
     )
@@ -345,37 +359,109 @@ describe('raw machine page', () => {
 
   it('shows legacy XML for transient machines', () => {
     render(
-      <RawMachinePageClient
+      <AdministratorPage
         detail={{ ...previewDetail, machine: { ...previewDetail.machine, persistent: false } }}
         view='xml'
         xml={xml}
-        live={false}
       />,
       { wrapper: QueryClientWrapper }
     )
     expect(screen.getByRole('group', { name: 'Domain XML editor' })).toHaveTextContent('<name>build-ubuntu</name>')
-    expect(screen.queryByRole('region', { name: 'Identity' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Overview' })).toBeNull()
   })
 
   it('says when the XML could not be loaded without failing the page', () => {
     render(
-      <RawMachinePageClient
+      <AdministratorPage
         detail={{ ...previewDetail, machine: { ...previewDetail.machine, persistent: false } }}
         view='xml'
         xml={{ failed: true }}
-        live={false}
       />,
       { wrapper: QueryClientWrapper }
     )
     expect(screen.getByText('The XML could not be loaded')).toBeVisible()
   })
 
-  it('offers Adopt for an unowned machine and hides the machine page link', () => {
+  it('offers Adopt but not Release for an unowned machine, and leads back to the administration list', () => {
     renderPage(unowned())
-    const identity = screen.getByRole('region', { name: 'Identity' })
+    const identity = screen.getByRole('region', { name: 'Overview' })
     expect(within(identity).getByRole('button', { name: 'Adopt' })).toBeVisible()
     expect(within(identity).getByText('Unowned')).toBeVisible()
-    expect(screen.queryByRole('link', { name: 'Open machine page' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Release' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Machines' })).toHaveAttribute('href', '/virtual-machines/machines')
+  })
+
+  it("leaves someone else's console closed until it is opened, and keeps the machine out of the recent ones", () => {
+    const view = renderPage()
+    expect(screen.queryByTestId('admin-console')).toBeNull()
+    expect(screen.getByText('Console closed')).toBeInTheDocument()
+    expect(rememberRecentApp).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Open console' }))
+    expect(screen.getByTestId('admin-console')).toBeInTheDocument()
+    expect(rememberRecentApp).toHaveBeenCalledTimes(1)
+    // It stays open while the sections change.
+    view.rerender(<AdministratorPage view='devices' />)
+    expect(screen.getByTestId('admin-console')).toBeInTheDocument()
+  })
+
+  it("opens the console of the administrator's own machine, and keeps it when the machine is released", () => {
+    const view = render(<AdministratorPage viewerUserId={previewDetail.machine.ownerUserId ?? undefined} />, {
+      wrapper: QueryClientWrapper
+    })
+    expect(screen.getByTestId('admin-console')).toBeInTheDocument()
+    view.rerender(
+      <AdministratorPage
+        detail={unowned()}
+        viewerUserId={previewDetail.machine.ownerUserId ?? undefined}
+      />
+    )
+    expect(screen.getByTestId('admin-console')).toBeInTheDocument()
+  })
+
+  it('tells an owner whose account is gone from no owner', () => {
+    renderPage({ ...previewDetail, machine: { ...previewDetail.machine, ownerUserId: 'removed' } })
+    const overview = screen.getByRole('region', { name: 'Overview' })
+    expect(within(overview).getByText('Unknown account')).toBeVisible()
+    expect(within(overview).getByRole('button', { name: 'Release' })).toBeVisible()
+  })
+
+  it('warns that a definition was not read completely', () => {
+    const warning = previewList.machines.find(machine => machine.warning)?.warning
+    renderPage(unowned({ warning }))
+    expect(screen.getByText(/definition could not be read completely/)).toBeVisible()
+    expect(screen.getByText(/could not be parsed/)).toBeVisible()
+  })
+
+  it('shows a transient machine as a read-only list of devices', () => {
+    render(
+      <AdministratorPage
+        detail={unowned({ persistent: false })}
+        view='devices'
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    expect(screen.getByRole('list', { name: 'Disks' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Add device' })).toBeNull()
+  })
+
+  it('shows neither the technical details nor the administrator actions to other accounts', () => {
+    render(
+      <AdministratorPage
+        abilities={virtualMachineAbilities(
+          { 'virtual-machines:view': true, 'virtual-machines:open-console': true },
+          false
+        )}
+        isAdmin={false}
+        accounts={[]}
+        detail={unowned({ warning: { code: 'x', message: 'Not parsed.' } as never })}
+        xml={xml}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    expect(screen.queryByRole('region', { name: 'Technical details' })).toBeNull()
+    expect(screen.queryByText(/Not parsed/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Adopt' })).toBeNull()
+    expect(screen.getByTestId('admin-console')).toBeInTheDocument()
   })
 
   it('offers Change owner and Release for an owned machine, and releases after confirming', async () => {
@@ -391,10 +477,7 @@ describe('raw machine page', () => {
       })
     )
     renderPage()
-    expect(screen.getByRole('link', { name: 'Open machine page' })).toHaveAttribute(
-      'href',
-      `/machines/vm/local/${previewDetail.machine.uuid}`
-    )
+    expect(screen.getByRole('link', { name: 'Machines' })).toHaveAttribute('href', '/machines')
     fireEvent.click(screen.getByRole('button', { name: 'Change owner' }))
     const transfer = await screen.findByRole('dialog', { name: 'Change owner of build-ubuntu' })
     fireEvent.click(within(transfer).getByRole('button', { name: 'Cancel' }))
@@ -439,7 +522,7 @@ describe('raw machine page', () => {
   })
 
   it('shows the load failure when the machine could not be read', () => {
-    render(<RawMachinePageClient requestId='req-3' />, { wrapper: QueryClientWrapper })
-    expect(screen.getByText('Could not load the machine')).toBeVisible()
+    render(<MachinePageFailure requestId='req-3' />, { wrapper: QueryClientWrapper })
+    expect(screen.getByRole('link', { name: 'Back to Machines' })).toHaveAttribute('href', '/machines')
   })
 })

@@ -243,7 +243,7 @@ const AppResourcePreviewContent = ({ activity, agent = false, docked = false }: 
                       />
                     </DisplayViewerProvider>
                   ) : (
-                    <AppViewerPane placement='top' />
+                    <AppViewerPane />
                   )
                 }
                 contained={showAgent}

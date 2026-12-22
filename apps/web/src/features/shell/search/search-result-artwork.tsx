@@ -25,6 +25,7 @@ import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { cn } from '@/lib/utils'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
+import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import {
   searchCategoryForArea,
   type LocalSearchItem,
@@ -73,6 +74,14 @@ export function SearchResultArtwork({
   const isApk = artwork?.kind === 'apk'
   const Icon = isApk ? IconBrandAndroid : RowIcon
   if (artwork?.kind === 'device') return <ExternalDeviceArtwork className='size-8' />
+  if (artwork?.kind === 'machine') {
+    return (
+      <MachineIconTile
+        icon={artwork.icon}
+        className='size-8 shrink-0 rounded-control'
+      />
+    )
+  }
   if (artwork?.kind === 'app') {
     return (
       <span

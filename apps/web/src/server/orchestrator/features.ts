@@ -5,9 +5,11 @@ import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { orchestratorSettingsClient } from './settings/client'
+import { readFeatureManifest } from './settings/feature-manifest-cache'
 import type { FeatureFlagKey, FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 
-const getFeatureManifest = cache(() => orchestratorSettingsClient.getFeatures())
+/** One page render sees one manifest; other requests share it for a moment. */
+const getFeatureManifest = cache(() => readFeatureManifest(() => orchestratorSettingsClient.getFeatures()))
 
 export const loadFeatureFlags = async (): Promise<FeatureFlagManifest | null> => {
   try {

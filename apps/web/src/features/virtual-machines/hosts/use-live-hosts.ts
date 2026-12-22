@@ -3,7 +3,8 @@
 import { useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getBff } from '@/lib/http/bff'
-import { readVirtualMachines, virtualMachinesQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
+import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { hostConsolesQueryKey, virtualMachineHostsQueryKey } from './host-model'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
@@ -46,7 +47,7 @@ export const useLiveHosts = (
     refetchInterval: streamed ? streamedConsolesPollMs : pollMs
   })
   const stream = useQuery({
-    queryKey: virtualMachinesQueryKey,
+    queryKey: virtualMachineListQueryKey,
     queryFn: ({ signal }) => readVirtualMachines(signal),
     enabled: streamed,
     staleTime: Infinity,

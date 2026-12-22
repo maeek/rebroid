@@ -287,10 +287,7 @@
       "defaultPlaceholder": "Domyślnie"
     },
     "containerRuntime": {
-      "image": "Obraz",
-      "imageDescription": "Obraz kontenera, z którego uruchamia się to zarządzane środowisko aplikacji.",
-      "arguments": "Argumenty kontenera",
-      "argumentsDescription": "Opcjonalne nadpisanie polecenia Cmd w Dockerze. Dla obrazów, które w przeciwnym razie od razu kończą działanie, użyj długo działającego polecenia, na przykład sleep infinity."
+      "arguments": "Argumenty kontenera"
     },
     "deviceForm": {
       "defaultTag": "Domyślne",

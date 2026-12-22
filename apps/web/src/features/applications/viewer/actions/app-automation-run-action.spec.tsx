@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { actionOk } from '@/shared/actions/action-result'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { previewWorkflow } from '@/shared/testing/automation-preview'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -136,7 +137,7 @@ describe('App run workflow dialog', () => {
     vi.mocked(getBff)
       .mockResolvedValueOnce([option])
       .mockResolvedValueOnce([{ ...option, inputs: [{ key: 'pin', type: 'text' }], inputRevision: 1 }])
-    vi.mocked(runAutomationAction).mockResolvedValue({ staleInputs: true })
+    vi.mocked(runAutomationAction).mockResolvedValue(actionOk({ staleInputs: true }))
     render(<AppAutomationRunAction />, { wrapper: QueryClientWrapper })
     fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
     const dialog = await screen.findByRole('dialog', { name: 'Run workflow' })

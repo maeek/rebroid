@@ -117,6 +117,8 @@ export type VirtualMachineVolume = VirtualMachineVolumeList['volumes'][number]
 
 /** What a lifecycle action or an autostart change returns: the machine read again, with its host's freshness. */
 export type VirtualMachineActionResponse = OrchestratorApiSchemas['MachineActionResponseDto']
+/** A created machine read again; `incomplete` names the steps after creating it that failed (autostart). */
+export type VirtualMachineCreateResponse = OrchestratorApiSchemas['CreateMachineResponseDto']
 export type VirtualMachineAnnotation = OrchestratorApiSchemas['MachineAnnotationDto']
 export type VirtualMachineConsoleSetupResult = OrchestratorApiSchemas['ConsoleSetupResponseDto']
 export type VirtualMachineConsoleSettings = OrchestratorApiSchemas['ConsoleSettingsDto']

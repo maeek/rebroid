@@ -14,7 +14,6 @@ import {
   IconDeviceMobileShare,
   IconDevices,
   IconHistory,
-  IconHome,
   IconLogs,
   IconNetwork,
   IconPackage,
@@ -73,8 +72,7 @@ export function workspaceDestinations(
   const devices: NavigationItem = { name: labels.page('machines'), Icon: IconDevices, href: '/machines' }
   const workflows: NavigationItem = { name: labels.page('workflows'), Icon: IconSchema, href: '/automations' }
   const packages: NavigationItem = { name: labels.page('registry'), Icon: IconPackage, href: '/registry' }
-  const overview: NavigationItem = { name: labels.page('overview'), Icon: IconHome, href: '/' }
-  const destinations = surface === 'all' ? [overview, devices] : [devices]
+  const destinations = [devices]
   if (surface === 'all' && (user.isPlatformAdmin || user.canBrowseApks || user.canReviewApks))
     destinations.push(packages)
   if (user.canManageWorkflows && workflowCatalogEnabled) destinations.push(workflows)
@@ -97,7 +95,6 @@ const inAdministration = (path: string) =>
 
 export function workspaceDestinationActive(path: string, href: string) {
   if (href === '/admin') return inAdministration(path)
-  if (href === '/') return path === '/'
   return isNavigationDestinationActive(path, href)
 }
 
@@ -203,8 +200,8 @@ const adminSections: NavigationGroupSource[] = [
     Icon: IconServer,
     healthId: 'system',
     items: [
-      // Search only: the sidebar reaches System info from its own Overview link.
-      { name: 'systemInfo', href: '/platform', Icon: IconChartHistogram },
+      // Search only: the sidebar has its own Overview link.
+      { name: 'overview', href: '/platform', Icon: IconChartHistogram },
       { name: 'systemMetrics', href: '/platform/services', Icon: IconServerSpark, healthId: 'system' },
       { name: 'featureManagement', href: '/platform/features', Icon: IconToggleLeft },
       { name: 'maintenanceTasks', href: '/platform/scheduler', Icon: IconCalendarTime },

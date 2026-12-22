@@ -5,8 +5,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
+import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
-import { virtualMachinesQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
@@ -44,7 +44,7 @@ const useReloadOnConnect = (state: string | undefined) => {
     const was = previous.current
     previous.current = state
     if (state !== 'connected' || was === undefined || was === 'connected') return
-    void queryClient.invalidateQueries({ queryKey: virtualMachinesQueryKey })
+    void queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
     router.refresh()
   }, [queryClient, router, state])
 }

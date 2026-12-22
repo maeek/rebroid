@@ -47,7 +47,6 @@
     "edit": "Edit {label}"
   },
   "platformUnavailable": {
-    "back": "Go to overview",
     "title": "Unable to reach the runtime service",
     "description": "Try again in a moment. If the service stays offline, contact your administrator."
   },

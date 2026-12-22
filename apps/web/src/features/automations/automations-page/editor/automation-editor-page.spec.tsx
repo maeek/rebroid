@@ -437,23 +437,25 @@ it('tests unsaved changes on a device without saving or leaving the editor', asy
     targets: [{ kind: 'managed', id: 'device-1', name: 'Pixel test' }],
     canBrowseExternal: false
   })
-  vi.mocked(runAutomationFromEditorAction).mockResolvedValue({
-    id: 'run-1',
-    automationId: savedWorkflow.id,
-    automationTriggerId: null,
-    ownerUserId: 'user-1',
-    targetDeviceId: 'device-1',
-    targetProfileMode: null,
-    targetProfileName: null,
-    trigger: 'manual',
-    status: 'queued',
-    startedAt: null,
-    completedAt: null,
-    stepResults: [],
-    error: null,
-    createdAt: '2026-12-14T10:00:00.000Z',
-    updatedAt: '2026-12-14T10:00:00.000Z'
-  } as never)
+  vi.mocked(runAutomationFromEditorAction).mockResolvedValue(
+    actionOk({
+      id: 'run-1',
+      automationId: savedWorkflow.id,
+      automationTriggerId: null,
+      ownerUserId: 'user-1',
+      targetDeviceId: 'device-1',
+      targetProfileMode: null,
+      targetProfileName: null,
+      trigger: 'manual',
+      status: 'queued',
+      startedAt: null,
+      completedAt: null,
+      stepResults: [],
+      error: null,
+      createdAt: '2026-12-14T10:00:00.000Z',
+      updatedAt: '2026-12-14T10:00:00.000Z'
+    } as never)
+  )
   render(
     <QueryClientProvider client={new QueryClient()}>
       <FeatureFlagsProvider manifest={null}>

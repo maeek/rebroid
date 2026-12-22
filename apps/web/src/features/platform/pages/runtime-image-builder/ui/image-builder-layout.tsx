@@ -21,8 +21,11 @@ export const ImageBuilderLayout = ({
       <CompactPageHeader
         inlineActions
         section={{ label: pages('docker') }}
-        trail={[{ label: pages('images'), href: '/runtime/images' }]}
-        breadcrumbLabel={t('breadcrumb')}
+        trail={[
+          { label: pages('images'), href: '/runtime/images' },
+          ...(mode === 'custom' ? [{ label: t('breadcrumb'), href: '/runtime/images/build' }] : [])
+        ]}
+        breadcrumbLabel={mode === 'custom' ? t('customBuilder') : t('breadcrumb')}
         title={mode === 'gapps' ? t('gappsTitle') : t('customTitle')}
         description={mode === 'gapps' ? t('gappsDescription') : t('customDescription')}
         actions={actions}

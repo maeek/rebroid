@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireFeature } from './features'
 import { OrchestratorRequestError } from './request'
 import { orchestratorSettingsClient } from './settings/client'
+import { clearFeatureManifest } from './settings/feature-manifest-cache'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 vi.mock('next/navigation', () => ({
@@ -13,6 +14,8 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('./settings/client', () => ({ orchestratorSettingsClient: { getFeatures: vi.fn() } }))
 vi.mock('next/server', () => ({ connection: vi.fn() }))
+
+beforeEach(clearFeatureManifest)
 
 describe('feature availability failures', () => {
   it('waits for a request before making a guarded feature read', async () => {

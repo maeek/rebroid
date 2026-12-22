@@ -108,7 +108,7 @@ describe('NetworkPageClient', () => {
       wrap
     )
     expect(screen.getByRole('link', { name: 'build-ubuntu' }).getAttribute('href')).toBe(
-      '/virtual-machines/machines/local/a1000000-0000-4000-8000-000000000001'
+      '/machines/vm/local/a1000000-0000-4000-8000-000000000001'
     )
     expect(screen.getByText('win11-test')).toBeTruthy()
   })

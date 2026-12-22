@@ -24,7 +24,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { toast } from '@/hooks/use-toast'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { createVirtualMachineFromTemplateAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
@@ -37,6 +36,7 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateIllustration } from '@/shared/ui/state-illustration'
 import { useMemoryText } from './recipe-form'
+import { useMachineCreatedToast } from './use-machine-created-toast'
 import { machineTemplatesQueryKey, useMachineTemplates } from './use-machine-templates'
 import type { VirtualMachineTemplate, VirtualMachineTemplateList } from '@/shared/contracts/virtual-machines'
 
@@ -90,6 +90,7 @@ export const CreateFromTemplateDialog = ({
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
   const [shown, setShown] = useState(template)
+  const reportCreated = useMachineCreatedToast()
   if (template && template !== shown) setShown(template)
 
   const create = async () => {
@@ -110,11 +111,7 @@ export const CreateFromTemplateDialog = ({
         queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey }),
         queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
       ])
-      const label = machine.displayName ?? machine.name
-      toast({
-        title: start ? t('provisioning.createdStarting', { name: label }) : t('provisioning.created', { name: label }),
-        variant: 'success'
-      })
+      reportCreated(result.data, start)
       onOpenChange(false)
       router.push(virtualMachineViewHref(machine.hostId, machine.uuid))
     } finally {

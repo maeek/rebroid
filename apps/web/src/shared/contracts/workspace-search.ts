@@ -1,9 +1,12 @@
 export const workspaceCatalogAreas = ['Devices', 'Workflows', 'APK library'] as const
 export type WorkspaceCatalogArea = (typeof workspaceCatalogAreas)[number]
 
-export type SearchArtwork = { kind: 'device' } | { kind: 'app' | 'apk'; src?: string | null }
+export type SearchArtwork =
+  { kind: 'device' } | { kind: 'machine'; icon: string | null } | { kind: 'app' | 'apk'; src?: string | null }
 
 export const managedDeviceSearchArtwork = (src?: string | null): SearchArtwork => ({ kind: 'app', src })
+/** A virtual machine: its icon, or the one its operating system suggests. */
+export const virtualMachineSearchArtwork = (icon: string | null): SearchArtwork => ({ kind: 'machine', icon })
 export const externalDeviceSearchArtwork = { kind: 'device' } as const
 export const apkSearchArtwork = (id: string): SearchArtwork => ({
   kind: 'apk',

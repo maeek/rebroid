@@ -71,7 +71,6 @@ export const AppDeviceLayout = ({
   viewer,
   view,
   contained = false,
-  desktopViewerVisible = true,
   loading = false
 }: {
   app?: {
@@ -91,8 +90,6 @@ export const AppDeviceLayout = ({
   viewer: ReactNode
   view: WorkspaceView
   contained?: boolean
-  /** Reserve the desktop workspace for the selected section while keeping the mobile screen pane available. */
-  desktopViewerVisible?: boolean
   loading?: boolean
 }) => {
   const t = useTranslations('applications.detail')
@@ -116,9 +113,7 @@ export const AppDeviceLayout = ({
   const sideFits = useSideViewerFits(layoutRef)
   // The saved placement is a preference; without room beside the content the viewer stacks on top regardless.
   const stacked = forcedPlacement === 'top' || placement === 'top' || !sideFits
-  const viewerVisible = desktopViewerVisible
-    ? isDesktop === true || pane === 'device'
-    : isDesktop !== true && pane === 'device'
+  const viewerVisible = isDesktop === true || pane === 'device'
 
   const selectPane = (next: MobilePane) => {
     if (next === pane) return
@@ -175,14 +170,13 @@ export const AppDeviceLayout = ({
     <div
       ref={layoutRef}
       data-mobile-pane={pane}
-      data-stacked-viewer={desktopViewerVisible && stacked ? '' : undefined}
+      data-stacked-viewer={stacked ? '' : undefined}
       className={cn(
         'app-device-layout grid w-full min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-x-6 gap-y-(--app-device-row-gap) [overflow-anchor:none] [reading-flow:grid-rows]',
-        desktopViewerVisible &&
-          !stacked &&
+        !stacked &&
           'lg:grid-cols-[minmax(0,1fr)_minmax(16rem,40%)] lg:grid-rows-[auto_minmax(0,1fr)] lg:[reading-flow:normal]',
         contained && pane === 'section' && 'max-lg:h-(--console-content-height) max-lg:grid-rows-[auto_minmax(0,1fr)]',
-        contained && desktopViewerVisible && !stacked && 'lg:h-(--console-content-height)'
+        contained && !stacked && 'lg:h-(--console-content-height)'
       )}
     >
       <PageBreadcrumbRow
@@ -265,7 +259,7 @@ export const AppDeviceLayout = ({
         {machine?.refresh ? (
           <div className='flex min-h-(--page-header-control-size) shrink-0 items-center'>{machine.refresh}</div>
         ) : null}
-        {desktopViewerVisible && sideFits && !forcedPlacement ? (
+        {sideFits && !forcedPlacement ? (
           <div className='hidden min-h-(--page-header-control-size) shrink-0 items-center lg:flex'>
             <AppViewerPlacementButton
               placement={placement}
@@ -310,7 +304,7 @@ export const AppDeviceLayout = ({
           'col-start-1 row-start-2 min-w-0',
           pane === 'device' && 'max-lg:hidden',
           contained && 'max-lg:flex max-lg:min-h-0 max-lg:self-stretch max-lg:flex-col',
-          desktopViewerVisible && stacked && 'lg:row-start-3',
+          stacked && 'lg:row-start-3',
           contained && (stacked ? 'lg:h-(--console-content-height) lg:min-h-0' : 'lg:h-full lg:min-h-0')
         )}
       >
@@ -324,15 +318,12 @@ export const AppDeviceLayout = ({
         className={cn(
           'app-device-pane col-start-1 row-start-3 flex min-w-0 items-start justify-center px-4',
           pane === 'section' && 'max-lg:hidden',
-          !desktopViewerVisible && 'lg:hidden',
           stacked ? 'lg:row-start-2' : 'lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-4 lg:pr-6'
         )}
         data-viewer-placement={stacked ? 'top' : undefined}
       >
         <MobileViewerHeaderSlot.Provider value={headerSlot}>
-          <DisplayViewerVisibility.Provider value={viewerVisible}>
-            {desktopViewerVisible || viewerVisible ? viewer : null}
-          </DisplayViewerVisibility.Provider>
+          <DisplayViewerVisibility.Provider value={viewerVisible}>{viewer}</DisplayViewerVisibility.Provider>
         </MobileViewerHeaderSlot.Provider>
       </aside>
     </div>

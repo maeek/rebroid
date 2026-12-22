@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
+import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
@@ -12,7 +13,7 @@ import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-statu
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
-import { rawMachinePath, RawMachinesGrid } from './raw-machines-grid'
+import { RawMachinesGrid } from './raw-machines-grid'
 import { ReleaseMachineDialog } from './release-machine-dialog'
 import { useMachineOwnership } from './use-machine-ownership'
 import type { VirtualMachineList, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
@@ -48,7 +49,7 @@ const Content = ({
         runner={runner}
         loading={loading}
         initialHost={host}
-        onOpen={machine => router.push(rawMachinePath(machine))}
+        onOpen={machine => router.push(virtualMachineHref(machine.hostId, machine.uuid))}
         handlers={{
           onAdopt: machine => setOwning({ machine, mode: 'adopt' }),
           onChangeOwner: machine => setOwning({ machine, mode: 'transfer' }),

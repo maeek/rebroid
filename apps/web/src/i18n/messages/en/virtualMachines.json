@@ -139,15 +139,6 @@
         "warningMessage": "Definition not fully read: {message}"
       }
     },
-    "action": {
-      "start": "Start",
-      "shutdown": "Shut down",
-      "reboot": "Reboot",
-      "pause": "Pause",
-      "resume": "Resume",
-      "force-off": "Force off",
-      "reset": "Reset"
-    },
     "menu": {
       "hostUnavailable": "The host is not connected, so actions are unavailable until it answers.",
       "stateUnknown": "The state of this machine is not known, so actions are unavailable.",
@@ -156,7 +147,6 @@
       "release": "Release",
       "openMachine": "Open machine page",
       "openConsole": "Open console",
-      "openRaw": "Open raw page",
       "quickLabel": "{action} {name}"
     },
     "owner": {
@@ -204,12 +194,7 @@
     },
     "machine": {
       "section": "Machines",
-      "backToList": "Machines",
-      "title": "{name}",
-      "loadFailureTitle": "Could not load the machine",
-      "loadFailureDescription": "The orchestrator did not answer. Try again.",
       "sections": {
-        "identity": "Identity",
         "hardware": "Hardware",
         "console": "Console readiness",
         "xml": "XML"
@@ -1697,6 +1682,10 @@
       "title": "No console access",
       "description": "Your account cannot open this machine's console."
     },
+    "consoleClosed": {
+      "title": "Console closed",
+      "description": "This machine belongs to someone else or has no owner. Opening the console starts a session, which its activity records."
+    },
     "shutdownStuck": {
       "title": "The shutdown has not finished",
       "description": "The guest did not stop within two minutes. The machine is still running."
@@ -1768,7 +1757,6 @@
       "list": {
         "resources": "CPU and memory",
         "add": "Add device",
-        "back": "Devices",
         "modified": "Modified",
         "removed": "Removed",
         "undo": "Undo",
@@ -2844,6 +2832,7 @@
     },
     "created": "{name} was created.",
     "createdStarting": "{name} was created and is starting.",
+    "autostartFailed": "Autostart could not be turned on.",
     "shortcuts": {
       "newPool": "New pool",
       "upload": "Upload to {pool}"

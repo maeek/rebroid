@@ -13,10 +13,10 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { updateVirtualMachineNetworkConfigAction } from '@/server/orchestrator/virtual-machines/actions/network-actions'
 import { ActionResultError, isActionFailure } from '@/shared/actions/action-result'
+import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { DetailTableSection } from '../detail-table-section'
-import { rawMachinePath } from '../raw-machines-grid'
 import { ipv4Subnet, ipv4Value, type NetworkSettings } from './network-settings-model'
 import type { NetworkAttachedMachine } from '../network-page-model'
 import type {
@@ -147,7 +147,9 @@ export const NetworkLeasesSection = ({
                   </TableCell>
                   <TableCell className='px-4 py-3'>
                     {machine ? (
-                      <ResourceLink href={rawMachinePath(machine)}>{machine.displayName ?? machine.name}</ResourceLink>
+                      <ResourceLink href={virtualMachineHref(machine.hostId, machine.uuid)}>
+                        {machine.displayName ?? machine.name}
+                      </ResourceLink>
                     ) : (
                       <span className='text-foreground-muted'>{t('unknownMachine')}</span>
                     )}

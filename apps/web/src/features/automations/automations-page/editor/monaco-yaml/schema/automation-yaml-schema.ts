@@ -1,6 +1,11 @@
 import { acceptsWorkflowInput, actionInputBindingType } from '@rebroid/core/automation/command-registry'
 import { AUTOMATION_STEP_TIMEOUT_MAX_MS, AUTOMATION_STEP_TIMEOUT_MIN_MS } from '@rebroid/core/automation/definition'
-import { conditionOperators, runContextOutputs, unaryOperators } from '@rebroid/core/automation/metadata'
+import {
+  conditionOperators,
+  retiredRunContextKeys,
+  runContextOutputs,
+  unaryOperators
+} from '@rebroid/core/automation/metadata'
 import {
   maxWorkflowInputs,
   maxWorkflowInputValueLength,
@@ -27,7 +32,10 @@ const valueRefSchema: JsonSchema = {
       properties: {
         source: { enum: ['runContext'] },
         key: {
-          enum: runContextOutputs.map(output => output.key)
+          anyOf: [
+            { enum: runContextOutputs.map(output => output.key) },
+            { enum: retiredRunContextKeys, doNotSuggest: true }
+          ]
         }
       },
       additionalProperties: false

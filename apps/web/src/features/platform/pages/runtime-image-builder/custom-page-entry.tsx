@@ -18,7 +18,11 @@ export const CustomRuntimeImageBuilderPageEntry = async () => {
           title={t('customTitle')}
           description={t('customUnavailableDescription')}
           section={{ label: pages('docker') }}
-          trail={[{ label: pages('images'), href: '/runtime/images' }]}
+          trail={[
+            { label: pages('images'), href: '/runtime/images' },
+            { label: t('breadcrumb'), href: '/runtime/images/build' }
+          ]}
+          breadcrumbLabel={t('customBuilder')}
         />
       )}
     >

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { actionOk } from '@/shared/actions/action-result'
-import { virtualMachinesQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { AddHostDialog } from './add-host-dialog'
 import { connectedState, hostKey, localHost, sshHost } from './host-fixtures'
 import { hostPublicKeyQueryKey, virtualMachineHostsQueryKey } from './host-model'
@@ -210,7 +210,7 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
     previewResources()
     const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false, staleTime: Infinity } } })
     queryClient.setQueryData(virtualMachineHostsQueryKey, hosts)
-    queryClient.setQueryData(virtualMachinesQueryKey, list)
+    queryClient.setQueryData(virtualMachineListQueryKey, list)
     for (const host of [...hosts, sshHost('lab-new', { state: 'connecting' })])
       queryClient.setQueryData(hostPublicKeyQueryKey(host.id, ''), hostKey)
     return queryClient

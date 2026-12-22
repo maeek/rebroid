@@ -12,7 +12,6 @@ import RuntimeLayout from '@/app/(protected)/(standard)/runtime/layout'
 import FirewallPage from '@/app/(protected)/(standard)/security/firewall/page'
 import HostPage from '@/app/(protected)/(standard)/virtual-machines/hosts/[hostId]/page'
 import HostsPage from '@/app/(protected)/(standard)/virtual-machines/hosts/page'
-import RawMachinePage from '@/app/(protected)/(standard)/virtual-machines/machines/[hostId]/[uuid]/page'
 import RawMachinesPage from '@/app/(protected)/(standard)/virtual-machines/machines/page'
 import NetworksPage from '@/app/(protected)/(standard)/virtual-machines/networks/page'
 import StoragePoolVolumesPage from '@/app/(protected)/(standard)/virtual-machines/storage-pools/[hostId]/[poolUuid]/page'
@@ -28,7 +27,6 @@ import { CastingPageEntry } from '@/features/settings/casting/pages/casting/page
 import { ExternalAdbPageEntry } from '@/features/settings/casting/pages/external-adb/page-entry'
 import PlatformRuntimePageEntry from '@/features/settings/orchestrator/pages/platform-runtime/page-entry'
 import { NetworksPageEntry } from '@/features/virtual-machines/admin/networks-page-entry'
-import { RawMachinePageEntry } from '@/features/virtual-machines/admin/raw-machine-page-entry'
 import { RawMachinesPageEntry } from '@/features/virtual-machines/admin/raw-machines-page-entry'
 import { StoragePoolsPageEntry } from '@/features/virtual-machines/admin/storage-pools-page-entry'
 import { VolumesPageEntry } from '@/features/virtual-machines/admin/volumes-page-entry'
@@ -37,7 +35,8 @@ import { HostsPageEntry } from '@/features/virtual-machines/hosts/hosts-page-ent
 import { VirtualMachinePageEntry } from '@/features/virtual-machines/machine/machine-page-entry'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
-import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
+import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
+import type { FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 vi.mock('next/navigation', () => ({
   notFound: vi.fn(() => {
@@ -50,7 +49,6 @@ vi.mock('next/server', () => ({ connection: vi.fn() }))
 vi.mock('@/features/virtual-machines/machine/machine-page-entry', () => ({ VirtualMachinePageEntry: () => null }))
 vi.mock('@/features/virtual-machines/hosts/hosts-page-entry', () => ({ HostsPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/hosts/host-page-entry', () => ({ HostPageEntry: () => null }))
-vi.mock('@/features/virtual-machines/admin/raw-machine-page-entry', () => ({ RawMachinePageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/raw-machines-page-entry', () => ({ RawMachinesPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/networks-page-entry', () => ({ NetworksPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/storage-pools-page-entry', () => ({ StoragePoolsPageEntry: () => null }))
@@ -89,9 +87,15 @@ const gatedFeature = (key: FeatureFlagState['key'], owner: FeatureFlagState['own
   conflicts: []
 })
 
+/** The next gate reads this manifest, not one a previous gate still shares. */
+const serveManifest = (manifest: FeatureFlagManifest) => {
+  clearFeatureManifest()
+  vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce(manifest)
+}
+
 describe('feature-gated routes', () => {
   it('blocks direct Devices routes when the feature is absent', async () => {
-    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({ revision: 1, features: [] })
+    serveManifest({ revision: 1, features: [] })
     // The layout streams its feature check behind a Suspense boundary; run the gate it renders.
     const gate = (ExternalDeviceLayout({ children: 'Device registration' }).props as { children: ReactElement })
       .children
@@ -101,10 +105,10 @@ describe('feature-gated routes', () => {
 
   it('only serves the Docker pages when Docker is on', async () => {
     const docker = { ...gatedFeature('feature.docker', 'docker'), enabled: false, effective: false }
-    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({ revision: 1, features: [docker] })
+    serveManifest({ revision: 1, features: [docker] })
     await expect(RuntimeLayout({ children: 'Containers' })).rejects.toThrow('not-found')
 
-    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({
+    serveManifest({
       revision: 2,
       features: [{ ...docker, enabled: true, effective: true }]
     })
@@ -123,10 +127,10 @@ describe('feature-gated routes', () => {
     ['Viewer defaults', ViewerDefaultsPage, ConsoleDefaultsPageEntry]
   ] as const)('only serves %s when Android is on', async (_name, page, entry) => {
     const android = { ...gatedFeature('feature.android', 'android-apps'), enabled: false, effective: false }
-    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({ revision: 1, features: [android] })
+    serveManifest({ revision: 1, features: [android] })
     await expect(page()).rejects.toThrow('not-found')
 
-    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({
+    serveManifest({
       revision: 2,
       features: [{ ...android, enabled: true, effective: true }]
     })
@@ -162,18 +166,6 @@ describe('feature-gated routes', () => {
       'Raw virtual machines',
       () => RawMachinesPage({ searchParams: Promise.resolve({}) }),
       RawMachinesPageEntry,
-      'feature.virtual-machines',
-      'virtual-machines',
-      'block_new'
-    ],
-    [
-      'Raw virtual machine',
-      () =>
-        RawMachinePage({
-          params: Promise.resolve({ hostId: 'local', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' }),
-          searchParams: Promise.resolve({})
-        }),
-      RawMachinePageEntry,
       'feature.virtual-machines',
       'virtual-machines',
       'block_new'
@@ -224,10 +216,10 @@ describe('feature-gated routes', () => {
         dependencies: [],
         conflicts: []
       }
-      vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({ revision: 1, features: [feature] })
+      serveManifest({ revision: 1, features: [feature] })
       await expect(page()).rejects.toThrow('not-found')
 
-      vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({
+      serveManifest({
         revision: 2,
         features: [{ ...feature, enabled: true, effective: true, revision: 2 }]
       })
@@ -237,7 +229,7 @@ describe('feature-gated routes', () => {
 
   it('blocks the full-page virtual machine console when the feature is absent', async () => {
     vi.mocked(getCurrentUser).mockResolvedValueOnce({ effectivePermissions: [], isPlatformAdmin: true } as never)
-    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({ revision: 1, features: [] })
+    serveManifest({ revision: 1, features: [] })
     await expect(
       VmViewerPage({ params: Promise.resolve({ hostId: 'local', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' }) })
     ).rejects.toThrow('not-found')

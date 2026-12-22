@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { formatBytes } from '@/lib/format-bytes'
+import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
@@ -55,7 +56,6 @@ import {
 } from './network-model'
 import { StopNetworksDialog } from './network-stop-dialog'
 import { networkXmlFacts, type NetworkXmlFacts } from './network-xml-facts'
-import { rawMachinePath } from './raw-machines-grid'
 import { useNetworkActions } from './use-network-actions'
 import type { NetworkPageData, NetworkRead } from './network-page-model'
 import type { VirtualMachineNetwork, VirtualMachineNetworkDhcpLease } from '@/shared/contracts/virtual-machines'
@@ -245,7 +245,7 @@ const AttachedMachinesSection = ({
               <TableRow key={machine.uuid}>
                 <TableCell className='px-4 py-3'>
                   <ResourceLink
-                    href={rawMachinePath(machine)}
+                    href={virtualMachineHref(machine.hostId, machine.uuid)}
                     className='truncate'
                   >
                     {machine.displayName ?? machine.name}

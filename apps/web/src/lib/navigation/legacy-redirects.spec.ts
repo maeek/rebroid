@@ -39,7 +39,9 @@ describe('legacy Machines redirects', () => {
     ['/apks', '/registry'],
     ['/apks?apk=apk-1', '/registry?apk=apk-1'],
     ['/admin/apk-review', '/registry?view=review'],
-    ['/admin/apk-review?status=blocked&app=app-1', '/registry?view=review&status=blocked&app=app-1']
+    ['/admin/apk-review?status=blocked&app=app-1', '/registry?view=review&status=blocked&app=app-1'],
+    ['/virtual-machines/machines/local/vm-1?view=health', '/machines/vm/local/vm-1?view=health'],
+    ['/virtual-machines/machines/local/vm-1/xml', '/machines/vm/local/vm-1/xml']
   ])('sends %s permanently to %s', (from, to) => {
     expect(resolveRedirect(from)).toEqual({ destination: to, permanent: true })
   })
@@ -47,6 +49,10 @@ describe('legacy Machines redirects', () => {
   it('keeps the older /apps and viewer aliases pointed at the new routes', () => {
     expect(resolveRedirect('/apps/app-1?view=network')?.destination).toBe('/machines/android/app-1?view=network')
     expect(resolveRedirect('/viewer/devices/external/p1')?.destination).toBe('/machines/external/p1')
+  })
+
+  it('keeps the administration list of virtual machines', () => {
+    expect(resolveRedirect('/virtual-machines/machines?host=lab-1')).toBeNull()
   })
 
   it('has no destination that points back at an old path', () => {

@@ -19,6 +19,7 @@ import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { runAutomationFromEditorAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { requestMiniPlayer } from '@/shared/model/mini-player-request'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { useWorkflowTargetOptions, WorkflowTargetField, workflowTargetChoice } from './workflow-target-field'
@@ -150,10 +151,8 @@ function TestRunDialog({
       })
     }
     try {
-      const result = await runAutomationFromEditorAction(
-        workflow.id,
-        request,
-        unsaved && draftYaml !== null ? draftYaml : undefined
+      const result = unwrapActionResult(
+        await runAutomationFromEditorAction(workflow.id, request, unsaved && draftYaml !== null ? draftYaml : undefined)
       )
       if ('staleInputs' in result) {
         setValues({})

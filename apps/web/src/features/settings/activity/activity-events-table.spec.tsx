@@ -2,6 +2,7 @@ import { act, fireEvent, render as renderBase, screen, within } from '@testing-l
 import { useRouter } from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { purgeAllAuditEventsAction } from '@/server/audit/actions'
+import { actionOk, type ActionResult } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
 import { ActivityEventsTable } from './activity-events-table'
@@ -179,8 +180,8 @@ describe('audit log workspace', () => {
   })
 
   it('requires explicit purge confirmation and prevents dismissal while it is pending', async () => {
-    let finish: ((value: { purged: number }) => void) | undefined
-    const request = new Promise<{ purged: number }>(resolve => {
+    let finish: ((value: ActionResult<{ purged: number }>) => void) | undefined
+    const request = new Promise<ActionResult<{ purged: number }>>(resolve => {
       finish = resolve
     })
     vi.mocked(purgeAllAuditEventsAction).mockReturnValue(request)
@@ -202,7 +203,7 @@ describe('audit log workspace', () => {
     fireEvent.keyDown(confirm, { key: 'Escape' })
     expect(confirm).toBeVisible()
     await act(async () => {
-      finish?.({ purged: 4 })
+      finish?.(actionOk({ purged: 4 }))
       await request
     })
     expect(purgeAllAuditEventsAction).toHaveBeenCalledTimes(1)

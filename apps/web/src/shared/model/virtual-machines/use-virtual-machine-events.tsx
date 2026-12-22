@@ -3,11 +3,11 @@
 import { createContext, useContext, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { sendBff } from '@/lib/http/bff'
+import { virtualMachineListQueryKey } from './query-keys'
 import {
   applyEventToConsoles,
   applyEventToMachines,
   consoleAutomationQueryKey,
-  virtualMachinesQueryKey,
   type ConsoleAutomationStates
 } from './virtual-machine-cache'
 import { startVirtualMachineStream, type VirtualMachineStreamStatus } from './virtual-machine-event-stream'
@@ -38,7 +38,7 @@ export const VirtualMachineEventsProvider = ({
   const [status, setStatus] = useState<VirtualMachineStreamStatus>('connecting')
 
   const patch = useEffectEvent((event: Parameters<typeof applyEventToMachines>[1]) => {
-    queryClient.setQueryData<VirtualMachineList | undefined>(virtualMachinesQueryKey, current =>
+    queryClient.setQueryData<VirtualMachineList | undefined>(virtualMachineListQueryKey, current =>
       applyEventToMachines(current, event)
     )
     queryClient.setQueryData<ConsoleAutomationStates | undefined>(consoleAutomationQueryKey, current =>

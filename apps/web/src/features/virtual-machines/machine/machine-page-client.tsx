@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -19,26 +19,33 @@ import {
 import { isVirtualMachineOn } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
+import { useShellUser } from '@/shared/model/shell-user-context'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
+import { usePinnedConsole } from '@/shared/ui/console-player/pinned-console-context'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
+import { StateView } from '@/shared/ui/state-view'
 import {
   ConfirmVirtualMachineActionDialog,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
+import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
 import { AdoptMachineDialog } from '../admin/adopt-machine-dialog'
 import { ownerName } from '../admin/raw-machine-model'
+import { ReleaseMachineDialog } from '../admin/release-machine-dialog'
 import { useMachineOwnership } from '../admin/use-machine-ownership'
 import { VmDockedConsole } from '../console/vm-docked-console'
 import { MachineMoreMenu } from '../provisioning/delete-machine-dialog'
 import { MachineDevicesSection } from './devices/machine-devices-section'
+import { domainFacts } from './domain-facts'
 import { MachineHealthSection } from './health/machine-health-section'
 import { MachineDetailsDialog } from './machine-details-dialog'
 import { MachineLayout, type MachineIdentity } from './machine-layout'
 import { MachinePerformanceSection } from './machine-performance-section'
+import { MachinePlatformSection } from './machine-platform-sections'
 import { MachinePowerMenu } from './machine-power-menu'
 import { MachineViewSkeleton } from './machine-section-loading'
 import {
@@ -74,6 +81,7 @@ type MachineFrameState = {
   accounts: readonly VirtualMachineAccount[]
   editDetails: () => void
   changeOwner: (mode: 'adopt' | 'transfer') => void
+  release: () => void
 }
 
 const MachineFrameContext = createContext<MachineFrameState | null>(null)
@@ -94,6 +102,8 @@ export type MachineFrameProps = {
   /** Administrators see the owner and may change it. */
   accounts?: readonly VirtualMachineAccount[]
   isAdmin?: boolean
+  /** The signed-in account. An administrator's console stays closed on a machine that is not theirs until they open it. */
+  viewerUserId?: string
   /** Where an administrator goes when the host refuses the console channel. */
   hostHref?: string
   /** Whether the page subscribes to the live stream. Previews turn it off. */
@@ -111,12 +121,14 @@ const FrameContent = ({
   view: shownView,
   accounts = [],
   isAdmin = false,
+  viewerUserId,
   hostHref,
   viewer,
   children
 }: Omit<MachineFrameProps, 'live'>) => {
   const t = useTranslations('virtualMachines.machine')
-  const tAction = useTranslations('virtualMachines.admin.action')
+  const tAdmin = useTranslations('virtualMachines.admin')
+  const actionLabel = useVirtualMachineActionLabels()
   const navigation = useTranslations('shell.navigation')
   const routeView = useRouteMachineView(views)
   const view = shownView ?? routeView
@@ -126,7 +138,19 @@ const FrameContent = ({
   const { machine, host } = useLiveMachine(detail)
   const [confirming, setConfirming] = useState<ConfirmedVirtualMachineAction | null>(null)
   const [editing, setEditing] = useState(false)
+  const [releasing, setReleasing] = useState(false)
   const [ownerDialog, setOwnerDialog] = useState<'adopt' | 'transfer' | null>(null)
+  const pinnedId = usePinnedConsole()?.pinnedId
+  // Opening a console takes a session and is logged, so looking at someone else's machine does not open one.
+  const mine = !isAdmin || machine.ownerUserId === viewerUserId
+  const [consoleOpen, setConsoleOpen] = useState(false)
+  // Once open it stays, whatever happens to the machine's owner or to a console restored from the mini-player.
+  if (!consoleOpen && (mine || pinnedId === `vm:${machine.hostId}/${machine.uuid}`)) setConsoleOpen(true)
+  // Every owned machine is in Machines; one without an owner is only in the administration list.
+  const parent =
+    machine.ownerUserId === null
+      ? { label: tAdmin('machine.section'), href: '/virtual-machines/machines' }
+      : { label: navigation('pages.machines'), href: '/machines' }
   const name = virtualMachineName(machine)
   const inFlight = runner.shutdownInFlight(machine)
   const stuck = runner.shutdownExpired(machine) && isVirtualMachineOn(machine.state) && abilities.stop
@@ -138,7 +162,7 @@ const FrameContent = ({
     name,
     icon: machine.icon ?? machine.osIcon,
     host: host.name,
-    breadcrumbs: [{ label: navigation('groups.virtualMachines') }],
+    breadcrumbs: machine.ownerUserId === null ? [{ label: navigation('groups.virtualMachines') }, parent] : [parent],
     refresh: (
       <PlatformPageRefreshButton
         isRefreshing={refresh.isRefreshing}
@@ -161,6 +185,17 @@ const FrameContent = ({
   }
 
   let screen: ReactNode = viewer
+  if (!screen && abilities.openConsole && !consoleOpen) {
+    screen = (
+      <StateView
+        scope='grid'
+        kind='not-applicable'
+        title={t('consoleClosed.title')}
+        description={t('consoleClosed.description')}
+        actions={[{ label: tAdmin('menu.openConsole'), onClick: () => setConsoleOpen(true) }]}
+      />
+    )
+  }
   if (!screen && abilities.openConsole) {
     screen = (
       <VmDockedConsole
@@ -192,15 +227,18 @@ const FrameContent = ({
     isAdmin,
     accounts,
     editDetails: () => setEditing(true),
-    changeOwner: setOwnerDialog
+    changeOwner: setOwnerDialog,
+    release: () => setReleasing(true)
   }
 
   return (
     <MachineFrameContext value={frame}>
-      <RememberMachine
-        hostId={machine.hostId}
-        uuid={machine.uuid}
-      />
+      {consoleOpen ? (
+        <RememberMachine
+          hostId={machine.hostId}
+          uuid={machine.uuid}
+        />
+      ) : null}
       <MachineLayout
         identity={identity}
         views={views}
@@ -218,11 +256,19 @@ const FrameContent = ({
             <MachineMoreMenu
               machine={machine}
               canDelete={abilities.delete}
+              afterDelete={parent.href}
             />
           </>
         }
       >
         <HostReadStatusNotices hosts={[host]} />
+        {isAdmin && machine.warning ? (
+          <Notice
+            tone='warning'
+            title={tAdmin('machines.grid.warningLabel')}
+            description={tAdmin('machines.grid.warningMessage', { message: machine.warning.message })}
+          />
+        ) : null}
         {stuck ? (
           <Notice
             tone='warning'
@@ -235,7 +281,7 @@ const FrameContent = ({
                 disabled={busy}
                 onClick={() => setConfirming('force-off')}
               >
-                {tAction('force-off')}
+                {actionLabel('force-off')}
               </Button>
             }
           />
@@ -268,6 +314,12 @@ const FrameContent = ({
           onClosed={() => setOwnerDialog(null)}
         />
       ) : null}
+      <ReleaseMachineDialog
+        machine={releasing ? machine : null}
+        accounts={accounts}
+        ownership={ownership}
+        onClose={() => setReleasing(false)}
+      />
     </MachineFrameContext>
   )
 }
@@ -282,6 +334,24 @@ export const MachineFrame = ({ live = true, ...props }: MachineFrameProps) => (
   </VirtualMachineEventsProvider>
 )
 
+/** The identifiers and platform facts administrators see on the overview. The facts follow once the XML is read. */
+export const MachineTechnicalDetails = ({ xml }: { xml?: RawMachineXml }) => {
+  const t = useTranslations('virtualMachines.admin.machine.identity')
+  const { machine } = useMachineFrame()
+  const facts = useMemo(() => (xml && 'xml' in xml ? domainFacts(xml.xml.xml) : null), [xml])
+  return (
+    <MachinePlatformSection
+      facts={facts}
+      identityFields={[
+        { label: t('uuid'), value: machine.uuid, copyValue: machine.uuid, code: true },
+        { label: t('name'), value: machine.name, copyValue: machine.name },
+        { label: t('displayName'), value: machine.displayName },
+        { label: t('persistent'), value: t(machine.persistent ? 'yes' : 'no') }
+      ]}
+    />
+  )
+}
+
 export type MachineSectionsProps = {
   view: VirtualMachineView
   xml?: RawMachineXml
@@ -289,6 +359,8 @@ export type MachineSectionsProps = {
   links?: MachineHardwareLinks
   /** The activity table, rendered on the server. */
   activity?: ReactNode
+  /** The overview's technical details, for administrators. */
+  technical?: ReactNode
   /** The requested section is not one this account can open. */
   viewUnavailable?: boolean
 }
@@ -299,10 +371,15 @@ export const MachineSections = ({
   xml = { failed: true },
   links,
   activity,
+  technical,
   viewUnavailable = false
 }: MachineSectionsProps) => {
   const t = useTranslations('virtualMachines.machine')
-  const { detail, machine, host, runner, abilities, isAdmin, accounts, editDetails, changeOwner } = useMachineFrame()
+  const { detail, machine, host, runner, abilities, isAdmin, accounts, editDetails, changeOwner, release } =
+    useMachineFrame()
+  // Libvirt keeps no definition for a transient machine, so there is nothing to edit.
+  const editable = abilities.editDetails && abilities.viewBackendDetails && machine.persistent
+  const facts = useMemo(() => (isAdmin && 'xml' in xml ? domainFacts(xml.xml.xml) : null), [isAdmin, xml])
   return (
     <>
       {viewUnavailable ? <Notice title={t('viewUnavailable')} /> : null}
@@ -317,12 +394,14 @@ export const MachineSections = ({
             onEdit={editDetails}
             onChangeOwner={isAdmin ? () => changeOwner('transfer') : undefined}
             onAdopt={isAdmin ? () => changeOwner('adopt') : undefined}
+            onRelease={isAdmin ? release : undefined}
           />
           <MachinePerformanceSection
             hostId={machine.hostId}
             uuid={machine.uuid}
             state={machine.state}
           />
+          {isAdmin ? technical : null}
         </>
       ) : null}
       {view === 'console' ? (
@@ -334,7 +413,7 @@ export const MachineSections = ({
           initial={detail.console}
         />
       ) : null}
-      {view === 'xml' && !(isAdmin && abilities.editDetails) ? <MachineXmlSection xml={xml} /> : null}
+      {view === 'xml' && !(isAdmin && editable) ? <MachineXmlSection xml={xml} /> : null}
       {view === 'recovery' ? (
         <MachineRecoverySection
           machine={machine}
@@ -344,14 +423,15 @@ export const MachineSections = ({
       ) : null}
       {view === 'snapshots' && abilities.manageSnapshots ? <MachineSnapshotsSection machine={machine} /> : null}
       {view === 'health' ? <MachineHealthSection machine={machine} /> : null}
-      {view === 'devices' || (view === 'xml' && isAdmin && abilities.editDetails) ? (
+      {view === 'devices' || (view === 'xml' && isAdmin && editable) ? (
         <MachineDevicesSection
           machine={machine}
           host={host}
           links={links}
           allowXml={isAdmin}
           initialDomainXml={view === 'xml'}
-          editable={abilities.editDetails && abilities.viewBackendDetails}
+          editable={editable}
+          facts={facts}
         />
       ) : null}
       {view === 'activity' ? activity : null}
@@ -360,12 +440,25 @@ export const MachineSections = ({
 }
 
 /** The section's skeleton while its data loads; the frame above it stays. */
-export const MachineSectionLoading = () => <MachineViewSkeleton view={useRouteMachineView(virtualMachineViews)} />
+export const MachineSectionLoading = () => (
+  <MachineViewSkeleton
+    view={useRouteMachineView(virtualMachineViews)}
+    administration={useShellUser()?.isPlatformAdmin}
+  />
+)
 
 export type MachinePageProps = Omit<MachineFrameProps, 'children' | 'view'> & MachineSectionsProps
 
 /** A virtual machine's whole page in one piece, for previews and tests: the frame with one section. */
-export const MachinePageClient = ({ view, xml, links, activity, viewUnavailable, ...frame }: MachinePageProps) => (
+export const MachinePageClient = ({
+  view,
+  xml,
+  links,
+  activity,
+  technical = <MachineTechnicalDetails xml={xml} />,
+  viewUnavailable,
+  ...frame
+}: MachinePageProps) => (
   <MachineFrame
     {...frame}
     view={view}
@@ -375,6 +468,7 @@ export const MachinePageClient = ({ view, xml, links, activity, viewUnavailable,
       xml={xml}
       links={links}
       activity={activity}
+      technical={technical}
       viewUnavailable={viewUnavailable}
     />
   </MachineFrame>

@@ -3,8 +3,10 @@ export const mfaSetupPath = '/account/mfa-setup'
 export const usageSetupPath = '/account/usage-setup'
 
 // Only console pages are valid sign-in destinations. Public hooks, API routes and auth
-// callbacks can carry credentials or have side effects when visited.
-const consolePage = /^\/(?:apps|automations|devices|help|platform|preferences|runtime|security|system|viewer)(?:\/|$)/
+// callbacks can carry credentials or have side effects when visited. The roots of removed pages stay while
+// `next.config.js` redirects them.
+const consolePage =
+  /^\/(?:admin|automations|help|machines|platform|preferences|registry|runtime|security|viewer|virtual-machines|apps|devices|system)(?:\/|$)/
 
 export function safeReturnPath(value: string | null | undefined) {
   if (!value?.startsWith('/') || value.startsWith('//') || /[\\\p{Cc}]/u.test(value)) return undefined

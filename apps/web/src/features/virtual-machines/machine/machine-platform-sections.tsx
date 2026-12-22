@@ -74,7 +74,7 @@ export const MachinePlatformSection = ({
   )
 }
 
-/** The resources and identity that matter at a glance, shared by both machine pages. */
+/** The resources and identity that matter at a glance. */
 export const MachineOverviewFacts = ({
   machine,
   fields

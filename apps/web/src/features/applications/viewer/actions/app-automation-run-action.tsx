@@ -20,6 +20,7 @@ import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
@@ -90,14 +91,16 @@ export const AppAutomationRunAction = ({
     mutationPending.current = true
     setRunning(true)
     try {
-      const result = await runAutomationAction(selectedWorkflow.id, {
-        targetDeviceId: app.id,
-        ...inputs.payload,
-        ...(canPinProfile
-          ? { profileMode, profileName: profileName.trim() || 'default' }
-          : { useCurrentProfile: true }),
-        startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running'
-      })
+      const result = unwrapActionResult(
+        await runAutomationAction(selectedWorkflow.id, {
+          targetDeviceId: app.id,
+          ...inputs.payload,
+          ...(canPinProfile
+            ? { profileMode, profileName: profileName.trim() || 'default' }
+            : { useCurrentProfile: true }),
+          startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running'
+        })
+      )
       if ('staleInputs' in result) {
         inputs.setValues({})
         retry()

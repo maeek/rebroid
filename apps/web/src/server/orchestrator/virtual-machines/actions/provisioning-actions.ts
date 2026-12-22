@@ -9,8 +9,8 @@ import { authorizeVirtualMachines } from '../caller'
 import { machineProvisioningClient as client } from '../provisioning-client'
 import { machineNameInput, recipeInput } from '../recipe-input'
 import type {
-  VirtualMachineActionResponse,
   VirtualMachineCreateInput,
+  VirtualMachineCreateResponse,
   VirtualMachineDeleteInput,
   VirtualMachineDeleteResult,
   VirtualMachineTemplate,
@@ -56,7 +56,7 @@ const deleteInput = z.strictObject({
 
 /** Creates a machine from a recipe, or from the XML its preview made. Administrators only. */
 export const createVirtualMachineAction = async (hostId: string, machine: VirtualMachineCreateInput) =>
-  runSafeAction<VirtualMachineActionResponse>(
+  runSafeAction<VirtualMachineCreateResponse>(
     async () => {
       const { caller, maxOpenMachines } = await authorizeVirtualMachines('admin')
       const input = parseActionInput(createInput, { hostId, machine })
@@ -70,7 +70,7 @@ export const createVirtualMachineFromTemplateAction = async (
   templateId: string,
   machine: { displayName?: string | null; start: boolean }
 ) =>
-  runSafeAction<VirtualMachineActionResponse>(
+  runSafeAction<VirtualMachineCreateResponse>(
     async () => {
       const { caller, maxOpenMachines } = await authorizeVirtualMachines('create')
       const input = parseActionInput(fromTemplateInput, { templateId, machine })

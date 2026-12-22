@@ -79,6 +79,7 @@ const renderPage = (props: Partial<MachinePageProps> & { abilities?: VirtualMach
       views={machineViewsFor(abilities, abilities === admin)}
       view='overview'
       isAdmin={abilities === admin}
+      viewerUserId='ada'
       accounts={previewAccounts}
       live={false}
       {...props}

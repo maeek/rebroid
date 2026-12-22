@@ -7,11 +7,11 @@ import { panelSurfaceClassName } from '@/components/ui/surface'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
+import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { DetailTableSection } from '../admin/detail-table-section'
 import { poolHref } from '../admin/inventory-model'
 import { networkHref } from '../admin/network-model'
-import { rawMachinePath } from '../admin/raw-machines-grid'
 import {
   attentionItems,
   attentionLimit,
@@ -139,7 +139,7 @@ const SummaryCard = ({
 }
 
 const itemHref = (item: AttentionItem) => {
-  if (item.kind === 'machine') return rawMachinePath(item.machine)
+  if (item.kind === 'machine') return virtualMachineHref(item.machine.hostId, item.machine.uuid)
   if (item.kind === 'network') return networkHref(item.network)
   return poolHref(item.pool)
 }

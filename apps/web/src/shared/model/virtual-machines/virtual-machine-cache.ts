@@ -6,9 +6,6 @@ import type {
   VirtualMachineStreamEvent
 } from '@/shared/contracts/virtual-machines'
 
-/** The machine list and host read states every VM page reads, kept current by the live stream. */
-export const virtualMachinesQueryKey = ['virtual-machines', 'machines'] as const
-
 /** Which machines an automation holds the console of, keyed by `consoleAutomationKey`. */
 export const consoleAutomationQueryKey = ['virtual-machines', 'console-automation'] as const
 

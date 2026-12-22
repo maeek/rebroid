@@ -4,7 +4,6 @@ import {
   parseVirtualMachineRecentId,
   virtualMachineHref,
   legacyVirtualMachineView,
-  rawVirtualMachineViewHref,
   virtualMachineRecentId,
   virtualMachineViewHref
 } from './virtual-machine-links'
@@ -16,11 +15,10 @@ describe('virtual machine links', () => {
     expect(virtualMachineHref('lab 2', uuid)).toBe(`/machines/vm/lab%202/${uuid}`)
   })
 
-  it('links each section of the machine page and of the administration page', () => {
+  it('links each section of the machine page', () => {
     expect(virtualMachineViewHref('local', uuid, 'devices')).toBe(`/machines/vm/local/${uuid}/devices`)
     expect(virtualMachineViewHref('local', uuid, 'activity')).toBe(`/machines/vm/local/${uuid}?view=activity`)
-    expect(rawVirtualMachineViewHref('local', uuid, 'xml')).toBe(`/virtual-machines/machines/local/${uuid}/xml`)
-    expect(rawVirtualMachineViewHref('local', uuid)).toBe(`/virtual-machines/machines/local/${uuid}`)
+    expect(virtualMachineViewHref('local', uuid)).toBe(`/machines/vm/local/${uuid}`)
   })
 
   it('maps the removed hardware and edit sections to devices', () => {

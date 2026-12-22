@@ -287,10 +287,7 @@
       "defaultPlaceholder": "Default"
     },
     "containerRuntime": {
-      "image": "Image",
-      "imageDescription": "Container image used to boot this managed app runtime.",
-      "arguments": "Container arguments",
-      "argumentsDescription": "Optional Docker Cmd override. Use a long-running command for images that would otherwise exit immediately, for example sleep infinity."
+      "arguments": "Container arguments"
     },
     "deviceForm": {
       "defaultTag": "Default",

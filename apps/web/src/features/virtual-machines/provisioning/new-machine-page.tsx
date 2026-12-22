@@ -16,7 +16,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { createVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
@@ -32,6 +31,7 @@ import { draftProblems, initialDraft, recipeOf, type RecipeDraft } from './recip
 import { RecipeForm } from './recipe-form'
 import { SaveTemplateDialog } from './save-template-dialog'
 import { useCreationOptions } from './use-creation-options'
+import { useMachineCreatedToast } from './use-machine-created-toast'
 import type { VirtualMachineCreationOptions } from '@/shared/contracts/virtual-machines'
 
 export type NewMachineHost = { id: string; name: string; connected: boolean }
@@ -169,6 +169,7 @@ const CreateForm = ({
   const [templateOpen, setTemplateOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
+  const reportCreated = useMachineCreatedToast()
 
   const hostName = hostNameOverride ?? (machineNameFrom(displayName) || machineNameFrom(t(`presets.${draft.osPreset}`)))
   const hostNameInvalid = !virtualMachineNamePattern.test(hostName)
@@ -194,12 +195,7 @@ const CreateForm = ({
       }
       const { machine } = result.data
       await queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
-      toast({
-        title: start
-          ? t('createdStarting', { name: machine.displayName ?? machine.name })
-          : t('created', { name: machine.displayName ?? machine.name }),
-        variant: 'success'
-      })
+      reportCreated(result.data, start)
       setXmlOpen(false)
       router.push(virtualMachineViewHref(machine.hostId, machine.uuid))
     } finally {
@@ -313,10 +309,23 @@ const CreateForm = ({
   )
 }
 
+export const NewMachineHeader = () => {
+  const t = useTranslations('virtualMachines.provisioning')
+  const tNew = useTranslations('virtualMachines.newMachine')
+  return (
+    <PageHeader
+      section={{ label: t('machines'), href: '/machines' }}
+      trail={[{ label: t('title'), href: '/machines/new/vm' }]}
+      breadcrumbLabel={tNew('scratch')}
+      title={t('title')}
+      description={t('description')}
+    />
+  )
+}
+
 /** Creating a virtual machine from scratch: plain choices first, every libvirt detail one click away. */
 export const NewMachinePage = ({ hosts }: { hosts: readonly NewMachineHost[] }) => {
   const t = useTranslations('virtualMachines.provisioning')
-  const tNew = useTranslations('virtualMachines.newMachine')
   const failureText = useFailureText()
   const [hostId, setHostId] = useState<string | null>(
     () => hosts.find(host => host.connected)?.id ?? hosts[0]?.id ?? null
@@ -324,13 +333,7 @@ export const NewMachinePage = ({ hosts }: { hosts: readonly NewMachineHost[] }) 
   const query = useCreationOptions(hostId)
   return (
     <StandardPage>
-      <PageHeader
-        section={{ label: t('machines'), href: '/machines' }}
-        trail={[{ label: t('title'), href: '/machines/new/vm' }]}
-        breadcrumbLabel={tNew('scratch')}
-        title={t('title')}
-        description={t('description')}
-      />
+      <NewMachineHeader />
       <PageContent>
         {query.isPending && hostId ? <LoadingForm /> : null}
         {query.isError ? (

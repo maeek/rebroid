@@ -15,4 +15,5 @@ Administration is grouped by backend (Docker, Virtual machines, Android) and by 
 - Device routes move from `/devices` to `/machines/android` and `/machines/external`, and `/apks` moves to `/registry`, with permanent redirects.
 - A failure in one domain's list read never fails the Machines page: that kind shows a notice and the others render.
 - Shared UI pieces (state badge, list item, console player) are extracted when two kinds need them, as ADR-0002 says. Domain types aren't widened to fit the list.
+- A virtual machine has one detail page, `/machines/vm/{hostId}/{uuid}`, for its owner and for administrators, who see it for unowned and other people's machines too, with the owner, technical and definition controls. The admin area keeps only the raw list, and the addresses of its former detail page redirect. (Amended 2026-12-21: administrators used to have a second detail page.)
 - Each new kind adds a kind entry, a list mapper and its own pages. It never changes another kind's code.

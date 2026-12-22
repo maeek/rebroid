@@ -1,3 +1,4 @@
+import { ShellUserProvider } from '@/shared/model/shell-user-context'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
@@ -7,11 +8,13 @@ import { StateView } from '@/shared/ui/state-view'
 export const PageFailurePreview = ({ kind }: { kind: 'unavailable' | 'not-found' | 'error' }) => {
   if (kind === 'unavailable')
     return (
-      <PlatformRouteUnavailable
-        title='Images'
-        description='Local images available to application containers, custom runtimes, and platform sidecars.'
-        section={{ label: 'Runtime' }}
-      />
+      <ShellUserProvider user={{ name: 'Admin', avatarDataUrl: null, isPlatformAdmin: true }}>
+        <PlatformRouteUnavailable
+          title='Images'
+          description='Local images available to application containers, custom runtimes, and platform sidecars.'
+          section={{ label: 'Runtime' }}
+        />
+      </ShellUserProvider>
     )
   return (
     <StandardPage>

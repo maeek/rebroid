@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { virtualMachineSearchArtwork } from '@/shared/contracts/workspace-search'
 import { SearchResultArtwork } from './search-result-artwork'
 
 // eslint-disable-next-line testing-library/no-node-access -- The decorative icon is hidden from assistive technology.
@@ -28,5 +29,15 @@ describe('SearchResultArtwork', () => {
       <SearchResultArtwork item={{ key: 'c', title: 'Pliki', detail: '', navigation: 'section', category: 'files' }} />
     )
     expect(icon(container)).toContain('tabler-icon-folder')
+  })
+
+  it("shows a virtual machine's own icon, not the external device artwork", () => {
+    const { container } = render(
+      <SearchResultArtwork
+        item={{ key: 'd', title: 'build-01', detail: '', artwork: virtualMachineSearchArtwork('ubuntu') }}
+      />
+    )
+    // eslint-disable-next-line testing-library/no-node-access, testing-library/no-container -- The decorative icon is hidden from assistive technology.
+    expect(container.querySelector('[data-machine-icon]')).toHaveAttribute('data-machine-icon', 'ubuntu')
   })
 })

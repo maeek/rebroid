@@ -186,41 +186,35 @@ const RecoverySkeleton = () => (
   </>
 )
 
-const ConsoleSkeleton = ({ player }: { player: boolean }) => (
-  <>
-    {player ? <Skeleton className='aspect-video max-h-[60vh] w-full rounded-panel' /> : null}
-    <Section
-      surface='panel'
-      title={<TitleSkeleton width='w-24' />}
-    >
-      <DetailFields
-        loading
-        fields={loadingDetailFields(4)}
-      />
-    </Section>
-  </>
+const ConsoleSkeleton = () => (
+  <Section
+    surface='panel'
+    title={<TitleSkeleton width='w-24' />}
+  >
+    <DetailFields
+      loading
+      fields={loadingDetailFields(4)}
+    />
+  </Section>
 )
 
 /**
- * The skeleton of one machine section, shaped like the section it stands in for. `administration` marks the
- * administration page, whose overview adds the technical details and whose console section carries its own player.
+ * The skeleton of one machine section, shaped like the section it stands in for. Administrators edit the XML in the
+ * hardware editor, and their overview adds the technical details.
  */
 export const MachineViewSkeleton = ({
   view,
-  administration = false,
-  editableXml = administration
+  administration = false
 }: {
   view: VirtualMachineView
   administration?: boolean
-  /** XML opens in the hardware editor for those who may edit it. */
-  editableXml?: boolean
 }) => {
-  if (view === 'devices' || (view === 'xml' && editableXml)) return <MachineHardwareSkeleton />
+  if (view === 'devices' || (view === 'xml' && administration)) return <MachineHardwareSkeleton />
   if (view === 'xml') return <CodePanelSkeleton />
   if (view === 'health') return <HealthSkeleton />
   if (view === 'snapshots') return <SnapshotsSkeleton />
   if (view === 'recovery') return <RecoverySkeleton />
-  if (view === 'console') return <ConsoleSkeleton player={administration} />
+  if (view === 'console') return <ConsoleSkeleton />
   if (view === 'activity') return <TableSkeleton />
   return <OverviewSkeleton technical={administration} />
 }

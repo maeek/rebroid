@@ -162,18 +162,12 @@ export const AppManageEnvironmentSection = ({
       {canChangeContainerArgs ? (
         <SettingsBlock>
           <AppContainerRuntimeSection
-            contentClassName='gap-4'
-            containerImage={containerImage}
-            showContainerImage={false}
-            containerImageMode='readonly'
-            showContainerArgs
-            collapsibleArgs
-            containerArgsLabel={t('runtimeArguments')}
-            containerArgsValue={containerArgs}
-            containerArgsModified={containerArgsModified}
-            onContainerArgsChange={onContainerArgsChange}
-            containerArgsDescription={isRedroid ? t('argsRedroid') : t('argsGeneric')}
-            containerArgsPlaceholder={isRedroid ? 'androidboot.redroid_fps=30' : 'sleep infinity'}
+            label={t('runtimeArguments')}
+            value={containerArgs}
+            modified={containerArgsModified}
+            onChange={onContainerArgsChange}
+            description={isRedroid ? t('argsRedroid') : t('argsGeneric')}
+            placeholder={isRedroid ? 'androidboot.redroid_fps=30' : 'sleep infinity'}
           />
         </SettingsBlock>
       ) : null}

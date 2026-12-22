@@ -1,6 +1,7 @@
 import { createRef } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { actionOk, type ActionResult } from '@/shared/actions/action-result'
 import { AiAgentToolsSection } from './ai-agent-tools-section'
 import { useAiAgentChatSession } from './use-ai-agent-chat-session'
 import type { ChatTurn } from './ai-agent-chat-utils'
@@ -264,11 +265,13 @@ describe('AiAgentToolsSection', () => {
 
   it('renders generated contextual suggestions when enabled', async () => {
     const generatePromptSuggestions = vi.fn<
-      (input: SuggestAdHocAiPromptsInput) => Promise<{ suggestions: AiPromptSuggestion[] }>
+      (input: SuggestAdHocAiPromptsInput) => Promise<ActionResult<{ suggestions: AiPromptSuggestion[] }>>
     >(() =>
-      Promise.resolve({
-        suggestions: [{ id: 'dynamic', label: 'Dynamic chip', prompt: 'Inspect the current screen.' }]
-      })
+      Promise.resolve(
+        actionOk({
+          suggestions: [{ id: 'dynamic', label: 'Dynamic chip', prompt: 'Inspect the current screen.' }]
+        })
+      )
     )
     const deviceModel = {
       id: 'device',
@@ -369,8 +372,8 @@ describe('AiAgentToolsSection', () => {
 
   it('uses static suggestions when contextual generation is disabled', () => {
     const generatePromptSuggestions = vi.fn<
-      (input: SuggestAdHocAiPromptsInput) => Promise<{ suggestions: AiPromptSuggestion[] }>
-    >(() => Promise.resolve({ suggestions: [] }))
+      (input: SuggestAdHocAiPromptsInput) => Promise<ActionResult<{ suggestions: AiPromptSuggestion[] }>>
+    >(() => Promise.resolve(actionOk({ suggestions: [] })))
     vi.mocked(useAiAgentChatSession).mockReturnValue(
       chatSession({
         modelSettings: {

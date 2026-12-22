@@ -47,7 +47,6 @@
     "edit": "Edytuj: {label}"
   },
   "platformUnavailable": {
-    "back": "Przejdź do przeglądu",
     "title": "Nie można połączyć się z usługą środowiska uruchomieniowego",
     "description": "Spróbuj ponownie za chwilę. Jeśli usługa nadal będzie niedostępna, skontaktuj się z administratorem."
   },

@@ -3,6 +3,7 @@ import { fireEvent, render as renderTree, screen, waitFor, within } from '@testi
 import { beforeAll, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { ExternalWorkflowRun } from './external-workflow-run'
 import type { RunnableAutomationOption } from '@/shared/contracts/automation'
@@ -77,7 +78,7 @@ it('discards entered values on a revision change and submits new values with the
   expect(screen.getByLabelText('pin')).toHaveValue('')
   expect(screen.getByLabelText('pin')).toHaveAttribute('type', 'text')
   fireEvent.change(screen.getByLabelText('pin'), { target: { value: 'public fixture' } })
-  vi.mocked(runAutomationAction).mockResolvedValue({ staleInputs: true })
+  vi.mocked(runAutomationAction).mockResolvedValue(actionOk({ staleInputs: true }))
   fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
   await waitFor(() =>
     expect(runAutomationAction).toHaveBeenCalledExactlyOnceWith('workflow', {
@@ -88,4 +89,20 @@ it('discards entered values on a revision change and submits new values with the
     })
   )
   expect(await screen.findByText(/Workflow inputs changed/)).toBeVisible()
+})
+
+it('shows why the server refused the run', async () => {
+  vi.mocked(runAutomationAction).mockResolvedValue(
+    actionError({ message: 'The verified attachment changed. Open the device viewer again.', code: 'conflict' })
+  )
+  render(
+    <ExternalWorkflowRun
+      deviceId='phone'
+      attachmentId='attachment'
+      initialWorkflowId='workflow'
+      workflows={[{ id: 'workflow', name: 'Inventory', inputRevision: 1, inputs: [] }]}
+    />
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))
+  expect(await screen.findByText(/The verified attachment changed/)).toBeVisible()
 })

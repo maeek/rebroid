@@ -1,6 +1,7 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { listAdHocAiAutomationRunHistoryAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import {
   collectLatestRunSequences,
   mergeHistoryTurns,
@@ -31,8 +32,8 @@ export const useAiAgentHistory = ({
     queryFn: async () => {
       const version = conversationVersionRef.current
       const history = attachmentId
-        ? await listAdHocAiAutomationRunHistoryAction(appId, 20, attachmentId)
-        : await listAdHocAiAutomationRunHistoryAction(appId, 20)
+        ? unwrapActionResult(await listAdHocAiAutomationRunHistoryAction(appId, 20, attachmentId))
+        : unwrapActionResult(await listAdHocAiAutomationRunHistoryAction(appId, 20))
       // A conversation that was reset meanwhile keeps its own turns.
       if (version !== conversationVersionRef.current) return true
       const orderedTurns = sortChatTurnsByRunCreatedAt(history.map(item => chatTurnFromRun(item.run, item.events)))

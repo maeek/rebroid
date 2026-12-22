@@ -40,6 +40,18 @@ describe('automation YAML schema', () => {
     ])
   })
 
+  it('accepts a retired run context key of a saved workflow without suggesting it', () => {
+    type KeySchema = { anyOf: { enum: string[]; doNotSuggest?: boolean }[] }
+    type ValueRef = { oneOf: { properties: { source: { enum: string[] }; key: KeySchema } }[] }
+    const steps = stepVariants(buildAutomationYamlSchema(commands)) as { properties: { value?: ValueRef } }[]
+    const variants = steps.find(step => step.properties.value)?.properties.value?.oneOf ?? []
+    const runContext = variants.find(variant => variant.properties.source.enum.includes('runContext'))
+    const [offered, retired] = runContext?.properties.key.anyOf ?? []
+    expect(offered.enum).toContain('targetDeviceId')
+    expect(offered.enum).not.toContain('device.packageName')
+    expect(retired).toEqual({ enum: ['device.packageName'], doNotSuggest: true })
+  })
+
   it('offers typed workflow input references on string data fields', () => {
     const schema = buildAutomationYamlSchema([
       { ...commands[0], uses: 'assert.textExists', inputSchema: { properties: { text: { type: 'string' } } } }

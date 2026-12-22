@@ -18,7 +18,7 @@ import {
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { loadMachineHardwareLinks } from '../hardware-links.server'
 import { loadMachineXml } from '../machine-xml.server'
-import { MachineFrame, MachinePageFailure, MachineSections } from './machine-page-client'
+import { MachineFrame, MachinePageFailure, MachineSections, MachineTechnicalDetails } from './machine-page-client'
 import { MachinePageLoading } from './machine-page-loading'
 import type { AuditSearchParams } from '@/shared/contracts/audit'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
@@ -68,6 +68,7 @@ const FrameContent = async ({ params, children }: { params: MachineRouteParams; 
       abilities={abilities}
       views={machineViewsFor(abilities, user.isPlatformAdmin)}
       isAdmin={user.isPlatformAdmin}
+      viewerUserId={user.id}
       accounts={accounts}
       hostHref={user.isPlatformAdmin ? `/virtual-machines/hosts/${encodeURIComponent(hostId)}` : undefined}
     >
@@ -91,6 +92,11 @@ const machineOf = async (hostId: string, uuid: string) => {
   const read = await readMachinePage(hostId, uuid)
   return read?.ok ? read.data.machine : null
 }
+
+/** Streams in after the overview, which does not wait for the domain XML. */
+const TechnicalDetails = async ({ hostId, uuid }: { hostId: string; uuid: string }) => (
+  <MachineTechnicalDetails xml={await loadMachineXml(hostId, uuid)} />
+)
 
 /** One section of `/machines/vm/<hostId>/<uuid>[/<subpage>]`, below the frame its layout keeps. */
 export const VirtualMachinePageEntry = async ({
@@ -126,16 +132,15 @@ export const VirtualMachinePageEntry = async ({
     requested = asked
   }
 
-  const needsMachine = (user.isPlatformAdmin && (view === 'devices' || view === 'xml')) || view === 'activity'
+  const administersHardware = user.isPlatformAdmin && (view === 'devices' || view === 'xml')
+  const needsMachine = administersHardware || view === 'activity'
   const [xml, machine, loaded] = await Promise.all([
-    view === 'xml' || view === 'recovery' ? loadMachineXml(hostId, uuid) : undefined,
+    // The hardware editor reads platform facts from the XML; XML and Recovery show it.
+    view === 'xml' || view === 'recovery' || administersHardware ? loadMachineXml(hostId, uuid) : undefined,
     needsMachine ? machineOf(hostId, uuid) : null,
     view === 'activity' ? loadApplicationActivity(`${hostId}/${uuid}`, search, 'virtual_machine') : undefined
   ])
-  const links =
-    machine && user.isPlatformAdmin && (view === 'devices' || view === 'xml')
-      ? await loadMachineHardwareLinks(machine)
-      : undefined
+  const links = machine && administersHardware ? await loadMachineHardwareLinks(machine) : undefined
   let activity: ReactNode
   if (loaded) {
     activity = renderActivity({
@@ -155,6 +160,16 @@ export const VirtualMachinePageEntry = async ({
       xml={xml}
       links={links}
       activity={activity}
+      technical={
+        user.isPlatformAdmin && view === 'overview' ? (
+          <Suspense fallback={<MachineTechnicalDetails />}>
+            <TechnicalDetails
+              hostId={hostId}
+              uuid={uuid}
+            />
+          </Suspense>
+        ) : undefined
+      }
       viewUnavailable={requested !== undefined && requested !== view}
     />
   )

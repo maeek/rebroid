@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { IconEdit, IconUserCheck } from '@tabler/icons-react'
+import { IconEdit, IconUserCheck, IconUserMinus } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -52,21 +52,25 @@ export const MachineOverviewSection = ({
   ownerLabel,
   onEdit,
   onChangeOwner,
-  onAdopt
+  onAdopt,
+  onRelease
 }: {
   runner: VirtualMachineActionRunner
   machine: Machine
   host: HostReadStatus
   abilities: VirtualMachineAbilities
-  /** The owner's name, for administrators; null hides the row. */
+  /** The owner's name, for administrators; null when the account is not known, undefined hides the row. */
   ownerLabel: string | null | undefined
   onEdit: () => void
   /** Offered to administrators only. */
   onChangeOwner?: () => void
   /** Offered to administrators of an unowned machine, inline in the Owner field. */
   onAdopt?: () => void
+  /** Offered to administrators of an owned machine. */
+  onRelease?: () => void
 }) => {
   const t = useTranslations('virtualMachines.machine.overview')
+  const tAdmin = useTranslations('virtualMachines.admin')
   const tIdentity = useTranslations('virtualMachines.admin.machine.identity')
   const tFirmware = useTranslations('virtualMachines.admin.machine.firmware')
   const yesNo = (value: boolean) => tIdentity(value ? 'yes' : 'no')
@@ -101,7 +105,7 @@ export const MachineOverviewSection = ({
                   onAdopt={onAdopt}
                 />
               ) : (
-                (ownerLabel ?? t('unowned'))
+                (ownerLabel ?? tAdmin('owner.unknownAccount'))
               )
           } satisfies DetailField
         ]),
@@ -149,6 +153,16 @@ export const MachineOverviewSection = ({
             >
               <IconUserCheck className='size-4' />
               {t('changeOwner')}
+            </Button>
+          ) : null}
+          {onRelease && machine.ownerUserId !== null ? (
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={onRelease}
+            >
+              <IconUserMinus className='size-4' />
+              {tAdmin('menu.release')}
             </Button>
           ) : null}
           {abilities.editDetails ? (

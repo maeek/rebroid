@@ -4,13 +4,6 @@ import { useMemo, useState } from 'react'
 import {
   IconAlertTriangle,
   IconDeviceDesktop,
-  IconExternalLink,
-  IconPlayerPause,
-  IconPlayerPlay,
-  IconPlayerStop,
-  IconPower,
-  IconRefresh,
-  IconRotate,
   IconTerminal2,
   IconUserCheck,
   IconUserMinus,
@@ -24,6 +17,7 @@ import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { formatBytes } from '@/lib/format-bytes'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
+import { virtualMachineFullPageHref, virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import {
   isVirtualMachineOff,
   isVirtualMachineRunning,
@@ -48,6 +42,10 @@ import {
   needsVirtualMachineConfirmation,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
+import {
+  useVirtualMachineActionLabels,
+  virtualMachineActionIcons
+} from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
 import { vmGridPrimaryCell, VmStateStatus } from '../grid/vm-grid-cells'
 import {
   allFilter,
@@ -71,15 +69,7 @@ import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
 
-const actionIcons = {
-  start: IconPlayerPlay,
-  shutdown: IconPower,
-  reboot: IconRefresh,
-  pause: IconPlayerPause,
-  resume: IconPlayerPlay,
-  'force-off': IconPlayerStop,
-  reset: IconRotate
-} as const satisfies Record<VirtualMachineLifecycleAction, unknown>
+const { start: StartIcon, shutdown: ShutdownIcon } = virtualMachineActionIcons
 
 const unknownStateActions: VirtualMachineLifecycleAction[] = ['start', 'shutdown', 'force-off']
 
@@ -90,16 +80,6 @@ export type RawMachineMenuHandlers = {
   onChangeOwner: (machine: VirtualMachineSummary) => void
   onRelease: (machine: VirtualMachineSummary) => void
 }
-
-const machineHref = (machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid'>, base: string) =>
-  `${base}/${encodeURIComponent(machine.hostId)}/${encodeURIComponent(machine.uuid)}`
-
-export const rawMachinePath = (machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid'>) =>
-  machineHref(machine, '/virtual-machines/machines')
-export const vmMachinePath = (machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid'>) =>
-  machineHref(machine, '/machines/vm')
-export const vmConsolePath = (machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid'>) =>
-  machineHref(machine, '/viewer/vm')
 
 const sortMachines = (
   machines: VirtualMachineSummary[],
@@ -173,6 +153,7 @@ export const RawMachinesGrid = ({
   const t = useTranslations('virtualMachines.admin')
   const tGrid = useTranslations('virtualMachines.admin.machines.grid')
   const tState = useTranslations('machines.machineState.state')
+  const actionLabel = useVirtualMachineActionLabels()
   const locale = useLocale()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
@@ -296,7 +277,7 @@ export const RawMachinesGrid = ({
               className='size-6 rounded-[0.4rem]'
             />
             <ResourceLink
-              href={rawMachinePath(row.original)}
+              href={virtualMachineHref(row.original.hostId, row.original.uuid)}
               className='truncate font-medium'
             >
               {row.original.name}
@@ -474,7 +455,7 @@ export const RawMachinesGrid = ({
                 disabled={bulkRunning || startable.length === 0}
                 onClick={() => void runBulk('start', startable)}
               >
-                <IconPlayerPlay className='size-4' />
+                <StartIcon className='size-4' />
                 {tGrid('startSelected', { count: startable.length })}
               </Button>
               <Button
@@ -484,7 +465,7 @@ export const RawMachinesGrid = ({
                 disabled={bulkRunning || shutdownable.length === 0}
                 onClick={() => setConfirmingBulk(shutdownable)}
               >
-                <IconPower className='size-4' />
+                <ShutdownIcon className='size-4' />
                 {tGrid('shutdownSelected', { count: shutdownable.length })}
               </Button>
             </>
@@ -586,10 +567,10 @@ export const RawMachinesGrid = ({
           rowQuickAction={({ original: machine }) => {
             const action = virtualMachineQuickAction(rawActions(machine))
             if (!action) return null
-            const Icon = actionIcons[action]
+            const Icon = virtualMachineActionIcons[action]
             return (
               <RowActionButton
-                label={t('menu.quickLabel', { action: t(`action.${action}`), name: machine.name })}
+                label={t('menu.quickLabel', { action: actionLabel(action), name: machine.name })}
                 disabled={runner.pending(machine) !== undefined || unavailableReason(machine) !== null}
                 onClick={() => runAction(machine, action)}
               >
@@ -610,14 +591,14 @@ export const RawMachinesGrid = ({
                       disabled={bulkRunning || startable.length === 0}
                       onSelect={() => void runBulk('start', startable)}
                     >
-                      <IconPlayerPlay className='size-4' />
+                      <StartIcon className='size-4' />
                       {tGrid('startSelected', { count: startable.length })}
                     </ContextMenuItem>
                     <ContextMenuItem
                       disabled={bulkRunning || shutdownable.length === 0}
                       onSelect={() => setConfirmingBulk(shutdownable)}
                     >
-                      <IconPower className='size-4' />
+                      <ShutdownIcon className='size-4' />
                       {tGrid('shutdownSelected', { count: shutdownable.length })}
                     </ContextMenuItem>
                   </>
@@ -631,7 +612,7 @@ export const RawMachinesGrid = ({
                   </ContextMenuItem>
                 ) : null}
                 {actions.map(action => {
-                  const Icon = actionIcons[action]
+                  const Icon = virtualMachineActionIcons[action]
                   return (
                     <ContextMenuItem
                       key={action}
@@ -639,7 +620,7 @@ export const RawMachinesGrid = ({
                       onSelect={() => runAction(machine, action)}
                     >
                       <Icon className='size-4' />
-                      {t(`action.${action}`)}
+                      {actionLabel(action)}
                     </ContextMenuItem>
                   )
                 })}
@@ -660,23 +641,17 @@ export const RawMachinesGrid = ({
                     </ContextMenuItem>
                   </>
                 )}
-                {machine.ownerUserId === null ? null : (
-                  <ContextMenuItem asChild>
-                    <Link href={vmMachinePath(machine)}>
-                      <IconExternalLink className='size-4' />
-                      {t('menu.openMachine')}
-                    </Link>
-                  </ContextMenuItem>
-                )}
                 <ContextMenuItem asChild>
-                  <Link href={vmConsolePath(machine)}>
+                  <Link href={virtualMachineHref(machine.hostId, machine.uuid)}>
+                    <IconDeviceDesktop className='size-4' />
+                    {t('menu.openMachine')}
+                  </Link>
+                </ContextMenuItem>
+                <ContextMenuItem asChild>
+                  <Link href={virtualMachineFullPageHref(machine.hostId, machine.uuid)}>
                     <IconTerminal2 className='size-4' />
                     {t('menu.openConsole')}
                   </Link>
-                </ContextMenuItem>
-                <ContextMenuItem onSelect={() => onOpen(machine)}>
-                  <IconDeviceDesktop className='size-4' />
-                  {t('menu.openRaw')}
                 </ContextMenuItem>
               </>
             )

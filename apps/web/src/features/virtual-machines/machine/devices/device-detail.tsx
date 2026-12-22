@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { IconArrowBackUp, IconChevronLeft, IconTrash } from '@tabler/icons-react'
+import { IconArrowBackUp, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -19,31 +19,10 @@ import type { VirtualMachineDefinitionDevice } from '@/shared/contracts/virtual-
 
 type DetailView = 'settings' | 'xml'
 
-/** The title row of the detail pane, with the phone's way back to the list. */
-const DetailHeader = ({
-  title,
-  onBack,
-  children
-}: {
-  title: string
-  onBack?: () => void
-  children?: React.ReactNode
-}) => {
-  const t = useTranslations('virtualMachines.machine.devices')
+/** The title row of the detail pane. */
+const DetailHeader = ({ title, children }: { title: string; children?: React.ReactNode }) => {
   return (
     <div className='flex flex-wrap items-center gap-2'>
-      {onBack ? (
-        <Button
-          type='button'
-          variant='ghost'
-          size='sm'
-          onClick={onBack}
-          className='-ms-2 lg:hidden'
-        >
-          <IconChevronLeft className='size-4' />
-          {t('list.back')}
-        </Button>
-      ) : null}
       <h2 className='min-w-0 flex-1 truncate text-xl font-medium'>{title}</h2>
       {children}
     </div>
@@ -77,7 +56,6 @@ export const DeviceDetail = ({
   errors,
   removed,
   disabled,
-  onBack,
   onField,
   allowXml,
   supportedOptions,
@@ -99,7 +77,6 @@ export const DeviceDetail = ({
   errors: Record<string, string[]>
   removed: boolean
   disabled: boolean
-  onBack?: () => void
   onField: (key: string, value: FieldValue) => void
   allowXml: boolean
   supportedOptions?: Record<string, string[]>
@@ -137,10 +114,7 @@ export const DeviceDetail = ({
   if (removed) {
     return (
       <div className='grid min-w-0 content-start gap-5'>
-        <DetailHeader
-          title={title}
-          onBack={onBack}
-        />
+        <DetailHeader title={title} />
         <Notice
           tone='warning'
           title={t('detail.removedTitle')}
@@ -169,10 +143,7 @@ export const DeviceDetail = ({
         view === 'xml' && '@min-[640px]:lg:flex @min-[640px]:lg:flex-1 @min-[640px]:lg:min-h-0 @min-[640px]:lg:flex-col'
       )}
     >
-      <DetailHeader
-        title={title}
-        onBack={onBack}
-      >
+      <DetailHeader title={title}>
         {allowXml ? (
           <SegmentedControl
             size='sm'

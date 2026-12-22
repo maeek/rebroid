@@ -7,6 +7,7 @@ import {
   clearAdHocAiAutomationRunsAction,
   runAdHocAiAutomationAction
 } from '@/server/orchestrator/automations/automation-run-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { isActiveRunStatus, isTerminalRunStatus } from '@/shared/model/automation-run-status'
 import { replayTerminalRunEvents } from '@/shared/model/run-event-delivery'
 import { createPromptTurn } from './ai-agent-chat-session-model'
@@ -127,7 +128,7 @@ export const useAiAgentRunActions = ({
           timeoutMs: adHocTimeoutMs,
           rawShellPolicy: turn.rawShellPolicy ?? 'deny',
           startPolicy: 'require-running'
-        })
+        }).then(unwrapActionResult)
         const nextRun = await pendingStart.current
         if (version !== conversationVersionRef.current) return
         setTurns(current =>
@@ -254,7 +255,7 @@ export const useAiAgentRunActions = ({
     setError(null)
     setTurns(current => current.map(turn => (turn.id === turnId ? { ...turn, status: 'canceling' } : turn)))
     try {
-      const canceled = await cancelAutomationRunAction(runId)
+      const canceled = unwrapActionResult(await cancelAutomationRunAction(runId))
       if (!isCurrent()) return
       const terminal = isTerminalRunStatus(canceled.status)
       if (terminal) {
@@ -300,8 +301,8 @@ export const useAiAgentRunActions = ({
     setError(null)
     try {
       await pendingStart.current?.catch(() => undefined)
-      if (app.attachmentId) await clearAdHocAiAutomationRunsAction(app.id, app.attachmentId)
-      else await clearAdHocAiAutomationRunsAction(app.id)
+      if (app.attachmentId) unwrapActionResult(await clearAdHocAiAutomationRunsAction(app.id, app.attachmentId))
+      else unwrapActionResult(await clearAdHocAiAutomationRunsAction(app.id))
     } catch (clearError) {
       setError(clearError instanceof Error ? clearError.message : 'AI conversation could not be cleared.')
     } finally {

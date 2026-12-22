@@ -18,6 +18,7 @@ import { type Formatters } from '@/lib/formatters'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { runAutomationStepAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import {
   cancelViewerPointPick,
@@ -223,12 +224,14 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
       ...current
     ])
     try {
-      const run = await runAutomationStepAction({
-        targetDeviceId: deviceId,
-        ...(attachmentId && { attachmentId }),
-        uses: selectedUses,
-        with: input
-      })
+      const run = unwrapActionResult(
+        await runAutomationStepAction({
+          targetDeviceId: deviceId,
+          ...(attachmentId && { attachmentId }),
+          uses: selectedUses,
+          with: input
+        })
+      )
       updateStep(id, { run })
       const finished = await waitForStepRun(run, next => updateStep(id, { run: next }))
       updateStep(id, { run: finished })

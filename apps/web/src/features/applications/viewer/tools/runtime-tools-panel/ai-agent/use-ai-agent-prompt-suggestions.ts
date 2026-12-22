@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useValueChange } from '@/hooks/use-value-change'
+import { unwrapActionResult, type ActionResult } from '@/shared/actions/action-result'
 import type { AiAgentTarget } from './ai-agent-target'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'
 import type { AiPromptSuggestion, SuggestAdHocAiPromptsInput } from '@/shared/contracts/automation'
 
 export type GeneratePromptSuggestions = (
   input: SuggestAdHocAiPromptsInput
-) => Promise<{ suggestions: AiPromptSuggestion[] }>
+) => Promise<ActionResult<{ suggestions: AiPromptSuggestion[] }>>
 
 export const useAiAgentPromptSuggestions = ({
   visible,
@@ -49,6 +50,7 @@ export const useAiAgentPromptSuggestions = ({
       providerId: selectedProvider.id,
       modelId: selectedModel.id
     })
+      .then(unwrapActionResult)
       .then(result => {
         if (cancelled || result.suggestions.length === 0) return
         setSuggestions(result.suggestions)

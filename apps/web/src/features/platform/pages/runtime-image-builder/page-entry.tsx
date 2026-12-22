@@ -19,6 +19,7 @@ export const RuntimeImageBuilderPageEntry = async ({ uploadedApkId }: { uploaded
           description={t('gappsUnavailableDescription')}
           section={{ label: pages('docker') }}
           trail={[{ label: pages('images'), href: '/runtime/images' }]}
+          breadcrumbLabel={t('breadcrumb')}
         />
       )}
     >

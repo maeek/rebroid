@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, requestVoid } from '../request'
+import { clearFeatureManifest } from './feature-manifest-cache'
 import {
   aiModelCatalogProviderSchema,
   aiProviderHealthSchema,
@@ -39,12 +40,15 @@ export const orchestratorSettingsClient = {
     return emptyRequest('/features', featureFlagManifestSchema)
   },
 
+  // A change that fails may still have landed, so every flag change forgets the shared manifest.
   updateFeatures(input: UpdateFeatureFlags) {
-    return jsonRequest('/features', 'PATCH', input, featureFlagManifestSchema)
+    return jsonRequest('/features', 'PATCH', input, featureFlagManifestSchema).finally(clearFeatureManifest)
   },
 
   refreshFeatureSupport() {
-    return emptyRequest('/features/support/refresh', featureFlagManifestSchema, { method: 'POST' })
+    return emptyRequest('/features/support/refresh', featureFlagManifestSchema, { method: 'POST' }).finally(
+      clearFeatureManifest
+    )
   },
 
   previewFeatureImpact(changes: FeatureFlagChange[]) {
@@ -54,7 +58,7 @@ export const orchestratorSettingsClient = {
   retryFeatureSynchronization(key: FeatureFlagKey) {
     return emptyRequest(`/features/${encodePathSegment(key)}/synchronization/retry`, featureFlagManifestSchema, {
       method: 'POST'
-    })
+    }).finally(clearFeatureManifest)
   },
 
   getUsageSetup() {
@@ -62,7 +66,7 @@ export const orchestratorSettingsClient = {
   },
 
   applyUsageSetup(input: ApplyUsageSetup) {
-    return jsonRequest('/features/usage-setup', 'POST', input, featureFlagManifestSchema)
+    return jsonRequest('/features/usage-setup', 'POST', input, featureFlagManifestSchema).finally(clearFeatureManifest)
   },
 
   listAiProviders(signal?: AbortSignal) {

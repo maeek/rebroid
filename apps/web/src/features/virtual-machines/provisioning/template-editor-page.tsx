@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -17,14 +17,16 @@ import { saveVirtualMachineTemplateAction } from '@/server/orchestrator/virtual-
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
+import { BreadcrumbSkeleton } from '../loading/vm-skeletons'
 import { formGridClassName } from './form-grid'
 import { MachineSummary } from './machine-summary'
+import { NewMachineHeader, type NewMachineHost } from './new-machine-page'
 import { draftOf, draftProblems, initialDraft, recipeOf, type RecipeDraft } from './recipe-draft'
 import { RecipeForm } from './recipe-form'
 import { emptyTemplateDetails, TemplateDetailsFields, type TemplateDetails } from './template-details-fields'
 import { useCreationOptions } from './use-creation-options'
 import { machineTemplatesQueryKey } from './use-machine-templates'
-import type { NewMachineHost } from './new-machine-page'
 import type { VirtualMachineCreationOptions, VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
 
 const Editor = ({
@@ -174,6 +176,18 @@ const Editor = ({
   )
 }
 
+const TemplateHeader = (props: Pick<ComponentProps<typeof PageHeader>, 'title' | 'breadcrumbLabel'>) => {
+  const t = useTranslations('virtualMachines.templates')
+  const navigation = useTranslations('shell.navigation')
+  return (
+    <PageHeader
+      section={{ label: navigation('groups.virtualMachines') }}
+      trail={[{ label: t('title'), href: '/virtual-machines/templates' }]}
+      {...props}
+    />
+  )
+}
+
 /** A template's details and hardware, made or changed by an administrator. */
 export const TemplateEditorPage = ({
   template,
@@ -188,13 +202,9 @@ export const TemplateEditorPage = ({
     () => template?.hostId ?? hosts.find(host => host.connected)?.id ?? hosts[0]?.id ?? null
   )
   const query = useCreationOptions(hostId)
-  const title = template ? template.name : t('templates.new')
   return (
     <StandardPage>
-      <PageHeader
-        section={{ label: t('templates.title'), href: '/virtual-machines/templates' }}
-        title={title}
-      />
+      <TemplateHeader title={template ? template.name : t('templates.new')} />
       <PageContent>
         {query.isPending && hostId ? <Skeleton className='h-96 rounded-feature' /> : null}
         {query.isError ? (
@@ -220,13 +230,10 @@ export const TemplateEditorPage = ({
   )
 }
 
-/** The editor and the new machine page while their first read is on its way. */
-const ProvisioningPageLoading = ({ section, title }: { section: string; title: string }) => (
+/** The body of the editor and the new machine page while their first read is on its way. */
+const ProvisioningLoading = ({ children }: { children: ReactNode }) => (
   <StandardPage>
-    <PageHeader
-      section={{ label: section }}
-      title={title}
-    />
+    {children}
     <PageContent>
       <div
         aria-hidden
@@ -242,22 +249,26 @@ const ProvisioningPageLoading = ({ section, title }: { section: string; title: s
   </StandardPage>
 )
 
-export const TemplateEditorLoading = () => {
+export const NewTemplateLoading = () => {
   const t = useTranslations('virtualMachines.templates')
   return (
-    <ProvisioningPageLoading
-      section={t('title')}
-      title={t('new')}
-    />
+    <ProvisioningLoading>
+      <TemplateHeader title={t('new')} />
+    </ProvisioningLoading>
   )
 }
 
-export const NewMachineLoading = () => {
-  const t = useTranslations('virtualMachines')
-  return (
-    <ProvisioningPageLoading
-      section={t('provisioning.machines')}
-      title={t('newMachine.title')}
+export const TemplateEditorLoading = () => (
+  <ProvisioningLoading>
+    <TemplateHeader
+      title={<PageTitleSkeleton />}
+      breadcrumbLabel={<BreadcrumbSkeleton />}
     />
-  )
-}
+  </ProvisioningLoading>
+)
+
+export const NewMachineLoading = () => (
+  <ProvisioningLoading>
+    <NewMachineHeader />
+  </ProvisioningLoading>
+)

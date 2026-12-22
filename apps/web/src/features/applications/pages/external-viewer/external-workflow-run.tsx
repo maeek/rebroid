@@ -11,6 +11,7 @@ import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcut'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { staleRunInputsMessage, useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
@@ -49,11 +50,13 @@ export function ExternalWorkflowRun({
     setPending(true)
     setError('')
     try {
-      const result = await runAutomationAction(workflow, {
-        targetDeviceId: deviceId,
-        attachmentId,
-        ...inputs.payload
-      })
+      const result = unwrapActionResult(
+        await runAutomationAction(workflow, {
+          targetDeviceId: deviceId,
+          attachmentId,
+          ...inputs.payload
+        })
+      )
       inputs.setValues({})
       if ('staleInputs' in result) {
         setError(staleRunInputsMessage)

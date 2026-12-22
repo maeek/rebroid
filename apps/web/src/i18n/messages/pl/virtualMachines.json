@@ -139,15 +139,6 @@
         "warningMessage": "Definicja nie została w pełni odczytana: {message}"
       }
     },
-    "action": {
-      "start": "Uruchom",
-      "shutdown": "Zamknij",
-      "reboot": "Uruchom ponownie",
-      "pause": "Wstrzymaj",
-      "resume": "Wznów",
-      "force-off": "Wymuś wyłączenie",
-      "reset": "Zresetuj"
-    },
     "menu": {
       "hostUnavailable": "Host nie jest połączony, więc akcje są niedostępne, dopóki nie odpowie.",
       "stateUnknown": "Stan tej maszyny nie jest znany, więc akcje są niedostępne.",
@@ -156,7 +147,6 @@
       "release": "Zwolnij",
       "openMachine": "Otwórz stronę maszyny",
       "openConsole": "Otwórz konsolę",
-      "openRaw": "Otwórz stronę techniczną",
       "quickLabel": "{action}: {name}"
     },
     "owner": {
@@ -204,12 +194,7 @@
     },
     "machine": {
       "section": "Maszyny",
-      "backToList": "Maszyny",
-      "title": "{name}",
-      "loadFailureTitle": "Nie udało się wczytać maszyny",
-      "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
       "sections": {
-        "identity": "Tożsamość",
         "hardware": "Sprzęt",
         "console": "Gotowość konsoli",
         "xml": "XML"
@@ -1697,6 +1682,10 @@
       "title": "Brak dostępu do konsoli",
       "description": "Twoje konto nie może otwierać konsoli tej maszyny."
     },
+    "consoleClosed": {
+      "title": "Konsola zamknięta",
+      "description": "Ta maszyna należy do kogoś innego albo nie ma właściciela. Otwarcie konsoli rozpoczyna sesję, która jest zapisywana w aktywności maszyny."
+    },
     "shutdownStuck": {
       "title": "Zamykanie nie zostało ukończone",
       "description": "System gościa nie zatrzymał się w ciągu dwóch minut. Maszyna nadal działa."
@@ -1768,7 +1757,6 @@
       "list": {
         "resources": "Procesor i pamięć",
         "add": "Dodaj urządzenie",
-        "back": "Urządzenia",
         "modified": "Zmienione",
         "removed": "Usunięte",
         "undo": "Cofnij",
@@ -2844,6 +2832,7 @@
     },
     "created": "Utworzono {name}.",
     "createdStarting": "Utworzono {name}; maszyna się uruchamia.",
+    "autostartFailed": "Nie udało się włączyć autostartu.",
     "shortcuts": {
       "newPool": "Nowa pula",
       "upload": "Prześlij do {pool}"

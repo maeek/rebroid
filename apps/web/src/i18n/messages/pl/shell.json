@@ -24,7 +24,6 @@
       "administration": "Administracja",
       "overview": "Przegląd",
       "systemMetrics": "Metryki systemu",
-      "systemInfo": "Informacje o systemie",
       "docker": "Docker",
       "containers": "Kontenery",
       "images": "Obrazy",
@@ -231,7 +230,7 @@
   },
   "pageStates": {
     "errorTitle": "Nie udało się wczytać tej strony",
-    "errorDescription": "Coś przerwało żądanie. Spróbuj ponownie albo wróć do Przeglądu, aby sprawdzić stan platformy.",
+    "errorDescription": "Coś przerwało żądanie. Spróbuj ponownie albo opuść tę stronę.",
     "retry": "Spróbuj ponownie",
     "goToOverview": "Przejdź do przeglądu",
     "notFoundTitle": "Nie znaleziono strony",

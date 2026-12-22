@@ -57,32 +57,41 @@ beforeEach(() => {
 it('denies a missing session, an empty account ID, or missing run permission before target lookup', async () => {
   vi.mocked(getCurrentUser).mockRejectedValueOnce(new Error('Sign in'))
   const run = () => runAutomationAction('workflow', { targetDeviceId: 'target' })
-  await expect(run()).rejects.toThrow('Sign in')
+  await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'internal' } })
   signIn({ 'automations:run': true }, '')
-  await expect(run()).rejects.toMatchObject({ status: 401 })
+  await expect(run()).resolves.toMatchObject({ ok: false, error: { status: 401 } })
   signIn({})
-  await expect(run()).rejects.toMatchObject({ status: 403 })
+  await expect(run()).resolves.toMatchObject({ ok: false, error: { status: 403 } })
   expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
 })
 
 it('requires a target owned by the account before reading the workflow or queuing', async () => {
-  await expect(runAutomationAction('workflow', { targetDeviceId: '' })).rejects.toMatchObject({ status: 400 })
+  await expect(runAutomationAction('workflow', { targetDeviceId: '' })).resolves.toMatchObject({
+    ok: false,
+    error: { status: 400 }
+  })
   vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockResolvedValue({
     deviceId: 'target',
     kind: 'managed',
     ownerUserId: 'other',
     runtimeId: null
   })
-  await expect(runAutomationAction('workflow', { targetDeviceId: 'target' })).rejects.toMatchObject({ status: 403 })
+  await expect(runAutomationAction('workflow', { targetDeviceId: 'target' })).resolves.toMatchObject({
+    ok: false,
+    error: { status: 403 }
+  })
   expect(orchestratorAutomationsClient.get).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
 })
 
 it('requires startup permission on manual starts and permits attaching to the current managed profile', async () => {
   const input = { targetDeviceId: 'target', startPolicy: 'start-if-needed' } as const
-  await expect(runAutomationAction('workflow', input)).rejects.toMatchObject({ status: 403 })
-  await expect(runAdHocAiAutomationAction({ ...input, prompt: 'test' })).rejects.toMatchObject({ status: 403 })
+  await expect(runAutomationAction('workflow', input)).resolves.toMatchObject({ ok: false, error: { status: 403 } })
+  await expect(runAdHocAiAutomationAction({ ...input, prompt: 'test' })).resolves.toMatchObject({
+    ok: false,
+    error: { status: 403 }
+  })
   expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
   vi.mocked(orchestratorAutomationsClient.getTrigger).mockResolvedValue({
     triggerConfig: { startPolicy: 'start-if-needed' }
@@ -101,7 +110,7 @@ it('returns a recoverable form conflict when the input revision changed during a
     new OrchestratorRequestError('Workflow inputs changed.', 409, 'request', { code: 'workflow_inputs_changed' })
   )
   const input = { targetDeviceId: 'target', inputs: { key: 'fixture' }, inputRevision: 7 }
-  await expect(runAutomationAction('workflow', input)).resolves.toEqual({ staleInputs: true })
+  await expect(runAutomationAction('workflow', input)).resolves.toMatchObject({ ok: true, data: { staleInputs: true } })
   expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', input)
 })
 
@@ -117,9 +126,12 @@ it('requires the current ready attachment for manual external runs', async () =>
     connection: { state: 'ready', attachmentId: currentAttachment }
   } as never)
   const run = (attachmentId?: string) => runAutomationAction('workflow', { targetDeviceId: 'target', attachmentId })
-  await expect(run()).rejects.toMatchObject({ status: 409 })
-  await expect(run(staleAttachment)).rejects.toMatchObject({ status: 409 })
-  await expect(run('not-an-attachment')).rejects.toMatchObject({ status: 400, code: 'validation' })
+  await expect(run()).resolves.toMatchObject({ ok: false, error: { status: 409 } })
+  await expect(run(staleAttachment)).resolves.toMatchObject({ ok: false, error: { status: 409 } })
+  await expect(run('not-an-attachment')).resolves.toMatchObject({
+    ok: false,
+    error: { status: 400, code: 'validation' }
+  })
   expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
   await run(currentAttachment)
   expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', {
@@ -146,11 +158,17 @@ it('runs an editor draft only with edit permission and checks the draft steps, n
     { uses: 'android.adbShell', requiredPermissions: ['automations:run-adb-shell'] }
   ] as never)
   const input = { targetDeviceId: 'target', useCurrentProfile: true } as const
-  await expect(runAutomationFromEditorAction('workflow', input, draft)).rejects.toMatchObject({ status: 403 })
+  await expect(runAutomationFromEditorAction('workflow', input, draft)).resolves.toMatchObject({
+    ok: false,
+    error: { status: 403 }
+  })
   expect(orchestratorAutomationsClient.validateYaml).not.toHaveBeenCalled()
 
   signIn({ 'automations:run': true, 'automations:manage': true })
-  await expect(runAutomationFromEditorAction('workflow', input, draft)).rejects.toMatchObject({ status: 403 })
+  await expect(runAutomationFromEditorAction('workflow', input, draft)).resolves.toMatchObject({
+    ok: false,
+    error: { status: 403 }
+  })
   expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
 
   signIn({ 'automations:run': true, 'automations:manage': true, 'automations:run-adb-shell': true })
@@ -171,7 +189,7 @@ it('rejects a draft with errors before reaching the device', async () => {
   })
   await expect(
     runAutomationFromEditorAction('workflow', { targetDeviceId: 'target' }, 'kind: AndroidAutomation')
-  ).rejects.toMatchObject({ code: 'validation' })
+  ).resolves.toMatchObject({ ok: false, error: { code: 'validation' } })
   expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
 })

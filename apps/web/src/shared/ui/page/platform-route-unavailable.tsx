@@ -11,7 +11,8 @@ export const PlatformRouteUnavailable = ({
   description,
   section,
   trail,
-  backAction,
+  breadcrumbLabel,
+  backAction = 'home',
   requestId,
   before,
   failureTitle,
@@ -22,7 +23,10 @@ export const PlatformRouteUnavailable = ({
   description: string
   section?: { label: string; href?: string }
   trail?: { label: string; href?: string }[]
-  backAction?: StateViewAction | null
+  /** The page's crumb when it is shorter than its title. */
+  breadcrumbLabel?: string
+  /** The way back; null for none. */
+  backAction?: StateViewAction | 'home' | null
   requestId?: string
   /** Rendered above the failure, inside the page content. */
   before?: ReactNode
@@ -30,7 +34,6 @@ export const PlatformRouteUnavailable = ({
   failureDescription?: string
 }) => {
   const t = useTranslations('sharedUi.platformUnavailable')
-  const action = backAction === undefined ? { label: t('back'), href: '/platform' } : backAction
   return (
     <StandardPage className='gap-2'>
       <PageHeader
@@ -39,6 +42,7 @@ export const PlatformRouteUnavailable = ({
         description={description}
         section={section}
         trail={trail}
+        breadcrumbLabel={breadcrumbLabel}
       />
       <PageContent>
         {before}
@@ -46,7 +50,7 @@ export const PlatformRouteUnavailable = ({
           requestId={requestId}
           title={failureTitle ?? t('title')}
           description={failureDescription ?? t('description')}
-          backAction={action ?? undefined}
+          backAction={backAction ?? undefined}
         />
       </PageContent>
     </StandardPage>

@@ -1,6 +1,5 @@
 'use client'
 
-import { RawMachinePageClient } from './raw-machine-page-client'
 import { RawMachinesPageClient } from './raw-machines-page-client'
 import type {
   VirtualMachineDetailRead,
@@ -141,16 +140,6 @@ export const previewDetail: VirtualMachineDetailRead = {
   }
 }
 
-const previewXml = `<domain type='kvm'>
-  <name>build-ubuntu</name>
-  <uuid>${detailMachine.uuid}</uuid>
-  <memory unit='KiB'>8388608</memory>
-  <vcpu placement='static'>4</vcpu>
-  <os firmware='efi'>
-    <type arch='x86_64' machine='q35'>hvm</type>
-  </os>
-</domain>`
-
 export const RawMachinesPreview = () => (
   <RawMachinesPageClient
     initialList={previewList}
@@ -169,13 +158,3 @@ export const previewHardwareLinks = {
   },
   networks: { default: '/virtual-machines/networks/local/default-network' }
 }
-
-export const RawMachinePreview = ({ unowned = false }: { unowned?: boolean }) => (
-  <RawMachinePageClient
-    links={previewHardwareLinks}
-    detail={unowned ? { ...previewDetail, machine: { ...previewDetail.machine, ownerUserId: null } } : previewDetail}
-    xml={{ xml: { host: previewList.hosts[0], xml: previewXml } }}
-    accounts={previewAccounts}
-    live={false}
-  />
-)

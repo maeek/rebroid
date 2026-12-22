@@ -136,13 +136,16 @@ describe('raw machines list', () => {
     expect(screen.getAllByRole('row')).toHaveLength(4)
   })
 
-  it('offers Adopt, and no Release or machine page, for an unowned machine', async () => {
+  it('offers Adopt and the machine page, and no Release, for an unowned machine', async () => {
     renderPage()
     fireEvent.contextMenu(row('legacy-bsd'))
     expect(await screen.findByRole('menuitem', { name: 'Adopt' })).toBeVisible()
     expect(screen.queryByRole('menuitem', { name: 'Release' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Change owner' })).toBeNull()
-    expect(screen.queryByRole('menuitem', { name: 'Open machine page' })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: 'Open machine page' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/machines\/vm\//)
+    )
   })
 
   it('offers Change owner and Release, and no Adopt, for an owned machine', async () => {
@@ -327,7 +330,7 @@ describe('lifecycle from the list', () => {
     fireEvent.contextMenu(row('db-debian'))
     expect(await screen.findByText(/host is not connected/i)).toBeVisible()
     expect(screen.getByRole('menuitem', { name: 'Shut down' })).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByRole('menuitem', { name: 'Open raw page' })).toBeVisible()
+    expect(screen.getByRole('menuitem', { name: 'Open machine page' })).toBeVisible()
   })
 
   it('asks before shutting a machine down from its row', async () => {
@@ -360,7 +363,7 @@ describe('lifecycle from the list', () => {
       actionOk({ host: previewList.hosts[0], machine: { ...build, state: 'shutoff' as const } })
     )
     renderPage()
-    await openMenu('build-ubuntu', 'Force off')
+    await openMenu('build-ubuntu', 'Force off…')
     const dialog = await screen.findByRole('dialog', { name: 'Force off Build server?' })
     expect(forceOffVirtualMachineAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Force off' }))

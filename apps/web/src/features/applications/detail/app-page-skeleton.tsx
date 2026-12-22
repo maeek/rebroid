@@ -74,7 +74,7 @@ const ConfiguredDeviceSkeleton = ({ size }: { size: Promise<DisplaySize | null> 
 const DeviceSkeleton = () => {
   const size = useContext(AppLoadingDisplayContext)
   return (
-    <AppViewerPaneLayout placement='top'>
+    <AppViewerPaneLayout>
       <div className='flex h-[var(--app-viewer-height)] w-full items-start justify-center gap-2 overflow-hidden p-2'>
         <Suspense fallback={<DeviceSkeletonFrame />}>
           {size ? <ConfiguredDeviceSkeleton size={size} /> : <DeviceSkeletonFrame />}

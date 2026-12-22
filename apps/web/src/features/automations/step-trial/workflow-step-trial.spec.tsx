@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationStepAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { actionOk } from '@/shared/actions/action-result'
 import { readPendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import { completeViewerPointPick, getViewerPointHint } from '@/shared/model/viewer-point-hint'
 import { renderWithLocale } from '@/test/i18n'
@@ -71,7 +72,7 @@ beforeEach(() => {
 
 describe('WorkflowStepTrial', () => {
   it('runs one step on the device, shows how it went, and opens the kept steps as a new workflow', async () => {
-    vi.mocked(runAutomationStepAction).mockResolvedValue(run('running'))
+    vi.mocked(runAutomationStepAction).mockResolvedValue(actionOk(run('running')))
     renderTrial()
 
     const runButton = await screen.findByRole('button', { name: 'Run step' })
@@ -113,7 +114,7 @@ describe('WorkflowStepTrial', () => {
   })
 
   it('reports the tried step and its time in the active language', async () => {
-    vi.mocked(runAutomationStepAction).mockResolvedValue(run('running'))
+    vi.mocked(runAutomationStepAction).mockResolvedValue(actionOk(run('running')))
     vi.mocked(getBff).mockImplementation(async (url: string) => {
       if (url.startsWith('/api/bff/automations/step-commands'))
         return { ownerUserId: 'owner-1', commands: [tapCommand] }
