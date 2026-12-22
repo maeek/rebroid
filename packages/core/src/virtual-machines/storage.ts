@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { request } from "../contracts/schema";
 import {
+  diskJobMaxSpeedMiBs,
   diskTargetPattern,
   diskVolumeMaxGiB,
   diskVolumeNamePattern,
   hostPathMaxLength,
+  isHostFilePath,
   isHostPath,
   isHostWritePath,
   libvirtNamePattern,
@@ -55,7 +57,8 @@ export type CreateDiskVolume = z.output<typeof createDiskVolumeSchema>;
 export const diskTargetSchema = z.string().regex(diskTargetPattern);
 export const checkpointNameSchema = z.string().regex(libvirtNamePattern);
 const hostWritePath = z.string().max(hostPathMaxLength).refine(isHostWritePath);
-const bandwidthMiBs = z.int().min(0).max(1_000_000);
+const hostFilePath = z.string().max(hostPathMaxLength).refine(isHostFilePath);
+const bandwidthMiBs = z.int().min(0).max(diskJobMaxSpeedMiBs);
 const imageIndex = z.int().min(0);
 
 export const resizeDiskSchema = request("ResizeDiskDto", {
@@ -93,7 +96,7 @@ export const startBlockJobSchema = request("StartBlockJobDto", {
         "Rebase and commit: the `chainRevision` of the disk the images were chosen from. A commit needs one.",
     }),
   destination: request("CopyDestinationDto", {
-    path: hostWritePath.meta({
+    path: hostFilePath.meta({
       description: "An absolute path on the machine’s host for the new image.",
     }),
     format: z.enum(["qcow2", "raw"]),

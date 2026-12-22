@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { isHostWritePath } from '@rebroid/core/virtual-machines/limits'
+import { diskJobMaxSpeedMiBs, isHostFilePath, isHostWritePath } from '@rebroid/core/virtual-machines/limits'
 import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FormField } from '@/components/ui/form-field'
@@ -26,6 +26,7 @@ import {
   checkpointNameProblem,
   commitBases,
   gibText,
+  jobSpeedOf,
   resizeProblem,
   suggestedCheckpointName
 } from './storage-model'
@@ -38,11 +39,6 @@ import type {
 
 type Machine = Pick<VirtualMachineSummary, 'hostId' | 'uuid'>
 type DialogProps = { machine: Machine; mutation: StorageMutation; open: boolean; onOpenChange: (open: boolean) => void }
-
-const wholeOrZero = (text: string) => {
-  const value = Number(text)
-  return Number.isFinite(value) && value > 0 ? Math.round(value) : 0
-}
 
 /** Grows a disk while the machine runs. The guest still has to grow its partition and filesystem. */
 export const ResizeDiskDialog = ({
@@ -120,6 +116,7 @@ export const BlockJobDialog = ({
   disk
 }: DialogProps & { disk: VirtualMachineStorageDisk | null }) => {
   const t = useTranslations('virtualMachines.machine.storage.job')
+  const tStorage = useTranslations('virtualMachines.machine.storage')
   const errors = useTranslations('errors.orchestrator')
   const failureText = useFailureText()
   const backings = disk ? addressableBackings(disk) : []
@@ -144,10 +141,11 @@ export const BlockJobDialog = ({
     setChosenFrom(disk?.chainRevision ?? null)
     setChainChanged(false)
   }
-  const pathProblem = kind === 'copy' && !isHostWritePath(path.trim())
+  const pathProblem = kind === 'copy' && !isHostFilePath(path.trim())
+  const speedMiBs = jobSpeedOf(speed)
   const commitProblem = kind === 'commit' && typeof into !== 'number'
   const request = ({ chainRevision }: VirtualMachineStorageDisk): VirtualMachineBlockJobRequest => {
-    const bandwidthMiBs = wholeOrZero(speed) || undefined
+    const bandwidthMiBs = speedMiBs || undefined
     if (kind === 'flatten') {
       return base === NONE
         ? { kind: 'pull', bandwidthMiBs }
@@ -180,7 +178,7 @@ export const BlockJobDialog = ({
       return
     }
     setChainChanged(false)
-    if (pathProblem || commitProblem) return
+    if (pathProblem || commitProblem || speedMiBs === null) return
     const ok = await mutation.run(
       () => startVirtualMachineBlockJobAction(machine.hostId, machine.uuid, disk.target, request(disk)),
       () => t('done', { disk: disk.target })
@@ -204,6 +202,7 @@ export const BlockJobDialog = ({
         setChosenFrom(null)
         setChainChanged(false)
         setPath('')
+        setFormat('qcow2')
         setShallow(false)
         setReuse(false)
         setSpeed('')
@@ -368,10 +367,12 @@ export const BlockJobDialog = ({
         layout='vertical'
         label={t('speed')}
         description={t('speedHint')}
+        error={speedMiBs === null && submitted ? tStorage('speedInvalid', { max: diskJobMaxSpeedMiBs }) : undefined}
       >
         <NumberInput
           unit='MiB/s'
           min={0}
+          max={diskJobMaxSpeedMiBs}
           placeholder={t('unlimited')}
           className='w-40'
           value={speed}

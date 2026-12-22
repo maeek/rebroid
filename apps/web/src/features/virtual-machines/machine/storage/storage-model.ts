@@ -1,4 +1,4 @@
-import { libvirtNamePattern } from '@rebroid/core/virtual-machines/limits'
+import { diskJobMaxSpeedMiBs, libvirtNamePattern } from '@rebroid/core/virtual-machines/limits'
 import type { VirtualMachineStorage, VirtualMachineStorageDisk } from '@/shared/contracts/virtual-machines'
 
 type DiskSource = NonNullable<VirtualMachineStorageDisk['source']>
@@ -80,9 +80,15 @@ export const gibText = (bytes: number) => {
 export type ResizeProblem = 'invalid' | 'notLarger'
 
 export const resizeProblem = (bytes: number | null, capacity: number | null): ResizeProblem | null => {
-  if (bytes === null) return 'invalid'
+  if (bytes === null || !Number.isSafeInteger(bytes)) return 'invalid'
   if (capacity !== null && bytes <= capacity) return 'notLarger'
   return null
+}
+
+/** A disk job's speed limit as typed, in MiB/s: 0 when empty, null when a job cannot have it. */
+export const jobSpeedOf = (text: string): number | null => {
+  const speed = Number(text)
+  return Number.isInteger(speed) && speed >= 0 && speed <= diskJobMaxSpeedMiBs ? speed : null
 }
 
 export type CheckpointNameProblem = 'required' | 'invalid' | 'taken'

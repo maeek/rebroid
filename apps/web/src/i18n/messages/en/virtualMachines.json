@@ -2469,6 +2469,7 @@
       "appliesNextStart": "At next start"
     },
     "storage": {
+      "speedInvalid": "Enter a whole number from 0 to {max, number}.",
       "disks": {
         "title": "Storage",
         "description": "How large the disk is, the files it reads through and any job running on it.",
@@ -2560,7 +2561,7 @@
         "noBase": "There is no image below to merge into.",
         "destination": "Destination file",
         "destinationHint": "An absolute path on the machine's host.",
-        "destinationInvalid": "Enter an absolute path below /, without “..” or control characters.",
+        "destinationInvalid": "Enter the absolute path of a file, without “..” or control characters.",
         "format": "Format",
         "shallow": "Copy only the top image",
         "reuse": "Write into an existing file",

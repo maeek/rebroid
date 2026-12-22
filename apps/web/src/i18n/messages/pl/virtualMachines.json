@@ -2469,6 +2469,7 @@
       "appliesNextStart": "Przy następnym uruchomieniu"
     },
     "storage": {
+      "speedInvalid": "Podaj liczbę całkowitą od 0 do {max, number}.",
       "disks": {
         "title": "Magazyn",
         "description": "Rozmiar dysku, pliki, przez które czyta, i zadania na nim.",
@@ -2560,7 +2561,7 @@
         "noBase": "Nie ma niższego obrazu do scalenia.",
         "destination": "Plik docelowy",
         "destinationHint": "Ścieżka bezwzględna na hoście maszyny.",
-        "destinationInvalid": "Podaj ścieżkę bezwzględną poniżej /, bez „..” i znaków sterujących.",
+        "destinationInvalid": "Podaj ścieżkę bezwzględną pliku, bez „..” i znaków sterujących.",
         "format": "Format",
         "shallow": "Kopiuj tylko górny obraz",
         "reuse": "Zapisz do istniejącego pliku",

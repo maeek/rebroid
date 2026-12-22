@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   diskVolumeBaseNameMaxLength,
+  isHostFilePath,
   isHostPath,
   isHostWritePath,
 } from "./limits";
@@ -47,8 +48,14 @@ test("a host path is absolute, without parent segments or control characters", (
   ];
   assert.deepEqual([...valid, ...wrong].filter(isHostPath), valid);
   assert.deepEqual(
-    [...valid, ...wrong].filter(isHostWritePath),
+    [...valid, "//", "/.", "/./", ...wrong].filter(isHostWritePath),
     valid.slice(1),
+  );
+  assert.deepEqual(
+    ["/a", "/a/b", "/a.", "/", "/a/", "/a//", "/a/.", "/a/..", "a"].filter(
+      isHostFilePath,
+    ),
+    ["/a", "/a/b", "/a."],
   );
 });
 
@@ -149,6 +156,7 @@ test("a block job takes null only for the base", () => {
       ["destination.path", "/"],
       ["destination.path", "images"],
       ["destination.path", "/a\nb"],
+      ["destination.path", "/images/"],
       ["destination.format", "vmdk"],
       ["destination.more", 1],
       ["more", 1],

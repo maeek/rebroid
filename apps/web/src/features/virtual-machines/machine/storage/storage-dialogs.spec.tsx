@@ -62,7 +62,8 @@ describe.each([
       />
     ),
     beginVirtualMachineBackupAction,
-    { destinationDir: '/var/backups' }
+    { destinationDir: '/var/backups' },
+    'Enter an absolute path below /, without “..” or control characters.'
   ],
   [
     'a disk copy',
@@ -75,13 +76,14 @@ describe.each([
       />
     ),
     startVirtualMachineBlockJobAction,
-    { destination: { path: '/var/backups', format: 'qcow2' } }
+    { destination: { path: '/var/backups', format: 'qcow2' } },
+    'Enter the absolute path of a file, without “..” or control characters.'
   ]
-])('the host path of %s', (_label, field, button, dialog, action, sent) => {
-  it.each(['/', 'backups', '/a/../b', '/a\tb'])('is refused in the form when it is %j', path => {
+])('the host path of %s', (_label, field, button, dialog, action, sent, refusal) => {
+  it.each(['/', '//', '/./', 'backups', '/a/../b', '/a\tb'])('is refused in the form when it is %j', path => {
     render(dialog())
     submit(field, button, path)
-    expect(screen.getByText('Enter an absolute path below /, without “..” or control characters.')).toBeInTheDocument()
+    expect(screen.getByText(refusal)).toBeInTheDocument()
     expect(action).not.toHaveBeenCalled()
   })
 
@@ -89,6 +91,60 @@ describe.each([
     render(dialog())
     submit(field, button, ' /var/backups ')
     expect(vi.mocked(action).mock.calls[0].at(-1)).toMatchObject(sent)
+  })
+})
+
+describe('the disk job form', () => {
+  const job = (open = true) => (
+    <BlockJobDialog
+      {...shared}
+      open={open}
+      disk={disk}
+    />
+  )
+  const sent = () => vi.mocked(startVirtualMachineBlockJobAction).mock.lastCall?.at(-1)
+  const speed = (value: string) =>
+    fireEvent.change(screen.getByRole('spinbutton', { name: /^Speed limit/ }), { target: { value } })
+
+  it.each(['/images/', '/images/.'])('refuses the directory %s as the file of a copy', path => {
+    render(job())
+    submit('Destination file', 'Start', path)
+    expect(
+      screen.getByText('Enter the absolute path of a file, without “..” or control characters.')
+    ).toBeInTheDocument()
+    expect(startVirtualMachineBlockJobAction).not.toHaveBeenCalled()
+  })
+
+  it.each(['-5', '0.4', '1.5', '1000001'])('refuses the speed %s at its field', value => {
+    render(job())
+    speed(value)
+    submit('Destination file', 'Start', '/images/copy.qcow2')
+    expect(screen.getByRole('spinbutton', { name: /^Speed limit/ })).toHaveAccessibleDescription(
+      /Enter a whole number from 0 to 1,000,000\./
+    )
+    expect(startVirtualMachineBlockJobAction).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['', undefined],
+    ['0', undefined],
+    ['1000000', 1_000_000]
+  ])('sends the speed %j as %j', (value, bandwidthMiBs) => {
+    render(job())
+    speed('7')
+    speed(value)
+    submit('Destination file', 'Start', '/images/copy.qcow2')
+    expect(sent()).toMatchObject({ kind: 'copy', bandwidthMiBs })
+  })
+
+  it('starts again from qcow2 once it was closed', async () => {
+    const view = render(job())
+    fireEvent.click(screen.getByRole('radio', { name: 'raw' }))
+    view.rerender(job(false))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    view.rerender(job())
+    submit('Destination file', 'Start', '/images/again.qcow2')
+    expect(sent()).toMatchObject({ destination: { path: '/images/again.qcow2', format: 'qcow2' } })
   })
 })
 

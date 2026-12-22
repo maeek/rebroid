@@ -20,6 +20,7 @@ describe('storage model', () => {
     expect(resizeProblem(20, 20)).toBe('notLarger')
     expect(resizeProblem(30, 20)).toBeNull()
     expect(resizeProblem(null, 20)).toBe('invalid')
+    expect(resizeProblem(2 ** 53, 20)).toBe('invalid')
   })
 
   it('checks checkpoint names', () => {

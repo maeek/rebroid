@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { diskJobMaxSpeedMiBs } from '@rebroid/core/virtual-machines/limits'
 import {
   IconArrowsMaximize,
   IconFile,
@@ -14,6 +15,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
+import { FieldValidation } from '@/components/ui/field-validation'
 import { Notice } from '@/components/ui/notice'
 import { NumberInput } from '@/components/ui/number-input'
 import { ProgressRing } from '@/components/ui/progress-ring'
@@ -28,7 +30,7 @@ import {
 } from '@/server/orchestrator/virtual-machines/actions/machine-tuning-storage-actions'
 import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { BlockJobDialog, ResizeDiskDialog } from './storage-dialogs'
-import { chainOf, jobProgress } from './storage-model'
+import { chainOf, jobProgress, jobSpeedOf } from './storage-model'
 import { useMachineStorage } from './use-machine-storage'
 import { useStorageMutation, type StorageMutation } from './use-storage-mutation'
 import type { VirtualMachineStorageDisk } from '@/shared/contracts/virtual-machines'
@@ -95,7 +97,10 @@ const JobCard = ({
   mutation: StorageMutation
 }) => {
   const t = useTranslations('virtualMachines.machine.storage.jobs')
+  const tStorage = useTranslations('virtualMachines.machine.storage')
+  const speedErrorId = useId()
   const [speed, setSpeed] = useState<string | null>(null)
+  const [speedInvalid, setSpeedInvalid] = useState(false)
   const progress = jobProgress(job)
   const shownSpeed = speed ?? (job.bandwidthMiBs ? `${job.bandwidthMiBs}` : '')
   const amount =
@@ -106,10 +111,11 @@ const JobCard = ({
       () => t(pivot ? 'pivoted' : 'ended', { disk: disk.target })
     )
   const applySpeed = async () => {
-    const value = Number(shownSpeed || 0)
-    if (!Number.isFinite(value) || value < 0) return
+    const value = jobSpeedOf(shownSpeed)
+    setSpeedInvalid(value === null)
+    if (value === null) return
     const ok = await mutation.run(
-      () => setVirtualMachineBlockJobSpeedAction(machine.hostId, machine.uuid, disk.target, Math.round(value)),
+      () => setVirtualMachineBlockJobSpeedAction(machine.hostId, machine.uuid, disk.target, value),
       () => t('speedSet', { disk: disk.target })
     )
     if (ok) setSpeed(null)
@@ -136,6 +142,7 @@ const JobCard = ({
         <p className='text-xs text-foreground-muted tabular-nums'>{amount}</p>
         {job.ready ? <p className='text-xs text-foreground-muted'>{t('readyHint')}</p> : null}
         <form
+          noValidate
           className='mt-1 flex items-center gap-2'
           onSubmit={event => {
             event.preventDefault()
@@ -146,11 +153,18 @@ const JobCard = ({
             aria-label={t('speed')}
             unit='MiB/s'
             min={0}
+            max={diskJobMaxSpeedMiBs}
+            aria-invalid={speedInvalid || undefined}
+            aria-describedby={speedInvalid ? speedErrorId : undefined}
             placeholder={t('unlimited')}
             className='w-36'
             disabled={mutation.pending}
             value={shownSpeed}
-            onChange={event => setSpeed(event.target.value)}
+            onChange={event => {
+              setSpeed(event.target.value)
+              setSpeedInvalid(false)
+              mutation.clearFailure()
+            }}
           />
           {speed === null ? null : (
             <Button
@@ -163,6 +177,12 @@ const JobCard = ({
             </Button>
           )}
         </form>
+        {speedInvalid ? (
+          <FieldValidation
+            id={speedErrorId}
+            error={tStorage('speedInvalid', { max: diskJobMaxSpeedMiBs })}
+          />
+        ) : null}
       </div>
       <div className='flex flex-wrap gap-2 sm:flex-col sm:items-stretch'>
         {job.ready ? (

@@ -33,9 +33,15 @@ export const isHostPath = (path: string) =>
   path.length <= hostPathMaxLength &&
   !/[\u0000-\u001f\u007f]/.test(path) &&
   !path.split("/").includes("..");
-/** A host path that libvirt can write an image or a backup to. */
+/** A host path below `/`, which libvirt can write a backup to. */
 export const isHostWritePath = (path: string) =>
-  path !== "/" && isHostPath(path);
+  isHostPath(path) && path.split("/").some((part) => part && part !== ".");
+/** A host path that names a file, which libvirt can write an image to. */
+export const isHostFilePath = (path: string) =>
+  isHostWritePath(path) && !/\/\.?$/.test(path);
+
+/** The fastest a disk job may be limited to, in MiB/s. 0 is no limit. */
+export const diskJobMaxSpeedMiBs = 1_000_000;
 
 /** What a user may put on a machine. */
 export const machineMetadataLimits = {
