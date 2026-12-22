@@ -14,6 +14,7 @@ import {
   type MachineActionHandle,
   type MachineActionJournal,
   type MachineActionRecord,
+  MachineUnreadError,
   userContext,
 } from './machine-actions';
 
@@ -229,6 +230,27 @@ describe('VirtualMachineLifecycleService', () => {
         adapterError('ConnectionLost'),
       );
     });
+
+    it.each([
+      ['Timeout', 'host_busy', 'Timeout'],
+      ['HostUnavailable', undefined, 'ConnectionLost'],
+      ['NotFound', undefined, 'NotFound'],
+    ] as const)(
+      'does not take a change that ran for one that failed when the read after it says %s %s',
+      async (kind, reason, reported) => {
+        world.fake.failNext(
+          'getMachine',
+          new LibvirtAdapterError(kind, undefined, reason),
+        );
+
+        const error = await run('shutdown').catch((thrown: unknown) => thrown);
+
+        expect(error).toBeInstanceOf(MachineUnreadError);
+        // Neither may ask to send the change again, as host_busy and HostUnavailable do.
+        expect(error).toMatchObject({ kind: reported, reason: undefined });
+        expect(handles).toMatchObject([{ outcome: { ok: true } }]);
+      },
+    );
 
     it('releases the claim of a start that libvirt refused', async () => {
       world.fake.failNext('start', new LibvirtAdapterError('Failed'));

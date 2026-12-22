@@ -9,8 +9,7 @@ import { TargetOperationError } from '../../workflow-targets/contracts/machine-p
  * What a workflow step says about a failure of libvirt. Rebroid's own refusals
  * and errors that are already meant for a step pass through.
  * `sent`: the change was handed to the host, so an answer that is missing
- * leaves open whether it ran. A host that is gone by then says as little: the
- * connection may have ended after the change.
+ * leaves open whether it ran. A host that is gone by then says as little.
  */
 export const machineOperationFailure = (
   subject: string,

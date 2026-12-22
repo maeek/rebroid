@@ -263,6 +263,20 @@ describe('virtual machine action routes', () => {
       });
     });
 
+    it('does not ask to send an action again that ran, when only the read after it was busy', async () => {
+      world.fake.failNext(
+        'getMachine',
+        new LibvirtAdapterError('Timeout', undefined, 'host_busy'),
+      );
+
+      const response = await post(machines.web, 'reboot');
+
+      expect(response.statusCode).toBe(503);
+      expect(response.json()).toMatchObject({ code: 'timeout' });
+      expect(response.json()).not.toHaveProperty('retryable');
+      expect(world.fake.callCount('reboot')).toBe(1);
+    });
+
     it('answers 503 host_unavailable while the host is down', async () => {
       world.fake.drop('a');
 

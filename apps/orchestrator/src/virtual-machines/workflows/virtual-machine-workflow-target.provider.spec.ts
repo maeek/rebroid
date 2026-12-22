@@ -284,13 +284,37 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       },
     );
 
-    it('says that a change may have run when the host was gone before the machine was read again', async () => {
-      const target = await prepare(machines.web);
-      fake.failNext('getMachine', new LibvirtAdapterError('HostUnavailable'));
+    it.each([
+      ['shutdown', machines.web, 'host_busy'],
+      ['start', machines.db, 'host_busy'],
+      ['shutdown', machines.web, 'gone'],
+    ] as const)(
+      'succeeds with a %s that the host accepted, although the machine cannot be read after it',
+      async (port, ref, what) => {
+        const target = await prepare(ref);
+        const release = fake.hold(port);
+        const step = use<unknown>(target, ({ power }) => power![port]());
+        await world.flush();
+        fake.failNext(
+          'getMachine',
+          what === 'gone'
+            ? new LibvirtAdapterError('HostUnavailable')
+            : new LibvirtAdapterError('Timeout', undefined, 'host_busy'),
+        );
+        release();
 
-      await expect(
-        use(target, ({ power }) => power!.shutdown()),
-      ).rejects.toMatchObject({ outcome: 'uncertain' });
+        await step;
+        expect(fake.callCount(port)).toBe(1);
+      },
+    );
+
+    it('turns off a transient machine, which is gone from its host then', async () => {
+      const target = await prepare(machines.web);
+      fake.undefineRunningMachine('a', machines.web.uuid);
+
+      await use(target, ({ power }) => power!.forceOff());
+
+      await expect(stateOf(machines.web)).rejects.toThrow('was not found');
     });
 
     it('fails on a host that is not connected, without a change', async () => {
@@ -346,15 +370,66 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
         return { release, reboot, settled };
       };
 
-      it('drops the change when the run is canceled before its turn', async () => {
+      it('ends at once when the run is canceled before its turn, and sends nothing later', async () => {
         const run = new AbortController();
         const { release, reboot, settled } = await queued(run.signal);
         run.abort(new Error('canceled'));
+        // The other change is still held.
+        await expect(settled).resolves.toBe('canceled');
+
         release();
         await reboot;
-
-        await expect(settled).resolves.toBe('canceled');
+        await world.flush();
         expect(fake.callCount('shutdown')).toBe(0);
+        expect(recorded.map(({ action }) => action)).toEqual(['reboot']);
+      });
+
+      /** A start of a-db that waits for another change of it. */
+      const queuedStart = async (other: () => Promise<unknown>) => {
+        const target = await prepare(machines.db);
+        const ahead = other();
+        await world.flush();
+        const settled = use(target, ({ power }) => power!.start()).catch(
+          (error: Error) => error,
+        );
+        await world.flush();
+        return { ahead, settled };
+      };
+
+      it('succeeds when the machine was started before its turn', async () => {
+        const release = fake.hold('start');
+        const { ahead, settled } = await queuedStart(() =>
+          world.lifecycle.perform(
+            userContext({ userId: 'alice', scope: 'owner' }),
+            machines.db,
+            'start',
+          ),
+        );
+        release();
+        await ahead;
+
+        await expect(settled).resolves.toEqual({ alreadyRunning: true });
+        expect(recorded).toHaveLength(1);
+      });
+
+      it('reads the limit when its turn comes', async () => {
+        openDeviceLimit.mockResolvedValue(2);
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        const { ahead, settled } = await queuedStart(() =>
+          world.changes.run({ kind: 'machine', ...machines.db }, () => held),
+        );
+        // One slot is taken by a-web, which runs.
+        openDeviceLimit.mockResolvedValue(1);
+        release();
+        await ahead;
+
+        await expect(settled).resolves.toMatchObject({
+          response: { code: 'open_machine_quota_exceeded' },
+        });
+        expect(fake.callCount('start')).toBe(0);
       });
 
       it('drops the change when virtual machines are turned off before its turn', async () => {
@@ -430,6 +505,47 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       });
       await expect(wait(machines.web, 'shut-off')).resolves.toEqual({
         settled: 'reached',
+      });
+    });
+
+    describe('of a transient machine, which is gone from its host once it is off', () => {
+      const goneAfter = async (ms: number) => {
+        await jest.advanceTimersByTimeAsync(ms);
+        await world.flush();
+      };
+
+      beforeEach(async () => {
+        fake.undefineRunningMachine('a', machines.web.uuid);
+        await goneAfter(1_000);
+      });
+
+      it('takes it as shut off while it waits', async () => {
+        const off = await wait(machines.web, 'shut-off');
+        expect(off.settled).toBe('waiting');
+        fake.forceOffMachine('a', machines.web.uuid);
+        await goneAfter(lookIntervalMs);
+        expect(off.settled).toBe('reached');
+      });
+
+      it('takes it as shut off in a step after the shutdown', async () => {
+        const target = await prepare(machines.web);
+        await use(target, ({ power }) => power!.shutdown());
+        await goneAfter(1_000);
+
+        await use(target, ({ state }) =>
+          state!.waitFor('shut-off', { timeoutMs: minuteMs }),
+        );
+      });
+
+      it('does not take it as running', async () => {
+        const target = await prepare(machines.web);
+        await use(target, ({ power }) => power!.forceOff());
+
+        await expect(
+          use(target, ({ state }) =>
+            state!.waitFor('running', { timeoutMs: minuteMs }),
+          ),
+        ).rejects.toMatchObject({ outcome: 'not_found' });
       });
     });
 

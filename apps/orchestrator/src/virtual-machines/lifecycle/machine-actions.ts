@@ -1,8 +1,9 @@
 import type { HostReadStatus } from '../inventory/inventory-read-types';
-import type {
-  MachineRef,
-  ConsoleSetupAppliesAt,
-  MachineSummary,
+import {
+  LibvirtAdapterError,
+  type MachineRef,
+  type ConsoleSetupAppliesAt,
+  type MachineSummary,
 } from '@rebroid/libvirt-adapter/contracts';
 import type { Caller } from '../scope/caller';
 
@@ -80,9 +81,10 @@ export interface MachineActionContext {
   signal?: AbortSignal;
   /**
    * Asked when the action's turn comes, right before it runs. It throws when
-   * the action may no longer run, and then nothing was changed or recorded.
+   * the action may no longer run, and then nothing was changed or recorded. It
+   * may set `maxOpenMachines` to the limit of that moment.
    */
-  assertStillAllowed?: () => void;
+  assertStillAllowed?: () => Promise<void>;
 }
 
 /** A user acting for themselves: the caller is the actor. */
@@ -99,6 +101,18 @@ export const userContext = (
 export interface MachineActionResult {
   host: HostReadStatus;
   machine: MachineSummary;
+}
+
+/**
+ * The host carried out a change, but the machine could not be read after it.
+ * It has no reason, because one such as `host_busy` belongs to the read and
+ * would say that the change never ran. So would `HostUnavailable`.
+ */
+export class MachineUnreadError extends LibvirtAdapterError {
+  constructor(cause: LibvirtAdapterError) {
+    super(cause.kind === 'HostUnavailable' ? 'ConnectionLost' : cause.kind);
+    this.cause = cause;
+  }
 }
 
 /** One action in flight, as the activity journal sees it. */

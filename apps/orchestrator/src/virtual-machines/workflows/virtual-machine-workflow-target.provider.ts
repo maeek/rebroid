@@ -25,9 +25,11 @@ import {
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
-import type {
-  MachineActor,
-  MachinePowerAction,
+import {
+  type MachineActionContext,
+  type MachineActor,
+  type MachinePowerAction,
+  MachineUnreadError,
 } from '../lifecycle/machine-actions';
 import { startLimitOf } from '../lifecycle/start-limit';
 import {
@@ -45,7 +47,35 @@ interface HeldMachine {
   ref: MachineRef;
   ownerUserId: string;
   actor: MachineActor;
+  /** Last seen without a stored definition, so it is gone from its host once it is off. */
+  transient: boolean;
 }
+
+/** A start whose turn came when the machine already ran. */
+class AlreadyRunningError extends Error {}
+
+/**
+ * Waits for a change. A signal that aborts before the change was sent ends the
+ * wait, because the change then refuses itself at its turn.
+ */
+const untilDone = async (
+  change: Promise<unknown>,
+  isSent: () => boolean,
+  signal: AbortSignal,
+) => {
+  let cancel = () => {};
+  const canceled = new Promise<never>((_, reject) => {
+    cancel = () => {
+      if (!isSent()) reject(signal.reason as Error);
+    };
+  });
+  signal.addEventListener('abort', cancel, { once: true });
+  try {
+    await Promise.race([change, canceled]);
+  } finally {
+    signal.removeEventListener('abort', cancel);
+  }
+};
 
 /**
  * Runs workflows on virtual machines. A run acts for the machine's owner and
@@ -77,7 +107,11 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     target,
     ownerUserId,
   }: AdmitTarget<VirtualMachineTarget>): Promise<AdmittedTarget> {
-    this.assertUsable(lowerCased(target), ownerUserId);
+    this.assertUsable({
+      ref: lowerCased(target),
+      ownerUserId,
+      transient: false,
+    });
     return { targetKind: this.kind, targetHostId: target.hostId };
   }
 
@@ -98,10 +132,11 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
         userId: ownerUserId,
         workflow: { name: workflowName.slice(0, maxReportedNameLength), runId },
       },
+      transient: false,
     };
     const { ref } = machine;
     signal.throwIfAborted();
-    this.assertUsable(ref, ownerUserId);
+    this.assertUsable(machine);
     await onPhase?.({
       phase: 'checking-target',
       message: 'Checking the virtual machine.',
@@ -114,7 +149,7 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     const { canUseInternet, defaultAiCapabilities } = await authorize(signal);
     await authorization.assertWebhookGrant();
     signal.throwIfAborted();
-    this.assertUsable(ref, ownerUserId);
+    this.assertUsable(machine);
 
     const adapters = this.adaptersFor(machine);
     return {
@@ -130,26 +165,24 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
       },
       use: async (_grant, during, operation) => {
         during?.throwIfAborted();
-        this.assertUsable(ref, ownerUserId);
+        this.assertUsable(machine);
         return operation(adapters);
       },
     };
   }
 
   private adaptersFor(machine: HeldMachine) {
-    const { ref, ownerUserId } = machine;
+    const { ref } = machine;
     const power: MachinePowerPort = {
       start: async (signal) => {
-        const { state } = await this.readState(ref, signal);
-        // libvirt refuses a start of a running machine.
-        if (isRunning(state)) return { alreadyRunning: true };
-        const limit = await startLimitOf(
-          this.features,
-          this.limits,
-          ownerUserId,
-        );
-        await this.change(machine, 'start', 'The start', signal, limit);
-        return { alreadyRunning: false };
+        try {
+          await this.change(machine, 'start', 'The start', signal);
+          return { alreadyRunning: false };
+        } catch (error) {
+          if (error instanceof AlreadyRunningError)
+            return { alreadyRunning: true };
+          throw error;
+        }
       },
       shutdown: (signal) =>
         this.change(machine, 'shutdown', 'The shutdown', signal),
@@ -171,52 +204,67 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
             ref,
             state,
             ...options,
-            assertAllowed: () => this.assertUsable(ref, ownerUserId),
+            assertAllowed: () => this.assertUsable(machine),
+            isGoneWhenOff: () => machine.transient,
           }),
       },
     };
   }
 
-  private async readState(ref: MachineRef, signal?: AbortSignal) {
-    try {
-      const { machine } = await this.model.readFresh(ref, signal);
-      return machine;
-    } catch (error) {
-      signal?.throwIfAborted();
-      throw machineOperationFailure('Reading the machine', error, false);
-    }
+  /**
+   * The owner's limit for a start whose turn has come. libvirt refuses a start
+   * of a running machine, so that one ends here.
+   */
+  private async readStartLimit(
+    { ref, ownerUserId }: HeldMachine,
+    signal?: AbortSignal,
+  ) {
+    const { machine } = await this.model
+      .readFresh(ref, signal)
+      .catch((error: unknown) => {
+        signal?.throwIfAborted();
+        throw machineOperationFailure('Reading the machine', error, false);
+      });
+    if (isRunning(machine.state)) throw new AlreadyRunningError();
+    return startLimitOf(this.features, this.limits, ownerUserId);
   }
 
   /**
-   * Hands one power change to the lifecycle service. The signal refuses it only
-   * until its turn comes: a change that was sent is waited for, so the run
-   * knows how it ended.
+   * Hands one power change to the lifecycle service. The signal ends it only
+   * until it is sent: then it is waited for, so the run knows how it ended.
    */
   private async change(
-    { ref, ownerUserId, actor }: HeldMachine,
+    machine: HeldMachine,
     action: MachinePowerAction,
     subject: string,
     signal?: AbortSignal,
-    maxOpenMachines?: number,
   ): Promise<void> {
+    const { ref, ownerUserId, actor } = machine;
+    signal?.throwIfAborted();
     let sent = false;
+    const assertAllowed = () => {
+      signal?.throwIfAborted();
+      this.assertUsable(machine);
+      this.assertConnected(ref, subject);
+    };
+    const context: MachineActionContext = {
+      caller: { userId: ownerUserId, scope: 'owner' },
+      actor,
+      assertStillAllowed: async () => {
+        assertAllowed();
+        if (action === 'start') {
+          context.maxOpenMachines = await this.readStartLimit(machine, signal);
+          assertAllowed();
+        }
+        sent = true;
+      },
+    };
     try {
-      await this.lifecycle.perform(
-        {
-          caller: { userId: ownerUserId, scope: 'owner' },
-          actor,
-          maxOpenMachines,
-          assertStillAllowed: () => {
-            signal?.throwIfAborted();
-            this.assertUsable(ref, ownerUserId);
-            this.assertConnected(ref, subject);
-            sent = true;
-          },
-        },
-        ref,
-        action,
-      );
+      const change = this.lifecycle.perform(context, ref, action);
+      await (signal ? untilDone(change, () => sent, signal) : change);
     } catch (error) {
+      // The host carried it out. A transient machine, for one, is gone after it.
+      if (error instanceof MachineUnreadError) return;
       if (!sent) signal?.throwIfAborted();
       throw machineOperationFailure(subject, error, sent);
     }
@@ -231,24 +279,33 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
   }
 
   /** Checked before every operation: the feature, the owner, and the machine while its host's snapshot is current. */
-  private assertUsable(ref: MachineRef, ownerUserId: string) {
+  private assertUsable(
+    machine: Pick<HeldMachine, 'ref' | 'ownerUserId' | 'transient'>,
+  ) {
+    const { ref, ownerUserId } = machine;
     this.features.assertEnabled(this.feature);
-    const snapshot = this.model.snapshotOf(ref.hostId);
-    if (
-      this.model.ownerOf(ref) !== ownerUserId ||
-      (snapshot?.live && !snapshot.machineIds.has(ref.uuid))
-    )
+    const seen = this.summaryOf(ref);
+    if (seen) machine.transient = !seen.persistent;
+    const isGone =
+      !seen &&
+      !machine.transient &&
+      this.model.snapshotOf(ref.hostId)?.live === true;
+    if (isGone || this.model.ownerOf(ref) !== ownerUserId)
       throw new NotFoundException('Virtual machine was not found.');
   }
 
   /** What Rebroid calls the machine, else its name on the host. */
   private nameOf(ref: MachineRef): string {
     const { displayName } = this.model.annotationOf(ref);
-    const machine = this.model
+    return displayName ?? this.summaryOf(ref)?.name ?? ref.uuid;
+  }
+
+  /** The machine as its host's snapshot has it. */
+  private summaryOf(ref: MachineRef) {
+    return this.model
       .snapshotAll()
       .machines.find(
         ({ hostId, uuid }) => hostId === ref.hostId && uuid === ref.uuid,
       );
-    return displayName ?? machine?.name ?? ref.uuid;
   }
 }

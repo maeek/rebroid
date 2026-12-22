@@ -16,6 +16,7 @@ import {
   type MachineActionRecord,
   type MachineActionResult,
   type MachinePowerAction,
+  MachineUnreadError,
 } from './machine-actions';
 import { MachineClaims } from './machine-claims.service';
 
@@ -63,7 +64,8 @@ const uncertainStartRereadDelaysMs: readonly number[] = [3_000, 10_000];
  * its claim follows what was seen. After the libvirt call the machine is read
  * again; the result is that fresh summary (and the read model's snapshot is
  * updated with it). A shutdown returns once libvirt accepted the request, so
- * the summary usually still says running.
+ * the summary usually still says running. When only that read fails, the action
+ * is recorded as done and fails with a `MachineUnreadError`.
  *
  * Every action is reported to the `MachineActionJournal` with its actor.
  */
@@ -121,10 +123,20 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
   ): Promise<MachineActionResult> {
     return this.runExclusive(context, ref, what, async (machine, signal) => {
       await work(machine, signal);
-      const result = await this.model.readFresh(machine, signal);
+      const result = await this.readAfterChange(machine, signal);
       await this.claims.observe(result.machine);
       return result;
     });
+  }
+
+  private async readAfterChange(ref: MachineRef, signal?: AbortSignal) {
+    try {
+      return await this.model.readFresh(ref, signal);
+    } catch (error) {
+      if (error instanceof LibvirtAdapterError)
+        throw new MachineUnreadError(error);
+      throw error;
+    }
   }
 
   /**
@@ -146,7 +158,7 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
       throw new LibvirtAdapterError('NotFound');
     }
     const change = async () => {
-      context.assertStillAllowed?.();
+      await context.assertStillAllowed?.();
       const handle = this.journal.begin({
         ref,
         actor: context.actor,
@@ -158,7 +170,11 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
         handle.finish({ ok: true, ...outcomeOf?.(value) });
         return value;
       } catch (error) {
-        handle.finish({ ok: false, error });
+        handle.finish(
+          error instanceof MachineUnreadError
+            ? { ok: true }
+            : { ok: false, error },
+        );
         throw error;
       }
     };

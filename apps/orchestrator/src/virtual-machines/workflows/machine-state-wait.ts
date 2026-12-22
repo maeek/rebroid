@@ -32,6 +32,9 @@ const isHostAway = (error: unknown) =>
   error instanceof LibvirtAdapterError &&
   ['HostUnavailable', 'ConnectionLost', 'Timeout'].includes(error.kind);
 
+const isNotFound = (error: unknown) =>
+  error instanceof LibvirtAdapterError && error.kind === 'NotFound';
+
 export const isRunning = (state: MachineState) =>
   statesOf.running.includes(state);
 
@@ -44,6 +47,8 @@ interface MachineStateWait {
   signal?: AbortSignal;
   /** Throws when the run may no longer look at the machine. */
   assertAllowed: () => void;
+  /** Whether the machine leaves its host when it stops, as a transient one does. */
+  isGoneWhenOff: () => boolean;
 }
 
 /**
@@ -59,6 +64,7 @@ export const waitForMachineState = async ({
   timeoutMs,
   signal,
   assertAllowed,
+  isGoneWhenOff,
 }: MachineStateWait): Promise<void> => {
   signal?.throwIfAborted();
   const expiry = new AbortController();
@@ -111,6 +117,8 @@ export const waitForMachineState = async ({
         (error: unknown) => {
           ends.throwIfAborted();
           if (isHostAway(error)) return false;
+          if (state === 'shut-off' && isNotFound(error) && isGoneWhenOff())
+            return true;
           throw machineOperationFailure('Waiting', error, false);
         },
       );
