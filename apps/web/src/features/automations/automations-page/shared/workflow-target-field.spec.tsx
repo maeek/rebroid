@@ -94,6 +94,16 @@ it('shows a machine without an owner disabled, with a way to set one', async () 
   expect(unowned).toHaveTextContent('This machine has no owner')
 })
 
+it('gives the steps as the reason, not the owner, when a machine without one could not run them anyway', async () => {
+  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines })
+  renderField()
+  fireEvent.click(await screen.findByRole('combobox', { name: /Machine/ }))
+  expect(await screen.findByRole('option', { name: /^Old server/ })).toHaveTextContent(
+    'This workflow has steps a virtual machine cannot run'
+  )
+  expect(screen.queryByRole('link', { name: 'Set an owner' })).not.toBeInTheDocument()
+})
+
 describe('when the virtual machines cannot be read', () => {
   const failed = 'Could not load virtual machines'
   const answer = (targets: object[]) => ({ workflows: [], targets, virtualMachinesUnavailable: true })

@@ -26,9 +26,12 @@ export const useWorkflowRunTargets = (queryKey: QueryKey) =>
     retry: false
   })
 
+const kindCanRun = ({ kind }: WorkflowRunMachine, runsOn: readonly WorkflowTargetKind[]) =>
+  runsOn.includes(workflowMachineKinds[kind].target)
+
 /** Whether a workflow that runs on these kinds can run on the machine now. */
 export const canRunOnMachine = (machine: WorkflowRunMachine, runsOn: readonly WorkflowTargetKind[]) =>
-  !machine.unowned && runsOn.includes(workflowMachineKinds[machine.kind].target)
+  !machine.unowned && kindCanRun(machine, runsOn)
 
 /**
  * The machine field of a run dialog: the load failure with a retry, a loading line, `unavailable` when set, `empty`
@@ -86,12 +89,14 @@ export function WorkflowTargetField({
     external: t('inventory.external')
   }
   const description = (machine: WorkflowRunMachine) => {
+    if (!kindCanRun(machine, runsOn))
+      return t('targetField.cannotRun', { kind: machine.kind === 'virtual-machine' ? 'virtualMachine' : 'device' })
     if (machine.unowned) return t('targetField.noOwner')
-    if (canRunOnMachine(machine, runsOn)) return machine.description ?? machine.id
-    return t('targetField.cannotRun', { kind: machine.kind === 'virtual-machine' ? 'virtualMachine' : 'device' })
+    return machine.description ?? machine.id
   }
   const kinds = Object.keys(machineKinds) as MachineKindId[]
-  const unowned = targets.filter(machine => machine.unowned).length
+  // An owner does not help a machine that could not run the steps anyway.
+  const unowned = targets.filter(machine => machine.unowned && kindCanRun(machine, runsOn)).length
   return (
     <div className='grid gap-2'>
       <FormField
