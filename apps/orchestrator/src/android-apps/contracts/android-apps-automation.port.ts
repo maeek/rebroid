@@ -187,7 +187,7 @@ interface AndroidAutomationUiDumpAttempt {
   rawNodeCount: number;
 }
 
-export interface AndroidAutomationDisplayPort {
+interface AndroidAutomationDisplayPort {
   viewerControl(
     app: AndroidAutomationApplication,
     command: ApplicationViewerControlCommand,
@@ -210,6 +210,17 @@ export interface AndroidAutomationAdapters {
   adb: AndroidAutomationAdbPort;
   display: AndroidAutomationDisplayPort;
   networkPolicy: AndroidAutomationNetworkPolicyPort;
+}
+
+/** What a workflow command gets on an Android device: the device and the ports to it. */
+export interface AndroidWorkflowAdapters extends AndroidAutomationAdapters {
+  app: AndroidAutomationApplication;
+}
+
+declare module '../../workflow-targets/contracts/workflow-targets.port' {
+  interface TargetAdapters {
+    android?: AndroidWorkflowAdapters;
+  }
 }
 
 export interface AndroidAutomationEgressRouteChange {

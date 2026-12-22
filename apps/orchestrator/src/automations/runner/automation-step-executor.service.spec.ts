@@ -4,6 +4,7 @@ import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import type { AutomationScreenObservation } from '../vision/automation-vision.types';
 import { AutomationStepExecutorService } from './automation-step-executor.service';
 import type { AndroidAppsAutomationPort } from '../../android-apps/contracts/android-apps-automation.port';
+import { androidWorkflowTarget } from './android-workflow-target';
 import type { AutomationExecutionState } from './automation-runner-execution.types';
 import { AutomationVisionCaptureService } from '../vision/automation-vision-capture.service';
 import { AutomationVisionFusionService } from '../vision/automation-vision-fusion.service';
@@ -28,8 +29,6 @@ const createService = ({
   ocrExchangeRecorder = jest.fn(),
   evaluate = jest.fn(),
   resolveValueRef = jest.fn(),
-  withAutomationTarget: withTarget = withAutomationTarget,
-  adb = {},
 } = {}) => {
   const service = new AutomationStepExecutorService(
     { execute: registryExecute } as never,
@@ -43,10 +42,6 @@ const createService = ({
       ocrExchangeRecorder,
     } as never,
     { evaluate, resolveValueRef } as never,
-    {
-      withAutomationTarget: withTarget,
-      automationAdapters: () => ({ adb, display: {}, networkPolicy: {} }),
-    } as never,
   );
 
   return {
@@ -59,13 +54,24 @@ const createService = ({
   };
 };
 
-const createState = (): AutomationExecutionState => ({
-  app: { id: 'app-1', name: 'Demo' } as never,
-  target: {
-    id: 'app-1',
-    name: 'Demo',
-    containerStartedAt: '2026-11-12T10:00:00Z',
-  } as never,
+const device = {
+  id: 'app-1',
+  name: 'Demo',
+  containerStartedAt: '2026-11-12T10:00:00Z',
+};
+
+const createState = ({
+  withAutomationTarget: withTarget = withAutomationTarget,
+  adb = {},
+} = {}): AutomationExecutionState => ({
+  target: androidWorkflowTarget(
+    {
+      withAutomationTarget: withTarget,
+      automationAdapters: () =>
+        ({ adb, display: {}, networkPolicy: {} }) as never,
+    },
+    { target: device as never, canUseInternet: false },
+  ),
   canUseInternet: false,
   runId: 'run-1',
   trigger: AutomationRunTrigger.Manual,
@@ -598,6 +604,151 @@ describe('AutomationStepExecutorService', () => {
     },
   );
 
+  describe('on a target without Android ports', () => {
+    const bareState = (use = jest.fn()): AutomationExecutionState => ({
+      ...createState(),
+      target: {
+        grant: { canUseInternet: false },
+        binding: { targetProfileMode: null, targetProfileName: null },
+        conditionValues: () => ({}),
+        adapters: () => ({}),
+        use,
+      },
+    });
+
+    it('runs the steps that need no target', async () => {
+      const use = jest.fn();
+      const { service, registryExecute } = createService({
+        registryExecute: jest.fn().mockResolvedValue({ summary: 'Done.' }),
+      });
+
+      await expect(
+        service.executeSteps(
+          [
+            { id: 'wait', uses: 'android.wait', with: { durationMs: 1 } },
+            { id: 'log', uses: 'debug.log', with: { message: 'Hi' } },
+          ],
+          bareState(use),
+          createRun(),
+          stepOptions,
+        ),
+      ).resolves.toEqual({ failed: false, stopped: false });
+
+      expect(registryExecute.mock.calls.map(([uses]) => uses)).toEqual([
+        'android.wait',
+        'debug.log',
+      ]);
+      expect(registryExecute.mock.calls[0][2]).not.toHaveProperty('app');
+      expect(use).not.toHaveBeenCalled();
+    });
+
+    it.each(['android.tap', 'vision.observe', 'ai.run'])(
+      'refuses %s',
+      async (uses) => {
+        const { service, registryExecute, recordStepFailed } = createService();
+
+        await expect(
+          service.executeSteps(
+            [{ id: 'step', uses, with: { capabilities: [] } }],
+            bareState(jest.fn((_grant, _signal, operation) => operation({}))),
+            createRun(),
+            stepOptions,
+          ),
+        ).resolves.toEqual({ failed: true, stopped: false });
+
+        expect(registryExecute).not.toHaveBeenCalled();
+        expect(recordStepFailed).toHaveBeenCalledWith(
+          expect.any(Object),
+          expect.any(Object),
+          expect.objectContaining({ stepId: 'step' }),
+          `Command "${uses}" requires an Android device.`,
+          undefined,
+        );
+      },
+    );
+  });
+
+  describe('on an external device', () => {
+    const phone = {
+      id: 'phone',
+      kind: 'external' as const,
+      ownerUserId: 'user-1',
+      attachmentId: 'attachment-1',
+    };
+
+    it('authorizes each command, also a wait, right before it runs on the device', async () => {
+      const calls: string[] = [];
+      const { service } = createService({
+        registryExecute: jest.fn((uses: string) => {
+          calls.push(`run ${uses}`);
+          return Promise.resolve({ summary: 'Done.' });
+        }),
+      });
+      const target = androidWorkflowTarget(
+        {
+          automationAdapters: () => ({}) as never,
+          withAutomationTarget: (app, _signal, operation) => {
+            calls.push('check device');
+            return operation(app);
+          },
+        },
+        {
+          target: phone,
+          canUseInternet: false,
+          authorizeTarget: (_signal, command) => {
+            calls.push(`authorize ${command}`);
+            return Promise.resolve();
+          },
+        },
+      );
+
+      await service.executeSteps(
+        [
+          { id: 'log', uses: 'debug.log', with: { message: 'Hi' } },
+          { id: 'wait', uses: 'android.wait', with: { durationMs: 1 } },
+          { id: 'tap', uses: 'android.tap', with: { x: 1, y: 2 } },
+        ],
+        { ...createState(), target },
+        createRun(),
+        stepOptions,
+      );
+
+      expect(calls).toEqual([
+        'run debug.log',
+        'authorize android.wait',
+        'check device',
+        'run android.wait',
+        'authorize android.tap',
+        'check device',
+        'run android.tap',
+      ]);
+    });
+
+    it('refuses a command that only managed devices support', async () => {
+      const { service, registryExecute, recordStepFailed } = createService();
+      const target = androidWorkflowTarget(
+        { automationAdapters: jest.fn(), withAutomationTarget: jest.fn() },
+        { target: phone, canUseInternet: false },
+      );
+
+      await service.executeSteps(
+        [{ id: 'shell', uses: 'android.adbShell', with: { command: 'id' } }],
+        { ...createState(), target },
+        createRun(),
+        stepOptions,
+      );
+
+      expect(registryExecute).not.toHaveBeenCalled();
+      expect(recordStepFailed).toHaveBeenCalledWith(
+        expect.any(Object),
+        expect.any(Object),
+        expect.objectContaining({ stepId: 'shell' }),
+        'Command "android.adbShell" requires a managed device.',
+        undefined,
+      );
+    });
+  });
+
   it('executes action steps and records successful output', async () => {
     const registryExecute = jest.fn().mockResolvedValue({
       summary: 'Tapped.',
@@ -620,7 +771,7 @@ describe('AutomationStepExecutorService', () => {
       'android.tap',
       { x: 1, y: 2 },
       expect.objectContaining({
-        app: state.app,
+        app: device,
         runId: state.runId,
         ownerUserId: 'user-1',
         stepId: 'tap',
@@ -737,7 +888,7 @@ describe('AutomationStepExecutorService', () => {
       'vision.locate',
       request.input,
       expect.objectContaining({
-        app: state.app,
+        app: device,
         abortSignal: signal,
         visionSnapshot,
         recordOcrExchange,
@@ -791,11 +942,7 @@ describe('AutomationStepExecutorService', () => {
             admitted--;
           }
         };
-      const { service, recordStepFailed } = createService({
-        registryExecute,
-        withAutomationTarget,
-        adb,
-      });
+      const { service, recordStepFailed } = createService({ registryExecute });
       const execution = service.executeSteps(
         [
           {
@@ -805,7 +952,7 @@ describe('AutomationStepExecutorService', () => {
           },
           { id: 'tap', uses: 'android.tap', with: { x: 0.5, y: 0.5 } },
         ],
-        createState(),
+        createState({ withAutomationTarget, adb }),
         createRun(),
         stepOptions,
       );

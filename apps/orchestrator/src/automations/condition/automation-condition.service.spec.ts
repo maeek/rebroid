@@ -3,9 +3,13 @@ import type {
   AutomationValueRef,
 } from '@rebroid/core/automation/definition';
 import { runContextOutputs } from '@rebroid/core/automation/metadata';
-import type { ManagedAutomationApplication } from '../../android-apps/contracts/android-apps-automation.port';
+import type {
+  AndroidAutomationApplication,
+  ManagedAutomationApplication,
+} from '../../android-apps/contracts/android-apps-automation.port';
 import { AndroidApplicationStatus } from '../../android-apps/contracts/android-application-status';
 import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
+import { deviceConditionValues } from '../runner/android-workflow-target';
 import { AutomationConditionService } from './automation-condition.service';
 
 const service = new AutomationConditionService();
@@ -27,13 +31,17 @@ const managedApp: ManagedAutomationApplication = {
   networkPolicyAllowInternet: true,
 };
 
+const conditionTarget = (app: AndroidAutomationApplication) => ({
+  conditionValues: () => deviceConditionValues(app),
+});
+
 const state = (overrides: Record<string, unknown> = {}) =>
   ({
     runId: 'run-1',
     trigger: 'manual',
     targetProfileMode: 'persistent',
     targetProfileName: 'work',
-    app: managedApp,
+    target: conditionTarget(managedApp),
     outputsByStepId: new Map<string, Record<string, unknown> | null>([
       ['read', { text: 'ready', items: ['a', { name: 'b' }], count: 2 }],
       ['empty', null],
@@ -253,12 +261,12 @@ describe('AutomationConditionService', () => {
 
     it('exposes only id and kind for external devices', () => {
       const external = state({
-        app: {
+        target: conditionTarget({
           id: 'phone-1',
           kind: 'external',
           ownerUserId: 'user-1',
           attachmentId: 'attachment-1',
-        },
+        }),
       });
       expect(service.resolveValueRef(runContext('device.id'), external)).toBe(
         'phone-1',

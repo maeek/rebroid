@@ -1,0 +1,154 @@
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
+import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
+
+export const WORKFLOW_TARGETS = Symbol('WORKFLOW_TARGETS');
+
+/** An Android device, with what a run may choose for it. */
+export interface DeviceTarget {
+  kind: 'device';
+  id: string;
+  /** The run was admitted on an external device. */
+  external?: boolean;
+  /** The verified attachment of an external device. */
+  attachmentId?: string | null;
+  profileMode?: string | null;
+  profileName?: string | null;
+  /** Uses the profile the device has now, whatever it is. */
+  currentProfileOnly?: boolean;
+  startIfNeeded?: boolean;
+}
+
+/** What one run works on. Each kind keeps its own options in its branch. */
+export type WorkflowTarget = DeviceTarget;
+
+/**
+ * What commands can use on a target. A kind adds its ports in its own contract
+ * file by declaration merging, so this module knows none of them.
+ */
+// oxlint-disable-next-line typescript/no-empty-object-type
+export interface TargetAdapters {}
+
+/** What the account may do on the target, from the last authorization. */
+export interface TargetGrant {
+  canUseInternet: boolean;
+  defaultAiCapabilities?: string[];
+}
+
+export interface TargetAuthorizationRequest {
+  operation: 'attach' | 'start' | 'connect';
+  /** The command about to touch the target. */
+  command?: string;
+  attachmentId?: string;
+  profileMode?: string | null;
+  profileName?: string | null;
+}
+
+/** Authorizes the run. The engine makes it, because it knows who or what asked for the run. */
+export interface TargetAuthorization {
+  /** Throws unless the account may still run this definition on this target. Only `start` and `connect` return limits. */
+  authorize(
+    request: TargetAuthorizationRequest,
+    signal?: AbortSignal,
+  ): Promise<
+    TargetGrant & { maxOpenApps?: number; maxSessionSeconds?: number }
+  >;
+  /** Throws once the webhook that asked for the run may no longer do so. */
+  assertWebhookGrant(): Promise<void>;
+  /** An API token or a webhook asked for the run. It can be revoked while the run waits. */
+  revocable: boolean;
+}
+
+export interface TargetPreparationPhase {
+  phase: string;
+  /** Shown in the run's events. */
+  message: string;
+  data?: Record<string, unknown>;
+}
+
+export interface AdmitTarget<Target extends WorkflowTarget = WorkflowTarget> {
+  target: Target;
+  ownerUserId: string;
+  definition: AutomationDefinition;
+}
+
+/** What a queued run stores about its target, besides the id. */
+export interface AdmittedTarget {
+  targetKind?: 'external';
+  targetAttachmentId?: string;
+}
+
+export interface PrepareTarget<
+  Target extends WorkflowTarget = WorkflowTarget,
+> extends AdmitTarget<Target> {
+  /** The run being prepared, for logs. */
+  runId: string;
+  authorization: TargetAuthorization;
+  signal: AbortSignal;
+  /** Runs work that a cancellation has to wait for. */
+  admitWork: <T>(operation: () => Promise<T>) => Promise<T>;
+  onPhase?: (phase: TargetPreparationPhase) => Promise<void>;
+}
+
+/** What a started run stores about the target it is bound to. */
+export interface TargetBinding {
+  targetProfileMode: string | null;
+  targetProfileName: string | null;
+  /** The attachment that preparation made. */
+  targetAttachmentId?: string;
+}
+
+/** One target, held by one run. */
+export interface PreparedTarget {
+  readonly grant: TargetGrant;
+  readonly binding: TargetBinding;
+  /** Names this run of the machine, so that a shortcut can tell later whether it is still the same one. */
+  readonly runtimeKey?: string;
+  /** Values for conditions and bound fields, by the first part of their key. */
+  conditionValues: () => Record<string, unknown>;
+  /** The ports on the target as it was last seen. Work on the target goes through `use`. */
+  adapters: (grant: TargetGrant) => TargetAdapters;
+  /** Throws when the target cannot run the command. */
+  assertSupports?: (command: string) => void;
+  /** Whether a command that does no work on the target still runs inside `use`, to notice a lost target. */
+  holdsDuring?: (command: string) => boolean;
+  /** Authorizes the run again. The engine calls it before each command that touches the target. */
+  reauthorize?: (signal?: AbortSignal, command?: string) => Promise<void>;
+  /** Checks that the target is still the one that was prepared, then runs the operation on it. */
+  use: <T>(
+    grant: TargetGrant,
+    signal: AbortSignal | undefined,
+    operation: (adapters: TargetAdapters) => Promise<T>,
+  ) => Promise<T>;
+  /** Checks after the last step that the run still has its target. */
+  confirm?: (signal: AbortSignal) => Promise<void>;
+  /**
+   * Gives back what preparation took for this run. After a cancellation it can
+   * run when the next run already has the target, so it may touch only that.
+   */
+  release?: () => Promise<void>;
+}
+
+/** How workflows find, hold and operate one kind of target. */
+export interface WorkflowTargetProvider<
+  Target extends WorkflowTarget = WorkflowTarget,
+> {
+  readonly kind: Target['kind'];
+  /** Checked before a run is queued. The provider checks it again before it works on a target. */
+  readonly feature: FeatureFlagKey;
+  /** Why a schedule was skipped while the feature is off. */
+  readonly featureOffMessage: string;
+  /** Throws when the owner's run cannot have this target, before the run is stored. */
+  admit(request: AdmitTarget<Target>): Promise<AdmittedTarget>;
+  prepare(request: PrepareTarget<Target>): Promise<PreparedTarget>;
+}
+
+/**
+ * Each kind registers its provider from a constructor in its own folder, so all
+ * of them are known before a run is queued.
+ */
+export interface WorkflowTargetsPort {
+  /** Throws on a kind that is already registered. */
+  register(provider: WorkflowTargetProvider): void;
+  /** Throws a conflict for a kind that no module registered. */
+  providerOf(kind: WorkflowTarget['kind']): WorkflowTargetProvider;
+}

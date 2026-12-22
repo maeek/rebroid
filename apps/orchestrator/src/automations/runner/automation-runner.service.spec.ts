@@ -11,6 +11,7 @@ import { AutomationRunsRepository } from '../persistence/automation-runs.reposit
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnerService } from './automation-runner.service';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
+import { androidWorkflowTargets } from '../testing/android-workflow-targets';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 
 const run = {
@@ -88,7 +89,7 @@ const createService = (
       (overrides.workflows ?? {}) as never,
       overrides.admission ?? new InstanceAdmissionService(),
       egressRoutes as never,
-      overrides.devices as never,
+      androidWorkflowTargets(overrides.devices, overrides.features as never),
     ),
   };
 };
@@ -307,6 +308,40 @@ describe('AutomationRunnerService', () => {
           },
         ),
       ).rejects.toThrow(uses);
+      expect(events.enqueueRun).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['feature.android', 'managed'],
+    ['feature.external-devices', 'external'],
+  ])(
+    'refuses a run while %s is off, before reserving its %s device',
+    async (off, kind) => {
+      const features = {
+        assertEnabled: jest.fn((feature: string) => {
+          if (feature === off) throw new Error(`${feature} is off.`);
+        }),
+      };
+      const { service, events } = createService({
+        features,
+        devices: {
+          getAutomationDevice: jest
+            .fn()
+            .mockResolvedValue({ kind, ownerUserId: 'owner-1' }),
+        },
+      });
+      await expect(
+        service.enqueue(
+          {
+            id: 'w',
+            ownerUserId: 'owner-1',
+            definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
+          } as never,
+          AutomationRunTrigger.Manual,
+          { targetDeviceId: 'phone' },
+        ),
+      ).rejects.toThrow(`${off} is off.`);
       expect(events.enqueueRun).not.toHaveBeenCalled();
     },
   );

@@ -23,6 +23,7 @@ import { AutomationsQueryService } from './services/automations-query.service';
 import { AutomationsScheduledTaskActions } from './services/automations-scheduled-task-actions';
 import { AutomationsService } from './services/automations.service';
 import { WorkflowWebhooksService } from './webhooks/workflow-webhooks.service';
+import { WorkflowTargetsModule } from '../workflow-targets/workflow-targets.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { WorkflowWebhooksService } from './webhooks/workflow-webhooks.service';
     AutomationExecutionModule,
     AutomationSchedulingModule,
     ScheduledTaskActionsModule,
+    WorkflowTargetsModule,
   ],
   controllers: [...automationControllers, WorkflowWebhooksController],
   providers: [

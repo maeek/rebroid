@@ -1,7 +1,6 @@
 import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
 import { setTimeout } from 'node:timers/promises';
-import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
 import { AndroidApplicationStatus } from '../../android-apps/contracts/android-application-status';
 import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
@@ -12,12 +11,10 @@ import {
   type AndroidAutomationTarget,
   type AndroidAppsAutomationPort,
 } from '../../android-apps/contracts/android-apps-automation.port';
-import { AutomationRunAuthorizationService } from './automation-run-authorization.service';
-import {
-  AutomationRunStartPolicy,
-  type AdmitAutomationTargetWork,
-  type AutomationRunTargetOptions,
-} from './automation-runner-options';
+import type {
+  DeviceTarget,
+  PrepareTarget,
+} from '../../workflow-targets/contracts/workflow-targets.port';
 import { errorBody } from '../../common/errors/error-body';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 
@@ -49,15 +46,7 @@ export type PreparedAutomationTarget = {
   release?: () => Promise<void>;
 };
 
-type PrepareTargetInput = {
-  /** The run being prepared, for logs. */
-  runId?: string;
-  ownerUserId: string;
-  targetDeviceId: string;
-  definition: AutomationDefinition;
-  options: AutomationRunTargetOptions;
-  abortSignal: AbortSignal;
-  admitTargetWork: AdmitAutomationTargetWork;
+type PrepareTargetInput = Omit<PrepareTarget<DeviceTarget>, 'onPhase'> & {
   onPreparationPhase?: (
     phase: AutomationTargetPreparationPhase,
     profile?: TargetProfile,
@@ -71,20 +60,21 @@ export class AutomationRunnerTargetService {
   constructor(
     @Inject(ANDROID_APPS_AUTOMATION)
     private readonly apps: AndroidAppsAutomationPort,
-    private readonly authorization: AutomationRunAuthorizationService,
     private readonly features: FeatureFlagsService,
   ) {}
 
-  async prepareTarget({
-    runId,
-    ownerUserId,
-    targetDeviceId,
-    definition,
-    options,
-    abortSignal,
-    admitTargetWork,
-    onPreparationPhase,
-  }: PrepareTargetInput): Promise<PreparedAutomationTarget> {
+  async prepareTarget(
+    input: PrepareTargetInput,
+  ): Promise<PreparedAutomationTarget> {
+    const {
+      runId,
+      ownerUserId,
+      target,
+      definition,
+      signal: abortSignal,
+      onPreparationPhase,
+    } = input;
+    const targetDeviceId = target.id;
     abortSignal.throwIfAborted();
     // Authorized again with the account and target: Android may have been turned off since the run was queued.
     this.features.assertEnabled('feature.android');
@@ -93,8 +83,8 @@ export class AutomationRunnerTargetService {
     let initial = await (this.apps.getAutomationDevice?.(targetDeviceId) ??
       this.apps.get(targetDeviceId));
     abortSignal.throwIfAborted();
-    if (initial.kind === 'external' || options.targetKind === 'external') {
-      let attachmentId = options.targetAttachmentId;
+    if (initial.kind === 'external' || target.external) {
+      let attachmentId = target.attachmentId;
       let release: (() => Promise<void>) | undefined;
       let reread = false;
       const issue = externalDefinitionIssue(definition);
@@ -105,15 +95,7 @@ export class AutomationRunnerTargetService {
         initial.unattendedConnect &&
         !issue
       ) {
-        const connection = await this.connectUnattended({
-          ownerUserId,
-          targetDeviceId,
-          definition,
-          options,
-          abortSignal,
-          admitTargetWork,
-          onPreparationPhase,
-        });
+        const connection = await this.connectUnattended(input);
         attachmentId = connection.attachmentId;
         if (connection.connected) {
           const connected = connection.attachmentId;
@@ -127,12 +109,8 @@ export class AutomationRunnerTargetService {
         if (reread)
           initial = await this.apps.getAutomationDevice!(targetDeviceId);
         return await this.prepareExternal({
+          ...input,
           initial,
-          ownerUserId,
-          targetDeviceId,
-          definition,
-          options,
-          abortSignal,
           attachmentId,
           issue,
           release,
@@ -140,22 +118,13 @@ export class AutomationRunnerTargetService {
       } catch (error) {
         await release?.().catch((releaseError: unknown) => {
           this.logger.warn(
-            `Could not release external device ${targetDeviceId} after preparing automation run ${runId ?? 'unknown'} failed: ${getErrorMessage(releaseError)}`,
+            `Could not release external device ${targetDeviceId} after preparing automation run ${runId} failed: ${getErrorMessage(releaseError)}`,
           );
         });
         throw error;
       }
     }
-    return this.prepareManaged({
-      initial,
-      ownerUserId,
-      targetDeviceId,
-      definition,
-      options,
-      abortSignal,
-      admitTargetWork,
-      onPreparationPhase,
-    });
+    return this.prepareManaged({ ...input, initial });
   }
 
   /**
@@ -164,11 +133,10 @@ export class AutomationRunnerTargetService {
    */
   private async connectUnattended({
     ownerUserId,
-    targetDeviceId,
-    definition,
-    options,
-    abortSignal,
-    admitTargetWork,
+    target: { id: targetDeviceId },
+    authorization,
+    signal: abortSignal,
+    admitWork,
     onPreparationPhase,
   }: PrepareTargetInput) {
     if (
@@ -179,20 +147,13 @@ export class AutomationRunnerTargetService {
       throw new ConflictException('External devices are unavailable.');
     if (onPreparationPhase) await onPreparationPhase('connecting-device');
     abortSignal.throwIfAborted();
-    const grant = await this.authorization.assertAllowed(
-      ownerUserId,
-      definition,
-      targetDeviceId,
-      {
-        ...(options.assertWebhookGrant && { webhook: true as const }),
-        ...(options.apiGrant && { apiTokenId: options.apiGrant.apiTokenId }),
-        operation: 'connect',
-      },
+    const grant = await authorization.authorize(
+      { operation: 'connect' },
       abortSignal,
     );
-    await options.assertWebhookGrant?.();
+    await authorization.assertWebhookGrant();
     abortSignal.throwIfAborted();
-    return admitTargetWork(() =>
+    return admitWork(() =>
       this.apps.connectExternalUnattended!(
         targetDeviceId,
         ownerUserId,
@@ -208,14 +169,12 @@ export class AutomationRunnerTargetService {
   private async prepareExternal({
     initial,
     ownerUserId,
-    targetDeviceId,
-    definition,
-    options,
-    abortSignal,
+    authorization,
+    signal: abortSignal,
     attachmentId,
     issue,
     release,
-  }: Omit<PrepareTargetInput, 'admitTargetWork' | 'onPreparationPhase'> & {
+  }: PrepareTargetInput & {
     initial: AndroidAutomationApplication;
     attachmentId?: string | null;
     issue: ReturnType<typeof externalDefinitionIssue>;
@@ -236,23 +195,12 @@ export class AutomationRunnerTargetService {
     }
     if (issue) throw new ConflictException(issue);
     const authorize = (signal?: AbortSignal, command?: string) =>
-      this.authorization.assertAllowed(
-        ownerUserId,
-        definition,
-        targetDeviceId,
-        {
-          ...(options.assertWebhookGrant && { webhook: true as const }),
-          operation: 'attach',
-          attachmentId,
-          ...(options.apiGrant && {
-            apiTokenId: options.apiGrant.apiTokenId,
-          }),
-          ...(command && { command }),
-        },
+      authorization.authorize(
+        { operation: 'attach', attachmentId, ...(command && { command }) },
         signal,
       );
     const permissions = await authorize(abortSignal);
-    await options.assertWebhookGrant?.();
+    await authorization.assertWebhookGrant();
     const target = await this.apps.captureAutomationTarget(
       initial,
       abortSignal,
@@ -272,53 +220,47 @@ export class AutomationRunnerTargetService {
 
   private async prepareManaged({
     initial,
-    ownerUserId,
-    targetDeviceId,
-    definition,
-    options,
-    abortSignal,
-    admitTargetWork,
+    target: requested,
+    authorization,
+    signal: abortSignal,
+    admitWork,
     onPreparationPhase,
   }: PrepareTargetInput & { initial: AndroidAutomationApplication }) {
     if (initial.kind === 'external')
       throw new ConflictException('This operation requires a managed device.');
-    const currentProfileOnly = options.currentProfileOnly === true;
+    const targetDeviceId = requested.id;
+    const currentProfileOnly = requested.currentProfileOnly === true;
     const profile: TargetProfile = {
-      profileMode: (options.targetProfileMode ??
+      profileMode: (requested.profileMode ??
         (currentProfileOnly
           ? initial.profileMode
           : ApplicationProfileMode.Persistent)) as ApplicationProfileMode,
       profileName:
-        options.targetProfileName?.trim() ||
+        requested.profileName?.trim() ||
         (currentProfileOnly ? initial.profileName : null) ||
         'default',
     };
 
     const startRequested =
       initial.status !== AndroidApplicationStatus.Running &&
-      options.startPolicy === AutomationRunStartPolicy.StartIfNeeded;
+      requested.startIfNeeded === true;
     const profileOverride =
       startRequested &&
-      (options.targetProfileMode ||
-        options.targetProfileName?.trim() ||
+      (requested.profileMode ||
+        requested.profileName?.trim() ||
         !matchesProfile(initial, profile))
         ? profile
         : undefined;
     const authorize = (operation: 'start' | 'attach') =>
-      this.authorization.assertAllowed(
-        ownerUserId,
-        definition,
-        targetDeviceId,
+      authorization.authorize(
         {
-          ...(options.apiGrant && { apiTokenId: options.apiGrant.apiTokenId }),
-          ...(options.assertWebhookGrant && { webhook: true as const }),
           operation,
           profileMode: currentProfileOnly
             ? undefined
-            : (profileOverride?.profileMode ?? options.targetProfileMode),
+            : (profileOverride?.profileMode ?? requested.profileMode),
           profileName: currentProfileOnly
             ? undefined
-            : (profileOverride?.profileName ?? options.targetProfileName),
+            : (profileOverride?.profileName ?? requested.profileName),
         },
         abortSignal,
       );
@@ -334,7 +276,7 @@ export class AutomationRunnerTargetService {
       const { canUseInternet, defaultAiCapabilities } = startRequested
         ? await authorize('attach')
         : initialGrant;
-      await options.assertWebhookGrant?.();
+      await authorization.assertWebhookGrant();
       abortSignal.throwIfAborted();
       return { target, canUseInternet, defaultAiCapabilities };
     };
@@ -354,12 +296,11 @@ export class AutomationRunnerTargetService {
     }
 
     if (onPreparationPhase) await onPreparationPhase('starting-app', profile);
-    await admitTargetWork(async () => {
-      const currentLimit =
-        options.apiGrant || options.assertWebhookGrant
-          ? (await authorize('start')).maxOpenApps
-          : initialGrant.maxOpenApps;
-      await options.assertWebhookGrant?.();
+    await admitWork(async () => {
+      const currentLimit = authorization.revocable
+        ? (await authorize('start')).maxOpenApps
+        : initialGrant.maxOpenApps;
+      await authorization.assertWebhookGrant();
       abortSignal.throwIfAborted();
       return this.apps.start(
         targetDeviceId,

@@ -16,6 +16,9 @@ import { AutomationRunsRepository } from '../persistence/automation-runs.reposit
 import { AutomationTriggersRepository } from '../persistence/automation-triggers.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
+import { WORKFLOW_TARGETS } from '../../workflow-targets/contracts/workflow-targets.port';
+import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
+import { androidWorkflowTargets } from '../testing/android-workflow-targets';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationTriggerSchedulerService } from './automation-trigger-scheduler.service';
@@ -101,6 +104,7 @@ describe('trigger configuration', () => {
           provide: AutomationTargetApplicationService,
           useValue: { assertOwnerAccess },
         },
+        { provide: WORKFLOW_TARGETS, useValue: androidWorkflowTargets() },
       ],
     }).compile();
     service = module.get(AutomationTriggersService);
@@ -379,6 +383,40 @@ describe('trigger configuration', () => {
       } finally {
         warned.mockRestore();
       }
+    },
+  );
+
+  it.each([
+    [
+      'feature.android',
+      'Skipped (feature_disabled): Android is turned off, so its devices cannot run workflows.',
+    ],
+    ['feature.ai', undefined],
+  ] as const)(
+    'skips a schedule while %s is off and says so only for the kind of its target',
+    async (feature, message) => {
+      findByOwnerAndId.mockResolvedValue({
+        id: input.automationId,
+        ownerUserId: input.ownerUserId,
+        definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
+      });
+      enqueue.mockRejectedValueOnce(new FeatureDisabledException(feature));
+      const recorded = new Promise<string | undefined>((resolve) => {
+        jest
+          .spyOn(repository, 'updateSchedule')
+          .mockImplementationOnce(async (_trigger, _next, value) => {
+            resolve(value?.message);
+            return undefined as never;
+          });
+      });
+      await service.create(input);
+      const tick = register.mock.calls[0][1] as (value: {
+        cronExpression: string;
+        isCurrent: () => boolean;
+      }) => void;
+      tick({ cronExpression: '0 9 * * *', isCurrent: () => true });
+
+      await expect(recorded).resolves.toBe(message);
     },
   );
 

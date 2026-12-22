@@ -1,9 +1,6 @@
-import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
-import {
-  ANDROID_APPS_AUTOMATION,
-  type AndroidAppsAutomationPort,
-} from '../../android-apps/contracts/android-apps-automation.port';
+import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import {
   AutomationDefinitionStep,
   AutomationRefStep,
@@ -16,9 +13,9 @@ import { AutomationAiHarnessService } from '../ai/automation-ai-harness.service'
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationCommandFailure } from '../commands/automation-command-failure';
 import type {
-  AutomationCommandContext,
   AutomationCommandExecutor,
   AutomationCommandResult,
+  AutomationCommandRunContext,
 } from '../commands/automation-command.types';
 import { adHocAutomationIdPrefix } from '../contracts/automation-run-kind';
 import { AutomationConditionService } from '../condition/automation-condition.service';
@@ -27,6 +24,7 @@ import { resolveActionInputBindings } from '../definition/automation-action-inpu
 import { AutomationRun } from '../entities/automation-run.entity';
 import {
   capturesScreen,
+  commandAdapters,
   createStepCommandDispatch,
 } from './automation-step-command-dispatch';
 import { AutomationRunnerRecorderService } from './automation-runner-recorder.service';
@@ -133,8 +131,6 @@ export class AutomationStepExecutorService {
     private readonly aiHarness: AutomationAiHarnessService,
     private readonly recorder: AutomationRunnerRecorderService,
     private readonly conditions: AutomationConditionService,
-    @Inject(ANDROID_APPS_AUTOMATION)
-    private readonly applications: AndroidAppsAutomationPort,
   ) {}
 
   async executeSteps(
@@ -199,12 +195,7 @@ export class AutomationStepExecutorService {
     const occurrence = stepOccurrence(step.id, step.uses, options);
     const started = await this.recorder.recordActionStarted(run, occurrence);
     if (!started || options.abortSignal.aborted) return stoppedExecution;
-    const commands = createStepCommandDispatch(
-      this.applications,
-      state,
-      options,
-      step.uses,
-    );
+    const commands = createStepCommandDispatch(state, options, step.uses);
     const ocrExchanges =
       run.automationId && !run.automationId.startsWith(adHocAutomationIdPrefix)
         ? this.recorder.ocrExchangeRecorder(
@@ -311,10 +302,6 @@ export class AutomationStepExecutorService {
     try {
       const commandContext = {
         privateTextAssertion: usesSecret,
-        ...this.applications.automationAdapters(
-          state.canUseInternet,
-          state.target,
-        ),
         recordOcrExchange,
       };
       const executeCommand = this.nestedCommandExecutor(
@@ -323,11 +310,11 @@ export class AutomationStepExecutorService {
         { dispatch, withTarget },
       );
       const commandInput = this.actionCommandInput(step, state);
-      const execute = async (app: AutomationExecutionState['app']) => {
+      const execute = async (adapters: TargetAdapters) => {
         if (usesSecret) await state.assertSecretAccess?.();
         return this.registry.execute(step.uses, commandInput, {
           ...commandContext,
-          app,
+          ...commandAdapters(adapters, step.uses),
           aiHarness: this.aiHarness,
           runId: state.runId,
           ownerUserId: run.ownerUserId,
@@ -363,13 +350,8 @@ export class AutomationStepExecutorService {
   /** Lets an AI step's device agent run further commands on the same target. */
   private nestedCommandExecutor(
     commandContext: Pick<
-      AutomationCommandContext,
-      | 'adb'
-      | 'display'
-      | 'networkPolicy'
-      | 'privateTextAssertion'
-      | 'recordOcrExchange'
-      | 'runId'
+      AutomationCommandRunContext,
+      'privateTextAssertion' | 'recordOcrExchange' | 'runId'
     >,
     options: AutomationStepExecutionOptions,
     {
@@ -388,10 +370,10 @@ export class AutomationStepExecutorService {
       if (options.abortSignal.aborted) {
         throw new ConflictException('Automation run was canceled.');
       }
-      const execute = (app: AutomationExecutionState['app']) =>
+      const execute = async (adapters: TargetAdapters) =>
         this.registry.execute(uses, input, {
           ...commandContext,
-          app,
+          ...commandAdapters(adapters, uses),
           aiDriven: true,
           abortSignal: signal,
           deadline,

@@ -169,10 +169,19 @@ For `pnpm dev` on Linux, set `LIBVIRT_LOCAL_HOST_ENABLED=true` in `apps/orchestr
 
 ### Automations
 
-Workflow runs live in `apps/orchestrator/src/automations`. Today every target is an Android device, managed or external. Other kinds of machine are planned, and each new kind must keep these guarantees:
+Workflow runs live in `apps/orchestrator/src/automations`. Today every target is an Android device, managed or external. Other kinds of machine are planned ([ADR-0011](docs/adr/0011-workflow-targets.md)).
+
+The runner finds the provider of the target's kind in `WORKFLOW_TARGETS`, which the `workflow-targets` module owns. Android's is `AndroidWorkflowTargetProvider` in `automations/runner`. A provider:
+
+- throws in `admit` when the owner's run cannot have the target, and checks its feature again before it works on one;
+- authorizes only through the `authorization` it is given, and passes work that a cancellation has to wait for to `admitWork`;
+- checks in `use` that the target is still the one it prepared, and runs the operation against that one;
+- touches in `release` only what this run holds, because after a cancellation the next run may already have the target.
+
+Every kind must keep these guarantees:
 
 - **One active run per target.** The run row is the reservation: a partial unique index allows one `queued` or `running` run per target. The row and its `run.queued` event commit in one transaction, together with the read of an external device's attachment, and only the caller that wrote the row dispatches it. A second run is refused with 409. A shortcut, API or webhook request that repeats its key starts nothing new and gets the first result.
-- **Authorize before preparing.** Admission checks the features and inputs. Before any device work, `AutomationRunnerTargetService` asks web (`POST /api/internal/automations/authorize`) whether the owner may run this definition on this target, and whether it may start or connect it. It asks again after a start. An external device is authorized again before each command that touches it.
+- **Authorize before preparing.** Admission checks the features and inputs. Before any device work, the provider has the engine ask web (`POST /api/internal/automations/authorize`) whether the owner may run this definition on this target, and whether it may start or connect it. It asks again after a start. An external device is authorized again before each command that touches it.
 - **Bind to the target that was prepared.** The run captures the target's identity (container and start time, or the verified attachment), and each command runs against exactly that identity. A replaced or restarted target fails the run.
 - **Order events.** A state change and its event commit together, as do a step result and its event. Each event takes the next sequence number of its run. A run moves from `queued` to `running` and then to one final state, or straight to a final state when it never starts. A final state is never overwritten. Browsers get a change notice and read the stored events after a sequence number, so live view and replay show the same order.
 - **Cancel completely.** Cancelling aborts the run, waits for target work already sent, puts changed egress routes back and only then writes `canceled`. The target stays reserved until that is stored.

@@ -210,12 +210,7 @@ describe('AutomationVisionService', () => {
           trigger: 'manual',
           targetProfileMode: null,
           targetProfileName: null,
-          app: {
-            id: 'app',
-            kind: 'external',
-            ownerUserId: 'owner',
-            attachmentId: null,
-          },
+          target: { conditionValues: () => ({}) },
           outputsByStepId: new Map([
             ['observe', observed.data!],
             ['search', result.data!],

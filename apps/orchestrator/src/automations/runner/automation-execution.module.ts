@@ -8,6 +8,8 @@ import { AutomationCommandsModule } from '../commands/automation-commands.module
 import { AutomationDefinitionModule } from '../definition/automation-definition.module';
 import { AutomationEventsModule } from '../events/automation-events.module';
 import { AutomationEgressModule } from '../egress/automation-egress.module';
+import { WorkflowTargetsModule } from '../../workflow-targets/workflow-targets.module';
+import { AndroidWorkflowTargetProvider } from './android-workflow-target.provider';
 import { AutomationsPersistenceModule } from '../persistence/automations-persistence.module';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnableResolverService } from './automation-runnable-resolver.service';
@@ -28,8 +30,10 @@ import { EphemeralAutomationRegistryService } from './ephemeral-automation-regis
     AutomationEventsModule,
     AutomationEgressModule,
     AutomationsPersistenceModule,
+    WorkflowTargetsModule,
   ],
   providers: [
+    AndroidWorkflowTargetProvider,
     AutomationRunAuthorizationService,
     AutomationRunExecutionService,
     AutomationRunnableResolverService,

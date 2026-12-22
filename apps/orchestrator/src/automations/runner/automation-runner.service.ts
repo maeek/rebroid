@@ -14,7 +14,6 @@ import {
   NotFoundException,
   OnApplicationBootstrap,
   OnModuleDestroy,
-  Optional,
 } from '@nestjs/common';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Automation } from '../entities/automation.entity';
@@ -34,7 +33,6 @@ import type {
   AdmitAutomationTargetWork,
   AutomationRunTargetOptions,
 } from './automation-runner-options';
-import { AutomationRunStartPolicy } from './automation-runner-options';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
 import { adHocStepAutomationIdPrefix } from '../contracts/automation-run-kind';
 import { RunnableAutomation } from './automation-runnable';
@@ -50,10 +48,10 @@ import { MetricsService } from '../../metrics/metrics.service';
 import { AutomationEgressRoutesService } from '../egress/automation-egress-routes.service';
 import { getErrorMessage } from '../../common/error-message';
 import {
-  ANDROID_APPS_AUTOMATION,
-  type AndroidAppsAutomationPort,
-} from '../../android-apps/contracts/android-apps-automation.port';
-import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
+  WORKFLOW_TARGETS,
+  type WorkflowTargetsPort,
+} from '../../workflow-targets/contracts/workflow-targets.port';
+import { workflowTargetOf } from './automation-target-request';
 import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
@@ -97,9 +95,8 @@ export class AutomationRunnerService
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
     private readonly egressRoutes: AutomationEgressRoutesService,
-    @Optional()
-    @Inject(ANDROID_APPS_AUTOMATION)
-    private readonly devices?: AndroidAppsAutomationPort,
+    @Inject(WORKFLOW_TARGETS)
+    private readonly targets: WorkflowTargetsPort,
   ) {}
 
   async onApplicationBootstrap() {
@@ -268,26 +265,14 @@ export class AutomationRunnerService
 
     let run;
     try {
-      // Every target is an Android device for now.
-      this.features.assertEnabled('feature.android');
-      const device = await this.devices?.getAutomationDevice?.(targetDeviceId);
-      const isExternal = device?.kind === 'external';
-      if (isExternal) {
-        this.features.assertEnabled('feature.external-devices');
-        if (device.ownerUserId !== runnable.entity.ownerUserId)
-          throw new NotFoundException('Target device was not found.');
-        const issue = externalDefinitionIssue(runnable.definition);
-        if (issue) throw new BadRequestException(issue);
-        if (
-          options.targetProfileName ||
-          options.targetProfileMode ||
-          options.startPolicy === AutomationRunStartPolicy.StartIfNeeded
-        ) {
-          throw new BadRequestException(
-            'External devices require a verified connection and do not accept startup or profile options.',
-          );
-        }
-      }
+      const target = workflowTargetOf(targetDeviceId, options);
+      const provider = this.targets.providerOf(target.kind);
+      this.features.assertEnabled(provider.feature);
+      const admitted = await provider.admit({
+        target,
+        ownerUserId: runnable.entity.ownerUserId,
+        definition: runnable.definition,
+      });
       run = await this.events.enqueueRun(
         {
           automationId: runnable.entity.id,
@@ -295,11 +280,7 @@ export class AutomationRunnerService
           automationTriggerId: options.automationTriggerId ?? null,
           ownerUserId: runnable.entity.ownerUserId,
           targetDeviceId,
-          ...(isExternal && { targetKind: 'external' as const }),
-          ...(isExternal &&
-            options.targetAttachmentId && {
-              targetAttachmentId: options.targetAttachmentId,
-            }),
+          ...admitted,
           targetProfileMode: options.targetProfileMode ?? null,
           targetProfileName: options.targetProfileName ?? null,
           trigger,

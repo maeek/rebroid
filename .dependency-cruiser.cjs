@@ -101,6 +101,7 @@ const vmPlatformModules = [
   "raw-routes",
   "scheduled-tasks",
   "security-audit",
+  "workflow-targets",
 ];
 const vmImportsOnlyPlatform = [
   {
@@ -124,7 +125,7 @@ const vmImportsOnlyPlatform = [
       pathNot: "(?:\\.spec\\.ts$|/testing/)",
     },
     to: {
-      path: "^apps/orchestrator/src/(?:browser-events|health|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
+      path: "^apps/orchestrator/src/(?:browser-events|health|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit|workflow-targets)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
     },
   },
 ];
@@ -160,6 +161,7 @@ const kindsRegisterThemselves = [
         "raw-routes",
         "security-audit",
         "system-resources",
+        "workflow-targets",
       ]),
       // Its imports bring the one implementer of the firewall's targets.
       pathNot: "/network-policy/network-policy\\.module\\.ts$",

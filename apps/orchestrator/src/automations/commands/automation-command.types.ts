@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import type {
-  AndroidAutomationAdbPort,
   AndroidAutomationApplication,
-  AndroidAutomationDisplayPort,
-  AndroidAutomationNetworkPolicyPort,
+  AndroidWorkflowAdapters,
 } from '../../android-apps/contracts/android-apps-automation.port';
 import type { AutomationAiHarnessService } from '../ai/automation-ai-harness.service';
 import type { AutomationScreenObservation } from '../vision/automation-vision.types';
@@ -16,11 +14,7 @@ import type {
 } from '@rebroid/core/automation/command-registry';
 import type { PermissionId } from '@rebroid/core/access/permissions';
 
-export interface AutomationCommandContext {
-  app: AndroidAutomationApplication;
-  adb: AndroidAutomationAdbPort;
-  display: AndroidAutomationDisplayPort;
-  networkPolicy: AndroidAutomationNetworkPolicyPort;
+export interface AutomationCommandContext extends AndroidWorkflowAdapters {
   aiHarness?: AutomationAiHarnessService;
   runId?: string;
   ownerUserId?: string;
@@ -37,6 +31,13 @@ export interface AutomationCommandContext {
   /** The device agent of an AI step chose this command. */
   aiDriven?: boolean;
 }
+
+/** The context the engine runs a command with. Only an Android target brings Android's ports. */
+export type AutomationCommandRunContext = Omit<
+  AutomationCommandContext,
+  keyof AndroidWorkflowAdapters
+> &
+  Partial<AndroidWorkflowAdapters>;
 
 export type AutomationTargetExecutor = <T>(
   signal: AbortSignal | undefined,

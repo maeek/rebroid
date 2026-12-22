@@ -5,6 +5,7 @@ import { AutomationCommandDto } from '../dto/automation-command.dto';
 import {
   AutomationCommandContext,
   AutomationCommandDefinition,
+  AutomationCommandRunContext,
 } from './automation-command.types';
 import {
   buildCommandEditorMetadata,
@@ -130,10 +131,14 @@ export class AutomationCommandRegistryService implements OnModuleInit {
   async execute(
     uses: string,
     input: Record<string, unknown>,
-    context: AutomationCommandContext,
+    context: AutomationCommandRunContext,
   ) {
     const command = this.get(uses);
-    return command.execute(command.schema.parse(input), context);
+    // The step executor refuses a command that uses Android's ports on a target without them.
+    return command.execute(
+      command.schema.parse(input),
+      context as AutomationCommandContext,
+    );
   }
 
   private get(uses: string) {

@@ -7,6 +7,10 @@ import {
   type AdmitAutomationTargetWork,
   type AutomationRunTargetOptions,
 } from './automation-runner-options';
+import {
+  targetAuthorizationOf,
+  workflowTargetOf,
+} from './automation-target-request';
 import { AutomationRunnerTargetService } from './automation-runner-target.service';
 
 const definition = { spec: { steps: [] } } as unknown as AutomationDefinition;
@@ -55,35 +59,46 @@ const createService = (apps: Record<string, unknown> = {}) => {
   const authorization = { assertAllowed: jest.fn().mockResolvedValue(grant) };
   const service = new AutomationRunnerTargetService(
     port as never,
-    authorization as never,
     { assertEnabled: () => undefined } as never,
   );
-  return { port, authorization, service };
+  return { port, authorization, world: { service, authorization } };
 };
 
+type TargetWorld = ReturnType<typeof createService>['world'];
+
+/** Prepares the device as the engine asks for it. */
 const prepare = (
-  service: AutomationRunnerTargetService,
+  { service, authorization }: TargetWorld,
   options: AutomationRunTargetOptions = {},
-  overrides: { definition?: AutomationDefinition; signal?: AbortSignal } = {},
-) =>
-  service.prepareTarget({
-    runId: 'run-1',
+  overrides: Partial<Parameters<typeof service.prepareTarget>[0]> = {},
+) => {
+  const run = {
     ownerUserId: 'owner',
-    targetDeviceId: 'device-1',
     definition: overrides.definition ?? definition,
-    options,
-    abortSignal: overrides.signal ?? new AbortController().signal,
-    admitTargetWork: (operation) => operation(),
+  };
+  return service.prepareTarget({
+    ...run,
+    runId: 'run-1',
+    target: workflowTargetOf('device-1', options),
+    authorization: targetAuthorizationOf(
+      authorization,
+      { ...run, targetDeviceId: 'device-1' },
+      options,
+    ),
+    signal: new AbortController().signal,
+    admitWork: (operation) => operation(),
+    ...overrides,
   });
+};
 
 describe('AutomationRunnerTargetService', () => {
   describe('external devices', () => {
     it('authorizes the verified attachment and captures the target', async () => {
-      const { port, authorization, service } = createService({
+      const { port, authorization, world } = createService({
         getAutomationDevice: jest.fn().mockResolvedValue(external()),
       });
 
-      const prepared = await prepare(service, {
+      const prepared = await prepare(world, {
         targetAttachmentId: 'attachment-1',
       });
 
@@ -108,10 +123,10 @@ describe('AutomationRunnerTargetService', () => {
 
     it('reauthorizes the target with the command and grant markers', async () => {
       const assertWebhookGrant = jest.fn().mockResolvedValue(undefined);
-      const { authorization, service } = createService({
+      const { authorization, world } = createService({
         getAutomationDevice: jest.fn().mockResolvedValue(external()),
       });
-      const prepared = await prepare(service, {
+      const prepared = await prepare(world, {
         targetAttachmentId: 'attachment-1',
         assertWebhookGrant,
         apiGrant: { apiTokenId: 'token-1' } as never,
@@ -144,11 +159,11 @@ describe('AutomationRunnerTargetService', () => {
     ])(
       'rejects %s as a changed attachment',
       async (_case, device, targetAttachmentId) => {
-        const { port, authorization, service } = createService({
+        const { port, authorization, world } = createService({
           getAutomationDevice: jest.fn().mockResolvedValue(device),
         });
 
-        const error = await prepare(service, {
+        const error = await prepare(world, {
           targetKind: 'external',
           targetAttachmentId,
         }).catch((caught: unknown) => caught);
@@ -163,13 +178,13 @@ describe('AutomationRunnerTargetService', () => {
     );
 
     it('rejects workflows that use commands external devices do not support', async () => {
-      const { authorization, service } = createService({
+      const { authorization, world } = createService({
         getAutomationDevice: jest.fn().mockResolvedValue(external()),
       });
 
       await expect(
         prepare(
-          service,
+          world,
           { targetAttachmentId: 'attachment-1' },
           { definition: unsupportedDefinition },
         ),
@@ -188,25 +203,23 @@ describe('AutomationRunnerTargetService', () => {
         .fn()
         .mockResolvedValue({ attachmentId: 'attachment-new', connected: true });
       const releaseExternalUnattended = jest.fn().mockResolvedValue(undefined);
-      const { authorization, service } = createService({
+      const { authorization, world } = createService({
         getAutomationDevice,
         connectExternalUnattended,
         releaseExternalUnattended,
       });
       const phases: string[] = [];
 
-      const prepared = await service.prepareTarget({
-        ownerUserId: 'owner',
-        targetDeviceId: 'device-1',
-        definition,
-        options: {},
-        abortSignal: new AbortController().signal,
-        admitTargetWork: (operation) => operation(),
-        onPreparationPhase: (phase) => {
-          phases.push(phase);
-          return Promise.resolve();
+      const prepared = await prepare(
+        world,
+        {},
+        {
+          onPreparationPhase: (phase) => {
+            phases.push(phase);
+            return Promise.resolve();
+          },
         },
-      });
+      );
 
       expect(phases).toEqual(['checking-target', 'connecting-device']);
       expect(authorization.assertAllowed).toHaveBeenNthCalledWith(
@@ -243,7 +256,7 @@ describe('AutomationRunnerTargetService', () => {
         .fn()
         .mockResolvedValue(external({ unattendedConnect: true }));
       const releaseExternalUnattended = jest.fn();
-      const { service } = createService({
+      const { world } = createService({
         getAutomationDevice,
         connectExternalUnattended: jest.fn().mockResolvedValue({
           attachmentId: 'attachment-1',
@@ -252,7 +265,7 @@ describe('AutomationRunnerTargetService', () => {
         releaseExternalUnattended,
       });
 
-      const prepared = await prepare(service);
+      const prepared = await prepare(world);
 
       expect(prepared.release).toBeUndefined();
       expect(releaseExternalUnattended).not.toHaveBeenCalled();
@@ -268,7 +281,7 @@ describe('AutomationRunnerTargetService', () => {
       const releaseExternalUnattended = jest
         .fn()
         .mockRejectedValue(new Error('release failed'));
-      const { service } = createService({
+      const { world } = createService({
         getAutomationDevice,
         connectExternalUnattended: jest.fn().mockResolvedValue({
           attachmentId: 'attachment-new',
@@ -284,7 +297,7 @@ describe('AutomationRunnerTargetService', () => {
         .spyOn(Logger.prototype, 'warn')
         .mockImplementation(() => undefined);
 
-      await expect(prepare(service)).rejects.toThrow('capture failed');
+      await expect(prepare(world)).rejects.toThrow('capture failed');
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining('automation run run-1 failed: release failed'),
       );
@@ -297,7 +310,7 @@ describe('AutomationRunnerTargetService', () => {
 
     it('releases the new attachment when reading the connected device fails', async () => {
       const releaseExternalUnattended = jest.fn().mockResolvedValue(undefined);
-      const { service } = createService({
+      const { world } = createService({
         getAutomationDevice: jest
           .fn()
           .mockResolvedValueOnce(
@@ -311,7 +324,7 @@ describe('AutomationRunnerTargetService', () => {
         releaseExternalUnattended,
       });
 
-      await expect(prepare(service)).rejects.toThrow('read failed');
+      await expect(prepare(world)).rejects.toThrow('read failed');
       expect(releaseExternalUnattended).toHaveBeenCalledWith(
         'device-1',
         'attachment-new',
@@ -319,7 +332,7 @@ describe('AutomationRunnerTargetService', () => {
     });
 
     it('refuses unattended connection when the port cannot connect devices', async () => {
-      const { service } = createService({
+      const { world } = createService({
         getAutomationDevice: jest
           .fn()
           .mockResolvedValue(
@@ -327,7 +340,7 @@ describe('AutomationRunnerTargetService', () => {
           ),
       });
 
-      await expect(prepare(service)).rejects.toThrow(
+      await expect(prepare(world)).rejects.toThrow(
         'External devices are unavailable.',
       );
     });
@@ -335,9 +348,9 @@ describe('AutomationRunnerTargetService', () => {
 
   describe('managed devices', () => {
     it('attaches to a running device with the persistent default profile', async () => {
-      const { port, authorization, service } = createService();
+      const { port, authorization, world } = createService();
 
-      const prepared = await prepare(service);
+      const prepared = await prepare(world);
 
       expect(authorization.assertAllowed).toHaveBeenCalledTimes(1);
       expect(authorization.assertAllowed).toHaveBeenCalledWith(
@@ -355,7 +368,7 @@ describe('AutomationRunnerTargetService', () => {
     });
 
     it('requires a running device unless the run may start it', async () => {
-      const { port, service } = createService({
+      const { port, world } = createService({
         get: jest
           .fn()
           .mockResolvedValue(
@@ -364,7 +377,7 @@ describe('AutomationRunnerTargetService', () => {
       });
 
       await expect(
-        prepare(service, {
+        prepare(world, {
           startPolicy: AutomationRunStartPolicy.RequireRunning,
         }),
       ).rejects.toThrow(
@@ -374,7 +387,7 @@ describe('AutomationRunnerTargetService', () => {
     });
 
     it('rejects a running device on another profile', async () => {
-      const { port, service } = createService({
+      const { port, world } = createService({
         get: jest
           .fn()
           .mockResolvedValue(
@@ -382,7 +395,7 @@ describe('AutomationRunnerTargetService', () => {
           ),
       });
 
-      await expect(prepare(service)).rejects.toThrow(
+      await expect(prepare(world)).rejects.toThrow(
         'Application is running with profile "default" (temporary)',
       );
       expect(port.captureAutomationTarget).not.toHaveBeenCalled();
@@ -403,25 +416,22 @@ describe('AutomationRunnerTargetService', () => {
             profileName: 'scratch',
           }),
         );
-      const { port, authorization, service } = createService({ get });
+      const { port, authorization, world } = createService({ get });
       const admitted = jest.fn();
       const admitTargetWork: AdmitAutomationTargetWork = (operation) => {
         admitted();
         return operation();
       };
 
-      const prepared = await service.prepareTarget({
-        ownerUserId: 'owner',
-        targetDeviceId: 'device-1',
-        definition,
-        options: {
+      const prepared = await prepare(
+        world,
+        {
           startPolicy: AutomationRunStartPolicy.StartIfNeeded,
           targetProfileMode: ApplicationProfileMode.Temporary,
           targetProfileName: ' scratch ',
         },
-        abortSignal: new AbortController().signal,
-        admitTargetWork,
-      });
+        { admitWork: admitTargetWork },
+      );
 
       const profile = {
         profileMode: ApplicationProfileMode.Temporary,
@@ -455,10 +465,10 @@ describe('AutomationRunnerTargetService', () => {
             statusMessage: 'boot failed',
           }),
         );
-      const { port, service } = createService({ get });
+      const { port, world } = createService({ get });
 
       await expect(
-        prepare(service, {
+        prepare(world, {
           startPolicy: AutomationRunStartPolicy.StartIfNeeded,
         }),
       ).rejects.toThrow(
@@ -469,22 +479,22 @@ describe('AutomationRunnerTargetService', () => {
   });
 
   it('stops before reading the target when the run is already aborted', async () => {
-    const { port, service } = createService();
+    const { port, world } = createService();
     const controller = new AbortController();
     controller.abort();
 
     await expect(
-      prepare(service, {}, { signal: controller.signal }),
+      prepare(world, {}, { signal: controller.signal }),
     ).rejects.toThrow();
     expect(port.get).not.toHaveBeenCalled();
   });
 
   it('checks that a captured target is still current', async () => {
-    const { port, service } = createService();
+    const { port, world } = createService();
     const target = { id: 'device-1' } as never;
     const signal = new AbortController().signal;
 
-    await service.assertStillCurrent(target, signal);
+    await world.service.assertStillCurrent(target, signal);
 
     expect(port.withAutomationTarget).toHaveBeenCalledWith(
       target,

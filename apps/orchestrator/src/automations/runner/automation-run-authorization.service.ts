@@ -14,6 +14,7 @@ import {
   allowBroadEgressHeader,
   orchestratorSecretHeader,
 } from '@rebroid/core/access/headers';
+import type { TargetAuthorizationRequest } from '../../workflow-targets/contracts/workflow-targets.port';
 
 export class AutomationAuthorizationError extends Error {
   constructor(
@@ -144,14 +145,9 @@ export class AutomationRunAuthorizationService {
   }
 }
 
-export interface AutomationAuthorizationTarget {
-  operation: 'attach' | 'start' | 'connect';
+export interface AutomationAuthorizationTarget extends TargetAuthorizationRequest {
   webhook?: true;
   apiTokenId?: string;
-  attachmentId?: string;
-  command?: string;
-  profileMode?: string | null;
-  profileName?: string | null;
 }
 
 /** Reads broad egress and the default AI capabilities granted to the run. */

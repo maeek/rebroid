@@ -1,19 +1,15 @@
 import type {
-  AndroidAutomationApplication,
-  AndroidAutomationTarget,
-} from '../../android-apps/contracts/android-apps-automation.port';
+  PreparedTarget,
+  TargetGrant,
+} from '../../workflow-targets/contracts/workflow-targets.port';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import type { AdmitAutomationTargetWork } from './automation-runner-options';
 
-export interface AutomationExecutionState {
+export interface AutomationExecutionState extends TargetGrant {
   assertSecretAccess?: () => Promise<void>;
   inputs?: Record<string, string>;
   secretInputs?: Set<string>;
-  app: AndroidAutomationApplication;
-  readonly target: AndroidAutomationTarget;
-  canUseInternet: boolean;
-  defaultAiCapabilities?: string[];
-  authorizeTarget?: (signal?: AbortSignal, command?: string) => Promise<void>;
+  readonly target: PreparedTarget;
   runId: string;
   trigger: AutomationRunTrigger;
   targetProfileMode: string | null;

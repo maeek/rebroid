@@ -9,8 +9,13 @@ import {
 } from '../definition/workflow-inputs';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import {
+  WORKFLOW_TARGETS,
+  type WorkflowTargetsPort,
+} from '../../workflow-targets/contracts/workflow-targets.port';
+import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
@@ -95,6 +100,8 @@ export class AutomationTriggersService implements OnModuleInit {
     private readonly queries: AutomationsQueryService,
     private readonly targetApplications: AutomationTargetApplicationService,
     private readonly runs: AutomationRunsRepository,
+    @Inject(WORKFLOW_TARGETS)
+    private readonly targets: WorkflowTargetsPort,
   ) {}
 
   async onModuleInit() {
@@ -483,16 +490,16 @@ export class AutomationTriggersService implements OnModuleInit {
       await this.enqueueTriggerRun(trigger, automation, config);
     } catch (error) {
       if (error instanceof FeatureDisabledException) {
-        // Android targets cannot run while Android is off: the skip and its reason stay on the trigger.
+        // The target cannot run while its kind is off: the skip and its reason stay on the trigger.
         const feature = (error.getResponse() as { feature?: string }).feature;
+        const provider = this.targets.providerOf('device');
         await this.recordSchedule(
           trigger,
           config,
-          feature === 'feature.android'
+          feature === provider.feature
             ? {
                 at: attemptedAt,
-                message:
-                  'Skipped (feature_disabled): Android is turned off, so its devices cannot run workflows.',
+                message: `Skipped (feature_disabled): ${provider.featureOffMessage}`,
               }
             : undefined,
         );

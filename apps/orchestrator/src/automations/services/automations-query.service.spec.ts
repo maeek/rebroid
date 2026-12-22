@@ -319,6 +319,7 @@ describe('workflow run summaries', () => {
       queries,
       {} as never,
       runs,
+      {} as never,
     );
     const trigger = await triggers.save(
       triggers.create({
