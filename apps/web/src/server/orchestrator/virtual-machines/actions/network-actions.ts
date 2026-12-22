@@ -174,13 +174,16 @@ const removeNetwork = (network: NetworkTarget) =>
 /** Removes the definitions of stopped networks. Administrators only. */
 export const removeVirtualMachineNetworksAction = async (networks: NetworkTarget[]) => runBulk(networks, removeNetwork)
 
-/** The names of the machines with an interface on the network, for the warning before it is deleted. */
-export const readNetworkAttachedMachinesAction = async (hostId: string, networkName: string) =>
+const readAttachedMachines = (network: z.infer<typeof attachedInput>) =>
   runSafeAction<string[]>(
     async () => {
-      const input = parseActionInput(attachedInput, { hostId, networkName })
+      const input = parseActionInput(attachedInput, network)
       const machines = await readNetworkMachines(input.hostId, input.networkName)
       return machines.map(machine => machine.displayName ?? machine.name)
     },
     { fallbackMessage: 'Could not check the machines attached to the network.' }
   )
+
+/** The names of the machines with an interface on each network, for the warning before the networks are deleted. */
+export const readNetworksAttachedMachinesAction = async (networks: { hostId: string; networkName: string }[]) =>
+  runBulk(networks, readAttachedMachines)

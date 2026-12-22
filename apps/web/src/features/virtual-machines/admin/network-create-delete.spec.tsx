@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewNetworkPage, previewNetworkReads, previewStoppedNetworkPage } from './inventory-preview'
+import { DeleteNetworksDialog } from './network-delete-dialog'
 import { NetworkPageClient } from './network-page-client'
 import { NetworksPageClient } from './networks-page-client'
 
@@ -19,7 +20,7 @@ vi.mock('next/navigation', () => ({
 const actions = vi.hoisted(() => ({
   createVirtualMachineNetworkAction: vi.fn(),
   removeVirtualMachineNetworksAction: vi.fn(),
-  readNetworkAttachedMachinesAction: vi.fn(),
+  readNetworksAttachedMachinesAction: vi.fn(),
   startVirtualMachineNetworksAction: vi.fn(),
   stopVirtualMachineNetworksAction: vi.fn(),
   restartVirtualMachineNetworksAction: vi.fn(),
@@ -39,12 +40,22 @@ const row = (name: string) => {
   return found
 }
 
+/** Answers the read of attached machines by network name; `null` is a network that could not be read. */
+const attach = (machines: Record<string, string[] | null>) =>
+  actions.readNetworksAttachedMachinesAction.mockImplementation(async (items: { networkName: string }[]) => ({
+    ...done,
+    data: items.map(({ networkName }) => {
+      const names = machines[networkName] === undefined ? [] : machines[networkName]
+      return names ? { ...done, data: names } : { ok: false, error: { message: 'x', code: 'internal' }, requestId: 'r' }
+    })
+  }))
+
 beforeEach(() => {
   actions.removeVirtualMachineNetworksAction.mockImplementation(async (items: unknown[]) => ({
     ...done,
     data: items.map(() => done)
   }))
-  actions.readNetworkAttachedMachinesAction.mockResolvedValue({ ok: true, data: [], requestId: 'r' })
+  attach({})
 })
 afterEach(() => {
   vi.clearAllMocks()
@@ -107,7 +118,7 @@ describe('Add network', () => {
 
 describe('Delete network from the grid', () => {
   it('deletes only the stopped networks of a selection, after naming the attached machines', async () => {
-    actions.readNetworkAttachedMachinesAction.mockResolvedValue({ ok: true, data: ['build-ubuntu'], requestId: 'r' })
+    attach({ 'isolated-lab': ['build-ubuntu'] })
     render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
     fireEvent.click(within(row('isolated-lab')).getByRole('checkbox'))
     fireEvent.click(within(row('host-bridge')).getByRole('checkbox'))
@@ -119,6 +130,28 @@ describe('Delete network from the grid', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete network' }))
     await waitFor(() => expect(actions.removeVirtualMachineNetworksAction).toHaveBeenCalledTimes(1))
     expect(actions.removeVirtualMachineNetworksAction).toHaveBeenCalledWith([{ hostId: 'local', uuid: 'n-2' }])
+  })
+
+  it('reads the attached machines of several networks in one request and says when one could not be read', async () => {
+    attach({ lab: ['build-ubuntu'], guests: null })
+    const { network } = previewStoppedNetworkPage
+    if (!network) throw new Error('Expected a network')
+    const networks = ['lab', 'guests', 'empty'].map(name => ({ ...network, uuid: name, name }))
+    render(
+      <DeleteNetworksDialog
+        networks={networks}
+        pending={false}
+        onConfirm={vi.fn()}
+        onOpenChange={vi.fn()}
+      />,
+      wrap
+    )
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('build-ubuntu')).toBeTruthy()
+    expect(within(dialog).getByText('The machines attached to the network could not be checked.')).toBeTruthy()
+    expect(actions.readNetworksAttachedMachinesAction.mock.calls).toEqual([
+      [networks.map(({ hostId, name }) => ({ hostId, networkName: name }))]
+    ])
   })
 
   it('leaves the delete button off while a selection has no stopped network', () => {

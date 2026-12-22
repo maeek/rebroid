@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
-import { readNetworkAttachedMachinesAction } from '@/server/orchestrator/virtual-machines/actions/network-actions'
+import { readNetworksAttachedMachinesAction } from '@/server/orchestrator/virtual-machines/actions/network-actions'
+import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 import { networkKey } from './network-model'
 import type { VirtualMachineNetwork } from '@/shared/contracts/virtual-machines'
 
@@ -18,14 +19,21 @@ const useAttachedMachines = (networks: readonly VirtualMachineNetwork[] | null, 
   useEffect(() => {
     if (!networks || skip) return
     let current = true
-    void Promise.all(
-      networks.map(async network => {
-        const result = await readNetworkAttachedMachinesAction(network.hostId, network.name).catch(() => null)
-        return [networkKey(network), result?.ok ? result.data : null] as const
-      })
-    ).then(entries => {
-      if (current) setRead({ for: networks, attached: new Map(entries) })
-    })
+    void runBulkItems(
+      networks.map(network => ({ hostId: network.hostId, networkName: network.name })),
+      readNetworksAttachedMachinesAction
+    ).then(
+      results => {
+        if (!current) return
+        const names = results.map(result => ('ok' in result && result.ok ? result.data : null))
+        setRead({
+          for: networks,
+          attached: new Map(networks.map((network, index) => [networkKey(network), names[index]]))
+        })
+      },
+      // Only a redirect rejects, and it is already leaving the page.
+      () => undefined
+    )
     return () => {
       current = false
     }

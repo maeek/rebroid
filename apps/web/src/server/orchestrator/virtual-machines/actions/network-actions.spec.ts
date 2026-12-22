@@ -5,6 +5,7 @@ import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
   createVirtualMachineNetworkAction,
+  readNetworksAttachedMachinesAction,
   removeVirtualMachineNetworksAction,
   setVirtualMachineNetworkAutostartAction,
   startVirtualMachineNetworksAction,
@@ -142,6 +143,24 @@ describe('network actions', () => {
     ])
     expect(outcome).toMatchObject({ ok: true, data: [{ ok: false, error: { status: 409 } }, { ok: true }] })
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads the attached machines of several networks and fails only the one it cannot read', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes('/hosts/lab-2/')
+        ? Response.json({ code: 'host_unavailable', message: 'x' }, { status: 503 })
+        : Response.json({ host: hostStatus, hosts: [], machines: [] })
+    )
+    expect(
+      await readNetworksAttachedMachinesAction([
+        { hostId, networkName: 'default' },
+        { hostId: 'lab-2', networkName: 'default' },
+        { hostId, networkName: '' }
+      ])
+    ).toMatchObject({
+      ok: true,
+      data: [{ ok: true, data: [] }, { ok: false }, { ok: false, error: { code: 'validation' } }]
+    })
   })
 
   describe('create and delete', () => {
