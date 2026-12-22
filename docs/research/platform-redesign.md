@@ -1,0 +1,103 @@
+# Platform redesign: agent, capabilities, contracts, routes
+
+2026-12-21. Based on a review of every service (nine readers, each checked by a second reader told to refute it), a study of 13 comparable tools, and measurements on the dev stack. The agent decision itself is in [ADR-0010](../adr/0010-host-agent.md).
+
+## What is realistic
+
+**Half the code can't go without losing functionality.** There are 414,000 source lines, 199,000 test lines and 38,000 generated lines. `knip` finds no dead code and 0.2 to 0.8% of each app is copied. The readers claimed 42,000 removable lines; the check brought that to 25,000, part of it counted twice. Without double counting it is about **16,000 written lines (4%) and 21,700 generated lines**. Going further means dropping features. The largest candidates would be the AI and vision part of automations (6,400 lines plus tests) and the raw libvirt XML editors.
+
+**50x is realistic for remote VM reads, bulk actions and multi-host pages, and nowhere else.** Reads from orchestrator memory already take about 1 ms. Android device lists come from SQLite. Workflow runs are dominated by the model, ADB and OCR, and video by the encoder.
+
+| Path | Today | Calls sent together | With the agent |
+| --- | --- | --- | --- |
+| Tuning, health, host devices (60 ms host) | 580-1250 ms | 1-2 round trips | about 1 ms, pushed |
+| Definition, pending, compatibility, console | 125-260 ms | 1-2 round trips | about 1 ms, pushed |
+| Networks and pools pages, several hosts | slowest host | same | about 1 ms |
+| Power action on 50 machines | 50 requests in a row | 1 request | 1 message per host |
+| Opening a console | about 13 round trips | about 6 | 1-2 |
+| Page HTML | 132 KB of messages (gzip) on every page | cached once | same |
+
+The last two columns are predictions from round-trip counts, not measurements.
+
+## Target shape
+
+```text
+browser ── edge ─┬─ web (pages, accounts, sessions)
+                 └─ orchestrator ── kernel: access, flags, events, jobs, storage
+                        │            capabilities: android, virtual-machines, docker,
+                        │            automations, networking, registry, integrations
+                        └─ mTLS, dialled by the agent
+                              host agent: engine + libvirt │ firewall │ ADB + media
+```
+
+### Capabilities
+
+A capability is a folder in the orchestrator and one in web that registers with a small kernel. Adding or removing one shouldn't mean editing shared files; today it means editing many of them: the flag registry, health, audit, settings, `main.ts`, the sidebar, search, permissions and more.
+
+- **Orchestrator.** One definition per capability lists its flags and support probe, health checks, scheduled actions, audit checks, sealed columns, log sources and raw routes. Each platform module keeps its own small port, as ADR-0003 decided; the definition only gathers them. Restore steps are listed separately, because the offline restore runs without the app.
+- **Web.** One definition lists routes, sidebar entries, search sources, guards, message namespaces and machine kinds.
+- **Automations** becomes an engine. Command packs, target kinds and effects such as egress come from capabilities. Commands state what they need (screen, input, shell, files), so a VM can become a target without a rewrite.
+
+This is worth doing for changeability. It removes almost no lines.
+
+### Contracts
+
+One shape is written up to five times: a type, a DTO class, OpenAPI, generated types and a web schema. The copies have drifted: web accepts host paths and bandwidths that the orchestrator refuses. The target is one zod schema per shape in a shared package, used to validate requests, generate OpenAPI and type the web client and the agent protocol. This is the largest reduction available. Go one capability at a time, starting with virtual machines, and pin the error bodies before each step.
+
+### Explicit variants
+
+These encode a kind by which optional fields are set, and need a union:
+
+- Workflow run target and grant: 14 optional fields, checked for `external` at each entry point.
+- Host kind: nullable SSH columns and the id `local`. Becomes three explicit kinds with the agent.
+- Firewall startup guards: applications whose id starts with `startup-`.
+- AI provider: guessed from kind, protocol, flavour and a URL pattern.
+- `EXTERNAL_ADB_ENABLED`: a process-wide flag that stands for a device kind.
+- Android power context: 31 fields that are really one phase.
+- Page read state: loading, failed and ready as separate booleans.
+
+### Services
+
+- **Merge into the agent image, as separate processes:** firewall agent, the control loop of the egress adapter, and later the display sidecar.
+- **Keep:** the OCR sidecar (1.1 GB, optional), the Google Play worker (no privileges on purpose), and web beside the orchestrator with its own database. Web runs without root and can't read the orchestrator's state; one database would put password hashes in the process that holds the engine socket.
+
+## Routes
+
+Rules: a path segment, its breadcrumb and its sidebar entry are the same thing. Every breadcrumb is a link the account may open. One thing has one URL. Sections of a detail page are path segments; query parameters are for filters and one-off actions.
+
+| Area | New paths | Replaces |
+| --- | --- | --- |
+| Machines | `/machines`, `/machines/new/{android,external,vm}`, `/machines/{android,external}/[id]/[section]`, `/machines/vm/[host]/[uuid]/[section]` | `?view=` sections, `/virtual-machines/machines/[host]/[uuid]` |
+| Registry | `/registry/apks`, `/registry/apks/[id]`, `/registry/apks/review`, `/registry/templates` | `/registry?apk=`, `/virtual-machines/templates` |
+| Automations | `/automations/workflows/[id]/runs/[run]`, `/automations/{runs,schedules,webhooks}` | `/automations/[id]/traces?run=`, `/automations/triggers` |
+| Admin overview | `/admin` | `/platform` |
+| Admin, hosts | `/admin/hosts/[host]` (Docker and libvirt) | `/virtual-machines/hosts` |
+| Admin, Docker | `/admin/docker/{containers,images,networks,volumes}` | `/runtime/*` |
+| Admin, VMs | `/admin/virtual-machines/{machines,networks,storage-pools}` | `/virtual-machines/*` |
+| Admin, Android | `/admin/android/{defaults,display,viewer,external-devices}` | `/platform/{runtime,casting,console,external-adb}` |
+| Admin, networking | `/admin/networking/{firewall,egress-gateways}` | `/security/{firewall,egress-gateways}` |
+| Admin, system | `/admin/system/{health,features,maintenance-tasks,backups,logs}` | `/platform/{services,features,scheduler,backups,logging}` |
+| Admin, integrations | `/admin/integrations/{ai-providers,ocr}` | `/platform/{ai,ocr}` |
+| Admin, security | `/admin/security/{users,groups,account-policy,audit-log,security-audit}` | `/security/*` |
+| Account | `/account/{preferences,security}`, `/setup/{password,mfa,usage}` | `/preferences/*`, `/account/*` |
+
+No redirects for old paths. ADR-0008 asks for them and needs amending. The page for active runs stays separate, because people without access to all runs can open it. Typed routes go on first, so the compiler finds broken links.
+
+## Order
+
+1. **Fixes and round trips** (done): everything the review confirmed that doesn't depend on the rest.
+2. **Routes:** typed routes, then the move, with titles and breadcrumbs from one registry.
+3. **Agent, first part:** connection, enrolment and versions; the existing `libvirt` module behind it; snapshot and changes; consoles. SSH stays as a second way, not recommended.
+4. **Bulk actions and one event stream** per browser tab, replacing about 20 timers.
+5. **Contracts,** one capability at a time, starting with virtual machines.
+6. **Capability kernel,** first in web navigation and search, then in the orchestrator.
+7. **Agent, second part:** Docker, firewall and ADB on other hosts. Docker URLs get their host then.
+
+Steps 2 and 3 are independent. Every step leaves the app working.
+
+## Rejected
+
+- One database for web and orchestrator (see Services).
+- A plain `tcp://` engine for remote Docker: the firewall, sidecar and local reads would still act on the wrong host.
+- Moving the whole media path to Go: no measurable gain, and the scrcpy lifecycle needs manual testing for each change.
+- One generic runner for helper containers and one generic form renderer: the check found they would save about 40 lines each.

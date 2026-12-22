@@ -1,0 +1,72 @@
+# Hosts are driven by a Rebroid agent
+
+Status: accepted. It changes how ADR-0005 reaches remote hosts: an agent is the recommended way, and SSH stays as a second one that is not recommended. It adds the agent that ADR-0005 left as a possible later addition. It is built in parts. Part one covers libvirt only and is specified in [host-agent-spec.md](../research/host-agent-spec.md); Docker, the firewall and ADB follow.
+
+A remote **Host** runs one **Agent**. It talks to libvirt and Docker over their local sockets, keeps the host's inventory in memory, and is the only thing the orchestrator talks to on that host. libvirt over SSH stays for hosts where no agent can run. The web says it is not recommended.
+
+## Why
+
+Remote reads are slow because of round trips, not because of libvirt. Measured on 2026-12-21 against a real host about 60 ms away (median of 8):
+
+| Read | Time | Round trips |
+| --- | --- | --- |
+| Machine list, networks, pools (orchestrator memory) | 1 ms | 0 |
+| Machine detail, XML | 65-69 ms | 1 |
+| Definition | 125 ms | 2 |
+| Pending changes | 203 ms | 3 |
+| Compatibility | 260 ms | 4 |
+| Guest | 371 ms | 6 |
+| Health | 581 ms | 9 |
+| Tuning | 627 ms | 10 |
+| Host devices | 1251 ms | 20 |
+
+Sending calls together brings each read down to one or two round trips. Only state that is already in the orchestrator's memory gets to 1 ms, and only something next to libvirt can watch that state cheaply enough to push it.
+
+## Decision
+
+**Connection.** The agent dials out to the orchestrator, so a host needs no open port and works behind NAT. The connection is TLS 1.3 with certificates on both sides, from a private authority the orchestrator owns. The agent's certificate names its host id, and the orchestrator takes the host's identity from there and nowhere else. The host's record names the one key it accepts. The orchestrator then runs HTTP/2 back over that connection: it is the client and the agent is the server. That gives multiplexed calls, per-stream flow control and cancellation without a protocol of our own.
+
+**Enrolment.** An admin creates a host and gets a one-time token that expires. It carries the orchestrator's address and the fingerprint of its authority. The agent makes its own key, sends the public half with the token, and the token is spent. Certificates last as long as the authority and are not renewed: the accepted key in the host's record already decides on every connection, and whoever holds a stolen key could renew its certificate too. Removing a host, or enrolling it again, changes that record, which ends the old agent's connection and refuses its certificate. The authority goes when the last agent host is removed. One the keyring can no longer open is replaced by the next token; every agent host then enrols again and keeps its id.
+
+**Operations, not sockets.** The agent serves named operations with validated input. It never proxies the Docker or libvirt socket. Nothing is retried automatically, on either side: a change whose reply was lost is reported as uncertain, and the refreshed inventory shows what happened. The orchestrator checks every result as well, by size before it is parsed and by shape after, so one broken or hostile agent can't stop the orchestrator or break the views of other hosts.
+
+**State.** On each connection the agent sends a full snapshot, then changes, on one stream that keeps their order. When the stream ends, the next one starts with a new snapshot. The orchestrator keeps the last snapshot, marked stale, while a host is away (ADR-0004 stays: libvirt is the source of truth). Machine definitions, pending changes, tuning and storage cost one round trip in part one. Later they are pushed too, and the agent then checks for changes libvirt sends no event for by reading locally.
+
+**libvirt's limits.** libvirtd runs five calls per client, then stops reading that connection, and can't cancel a call. The agent therefore keeps calls that can wait for QEMU, a guest or storage on connections of their own, with at most one per machine in each group, and forces machines off on a connection used for nothing else. A machine that hangs doesn't hold up the others.
+
+**Streams.** Consoles, terminals and relayed video use a second connection of the same agent, and volume uploads a third, so a large transfer can't hold up calls or live screens. Android video goes directly to the host over WebRTC when the browser can reach its UDP port and is relayed otherwise. VNC, SPICE and RDP are always relayed. Session grants are still issued and revoked by the orchestrator.
+
+**Policy stays central.** Ownership, permissions, limits, audit, schedules, workflow runs and secrets stay in the orchestrator. The agent reports facts and does what it is told. While it is disconnected, unknown means blocked: a restricted device doesn't start.
+
+**Privileges stay split.** Part one is a single process with the libvirt sockets. Once the agent does more, its image has separate processes: one with the engine and libvirt sockets, one with `NET_ADMIN` for the firewall, and one without privileges for ADB and media, which parses untrusted device output. They talk over local sockets. This keeps the separation the firewall agent and display sidecar have today.
+
+**Language.** The agent is TypeScript and runs the existing `libvirt` module, which already sits behind ports that take and return plain data. About 15,000 lines of adapter and their tests move into a package that the orchestrator and the agent share, instead of being written again. The WebRTC bridge stays in Go.
+
+**The local host** uses the same code, embedded in the orchestrator at first. Moving it to its own container later takes the engine socket away from the orchestrator.
+
+## Considered Options
+
+- **Keep SSH and only send calls together.** Done anyway, as a first step. It can't push state, still needs a connection per stream, and does nothing for Docker on other hosts.
+- **Remove SSH.** It would save about 1,500 lines and 2,300 lines of tests, and Arcane removed its second mode after the two drifted apart. SSH stays because some hosts can't run an agent. To keep the two from drifting, SSH is only another transport of the same adapter, and new host features may need an agent.
+- **An agent in Go.** Smaller and usual for this kind of tool. It would mean writing the libvirt adapter again, with its XML editing, in a second language. The protocol doesn't depend on the language, so a part can move later if its footprint matters.
+- **A proxy for the Docker API, as Portainer has.** Least work, but many of Portainer's 2026 advisories come from requests that got past the proxy's checks.
+- **An inbound port on each host.** Needs firewall changes on every host, and the first caller to reach a new agent could claim it.
+
+## Consequences
+
+- An agent is root-equivalent on its host. Limited operations reduce mistakes and exposure; they don't change that.
+- The agent and orchestrator can run different versions. They exchange a protocol version when they connect, and an agent without an operation says so when it is called. The orchestrator is upgraded first and supports agents up to two minor versions older; a host page says when its agent needs an update.
+- The orchestrator needs an address agents can reach, passed through without ending TLS, on its own listener.
+- An SSH host keeps working and is never converted by itself. It can switch to an agent: it stays on SSH until the agent connects, and its machines keep owner, tags and notes, because the host id stays.
+- The authority's key is root on every agent host, for whoever also controls the address agents dial. A backup without a passphrase leaks it (ADR-0006). The remedy is a new keyring and enrolling every agent host again.
+- Restoring a backup brings back the keys accepted at that time, so a host enrolled again since needs a new token. The restore summary lists the agent hosts.
+- The agent saves latency, not code: enrolment and versioning come on top of SSH.
+
+## Verified
+
+A local test of the connection (Node 26, 60 ms simulated round trip): mutual TLS with the identity read from the certificate, one call 61 ms, 100 calls at once 191 ms, a closed connection noticed within 32 ms, a client without a certificate refused. Two things to carry over:
+
+- The agent must take the socket with `http2.performServerHandshake`. Emitting `connection` on an HTTP/2 server fails with a protocol error on a TLS socket.
+- With default window sizes a transfer reached only about 0.6 MB/s at 60 ms and added a round trip to calls beside it. Transfers need larger windows and their own connection.
+
+Not measured yet: the same reads made locally on a host, the agent's memory use, and transfer speed with tuned windows.
