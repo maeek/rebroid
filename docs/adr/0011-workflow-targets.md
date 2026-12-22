@@ -1,6 +1,6 @@
 # Workflows run on targets with capabilities
 
-Status: proposed on 2026-12-22. Nothing is built. The steps and the decisions that are still open are in the [plan](../research/workflows-any-machine.md). It adds to ADR-0002 and ADR-0003.
+Status: accepted on 2026-12-22. It is built in steps. The steps and the decisions that are still open are in the [plan](../research/workflows-any-machine.md). It adds to ADR-0002 and ADR-0003.
 
 A workflow runs on one **Workflow target**: a **Device**, a **Virtual machine**, and later a Docker container or a container workspace. There is one workflow engine. Each kind of target registers a provider with it and says which **Target capabilities** it offers, such as power, screen, pointer, text or shell. Each step says which it needs. A workflow can run on every target that offers all of them.
 

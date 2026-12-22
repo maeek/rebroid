@@ -1,6 +1,6 @@
 # Workflows on any machine
 
-2026-12-22. Proposed; nothing is built. Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
+2026-12-22. Step 1 is being built. The owner decided that starting a machine is a step, that a run has one machine for now, and that a virtual machine needs an owner before a workflow can use it (decisions 2 and 7). The other decisions are open. Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
 
 Short paths: `O` is `apps/orchestrator/src`, `W` is `apps/web/src`, `C` is `packages/core/src`.
 
