@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { vmConsoleAuthorizationHeaders } from '@rebroid/core/access/headers';
 import { z } from 'zod';
-import { askWebInternal } from '../../../browser-access/ask-web-internal';
+import { requestWebInternal } from '../../../browser-access/ask-web-internal';
 import type { BrowserCredentials } from '../../../browser-access/browser-credentials';
 
 const identitySchema = z.object({
@@ -13,6 +13,12 @@ const identitySchema = z.object({
 
 /** Who the web app says the browser is, and what its account may do with a console now. */
 export type ConsoleIdentity = z.infer<typeof identitySchema>;
+
+/** `unreachable` says nothing about the browser's rights: the web app did not answer. */
+export type ConsoleAuthorization =
+  | { state: 'granted'; identity: ConsoleIdentity }
+  | { state: 'refused' }
+  | { state: 'unreachable' };
 
 export const consoleAuthorizePath = '/api/internal/vm-console/authorize';
 
@@ -28,13 +34,12 @@ export interface ConsoleTarget {
 export class ConsoleAuthorizationClient {
   constructor(private readonly config: ConfigService) {}
 
-  /** The identity, or null when web refuses or cannot be reached. */
   async authorize(
     credentials: BrowserCredentials,
     target: ConsoleTarget,
     signal?: AbortSignal,
-  ): Promise<ConsoleIdentity | null> {
-    const body = await askWebInternal(
+  ): Promise<ConsoleAuthorization> {
+    const answer = await requestWebInternal(
       this.config,
       consoleAuthorizePath,
       credentials,
@@ -45,7 +50,10 @@ export class ConsoleAuthorizationClient {
         [vmConsoleAuthorizationHeaders.machine]: target.uuid,
       },
     );
-    const identity = identitySchema.safeParse(body);
-    return identity.success ? identity.data : null;
+    if (answer.state !== 'answered') return answer;
+    const identity = identitySchema.safeParse(answer.body);
+    return identity.success
+      ? { state: 'granted', identity: identity.data }
+      : { state: 'refused' };
   }
 }

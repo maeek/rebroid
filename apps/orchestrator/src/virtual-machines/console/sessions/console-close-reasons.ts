@@ -6,23 +6,25 @@
 export const consoleCloseReasons = [
   /** The machine stopped, was undefined, or started a new run. */
   'machine_stopped',
-  /** No keyboard, pointer or clipboard input for the idle limit. */
+  /** No keyboard, pointer or clipboard input for the idle limit, when one is set. */
   'idle',
-  /** The session reached its maximum lifetime. */
+  /** The session reached its maximum lifetime, when one is set. */
   'expired',
   /** Rebroid is shutting down, or the viewer left. */
   'closed',
   /** The account, its session or its permission changed, or the machine left its scope. */
   'revoked',
-  /** Admission was refused. */
+  /** Admission was refused. It never says why, so session ids cannot be probed. */
   'denied',
+  /** The web app could not be reached to check the browser's access. */
+  'unverified',
   /** The machine's VNC server could not be reached, failed, or Rebroid could not finish setting up. */
   'upstream_failed',
   /** The VNC server asks for an authentication Rebroid does not implement. */
   'console_auth_unsupported',
   /** The browser sent something the console protocol does not allow. */
   'protocol_error',
-  /** The browser did not read what the machine sent. */
+  /** The browser took nothing of what the machine sent for too long. */
   'slow_client',
   /** A console limit was reached. */
   'limit',
@@ -38,6 +40,7 @@ const closeCodes: Readonly<Record<ConsoleCloseReason, number>> = {
   closed: 1000,
   revoked: 1008,
   denied: 1008,
+  unverified: 1013,
   upstream_failed: 1011,
   console_auth_unsupported: 1011,
   protocol_error: 1011,

@@ -9,10 +9,10 @@ export const environmentBoolean = (
   throw new Error(`Expected a boolean environment value, received "${value}".`);
 };
 
-export const environmentNumber = (
+export const environmentNumber = <T extends number | null>(
   value: string | undefined,
-  fallback: number,
-) => {
+  fallback: T,
+): number | T => {
   if (value === undefined || value.trim() === '') return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;

@@ -10,7 +10,7 @@ import {
   encoding,
 } from '@rebroid/rfb';
 import { EventEmitter } from 'node:events';
-import { Duplex } from 'node:stream';
+import { Duplex, PassThrough } from 'node:stream';
 import type { WebSocket } from '@fastify/websocket';
 import {
   LibvirtAdapterError,
@@ -53,6 +53,11 @@ describe('console sessions (Seam 1)', () => {
     if (!result) throw new Error('The viewer did not close.');
     return result;
   };
+
+  const denied = { code: 1008, reason: 'denied' };
+  /** The browser gets a WebSocket that closes at once, and no reason why. */
+  const expectDenied = async (sessionId: string) =>
+    expect(await closing(await w.connect(sessionId))).toEqual(denied);
 
   const updateRequest = () =>
     encodeFramebufferUpdateRequest(false, { x: 0, y: 0, width: 4, height: 4 });
@@ -295,7 +300,7 @@ describe('console sessions (Seam 1)', () => {
       const viewer = await w.connect(session.sessionId);
       await viewer.handshake();
 
-      await expect(w.connect(session.sessionId)).rejects.toThrow(refused);
+      await expectDenied(session.sessionId);
     });
 
     it('asks web with the browser’s cookie and host, the service secret and the session’s user and machine', async () => {
@@ -318,17 +323,15 @@ describe('console sessions (Seam 1)', () => {
 
       await advance(60_000);
 
-      await expect(w.connect(sessionId)).rejects.toThrow(refused);
+      await expectDenied(sessionId);
       expect(w.web.calls).toHaveLength(0);
     });
 
     it('refuses unknown and malformed ids the same way, without asking web', async () => {
       await w.mintOk();
 
-      await expect(
-        w.connect('4a1cb2d8-0000-4000-8000-000000000000'),
-      ).rejects.toThrow(refused);
-      await expect(w.connect('not-a-session')).rejects.toThrow(refused);
+      await expectDenied('4a1cb2d8-0000-4000-8000-000000000000');
+      await expectDenied('not-a-session');
       expect(w.web.calls).toHaveLength(0);
     });
 
@@ -382,20 +385,6 @@ describe('console sessions (Seam 1)', () => {
           },
         ],
         [
-          'the machine stopped without an event',
-          () => {
-            w.fake.changeMachineQuietly('a', machines.web.uuid, (detail) => {
-              detail.state = 'shutoff';
-            });
-          },
-        ],
-        [
-          'the machine is in another run',
-          () => {
-            w.fake.loadSeed(seedA);
-          },
-        ],
-        [
           'the machine left the owner’s scope',
           async () => {
             await w.world.own(machines.web, 'carol');
@@ -411,25 +400,79 @@ describe('console sessions (Seam 1)', () => {
         );
         await change(sessionId);
 
-        await expect(w.connect(sessionId)).rejects.toThrow(refused);
+        await expectDenied(sessionId);
         // The session is gone for good, even once what was wrong is fixed.
         w.web.refuse = false;
-        await expect(w.connect(sessionId)).rejects.toThrow(refused);
+        await expectDenied(sessionId);
       });
     });
+
+    it.each([
+      [
+        'machine_stopped',
+        1000,
+        'the machine stopped without an event',
+        () =>
+          w.fake.changeMachineQuietly('a', machines.web.uuid, (detail) => {
+            detail.state = 'shutoff';
+          }),
+      ],
+      [
+        'machine_stopped',
+        1000,
+        'the machine is in another run',
+        () => w.fake.loadSeed(seedA),
+      ],
+      [
+        'upstream_failed',
+        1011,
+        'the host does not answer',
+        () =>
+          w.fake.failNext('getRun', new LibvirtAdapterError('ConnectionLost')),
+      ],
+    ])(
+      'closes a browser web vouches for with %s (%i) when %s',
+      async (reason, code, _name, change) => {
+        const { sessionId } = await w.mintOk();
+        change();
+
+        expect(await closing(await w.connect(sessionId))).toEqual({
+          code,
+          reason,
+        });
+      },
+    );
 
     it('does not let two connections race for the same session', async () => {
       const { sessionId } = await w.mintOk();
 
-      const [first, second] = await Promise.allSettled([
+      const viewers = await Promise.all([
         w.connect(sessionId),
         w.connect(sessionId),
       ]);
+      await advance(100);
 
-      expect([first.status, second.status].sort()).toEqual([
-        'fulfilled',
-        'rejected',
+      expect(viewers.map((viewer) => viewer.socket.readyState).sort()).toEqual([
+        1, 3,
       ]);
+    });
+
+    it('closes with unverified when web cannot be reached, and the session is used up', async () => {
+      const { sessionId } = await w.mintOk();
+      w.web.down = true;
+
+      expect(await closing(await w.connect(sessionId))).toEqual({
+        code: 1013,
+        reason: 'unverified',
+      });
+
+      w.web.down = false;
+      await expectDenied(sessionId);
+      const admissions = (outcome: string) =>
+        w.metric('rebroid_vm_console_admissions_total', { outcome });
+      expect(await admissions('unverified')).toBe(1);
+      expect(await admissions('refused')).toBe(1);
+      expect(await admissions('admitted')).toBe(0);
     });
   });
 
@@ -710,7 +753,7 @@ describe('console sessions (Seam 1)', () => {
       const { viewer } = await w.openConsole();
       viewer.answerPings = false;
 
-      await advance(25_000);
+      await advance(31_000);
 
       expect(await closing(viewer)).toEqual({ code: 1000, reason: 'closed' });
     });
@@ -745,7 +788,7 @@ describe('console sessions (Seam 1)', () => {
             };
           },
         ],
-      ])('closes within 11 seconds when %s', async (_name, change) => {
+      ])('closes at the next check when %s', async (_name, change) => {
         const { viewer } = await w.openConsole(
           machines.web,
           consoleCallers.alice,
@@ -753,7 +796,39 @@ describe('console sessions (Seam 1)', () => {
         );
 
         change();
-        await advance(11_000);
+        await advance(10_000);
+
+        expect(await closing(viewer)).toEqual({
+          code: 1008,
+          reason: 'revoked',
+        });
+      });
+
+      it('keeps a console open while web restarts, and closes it as unverified after a minute without web', async () => {
+        const { viewer } = await w.openConsole();
+
+        w.web.down = true;
+        await advance(45_000);
+        expect(viewer.socket.readyState).toBe(1);
+        w.web.down = false;
+        await advance(10_000);
+        w.web.down = true;
+        await advance(45_000);
+        expect(viewer.socket.readyState).toBe(1);
+        await advance(16_000);
+
+        expect(await closing(viewer)).toEqual({
+          code: 1013,
+          reason: 'unverified',
+        });
+      });
+
+      it('closes an owner’s console whose machine changed owner while web cannot be reached', async () => {
+        const { viewer } = await w.openConsole();
+
+        w.web.down = true;
+        await w.world.own(machines.web, 'carol');
+        await advance(10_000);
 
         expect(await closing(viewer)).toEqual({
           code: 1008,
@@ -803,6 +878,19 @@ describe('console sessions (Seam 1)', () => {
         await advance(2_000);
 
         expect(await closing(viewer)).toEqual({ code: 1000, reason: 'idle' });
+      });
+
+      it('has no idle limit and no lifetime unless they are set', async () => {
+        const timers = jest.spyOn(globalThis, 'setTimeout');
+        const { viewer } = await w.openConsole();
+
+        await advance(120_000);
+
+        expect(viewer.socket.readyState).toBe(1);
+        // Nothing waits longer than the grace for an unreachable web app.
+        expect(Math.max(...timers.mock.calls.map(([, ms]) => ms ?? 0))).toBe(
+          60_000,
+        );
       });
 
       it('counts input, even dropped, as activity', async () => {
@@ -942,7 +1030,7 @@ describe('console sessions (Seam 1)', () => {
       w.fake.startMachine(ref.hostId, ref.uuid);
       await w.flush();
 
-      await expect(w.connect(sessionId)).rejects.toThrow(refused);
+      await expectDenied(sessionId);
     });
 
     it('closes when the machine turns out to be in another run after the host resynced', async () => {
@@ -1032,7 +1120,7 @@ describe('console sessions (Seam 1)', () => {
       w.fake.restore('a');
       await w.flush();
 
-      await expect(w.connect(sessionId)).rejects.toThrow(refused);
+      await expectDenied(sessionId);
       expect(viewer.socket.readyState).toBe(1);
     });
 
@@ -1058,7 +1146,7 @@ describe('console sessions (Seam 1)', () => {
       w.world.model.refreshMachineView(ref);
       await w.flush();
 
-      await expect(w.connect(owned.sessionId)).rejects.toThrow(refused);
+      await expectDenied(owned.sessionId);
       const viewer = await w.connect(admin.sessionId);
       expect((await viewer.handshake()).length).toBeGreaterThan(0);
     });
@@ -1069,7 +1157,7 @@ describe('console sessions (Seam 1)', () => {
       // No change event: only the check at admission can notice.
       await w.world.own(ref, 'carol');
 
-      await expect(w.connect(sessionId)).rejects.toThrow(refused);
+      await expectDenied(sessionId);
     });
 
     it('closes an owner’s console at the next recheck when the stored owner changed unnoticed', async () => {
@@ -1095,7 +1183,7 @@ describe('console sessions (Seam 1)', () => {
       w.fake.restore('a');
       await w.flush();
 
-      await expect(w.connect(sessionId)).rejects.toThrow(refused);
+      await expectDenied(sessionId);
     });
 
     it('closes every console and refuses new ones when virtual machines are turned off', async () => {
@@ -1109,7 +1197,7 @@ describe('console sessions (Seam 1)', () => {
         code: 1008,
         reason: 'revoked',
       });
-      await expect(w.connect(pending.sessionId)).rejects.toThrow(refused);
+      await expectDenied(pending.sessionId);
     });
 
     it('closes the consoles and forgets the sessions of the users web names', async () => {
@@ -1124,7 +1212,7 @@ describe('console sessions (Seam 1)', () => {
         code: 1008,
         reason: 'revoked',
       });
-      await expect(w.connect(sessionId)).rejects.toThrow(refused);
+      await expectDenied(sessionId);
       expect(bob.viewer.socket.readyState).toBe(1);
     });
 
@@ -1152,7 +1240,7 @@ describe('console sessions (Seam 1)', () => {
           code: 1008,
           reason: 'revoked',
         });
-        await expect(w.connect(sessionId)).rejects.toThrow(refused);
+        await expectDenied(sessionId);
         expect(bob.viewer.socket.readyState).toBe(1);
       });
 
@@ -1209,6 +1297,31 @@ describe('console sessions (Seam 1)', () => {
       });
     });
 
+    it('releases what the viewer holds pressed when an automation blocks its input', async () => {
+      const { viewer } = await w.openConsole(
+        machines.web,
+        consoleCallers.alice,
+        { control: true, clipboard: false },
+      );
+      const server = w.rfb.serverOf(machines.web);
+      viewer.send(encodeQemuExtendedKeyEvent(true, 0xffe3, 29));
+      await server.waitForMessage((m) => m.type === 'qemuExtendedKeyEvent');
+
+      w.automationState.activate(machines.ci, 'block');
+      w.automationState.activate(ref, 'allow');
+      await w.flush();
+      expect(server.messages).toHaveLength(1);
+      w.automationState.activate(ref, 'block');
+      await w.flush();
+
+      expect(server.messages).toHaveLength(2);
+      expect(server.messages[1]).toMatchObject({
+        type: 'qemuExtendedKeyEvent',
+        down: false,
+        keycode: 29,
+      });
+    });
+
     it('closes the consoles of a machine or a host on request', async () => {
       const web = await w.openConsole(machines.web);
       const ci = await w.openConsole(machines.ci, consoleCallers.bob);
@@ -1228,23 +1341,90 @@ describe('console sessions (Seam 1)', () => {
       });
     });
 
-    it('ends a session that was admitted but has not connected yet', async () => {
-      const { sessionId } = await w.mintOk();
-      let release: () => void = () => undefined;
-      w.web.hold = new Promise<void>((resolve) => {
-        release = resolve;
+    describe('while web is asked about the browser', () => {
+      /** Holds web's answer; calling the result lets it answer. */
+      const holdWeb = () => {
+        let release: () => void = () => undefined;
+        w.web.hold = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return () => {
+          w.web.hold = null;
+          release();
+        };
+      };
+
+      it.each([
+        ['revoked', 1008, () => w.service.revokeForUsers(['alice'])],
+        ['closed', 1000, () => w.service.closeAll('closed')],
+        [
+          'machine_stopped',
+          1000,
+          () => w.fake.forceOffMachine(ref.hostId, ref.uuid),
+        ],
+      ])('ends the session with %s (%i)', async (reason, code, end) => {
+        const { sessionId } = await w.mintOk();
+        const answer = holdWeb();
+        const connecting = w.connect(sessionId);
+        await w.flush();
+
+        end();
+        answer();
+
+        expect(await closing(await connecting)).toEqual({ code, reason });
       });
-      const outcome = w.connect(sessionId).then(
-        () => 'opened',
-        () => 'refused',
-      );
+
+      it('lets go of the session of a browser that left', async () => {
+        w.settings.maxPerMachine = 1;
+        const { sessionId } = await w.mintOk();
+        const answer = holdWeb();
+        const connection = new PassThrough();
+        void w.connect(sessionId, browserHeaders, connection);
+        await w.flush();
+        expect(w.service.openMachines()).toHaveLength(1);
+
+        connection.destroy();
+        // As ws does for a connection that is gone: the upgrade never calls back.
+        jest
+          .spyOn(w.fastify.websocketServer, 'handleUpgrade')
+          .mockImplementation(() => undefined);
+        answer();
+        await w.flush();
+
+        expect(w.service.openMachines()).toEqual([]);
+        expect((await w.mint(machines.web)).statusCode).toBe(201);
+      });
+    });
+
+    it('lets go of a session whose browser leaves between the admission and the upgrade', async () => {
+      const { sessionId } = await w.mintOk();
+      const connection = new PassThrough();
+      jest
+        .spyOn(w.fastify.websocketServer, 'handleUpgrade')
+        .mockImplementation(() => undefined);
+      void w.connect(sessionId, browserHeaders, connection);
+      await w.flush();
+      expect(w.service.openMachines()).toHaveLength(1);
+
+      connection.destroy();
       await w.flush();
 
-      expect(w.service.revokeForUsers(['alice'])).toBe(1);
-      w.web.hold = null;
-      release();
+      expect(w.service.openMachines()).toEqual([]);
+    });
 
-      expect(await outcome).toBe('refused');
+    it('answers 404 to a request that is not an upgrade, and leaves the session unused', async () => {
+      const { sessionId } = await w.mintOk();
+
+      const response = await w.app.inject({
+        method: 'GET',
+        url: `/console/vm/sessions/${sessionId}`,
+        headers: browserHeaders,
+      });
+
+      expect(response.statusCode).toBe(404);
+      expect(w.service.openMachines()).toEqual([]);
+      const viewer = await w.connect(sessionId);
+      expect((await viewer.handshake()).length).toBeGreaterThan(0);
     });
 
     it('closes with revoked when virtual machines were turned off before the console connected', async () => {
@@ -1288,7 +1468,8 @@ describe('console sessions (Seam 1)', () => {
         host: 'rebroid.test',
         cookie: 'next-auth.session-token=abc',
       });
-      if (!admitted) throw new Error('The session was not admitted.');
+      if ('refused' in admitted)
+        throw new Error('The session was not admitted.');
       const socket = Object.assign(new EventEmitter(), {
         readyState: 3,
         close: jest.fn(),
@@ -1356,7 +1537,7 @@ describe('console sessions (Seam 1)', () => {
     it('reports nothing for a mint, a refusal or a console that never opened', async () => {
       const unopened = await w.mintOk();
       w.web.refuse = true;
-      await expect(w.connect(unopened.sessionId)).rejects.toThrow(refused);
+      await expectDenied(unopened.sessionId);
       w.web.refuse = false;
       const failed = await w.mintOk();
       w.fake.failNext('openVnc', new LibvirtAdapterError('ConnectionLost'));
@@ -1425,9 +1606,7 @@ describe('console sessions (Seam 1)', () => {
         ]);
       await viewer.read(20);
       await w.mint(machines.db);
-      await expect(
-        w.connect('4a1cb2d8-0000-4000-8000-000000000000'),
-      ).rejects.toThrow(refused);
+      await expectDenied('4a1cb2d8-0000-4000-8000-000000000000');
 
       expect(
         await w.metric('rebroid_vm_console_mints_total', { outcome: 'minted' }),

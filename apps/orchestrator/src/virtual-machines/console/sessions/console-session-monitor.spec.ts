@@ -1,24 +1,29 @@
 import { EventEmitter } from 'node:events';
 import type { WebSocket } from '@fastify/websocket';
-import type { ConsoleIdentity } from './console-authorization.client';
-import {
-  consoleRecheckRetryMs,
-  monitorConsoleSession,
-} from './console-session-monitor';
+import type {
+  ConsoleAuthorization,
+  ConsoleIdentity,
+} from './console-authorization.client';
+import { monitorConsoleSession } from './console-session-monitor';
 
 const identity: ConsoleIdentity = {
   userId: 'alice',
   accountSessionId: '11111111-1111-4111-8111-111111111111',
   capabilities: { control: true, clipboard: false },
 };
+const granted: ConsoleAuthorization = { state: 'granted', identity };
+const refused: ConsoleAuthorization = { state: 'refused' };
+const unreachable: ConsoleAuthorization = { state: 'unreachable' };
 const timings = {
-  setupMs: 60_000,
+  setupMs: 10_000_000,
   recheckMs: 10_000,
-  idleMs: 600_000,
-  lifetimeMs: 600_000,
+  unverifiedMs: 60_000,
+  idleMs: null,
+  lifetimeMs: null,
 };
 
-const setup = (answers: (ConsoleIdentity | null)[]) => {
+/** The last answer repeats. */
+const setup = (...answers: ConsoleAuthorization[]) => {
   const socket = Object.assign(new EventEmitter(), {
     readyState: 1,
     ping: (
@@ -29,7 +34,11 @@ const setup = (answers: (ConsoleIdentity | null)[]) => {
     close: jest.fn(),
   });
   const controller = new AbortController();
-  const reauthorize = jest.fn(() => Promise.resolve(answers.shift() ?? null));
+  const reauthorize = jest.fn(() =>
+    Promise.resolve(
+      answers.length > 1 ? (answers.shift() ?? granted) : answers[0],
+    ),
+  );
   const monitor = monitorConsoleSession(
     socket as unknown as WebSocket,
     controller,
@@ -41,46 +50,106 @@ const setup = (answers: (ConsoleIdentity | null)[]) => {
     reauthorize,
     timings,
   );
-  const pong = () => socket.emit('pong');
-  return { controller, reauthorize, monitor, pong };
+  return { socket, controller, reauthorize, monitor };
 };
 
-describe('monitorConsoleSession recheck', () => {
+type Monitored = ReturnType<typeof setup>;
+
+/** Passes whole check intervals, with a sign of the browser before each check. */
+const checks = async (
+  monitored: Monitored,
+  count: number,
+  sign: (monitored: Monitored) => void = ({ socket }) => socket.emit('pong'),
+) => {
+  for (let check = 0; check < count; check += 1) {
+    sign(monitored);
+    await jest.advanceTimersByTimeAsync(timings.recheckMs);
+  }
+};
+
+describe('monitorConsoleSession', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  it('keeps the console when one answer is missing and the next one is fine', async () => {
-    const { controller, reauthorize, monitor, pong } = setup([null, identity]);
+  describe('the check against web', () => {
+    it.each([
+      ['refuses', refused],
+      [
+        'answers with another account',
+        { state: 'granted', identity: { ...identity, userId: 'mallory' } },
+      ],
+    ] satisfies [string, ConsoleAuthorization][])(
+      'closes as revoked at once when web %s',
+      async (_name, answer) => {
+        const monitored = setup(answer);
 
-    await jest.advanceTimersByTimeAsync(timings.recheckMs);
-    pong();
-    await jest.advanceTimersByTimeAsync(consoleRecheckRetryMs);
+        await checks(monitored, 1);
 
-    expect(reauthorize).toHaveBeenCalledTimes(2);
-    expect(controller.signal.aborted).toBe(false);
-    monitor.dispose();
-  });
-
-  it('closes as revoked when the retry is refused as well', async () => {
-    const { controller, monitor } = setup([null, null]);
-
-    await jest.advanceTimersByTimeAsync(
-      timings.recheckMs + consoleRecheckRetryMs,
+        expect(monitored.controller.signal.reason).toBe('revoked');
+        expect(monitored.reauthorize).toHaveBeenCalledTimes(1);
+        monitored.monitor.dispose();
+      },
     );
 
-    expect(controller.signal.reason).toBe('revoked');
-    monitor.dispose();
+    it('keeps asking an unreachable web app, and closes as unverified a minute after the last good answer', async () => {
+      const monitored = setup(granted, unreachable);
+
+      await checks(monitored, 6);
+      expect(monitored.controller.signal.aborted).toBe(false);
+      expect(monitored.reauthorize).toHaveBeenCalledTimes(6);
+      await checks(monitored, 1);
+
+      expect(monitored.controller.signal.reason).toBe('unverified');
+      expect(monitored.socket.close).toHaveBeenCalledWith(1013, 'unverified');
+      monitored.monitor.dispose();
+    });
+
+    it('starts the minute again with every good answer', async () => {
+      const outage = Array<ConsoleAuthorization>(4).fill(unreachable);
+      const monitored = setup(...outage, granted, ...outage, granted);
+
+      await checks(monitored, 20);
+
+      expect(monitored.controller.signal.aborted).toBe(false);
+      monitored.monitor.dispose();
+    });
+
+    it('closes as revoked when web refuses after it could not be reached', async () => {
+      const monitored = setup(unreachable, refused);
+
+      await checks(monitored, 2);
+
+      expect(monitored.controller.signal.reason).toBe('revoked');
+      monitored.monitor.dispose();
+    });
   });
 
-  it('closes at once, without a retry, when web answers with another account', async () => {
-    const { controller, reauthorize, monitor } = setup([
-      { ...identity, userId: 'mallory' },
-    ]);
+  describe('the heartbeat', () => {
+    it.each([
+      ['pongs', ({ socket }: Monitored) => socket.emit('pong')],
+      ['messages', ({ socket }: Monitored) => socket.emit('message')],
+      ['bytes that drain', ({ monitor }: Monitored) => monitor.onDrained()],
+    ])('takes %s as a sign of the browser', async (_name, sign) => {
+      const monitored = setup(granted);
 
-    await jest.advanceTimersByTimeAsync(timings.recheckMs);
+      await checks(monitored, 10, sign);
 
-    expect(controller.signal.reason).toBe('revoked');
-    expect(reauthorize).toHaveBeenCalledTimes(1);
-    monitor.dispose();
+      expect(monitored.controller.signal.aborted).toBe(false);
+      monitored.monitor.dispose();
+    });
+
+    it('closes after two checks in a row without any sign, not one', async () => {
+      const monitored = setup(granted);
+
+      await checks(monitored, 1);
+      await checks(monitored, 1, () => undefined);
+      await checks(monitored, 1);
+      await checks(monitored, 1, () => undefined);
+      expect(monitored.controller.signal.aborted).toBe(false);
+      await checks(monitored, 1, () => undefined);
+
+      expect(monitored.controller.signal.reason).toBe('closed');
+      monitored.monitor.dispose();
+    });
   });
 });

@@ -24,8 +24,8 @@ import {
   runConsolePipe,
   type ConsoleDirection,
 } from './console-pipe';
+import { consoleQueueLimits } from './console-queue-limit';
 
-const mebibyte = 1024 * 1024;
 const viewOnly: FilterPolicy = {
   control: false,
   clipboard: false,
@@ -37,10 +37,9 @@ const everything: FilterPolicy = {
   resizeLocked: false,
 };
 
-/** The browser's connection: what the pipe sends is kept, bufferedAmount and send callbacks are the test's. */
+/** The browser's connection: what the pipe sends is kept, and the send callbacks are the test's. */
 class FakeSocket extends EventEmitter {
   readyState = 1;
-  bufferedAmount = 0;
   readonly sent: Buffer[] = [];
   readonly callbacks: ((error?: Error) => void)[] = [];
   /** Keeps send callbacks until `flush`, like a browser that is not reading. */
@@ -62,14 +61,11 @@ class FakeSocket extends EventEmitter {
     this.emit('message', Buffer.from(bytes), true);
   }
 
-  /** Reports every pending send as written. */
-  flush() {
-    for (const callback of this.callbacks.splice(0)) callback();
-  }
-
   /** Reports the oldest pending send as written. */
   flushNext() {
-    this.callbacks.shift()?.();
+    const callback = this.callbacks.shift();
+    if (!callback) throw new Error('Nothing is being sent.');
+    callback();
   }
 
   get sentBytes() {
@@ -115,7 +111,7 @@ const settle = async (turns = 10) => {
 interface PipeSetup {
   password?: string | null;
   upstream?: Duplex;
-  policy?: FilterPolicy;
+  policy?: FilterPolicy | (() => FilterPolicy);
   serverOptions?: Parameters<typeof createFakeRfbServer>[0];
 }
 
@@ -134,12 +130,20 @@ const start = async (setup: PipeSetup = {}) => {
     to_browser: 0,
     to_guest: 0,
   };
-  const events = { input: 0, established: 0 };
+  const events = { input: 0, established: 0, drained: 0 };
+  const policyListeners = new Set<() => void>();
   let ended: ConsoleCloseReason | undefined;
   const result = runConsolePipe({
     socket: socket as unknown as WebSocket,
     upstream,
-    policy: () => setup.policy ?? viewOnly,
+    policy: () =>
+      typeof setup.policy === 'function'
+        ? setup.policy()
+        : (setup.policy ?? viewOnly),
+    onPolicyChange: (listener) => {
+      policyListeners.add(listener);
+      return () => policyListeners.delete(listener);
+    },
     signal: controller.signal,
     onInput: () => {
       events.input += 1;
@@ -149,6 +153,9 @@ const start = async (setup: PipeSetup = {}) => {
     },
     onBytes: (direction, count) => {
       bytes[direction] += count;
+    },
+    onDrained: () => {
+      events.drained += 1;
     },
   }).then((reason) => {
     ended = reason;
@@ -161,6 +168,7 @@ const start = async (setup: PipeSetup = {}) => {
     controller,
     bytes,
     events,
+    policyListeners,
     result,
     get ended() {
       return ended;
@@ -367,22 +375,9 @@ describe('console pipe', () => {
 
     it('reads the policy for every message, so a changed policy takes effect at once', async () => {
       let policy = viewOnly;
-      const server = createFakeRfbServer();
-      const socket = new FakeSocket();
-      const controller = new AbortController();
-      const upstream = server.connect();
-      await upstreamSecurityHandshake(upstream);
-      void runConsolePipe({
-        socket: socket as unknown as WebSocket,
-        upstream,
+      const { server, socket, controller } = await established({
         policy: () => policy,
-        signal: controller.signal,
-        onInput: () => undefined,
-        onEstablished: () => undefined,
-        onBytes: () => undefined,
       });
-      await socket.handshake();
-      await settle();
 
       socket.receive(encodeKeyEvent(true, 1));
       policy = everything;
@@ -394,6 +389,91 @@ describe('console pipe', () => {
         server.messages.map((m) => (m.type === 'keyEvent' ? m.keysym : m.type)),
       ).toEqual([2, 'clientCutText']);
       controller.abort('closed');
+    });
+
+    describe('when control goes away', () => {
+      const controlled = async () => {
+        let policy = everything;
+        const pipe = await established({ policy: () => policy });
+        return {
+          ...pipe,
+          change: async (next: FilterPolicy) => {
+            policy = next;
+            for (const listener of pipe.policyListeners) listener();
+            await settle();
+          },
+          /** Everything the machine received as input, without what a test does not name. */
+          input: () =>
+            pipe.server.messages.map((message) => {
+              switch (message.type) {
+                case 'keyEvent':
+                  return ['key', message.keysym, message.down];
+                case 'qemuExtendedKeyEvent':
+                  return ['code', message.keycode, message.down];
+                case 'pointerEvent':
+                  return ['pointer', message.buttons, message.x, message.y];
+                default:
+                  return [message.type];
+              }
+            }),
+        };
+      };
+
+      it('releases the keys and buttons the viewer holds, once', async () => {
+        const pipe = await controlled();
+        pipe.socket.receive(encodeKeyEvent(true, 0xffe3));
+        pipe.socket.receive(encodeQemuExtendedKeyEvent(true, 0x61, 30));
+        pipe.socket.receive(encodeKeyEvent(true, 0x62));
+        pipe.socket.receive(encodeKeyEvent(false, 0x62));
+        pipe.socket.receive(encodePointerEvent(1, 7, 9));
+        await settle();
+        const before = pipe.input().length;
+        const sent = pipe.bytes.to_guest;
+
+        await pipe.change(viewOnly);
+        await pipe.change(viewOnly);
+
+        expect(pipe.input().slice(before)).toEqual([
+          ['code', 30, false],
+          ['key', 0xffe3, false],
+          ['pointer', 0, 7, 9],
+        ]);
+        expect(pipe.bytes.to_guest).toBe(sent + 12 + 8 + 6);
+      });
+
+      it('drops the viewer’s own releases, and passes input again once control is back', async () => {
+        const pipe = await controlled();
+        pipe.socket.receive(encodeKeyEvent(true, 0x61));
+        await pipe.change(viewOnly);
+        const before = pipe.input().length;
+
+        pipe.socket.receive(encodeKeyEvent(false, 0x61));
+        await settle();
+        expect(pipe.input()).toHaveLength(before);
+
+        await pipe.change(everything);
+        pipe.socket.receive(encodeKeyEvent(true, 0x62));
+        await settle();
+        expect(pipe.input().slice(before)).toEqual([['key', 0x62, true]]);
+      });
+
+      it('sends nothing when nothing is held, when control stays, or for input that was dropped', async () => {
+        const pipe = await controlled();
+        pipe.socket.receive(encodePointerEvent(0, 1, 1));
+        await pipe.change({ ...everything, resizeLocked: true });
+        await pipe.change(viewOnly);
+        pipe.socket.receive(encodeKeyEvent(true, 0x61));
+        await pipe.change(viewOnly);
+
+        expect(pipe.input()).toEqual([['pointer', 0, 1, 1]]);
+      });
+
+      it('stops listening when the console ends', async () => {
+        const pipe = await controlled();
+        pipe.controller.abort('closed');
+        await pipe.result;
+        expect(pipe.policyListeners.size).toBe(0);
+      });
     });
 
     it('counts the bytes it forwards to the machine', async () => {
@@ -497,38 +577,85 @@ describe('console pipe', () => {
     );
     afterEach(() => jest.useRealTimers());
 
-    const update = (pipe: Awaited<ReturnType<typeof established>>) => {
+    const { minBytes, maxBytes } = consoleQueueLimits;
+    const part = 32 * 1024;
+
+    /** The machine sends one update of 32 KiB. */
+    const sendPart = (pipe: Awaited<ReturnType<typeof established>>) =>
       pipe.server.sendFramebufferUpdate([
-        { x: 0, y: 0, width: 1, height: 1, data: Buffer.alloc(4) },
+        {
+          x: 0,
+          y: 0,
+          width: (part - 16) / 4,
+          height: 1,
+          data: Buffer.alloc(part - 16),
+        },
       ]);
-      return settle();
+    const picture = async (
+      pipe: Awaited<ReturnType<typeof established>>,
+      parts: number,
+    ) => {
+      for (let sent = 0; sent < parts; sent += 1) sendPart(pipe);
+      await settle();
     };
 
-    it('stops reading the machine while the browser connection holds over 8 MiB, and resumes under 2 MiB', async () => {
+    it('hands the browser connection 64 KiB at a time and keeps the order', async () => {
       const pipe = await established();
-
+      const before = pipe.socket.sent.length;
       pipe.socket.hold = true;
-      await update(pipe);
-      pipe.socket.bufferedAmount = 9 * mebibyte;
-      await update(pipe);
+
+      await picture(pipe, 2);
+      pipe.server.sendServerCutText('last');
+      await settle();
+      expect(pipe.socket.sent).toHaveLength(before + 2);
+
+      pipe.socket.flushNext();
+      expect(pipe.socket.sent).toHaveLength(before + 3);
+      expect(pipe.socket.sent.at(-1)?.toString('latin1')).toContain('last');
+      expect(pipe.events.drained).toBe(1);
+    });
+
+    it('stops reading the machine above the minimum before anything is measured, and resumes at half', async () => {
+      const pipe = await established();
+      pipe.socket.hold = true;
+
+      await picture(pipe, minBytes / part);
+      expect(pipe.upstream.isPaused()).toBe(false);
+      await picture(pipe, 1);
       expect(pipe.upstream.isPaused()).toBe(true);
 
-      pipe.socket.bufferedAmount = 3 * mebibyte;
       pipe.socket.flushNext();
       expect(pipe.upstream.isPaused()).toBe(true);
-
-      pipe.socket.bufferedAmount = mebibyte;
       pipe.socket.flushNext();
       expect(pipe.upstream.isPaused()).toBe(false);
       expect(pipe.ended).toBeUndefined();
     });
 
-    it('closes as slow_client after 30 seconds paused', async () => {
+    it('lets more wait for a browser that takes it fast, up to 8 MiB', async () => {
+      const pipe = await established();
+      pipe.socket.hold = true;
+      await picture(pipe, 1);
+      // 32 KiB in every tenth of a millisecond, for a second.
+      for (let ms = 0; ms < 1_000; ms += 1) {
+        await jest.advanceTimersByTimeAsync(1);
+        for (let taken = 0; taken < 10; taken += 1) {
+          sendPart(pipe);
+          await new Promise((resolve) => setImmediate(resolve));
+          pipe.socket.flushNext();
+        }
+      }
+
+      await picture(pipe, maxBytes / part - 1);
+      expect(pipe.upstream.isPaused()).toBe(false);
+      await picture(pipe, 1);
+      expect(pipe.upstream.isPaused()).toBe(true);
+    }, 30_000);
+
+    it('closes as slow_client after 30 seconds paused without progress', async () => {
       const pipe = await established();
 
       pipe.socket.hold = true;
-      pipe.socket.bufferedAmount = 9 * mebibyte;
-      await update(pipe);
+      await picture(pipe, 3);
       await jest.advanceTimersByTimeAsync(consolePipeLimits.slowClientMs - 1);
       expect(pipe.ended).toBeUndefined();
       await jest.advanceTimersByTimeAsync(1);
@@ -536,16 +663,17 @@ describe('console pipe', () => {
       expect(await pipe.result).toBe('slow_client');
     });
 
-    it('does not close a client that catches up in time', async () => {
+    it('never closes a browser that stays behind but keeps taking bytes', async () => {
       const pipe = await established();
 
       pipe.socket.hold = true;
-      pipe.socket.bufferedAmount = 9 * mebibyte;
-      await update(pipe);
-      await jest.advanceTimersByTimeAsync(20_000);
-      pipe.socket.bufferedAmount = 0;
-      pipe.socket.flush();
-      await jest.advanceTimersByTimeAsync(60_000);
+      await picture(pipe, 6);
+      for (let minute = 0; minute < 10; minute += 1) {
+        await jest.advanceTimersByTimeAsync(29_000);
+        pipe.socket.flushNext();
+        await picture(pipe, 1);
+        expect(pipe.upstream.isPaused()).toBe(true);
+      }
 
       expect(pipe.ended).toBeUndefined();
     });

@@ -22,6 +22,9 @@ const targetSchema = z.object({
 /**
  * The orchestrator asks, for a browser opening a virtual machine console, who the browser's session is and what
  * it may do there. The orchestrator compares the answer with the session it minted.
+ *
+ * It takes a 5xx as no answer and anything else but a 200 as a refusal, which ends the console for good. So a failed
+ * read must not answer 403: one that throws becomes a 500, and a signed-out browser the redirect to the sign-in page.
  */
 export const GET = (request: Request) =>
   runInternalRoute(request, {
@@ -34,9 +37,7 @@ export const GET = (request: Request) =>
       return target.success ? target.data : null
     },
     handle: async target => {
-      const current = await Promise.all([getCurrentUser(), getCurrentSessionIdentity()]).catch(() => null)
-      if (!current) return internalStatus(403)
-      const [account, identity] = current
+      const [account, identity] = await Promise.all([getCurrentUser(), getCurrentSessionIdentity()])
       if (
         account.id !== target.userId ||
         hasPendingViewerRevocation(account.id, 'vm-console') ||
@@ -46,7 +47,8 @@ export const GET = (request: Request) =>
         return internalStatus(403)
       }
 
-      const features = await loadFeatureFlags().catch(() => null)
+      const features = await loadFeatureFlags()
+      if (!features) return internalStatus(503)
       if (!isFeatureEffective(features, 'feature.virtual-machines')) return internalStatus(403)
 
       return Response.json(

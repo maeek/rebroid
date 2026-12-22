@@ -1,45 +1,57 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { z } from 'zod';
 import { browserCredentials } from '../../../browser-access/browser-credentials';
+import { closeCodeOf } from './console-close-reasons';
 import {
   ConsoleSessionService,
   type AdmittedConsole,
+  type RefusedConsole,
 } from './console-session.service';
 import { consoleSessionsPath } from './console-session.store';
 
-const sessionId = z.uuid();
-
 /**
- * The browser's console WebSocket. Everything that is not an admitted session
- * answers 403 before the upgrade, whether the id is malformed, unknown,
- * expired, used or refused: ids cannot be probed.
+ * The browser's console WebSocket. A request without same-origin credentials
+ * answers 403 before the upgrade. Everything else is upgraded, because a
+ * browser reads a close reason but not an HTTP status, and a session that is
+ * not admitted closes at once: `denied` whether the id is malformed, unknown,
+ * expired, used or refused, so ids cannot be probed.
  */
 export const registerConsoleSessionWebSocket = (
   fastify: FastifyInstance,
   sessions: ConsoleSessionService,
 ) => {
-  const admitted = new WeakMap<FastifyRequest, AdmittedConsole>();
+  const answers = new WeakMap<
+    FastifyRequest,
+    AdmittedConsole | RefusedConsole
+  >();
   fastify.get<{ Params: { id: string } }>(
     `${consoleSessionsPath}/:id`,
     {
       websocket: true,
       preValidation: async (request, reply) => {
-        const id = sessionId.safeParse(request.params.id);
         const credentials = browserCredentials(request.headers);
-        if (!id.success || !credentials) return reply.code(403).send();
-        const access = await sessions.admit(id.data, credentials);
-        if (!access) return reply.code(403).send();
-        admitted.set(request, access);
+        if (!credentials) return reply.code(403).send();
+        // The WebSocket handler below never runs for a plain request.
+        if (!request.ws) return reply.code(404).send();
+        const answer = await sessions.admit(request.params.id, credentials);
+        answers.set(request, answer);
+        if ('refused' in answer) return;
+        // Nor does it run for a browser that has left by now.
+        const browser = request.raw.socket;
+        const release = () => {
+          if (answers.delete(request)) sessions.release(answer.session);
+        };
+        if (browser.destroyed) release();
+        else browser.once('close', release);
       },
     },
     (socket, request) => {
-      const access = admitted.get(request);
-      if (!access) {
-        socket.close(1008, 'denied');
+      const answer = answers.get(request) ?? { refused: 'denied' };
+      answers.delete(request);
+      if ('refused' in answer) {
+        socket.close(closeCodeOf(answer.refused), answer.refused);
         return;
       }
-      admitted.delete(request);
-      void sessions.connect(socket, access);
+      void sessions.connect(socket, answer);
     },
   );
 };

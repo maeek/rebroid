@@ -114,10 +114,11 @@ describe('virtual machine console authorization', () => {
     expect((await ask({ [vmConsoleAuthorizationHeaders.user]: 'someone-else' })).status).toBe(403)
   })
 
-  it('refuses a browser with no session', async () => {
-    mocks.getCurrentSessionIdentity.mockRejectedValue(new Error('No session'))
+  it('leaves the redirect of a signed-out browser and a failed account read to Next.js', async () => {
+    const failure = new Error('NEXT_REDIRECT or a database error')
+    mocks.getCurrentUser.mockRejectedValue(failure)
 
-    expect((await ask()).status).toBe(403)
+    await expect(ask()).rejects.toBe(failure)
   })
 
   it('refuses a session that is no longer current', async () => {
@@ -133,14 +134,15 @@ describe('virtual machine console authorization', () => {
     expect(mocks.hasPendingViewerRevocation).toHaveBeenCalledWith('account', 'vm-console')
   })
 
-  it.each([
-    ['is not effective', features(false)],
-    ['cannot be read', null]
-  ])('refuses while virtual machines %s', async (_name, manifest) => {
-    mocks.loadFeatureFlags.mockImplementation(() =>
-      manifest ? Promise.resolve(manifest) : Promise.reject(new Error('down'))
-    )
+  it('refuses while virtual machines are off', async () => {
+    mocks.loadFeatureFlags.mockResolvedValue(features(false))
 
     expect((await ask()).status).toBe(403)
+  })
+
+  it('answers 503 while the feature list cannot be read', async () => {
+    mocks.loadFeatureFlags.mockResolvedValue(null)
+
+    expect((await ask()).status).toBe(503)
   })
 })

@@ -155,9 +155,9 @@
     },
     "vm_console_limits": {
       "title": "Console limits",
-      "review": "Machine consoles stay open for long or are allowed in large numbers, which leaves more sessions to a machine for longer.",
-      "in_place": "Machine consoles close after a moderate idle time and total time, and open sessions per user and machine are capped.",
-      "change": "Lower VM_CONSOLE_IDLE_MINUTES, VM_CONSOLE_MAX_HOURS, VM_CONSOLE_MAX_PER_USER or VM_CONSOLE_MAX_PER_VM in the orchestrator environment and restart it."
+      "review": "Many machine consoles may be open at once, which leaves more sessions to a machine.",
+      "in_place": "Open machine consoles are capped per user and per machine.",
+      "change": "Lower VM_CONSOLE_MAX_PER_USER or VM_CONSOLE_MAX_PER_VM in the orchestrator environment and restart it."
     }
   },
   "fallback": {

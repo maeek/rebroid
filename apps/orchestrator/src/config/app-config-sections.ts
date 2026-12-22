@@ -215,9 +215,9 @@ const virtualMachinesSection = (env: Environment) => ({
     maxPerMachine: environmentNumber(env.VM_CONSOLE_MAX_PER_VM, 4),
     maxPerUser: environmentNumber(env.VM_CONSOLE_MAX_PER_USER, 4),
     maxSessions: environmentNumber(env.VM_CONSOLE_MAX_SESSIONS, 64),
-    // A console closes after this long without keyboard, pointer or clipboard input, and after this long in all.
-    idleMinutes: environmentNumber(env.VM_CONSOLE_IDLE_MINUTES, 60),
-    maxHours: environmentNumber(env.VM_CONSOLE_MAX_HOURS, 8),
+    // A console closes after this long without keyboard, pointer or clipboard input, and after this long in all. Null is no limit.
+    idleMinutes: environmentNumber(env.VM_CONSOLE_IDLE_MINUTES, null),
+    maxHours: environmentNumber(env.VM_CONSOLE_MAX_HOURS, null),
     // Automation connections (one per machine, shared by its leases) that may be open at once, and the pause between an automation's key events.
     maxAutomation: environmentNumber(env.VM_CONSOLE_MAX_AUTOMATION, 32),
     keyPacingMs: environmentNumber(env.VM_CONSOLE_KEY_PACING_MS, 10),

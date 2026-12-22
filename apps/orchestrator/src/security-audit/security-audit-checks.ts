@@ -78,8 +78,9 @@ export interface VirtualMachinesAuditInput {
     maxPerMachine: number;
     maxPerUser: number;
     maxSessions: number;
-    idleMinutes: number;
-    maxHours: number;
+    /** Null is no limit, here and below. */
+    idleMinutes: number | null;
+    maxHours: number | null;
   };
 }
 
@@ -264,9 +265,8 @@ const vmSshAccess = (input: SecurityAuditInput) => {
   return [check('vm_ssh_access', 'review', users.join(', '))];
 };
 
+/** The time limits are not rated: access to an open console is checked again every few seconds. */
 const consoleLimitCeilings = {
-  idleMinutes: 240,
-  maxHours: 24,
   maxPerUser: 16,
   maxPerMachine: 16,
 };
@@ -281,7 +281,13 @@ const vmConsoleLimits = ({ virtualMachines }: SecurityAuditInput) => {
     check(
       'vm_console_limits',
       loose.length > 0 ? 'review' : 'in_place',
-      `${limits.idleMinutes} min idle, ${limits.maxHours} h, ${limits.maxPerUser} per user`,
+      [
+        limits.idleMinutes === null
+          ? 'no idle limit'
+          : `${limits.idleMinutes} min idle`,
+        limits.maxHours === null ? 'no time limit' : `${limits.maxHours} h`,
+        `${limits.maxPerUser} per user`,
+      ].join(', '),
     ),
   ];
 };

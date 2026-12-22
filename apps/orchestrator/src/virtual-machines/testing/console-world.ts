@@ -8,6 +8,8 @@ import {
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
+import type { Socket } from 'node:net';
+import { PassThrough } from 'node:stream';
 import { websocketMaxPayload } from '../../common/websocket-frame-limit';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import {
@@ -83,6 +85,8 @@ interface FakeWebConsole {
   overrides: Partial<ConsoleIdentity>;
   /** Answer 403. */
   refuse: boolean;
+  /** Answer 503, as while the web app restarts. */
+  down: boolean;
   /** When set, answers wait for it: a browser stays in admission until it settles. */
   hold: Promise<void> | null;
   calls: {
@@ -99,8 +103,8 @@ interface ConsoleSettingsForTests {
   maxPerMachine: number;
   maxPerUser: number;
   maxSessions: number;
-  idleMinutes: number;
-  maxHours: number;
+  idleMinutes: number | null;
+  maxHours: number | null;
   maxAutomation: number;
   keyPacingMs: number;
   /** Short waits for the automation console, so specs do not sit through production ones. */
@@ -166,8 +170,8 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     maxPerMachine: 4,
     maxPerUser: 4,
     maxSessions: 64,
-    idleMinutes: 60,
-    maxHours: 8,
+    idleMinutes: null,
+    maxHours: null,
     maxAutomation: 32,
     keyPacingMs: 0,
     timings: {
@@ -192,6 +196,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
   const web: FakeWebConsole = {
     overrides: {},
     refuse: false,
+    down: false,
     hold: null,
     calls: [],
   };
@@ -220,10 +225,11 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
         capabilities: { control: true, clipboard: true },
         ...web.overrides,
       };
-      const answer = () =>
-        web.refuse
-          ? new Response(null, { status: 403 })
-          : Response.json(identity);
+      const answer = () => {
+        if (web.down) return new Response(null, { status: 503 });
+        if (web.refuse) return new Response(null, { status: 403 });
+        return Response.json(identity);
+      };
       return web.hold ? web.hold.then(answer) : Promise.resolve(answer());
     });
 
@@ -320,15 +326,16 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     return response.json<MintedSession>();
   };
 
-  /** Opens the browser WebSocket of a session, as the edge hands it over. */
+  /** Opens the browser WebSocket of a session, as the edge hands it over. `connection` is the browser's TCP connection. */
   const connect = async (
     id: string,
     headers: Record<string, string> = browserHeaders,
+    connection = new PassThrough(),
   ) => {
     let viewer: ConsoleViewer | undefined;
     await fastify.injectWS(
       `/console/vm/sessions/${id}`,
-      { headers },
+      { headers, socket: connection as unknown as Socket },
       {
         onInit: (socket) => {
           viewer = new ConsoleViewer(socket);

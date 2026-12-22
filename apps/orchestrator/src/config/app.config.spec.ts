@@ -271,7 +271,7 @@ describe('appConfig', () => {
       }
     };
 
-    it('allows 4 per machine, 4 per user, 64 in all, 60 idle minutes and 8 hours by default', () => {
+    it('allows 4 per machine, 4 per user and 64 in all by default, with no idle or time limit', () => {
       withConsole({}, () =>
         expect(load()).toMatchObject({
           virtualMachines: {
@@ -279,8 +279,8 @@ describe('appConfig', () => {
               maxPerMachine: 4,
               maxPerUser: 4,
               maxSessions: 64,
-              idleMinutes: 60,
-              maxHours: 8,
+              idleMinutes: null,
+              maxHours: null,
               maxAutomation: 32,
               keyPacingMs: 10,
             },
@@ -323,6 +323,7 @@ describe('appConfig', () => {
       [{ VM_CONSOLE_MAX_SESSIONS: '1.5' }],
       [{ VM_CONSOLE_IDLE_MINUTES: 'long' }],
       [{ VM_CONSOLE_MAX_HOURS: '0' }],
+      [{ VM_CONSOLE_MAX_HOURS: '597' }],
       [{ VM_CONSOLE_MAX_AUTOMATION: '0' }],
       [{ VM_CONSOLE_KEY_PACING_MS: '-1' }],
     ])('rejects an invalid limit at startup %#', (values) => {

@@ -14,7 +14,8 @@ export type ConsoleMintOutcome =
   | 'forwarding_refused'
   | 'limit';
 
-export type ConsoleAdmissionOutcome = 'admitted' | 'refused' | 'limit';
+export type ConsoleAdmissionOutcome =
+  'admitted' | 'refused' | 'unverified' | 'limit';
 
 /** Prometheus series of the virtual machine consoles. */
 @Injectable()

@@ -12,17 +12,17 @@ import {
   consoleCloseReasons,
   type ConsoleCloseReason,
 } from './console-close-reasons';
+import { HeldInput } from './console-held-input';
+import { ConsoleQueueLimit } from './console-queue-limit';
 import { WebSocketDuplex } from './websocket-duplex';
 
 const mebibyte = 1024 * 1024;
 
 /** The pipe's flow control. Exported for the tests. */
 export const consolePipeLimits = {
-  /** Reading from the machine pauses while the browser connection holds this much unsent. */
-  pauseAboveBytes: 8 * mebibyte,
-  /** ...and resumes under this. */
-  resumeBelowBytes: 2 * mebibyte,
-  /** A pause longer than this closes the console as `slow_client`. */
+  /** Handed to the browser connection at once. The rest waits here, so progress shows after each part and a ping does not wait behind all of it. */
+  writeBytes: 64 * 1024,
+  /** A pause in which the browser takes nothing for this long closes the console as `slow_client`. */
   slowClientMs: 30_000,
   /** The viewer's input waiting to be written to the machine; more closes the console. */
   upstreamBufferBytes: mebibyte,
@@ -40,6 +40,8 @@ export interface ConsolePipeOptions {
   upstream: Duplex;
   /** Read for every message, so the policy can change while the console is open. */
   policy: () => FilterPolicy;
+  /** Calls the listener when the policy may have changed. Returns the way to stop. */
+  onPolicyChange: (listener: () => void) => () => void;
   /** Aborts with a `ConsoleCloseReason` to end the pipe. */
   signal: AbortSignal;
   /** The viewer pressed a key, moved the pointer or sent clipboard data. */
@@ -47,6 +49,8 @@ export interface ConsolePipeOptions {
   /** Both handshakes are done and `ServerInit` reached the browser. */
   onEstablished: () => void;
   onBytes: (direction: ConsoleDirection, bytes: number) => void;
+  /** The browser connection took bytes that were waiting. */
+  onDrained: () => void;
 }
 
 const isCloseReason = (value: unknown): value is ConsoleCloseReason =>
@@ -89,12 +93,14 @@ export const runConsolePipe = (
     let paused = false;
     let slowTimer: NodeJS.Timeout | undefined;
     let endTimer: NodeJS.Timeout | undefined;
+    let stopPolicy: (() => void) | undefined;
 
     const finish = (reason: ConsoleCloseReason) => {
       if (finished) return;
       finished = true;
       clearTimeout(slowTimer);
       clearTimeout(endTimer);
+      stopPolicy?.();
       signal.removeEventListener('abort', onAbort);
       upstream.destroy();
       downstream.destroy();
@@ -126,6 +132,16 @@ export const runConsolePipe = (
 
     const splice = () => {
       const parser = new ClientMessageParser();
+      const held = new HeldInput();
+      const toGuest = (bytes: Buffer) => {
+        upstream.write(bytes);
+        onBytes('to_guest', bytes.length);
+      };
+      // The viewer's own releases are dropped from here on, so the machine would keep the keys pressed.
+      stopPolicy = options.onPolicyChange(() => {
+        if (finished || options.policy().control) return;
+        for (const release of held.release()) toGuest(release);
+      });
       downstream.on('data', (chunk: Buffer) => {
         if (finished) return;
         try {
@@ -133,10 +149,10 @@ export const runConsolePipe = (
             if (userInputTypes.has(message.type)) options.onInput();
             const decision = filterClientMessage(message, options.policy());
             if (decision.action === 'drop') continue;
-            const bytes =
-              decision.action === 'rewrite' ? decision.bytes : message.raw;
-            upstream.write(bytes);
-            onBytes('to_guest', bytes.length);
+            held.passed(message);
+            toGuest(
+              decision.action === 'rewrite' ? decision.bytes : message.raw,
+            );
           }
         } catch (error) {
           finish(isProtocolError(error) ? 'protocol_error' : 'closed');
@@ -151,28 +167,52 @@ export const runConsolePipe = (
       downstream.on('error', downstreamEnded);
       downstream.resume();
 
-      const sent = (error?: Error) => {
+      const queueLimit = new ConsoleQueueLimit();
+      const waiting: Buffer[] = [];
+      /** Bytes handed to the browser connection and not taken yet. */
+      let writing = 0;
+      /** `writing` and what waits here. */
+      let unsent = 0;
+      const send = () => {
+        while (
+          waiting.length > 0 &&
+          (writing === 0 ||
+            writing + waiting[0].length <= consolePipeLimits.writeBytes)
+        ) {
+          const chunk = waiting.shift() as Buffer;
+          writing += chunk.length;
+          socket.send(chunk, { binary: true }, (error) =>
+            sent(chunk.length, error),
+          );
+        }
+      };
+      const sent = (bytes: number, error?: Error) => {
+        if (finished) return;
         if (error) {
           finish('closed');
           return;
         }
-        if (
-          paused &&
-          socket.bufferedAmount < consolePipeLimits.resumeBelowBytes
-        ) {
+        writing -= bytes;
+        unsent -= bytes;
+        queueLimit.drained(bytes, performance.now());
+        options.onDrained();
+        if (paused && unsent <= queueLimit.bytes / 2) {
           paused = false;
           clearTimeout(slowTimer);
           upstream.resume();
+        } else if (paused) {
+          slowTimer?.refresh();
         }
+        send();
       };
       upstream.on('data', (chunk: Buffer) => {
         if (finished || socket.readyState !== 1) return;
         onBytes('to_browser', chunk.length);
-        socket.send(chunk, { binary: true }, sent);
-        if (
-          !paused &&
-          socket.bufferedAmount > consolePipeLimits.pauseAboveBytes
-        ) {
+        if (unsent === 0) queueLimit.started(performance.now());
+        unsent += chunk.length;
+        waiting.push(chunk);
+        send();
+        if (!paused && unsent > queueLimit.bytes) {
           paused = true;
           upstream.pause();
           slowTimer = setTimeout(

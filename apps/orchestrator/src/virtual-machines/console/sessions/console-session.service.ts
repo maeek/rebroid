@@ -37,6 +37,7 @@ import type { InventoryReadEvent } from '../../inventory/inventory-read-types';
 import type { Caller } from '../../scope/caller';
 import {
   ConsoleAuthorizationClient,
+  type ConsoleAuthorization,
   type ConsoleIdentity,
 } from './console-authorization.client';
 import { closeCodeOf, type ConsoleCloseReason } from './console-close-reasons';
@@ -49,6 +50,7 @@ import {
 } from './console-pipe';
 import {
   consoleRecheckMs,
+  consoleUnverifiedMs,
   consoleSetupMs,
   monitorConsoleSession,
 } from './console-session-monitor';
@@ -71,8 +73,9 @@ const shutdownWaitMs = 10_000;
 const forwardingRefusedRetryMs = 60_000;
 
 interface ConsoleSettings extends ConsoleLimits {
-  idleMinutes: number;
-  maxHours: number;
+  /** Null is no limit, here and below. */
+  idleMinutes: number | null;
+  maxHours: number | null;
 }
 
 /** A minted session with what the machine's console offers, for the response. */
@@ -90,10 +93,18 @@ export interface AdmittedConsole {
   controller: AbortController;
 }
 
+/** Why a browser was not admitted, as its close reason. */
+export interface RefusedConsole {
+  refused: 'denied' | 'unverified';
+}
+
 interface MintInFlight {
   userId: string;
   revoked: boolean;
 }
+
+const limitMs = (value: number | null, unitMs: number) =>
+  value === null ? null : value * unitMs;
 
 const isRunning = (state: string) => state === 'running' || state === 'paused';
 
@@ -156,7 +167,7 @@ const refusalOf = (
   }
 };
 
-/** The close reason for an `openVnc` failure. */
+/** The close reason for a host's failure to report the run or to open its VNC. */
 const reasonOfOpenFailure = (error: unknown): ConsoleCloseReason => {
   if (!(error instanceof LibvirtAdapterError)) return 'upstream_failed';
   if (error.reason === 'console_auth_unsupported') {
@@ -395,78 +406,81 @@ export class ConsoleSessionService
   // ---- admission ----
 
   /**
-   * Admits a browser to a session, or returns null. Unknown, expired, used
+   * Admits a browser to a session, or says why not. Unknown, expired, used
    * and refused sessions all look the same. The session is taken before web
-   * is asked, so a session is admitted at most once, and a refusal ends it.
+   * is asked, so a session is admitted at most once, and a refusal ends it,
+   * also when web could not be reached. The machine is not checked here:
+   * `connect` does that, and can tell the browser what happened to it.
    */
   async admit(
     id: string,
     credentials: BrowserCredentials,
     signal?: AbortSignal,
-  ): Promise<AdmittedConsole | null> {
+  ): Promise<AdmittedConsole | RefusedConsole> {
     const session = this.store.claim(id, Date.now());
     if (!session) {
       this.metrics.admission('refused');
-      return null;
+      return { refused: 'denied' };
     }
     const controller = new AbortController();
     this.active.set(session, controller);
-    const refuse = () => {
-      this.active.delete(session);
-      this.store.remove(session);
-      this.metrics.admission('refused');
-      return null;
+    const refuse = (refused: RefusedConsole['refused']) => {
+      this.release(session);
+      this.metrics.admission(refused === 'denied' ? 'refused' : refused);
+      return { refused };
     };
-    if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)) return refuse();
-    const identity = await this.authorization.authorize(
-      credentials,
-      session,
-      signal,
-    );
+    if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE))
+      return refuse('denied');
+    const answer = await this.authorize(session, credentials, signal);
+    if (answer.state === 'unreachable') return refuse('unverified');
+    if (answer.state === 'refused') return refuse('denied');
+    const { identity } = answer;
     if (
-      !identity ||
       identity.userId !== session.userId ||
       !isWithin(session.capabilities, identity.capabilities) ||
-      !this.features.isEnabled(VIRTUAL_MACHINES_FEATURE) ||
-      !(await this.runIsCurrent(session, signal)) ||
-      controller.signal.aborted
+      !this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)
     ) {
-      return refuse();
+      return refuse('denied');
     }
     return { session, identity, credentials, controller };
   }
 
-  /** Asks web again for an open console. An owner-scoped session whose machine has another owner now is no longer vouched for, whatever web says. */
-  private async reauthorize(
+  /** Forgets a session: one that ended, or was admitted and will not be connected. */
+  release(session: ConsoleSession) {
+    this.active.delete(session);
+    this.store.remove(session);
+  }
+
+  /** Asks web about a session's browser. An owner-scoped session whose machine has another owner now is no longer vouched for, whatever web says. */
+  private async authorize(
     session: ConsoleSession,
     credentials: BrowserCredentials,
-    signal: AbortSignal,
-  ) {
-    const identity = await this.authorization.authorize(
+    signal?: AbortSignal,
+  ): Promise<ConsoleAuthorization> {
+    const answer = await this.authorization.authorize(
       credentials,
       session,
       signal,
     );
-    if (!identity) return null;
     const ref = { hostId: session.hostId, uuid: session.uuid };
     return session.scope === 'owner' &&
       this.model.ownerOf(ref) !== session.userId
-      ? null
-      : identity;
+      ? { state: 'refused' }
+      : answer;
   }
 
-  /** Whether the machine is still visible to the session's scope, running, and in the run the session was minted for. */
-  private async runIsCurrent(session: ConsoleSession, signal?: AbortSignal) {
-    const ref = { hostId: session.hostId, uuid: session.uuid };
+  /** Why the run the session was minted for cannot be opened now, or null when it can. */
+  private async runFailure(
+    { hostId, uuid, runId }: ConsoleSession,
+    signal: AbortSignal,
+  ): Promise<ConsoleCloseReason | null> {
     try {
-      const caller = { userId: session.userId, scope: session.scope };
-      if (!this.model.isVisible(caller, ref)) return false;
-      const run = await this.consoles.getRun(ref, signal);
-      return (
-        run !== null && isRunning(run.state) && run.runId === session.runId
-      );
-    } catch {
-      return false;
+      const run = await this.consoles.getRun({ hostId, uuid }, signal);
+      return run !== null && isRunning(run.state) && run.runId === runId
+        ? null
+        : 'machine_stopped';
+    } catch (error) {
+      return reasonOfOpenFailure(error);
     }
   }
 
@@ -485,8 +499,7 @@ export class ConsoleSessionService
       reason: ConsoleCloseReason,
       outcome: 'refused' | 'limit',
     ) => {
-      this.active.delete(session);
-      this.store.remove(session);
+      this.release(session);
       this.metrics.admission(outcome);
       if (socket.readyState === 1) socket.close(closeCodeOf(reason), reason);
     };
@@ -494,9 +507,9 @@ export class ConsoleSessionService
     if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE))
       return turnAway('revoked', 'refused');
     // Something that ended consoles since the admission and was missed is caught here.
-    const current = await this.runIsCurrent(session, signal);
+    const failure = await this.runFailure(session, signal);
     if (signal.aborted) return turnAway(reasonOfSignal(signal), 'refused');
-    if (!current) return turnAway('machine_stopped', 'refused');
+    if (failure) return turnAway(failure, 'refused');
     const settings = this.settings();
     const open = this.store.openCounts(session);
     if (
@@ -522,12 +535,13 @@ export class ConsoleSessionService
         capabilities: session.capabilities,
       },
       (reauthorizeSignal) =>
-        this.reauthorize(session, credentials, reauthorizeSignal),
+        this.authorize(session, credentials, reauthorizeSignal),
       {
         setupMs: consoleSetupMs,
         recheckMs: consoleRecheckMs,
-        idleMs: settings.idleMinutes * 60_000,
-        lifetimeMs: settings.maxHours * 3_600_000,
+        unverifiedMs: consoleUnverifiedMs,
+        idleMs: limitMs(settings.idleMinutes, 60_000),
+        lifetimeMs: limitMs(settings.maxHours, 3_600_000),
       },
     );
     const ref = { hostId: session.hostId, uuid: session.uuid };
@@ -553,6 +567,12 @@ export class ConsoleSessionService
         socket,
         upstream: vnc.stream,
         policy: () => consolePolicyOf(session.capabilities, hold()),
+        onPolicyChange: (listener) =>
+          this.automation.subscribe((changed) => {
+            if (changed.hostId === ref.hostId && changed.uuid === ref.uuid) {
+              listener();
+            }
+          }),
         signal,
         onInput: monitor.onInput,
         onEstablished: () => {
@@ -569,6 +589,7 @@ export class ConsoleSessionService
           traffic[direction] += bytes;
           this.metrics.transferred(direction, bytes);
         },
+        onDrained: monitor.onDrained,
       });
     } catch (error) {
       vnc?.stream.destroy();
@@ -577,8 +598,7 @@ export class ConsoleSessionService
         : reasonOfOpenFailure(error);
     } finally {
       monitor.dispose();
-      this.active.delete(session);
-      this.store.remove(session);
+      this.release(session);
       if (socket.readyState === 1) socket.close(closeCodeOf(reason), reason);
       this.metrics.closed(session.hostId, reason);
       this.logger.log({

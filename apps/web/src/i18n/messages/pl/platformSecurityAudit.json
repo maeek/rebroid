@@ -155,9 +155,9 @@
     },
     "vm_console_limits": {
       "title": "Limity konsoli",
-      "review": "Konsole maszyn pozostają otwarte długo albo mogą być otwarte w dużej liczbie, co zostawia maszynie więcej sesji na dłużej.",
-      "in_place": "Konsole maszyn zamykają się po umiarkowanym czasie bezczynności i łącznym czasie, a liczba otwartych sesji na użytkownika i maszynę jest ograniczona.",
-      "change": "Zmniejsz VM_CONSOLE_IDLE_MINUTES, VM_CONSOLE_MAX_HOURS, VM_CONSOLE_MAX_PER_USER lub VM_CONSOLE_MAX_PER_VM w środowisku orkiestratora i uruchom go ponownie."
+      "review": "Wiele konsoli maszyn może być otwartych jednocześnie, co zostawia maszynie więcej sesji.",
+      "in_place": "Liczba otwartych konsoli maszyn na użytkownika i maszynę jest ograniczona.",
+      "change": "Zmniejsz VM_CONSOLE_MAX_PER_USER lub VM_CONSOLE_MAX_PER_VM w środowisku orkiestratora i uruchom go ponownie."
     }
   },
   "fallback": {

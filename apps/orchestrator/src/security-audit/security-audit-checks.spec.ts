@@ -302,19 +302,38 @@ describe('host kernel parsing', () => {
       });
     });
 
-    it('asks for review of console limits above the ceilings', () => {
+    it('asks for review of more consoles than the ceilings', () => {
       expect(
         statusOf(
           {
             ...hardened,
             virtualMachines: {
               sshHosts: [],
-              console: { ...console, maxHours: 72 },
+              console: { ...console, maxPerUser: 32 },
             },
           },
           'vm_console_limits',
         )?.status,
       ).toBe('review');
+    });
+
+    it('does not rate the time limits, and says when there are none', () => {
+      expect(
+        statusOf(
+          {
+            ...hardened,
+            virtualMachines: {
+              sshHosts: [],
+              console: { ...console, idleMinutes: null, maxHours: null },
+            },
+          },
+          'vm_console_limits',
+        ),
+      ).toEqual({
+        id: 'vm_console_limits',
+        status: 'in_place',
+        observed: 'no idle limit, no time limit, 4 per user',
+      });
     });
   });
 });
