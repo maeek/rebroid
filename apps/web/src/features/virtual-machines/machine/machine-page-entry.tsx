@@ -1,8 +1,7 @@
 import { cache, Suspense, type ReactNode } from 'react'
-import { notFound, unstable_rethrow } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import { loadApplicationActivity } from '@/server/audit/application-activity-query'
 import { getCurrentUser } from '@/server/auth/authorization'
-import { PublicActionError } from '@/server/errors/public-action-error'
 import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
@@ -41,12 +40,7 @@ export const machineViewsFor = (abilities: VirtualMachineAbilities, isAdmin: boo
 
 /** One read of the machine per request, shared by its layout and the section below it. */
 const readMachinePage = cache(async (hostId: string, uuid: string) =>
-  readOrchestratorPage(() => readMachine(hostId, uuid), { allowMissing: true }).catch(error => {
-    unstable_rethrow(error)
-    // A host or UUID that is not valid has no machine to show.
-    if (error instanceof PublicActionError && (error.status === 400 || error.status === 404)) return null
-    throw error
-  })
+  readOrchestratorPage(() => readMachine(hostId, uuid), { allowMissing: true })
 )
 
 type MachineRouteParams = Promise<{ hostId: string; uuid: string }>
@@ -60,7 +54,7 @@ const FrameContent = async ({ params, children }: { params: MachineRouteParams; 
     readMachinePage(hostId, uuid),
     user.isPlatformAdmin ? listVirtualMachineAccounts() : undefined
   ])
-  if (read === null || (!read.ok && read.failure.kind === 'missing')) notFound()
+  if (!read.ok && read.failure.kind === 'missing') notFound()
   if (!read.ok) return <MachinePageFailure requestId={read.failure.requestId} />
   return (
     <MachineFrame
@@ -90,7 +84,7 @@ export const VirtualMachineFrameEntry = ({ params, children }: { params: Machine
 /** The machine's hardware for a section that needs it, or null when the frame already reports the failure. */
 const machineOf = async (hostId: string, uuid: string) => {
   const read = await readMachinePage(hostId, uuid)
-  return read?.ok ? read.data.machine : null
+  return read.ok ? read.data.machine : null
 }
 
 /** Streams in after the overview, which does not wait for the domain XML. */

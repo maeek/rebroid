@@ -1,6 +1,5 @@
 import { notFound, unstable_rethrow } from 'next/navigation'
 import { requireAdmin } from '@/server/auth/authorization'
-import { PublicActionError } from '@/server/errors/public-action-error'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import {
@@ -57,12 +56,8 @@ export const loadVolumesPageData = async (hostId: string, poolUuid: string) => {
       return { host: pools.host, volumes, pool, users }
     },
     { allowMissing: true }
-  ).catch(error => {
-    unstable_rethrow(error)
-    if (error instanceof PublicActionError && (error.status === 400 || error.status === 404)) return null
-    throw error
-  })
-  if (result === null || (!result.ok && result.failure.kind === 'missing')) notFound()
+  )
+  if (!result.ok && result.failure.kind === 'missing') notFound()
   if (!result.ok) return { requestId: result.failure.requestId }
   const { host, volumes, pool, users } = result.data
   if (!pool && host.available && !host.stale) notFound()
