@@ -11,7 +11,7 @@ import { GalleryChoices } from '@/features/applications/list/components/apps-gal
 import { AppsListProvider } from '@/features/applications/list/components/apps-list-context'
 import { AppsSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
 import { useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
-import { newMachineDestination, type MachineKindId } from '@/shared/model/machines/machine-kinds'
+import { machineKinds, newMachineDestination, type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DeviceGallery } from '@/shared/ui/app-icon/device-gallery'
@@ -75,7 +75,8 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
   const userId = managed.currentOwnerUserId
   const screenRatios = useDeviceScreenRatios()
 
-  const devices = useManagedInventory(managed, filters)
+  const mayAddAndroid = addable.includes('android')
+  const devices = useManagedInventory(managed, filters, mayAddAndroid)
   const selection = useInventorySelection(devices.context)
   const machines = useVirtualMachineInventory({
     inventory: virtualMachines,
@@ -136,7 +137,7 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
     const saved = state?.deviceInventoryScroll
     if (typeof saved === 'number' && saved > 0) window.scrollTo(0, saved)
   }, [])
-  const offered = addable.filter(kind => kind !== 'external' || externalKind.addHref)
+  const offered = addable.filter(kind => kind !== 'external' || external?.availability.enabled)
   const addHref = newMachineDestination(offered)
   const addKind = offered.length === 1 ? offered[0] : 'any'
   const retryInventory = () =>
@@ -182,23 +183,18 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
         node: kind.tile(device, duplicateNames.has(device.name.toLocaleLowerCase()) ? device.id.slice(-8) : undefined)
       }
     }),
-    ...(['managed', 'external'] as const).flatMap(kind => {
-      const href = kinds[kind].addHref
-      return href
-        ? [
-            {
-              key: `add:${kind}`,
-              ratio: 'compact' as const,
-              node: (
-                <AddDeviceTile
-                  href={href}
-                  label={t(`addTile.${kind}`)}
-                />
-              )
-            }
-          ]
-        : []
-    })
+    ...(['android', 'external'] as const)
+      .filter(kind => offered.includes(kind))
+      .map(kind => ({
+        key: `add:${kind}`,
+        ratio: 'compact' as const,
+        node: (
+          <AddDeviceTile
+            href={machineKinds[kind].newHref}
+            label={t(`addTile.${kind}`)}
+          />
+        )
+      }))
   ]
   const withoutChoices = (choices: Record<string, string>, omitted: string[]) =>
     Object.fromEntries(Object.entries(choices).filter(([id]) => !omitted.includes(id)))
@@ -231,7 +227,7 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
         breadcrumbTools={toolbar}
         actions={
           <>
-            {managed.canCreate && <ImportDefinitionButton />}
+            {mayAddAndroid && <ImportDefinitionButton />}
             {addHref && (
               <Button asChild>
                 {addHref === connectDeviceHref ? (

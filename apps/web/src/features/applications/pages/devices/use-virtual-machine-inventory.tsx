@@ -132,7 +132,6 @@ export function useVirtualMachineInventory({
     rows,
     failed: inventory.status === 'unavailable' && !list,
     selectable: rows.length > 0 && !!abilities && (abilities.start || abilities.stop),
-    addHref: null,
     detail: item => stateText(virtualMachineState(item.machine, { stale: item.host?.stale })).text,
     ratio: () => virtualMachineTileRatio,
     row: item =>

@@ -2,7 +2,9 @@ import { expect, it, vi } from 'vitest'
 import { loadOverviewAddDevice } from '@/features/platform/pages/platform-overview/creation-actions'
 import { toShellUser } from '@/server/auth/shell-user'
 import { enabledKinds, newMachineDestination } from '@/shared/model/machines/machine-kinds'
+import AddDevicePage from './android/page'
 import NewMachinePage from './page'
+import NewVirtualMachinePage from './vm/page'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
@@ -15,8 +17,14 @@ vi.mock('next/navigation', () => ({
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: async () => state }))
 vi.mock('@/server/orchestrator/features', () => ({
-  loadFeatureFlags: async () => ({ features: state.features.map(key => ({ key, effective: true })) })
+  loadFeatureFlags: async () => ({ features: state.features.map(key => ({ key, effective: true })) }),
+  requireFeature: async (key: string) => {
+    if (!state.features.includes(key)) throw new Error('not found')
+  }
 }))
+vi.mock('@/server/orchestrator/virtual-machines/provisioning-reads', () => ({ readMachineTemplates: async () => [] }))
+vi.mock('@/features/applications/pages/create-app/page-entry', () => ({ CreateAppPageEntry: () => null }))
+vi.mock('@/features/virtual-machines/provisioning/template-gallery', () => ({ TemplateGallery: () => null }))
 vi.mock('@/features/applications/pages/devices/add-device-chooser', () => ({ AddDeviceChooser: () => null }))
 
 const android = 'feature.android'
@@ -33,6 +41,11 @@ const chooser = async () => {
     return (error as Error).message
   }
 }
+const opens = (page: Promise<unknown>) =>
+  page.then(
+    () => true,
+    () => false
+  )
 
 it.each<[string, PermissionMap, boolean, FeatureFlagKey[], string[], string | null]>([
   ['nothing', {}, false, all, [], null],
@@ -46,7 +59,7 @@ it.each<[string, PermissionMap, boolean, FeatureFlagKey[], string[], string | nu
   ['everything', devices, true, all, ['android', 'virtual-machine', 'external'], '/machines/new'],
   ['everything while only virtual machines are on', devices, true, [vm], ['virtual-machine'], '/machines/new/vm']
 ])(
-  'offers the same kinds in the shell, the chooser and Overview to an account that may add %s',
+  'offers the same kinds in the shell, the chooser, Overview and the pages behind them to an account that may add %s',
   async (_, permissions, isPlatformAdmin, features, kinds, href) => {
     Object.assign(state, { permissions, isPlatformAdmin, features })
     const user = toShellUser({ effectivePermissions: permissions, isPlatformAdmin } as Parameters<
@@ -56,6 +69,8 @@ it.each<[string, PermissionMap, boolean, FeatureFlagKey[], string[], string | nu
     expect(shell).toEqual(kinds)
     expect(newMachineDestination(shell)).toBe(href)
     expect(await chooser()).toEqual(kinds.length > 1 ? kinds : `redirect:${href ?? '/machines'}`)
+    expect(await opens(AddDevicePage({ searchParams: Promise.resolve({}) }))).toBe(kinds.includes('android'))
+    expect(await opens(NewVirtualMachinePage())).toBe(kinds.includes('virtual-machine'))
     expect(await loadOverviewAddDevice()).toEqual(href && { href, label: kinds.length === 1 ? kinds[0] : 'any' })
   }
 )

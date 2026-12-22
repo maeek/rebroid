@@ -11,7 +11,7 @@ import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 
-/** With Android turned off there are no managed devices to list, and nobody may create or run one. */
+/** With Android turned off there are no managed devices to list, and nobody may run one. */
 export const getAppsListPageData = async () => {
   const initialSettingsPromise = getServerOrchestratorUiSettings()
   const [user, flags] = await Promise.all([getCurrentUserContext(), loadFeatureFlags()])
@@ -49,7 +49,6 @@ export const getAppsListPageData = async () => {
   return {
     ...gallery,
     androidEnabled,
-    canCreate: can('applications:create'),
     canStart: can('applications:start'),
     canStop: can('applications:stop'),
     canDelete: can('applications:delete'),

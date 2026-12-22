@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button'
 import { resolveDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
-import { connectDeviceHref } from '@/shared/ui/device-frame/connect-device-link'
 import { AvailabilityNotice } from '../external-devices/availability-notice'
 import { externalDeviceAction, externalDeviceModel } from './external-device-model'
 import { ExternalDeviceInventoryTile } from './external-device-tile'
@@ -55,7 +54,6 @@ export function useExternalInventory({
     rows: all.filter(device => matchesInventory(device, filters, userId)),
     failed,
     selectable: false,
-    addHref: access.canEnroll && access.externalEnabled && !failed ? connectDeviceHref : null,
     detail: device => stateLabel(device.connection.state),
     ratio: (device, remembered) => resolveDeviceScreenRatio(remembered, device.connection.displaySize),
     row: device => {

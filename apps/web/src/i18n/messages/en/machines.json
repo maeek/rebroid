@@ -31,7 +31,7 @@
     "virtual-machine": "Add virtual machine"
   },
   "addTile": {
-    "managed": "New virtual device",
+    "android": "New virtual device",
     "external": "Connect a phone"
   },
   "sections": {

@@ -34,8 +34,6 @@ export type InventoryKind<Device> = {
   failed: boolean
   /** Whether a bulk action can include any of `rows`. */
   selectable: boolean
-  /** Where the tile that adds one leads, or null without that tile. */
-  addHref: Route | null
   /** The line under a search result: the state, or what the search matched. */
   detail: (device: Device, query: string) => string
   /** The tile's screen shape, given the one its last preview had. */

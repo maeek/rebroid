@@ -4,7 +4,6 @@ import { AppsListBulkDialog } from '@/features/applications/list/components/apps
 import { AppsListItem } from '@/features/applications/list/components/apps-list-item'
 import { useAppsListController } from '@/features/applications/list/components/use-apps-list-controller'
 import { resolveDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
-import { pagePath } from '@/shared/navigation/path'
 import { DeviceGalleryTile } from '@/shared/ui/app-icon/device-gallery'
 import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { matchesInventory, type InventoryFilters, type InventoryKinds } from './inventory-model'
@@ -23,7 +22,7 @@ export type ManagedInventory = Omit<
 }
 
 /** Android devices Rebroid runs, as the machine list shows them. */
-export function useManagedInventory(inventory: ManagedInventory, filters: InventoryFilters) {
+export function useManagedInventory(inventory: ManagedInventory, filters: InventoryFilters, mayAdd: boolean) {
   const t = useTranslations('machines')
   const statusLabel = useAppStatusLabel()
   const userId = inventory.currentOwnerUserId
@@ -47,7 +46,6 @@ export function useManagedInventory(inventory: ManagedInventory, filters: Invent
     rows: visibleApps,
     failed: managedUnavailable,
     selectable: visibleApps.length > 0 && (inventory.canStart || inventory.canStop || inventory.canDelete),
-    addHref: inventory.canCreate ? pagePath('/machines/new/android') : null,
     detail: (device, query) => matchText(device, query) ?? statusLabel(device.status, device.lifecycleStage),
     ratio: (device, remembered) => resolveDeviceScreenRatio(remembered, device.displaySize),
     row: device => (
@@ -58,7 +56,7 @@ export function useManagedInventory(inventory: ManagedInventory, filters: Invent
         access={access}
         canDelete={inventory.canDelete}
         canStop={inventory.canStop}
-        canClone={inventory.canCreate}
+        canClone={mayAdd}
       />
     ),
     tile: (device, identifier) => {
@@ -76,7 +74,7 @@ export function useManagedInventory(inventory: ManagedInventory, filters: Invent
                 : undefined
             }
             showOwner={!owned}
-            canClone={inventory.canCreate && !owned}
+            canClone={mayAdd && !owned}
             canStart={owned && inventory.canStart}
             canStop={owned && inventory.canStop}
             canDelete={inventory.canDelete}

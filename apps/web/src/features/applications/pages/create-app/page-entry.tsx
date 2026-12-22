@@ -1,10 +1,7 @@
-import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { CreateAppForm } from '@/features/applications/create/create-app-form'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
-import { pagePath } from '@/shared/navigation/path'
-import { hasPermission } from '@/shared/permissions/permissions'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { getCreateAppPageData } from './page-data.server'
@@ -15,7 +12,6 @@ export const CreateAppPageEntry = async ({
   importKey
 }: { initialImage?: string; uploadedApkId?: string; importKey?: string } = {}) => {
   const user = await getCurrentUserContext()
-  if (!hasPermission(user.permissions, 'applications:create')) redirect(pagePath('/machines'))
   const t = await getTranslations('applications')
 
   return (

@@ -46,7 +46,6 @@ export const InventoryPreview = ({
       orchestratorError: outage ? 'Unavailable' : null,
       appsLoadedAt: outage ? undefined : 1,
       apps: empty ? [] : inventoryPreviewManaged.apps,
-      canCreate: !enrollOnly,
       canViewSnapshots: snapshots
     }}
     externalError={partial || outage}
