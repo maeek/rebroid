@@ -51,8 +51,6 @@ export const waitForMachineStateAction: AutomationActionDefinition = {
   }),
   summaryIsComplete: true,
   summary: (input, t) => {
-    // A value from an input or an earlier step is known only during the run.
-    if (Object.values(input).some(value => typeof value === 'object')) return ''
     const key = stateKey(stringInputValue(input, 'state', defaultState))
     if (!key) return ''
     return t('waitForState.summary', {

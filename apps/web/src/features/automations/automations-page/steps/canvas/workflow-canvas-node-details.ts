@@ -60,10 +60,12 @@ export const stepDetailRows = (
   text: StepDetailText = englishDetailText
 ): StepDetailRow[] => {
   if (step.kind !== 'action') return []
-  if (summary && getAutomationActionDefinition(step.uses).summaryIsComplete) return []
+  const input = parseStepInput(step)
+  const isBound = Object.values(input).some(value => workflowInputKey(value) || actionInputBinding(value))
+  if (summary && !isBound && getAutomationActionDefinition(step.uses).summaryIsComplete) return []
   const said = summary.toLowerCase()
   const rows: StepDetailRow[] = []
-  for (const [key, value] of Object.entries(parseStepInput(step))) {
+  for (const [key, value] of Object.entries(input)) {
     const formatted = formatValue(text, key, value)
     if (!formatted || said.includes(formatted.toLowerCase())) continue
     rows.push({ label: humanize(key.replace(/Ms$/, '')), value: formatted })

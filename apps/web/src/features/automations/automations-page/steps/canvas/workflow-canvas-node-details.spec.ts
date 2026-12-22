@@ -23,9 +23,11 @@ describe('stepDetailRows', () => {
       withJson: JSON.stringify({ state: 'shut-off', timeoutMs: 60000 })
     }
     expect(stepDetailRows(step, 'Is shut off, up to 60 s')).toEqual([])
-    // A value that comes from an input has no summary, so the card names the input.
-    expect(stepDetailRows({ ...step, withJson: JSON.stringify({ state: { $input: 'goal' } }) })).toEqual([
-      { label: 'State', value: 'input goal' }
+    // With a value from an input the summary only names the input, so the card keeps the rest.
+    const bound = { ...step, withJson: JSON.stringify({ state: { $input: 'goal' }, timeoutMs: 60000 }) }
+    expect(stepDetailRows(bound, 'Uses workflow input → goal')).toEqual([
+      { label: 'State', value: 'input goal' },
+      { label: 'Timeout', value: '60 s' }
     ])
   })
 })
