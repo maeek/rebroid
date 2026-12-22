@@ -6,9 +6,9 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Switch } from '@/components/ui/switch'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -79,10 +79,10 @@ const PoolOverview = ({
     {
       label: tPool('columns.autostart'),
       value: (
-        <Switch
+        <MutationSwitch
           aria-label={tPool('columns.autostart')}
           checked={pool.autostart}
-          disabled={pending}
+          pending={pending}
           onCheckedChange={enabled => void change([pool], enabled ? 'autostartOn' : 'autostartOff')}
         />
       )

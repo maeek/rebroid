@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { FormField } from '@/components/ui/form-field'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Switch } from '@/components/ui/switch'
 import { getViewerPlayerCapabilities } from '@/features/applications/viewer/player/viewer-player-capabilities'
 import {
@@ -15,6 +15,15 @@ import { ViewerBitrateField } from '@/features/applications/viewer/tools/runtime
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { ToolSection } from '../tool-section'
 import type { ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
+
+type ViewerPreset = ViewerSettings['preset']
+
+const presets = [
+  'low-latency',
+  'balanced',
+  'high-quality',
+  'bandwidth-saver'
+] as const satisfies readonly ViewerPreset[]
 
 export const StreamingToolsSection = ({
   viewerSettings,
@@ -88,21 +97,16 @@ export const StreamingToolsSection = ({
           layout='vertical'
           label={t('transport')}
         >
-          <Select
+          <SegmentedControl
+            aria-label={t('transport')}
             value={transport}
             disabled={!webrtcEnabled}
-            onValueChange={value =>
-              onViewerSettingsChange({ transport: value === 'websocket' ? 'websocket' : 'webrtc' })
-            }
-          >
-            <SelectTrigger className='w-full'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {webrtcEnabled ? <SelectItem value='webrtc'>{'WebRTC'}</SelectItem> : null}
-              <SelectItem value='websocket'>{'WebSocket'}</SelectItem>
-            </SelectContent>
-          </Select>
+            options={[
+              { value: 'webrtc', label: 'WebRTC', disabled: !webrtcEnabled },
+              { value: 'websocket', label: 'WebSocket' }
+            ]}
+            onValueChange={value => onViewerSettingsChange({ transport: value })}
+          />
         </FormField>
 
         {audioSupported && (
@@ -122,29 +126,16 @@ export const StreamingToolsSection = ({
         <FormField
           layout='vertical'
           label={t('preset')}
+          description={presetIsCustom ? t('presets.custom') : undefined}
         >
-          <Select
-            value={presetIsCustom ? 'custom' : viewerSettings.preset}
+          <SegmentedControl<ViewerPreset | ''>
+            aria-label={t('preset')}
+            value={presetIsCustom ? '' : viewerSettings.preset}
+            options={presets.map(value => ({ value, label: t(`presets.${value}`) }))}
             onValueChange={value => {
-              if (value !== 'custom') onViewerSettingsChange(viewerStreamingPresets[value])
+              if (value) onViewerSettingsChange(viewerStreamingPresets[value])
             }}
-          >
-            <SelectTrigger className='w-full'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                value='custom'
-                disabled
-              >
-                {t('presets.custom')}
-              </SelectItem>
-              <SelectItem value='low-latency'>{t('presets.low-latency')}</SelectItem>
-              <SelectItem value='balanced'>{t('presets.balanced')}</SelectItem>
-              <SelectItem value='high-quality'>{t('presets.high-quality')}</SelectItem>
-              <SelectItem value='bandwidth-saver'>{t('presets.bandwidth-saver')}</SelectItem>
-            </SelectContent>
-          </Select>
+          />
         </FormField>
 
         <ViewerBitrateField

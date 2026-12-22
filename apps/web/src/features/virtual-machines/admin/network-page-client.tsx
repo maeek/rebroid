@@ -8,10 +8,10 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { formatBytes } from '@/lib/format-bytes'
@@ -106,10 +106,10 @@ const OverviewSection = ({
     {
       label: tGrid('columns.autostart'),
       value: (
-        <Switch
+        <MutationSwitch
           aria-label={tGrid('columns.autostart')}
           checked={network.autostart}
-          disabled={working}
+          pending={working}
           onCheckedChange={enabled => void actions.setAutostart(network, enabled)}
         />
       )

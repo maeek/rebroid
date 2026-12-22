@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { FormField } from '@/components/ui/form-field'
 import { NumberSliderField } from '@/components/ui/number-slider-field'
@@ -167,9 +168,7 @@ const SizePicker = ({
             title: t(size),
             badge:
               size === 'medium' ? (
-                <span className='hidden shrink-0 rounded-full bg-primary/12 px-2 py-0.5 text-[0.6875rem] leading-4 font-medium text-primary @min-[11.5rem]/tile:inline-block'>
-                  {t('recommended')}
-                </span>
+                <Badge className='hidden shrink-0 @min-[13rem]/tile:inline-flex'>{t('recommended')}</Badge>
               ) : null,
             detail: t('spec', { vcpus: sizes[size].vcpus, memory: memoryText(sizes[size].memoryMib) }),
             disabled: !fits(sizes[size])
@@ -324,17 +323,17 @@ const ToggleRow = ({
   disabled?: boolean
   onCheckedChange: (checked: boolean) => void
 }) => (
-  <label className='flex min-w-0 items-start justify-between gap-4 py-1'>
-    <span className='grid min-w-0 gap-0.5'>
-      <span className='text-sm font-medium'>{label}</span>
-      {description ? <span className='text-xs text-foreground-muted'>{description}</span> : null}
-    </span>
+  <FormField
+    layout='horizontal'
+    label={label}
+    description={description}
+  >
     <Switch
       checked={checked}
       disabled={disabled}
       onCheckedChange={onCheckedChange}
     />
-  </label>
+  </FormField>
 )
 
 const DiskChooser = ({

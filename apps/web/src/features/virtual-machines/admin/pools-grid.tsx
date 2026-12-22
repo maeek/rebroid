@@ -344,7 +344,7 @@ export const StoragePoolsGrid = ({
                   href={poolHref(pool)}
                 />
                 {changes
-                  .filter(kind => poolChangeApplies(pool, kind))
+                  .filter(kind => !kind.startsWith('autostart') && poolChangeApplies(pool, kind))
                   .map(kind => {
                     const Icon = changeIcons[kind]
                     return (

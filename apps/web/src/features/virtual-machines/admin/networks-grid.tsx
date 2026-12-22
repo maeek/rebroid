@@ -1,13 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import {
-  IconPlayerPlayFilled,
-  IconPlayerStopFilled,
-  IconToggleLeft,
-  IconToggleRight,
-  IconTrash
-} from '@tabler/icons-react'
+import { IconPlayerPlayFilled, IconPlayerStopFilled, IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -398,13 +392,6 @@ export const NetworksGrid = ({
                       <IconPlayerPlayFilled className='size-4' />
                     )}
                     {t(stopping ? 'stop' : 'start')}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    disabled={working}
-                    onSelect={() => void actions.setAutostart(network, !network.autostart)}
-                  >
-                    {network.autostart ? <IconToggleLeft className='size-4' /> : <IconToggleRight className='size-4' />}
-                    {t(network.autostart ? 'autostartOff' : 'autostartOn')}
                   </ContextMenuItem>
                   <ContextMenuItem
                     variant='danger'
