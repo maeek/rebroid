@@ -247,6 +247,8 @@ describe('AppModule', () => {
       'vm_console_limits',
     ]);
 
+    // Without an engine, only a finished teardown shows that no session is left.
+    await app.get(FeatureFlagsService).settleTeardowns();
     const owners = { ownerUserIds: ['alice'] };
     for (const url of [
       '/platform/display-sidecar/sessions/revoke',
