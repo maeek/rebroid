@@ -8,6 +8,7 @@ import {
   kindsThatRun,
   targetCapabilities,
   targetCapabilityPermissions,
+  targetConflict,
   undeclaredNeeds,
   unsupportedSteps,
   type TargetCapability,
@@ -65,6 +66,17 @@ describe("target capabilities", () => {
     assert.deepEqual(kinds("debug.log", "android.tap"), ["device"]);
     assert.deepEqual(kinds("machine.start"), ["virtual-machine"]);
     assert.deepEqual(kinds("machine.start", "android.tap"), []);
+  });
+
+  it("names a step per kind only when no kind runs the workflow", () => {
+    const step = (id: string, uses: string) => ({ id, uses, with: {} });
+    const start = step("start", "machine.start");
+    const tap = step("tap", "android.tap");
+    assert.equal(targetConflict(workflow([start]), needsOf), null);
+    assert.deepEqual(targetConflict(workflow([start, tap]), needsOf), {
+      device: { id: "start", uses: "machine.start" },
+      "virtual-machine": { id: "tap", uses: "android.tap" },
+    });
   });
 
   it("has a permission for everything a virtual machine offers", () => {

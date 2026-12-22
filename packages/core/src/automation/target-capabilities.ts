@@ -70,3 +70,24 @@ export const kindsThatRun = (
       unsupportedSteps(definition, needsOf, targetCapabilities[kind]).length ===
       0,
   );
+
+/**
+ * For a workflow that no kind of target can run, the first step each kind
+ * cannot run. Null when at least one kind runs all of it.
+ */
+export const targetConflict = (
+  definition: AutomationDefinition,
+  needsOf: (uses: string) => readonly TargetCapability[],
+): Record<WorkflowTargetKind, UnsupportedStep> | null => {
+  const conflict: Partial<Record<WorkflowTargetKind, UnsupportedStep>> = {};
+  for (const kind of workflowTargetKinds) {
+    const step = unsupportedSteps(
+      definition,
+      needsOf,
+      targetCapabilities[kind],
+    ).at(0);
+    if (!step) return null;
+    conflict[kind] = step;
+  }
+  return conflict as Record<WorkflowTargetKind, UnsupportedStep>;
+};

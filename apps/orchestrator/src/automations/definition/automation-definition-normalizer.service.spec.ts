@@ -22,6 +22,7 @@ const createService = () => {
     inputSchemaFor: jest.fn(() => ({
       properties: { text: { type: 'string' }, message: { type: 'string' } },
     })),
+    needsOf: jest.fn((_uses: string): string[] => []),
     outputsFor: jest.fn(() => [output('summary'), output('text')]),
   };
   const service = new AutomationDefinitionNormalizerService(
@@ -55,6 +56,19 @@ const alwaysTrue = {
 };
 
 describe('AutomationDefinitionNormalizerService', () => {
+  it('refuses steps that no single machine can run and names them', () => {
+    const { registry, service } = createService();
+    registry.needsOf.mockImplementation((uses) =>
+      uses === 'machine.start' ? ['start'] : ['android'],
+    );
+    const start = { id: 'start', uses: 'machine.start', with: {} };
+    const tap = { id: 'tap', uses: 'android.tap', with: {} };
+    expect(service.normalize(definition([start])).spec.steps).toHaveLength(1);
+    expect(() => service.normalize(definition([start, tap]))).toThrow(
+      'a device cannot run "start" (machine.start) and a virtual machine cannot run "tap" (android.tap).',
+    );
+  });
+
   describe('step outcomes', () => {
     it('keeps outcomes, timeouts and outcome branches', () => {
       const { service } = createService();

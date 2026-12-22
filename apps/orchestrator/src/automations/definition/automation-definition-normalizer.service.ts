@@ -25,6 +25,10 @@ import {
   type AvailableStepOutputs,
 } from '../condition/automation-condition.service';
 import { acceptsWorkflowInput } from '@rebroid/core/automation/command-registry';
+import {
+  targetConflict,
+  type UnsupportedStep,
+} from '@rebroid/core/automation/target-capabilities';
 import { controlStepOutputs } from '@rebroid/core/automation/metadata';
 import {
   workflowInputDeclarations,
@@ -102,12 +106,25 @@ export class AutomationDefinitionNormalizerService {
           );
       }
     });
-    return {
+    const definition: AutomationDefinition = {
       apiVersion: AUTOMATION_API_VERSION,
       kind: AUTOMATION_KIND,
       metadata,
       spec: { ...(inputs.length && { inputs }), steps },
     };
+    this.assertSomeTargetRuns(definition);
+    return definition;
+  }
+
+  private assertSomeTargetRuns(definition: AutomationDefinition) {
+    const conflict = targetConflict(definition, (uses) =>
+      this.registry.needsOf(uses),
+    );
+    if (!conflict) return;
+    const named = ({ id, uses }: UnsupportedStep) => `"${id}" (${uses})`;
+    throw new BadRequestException(
+      `No machine can run all steps of this workflow: a device cannot run ${named(conflict.device)} and a virtual machine cannot run ${named(conflict['virtual-machine'])}.`,
+    );
   }
 
   private normalizeMetadata(value: unknown): AutomationDefinitionMetadata {
