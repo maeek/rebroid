@@ -54,7 +54,14 @@ export const recipeInput = z.strictObject({
     ])
     .nullable(),
   cdrom: volumeRef.nullable(),
-  network: z.strictObject({ kind: z.enum(['network', 'bridge']), name: z.string().min(1).max(64) }).nullable(),
+  network: z
+    .strictObject({
+      kind: z.enum(['network', 'bridge']),
+      name: z.string().min(1).max(64),
+      mac: z.string().max(17).nullish(),
+      fixedIp: z.string().max(15).nullish()
+    })
+    .nullable(),
   autostart: z.boolean()
 })
 
