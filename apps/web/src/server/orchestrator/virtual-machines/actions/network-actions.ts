@@ -26,13 +26,9 @@ const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
 const autostartInput = target.extend(setNetworkAutostartSchema.shape)
 const hostOnly = z.strictObject({ hostId: routeResourceId })
 const attachedInput = target.pick({ hostId: true }).extend({ networkName: z.string().min(1).max(255) })
-/** A change has either settings or XML. */
-const configInput = target.extend({
-  change: z.union([
-    updateNetworkConfigSchema.omit({ xml: true }).required(),
-    updateNetworkConfigSchema.omit({ settings: true }).required()
-  ])
-})
+/** A change has either settings or XML. Each is parsed on its own: a union does not tell which field it refused. */
+const settingsChange = updateNetworkConfigSchema.omit({ xml: true }).required()
+const xmlChange = updateNetworkConfigSchema.omit({ settings: true }).required()
 
 const failures = {
   start: 'Could not start the network.',
@@ -80,8 +76,9 @@ export const updateVirtualMachineNetworkConfigAction = async (
   runSafeAction<VirtualMachineNetworkConfigUpdate>(
     async () => {
       const account = await authorizeAdminChange()
-      const input = parseActionInput(configInput, { hostId, uuid, change })
-      const updated = await client.updateNetworkConfig(account.caller, input.hostId, input.uuid, input.change)
+      const input = parseActionInput(target, { hostId, uuid })
+      const parsed = parseActionInput(change?.xml === undefined ? settingsChange : xmlChange, change)
+      const updated = await client.updateNetworkConfig(account.caller, input.hostId, input.uuid, parsed)
       recordInventoryChange(account, 'network.update', { ...ref(input), name: updated.config.name })
       return updated
     },

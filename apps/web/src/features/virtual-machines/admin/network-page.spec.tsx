@@ -215,6 +215,30 @@ describe('NetworkPageClient', () => {
     expect(await screen.findByText('This address is outside the subnet.')).toBeTruthy()
   })
 
+  it('shows the field a value the request does not take belongs to', async () => {
+    vi.mocked(updateVirtualMachineNetworkConfigAction).mockResolvedValue({
+      ok: false,
+      requestId: 'r',
+      error: {
+        message: 'Review the highlighted fields and try again.',
+        code: 'validation',
+        status: 400,
+        requestId: 'r',
+        fieldErrors: { 'settings.mtu': ['Enter a larger or longer value.'] }
+      }
+    } as never)
+    render(
+      <NetworkPageClient
+        data={previewNetworkPage}
+        view='configuration'
+      />,
+      wrap
+    )
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'MTU' }), { target: { value: '-5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText('This value is not valid.')).toBeTruthy()
+  })
+
   it('lists the leases with their machines and makes one fixed', async () => {
     render(
       <NetworkPageClient

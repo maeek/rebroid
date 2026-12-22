@@ -70,6 +70,10 @@ const kindIcons = {
 
 const errorCodes = new Set(['invalid', 'required', 'duplicate', 'outside', 'not_allowed'])
 
+/** The orchestrator names a refused setting by its path in the settings, the request check by its path in the request. */
+const settingErrors = (errors: FieldErrors): FieldErrors =>
+  Object.fromEntries(Object.entries(errors).map(([path, codes]) => [path.replace(/^settings\./, ''), codes]))
+
 type Update = (change: (settings: NetworkSettings) => NetworkSettings) => void
 
 const useErrorText = (errors: FieldErrors) => {
@@ -572,7 +576,7 @@ const IpRange = ({
                     <EditableCell error={errorText(`${hostPath}.name`)}>
                       <Input
                         aria-label={`${t('hostname')} ${hostIndex + 1}`}
-                        placeholder={t('optional')}
+                        placeholder={isIpv4 ? t('optional') : undefined}
                         disabled={disabled}
                         value={host.name ?? ''}
                         onChange={event => setHost('name', event.target.value)}
@@ -973,7 +977,7 @@ export const NetworkConfigEditor = ({
         settings: draft
       })
       if (isActionFailure(result)) {
-        if (result.error.fieldErrors) setServerErrors(result.error.fieldErrors)
+        if (result.error.fieldErrors) setServerErrors(settingErrors(result.error.fieldErrors))
         if (result.error.status === 409) {
           failure.toast(t('save.conflict'), new ActionResultError(result.error))
           router.refresh()

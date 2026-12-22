@@ -183,7 +183,9 @@ export const localErrors = (settings: NetworkSettings, kind: NetworkKind): Field
     })
     ip.dhcp?.hosts.forEach((host, hostIndex) => {
       if (!host.ip.trim()) add(`ips.${index}.dhcp.hosts.${hostIndex}.ip`, 'required')
-      if (!host.mac && !host.name) add(`ips.${index}.dhcp.hosts.${hostIndex}.mac`, 'required')
+      // An IPv6 reservation has no MAC address field.
+      if (!host.mac && !host.name)
+        add(`ips.${index}.dhcp.hosts.${hostIndex}.${ip.family === 'ipv4' ? 'mac' : 'name'}`, 'required')
     })
   })
   const rates = [settings.bandwidth.inbound, settings.bandwidth.outbound]

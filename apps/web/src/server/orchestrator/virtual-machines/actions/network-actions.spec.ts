@@ -309,5 +309,12 @@ describe('network actions', () => {
       expect(await update(change)).toMatchObject({ ok: false, error: { code: 'validation' } })
       expect(fetchMock).not.toHaveBeenCalled()
     })
+
+    it.each([-5, 1.5])('names the field of a refused %s', async mtu => {
+      expect(await update({ settings: { ...settings, mtu } })).toMatchObject({
+        ok: false,
+        error: { fieldErrors: { 'settings.mtu': [expect.any(String)] } }
+      })
+    })
   })
 })
