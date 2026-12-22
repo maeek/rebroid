@@ -83,6 +83,10 @@ _Avoid_: Connection, terminal session
 What a workflow run works on: a **Device** or a **Virtual machine**. Later kinds are planned (ADR-0011).
 _Avoid_: Target device (when other kinds count too)
 
+**Machine type**:
+What kind of machine a workflow is for: Android, Docker or virtual machine. Declared in the workflow as a required input. Docker is not offered yet. Android covers managed and external devices. The machine itself is the **Workflow target**, picked for each run.
+_Avoid_: Target kind (that is the technical name in requests), platform
+
 **Target capability**:
 Something a **Workflow target** can do for a step, such as start it, read its state or show its screen. A step names the ones it needs.
 _Avoid_: Capability (alone: that is Android, Docker or virtual machines as a part of Rebroid), command

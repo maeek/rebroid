@@ -99,13 +99,13 @@ Reviewers with the relevant permissions can inspect every APK, delete unused fil
 
 ![Visual editor showing a workflow’s step sequence and the settings for one step](images/workflow-editor.webp)
 
-1. Open **Workflows → New workflow**.
-2. In **Visual editor**, pick steps from the step library, or search it. Select a step to configure it; drag to reorder. Switch to **YAML** to edit the same workflow as text.
+1. Open **Workflows → New workflow** and choose what it runs on: Android or a virtual machine. With only one of them turned on, the editor opens at once.
+2. In **Visual editor**, pick steps from the step library, or search it. The library shows the steps that work on the workflow's type. Select a step to configure it; drag to reorder. Switch to **YAML** to edit the same workflow as text.
 3. Choose **Test draft** (or **Run…** when everything is saved) and pick a machine. The run uses your unsaved changes without saving them, and the editor stays open. On a desktop, a virtual device opens in the mini player.
 
 The canvas follows the run as it goes. **Run history** lists earlier runs with their step results, OCR previews and errors.
 
-**On a virtual machine.** The **Power** steps start, shut down, force off or restart a virtual machine and wait until it reaches a state. The editor's header says what the workflow can run on. A workflow uses only machines of its own owner, so an administrator first [gives a machine without an owner one](#virtual-machines). Schedules, webhooks, shortcuts and the public API run workflows on devices only.
+**On a virtual machine.** The **Power** steps start, shut down, force off or restart a virtual machine and wait until it reaches a state. The editor's header shows the type of machine. To change it, select **Start** and then the machine under **Workflow inputs**. All steps must work on the new type. Schedules and webhook listeners stop running a workflow that is no longer for Android; the dialog says how many. A workflow uses only machines of its own owner, so an administrator first [gives a machine without an owner one](#virtual-machines). Schedules, webhooks, shortcuts and the public API run workflows on devices only.
 
 **On a device.** A device's **Workflows** tab has three views:
 
@@ -117,9 +117,9 @@ The canvas follows the run as it goes. **Run history** lists earlier runs with t
 
 **When a step fails.** A step can succeed, fail or time out. By default a failure, including a timeout, stops the run as failed. Select a step and use **Outcomes** to set a time limit and choose what happens for each result: continue with the next step, stop, fail, or run its own steps. On the canvas, drag from a step's side handle to add a failure path, or choose a path's label to change it. In YAML these are `timeoutMs`, `onSuccess`, `onFailure` and `onTimeout`.
 
-**Inputs.** Choose **Add input** above **Step sequence** to declare a value, such as a text input `releaseName`, then choose **Use variable** on a step field to use it. Secret inputs are write-only and stored encrypted.
+**Inputs.** The machine is always the first input. You pick it for each run, so one workflow can serve many machines. Select **Start** and choose **Add input** to declare a value, such as a text input `releaseName`, then choose **Use variable** on a step field to use it. Secret inputs are write-only and stored encrypted.
 
-**Import and export.** **Export workflow** downloads YAML that you can import on another installation.
+**Import and export.** **Export workflow** downloads YAML that you can import on another installation. Files exported by v0.7.0 or later still import. Rebroid converts them to the current format.
 
 **File steps.** **Push file**, **Pull file**, **Delete file**, **List files**, **File exists** and **Assert file exists** work only inside the device's shared storage, `/sdcard` (also `/storage/emulated/0`).
 

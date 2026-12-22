@@ -1,13 +1,13 @@
 # Workflows on any machine
 
-2026-12-22. Step 1 is built: a person can run a workflow that starts, stops or waits for one of their virtual machines. The owner decided that starting a machine is a step, that a run has one machine for now, and that a virtual machine needs an owner before a workflow can use it (decisions 2 and 7). The other decisions are open. Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
+2026-12-22. Steps 1 and 4 are built: a person can run a workflow that starts, stops or waits for one of their virtual machines, and a workflow in format v3 declares its machine type. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7). The other decisions are open. Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
 
 Short paths: `O` is `apps/orchestrator/src`, `W` is `apps/web/src`, `C` is `packages/core/src`.
 
 ## In short
 
 - **One engine stays.** Triggers, runs, events, cancellation, inputs, conditions and webhooks know almost nothing about Android. What is Android is the target: how it is found, started, held and operated.
-- **A target offers capabilities, a step says which it needs.** A workflow can run on every kind of machine that offers all its steps need. Nobody has to choose a kind in the workflow.
+- **A target offers capabilities, a step says which it needs.** The workflow declares its machine type (decided on 2026-12-22), and its steps are checked against it.
 - **Each kind brings its own target provider** and registers it, as it already does for scheduled tasks and health checks. Android and virtual machine code never meet.
 - **The first step is useful alone:** a workflow starts a virtual machine, waits until it is up, and shuts it down. It needs no screen and nothing from the streaming plan.
 - **The VM screen part mostly exists.** `VM_CONSOLE_AUTOMATION` gives screenshots, keys, text, pointer and clipboard over VNC. It is tested and has no user yet.
@@ -24,7 +24,7 @@ Short paths: `O` is `apps/orchestrator/src`, `W` is `apps/web/src`, `C` is `pack
 | `W/server/automations/authorize-execution.ts` | Looks the target up in the Android catalogue |
 | `C/automation/definition.ts` | `kind: AndroidAutomation` |
 
-A definition does not name its target. The target is chosen when a run, schedule, webhook listener or shortcut is made. That is good and stays.
+A definition names a type of machine, not a target. The target is chosen when a run, schedule, webhook listener or shortcut is made. That is good and stays.
 
 ## Designs compared
 
@@ -145,13 +145,12 @@ defineAutomationCommand({
 ## Editor and run picker
 
 **Editor**
-- The header says where the workflow can run: "Runs on: Android devices, virtual machines". It is worked out from the steps and not stored.
-- The step library, YAML completion and AI draft get a filter by kind. It appears only when more than one kind is turned on, and is remembered per browser. Coming from a VM page sets it.
-- When the steps fit no kind, saving is refused with the reason: "Launch app needs Android and Start machine needs a virtual machine."
-- A new workflow starts with "Wake device" only while the filter is Android.
+- A new workflow asks for its type, unless only one is available. It starts with "Wake device" or "Start machine".
+- The header shows the type. The machine input changes it while every step works on the new one.
+- The step library, YAML completion and AI draft show the steps of that type. A step that does not fit is refused by name.
 - Commands without a hand-written form already get one from their schema, so new steps are usable before anyone polishes them.
 
-**Picker.** One shared field for run, test, schedule, webhook listener and shortcut. It groups machines by kind, using the kinds in `machine-kinds.ts`. A machine that lacks something is shown disabled with the reason. Each kind adds its own options below: profile and start for Android, nothing for a VM.
+**Picker.** One shared field for run, test, schedule, webhook listener and shortcut. It lists only machines of the workflow's type. A virtual machine without an owner is shown disabled to administrators. Each kind adds its own options below: profile and start for Android, nothing for a VM.
 
 **Machines without an owner.** A VM that already existed on the host has no owner in Rebroid until somebody sets one. An administrator with only such machines would see an empty picker. They are listed for administrators, disabled, with "This machine has no owner" and a link to set one.
 
@@ -202,7 +201,7 @@ Every run is still authorized when it is queued, before preparation and again af
 
 - **Ownership.** The owner of the workflow must own the target, for administrators too. A VM without an owner has to be given one first. The provider checks this each time, because the orchestrator knows the owner of a VM. Web then has nothing to look up for a VM.
 - **Managed Android keeps today's permissions.** Its screen, input, clipboard and file steps need only `automations:run`. The viewer permissions apply to external devices only. Putting them on managed devices would stop schedules that work today.
-- **Saving has no target.** Web checks a definition when it is saved, validated or drafted, and hides steps in the library, all by the fixed `requiredPermissions` of a command. A neutral step has no fixed permission. Without a target the rule is: the account holds the permission on at least one kind the workflow can run on. The run then checks the real kind.
+- **Saving has no target.** Web checks a definition when it is saved, validated or drafted, and hides steps in the library, all by the fixed `requiredPermissions` of a command. A neutral step has no fixed permission. Without a target the rule is: the account holds the permission on the declared type. The run then checks the real kind.
 - **Permissions on a VM.** Web checks `automations:run`, `virtual-machines:view` and what each step needs:
 
 | Capability on a VM | Permission |
@@ -262,7 +261,7 @@ Every step lands alone, leaves the app working and brings its tests, both langua
 
 **3. Webhooks, shortcuts and the public API** (medium, after 2). The API takes `target` beside `targetDeviceId`, which keeps working, and lists the caller's virtual machines so that a target can be found. A shortcut's "open the viewer when done" opens the VM's console page; the check of the container's runtime behind it stays with managed devices.
 
-**4. Format v3 with neutral step names** (medium, no dependency). As described above. It should land before the first release that contains step 1, so that no released VM workflow says `AndroidAutomation`.
+**4. Format v3 with neutral step names** (medium, no dependency; built). As described above. It also adds the machine type as a required input. It should land before the first release that contains step 1, so that no released VM workflow says `AndroidAutomation`.
 
 **5. Capabilities replace the external allowlist** (medium, after 1; easier after 4). `needs` on every command, typed adapters, the Android provider moves into `android-apps`, most deletions. Android's commands and its egress routes stay in `automations` and use Android's contract; the runner, persistence and triggers no longer do. To see: the save screenshot step works on connected phones, and the library says what each step runs on.
 
@@ -299,7 +298,6 @@ Workspaces are not a step. When they exist, they register a provider that offers
 
 - Steps 10, 11 and 12. Nothing else depends on them.
 - In step 4, the renames of `container.network.*` and the two UI tree assertions, if the container step is called `docker.exec`. Eight renames remain instead of sixteen.
-- The filter by kind in the editor. "Runs on" and the disabled machines in the picker already give the answer.
 - `reserve` on the provider. Only external devices need it, and `EXTERNAL_ATTACHMENT_RESERVATION` already is a small port. Webhooks reserve through the repository without the runner, so moving it costs more than it saves.
 
 ## Decisions for the owner
@@ -319,7 +317,7 @@ Workspaces are not a step. When they exist, they register a provider that offers
 - **A desktop has no UI tree.** Steps depend on OCR and positions, and will be less exact and slower than on Android.
 - **A VM keeps running after a failed run** and counts against the limit. A failure path with `machine.shutdown` helps; a "when finished" block would be a later addition.
 - **RDP may lock the console** that steps see on client Windows. It is untested. Decide it with the RDP work.
-- **Editing a webhook's workflow** once after v3 marks its listeners for review, even when only the format changed.
+- **Editing a webhook's workflow** marks its listeners for review, as before. Saving without a change does not, even when the stored text is v2.
 
 ## Not checked
 

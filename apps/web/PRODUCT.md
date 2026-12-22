@@ -39,7 +39,7 @@ Machines that live on the user's own servers, with no apps or data handed to a c
 - External devices: real phones over USB or Wi-Fi and Android VMs over the network.
 - Virtual machines: create from templates, console, hardware, snapshots and recovery, on the local libvirt host or on other hosts through the Rebroid agent. SSH hosts work but are not recommended.
 - Docker: containers, images, networks and volumes, for administrators.
-- Workflows, for Android devices: visual and YAML editors, triggers, run timeline, import and export.
+- Workflows, for Android devices and virtual machines: visual and YAML editors, triggers, run timeline, import and export.
 - AI (optional): an agent that operates a device from a text prompt, and AI-drafted workflows that the user reviews before saving.
 - Security: users, groups and permissions, MFA, audit log, per-device outbound firewall, APK review.
 - Backups: administrators back up and restore the whole instance from the console or the command line.

@@ -25,7 +25,7 @@ Decisions are in `docs/adr/`. The [platform redesign](docs/research/platform-red
 - The orchestrator stays one service.
 - A [host agent](docs/adr/0010-host-agent.md) is the recommended way to reach another libvirt host. SSH stays, marked as not recommended, as another transport of the same adapter. New host features may need an agent.
 - QEMU's VNC is the console and recovery path of a virtual machine, and RDP is planned as the better path ([ADR-0007](docs/adr/0007-vm-rdp-with-vnc-console.md)). SPICE is not used. Install nothing in a virtual machine's guest or a container workspace. Prefer maintained open source for streaming over writing our own.
-- Workflows run on Android devices and, when a person starts the run, on virtual machines, where they can only switch the machine and wait for its state. Triggers and more steps for virtual machines, and other kinds of machine, are planned ([plan](docs/research/workflows-any-machine.md), ADR-0011).
+- Workflows run on Android devices and, when a person starts the run, on virtual machines, where they can only switch the machine and wait for its state. A workflow declares its machine type and never one machine; Docker is a type it cannot use yet. Triggers and more steps for virtual machines, and other kinds of machine, are planned ([plan](docs/research/workflows-any-machine.md), ADR-0011).
 - Pages can move freely: old paths are not redirected.
 
 ## Code placement
@@ -92,6 +92,7 @@ Decisions are in `docs/adr/`. The [platform redesign](docs/research/platform-red
 
 ### Workflows
 
+- The declared machine type decides where a workflow runs. Upgrade a definition in an older format when it is read or sent, never in bulk, and keep reading every released format.
 - Preserve the identity and ordering of workflow runs and events through cancellation, replay and restart. Reauthorize the account, commands and target before preparation. Bind mutating AI actions to fresh evidence. Raw AI shell access needs its own permission, stays on the read-only command allowlist and is refused in unattended runs.
 
 ## Documentation

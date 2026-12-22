@@ -46,7 +46,7 @@ Within a major version these keep working as documented, so an upgrade needs no 
 - **Environment variables** in [Configuration](configuration.md): names, meanings and accepted values.
 - **Compose services and volumes:** the service names in `deploy/compose.yaml` and the named volumes that hold your data. A release may add services, volumes or optional settings.
 - **Stored data:** databases, settings, Android profiles and uploaded APKs are migrated forward when a release starts.
-- **Workflow definitions:** workflows saved or exported by an earlier release of the same major version load and run unchanged. Exported definitions name their format version, and a release refuses a definition from a newer format instead of guessing.
+- **Workflow definitions:** workflows saved or exported by an earlier release of the same major version load and run unchanged. Exported definitions name their format version, and a release refuses a definition from a newer format instead of guessing. Definitions in format v2 are read as workflows for Android, and the API still accepts them. Rebroid writes and exports v3, which releases up to v0.8.0 refuse.
 - **Backups:** a backup from an earlier release of the same major version, or from v0.7.0 or later, restores. A release refuses a backup from a newer release.
 - **Webhook and trigger requests:** the URLs, authentication and request bodies documented in the [User guide](user-guide.md).
 
