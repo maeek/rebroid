@@ -101,9 +101,11 @@ Reviewers with the relevant permissions can inspect every APK, delete unused fil
 
 1. Open **Workflows → New workflow**.
 2. In **Visual editor**, pick steps from the step library, or search it. Select a step to configure it; drag to reorder. Switch to **YAML** to edit the same workflow as text.
-3. Choose **Test draft** (or **Run on device** when everything is saved) and pick a device. The run uses your unsaved changes without saving them, and the editor stays open. On a desktop, a virtual device opens in the mini player.
+3. Choose **Test draft** (or **Run…** when everything is saved) and pick a machine. The run uses your unsaved changes without saving them, and the editor stays open. On a desktop, a virtual device opens in the mini player.
 
 The canvas follows the run as it goes. **Run history** lists earlier runs with their step results, OCR previews and errors.
+
+**On a virtual machine.** The **Power** steps start, shut down, force off or restart a virtual machine and wait until it reaches a state. The editor's header says what the workflow can run on. A workflow uses only machines of its own owner, so an administrator first [gives a machine without an owner one](#virtual-machines). Schedules, webhooks, shortcuts and the public API run workflows on devices only.
 
 **On a device.** A device's **Workflows** tab has three views:
 

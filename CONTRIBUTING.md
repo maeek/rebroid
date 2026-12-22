@@ -180,6 +180,8 @@ The runner finds the provider of the target's kind in `WORKFLOW_TARGETS`, which 
 
 **What a step needs.** A command names in `needs` the capabilities it uses, and gets only those ports of the target. A command that names none counts as Android's; `needs: []` works on every target. `@rebroid/core/automation/target-capabilities` lists what each kind offers and which permission each capability takes on it. A run whose steps need more than its target has is refused when it is queued and again before it is prepared, with the names of those steps. External devices keep their own list of commands for now.
 
+**In the console**, `shared/ui/automation/workflow-machine.tsx` turns a target into its link and artwork, with one case per kind. A run names its kind in `targetKind`, so do not treat every run that is not external as a device. The run picker reads its machines from `server/orchestrator/automations/run-targets.ts`. The editor shows only steps that some kind with its feature on can run.
+
 Every kind must keep these guarantees:
 
 - **One active run per target.** The run row is the reservation: a partial unique index allows one `queued` or `running` run per target. A virtual machine is its host and UUID together, so the same UUID on two hosts is two targets. The row and its `run.queued` event commit in one transaction, together with the read of an external device's attachment, and only the caller that wrote the row dispatches it. A second run is refused with 409. A shortcut, API or webhook request that repeats its key starts nothing new and gets the first result.
