@@ -145,13 +145,17 @@ const commands: AutomationCommand[] = [
 ]
 
 describe('automation YAML completions', () => {
-  it('leaves out commands that are not offered', () => {
-    const offered = commands.map(command => ({ ...command, notOffered: command.uses === 'android.swipe' }))
-    const labels = (value: string) =>
-      complete(value, value.split('\n').length, value.split('\n').at(-1)!.length + 1, offered).map(({ label }) => label)
-    expect(labels('uses: android.')).toEqual(['android.viewerCommand'])
-    expect(labels('spec:\n  steps:\n    - ')).not.toContain('android.swipe')
-    expect(labels('spec:\n  steps:\n    - ')).toContain('android.viewerCommand')
+  it('suggests the steps that work on the declared type', () => {
+    const available = [...commands, { ...commands[0], uses: 'machine.start', needs: ['start'] }]
+    const labels = (type: string, step: string) => {
+      const value = `spec:\n  inputs:\n    - { key: machine, type: ${type}, required: true }\n  steps:\n    - ${step}`
+      return complete(value, 5, value.split('\n')[4].length + 1, available).map(({ label }) => label)
+    }
+    expect(labels('virtual-machine', 'uses: ')).toEqual(['machine.start'])
+    expect(labels('android', 'uses: ')).not.toContain('machine.start')
+    expect(labels('virtual-machine', '')).toContain('machine.start')
+    expect(labels('virtual-machine', '')).not.toContain('android.viewerCommand')
+    expect(labels('nothing', 'uses: ')).toEqual(available.map(({ uses }) => uses))
   })
 
   it('suggests commands for a mapping uses property', () => {

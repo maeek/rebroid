@@ -455,6 +455,8 @@
     "description": "Schedules, webhooks and shortcuts run workflows on devices."
   },
   "machineType": {
-    "name": "{type, select, android {Android} docker {Docker} other {Virtual machine}}"
+    "name": "{type, select, android {Android} docker {Docker} other {Virtual machine}}",
+    "android": "Runs on virtual Android devices and connected phones.",
+    "virtualMachine": "Runs on virtual machines of your hosts."
   }
 }

@@ -1,10 +1,6 @@
-import {
-  AUTOMATION_API_VERSION,
-  AUTOMATION_KIND,
-  AUTOMATION_STEP_OUTCOMES,
-  visitAutomationSteps
-} from '@rebroid/core/automation/definition'
+import { AUTOMATION_API_VERSION, AUTOMATION_KIND, AUTOMATION_STEP_OUTCOMES } from '@rebroid/core/automation/definition'
 import { newMachineInput } from '@rebroid/core/automation/definition-upgrade'
+import { worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import { machineInputs, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { stringify as stringifyYaml } from 'yaml'
 import {
@@ -27,9 +23,9 @@ import type {
   AutomationStepOutcome,
   AutomationStepOutcomeAction,
   AutomationStepOutcomeKey,
-  AutomationTag
+  AutomationTag,
+  WorkflowInputDeclaration
 } from '@rebroid/core/automation/definition'
-import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 /** What happens after an action ends a certain way: a terminal action, or a branch of steps that then continues. */
 export type AutomationStepOutcomeForm = AutomationStepOutcomeAction | { steps: AutomationStepForm[] }
@@ -100,7 +96,8 @@ export type AutomationStepForm =
   | AutomationRefStepForm
 
 export interface AutomationFormState {
-  inputs?: AutomationDefinition['spec']['inputs']
+  /** The machine and the text and secret values. */
+  inputs: WorkflowInputDeclaration[]
   id: string | null
   name: string
   description: string
@@ -135,16 +132,9 @@ export const defaultStep = (
   }
 }
 
-/**
- * The step a new workflow starts with: waking the device, or starting the machine where no device can be used. None
- * while both kinds are on, because either step would keep the workflow from running on the other kind.
- */
-export const firstWorkflowAction = (
-  commands: readonly AutomationCommand[],
-  machineTypes: readonly WorkflowMachineType[]
-) => {
-  if (machineTypes.length > 1) return null
-  const offered = commands.filter(command => !command.notOffered)
+/** The step a new workflow starts with: waking the device or starting the machine. */
+export const firstWorkflowAction = (commands: readonly AutomationCommand[], type: WorkflowMachineType) => {
+  const offered = commands.filter(({ needs }) => worksOnType(type, needs))
   return (
     offered.find(command => command.uses === 'android.viewerCommand') ??
     offered.find(command => command.uses === 'machine.start') ??
@@ -155,8 +145,10 @@ export const firstWorkflowAction = (
 
 export const defaultForm = (
   action: string | AutomationCommand | null = 'android.viewerCommand',
-  name = 'New workflow'
+  name = 'New workflow',
+  type: WorkflowMachineType = 'android'
 ): AutomationFormState => ({
+  inputs: [newMachineInput(type)],
   id: null,
   name,
   description: '',
@@ -266,7 +258,7 @@ export const definitionToForm = (
 
   return {
     id,
-    ...(definition.spec.inputs && { inputs: definition.spec.inputs }),
+    inputs: definition.spec.inputs ?? [],
     name: definition.metadata.name,
     description: definition.metadata.description ?? '',
     tags: definition.metadata.tags ?? [],
@@ -368,22 +360,6 @@ const outcomeFormToDefinition = (outcome: AutomationStepOutcomeForm): Automation
   return outcome.steps.length ? { steps: outcome.steps.map(stepFormToDefinition) } : undefined
 }
 
-/**
- * The machine first, then the values. A new workflow has no machine input until the editor asks for its type, so it
- * follows from the steps: only a virtual machine has power steps.
- */
-const withMachine = (inputs: AutomationFormState['inputs'], steps: AutomationDefinitionStep[]) => {
-  const values = valueInputs(inputs)
-  const machines = machineInputs(inputs)
-  if (machines.length > 0) return [...machines, ...values]
-  let hasPowerStep = false
-  visitAutomationSteps(steps, step => {
-    if ('uses' in step && step.uses.startsWith('machine.')) hasPowerStep = true
-  })
-  const usedKeys = new Set(values.map(({ key }) => key))
-  return [newMachineInput(hasPowerStep ? 'virtual-machine' : 'android', usedKeys), ...values]
-}
-
 export const buildDefinition = ({
   name,
   description,
@@ -403,7 +379,7 @@ export const buildDefinition = ({
       ...(tags.length > 0 ? { tags } : {})
     },
     spec: {
-      inputs: withMachine(inputs, normalizedSteps),
+      inputs: [...machineInputs(inputs), ...valueInputs(inputs)],
       steps: normalizedSteps
     }
   }

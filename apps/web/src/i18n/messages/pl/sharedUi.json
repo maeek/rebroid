@@ -455,6 +455,8 @@
     "description": "Harmonogramy, webhooki i skróty uruchamiają przepływy na urządzeniach."
   },
   "machineType": {
-    "name": "{type, select, android {Android} docker {Docker} other {Maszyna wirtualna}}"
+    "name": "{type, select, android {Android} docker {Docker} other {Maszyna wirtualna}}",
+    "android": "Działa na wirtualnych urządzeniach z Androidem i podłączonych telefonach.",
+    "virtualMachine": "Działa na maszynach wirtualnych Twoich hostów."
   }
 }

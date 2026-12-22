@@ -41,7 +41,10 @@
     "switchStep": "Krok przełącznika",
     "switchStepDetail": "Krok przełącznika automatyzacji Rebroid",
     "tag": "Tag",
-    "tagDetail": "Tag automatyzacji z kolorem plakietki"
+    "tagDetail": "Tag automatyzacji z kolorem plakietki",
+    "olderFormat": "To starszy format. Zapisanie go przekształci.",
+    "wrongType": "Ten krok nie działa na: {type}",
+    "machineRules": "Maszyna jest zawsze wymagana i nie ma wartości domyślnej."
   },
   "workspace": {
     "nameLabel": "Nazwa przepływu",
@@ -153,7 +156,9 @@
     "secretEmpty": "Wpisz sekret lub cofnij zmianę.",
     "required": "Wymagane przy uruchomieniu",
     "remove": "Usuń dane wejściowe",
-    "apply": "Zastosuj zmiany"
+    "apply": "Zastosuj zmiany",
+    "machineChip": "Maszyna: {type}",
+    "machineChipTitle": "Maszyna, klucz {key}. Wybierana przy każdym uruchomieniu."
   },
   "starts": {
     "loadFailed": "Nie udało się wczytać wyzwalaczy przepływu i ostatniego uruchomienia",
@@ -218,5 +223,15 @@
   "unsupportedSteps": {
     "title": "Te kroki nie działają na {type, select, android {Androidzie} other {maszynach wirtualnych}}",
     "steps": "{steps}{more, plural, =0 {} other { i jeszcze #}}"
+  },
+  "chooseType": {
+    "title": "Na czym ma działać ten przepływ?",
+    "description": "Maszynę wybierasz przy uruchamianiu."
+  },
+  "changeType": {
+    "title": "Zmień typ",
+    "description": "Zmiana zacznie obowiązywać po zapisaniu przepływu.",
+    "label": "Typ maszyny",
+    "starts": "{count, plural, one {# harmonogram lub odbiornik webhooka przestanie} few {# harmonogramy i odbiorniki webhooków przestaną} many {# harmonogramów i odbiorników webhooków przestanie} other {# harmonogramu lub odbiornika webhooka przestanie}} uruchamiać ten przepływ. Harmonogramy i odbiorniki webhooków działają na urządzeniach."
   }
 }

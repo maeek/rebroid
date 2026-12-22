@@ -27,7 +27,7 @@ import {
   showViewerPointHint
 } from '@/shared/model/viewer-point-hint'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
-import { pagePath } from '@/shared/navigation/path'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
@@ -269,7 +269,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
       ownerUserId,
       sourceRunId
     })
-    router.push(pagePath('/automations/workflows/new'))
+    router.push(withQuery(pagePath('/automations/workflows/new'), { type: 'android' }))
   }
 
   if (commandsQuery.error) {

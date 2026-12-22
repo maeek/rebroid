@@ -1,4 +1,3 @@
-import { worksOnType } from '@rebroid/core/automation/machine-types'
 import { notFound } from 'next/navigation'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
@@ -107,19 +106,14 @@ export const loadWorkflowEditor = (id?: string) =>
             })
           : undefined
       ])
-      const machineTypes = availableTypes(feature => isFeatureEffective(manifest, feature))
       return {
         initialAutomation,
         starts,
         canRun: hasPermission(user.permissions, 'automations:run'),
-        initialCommands: commands.map(command => ({
-          ...command,
-          notOffered: !machineTypes.some(type => worksOnType(type, command.needs))
-        })),
-        machineTypes,
+        initialCommands: commands,
+        machineTypes: availableTypes(feature => isFeatureEffective(manifest, feature)),
         draftOwnerUserId: id === undefined ? user.ownerUserId : undefined,
-        // AI drafts steps for devices only.
-        canUseAi: machineTypes.includes('android') && hasPermission(user.permissions, 'automations:run-ai'),
+        canUseAi: hasPermission(user.permissions, 'automations:run-ai'),
         canManageAi: user.isPlatformAdmin
       }
     },

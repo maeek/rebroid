@@ -47,7 +47,7 @@ export const runsOnKind = (kind: WorkflowTargetKind, { needs }: Pick<CommandNeed
   needs.every(need => isOffered(kind, need))
 
 /** Whether the account may use what the command needs on this kind. False when the kind lacks it. */
-const mayRunOnKind = (
+export const mayRunOnKind = (
   permissions: Permissions,
   kind: WorkflowTargetKind,
   { needs }: Pick<CommandNeeds, 'needs'>

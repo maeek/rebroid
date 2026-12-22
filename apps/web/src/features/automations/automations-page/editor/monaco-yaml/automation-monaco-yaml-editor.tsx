@@ -41,6 +41,7 @@ export function AutomationMonacoYamlEditor({
   onValidationChange?: (valid: boolean, messages: string[]) => void
 }) {
   const t = useTranslations('automationEditor.yaml')
+  const typeName = useTranslations('sharedUi.machineType')
   const catalogLabel = useCatalogLabel()
   const ariaLabel = ariaLabelProp ?? t('editorLabel')
   const { resolvedTheme } = useTheme()
@@ -148,7 +149,8 @@ export function AutomationMonacoYamlEditor({
               model,
               commands: resolvedCommands,
               schema: resolvedSchema,
-              t
+              t,
+              typeName: type => typeName('name', { type })
             })
           )
         }
@@ -224,7 +226,7 @@ export function AutomationMonacoYamlEditor({
       syncRef.current = null
       monacoRef.current = null
     }
-  }, [ariaLabel, localizedCommands, modelUri, resolvedCommands, resolvedSchema, t, unavailable])
+  }, [ariaLabel, localizedCommands, modelUri, resolvedCommands, resolvedSchema, t, typeName, unavailable])
 
   useEffect(() => {
     if (syncRef.current?.received(value)) modelRef.current?.setValue(value)

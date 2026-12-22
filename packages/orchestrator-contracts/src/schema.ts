@@ -6166,6 +6166,11 @@ export interface components {
             /** @example Log in to the app and verify the home screen opens. */
             prompt: string;
             /**
+             * @description What the drafted workflow runs on. Defaults to android.
+             * @enum {string}
+             */
+            machineType?: "android" | "virtual-machine";
+            /**
              * @example [
              *       "screen.tap",
              *       "android.waitForText"

@@ -116,7 +116,7 @@ const upgradeSteps = (steps: unknown): unknown =>
 /** A machine input for a workflow that has none, with a key that no other input uses. */
 export const newMachineInput = (
   type: WorkflowMachineType,
-  usedKeys: ReadonlySet<unknown>,
+  usedKeys: ReadonlySet<unknown> = new Set(),
 ): WorkflowMachineInput => {
   let key = "machine";
   for (let suffix = 2; usedKeys.has(key); suffix += 1)

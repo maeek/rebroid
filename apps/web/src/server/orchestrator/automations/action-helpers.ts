@@ -1,11 +1,12 @@
 import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/core/automation/ai-run'
 import { stepUsesAi, visitAutomationSteps, type AutomationDefinition } from '@rebroid/core/automation/definition'
 import { externalAutomationCapability, externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities'
+import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import { recordAuditEvent } from '@/server/audit/events'
 import { assertPermission } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
-import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
+import { isAndroidWorkflow, type AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
 import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import { allPermissionIds, hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 import { requireOwnedRuntimeContext, ownedRuntimeControlMessage } from '../applications/actions/common/action-helpers'
@@ -16,6 +17,7 @@ import { orchestratorAutomationsClient } from './client'
 import {
   assertMayRunOnKind,
   assertWorkflowType,
+  mayRunOnKind,
   mayRunOnSomeKind,
   runsOnKind,
   targetKindOf
@@ -183,16 +185,22 @@ export const validatePermittedWorkflowYaml = async (user: CurrentAutomationUser,
   return validation
 }
 
-/** The steps AI may draft with. Its drafts are for devices, so it is not offered what only another kind can run. */
-export const listPermittedDraftCommands = async (user: CurrentAutomationUser, external = false) =>
-  (await listPermittedAutomationCommands(user))
+/** The steps AI may draft with: what the account may run on the type of machine the draft is for. */
+export const listPermittedDraftCommands = async (
+  user: CurrentAutomationUser,
+  { machineType = 'android', external = false }: { machineType?: AvailableMachineType; external?: boolean } = {}
+) => {
+  const kind = machineTypeTargets[machineType]
+  return (await listPermittedAutomationCommands(user))
     .filter(
       command =>
         command.uses !== 'ai.run' &&
-        runsOnKind('device', command) &&
+        kind !== null &&
+        mayRunOnKind(user.permissions, kind, command) &&
         (!external || allowsExternalCommand(user, command.uses))
     )
     .map(command => command.uses)
+}
 
 export const listPermittedDefaultAiCapabilities = async (user: CurrentAutomationUser, external = false) =>
   defaultAiCapabilitiesFor(

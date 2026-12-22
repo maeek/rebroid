@@ -78,8 +78,6 @@ export interface AutomationCommand {
   administratorOnly: boolean
   /** What the command uses of its target. See `@rebroid/core/automation/target-capabilities`. */
   needs: string[]
-  /** No kind of machine that is on can run it: steps that use it stay, but the editor does not offer it. */
-  notOffered?: boolean
   inputSchema: Record<string, unknown>
   outputs: AutomationCommandOutput[]
   editor: AutomationCommandEditorMetadata

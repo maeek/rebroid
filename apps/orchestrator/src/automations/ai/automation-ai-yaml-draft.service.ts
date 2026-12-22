@@ -10,6 +10,10 @@ import {
 } from '../../ai-provider/ai-provider-request';
 import type { OpenAiResponsesHistory } from '../../ai-provider/openai-responses';
 import {
+  worksOnType,
+  type WorkflowMachineType,
+} from '@rebroid/core/automation/machine-types';
+import {
   AUTOMATION_DRAFT_TIMEOUT_MS,
   type AutomationYamlDraftStreamEvent,
 } from '@rebroid/core/automation/yaml-draft';
@@ -21,7 +25,7 @@ import { sanitizeAiText } from './automation-ai-observation.utils';
 import { AutomationAiProviderService } from './automation-ai-provider.service';
 import {
   addYamlRepairFeedback,
-  assertDraftUsesAllowedCommands,
+  assertDraftFits,
   buildYamlDraftMessages,
   extractDraftClarification,
   extractSubmittedYaml,
@@ -81,7 +85,8 @@ export class AutomationAiYamlDraftService {
       data: { providerId: provider.id, modelId: model.id },
     };
 
-    const commands = this.availableCommands(dto.allowedTools);
+    const machineType = dto.machineType ?? 'android';
+    const commands = this.availableCommands(machineType, dto.allowedTools);
     if (commands.length === 0) {
       throw new BadRequestException(
         'No automation commands are available for this draft.',
@@ -90,6 +95,7 @@ export class AutomationAiYamlDraftService {
     const deadline = Date.now() + AUTOMATION_DRAFT_TIMEOUT_MS;
     const messages = buildYamlDraftMessages({
       prompt: dto.prompt,
+      machineType,
       commands,
       modelSystemPrompt: model.settings.systemPrompt,
       clarifications: dto.clarifications,
@@ -152,7 +158,7 @@ export class AutomationAiYamlDraftService {
           );
         }
         const definition = this.definitions.parseYaml(candidate);
-        assertDraftUsesAllowedCommands(definition, commands);
+        assertDraftFits(definition, machineType, commands);
         const draft = {
           definition,
           yaml: this.definitions.toYaml(definition),
@@ -286,12 +292,18 @@ export class AutomationAiYamlDraftService {
     return result;
   }
 
-  private availableCommands(allowedTools?: string[]) {
+  private availableCommands(
+    machineType: WorkflowMachineType,
+    allowedTools?: string[],
+  ) {
     const allowed =
       allowedTools === undefined ? null : new Set(allowedTools.filter(Boolean));
     return this.registry
       .listCommands()
-      .filter((command) => command.uses !== 'ai.run')
+      .filter(
+        ({ uses, needs }) =>
+          uses !== 'ai.run' && worksOnType(machineType, needs),
+      )
       .filter((command) => !allowed || allowed.has(command.uses));
   }
 

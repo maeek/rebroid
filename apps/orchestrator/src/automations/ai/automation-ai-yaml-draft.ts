@@ -6,7 +6,9 @@ import {
   visitAutomationSteps,
   type AutomationDefinition,
 } from '@rebroid/core/automation/definition';
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
 import { runContextOutputs } from '@rebroid/core/automation/metadata';
+import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs';
 import { AutomationCommandDto } from '../dto/automation-command.dto';
 import { sanitizeAiText } from './automation-ai-observation.utils';
 import { textContent } from './automation-ai-message.utils';
@@ -22,13 +24,27 @@ const runContextKeys = runContextOutputs.map(({ key, type, description }) => ({
 
 type DraftClarification = { question: string; answer: string };
 
+/** What the model has to know about steps that only a device has. */
+const androidGuidance = [
+  'Prefer typed commands over android.adbShell. Prefer normalized coordinates when coordinates are necessary.',
+  'If a package name is unknown, do not guess it; draft discovery or checks using available package/text/vision commands instead.',
+];
+
+const machineNames: Record<WorkflowMachineType, string> = {
+  android: 'Android devices',
+  docker: 'Docker containers',
+  'virtual-machine': 'virtual machines',
+};
+
 export const buildYamlDraftMessages = ({
   prompt,
+  machineType,
   commands,
   modelSystemPrompt,
   clarifications,
 }: {
   prompt: string;
+  machineType: WorkflowMachineType;
   commands: AutomationCommandDto[];
   modelSystemPrompt?: string | null;
   clarifications?: DraftClarification[];
@@ -36,21 +52,20 @@ export const buildYamlDraftMessages = ({
   {
     role: 'system',
     content: [
-      'You generate Rebroid workflow YAML drafts for Android devices.',
+      `You generate Rebroid workflow YAML drafts for ${machineNames[machineType]}.`,
       'Return one complete automation definition by calling submitAutomationYaml.',
       `If one missing detail blocks a runnable draft, ask exactly one concise question by calling ${REQUEST_CLARIFICATION_TOOL_NAME}. Do not ask broad preference questions.`,
       `Use apiVersion ${AUTOMATION_API_VERSION} and kind ${AUTOMATION_KIND}.`,
-      'Declare exactly this input first in spec.inputs: {key: machine, type: android, required: true}. It names the kind of machine; never use it as a value.',
+      `Declare exactly this input first in spec.inputs: {key: machine, type: ${machineType}, required: true}. It names the kind of machine; never use it as a value.`,
       'Use concrete available command steps and control steps; do not use ai.run.',
-      'Prefer typed commands over android.adbShell. Prefer normalized coordinates when coordinates are necessary.',
-      'If a package name is unknown, do not guess it; draft discovery or checks using available package/text/vision commands instead.',
+      ...(machineType === 'android' ? androidGuidance : []),
       'Every action step must use one of the available command uses and satisfy its input schema.',
       'Control steps are available as type: condition, type: switch, type: repeat, and type: ref (jump back to an earlier step or enclosing block by target, at most maxJumps times, then continue).',
       'Condition expressions use groups[].conditions[] with value refs: {source: literal, value}, {source: runContext, key}, or {source: stepOutput, stepId, outputKey}.',
       'For a scalar command input, an earlier output of the same type can be passed as {$ref: {source: stepOutput, stepId, outputKey}}. Use only listed outputs and keep shell command inputs literal.',
       'Use earlier steps in the current scope. Outputs of nested branches are unavailable outside their branch.',
       'Good draft shape: metadata has a short name and description; spec.inputs starts with the machine; spec.steps use stable ids; waits/checks have explicit timeouts when supported.',
-      'Bad draft shape: guessed package names, ai.run steps, unsupported command uses, raw pixel coordinates, or references to outputs not listed in the command catalog.',
+      `Bad draft shape: ${machineType === 'android' ? 'guessed package names, raw pixel coordinates, ' : ''}ai.run steps, unsupported command uses, or references to outputs not listed in the command catalog.`,
       modelSystemPrompt,
     ]
       .filter(Boolean)
@@ -126,10 +141,14 @@ export const yamlRepairMessage = (lastError: string): ChatMessage => ({
   content: `The submitted automation YAML was invalid: ${lastError}\nSubmit a corrected complete YAML automation using ${SUBMIT_YAML_TOOL_NAME}.`,
 });
 
-export const assertDraftUsesAllowedCommands = (
+/** Refuses a draft for another type of machine or with a step it was not offered, so that the model repairs it. */
+export const assertDraftFits = (
   definition: AutomationDefinition,
+  machineType: WorkflowMachineType,
   commands: AutomationCommandDto[],
 ) => {
+  if (machineTypeOf(definition) !== machineType)
+    throw new Error(`The machine input must have the type ${machineType}.`);
   const allowed = new Set(commands.map((command) => command.uses));
   visitAutomationSteps(definition.spec.steps, (step) => {
     if (!('uses' in step)) return;

@@ -105,7 +105,7 @@ describe('WorkflowStepTrial', () => {
     fireEvent.click(within(grid).getAllByRole('checkbox').at(-1)!)
     fireEvent.click(screen.getByRole('button', { name: 'Open as new workflow' }))
     expect(readPendingAutomationDraft('owner-1')?.yaml).toContain('uses: screen.tap')
-    expect(push).toHaveBeenCalledWith('/automations/workflows/new')
+    expect(push).toHaveBeenCalledWith('/automations/workflows/new?type=android')
   })
 
   it('shows where a tap will land on the live screen and takes the point from a click there', async () => {

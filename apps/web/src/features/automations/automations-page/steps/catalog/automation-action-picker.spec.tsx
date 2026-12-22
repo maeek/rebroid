@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { FormField } from '@/components/ui/form-field'
+import { WorkflowMachineTypeContext } from '../shared/workflow-machine-type'
 import { AutomationActionPicker } from './automation-action-picker'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -59,15 +60,17 @@ describe('AutomationActionPicker', () => {
     expect(input).toHaveValue('Write to run log')
   })
 
-  it('lists a step that is not offered only while it is the chosen one', async () => {
-    const listed = [commands[1], { ...commands[0], uses: 'machine.start', notOffered: true }]
+  it('lists a step that does not work on the type only while it is the chosen one', async () => {
+    const listed = [commands[1], { ...commands[0], uses: 'machine.start', needs: ['start'] }]
     const picker = (value: string) => (
-      <AutomationActionPicker
-        aria-label='Action'
-        commands={listed}
-        value={value}
-        onChange={() => undefined}
-      />
+      <WorkflowMachineTypeContext.Provider value='android'>
+        <AutomationActionPicker
+          aria-label='Action'
+          commands={listed}
+          value={value}
+          onChange={() => undefined}
+        />
+      </WorkflowMachineTypeContext.Provider>
     )
     const { rerender } = render(picker('machine.start'))
     expect(screen.getByRole('combobox', { name: 'Action' })).toHaveValue('Start machine')

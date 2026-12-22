@@ -1,21 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { buildDefinition, buildYaml, defaultForm, defaultStep, definitionToForm } from './builder-utils'
+import { buildDefinition, buildYaml, defaultForm, definitionToForm, firstWorkflowAction } from './builder-utils'
+import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { AutomationDefinition, WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 const text: WorkflowInputDeclaration = { key: 'machine', type: 'text' }
 
 describe('the machine of a workflow in the visual editor', () => {
-  it('follows from the steps of a new workflow', () => {
-    const form = defaultForm()
-    const inputsOf = (patch: Partial<typeof form>) => buildDefinition({ ...form, ...patch }).spec.inputs
-    expect(inputsOf({})).toEqual([{ key: 'machine', type: 'android', required: true }])
-    expect(inputsOf({ steps: [defaultStep('flow.wait')] })).toMatchObject([{ type: 'android' }])
-    expect(
-      inputsOf({
-        steps: [{ ...defaultStep('flow.wait'), outcomes: { onFailure: { steps: [defaultStep('machine.forceOff')] } } }]
-      })
-    ).toMatchObject([{ type: 'virtual-machine' }])
-    expect(inputsOf({ inputs: [text] })).toEqual([{ key: 'machine_2', type: 'android', required: true }, text])
+  it('is the chosen one in a new workflow, with a first step that works there', () => {
+    const commands = [
+      { uses: 'debug.log', needs: [] },
+      { uses: 'android.viewerCommand', needs: ['android'] },
+      { uses: 'machine.start', needs: ['start'] }
+    ] as unknown as AutomationCommand[]
+    const first = (type: WorkflowMachineType, available = commands) => firstWorkflowAction(available, type)?.uses
+    expect(first('android')).toBe('android.viewerCommand')
+    expect(first('virtual-machine')).toBe('machine.start')
+    expect(first('virtual-machine', commands.slice(0, 2))).toBe('debug.log')
+    expect(first('virtual-machine', commands.slice(1, 2))).toBeUndefined()
+    const { spec } = buildDefinition(defaultForm('machine.start', 'Start', 'virtual-machine'))
+    expect(spec.inputs).toEqual([{ key: 'machine', type: 'virtual-machine', required: true }])
   })
 
   it('stays as declared, and in front of the values', () => {

@@ -22390,6 +22390,14 @@
             "type": "string",
             "example": "Log in to the app and verify the home screen opens."
           },
+          "machineType": {
+            "type": "string",
+            "enum": [
+              "android",
+              "virtual-machine"
+            ],
+            "description": "What the drafted workflow runs on. Defaults to android."
+          },
           "allowedTools": {
             "example": [
               "screen.tap",

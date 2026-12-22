@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useReducer, useRef } from 'react'
-import { machineInputs } from '@rebroid/core/automation/workflow-inputs'
+import { isMachineInput, machineInputs } from '@rebroid/core/automation/workflow-inputs'
 import { buildDefinition, definitionToYaml, type AutomationFormState } from './builder-utils'
 import type { AutomationDefinition, WorkflowValueInput } from '@rebroid/core/automation/definition'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 // Undo and redo need pending writes in memory. A symbol keeps them out of serialized snapshots.
 const pendingSecrets = Symbol('pending workflow secrets')
@@ -172,6 +173,14 @@ export const useAutomationEditorHistory = (initialForm: AutomationFormState) => 
       return { ...next, [pendingSecrets]: Object.keys(secrets).length ? secrets : undefined }
     })
   }
+  const changeMachineType = (type: WorkflowMachineType) =>
+    commitEditorChange(snapshot => ({
+      ...snapshot,
+      form: {
+        ...snapshot.form,
+        inputs: snapshot.form.inputs.map(input => (isMachineInput(input) ? { ...input, type } : input))
+      }
+    }))
   const changeEditorView = useCallback((update: EditorUpdate) => dispatch({ type: 'view', update }), [])
   const markEditorSaved = useCallback((snapshot: EditorSnapshot) => dispatch({ type: 'saved', snapshot }), [])
   const discardChanges = useCallback(() => dispatch({ type: 'discard' }), [])
@@ -188,6 +197,7 @@ export const useAutomationEditorHistory = (initialForm: AutomationFormState) => 
     hasUnsavedChanges: hasFormChanges || Boolean(current[pendingSecrets]),
     secretChanges: current[pendingSecrets] ?? {},
     editInputs,
+    changeMachineType,
     groupEditorChanges,
     commitEditorChange,
     changeEditorView,

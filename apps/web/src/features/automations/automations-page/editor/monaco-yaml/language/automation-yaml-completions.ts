@@ -1,3 +1,4 @@
+import { worksOnType } from '@rebroid/core/automation/machine-types'
 import { parseDocument, type ParsedNode } from 'yaml'
 import { automationYamlCompletionContext, type AutomationYamlCompletionContext } from './automation-yaml-context'
 import {
@@ -8,6 +9,7 @@ import {
   type JsonSchema,
   yamlScalar
 } from './automation-yaml-language-utils'
+import { declaredMachineType } from './automation-yaml-machine'
 import { commandStepSnippet, commandWithBlockSnippet } from './automation-yaml-snippets'
 import type { AutomationYamlTranslator } from './automation-yaml-text'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -28,10 +30,12 @@ export const createAutomationYamlCompletionProvider = ({
   triggerCharacters: [':', ' ', '.', '-'],
   provideCompletionItems(model, position) {
     const linePrefix = model.getLineContent(position.lineNumber).slice(0, position.column - 1)
-    const { contents: root } = parseDocument(model.getValue(), { prettyErrors: false })
+    const document = parseDocument(model.getValue(), { prettyErrors: false })
+    const root = document.contents
     const context = automationYamlCompletionContext(model, position, root)
     const range = completionRange(monaco, position, linePrefix)
-    const offered = commands.filter(command => !command.notOffered)
+    const type = declaredMachineType(document)
+    const offered = commands.filter(({ needs }) => type === null || worksOnType(type, needs))
     const suggestions = [
       ...usesSuggestions(monaco, context, position, offered),
       ...stepSkeletonSuggestions(t, monaco, context, position, offered),

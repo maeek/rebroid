@@ -5,6 +5,7 @@ import { buildYamlDraftMessages } from './automation-ai-yaml-draft';
 it('offers the model exactly the run context keys that validation accepts and a run resolves', () => {
   const [, user] = buildYamlDraftMessages({
     prompt: 'Check the device.',
+    machineType: 'android',
     commands: [],
   });
   const line = String(user.content)

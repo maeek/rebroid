@@ -16,7 +16,7 @@ import type {
 } from '@/shared/contracts/automation'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
 import type { WebhookDelivery, WebhookEndpoint } from '@/shared/contracts/webhooks'
-import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
 
 export interface AutomationsListPageProps {
   loading?: boolean
@@ -53,7 +53,9 @@ export interface AutomationEditorPageProps {
   draftOwnerUserId?: string
   initialCommands: AutomationCommand[]
   /** The types a workflow can have here. */
-  machineTypes: WorkflowMachineType[]
+  machineTypes: AvailableMachineType[]
+  /** The type of a workflow that is being created. */
+  newType?: AvailableMachineType
   canRun?: boolean
   canUseAi: boolean
   canManageAi: boolean

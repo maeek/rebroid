@@ -17,6 +17,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { useCatalogLabel } from '@/i18n/catalog'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
+import { useOfferedCommands } from '../shared/workflow-machine-type'
 import { blockOptions } from './automation-action-picker'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { CatalogLabelFn, StepsTranslator } from '../shared/automation-step-utils'
@@ -96,7 +97,6 @@ const stepPaletteGroups = (commands: readonly AutomationCommand[], text: StepPal
     })),
     goBackItem(text),
     ...commands
-      .filter(command => !command.notOffered)
       .toSorted((left, right) => presentationRank(left.uses) - presentationRank(right.uses))
       .map(command => {
         const [group, englishLabel, keywords] = automationActionPresentation[command.uses] ?? [
@@ -121,5 +121,6 @@ const stepPaletteGroups = (commands: readonly AutomationCommand[], text: StepPal
 export const useStepPaletteGroups = (commands: readonly AutomationCommand[]) => {
   const t = useTranslations('automationSteps')
   const label = useCatalogLabel()
-  return useMemo(() => stepPaletteGroups(commands, { t, label }), [commands, label, t])
+  const offered = useOfferedCommands(commands)
+  return useMemo(() => stepPaletteGroups(offered, { t, label }), [offered, label, t])
 }

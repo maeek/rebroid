@@ -138,14 +138,13 @@ test('offers virtual machines beside devices and says why one cannot run the wor
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
 })
 
-test('names the steps no single machine can run, beside the open panels', async ({ page, isMobile }) => {
+test('names the steps that do not work on the type, beside the open panels', async ({ page, isMobile }) => {
   test.skip(isMobile, 'The panels float beside the canvas on desktop only.')
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/skeleton-contract-test?editor=workflow-shell')
-  await page.getByRole('searchbox', { name: 'Search steps' }).fill('start machine')
-  await page.getByRole('button', { name: 'Add Start machine' }).click()
-  const notice = page.getByRole('alert').filter({ hasText: 'No machine can run all steps' })
-  await expect(notice).toContainText('“Device control” needs a device and “Start machine” needs a virtual machine.')
+  await page.goto('/skeleton-contract-test?editor=workflow-shell&state=unsupported-step')
+  await page.getByRole('button', { name: 'Edit step 4: Start machine' }).click()
+  const notice = page.getByRole('alert').filter({ hasText: 'These steps do not work on Android' })
+  await expect(notice).toContainText('Start machine')
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
   const box = (await notice.boundingBox())!
   const library = (await page.getByRole('region', { name: 'Step library' }).boundingBox())!
@@ -710,11 +709,11 @@ test('new workflow loader shares the current ready layout', async ({ page }) => 
   for (const width of widths) {
     await page.setViewportSize({ width, height: 1000 })
     const boxes = []
-    for (const editor of ['workflow-create-loading', 'workflow-create']) {
+    for (const editor of ['workflow-create-loading&type=android', 'workflow-create']) {
       await page.goto(`/skeleton-contract-test?editor=${editor}`)
       const toolbar = page.getByRole('button', { name: 'Save', exact: true })
       await expect(toolbar).toBeVisible()
-      if (editor === 'workflow-create-loading') await expect(toolbar).toBeDisabled()
+      if (editor.startsWith('workflow-create-loading')) await expect(toolbar).toBeDisabled()
       // A new workflow's menu holds only Details, so from 1536px it is a button of its own beside Import and Export.
       await expect(
         page.getByRole('button', { name: width >= 1536 ? 'Workflow details' : 'More workflow actions' })
@@ -758,7 +757,7 @@ test('condition and repeat blocks retain labeled controls and branch editing', a
 })
 
 test('loading workflow does not capture global paste shortcuts', async ({ page }) => {
-  await page.goto('/skeleton-contract-test?editor=workflow-create-loading')
+  await page.goto('/skeleton-contract-test?editor=workflow-create-loading&type=android')
   await expect(workflowCanvas(page)).toBeVisible()
   const intercepted = await page.evaluate(() => {
     const clipboardData = new DataTransfer()
@@ -804,4 +803,84 @@ test('a step can be inserted between two steps and lands where the dialog says',
   // Phones undo from the editor bar that replaces the bottom navigation.
   await page.getByRole('button', { name: 'Undo', exact: true }).filter({ visible: true }).click()
   await expect(canvas.getByRole('button', { name: 'Edit step 2: Wait for a duration', exact: true })).toBeVisible()
+})
+
+test('asks what a new workflow runs on, with a card per type', async ({ page, isMobile }, testInfo) => {
+  const width = isMobile ? 390 : 1440
+  await page.setViewportSize({ width, height: 844 })
+  await page.goto('/skeleton-contract-test?editor=workflow-choose-type')
+  const cards = page.getByRole('group', { name: 'What does this workflow run on?' })
+  const card = (name: string) => cards.getByRole('link', { name, exact: true })
+  await expect(card('Android')).toHaveAttribute('href', '/automations/workflows/new?type=android')
+  await expect(card('Virtual machine')).toHaveAttribute('href', '/automations/workflows/new?type=virtual-machine')
+  await expect(page.getByRole('heading', { name: 'New workflow', level: 1 })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  await page.screenshot({ path: testInfo.outputPath('choose-type.png'), animations: 'disabled' })
+  const box = (await card('Android').boundingBox())!
+  await page.goto('/skeleton-contract-test?editor=workflow-choose-type-loading')
+  await expect(cards).toHaveAttribute('aria-busy', 'true')
+  const placeholder = (await cards.locator(':scope > div').first().boundingBox())!
+  expect(placeholder.x).toBeCloseTo(box.x, 0)
+  expect(placeholder.y).toBeCloseTo(box.y, 0)
+  expect(placeholder.width).toBeCloseTo(box.width, 0)
+})
+
+test('changes the type of a workflow once its steps allow it, and takes it back', async ({
+  page,
+  isMobile
+}, testInfo) => {
+  const width = isMobile ? 390 : 1440
+  await page.setViewportSize({ width, height: 844 })
+  await page.goto('/skeleton-contract-test?editor=workflow')
+  const canvas = workflowCanvas(page)
+  const start = canvas.getByRole('button', { name: 'Edit how the workflow starts and its inputs' })
+  const inputs = page.getByRole('region', { name: 'Workflow inputs' })
+  const chip = inputs.getByRole('button', { name: /^Machine: / })
+  const dialog = page.getByRole('dialog', { name: 'Change type' })
+  const closeSheet = async () => {
+    if (!isMobile) return
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  const change = dialog.getByRole('button', { name: 'Change type' })
+
+  await start.click()
+  await expect(chip).toHaveText('Machine: Android')
+  await page.screenshot({ path: testInfo.outputPath('machine-input.png'), animations: 'disabled' })
+  await chip.click()
+  await expect(dialog.getByText('These steps do not work on virtual machines')).toBeVisible()
+  await expect(dialog.getByText('Device control')).toBeVisible()
+  await expect(change).toBeDisabled()
+  await page.screenshot({ path: testInfo.outputPath('change-type-refused.png'), animations: 'disabled' })
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await closeSheet()
+
+  await canvas.getByRole('button', { name: /^Edit step 1: / }).click()
+  await closeSheet()
+  await canvas.getByRole('button', { name: /^Edit step 1: / }).focus()
+  await page.keyboard.press('Delete')
+  await expect(canvas.getByRole('button', { name: /^Edit step 3: / })).toHaveCount(0)
+
+  await start.click()
+  await chip.click()
+  await expect(dialog.getByText(/^2 schedules and webhook listeners stop/)).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('change-type.png'), animations: 'disabled' })
+  await change.click()
+  await expect(chip).toHaveText('Machine: Virtual machine')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  await closeSheet()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await start.click()
+  await expect(chip).toHaveText('Machine: Android')
+})
+
+test('starts a new virtual machine workflow with a step that works there', async ({ page, isMobile }, testInfo) => {
+  await page.setViewportSize({ width: isMobile ? 390 : 1440, height: 844 })
+  await page.goto('/skeleton-contract-test?editor=workflow-create&type=virtual-machine')
+  const canvas = workflowCanvas(page)
+  await expect(canvas.getByRole('button', { name: 'Edit step 1: Start machine' })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('new-machine-workflow.png'), animations: 'disabled' })
+  await page.goto('/skeleton-contract-test?editor=workflow-create')
+  await expect(canvas.getByRole('button', { name: /^Edit step 1: / })).not.toHaveText(/Start machine/)
 })

@@ -1,30 +1,38 @@
 import { renderHook } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { withIntl } from '@/test/intl-provider'
+import { WorkflowMachineTypeContext } from '../shared/workflow-machine-type'
 import { useStepPaletteGroups } from './automation-step-palette'
 import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
-const command = (uses: string, notOffered = false): AutomationCommand => ({
+const command = (uses: string, needs: string[] = []): AutomationCommand => ({
   uses,
   label: uses,
   description: '',
   requiredPermissions: [],
   administratorOnly: false,
-  needs: [],
-  notOffered,
+  needs,
   inputSchema: {},
   outputs: [],
   editor: { inputDefaults: {}, inputFieldOrder: [], yamlSnippetFields: [] }
 })
 
-const groups = (commands: AutomationCommand[]) =>
-  renderHook(() => useStepPaletteGroups(commands), { wrapper: withIntl('en') }).result.current
-
-it('groups the power steps, and leaves out a group with nothing to offer', () => {
-  const power = (notOffered: boolean) =>
-    groups([command('machine.forceOff', notOffered), command('machine.start', notOffered), command('debug.log')]).find(
-      ({ group }) => group === 'Power'
+const Intl = withIntl('en')
+const groups = (commands: AutomationCommand[], type: WorkflowMachineType | null) =>
+  renderHook(() => useStepPaletteGroups(commands), {
+    wrapper: ({ children }) => (
+      <Intl>
+        <WorkflowMachineTypeContext.Provider value={type}>{children}</WorkflowMachineTypeContext.Provider>
+      </Intl>
     )
-  expect(power(false)?.items.map(({ label }) => label)).toEqual(['Start machine', 'Force off machine'])
-  expect(power(true)).toBeUndefined()
+  }).result.current
+
+it('groups the power steps, and leaves them out of a workflow for another type of machine', () => {
+  const commands = [command('machine.forceOff', ['stop']), command('machine.start', ['start']), command('debug.log')]
+  const power = (type: WorkflowMachineType | null) => groups(commands, type).find(({ group }) => group === 'Power')
+  expect(power('virtual-machine')?.items.map(({ label }) => label)).toEqual(['Start machine', 'Force off machine'])
+  expect(power(null)?.items).toHaveLength(2)
+  expect(power('android')).toBeUndefined()
+  expect(groups(commands, 'android').flatMap(({ items }) => items.map(({ choice }) => choice))).toContain('debug.log')
 })

@@ -15,7 +15,7 @@ import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import { startViewerInputRecording } from '@/shared/model/viewer-input-recording'
-import { pagePath } from '@/shared/navigation/path'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
@@ -135,7 +135,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
       ownerUserId,
       sourceRunId: `recording-${steps[0]?.id ?? 'empty'}`
     })
-    router.push(pagePath('/automations/workflows/new'))
+    router.push(withQuery(pagePath('/automations/workflows/new'), { type: 'android' }))
   }
 
   return (

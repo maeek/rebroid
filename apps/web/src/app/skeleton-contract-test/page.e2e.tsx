@@ -27,6 +27,7 @@ import {
 } from '@/features/automations/automations-page/automation-page-skeletons'
 import { WorkflowEditorPreview } from '@/features/automations/automations-page/editor/workflow-editor-preview'
 import { WorkflowStartsPreview } from '@/features/automations/automations-page/editor/workflow-starts-preview'
+import { WorkflowTypeChooser } from '@/features/automations/automations-page/editor/workflow-type-chooser'
 import { AutomationsListPage } from '@/features/automations/automations-page/list/automations-list-page'
 import { AutomationRunPreview } from '@/features/automations/automations-page/traces/automation-run-preview'
 import { AutomationTracesPage } from '@/features/automations/automations-page/traces/automation-traces-page'
@@ -177,6 +178,7 @@ export default async function SkeletonContractPage({
     workflows?: string
     display?: string
     workflowName?: string
+    type?: string
     state?: string
     abilities?: string
     host?: string
@@ -565,14 +567,35 @@ export default async function SkeletonContractPage({
         manifest={appResourcePreviewFeatures}
         shortcuts={await previewShortcuts()}
       >
-        <WorkflowEditorPreview canDraftFromPrompt />
+        <WorkflowEditorPreview
+          canDraftFromPrompt
+          unsupportedStep={params.state === 'unsupported-step'}
+        />
       </ConsoleShellPreview>
     )
   if (editor === 'workflow-long') return <WorkflowEditorPreview long />
   if (editor === 'agent') return <AppResourcePreview agent />
-  if (editor === 'workflow-create') return <WorkflowEditorPreview creating />
+  if (editor === 'workflow-create')
+    return (
+      <WorkflowEditorPreview
+        creating
+        type={params.type === 'virtual-machine' ? 'virtual-machine' : 'android'}
+      />
+    )
+  if (editor === 'workflow-choose-type' || editor === 'workflow-choose-type-loading')
+    return (
+      <WorkflowTypeChooser
+        types={['android', 'virtual-machine']}
+        loading={editor === 'workflow-choose-type-loading'}
+      />
+    )
   if (editor === 'workflow-loading') return <AutomationEditorPageSkeleton />
-  if (editor === 'workflow-create-loading') return <AutomationCreatePageSkeleton />
+  if (editor === 'workflow-create-loading')
+    return (
+      <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
+        <AutomationCreatePageSkeleton />
+      </FeatureFlagsProvider>
+    )
   if (editor === 'workflows')
     return (
       <AutomationsListPage

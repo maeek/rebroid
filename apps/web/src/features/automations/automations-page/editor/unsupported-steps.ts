@@ -1,5 +1,6 @@
-import { visitAutomationSteps, type AutomationDefinition } from '@rebroid/core/automation/definition'
 import { worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import { visitStepScopes } from '../steps/tree/automation-step-tree'
+import type { AutomationStepForm } from './builder-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 /**
@@ -8,14 +9,13 @@ import type { AutomationCommand } from '@/shared/contracts/automation'
  */
 export const unsupportedStepsFor = (
   type: WorkflowMachineType,
-  definition: AutomationDefinition | null,
+  steps: AutomationStepForm[],
   commands: readonly AutomationCommand[]
 ): string[] => {
-  if (!definition) return []
   const unsupported = new Set(commands.filter(({ needs }) => !worksOnType(type, needs)).map(({ uses }) => uses))
   const found = new Set<string>()
-  visitAutomationSteps(definition.spec.steps, step => {
-    if ('uses' in step && unsupported.has(step.uses)) found.add(step.uses)
+  visitStepScopes(steps, step => {
+    if (step.kind === 'action' && unsupported.has(step.uses)) found.add(step.uses)
   })
   return [...found]
 }

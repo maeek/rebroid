@@ -1,3 +1,7 @@
+import {
+  availableMachineTypes,
+  type WorkflowMachineType,
+} from '@rebroid/core/automation/machine-types';
 import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH } from '@rebroid/core/automation/yaml-draft';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
@@ -89,6 +93,14 @@ export class DraftAutomationYamlDto extends AutomationAiModelSelectionDto {
   @MinLength(1)
   @MaxLength(AUTOMATION_DRAFT_PROMPT_MAX_LENGTH)
   prompt!: string;
+
+  @ApiPropertyOptional({
+    enum: availableMachineTypes,
+    description: 'What the drafted workflow runs on. Defaults to android.',
+  })
+  @IsOptional()
+  @IsIn(availableMachineTypes)
+  machineType?: WorkflowMachineType;
 
   @ApiPropertyOptional({
     type: String,

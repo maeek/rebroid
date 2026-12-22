@@ -184,7 +184,7 @@ describe('automation builder serialization', () => {
         withJson: JSON.stringify({ packageName: 'com.example.app', requireSuccess: true })
       }
     ]
-    const yaml = buildYaml({ name: 'Device steps', description: '', tags: [], steps })
+    const yaml = buildYaml({ name: 'Device steps', description: '', tags: [], inputs: [], steps })
 
     expect(yaml.match(/match: contains/g)).toHaveLength(2)
     expect(yaml).toContain('text: Żappka')
@@ -202,6 +202,7 @@ describe('automation builder serialization', () => {
       name: 'Coordinate test',
       description: '',
       tags: [],
+      inputs: [],
       steps: [step]
     })
 

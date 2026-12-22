@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { saveAutomationAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { runAutomationFromEditorAction } from '@/server/orchestrator/automations/automation-run-actions'
@@ -11,7 +11,9 @@ import { AutomationStepEditor } from '../steps/editors/automation-step-editor'
 import { AutomationEditorPage } from './automation-editor-page'
 import { buildYaml, defaultStep, definitionToForm, type AutomationStepForm } from './builder-utils'
 import { WorkflowInputSettings } from './workflow-input-settings'
+import type { AutomationEditorPageProps, WorkflowStarts } from './types'
 import type { Automation, AutomationCommand, AutomationValidation } from '@/shared/contracts/automation'
+import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
@@ -110,7 +112,8 @@ const savedWorkflow = {
 const renderEditor = (
   initialAutomation?: Automation,
   commands: AutomationCommand[] = [],
-  machineTypes: WorkflowMachineType[] = ['android']
+  machineTypes: AvailableMachineType[] = ['android'],
+  props: Partial<AutomationEditorPageProps> = {}
 ) =>
   render(
     <FeatureFlagsProvider manifest={null}>
@@ -120,6 +123,7 @@ const renderEditor = (
         machineTypes={machineTypes}
         canUseAi={false}
         canManageAi={false}
+        {...props}
       />
     </FeatureFlagsProvider>,
     { wrapper: QueryClientWrapper }
@@ -329,7 +333,7 @@ it('omits a pending secret replacement when its declaration is removed in YAML',
 it('requires confirmation before saving the removal of a configured secret input from Visual', async () => {
   const withSecret: AutomationDefinition = {
     ...definition,
-    spec: { ...definition.spec, inputs: [{ key: 'pin', type: 'secret' }] }
+    spec: { ...definition.spec, inputs: [...(definition.spec.inputs ?? []), { key: 'pin', type: 'secret' }] }
   }
   vi.mocked(saveAutomationAction).mockResolvedValue(actionOk(savedWorkflow))
   renderEditor({
@@ -508,47 +512,92 @@ it('tests unsaved changes on a device without saving or leaving the editor', asy
   expect(screen.getByRole('heading', { name })).toBeVisible()
 })
 
-const command = (uses: string, needs: string[], notOffered = false): AutomationCommand => ({
+const command = (uses: string, needs: string[]): AutomationCommand => ({
   uses,
   label: uses,
   description: '',
   requiredPermissions: [],
   administratorOnly: false,
   needs,
-  notOffered,
   inputSchema: {},
   outputs: [],
   editor: { inputDefaults: {}, inputFieldOrder: [], yamlSnippetFields: [] }
 })
+const machineCommands = [
+  command('android.viewerCommand', ['android']),
+  command('debug.log', []),
+  command('machine.start', ['start'])
+]
+const bothTypes: AvailableMachineType[] = ['android', 'virtual-machine']
 
-it('starts a new workflow with the machine when only virtual machines are on', async () => {
+it.each([
+  { type: 'android', uses: 'android.viewerCommand', shown: 'Type: Android' },
+  { type: 'virtual-machine', uses: 'machine.start', shown: 'Type: Virtual machine' }
+] as const)('starts a new workflow for $type with a step that works there', async ({ type, uses, shown }) => {
   vi.mocked(saveAutomationAction).mockResolvedValue(actionError({ code: 'validation', message: 'Stop here' }))
-  renderEditor(
-    undefined,
-    [
-      command('android.viewerCommand', ['android'], true),
-      command('debug.log', []),
-      command('machine.start', ['start'])
-    ],
-    ['virtual-machine']
-  )
-  expect(screen.getByText('Type: Virtual machine')).toBeVisible()
+  renderEditor(undefined, machineCommands, bothTypes, { newType: type })
+  expect(screen.getByText(shown)).toBeVisible()
   fireEvent.click(saveButton())
   await waitFor(() => expect(saveAutomationAction).toHaveBeenCalled())
-  expect(vi.mocked(saveAutomationAction).mock.calls[0][1].yaml).toContain('uses: machine.start')
+  const { yaml } = vi.mocked(saveAutomationAction).mock.calls[0][1]
+  expect(yaml).toContain(`uses: ${uses}`)
+  expect(yaml).toContain(`type: ${type}`)
 })
 
-it('starts a new workflow without a step while devices and virtual machines are both on', async () => {
-  vi.mocked(saveAutomationAction).mockResolvedValue(actionError({ code: 'validation', message: 'Stop here' }))
-  renderEditor(
-    undefined,
-    [command('android.viewerCommand', ['android']), command('machine.start', ['start'])],
-    ['android', 'virtual-machine']
-  )
-  expect(screen.getByText('Type: Android')).toBeVisible()
-  fireEvent.click(saveButton())
-  await waitFor(() => expect(saveAutomationAction).toHaveBeenCalled())
-  expect(vi.mocked(saveAutomationAction).mock.calls[0][1].yaml).not.toContain('uses:')
+describe('changing the type', () => {
+  const openDialog = async () => {
+    fireEvent.click(screen.getByRole('button', { name: /^Machine: / }))
+    return within(await screen.findByRole('dialog', { name: 'Change type' }))
+  }
+  const starts = actionOk({
+    schedules: [{ name: 'Daily', enabled: true }],
+    endpoints: [
+      { name: 'Till', listeners: [{ id: 'one' }, { id: 'two' }, { id: 'three' }] },
+      { name: 'Unused', listeners: [] }
+    ],
+    latest: null
+  } as unknown as WorkflowStarts)
+
+  it('says how many schedules and listeners stop, and undo takes the change back', async () => {
+    renderEditor(savedWorkflow, machineCommands, bothTypes, { starts })
+    const dialog = await openDialog()
+    expect(dialog.getByRole('radio', { name: 'Virtual machine' })).toBeChecked()
+    expect(dialog.getByText(/^4 schedules and webhook listeners stop running this workflow\./)).toBeVisible()
+    fireEvent.click(dialog.getByRole('button', { name: 'Change type' }))
+    expect(screen.getByText('Type: Virtual machine')).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(saveButton()).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.getByText('Type: Android')).toBeVisible()
+  })
+
+  it('says nothing about them on the way back to Android', async () => {
+    const machine = { key: 'machine', type: 'virtual-machine', required: true } as const
+    const onMachines = { ...definition, spec: { ...definition.spec, inputs: [machine] } }
+    renderEditor({ ...savedWorkflow, definition: onMachines }, machineCommands, bothTypes, { starts })
+    const dialog = await openDialog()
+    expect(dialog.getByRole('radio', { name: 'Android' })).toBeChecked()
+    expect(dialog.getByRole('button', { name: 'Change type' })).toBeEnabled()
+    expect(dialog.queryByText(/stop running this workflow/)).toBeNull()
+  })
+
+  it('refuses a type that a step does not work on, and names the step', async () => {
+    renderEditor(undefined, machineCommands, bothTypes, { newType: 'android', starts })
+    const dialog = await openDialog()
+    expect(dialog.getByText('These steps do not work on virtual machines')).toBeVisible()
+    expect(dialog.getByText('Device control')).toBeVisible()
+    expect(dialog.queryByText(/stop running this workflow/)).toBeNull()
+    expect(dialog.getByRole('button', { name: 'Change type' })).toBeDisabled()
+    fireEvent.click(dialog.getByRole('radio', { name: 'Android' }))
+    expect(dialog.queryByText('These steps do not work on virtual machines')).toBeNull()
+    expect(dialog.getByRole('button', { name: 'Change type' })).toBeDisabled()
+  })
+
+  it('is not offered while there is no other type', () => {
+    renderEditor(savedWorkflow, machineCommands)
+    expect(screen.getByText('Machine: Android')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^Machine: / })).toBeNull()
+  })
 })
 
 it('keeps showing the type while its YAML is checked or has an error', async () => {

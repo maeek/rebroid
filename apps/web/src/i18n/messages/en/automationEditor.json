@@ -41,7 +41,10 @@
     "switchStep": "Switch step",
     "switchStepDetail": "Rebroid automation switch step",
     "tag": "Tag",
-    "tagDetail": "Automation tag with badge color"
+    "tagDetail": "Automation tag with badge color",
+    "olderFormat": "This is an older format. Saving converts it.",
+    "wrongType": "This step does not work on: {type}",
+    "machineRules": "The machine is always required and has no default."
   },
   "workspace": {
     "nameLabel": "Workflow name",
@@ -153,7 +156,9 @@
     "secretEmpty": "Enter a secret or undo the change.",
     "required": "Required at run time",
     "remove": "Remove input",
-    "apply": "Apply changes"
+    "apply": "Apply changes",
+    "machineChip": "Machine: {type}",
+    "machineChipTitle": "Machine input {key}. Chosen for every run."
   },
   "starts": {
     "loadFailed": "Could not load workflow triggers and latest run",
@@ -218,5 +223,15 @@
   "unsupportedSteps": {
     "title": "These steps do not work on {type, select, android {Android} other {virtual machines}}",
     "steps": "{steps}{more, plural, =0 {} other { and # more}}"
+  },
+  "chooseType": {
+    "title": "What does this workflow run on?",
+    "description": "You pick the machine when you run it."
+  },
+  "changeType": {
+    "title": "Change type",
+    "description": "Takes effect when you save the workflow.",
+    "label": "Machine type",
+    "starts": "{count, plural, one {# schedule or webhook listener stops} other {# schedules and webhook listeners stop}} running this workflow. Schedules and webhook listeners run on devices."
   }
 }

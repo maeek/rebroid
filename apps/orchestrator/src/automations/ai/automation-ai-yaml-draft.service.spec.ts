@@ -407,6 +407,43 @@ describe('AutomationAiYamlDraftService', () => {
     );
   });
 
+  it('drafts for the requested type, and sends back a draft for another one', async () => {
+    const { chat, service } = createService();
+    const forMachine = (type: string, uses: string) =>
+      [
+        'apiVersion: rebroid.io/automation/v3',
+        'kind: Workflow',
+        'metadata: { name: Nightly start }',
+        'spec:',
+        `  inputs: [{ key: machine, type: ${type}, required: true }]`,
+        `  steps: [{ id: first, uses: ${uses} }]`,
+      ].join('\n');
+    chat
+      .mockResolvedValueOnce(toolResponse(forMachine('android', 'flow.stop')))
+      .mockResolvedValueOnce(
+        toolResponse(forMachine('virtual-machine', 'machine.start')),
+      );
+
+    const events = await collectDraftEvents(service, {
+      prompt: 'Start the server.',
+      machineType: 'virtual-machine',
+    });
+
+    expect(
+      events.find((event) => event.type === 'draft.validation.failed')?.message,
+    ).toBe('The machine input must have the type virtual-machine.');
+    expect(completedDraft(events).definition.spec.inputs).toEqual([
+      { key: 'machine', type: 'virtual-machine', required: true },
+    ]);
+    const [system, user] = chat.mock.calls[0][0].messages;
+    expect(system.content).toContain(
+      '{key: machine, type: virtual-machine, required: true}',
+    );
+    expect(system.content).not.toMatch(/android|package|coordinates/i);
+    expect(user.content).toContain('"uses":"machine.start"');
+    expect(user.content).not.toContain('"uses":"android.');
+  });
+
   it('filters draft commands by allowed tool permissions', async () => {
     const { chat, service } = createService();
     chat.mockResolvedValue(toolResponse(validYaml));

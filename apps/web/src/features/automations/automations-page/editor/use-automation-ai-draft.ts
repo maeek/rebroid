@@ -4,10 +4,12 @@ import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useTranslations } from 'next-intl'
 import { readBffFailure } from '@/lib/http/bff'
 import { readAutomationDraftStream } from '@/shared/model/automation-draft/read-automation-draft-stream'
+import { isAvailableType } from '@/shared/model/workflows/workflow-machine'
 import { definitionToForm } from './builder-utils'
 import { useAiDraftModelSelection } from './use-ai-draft-model-selection'
 import type { EditorSnapshot } from './use-automation-editor-history'
 import type { DraftAutomationYamlInput } from '@/shared/contracts/automation'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import type { AutomationYamlDraft, AutomationYamlDraftStreamEvent } from '@rebroid/core/automation/yaml-draft'
 
 export type AiDraftStatus = 'idle' | 'running' | 'needs-input' | 'completed' | 'failed'
@@ -30,11 +32,14 @@ export const useAutomationAiDraft = ({
   commitEditorChange,
   setBusy,
   canUseAi,
+  machineType,
   workflowId
 }: {
   commitEditorChange: (update: () => EditorSnapshot) => void
   setBusy: Dispatch<SetStateAction<boolean>>
   canUseAi: boolean
+  /** What the edited workflow runs on, or null while that is not known. */
+  machineType: WorkflowMachineType | null
   workflowId: string | null
 }) => {
   const t = useTranslations('automationEditor.aiDraft')
@@ -126,6 +131,7 @@ export const useAutomationAiDraft = ({
       await consumeDraftStream(
         {
           prompt,
+          ...(isAvailableType(machineType) && { machineType }),
           providerId: selectedAiDraftProvider.id,
           modelId: selectedAiDraftModel.id,
           clarifications: nextClarifications

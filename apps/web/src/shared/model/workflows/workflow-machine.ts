@@ -1,7 +1,7 @@
+import { availableMachineTypes, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import { machineKinds, type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import type { AutomationRun, WorkflowMachine, WorkflowMachineRef } from '@/shared/contracts/automation'
 import type { FeatureCheck } from '@/shared/navigation/area'
-import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 type RunTarget = Pick<AutomationRun, 'targetKind' | 'targetDeviceId' | 'targetHostId'>
 
@@ -28,10 +28,16 @@ export const workflowMachineLookup = (machines: readonly WorkflowMachine[]) => {
   }
 }
 
+/** A type that this release can run. */
+export type AvailableMachineType = Exclude<WorkflowMachineType, 'docker'>
+
+export const isAvailableType = (type: WorkflowMachineType | null | undefined): type is AvailableMachineType =>
+  availableMachineTypes.some(available => available === type)
+
 /** The kind in the Machines list, and the type of workflow the machine runs. */
 export const workflowMachineKinds: Record<
   WorkflowMachine['kind'],
-  { listed: MachineKindId; type: WorkflowMachineType }
+  { listed: MachineKindId; type: AvailableMachineType }
 > = {
   managed: { listed: 'android', type: 'android' },
   external: { listed: 'external', type: 'android' },
@@ -39,12 +45,16 @@ export const workflowMachineKinds: Record<
 }
 
 /** The types a workflow can have here: those with a kind of machine that is on. Android when none is. */
-export const availableTypes = (enabled: FeatureCheck): WorkflowMachineType[] => {
+export const availableTypes = (enabled: FeatureCheck): AvailableMachineType[] => {
   const types = Object.values(workflowMachineKinds)
     .filter(({ listed }) => enabled(machineKinds[listed].feature))
     .map(({ type }) => type)
   return types.length ? [...new Set(types)] : ['android']
 }
+
+/** The type for a new workflow: the requested one, or the only one there is. Undefined when there are several to ask about. */
+export const newWorkflowType = (types: readonly AvailableMachineType[], requested: string | null | undefined) =>
+  types.length > 1 ? types.find(type => type === requested) : (types[0] ?? 'android')
 
 type TypedWorkflow = { machineInputs: readonly { type: WorkflowMachineType }[] }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { machineTypeOf, valueInputs } from '@rebroid/core/automation/workflow-inputs'
+import { machineInputs, machineTypeOf, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -25,7 +25,6 @@ import {
   type PendingAutomationDraft
 } from '@/shared/model/automation-draft/pending-automation-draft'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
-import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { UnsavedChangesDialog } from '@/shared/ui/unsaved-changes-dialog'
 import { TestWorkflowOnDevice, type WorkflowTestRun } from '../shared/test-workflow-on-device'
@@ -57,6 +56,8 @@ import { WorkflowStartSection } from './workflow-starts'
 import type { AutomationEditorPageProps, WorkflowLastRun } from './types'
 import type { WorkflowStartChip } from '../steps/canvas/workflow-canvas-model'
 import type { Automation } from '@/shared/contracts/automation'
+import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export function AutomationEditorPage({
   initialAutomation,
@@ -64,6 +65,7 @@ export function AutomationEditorPage({
   draftOwnerUserId,
   initialCommands,
   machineTypes,
+  newType = machineTypes[0] ?? 'android',
   canUseAi,
   canRun = false,
   canManageAi
@@ -75,14 +77,13 @@ export function AutomationEditorPage({
   const [initialForm] = useState(() =>
     initialAutomation
       ? automationToForm(initialAutomation)
-      : defaultForm(firstWorkflowAction(initialCommands, machineTypes), t('newWorkflow'))
+      : defaultForm(firstWorkflowAction(initialCommands, newType), t('newWorkflow'), newType)
   )
   const history = useAutomationEditorHistory(initialForm)
   const {
     form,
     yamlOpen,
     yamlDraft,
-    visualDefinition,
     visualYaml,
     commitEditorChange,
     changeEditorView,
@@ -94,10 +95,10 @@ export function AutomationEditorPage({
     () => collectStepReferenceIssues(form.steps, initialCommands, valueInputs(form.inputs)),
     [form.steps, initialCommands, form.inputs]
   )
-  const visualType = visualDefinition && machineTypeOf(visualDefinition)
+  const visualType = machineInputs(form.inputs)[0]?.type ?? newType
   const unsupportedSteps = useMemo(
-    () => (visualType ? unsupportedStepsFor(visualType, visualDefinition, initialCommands) : []),
-    [visualType, visualDefinition, initialCommands]
+    () => unsupportedStepsFor(visualType, form.steps, initialCommands),
+    [visualType, form.steps, initialCommands]
   )
   const { resetSelectionForSteps, selectedStepKey, setSelectedStepKey, setYamlStepKey, yamlStepKey } =
     useAutomationEditorSelection(form.steps)
@@ -116,6 +117,10 @@ export function AutomationEditorPage({
         : [],
     [starts]
   )
+  const startCount = starts?.ok
+    ? starts.data.schedules.length +
+      starts.data.endpoints.reduce((count, endpoint) => count + endpoint.listeners.length, 0)
+    : 0
   const [removal, setRemoval] = useState<{ keys: string[]; review: boolean } | null>(null)
   const searchParams = useSearchParams()
   const pathname = usePathname()
@@ -153,7 +158,7 @@ export function AutomationEditorPage({
   const yamlType = draft.validatedDefinition && machineTypeOf(draft.validatedDefinition)
   const currentType = yamlOpen ? yamlType : visualType
   // Text that is still being checked or has an error says nothing new, so the last answer stays.
-  const [lastType, setLastType] = useState(automation ? workflowMachineType(automation) : visualType)
+  const [lastType, setLastType] = useState<WorkflowMachineType | null>(visualType)
   if (currentType && currentType !== lastType) setLastType(currentType)
   const machineType = currentType ?? lastType
   const saveInFlight = useRef(false)
@@ -193,6 +198,7 @@ export function AutomationEditorPage({
     canUseAi,
     commitEditorChange,
     setBusy,
+    machineType,
     workflowId: automation?.id ?? form.id
   })
   const { handleWorkflowImport, importWorkflow } = useAutomationWorkflowFiles({
@@ -252,7 +258,7 @@ export function AutomationEditorPage({
   const persistAutomation = async (input: { yaml: string }, confirmedRemovals: string[], review: boolean) => {
     const wasNew = !automation
     const configuredSecrets = automation?.configuredSecrets ?? []
-    let declarations = form.inputs
+    let declarations: WorkflowInputDeclaration[] | undefined = form.inputs
     if (yamlOpen && (configuredSecrets.length || Object.keys(secretChanges).length)) {
       const checked = await draft.validateYamlNow()
       if (checked.error !== null) return
@@ -466,7 +472,13 @@ export function AutomationEditorPage({
               </Notice>
             ) : null}
             <WorkflowInputsProvider
-              inputs={form.inputs ?? []}
+              inputs={form.inputs}
+              changeType={{
+                types: machineTypes,
+                unsupportedOn: type => unsupportedStepsFor(type, form.steps, initialCommands),
+                startCount,
+                onChange: history.changeMachineType
+              }}
               configured={automation?.configuredSecrets ?? []}
               changes={secretChanges}
               onInputs={history.editInputs}
@@ -491,9 +503,7 @@ export function AutomationEditorPage({
                   startChips={startChips}
                   steps={form.steps}
                   referenceIssues={referenceIssues}
-                  unsupported={
-                    unsupportedSteps.length > 0 && visualType ? { type: visualType, steps: unsupportedSteps } : null
-                  }
+                  unsupported={unsupportedSteps.length > 0 ? { type: visualType, steps: unsupportedSteps } : null}
                   commands={initialCommands}
                   selectedStepKey={selectedStepKey}
                   yamlStepKey={yamlStepKey}

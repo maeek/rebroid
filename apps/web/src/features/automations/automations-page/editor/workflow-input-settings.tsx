@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
+  machineInputs,
   maxWorkflowInputs,
   maxWorkflowInputValueLength,
   valueInputs,
@@ -20,13 +21,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { parseStepInput } from '../steps/shared/automation-step-utils'
+import { WorkflowMachineTypeContext } from '../steps/shared/workflow-machine-type'
 import { visitStepScopes } from '../steps/tree/automation-step-tree'
 import {
   WorkflowInputDeclarationsContext,
   WorkflowVariableCreationContext
 } from '../steps/value-ref/automation-input-bindings'
 import { workflowInputKey } from '../steps/value-ref/workflow-input-key'
-import { WorkflowVariableChip } from '../steps/value-ref/workflow-variable-chip'
+import { WorkflowMachineChip, WorkflowVariableChip } from '../steps/value-ref/workflow-variable-chip'
+import { ChangeTypeDialog, type ChangeTypeProps } from './change-type-dialog'
 import { SavedSecretField } from './saved-secret-field'
 import type { AutomationStepForm } from './builder-utils'
 import type { WorkflowInputEdit } from './use-automation-editor-history'
@@ -38,6 +41,8 @@ type InputsState = {
   configured: string[]
   changes: Record<string, string | null>
   onInputs: WorkflowInputEdit
+  /** Changes the type of machine. Left out where nothing can change it. */
+  changeType?: Omit<ChangeTypeProps, 'current' | 'returnFocus' | 'onClose'>
 }
 
 const InputsContext = createContext<InputsState | null>(null)
@@ -51,30 +56,34 @@ export function WorkflowInputsProvider({
   const values = useMemo(() => valueInputs(inputs), [inputs])
   return (
     <InputsContext.Provider value={state}>
-      <WorkflowInputDeclarationsContext.Provider value={values}>
-        <WorkflowVariableCreationContext.Provider
-          value={options => (
-            <InputDialog
-              {...state}
-              {...options}
-              groupEditorChanges={groupEditorChanges}
-            />
-          )}
-        >
-          {children}
-        </WorkflowVariableCreationContext.Provider>
-      </WorkflowInputDeclarationsContext.Provider>
+      <WorkflowMachineTypeContext.Provider value={machineInputs(inputs)[0]?.type ?? null}>
+        <WorkflowInputDeclarationsContext.Provider value={values}>
+          <WorkflowVariableCreationContext.Provider
+            value={options => (
+              <InputDialog
+                {...state}
+                {...options}
+                groupEditorChanges={groupEditorChanges}
+              />
+            )}
+          >
+            {children}
+          </WorkflowVariableCreationContext.Provider>
+        </WorkflowInputDeclarationsContext.Provider>
+      </WorkflowMachineTypeContext.Provider>
     </InputsContext.Provider>
   )
 }
 
 export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }) {
   const t = useTranslations('automationEditor.inputs')
+  const typeName = useTranslations('sharedUi.machineType')
   const state = useContext(InputsContext)
   const loading = useContext(FormLoadingContext)
   const [editing, setEditing] = useState<{ input?: WorkflowValueInput; stepId?: string } | null>(null)
   const addButton = useRef<HTMLButtonElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
+  const [changingType, setChangingType] = useState(false)
 
   function edit(input: WorkflowValueInput, button: HTMLButtonElement) {
     let stepId: string | undefined
@@ -93,6 +102,9 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
 
   if (!state && !loading) return null
   const values = valueInputs(state?.inputs)
+  const machine = machineInputs(state?.inputs).at(0)
+  const changeType = state?.changeType
+  const canChangeType = Boolean(changeType?.types.some(type => type !== machine?.type))
   return (
     <Section
       surface='plain'
@@ -117,32 +129,53 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
         </Button>
       }
     >
+      <ul className='flex min-w-0 flex-wrap gap-1.5 empty:hidden'>
+        {machine ? (
+          <li className='min-w-0'>
+            <WorkflowMachineChip
+              label={t('machineChip', { type: typeName('name', { type: machine.type }) })}
+              title={t('machineChipTitle', { key: machine.key })}
+              onClick={
+                canChangeType
+                  ? event => {
+                      opener.current = event.currentTarget
+                      setChangingType(true)
+                    }
+                  : undefined
+              }
+            />
+          </li>
+        ) : null}
+        {values.map(input => (
+          <li
+            key={input.key}
+            className='min-w-0'
+          >
+            <WorkflowVariableChip
+              name={input.key}
+              secret={input.type === 'secret'}
+              required={input.required}
+              aria-label={t('editLabel', { key: input.key })}
+              title={t('chipTitle', { type: input.type, required: String(Boolean(input.required)) })}
+              onClick={event => edit(input, event.currentTarget)}
+            />
+          </li>
+        ))}
+      </ul>
       {!values.length ? (
-        <div className='relative'>
+        <div className={machine ? 'relative mt-2' : 'relative'}>
           <p className={loading ? 'invisible text-sm' : 'text-sm text-foreground-muted'}>{t('empty')}</p>
           {loading && <Skeleton className='absolute inset-y-0 w-3/4' />}
         </div>
-      ) : (
-        <ul className='flex min-w-0 flex-wrap gap-1.5'>
-          {values.map(input => {
-            return (
-              <li
-                key={input.key}
-                className='min-w-0'
-              >
-                <WorkflowVariableChip
-                  name={input.key}
-                  secret={input.type === 'secret'}
-                  required={input.required}
-                  aria-label={t('editLabel', { key: input.key })}
-                  title={t('chipTitle', { type: input.type, required: String(Boolean(input.required)) })}
-                  onClick={event => edit(input, event.currentTarget)}
-                />
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      ) : null}
+      {changingType && machine && changeType ? (
+        <ChangeTypeDialog
+          {...changeType}
+          current={machine.type}
+          returnFocus={() => opener.current}
+          onClose={() => setChangingType(false)}
+        />
+      ) : null}
       {editing && state && (
         <InputDialog
           {...state}

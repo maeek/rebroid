@@ -15,6 +15,7 @@ export const dynamic = 'force-dynamic'
 const modelSelection = z.string().max(200).optional()
 const draftInput = z.object({
   prompt: z.string().trim().min(1).max(AUTOMATION_DRAFT_PROMPT_MAX_LENGTH),
+  machineType: z.enum(['android', 'virtual-machine']).default('android'),
   providerId: modelSelection,
   modelId: modelSelection,
   visionProviderId: modelSelection,
@@ -37,7 +38,7 @@ export const POST = (request: NextRequest) =>
     })
     const body = await openWorkflowDraft(
       user.ownerUserId,
-      { ...input, allowedTools: await listPermittedDraftCommands(user) },
+      { ...input, allowedTools: await listPermittedDraftCommands(user, { machineType: input.machineType }) },
       request.signal
     )
     return new Response(body, {

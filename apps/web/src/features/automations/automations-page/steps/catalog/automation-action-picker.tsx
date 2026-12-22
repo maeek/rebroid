@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useActionGroupLabel, useCatalogLabel } from '@/i18n/catalog'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
+import { useOfferedCommands } from '../shared/workflow-machine-type'
 import type { CatalogLabelFn, StepsTranslator } from '../shared/automation-step-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -28,8 +29,9 @@ export function AutomationActionPicker({
   const t = useTranslations('automationSteps')
   const label = useCatalogLabel()
   const groupLabel = useActionGroupLabel()
-  // A step that is not offered keeps its own name while it is the chosen one.
-  const listed = commands.filter(command => !command.notOffered || command.uses === value)
+  const offered = useOfferedCommands(commands)
+  // A step that does not work on the type keeps its own name while it is the chosen one.
+  const listed = commands.filter(command => offered.includes(command) || command.uses === value)
   const actions = listed.map(command => {
     const [group, englishLabel, keywords] = automationActionPresentation[command.uses] ?? [
       'Device & apps' as const,

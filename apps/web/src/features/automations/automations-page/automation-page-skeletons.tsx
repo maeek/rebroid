@@ -4,9 +4,12 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { availableTypes, newWorkflowType } from '@/shared/model/workflows/workflow-machine'
 import { AutomationEditorActions } from './editor/automation-editor-actions'
 import { defaultForm } from './editor/builder-utils'
 import { WorkflowEditorWorkspace } from './editor/workflow-editor-workspace'
+import { WorkflowTypeChooser } from './editor/workflow-type-chooser'
 import { AutomationsListPage } from './list/automations-list-page'
 import { WorkflowStepsEditor } from './steps/canvas/workflow-steps-editor'
 import { AutomationTracesPage } from './traces/automation-traces-page'
@@ -47,7 +50,19 @@ export const AutomationTriggersPageSkeleton = () => {
 
 const noop = () => undefined
 
-export const AutomationCreatePageSkeleton = () => <AutomationEditorPageSkeleton creating />
+/** The cards while the type has to be asked, else the editor. */
+export const AutomationCreatePageSkeleton = () => {
+  const { isFeatureEnabled } = useFeatureFlags()
+  const requested = useSearchParams()?.get('type')
+  const types = availableTypes(isFeatureEnabled)
+  if (newWorkflowType(types, requested)) return <AutomationEditorPageSkeleton creating />
+  return (
+    <WorkflowTypeChooser
+      types={types}
+      loading
+    />
+  )
+}
 
 export const AutomationEditorPageSkeleton = ({ creating = false }: { creating?: boolean }) => {
   const t = useTranslations('automationWorkflows.skeleton')
