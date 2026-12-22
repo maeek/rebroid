@@ -25,7 +25,7 @@ Decisions are in `docs/adr/`. The [platform redesign](docs/research/platform-red
 - The orchestrator stays one service.
 - A [host agent](docs/adr/0010-host-agent.md) is the recommended way to reach another libvirt host. SSH stays, marked as not recommended, as another transport of the same adapter. New host features may need an agent.
 - QEMU's VNC is the console and recovery path of a virtual machine, and RDP is planned as the better path ([ADR-0007](docs/adr/0007-vm-rdp-with-vnc-console.md)). SPICE is not used. Install nothing in a virtual machine's guest or a container workspace. Prefer maintained open source for streaming over writing our own.
-- Workflows run on Android devices only. Workflows for any kind of machine are planned next.
+- Workflows run on Android devices only. Workflows for any kind of machine are planned next ([plan](docs/research/workflows-any-machine.md), ADR-0011 proposed).
 - Pages can move freely: old paths are not redirected.
 
 ## Code placement

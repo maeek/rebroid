@@ -1,0 +1,48 @@
+# Workflows run on targets with capabilities
+
+Status: proposed on 2026-12-22. Nothing is built. The steps and the decisions that are still open are in the [plan](../research/workflows-any-machine.md). It adds to ADR-0002 and ADR-0003.
+
+A workflow runs on one **Workflow target**: a **Device**, a **Virtual machine**, and later a Docker container or a container workspace. There is one workflow engine. Each kind of target registers a provider with it and says which **Target capabilities** it offers, such as power, screen, pointer, text or shell. Each step says which it needs. A workflow can run on every target that offers all of them.
+
+## Why
+
+Workflows run only on Android today, but the engine is hardly about Android. Triggers, reservation, ordered events, cancellation, inputs, conditions and webhooks would be the same for a virtual machine. What differs is how a target is found, held and operated. Two kinds now need the same few things, a screen and input, so ADR-0002 allows sharing the contract for them.
+
+The idea is already in the code. An external device runs a workflow only when every step is on a list of screen, input and clipboard commands. That list becomes the general rule, and the external device becomes a target that offers less.
+
+## Decision
+
+**Providers.** A neutral `workflow-targets` module owns the contract and the registry, as platform modules do for scheduled tasks and health. `android-apps` and `virtual-machines` register from their own folders. The runner, persistence and triggers import neither, and the kinds do not import the engine or each other. Android's own steps stay beside the engine and use Android's contract. A provider checks ownership and its feature, prepares the target, gives it an identity and releases it. The engine authorizes the account and hands the provider a function for it, because it knows the API token or webhook behind a run.
+
+**Capabilities are small ports, not a machine type.** A prepared target holds only the ports its kind has. A command gets only those it declared, and the compiler checks this. Android's own abilities (packages, UI tree, ADB) are capabilities that only Android offers.
+
+**A target is a union by kind.** A device has an id. A virtual machine has a host id and a UUID, stored in two columns. One target has at most one active run, across both columns.
+
+**A definition names no kind.** Where it can run follows from its steps. Definitions get a neutral `kind` and neutral step names once, in format v3. Older ones are upgraded when they are read or imported, never rewritten in bulk.
+
+**Power is a step.** A run does not start a virtual machine by itself. A power step goes through the machine's lifecycle service, with its queue, open-machine limit and activity log. A start reads the owner's limit just before it runs. It is never retried; a lost answer is reported as uncertain.
+
+**Screens of virtual machines go over VNC**, through the console lease. A workspace will offer the same capabilities through its stream process.
+
+**Permissions stay with the kind.** A capability maps to that kind's permission: input on a virtual machine needs console control, not only the right to run workflows. Managed Android devices keep needing only the right to run workflows, so existing schedules go on. A workflow can be saved when the account could run it on at least one kind; the run checks the real target. The account, the steps and the target are authorized again before each command that touches a virtual machine or an external device.
+
+**The engine keeps its guarantees.** Runs keep their identity and order through cancellation, replay and restart. A run that a restart interrupts fails and does not resume. An AI action is bound to the latest picture of the same run of the same machine.
+
+## Considered Options
+
+- **One engine per kind.** Clean borders, but about 11,700 lines of engine would exist twice, with the rules that are hardest to keep right.
+- **One machine interface that every kind implements.** This is the instance model ADR-0002 rejects. What a kind lacks would show only as an error during a run.
+- **Branches by kind inside the engine.** The least work now. The split between managed and external devices already does this in 18 files, and each new kind would add to most of them.
+- **The kind stored in the definition.** Easier to read, but it can contradict the steps, and a workflow that fits two kinds would need a copy.
+- **Steps that each name a machine.** More powerful. It needs several reservations in one run and rules against deadlocks. It stays possible.
+
+## Consequences
+
+- A new kind adds a provider, a row in the table of capabilities and its permissions. It does not change the engine, the editor or another kind.
+- A step declares its needs once, and they are fixed. A variant that needs more is a separate step.
+- Some limits show only during a run, such as a clipboard without an agent in the guest. The step has to explain them.
+- Virtual machines have no UI tree. Finding text there depends on OCR, which is less exact, so those steps have their own names.
+- Nothing is installed in guests. Commands and files inside a virtual machine are not offered.
+- Docker containers have no owner, so only administrators can use them as targets.
+- A virtual machine needs an owner before a workflow can use it. Machines that existed before Rebroid have none until somebody sets one.
+- An older Rebroid refuses definitions in format v3, as `docs/compatibility.md` says.

@@ -79,5 +79,13 @@ _Avoid_: Remote desktop (that is RDP, which is planned), viewer (for a **Device*
 One user's permission to open the **Console** of one **Virtual machine** in its current run. It is used once and ends when the user's access or the machine's run ends.
 _Avoid_: Connection, terminal session
 
+**Workflow target**:
+What a workflow run works on: a **Device** today. A **Virtual machine** and later kinds are planned (ADR-0011, proposed).
+_Avoid_: Target device (when other kinds count too)
+
+**Target capability**:
+Something a **Workflow target** can do for a step, such as power, screen or text. Planned (ADR-0011, proposed).
+_Avoid_: Capability (alone: that is Android, Docker or virtual machines as a part of Rebroid), command
+
 **Outside change**:
 A change to a **Virtual machine** that Rebroid didn't make, such as one made in virt-manager or virsh. Recorded in the activity log with the actor "Outside Rebroid".
