@@ -300,7 +300,7 @@
         "vncReason": {
           "no-vnc": "Maszyna nie ma urządzenia graficznego VNC.",
           "tcp-listen": "VNC nasłuchuje na TCP zamiast na gnieździe.",
-          "not-shared": "Gniazdo VNC nie jest udostępnione Rebroid.",
+          "not-shared": "Ekran VNC nie jest ustawiony na współdzielenie przez kilku widzów.",
           "outside-mounts": "Gniazdo VNC jest poza ścieżkami dostępnymi dla Rebroid."
         },
         "pointerState": {
@@ -1584,7 +1584,7 @@
     "setupReason": {
       "no-vnc": "Maszyna nie ma grafiki VNC.",
       "tcp-listen": "Serwer VNC nasłuchuje na TCP.",
-      "not-shared": "Gniazdo VNC nie jest udostępnione.",
+      "not-shared": "Ekran VNC nie jest ustawiony na współdzielenie przez kilku widzów.",
       "outside-mounts": "Gniazdo VNC jest poza zamontowanymi katalogami."
     },
     "pinned": {

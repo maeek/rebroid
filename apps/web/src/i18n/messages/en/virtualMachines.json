@@ -300,7 +300,7 @@
         "vncReason": {
           "no-vnc": "The machine has no VNC graphics device.",
           "tcp-listen": "VNC listens on TCP instead of a socket.",
-          "not-shared": "The VNC socket is not shared with Rebroid.",
+          "not-shared": "The VNC display is not set to be shared by several viewers.",
           "outside-mounts": "The VNC socket is outside the paths Rebroid can reach."
         },
         "pointerState": {
@@ -1584,7 +1584,7 @@
     "setupReason": {
       "no-vnc": "The machine has no VNC graphics.",
       "tcp-listen": "The VNC server listens on TCP.",
-      "not-shared": "The VNC socket is not shared.",
+      "not-shared": "The VNC display is not set to be shared by several viewers.",
       "outside-mounts": "The VNC socket is outside the mounted directories."
     },
     "pinned": {
