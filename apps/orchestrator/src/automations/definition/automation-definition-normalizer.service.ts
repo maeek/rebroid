@@ -29,16 +29,14 @@ import {
   targetConflict,
   type UnsupportedStep,
 } from '@rebroid/core/automation/target-capabilities';
+import { automationDefinitionFormat } from '@rebroid/core/automation/definition-upgrade';
 import { controlStepOutputs } from '@rebroid/core/automation/metadata';
 import {
   workflowInputDeclarations,
   workflowInputReference,
 } from './workflow-inputs';
 import { normalizeActionInputs } from './automation-action-input-bindings';
-import {
-  automationDefinitionFormat,
-  currentAutomationDefinitionFormat,
-} from './stored-automation-definition';
+import { currentAutomationDefinitionFormat } from './stored-automation-definition';
 import { normalizeAutomationTags } from '../tags/automation-tags';
 import {
   isControlStepType,

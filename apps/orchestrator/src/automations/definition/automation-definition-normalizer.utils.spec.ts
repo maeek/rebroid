@@ -2,13 +2,10 @@ import { BadRequestException } from '@nestjs/common';
 import {
   normalizePositiveInteger,
   normalizeStepId,
-  stableStepId,
 } from './automation-definition-normalizer.utils';
 
 describe('automation definition normalizer utils', () => {
   it('builds stable step ids and preserves explicit ids', () => {
-    expect(stableStepId('android.tap', 1)).toBe('android-tap-2');
-    expect(stableStepId('***', 0)).toBe('step-1');
     expect(normalizeStepId(' custom ', 'android.tap', 0)).toBe('custom');
     expect(normalizeStepId(undefined, 'android.tap', 0)).toBe('android-tap-1');
   });

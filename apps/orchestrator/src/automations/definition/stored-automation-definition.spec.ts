@@ -1,7 +1,6 @@
 import { AUTOMATION_API_VERSION } from '@rebroid/core/automation/definition';
 import { StoredFormatError } from '../../common/stored-format';
 import {
-  automationDefinitionFormat,
   currentAutomationDefinitionFormat,
   readStoredAutomationDefinition,
 } from './stored-automation-definition';
@@ -41,12 +40,5 @@ describe('readStoredAutomationDefinition', () => {
         StoredFormatError,
       );
     }
-  });
-
-  it('numbers formats by their apiVersion', () => {
-    expect(automationDefinitionFormat('rebroid.io/automation/v12')).toBe(12);
-    expect(automationDefinitionFormat('rebroid.io/automation/latest')).toBe(
-      null,
-    );
   });
 });

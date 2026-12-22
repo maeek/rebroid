@@ -3,21 +3,13 @@ import {
   AUTOMATION_KIND,
   type AutomationDefinition,
 } from '@rebroid/core/automation/definition';
+import { automationDefinitionFormat } from '@rebroid/core/automation/definition-upgrade';
 import { isRecord } from '../../common/object-record';
 import {
   StoredFormatError,
   upgradeStoredFormat,
   type StoredFormatUpgrades,
 } from '../../common/stored-format';
-
-const apiVersionPattern = /^rebroid\.io\/automation\/v(\d+)$/;
-
-/** The number in a definition's apiVersion, such as 2 for rebroid.io/automation/v2. */
-export const automationDefinitionFormat = (apiVersion: unknown) => {
-  const match =
-    typeof apiVersion === 'string' ? apiVersionPattern.exec(apiVersion) : null;
-  return match ? Number(match[1]) : null;
-};
 
 export const currentAutomationDefinitionFormat = automationDefinitionFormat(
   AUTOMATION_API_VERSION,
