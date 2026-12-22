@@ -113,6 +113,20 @@ describe('a new virtual machine', () => {
     expect(summary().getByRole('button', { name: 'Create machine' })).toBeDisabled()
   })
 
+  it('shows the kept value again after an emptied or rounded number', () => {
+    offer(options)
+    open()
+    fireEvent.click(screen.getByRole('radio', { name: 'Custom' }))
+    const cpus = screen.getAllByRole('spinbutton')[0]
+    fireEvent.change(cpus, { target: { value: '' } })
+    expect(cpus).toHaveValue(null)
+    fireEvent.blur(cpus)
+    expect(cpus).toHaveValue(2)
+    fireEvent.change(cpus, { target: { value: '2.4' } })
+    fireEvent.blur(cpus)
+    expect(cpus).toHaveValue(2)
+  })
+
   it('moves to the failure when the host refuses the machine', async () => {
     offer(options)
     vi.mocked(createVirtualMachineAction).mockResolvedValue(actionError({ code: 'conflict', message: 'x' }) as never)

@@ -57,30 +57,33 @@ const SizeField = ({
   onValueChange: (value: number) => void
 }) => {
   const [text, setText] = useState(String(value))
-  const [shown, setShown] = useState(value)
+  const [shown, setShown] = useState<number | null>(value)
   if (value !== shown) {
     setShown(value)
     setText(String(value))
   }
   return (
-    <NumberSliderField
-      layout='side-by-side'
-      rangeLabel={label}
-      value={text}
-      min={min}
-      max={max !== null && max >= min ? max : null}
-      step={step}
-      inputSuffix={unit}
-      suffix={` ${unit}`}
-      onValueChange={next => {
-        setText(next)
-        const number = Number(next)
-        if (next.trim() === '' || !Number.isFinite(number)) return
-        const rounded = Math.round(number / step) * step
-        setShown(rounded)
-        onValueChange(rounded)
-      }}
-    />
+    // An emptied or rounded number shows what the form keeps again once the field is left.
+    <div onBlur={() => setShown(null)}>
+      <NumberSliderField
+        layout='side-by-side'
+        rangeLabel={label}
+        value={text}
+        min={min}
+        max={max !== null && max >= min ? max : null}
+        step={step}
+        inputSuffix={unit}
+        suffix={` ${unit}`}
+        onValueChange={next => {
+          setText(next)
+          const number = Number(next)
+          if (next.trim() === '' || !Number.isFinite(number)) return
+          const rounded = Math.round(number / step) * step
+          setShown(rounded)
+          onValueChange(rounded)
+        }}
+      />
+    </div>
   )
 }
 
