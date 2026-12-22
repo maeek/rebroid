@@ -131,11 +131,12 @@ export const NetworksGrid = ({
   )
   const bulk = networkBulkTargets(selected)
   const working = actions.busy.size > 0
-  const start = (targets: readonly NetworkRow[]) => void actions.run(targets, 'start')
+  const deselectChanged = (changed: readonly NetworkRow[]) => selection.deselect(new Set(changed.map(networkKey)))
+  const start = (targets: readonly NetworkRow[]) => void actions.run(targets, 'start').then(deselectChanged)
   const confirmStop = () => {
     if (!pendingStop) return
     void actions.run(pendingStop, 'stop').then(stopped => {
-      selection.deselect(new Set(stopped.map(networkKey)))
+      deselectChanged(stopped)
       setPendingStop(null)
     })
   }
@@ -143,7 +144,7 @@ export const NetworksGrid = ({
   const confirmDelete = () => {
     if (!pendingDelete) return
     void actions.remove(pendingDelete).then(removed => {
-      selection.deselect(new Set(removed.map(networkKey)))
+      deselectChanged(removed)
       setPendingDelete(null)
     })
   }

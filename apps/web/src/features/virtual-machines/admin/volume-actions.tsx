@@ -21,7 +21,7 @@ export type VolumeUsers = Readonly<Record<string, readonly string[]>>
 const volumePath = (pool: Pick<VolumePool, 'path'>, name: string) =>
   pool.path ? `${pool.path.replace(/\/$/, '')}/${name}` : null
 
-/** Deletes volumes of one pool and reports the outcome. Resolves with the number deleted. */
+/** Deletes volumes of one pool and reports the outcome. Resolves with the names of those deleted. */
 const useVolumeDelete = (pool: VolumePool) => {
   const t = useTranslations('virtualMachines.admin.volumes.delete')
   const failureText = useFailureText()
@@ -29,12 +29,13 @@ const useVolumeDelete = (pool: VolumePool) => {
   const [pending, setPending] = useState(false)
 
   const remove = async (names: readonly string[]) => {
-    if (names.length === 0 || pending) return 0
+    if (names.length === 0 || pending) return []
     setPending(true)
     try {
       const results = await runBulkItems(names, part => removeVolumesAction(pool.hostId, pool.uuid, part))
+      const deleted = names.filter((_, index) => !bulkFailure(results[index]))
       const failed = results.flatMap(result => bulkFailure(result) ?? [])
-      const done = results.length - failed.length
+      const done = deleted.length
       if (failed.length === 0) {
         toast({ title: t('done', { count: done }), variant: 'success' })
       } else if (done === 0 && failed.length === 1) {
@@ -47,7 +48,7 @@ const useVolumeDelete = (pool: VolumePool) => {
         })
       }
       router.refresh()
-      return done
+      return deleted
     } finally {
       setPending(false)
     }
@@ -76,11 +77,13 @@ export const DeleteVolumesDialog = ({
   pool,
   names,
   users,
+  onDeleted,
   onClose
 }: {
   pool: VolumePool
   names: readonly string[] | null
   users: VolumeUsers
+  onDeleted: (names: readonly string[]) => void
   onClose: () => void
 }) => {
   const t = useTranslations('virtualMachines.admin.volumes.delete')
@@ -99,7 +102,10 @@ export const DeleteVolumesDialog = ({
       pending={pending}
       onConfirm={() => {
         setShown(current)
-        void remove(current).then(onClose)
+        void remove(current).then(deleted => {
+          onDeleted(deleted)
+          onClose()
+        })
       }}
       onOpenChange={next => {
         if (!next) onClose()

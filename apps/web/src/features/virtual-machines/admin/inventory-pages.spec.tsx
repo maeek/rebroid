@@ -128,6 +128,34 @@ describe('StoragePoolsPageClient', () => {
     expect(screen.getByRole('button', { name: 'Deactivate' }).hasAttribute('disabled')).toBe(true)
   })
 
+  it('keeps the pool that a bulk change failed for selected, and all of them after Cancel', async () => {
+    const refused = actionError({ message: 'In use.', code: 'conflict' })
+    poolActions.deactivateStoragePoolsAction.mockResolvedValueOnce(actionOk([actionOk({}), refused]) as never)
+    render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
+    const checkbox = (name: string) => within(row(name)).getByRole('checkbox')
+    fireEvent.click(checkbox('fast'))
+    fireEvent.click(checkbox('empty'))
+    fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(checkbox('fast')).toBeChecked()
+    expect(checkbox('empty')).toBeChecked()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // The pools are sent in the order of the rows.
+    expect(checkbox('empty')).not.toBeChecked()
+    expect(checkbox('fast')).toBeChecked()
+  })
+
+  it('deselects a pool once it was activated', async () => {
+    render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
+    fireEvent.click(within(row('offline')).getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Activate' }))
+    await waitFor(() => expect(within(row('offline')).getByRole('checkbox')).not.toBeChecked())
+  })
+
   it('notes the stale and unknown hosts and opens a pool on a row click', () => {
     render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
     expect(screen.getByText(/Host Lab 2 is unreachable\. States are from/)).toBeTruthy()
@@ -263,7 +291,7 @@ describe('VolumesPageClient', () => {
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1))
   })
 
-  it('counts the volumes it could not delete in one toast', async () => {
+  it('counts the volumes it could not delete in one toast and keeps them selected', async () => {
     const refused = actionError({ message: 'In use.', code: 'conflict' })
     poolActions.removeVolumesAction.mockResolvedValueOnce(actionOk([actionOk({}), refused]) as never)
     render(
@@ -279,6 +307,10 @@ describe('VolumesPageClient', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(toast).toHaveBeenCalledTimes(1))
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: '1 deleted, 1 failed', variant: 'danger' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const [deleted, failed] = poolActions.removeVolumesAction.mock.calls[0][2]
+    expect(within(row(deleted)).getByRole('checkbox')).not.toBeChecked()
+    expect(within(row(failed)).getByRole('checkbox')).toBeChecked()
   })
 
   it('deletes one volume from its row action', async () => {

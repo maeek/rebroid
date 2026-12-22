@@ -37,7 +37,8 @@ import {
   poolChangeApplies,
   RemovePoolDialog,
   usePoolActions,
-  type PoolChange
+  type PoolChange,
+  type PoolTarget
 } from './pool-actions'
 import type { VirtualMachineStoragePoolList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -45,7 +46,7 @@ import type { SortingState } from '@tanstack/react-table'
 
 export type PoolRow = VirtualMachineStoragePoolList['pools'][number]
 
-const poolKey = (pool: PoolRow) => `${pool.hostId}/${pool.uuid}`
+const poolKey = (pool: Pick<PoolRow, 'hostId' | 'uuid'>) => `${pool.hostId}/${pool.uuid}`
 
 const changeIcons = {
   activate: IconPlayerPlay,
@@ -111,15 +112,16 @@ export const StoragePoolsGrid = ({
   )
 
   const rowIds = useMemo(() => sorted.map(pool => ({ id: poolKey(pool) })), [sorted])
-  const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(rowIds)
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rowIds)
   const selected = useMemo(() => sorted.filter(pool => selectedIds.has(poolKey(pool))), [sorted, selectedIds])
   const { change, pending } = usePoolActions()
   const [deactivating, setDeactivating] = useState<readonly PoolRow[] | null>(null)
   const [removing, setRemoving] = useState<PoolRow | null>(null)
   const applicable = (list: readonly PoolRow[], kind: PoolChange) => list.filter(pool => poolChangeApplies(pool, kind))
+  const deselectChanged = (changed: readonly PoolTarget[]) => deselect(new Set(changed.map(poolKey)))
   const run = (list: readonly PoolRow[], kind: PoolChange) => {
     if (kind === 'deactivate') setDeactivating(applicable(list, kind))
-    else void change(list, kind)
+    else void change(list, kind).then(deselectChanged)
   }
 
   const columns = useMemo<DataGridColumnDef<PoolRow>[]>(
@@ -380,10 +382,8 @@ export const StoragePoolsGrid = ({
       </DataGridWorkspace>
       <DeactivatePoolsDialog
         pools={deactivating}
-        onClose={() => {
-          setDeactivating(null)
-          clearSelection()
-        }}
+        onDeactivated={deselectChanged}
+        onClose={() => setDeactivating(null)}
       />
       <RemovePoolDialog
         pool={removing}

@@ -41,18 +41,19 @@ export const usePoolActions = () => {
   const router = useRouter()
   const [pending, setPending] = useState(false)
 
-  /** Applies a change to the pools it applies to. Resolves with the number of pools changed. */
+  /** Applies a change to the pools it applies to. Resolves with the pools that were changed. */
   const change = async (pools: readonly PoolTarget[], kind: PoolChange) => {
     const targets = pools.filter(pool => poolChangeApplies(pool, kind))
-    if (targets.length === 0 || pending) return 0
+    if (targets.length === 0 || pending) return []
     setPending(true)
     try {
       const results = await runBulkItems(
         targets.map(pool => ({ hostId: pool.hostId, poolUuid: pool.uuid })),
         part => requestChange(part, kind)
       )
+      const changed = targets.filter((_, index) => !bulkFailure(results[index]))
       const failed = results.flatMap(result => bulkFailure(result) ?? [])
-      const done = results.length - failed.length
+      const done = changed.length
       if (failed.length === 0) {
         toast({ title: t(`toasts.${kind}` as 'toasts.activate', { count: done }), variant: 'success' })
       } else if (done === 0 && failed.length === 1) {
@@ -69,7 +70,7 @@ export const usePoolActions = () => {
         })
       }
       router.refresh()
-      return done
+      return changed
     } finally {
       setPending(false)
     }
@@ -137,9 +138,11 @@ export const RemovePoolDialog = ({
 /** The confirmation before pools are deactivated: their volumes stop being available until they are activated again. */
 export const DeactivatePoolsDialog = ({
   pools,
+  onDeactivated,
   onClose
 }: {
   pools: readonly PoolTarget[] | null
+  onDeactivated?: (pools: readonly PoolTarget[]) => void
   onClose: () => void
 }) => {
   const t = useTranslations('virtualMachines.admin.pools.deactivate')
@@ -159,7 +162,10 @@ export const DeactivatePoolsDialog = ({
       pending={pending}
       onConfirm={() => {
         setShown(current)
-        void change(current, 'deactivate').then(onClose)
+        void change(current, 'deactivate').then(changed => {
+          onDeactivated?.(changed)
+          onClose()
+        })
       }}
       onOpenChange={next => {
         if (!next) onClose()

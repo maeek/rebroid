@@ -97,7 +97,7 @@ export const VolumesGrid = ({
   )
 
   const rowIds = useMemo(() => sorted.map(volume => ({ id: volume.name })), [sorted])
-  const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(rowIds)
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rowIds)
   const selected = useMemo(() => sorted.filter(volume => selectedIds.has(volume.name)), [sorted, selectedIds])
   const [deleting, setDeleting] = useState<readonly string[] | null>(null)
   const copyPath = useCopyVolumePath(pool ?? { path: null })
@@ -304,10 +304,8 @@ export const VolumesGrid = ({
           pool={pool}
           names={deleting}
           users={users}
-          onClose={() => {
-            setDeleting(null)
-            clearSelection()
-          }}
+          onDeleted={names => deselect(new Set(names))}
+          onClose={() => setDeleting(null)}
         />
       ) : null}
     </Section>

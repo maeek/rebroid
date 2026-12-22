@@ -370,6 +370,8 @@ describe('NetworksPageClient actions', () => {
     await waitFor(() => expect(startVirtualMachineNetworksAction).toHaveBeenCalledTimes(1))
     expect(startVirtualMachineNetworksAction).toHaveBeenCalledWith([{ hostId: 'local', uuid: 'n-2' }])
     expect(stopVirtualMachineNetworksAction).not.toHaveBeenCalled()
+    await waitFor(() => expect(within(row('isolated-lab')).getByRole('checkbox')).not.toBeChecked())
+    expect(within(row('host-bridge')).getByRole('checkbox')).toBeChecked()
   })
 
   it('stops several networks in one request and keeps the one that failed selected', async () => {
