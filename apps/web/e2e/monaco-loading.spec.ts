@@ -1,18 +1,23 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
+const chunksDirectory = path.join(__dirname, '../.next/static/chunks')
+
+/** The Monaco bundle, found by its built-in command because its name changes with every build. */
+const monacoChunks = readdirSync(chunksDirectory).filter(
+  name => name.endsWith('.js') && readFileSync(path.join(chunksDirectory, name)).includes('editor.action.quickCommand')
+)
+
 const holdMonaco = async (page: Page) => {
+  expect(monacoChunks).not.toEqual([])
   const load = Promise.withResolvers<'complete' | 'fail'>()
-  await page.route('**/_next/static/chunks/*.js', async route => {
-    const response = await route.fetch()
-    // Identify the Monaco bundle by its built-in command, independent of the build hash.
-    if ((await response.body()).includes('editor.action.quickCommand')) {
-      if ((await load.promise) === 'fail') {
-        await route.abort()
-        return
-      }
+  await page.route(
+    url => monacoChunks.includes(path.posix.basename(url.pathname)),
+    async route => {
+      await ((await load.promise) === 'fail' ? route.abort() : route.continue())
     }
-    await route.fulfill({ response })
-  })
+  )
   return load.resolve
 }
 
