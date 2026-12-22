@@ -74,9 +74,8 @@ const sidebar = (optionalServicesEnabled = true, canManage = true, externalDevic
           name: 'Admin',
           avatarDataUrl: null,
           isPlatformAdmin: true,
-          canCreateApp: canManage,
-          canManageWorkflows: canManage,
-          canEnrollExternalDevices: canManage
+          permittedKinds: canManage ? ['android', 'external'] : [],
+          canManageWorkflows: canManage
         }}
       />
     </PlatformHealthProvider>

@@ -16,7 +16,7 @@ const admin: ShellUser = {
   ...operator,
   isPlatformAdmin: true,
   canBrowseApks: true,
-  canCreateVirtualMachines: true,
+  permittedKinds: ['virtual-machine'],
   canManageWorkflows: true
 }
 const reviewer: ShellUser = { ...operator, canReviewApks: true, canInspectRuns: true }
@@ -38,10 +38,15 @@ describe('workspace pages', () => {
     ['plain user', operator, all, ['/machines']],
     ['APK browser', { ...operator, canBrowseApks: true }, all, ['/machines', '/registry/apks']],
     ['reviewer who may inspect runs', reviewer, all, ['/machines', '/automations/runs/active', '/registry/apks']],
-    ['machine creator', { ...operator, canCreateVirtualMachines: true }, all, ['/machines', '/registry/templates']],
+    [
+      'machine creator',
+      { ...operator, permittedKinds: ['virtual-machine'] },
+      all,
+      ['/machines', '/registry/templates']
+    ],
     [
       'machine creator while virtual machines are off',
-      { ...operator, canCreateVirtualMachines: true },
+      { ...operator, permittedKinds: ['virtual-machine'] },
       without('feature.virtual-machines'),
       ['/machines']
     ],

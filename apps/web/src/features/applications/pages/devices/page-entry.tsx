@@ -1,5 +1,6 @@
 import { unstable_rethrow } from 'next/navigation'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { loadAddableKinds } from '@/server/orchestrator/addable-kinds'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadExternalDeviceInventory } from '@/server/orchestrator/external-devices/operations'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
@@ -24,10 +25,11 @@ export async function DevicesPageEntry() {
   const [user, flags] = await Promise.all([getCurrentUserContext(), loadFeatureFlags()])
   // An unreadable manifest keeps the managed list: the orchestrator still refuses what Android being off forbids.
   const androidEnabled = !flags || isFeatureEffective(flags, 'feature.android')
-  const [managed, external, virtualMachines] = await Promise.all([
+  const [managed, external, virtualMachines, addable] = await Promise.all([
     getAppsListPageData({ androidEnabled }),
     readExternalInventory(flags),
-    loadVirtualMachineInventory(user)
+    loadVirtualMachineInventory(user),
+    loadAddableKinds(user)
   ])
   const visibleIds = new Set(
     [
@@ -49,6 +51,7 @@ export async function DevicesPageEntry() {
       managed={managed}
       {...external}
       virtualMachines={virtualMachines}
+      addable={addable}
       openedAt={openedAt}
     />
   )

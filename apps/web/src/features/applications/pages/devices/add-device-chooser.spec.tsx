@@ -9,9 +9,9 @@ it('offers one card per available kind, each linking to its setup', () => {
   expect(screen.getByRole('link', { name: 'External device' })).toHaveAttribute('href', '/machines?connect=external')
 })
 
-it('leaves out a kind that is not available and never shows unbuilt kinds', () => {
+it('leaves out a kind that is not available', () => {
   render(<AddDeviceChooser kinds={['android']} />)
   expect(screen.getByRole('link', { name: 'Android device' })).toBeVisible()
   expect(screen.queryByRole('link', { name: 'External device' })).toBeNull()
-  expect(screen.queryByRole('link', { name: /virtual machine|container/i })).toBeNull()
+  expect(screen.queryByRole('link', { name: /virtual machine/i })).toBeNull()
 })

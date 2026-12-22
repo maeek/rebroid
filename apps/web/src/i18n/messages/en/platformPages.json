@@ -74,11 +74,6 @@
   },
   "overview": {
     "unavailableDescription": "Device health, recent activity, workflow runs and capacity.",
-    "addDevice": {
-      "chooser": "Add device",
-      "managed": "Create virtual device",
-      "external": "Connect existing device"
-    },
     "alerts": {
       "needsAttention": "Needs attention",
       "inProgress": "In progress",

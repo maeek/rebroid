@@ -1,13 +1,13 @@
 import type { LocaleSource } from '@/i18n/locales'
 import type { PublicUser } from '@/shared/contracts/auth-user'
+import type { MachineKindId } from '@/shared/model/machines/machine-kinds'
 
 export type ShellUser = Pick<PublicUser, 'avatarDataUrl' | 'name' | 'isPlatformAdmin'> & {
   /** Whether the user has picked a language; the account menu uses it to settle the browser suggestion. */
   localeSource?: LocaleSource
-  canCreateApp?: boolean
+  /** The kinds of machine the account has permission to add, whether or not their features are on. */
+  permittedKinds?: readonly MachineKindId[]
   canUseExternalDevices?: boolean
-  canEnrollExternalDevices?: boolean
-  canCreateVirtualMachines?: boolean
   canManageWorkflows?: boolean
   canInspectRuns?: boolean
   canBrowseApks?: boolean

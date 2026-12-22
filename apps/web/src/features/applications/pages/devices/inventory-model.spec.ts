@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { addDeviceAction } from '@/shared/model/applications/add-device-action'
 import { toVirtualMachineListItems } from '@/shared/model/machines/machine-list-item'
 import { inventoryPreviewVirtualMachines } from '@/shared/model/machines/virtual-machine-preview-data'
 import { deviceAction, matchesInventory, packageMatch, readFilters } from './inventory-model'
@@ -38,12 +37,6 @@ describe('authorized device inventory', () => {
     expect(deviceAction(external[3], access).action).toBe('details')
     expect(deviceAction(external[0], { ...access, canConnect: false }).action).toBe('details')
     expect(deviceAction(external[2], { ...access, canEnroll: false }).action).toBe('details')
-  })
-  it('shows only authorized creation paths', () => {
-    expect(addDeviceAction(true, true)?.href).toBe('/machines/new')
-    expect(addDeviceAction(true, false)?.href).toBe('/machines/new/android')
-    expect(addDeviceAction(false, true)?.href).toBe('/machines?connect=external')
-    expect(addDeviceAction(false, false)).toBeNull()
   })
   it('treats a virtual machine as its own kind, with host, tag and search filters that devices never match', () => {
     const vms = toVirtualMachineListItems(

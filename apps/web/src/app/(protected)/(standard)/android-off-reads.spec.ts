@@ -53,7 +53,12 @@ vi.mock('@/server/persistence/workflow-shortcuts-repository', () => ({ listShort
 const user = {
   ownerUserId: 'owner',
   isPlatformAdmin: true,
-  permissions: { 'automations:manage': true, 'automations:run': true, 'devices:use-external': true },
+  permissions: {
+    'applications:create': true,
+    'automations:manage': true,
+    'automations:run': true,
+    'devices:use-external': true
+  },
   quotas: {}
 } as Parameters<typeof listWorkflowDeviceNames>[0]
 const run = { id: 'run', automationId: 'workflow', targetDeviceId: 'device', targetKind: 'external', status: 'running' }
@@ -119,7 +124,11 @@ it.each<[string, () => Promise<unknown>, unknown]>([
   ['active runs page', loadActiveWorkflowRuns, { runs: [run], targets: {} }],
   ['workflow runs page', () => loadAutomationTracesPageData('workflow'), expect.objectContaining({ runs: [run] })],
   ['workflows page', () => loadAutomationsListPageData({}), expect.objectContaining({ ok: true })],
-  ['schedules page', () => loadAutomationTriggersPageData({}), expect.objectContaining({ ok: true })]
+  [
+    'schedules page',
+    () => loadAutomationTriggersPageData({}),
+    expect.objectContaining({ ok: true, data: expect.objectContaining({ canCreateApp: false }) })
+  ]
 ])('reads %s without asking for devices while Android is off', async (_name, read, expected) => {
   expect(await read()).toEqual(expected)
   expect(deviceRequests).not.toHaveBeenCalled()

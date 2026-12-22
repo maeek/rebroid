@@ -1,4 +1,5 @@
 import { runSafeAction } from '@/server/actions/safe-action'
+import { loadAddableKinds } from '@/server/orchestrator/addable-kinds'
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
@@ -22,11 +23,12 @@ export const loadAutomationTriggersPageData = (searchParams: WorkflowGridSearchP
         ...workflowGridQueryFromSearchParams(searchParams),
         enabled: validatedSearchParam(searchParams.enabled, enabledValues)
       }
-      const [applications, external, automations, triggersPage] = await Promise.all([
+      const [applications, external, automations, triggersPage, addable] = await Promise.all([
         listVisibleApplications(),
         listExternalWorkflowDevices(user),
         orchestratorAutomationsClient.listOptions(user.ownerUserId),
-        orchestratorAutomationsClient.listTriggersGrid(user.ownerUserId, gridQuery)
+        orchestratorAutomationsClient.listTriggersGrid(user.ownerUserId, gridQuery),
+        loadAddableKinds(user)
       ])
       return {
         applications: [
@@ -38,7 +40,7 @@ export const loadAutomationTriggersPageData = (searchParams: WorkflowGridSearchP
           ...external.map(toTriggerExternalDevice)
         ],
         canRun: hasPermission(user.permissions, 'automations:run'),
-        canCreateApp: hasPermission(user.permissions, 'applications:create'),
+        canCreateApp: addable.includes('android'),
         automations,
         gridQuery,
         triggersPage

@@ -18,7 +18,7 @@ const user: ShellUser = {
   canBrowseApks: true,
   canReviewApks: true,
   canInspectRuns: true,
-  canCreateApp: true,
+  permittedKinds: ['android'],
   canManageWorkflows: true,
   avatarDataUrl: null
 }
@@ -51,7 +51,7 @@ export const ConsoleShellPreview = ({
     <QueryClientProvider client={client}>
       <FeatureFlagsProvider manifest={manifest}>
         <ProtectedShell
-          user={{ ...user, canEnrollExternalDevices }}
+          user={{ ...user, permittedKinds: canEnrollExternalDevices ? ['android', 'external'] : user.permittedKinds }}
           shortcuts={shortcuts}
           initialSidebarCollapsed={initialSidebarCollapsed}
           pollNavigation={false}

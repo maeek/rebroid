@@ -38,6 +38,11 @@ export const InventoryPreview = ({
     <DeviceInventory
       live={false}
       virtualMachines={resolveVirtualMachines(virtualMachines, admin)}
+      addable={[
+        ...(enrollOnly ? [] : (['android'] as const)),
+        ...(virtualMachines === 'hidden' ? [] : (['virtual-machine'] as const)),
+        'external'
+      ]}
       managed={{
         ...inventoryPreviewManaged,
         orchestratorError: outage ? 'Unavailable' : null,

@@ -26,9 +26,9 @@
   },
   "add": {
     "any": "Dodaj urządzenie",
-    "managed": "Utwórz urządzenie wirtualne",
+    "android": "Utwórz urządzenie wirtualne",
     "external": "Połącz istniejące urządzenie",
-    "virtualMachine": "Dodaj maszynę wirtualną"
+    "virtual-machine": "Dodaj maszynę wirtualną"
   },
   "addTile": {
     "managed": "Nowe urządzenie wirtualne",
@@ -117,10 +117,12 @@
   "empty": {
     "title": "Brak urządzeń",
     "description": "Tutaj pojawią się urządzenia, do których masz dostęp.",
-    "descriptionAny": "Utwórz wirtualne urządzenie z Androidem albo połącz telefon lub maszynę wirtualną, których już używasz.",
-    "descriptionManaged": "Utwórz wirtualne urządzenie z Androidem do swojej pracy. Możesz wybrać APK do zainstalowania.",
-    "descriptionExternal": "Połącz telefon z Androidem lub maszynę wirtualną, które już masz.",
-    "descriptionVirtualMachine": "Utwórz maszynę wirtualną na jednym ze swoich hostów."
+    "add": {
+      "any": "Utwórz wirtualne urządzenie z Androidem albo połącz telefon lub maszynę wirtualną, których już używasz.",
+      "android": "Utwórz wirtualne urządzenie z Androidem do swojej pracy. Możesz wybrać APK do zainstalowania.",
+      "external": "Połącz telefon z Androidem lub maszynę wirtualną, które już masz.",
+      "virtual-machine": "Utwórz maszynę wirtualną na jednym ze swoich hostów."
+    }
   },
   "noResults": {
     "title": "Brak pasujących urządzeń",
@@ -146,7 +148,7 @@
   },
   "chooser": {
     "options": "Rodzaje maszyn",
-    "managed": {
+    "android": {
       "title": "Urządzenie z Androidem",
       "description": "Utwórz zarządzane środowisko Androida w Rebroid. Możesz wybrać APK do zainstalowania."
     },
@@ -154,7 +156,7 @@
       "title": "Urządzenie zewnętrzne",
       "description": "Zarejestruj telefon z Androidem lub maszynę wirtualną, które już masz, a potem zweryfikuj połączenie."
     },
-    "virtualMachine": {
+    "virtual-machine": {
       "title": "Maszyna wirtualna",
       "description": "Utwórz maszynę wirtualną na hoście libvirt, z szablonu albo od zera."
     }

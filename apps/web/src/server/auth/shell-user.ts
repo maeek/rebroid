@@ -1,4 +1,5 @@
 import 'server-only'
+import { addableKinds } from '@/shared/model/machines/machine-kinds'
 import { canBrowseApks } from '@/shared/permissions/applications'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
@@ -11,13 +12,14 @@ export const toShellUser = (user: PublicUser): ShellUser => ({
   avatarDataUrl: user.avatarDataUrl,
   isPlatformAdmin: user.isPlatformAdmin,
   localeSource: user.localeSource,
-  canCreateApp: hasPermission(user.effectivePermissions, 'applications:create'),
+  permittedKinds: addableKinds(
+    { permissions: user.effectivePermissions, isPlatformAdmin: user.isPlatformAdmin },
+    () => true
+  ),
   canManageWorkflows: hasPermission(user.effectivePermissions, 'automations:manage'),
   canUseExternalDevices: hasPermission(user.effectivePermissions, 'devices:use-external'),
-  canEnrollExternalDevices: hasPermission(user.effectivePermissions, 'devices:enroll-external'),
   canInspectRuns: canInspectWorkflowRuns(user.effectivePermissions),
   canBrowseApks: canBrowseApks(user.effectivePermissions),
   canReviewApks: hasPermission(user.effectivePermissions, 'apks:review'),
-  canViewVirtualMachines: virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin).view,
-  canCreateVirtualMachines: virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin).create
+  canViewVirtualMachines: virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin).view
 })

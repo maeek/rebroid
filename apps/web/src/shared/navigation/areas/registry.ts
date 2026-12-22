@@ -13,7 +13,7 @@ export const registryArea = defineArea({
       nav: true,
       Icon: IconTemplate,
       feature: 'feature.virtual-machines',
-      access: user => Boolean(user.canCreateVirtualMachines)
+      access: user => Boolean(user.permittedKinds?.includes('virtual-machine'))
     }
   }
 })

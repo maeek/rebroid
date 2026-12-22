@@ -1,56 +1,61 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { loadOverviewAddDevice } from '@/features/platform/pages/platform-overview/creation-actions'
+import { toShellUser } from '@/server/auth/shell-user'
+import { enabledKinds, newMachineDestination } from '@/shared/model/machines/machine-kinds'
 import NewMachinePage from './page'
+import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
-const state = vi.hoisted(() => ({ permissions: {} as PermissionMap, externalOn: true, androidOn: true }))
-const redirect = vi.hoisted(() =>
-  vi.fn((href: string) => {
+const state = vi.hoisted(() => ({ permissions: {}, isPlatformAdmin: false, features: [] as string[] }))
+vi.mock('next/navigation', () => ({
+  redirect: (href: string) => {
     throw new Error(`redirect:${href}`)
-  })
-)
-vi.mock('next/navigation', () => ({ redirect }))
-vi.mock('@/server/orchestrator/current-user', () => ({
-  getCurrentUserContext: async () => ({ permissions: state.permissions })
+  }
 }))
-vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: async () => ({}) }))
-vi.mock('@/shared/model/features/feature-availability', () => ({
-  isFeatureEffective: (_manifest: unknown, key: string) =>
-    key === 'feature.android' ? state.androidOn : key === 'feature.external-devices' && state.externalOn
+vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
+vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: async () => state }))
+vi.mock('@/server/orchestrator/features', () => ({
+  loadFeatureFlags: async () => ({ features: state.features.map(key => ({ key, effective: true })) })
 }))
-vi.mock('@/features/applications/pages/devices/add-device-chooser', () => ({
-  AddDeviceChooser: ({ kinds }: { kinds: string[] }) => ({ kinds })
-}))
+vi.mock('@/features/applications/pages/devices/add-device-chooser', () => ({ AddDeviceChooser: () => null }))
 
-const run = async (create: boolean, enrol: boolean, externalOn = true, androidOn = true) => {
-  state.permissions = { 'applications:create': create, 'devices:enroll-external': enrol }
-  state.externalOn = externalOn
-  state.androidOn = androidOn
+const android = 'feature.android'
+const external = 'feature.external-devices'
+const vm = 'feature.virtual-machines'
+const all: FeatureFlagKey[] = [android, external, vm]
+const devices: PermissionMap = { 'applications:create': true, 'devices:enroll-external': true }
+const machines: PermissionMap = { 'virtual-machines:view': true, 'virtual-machines:create': true }
+
+const chooser = async () => {
   try {
-    return await NewMachinePage()
+    return (await NewMachinePage()).props.kinds
   } catch (error) {
     return (error as Error).message
   }
 }
 
-beforeEach(() => {
-  redirect.mockClear()
-})
-
-it('shows the chooser with both kinds when the account may create and enrol', async () => {
-  expect(await run(true, true)).toMatchObject({ props: { kinds: ['android', 'external'] } })
-})
-
-it('goes straight to the only kind', async () => {
-  expect(await run(true, false)).toBe('redirect:/machines/new/android')
-  expect(await run(false, true)).toBe('redirect:/machines?connect=external')
-  expect(await run(true, true, false)).toBe('redirect:/machines/new/android')
-})
-
-it('returns to Machines when no kind is available', async () => {
-  expect(await run(false, false)).toBe('redirect:/machines')
-  expect(await run(false, true, false)).toBe('redirect:/machines')
-})
-
-it('offers no Android device while Android is off', async () => {
-  expect(await run(true, false, false, false)).toBe('redirect:/machines')
-})
+it.each<[string, PermissionMap, boolean, FeatureFlagKey[], string[], string | null]>([
+  ['nothing', {}, false, all, [], null],
+  ['Android', { 'applications:create': true }, false, all, ['android'], '/machines/new/android'],
+  ['Android while it is off', { 'applications:create': true }, false, [vm], [], null],
+  ['external devices', { 'devices:enroll-external': true }, false, all, ['external'], '/machines?connect=external'],
+  ['external devices while they are off', { 'devices:enroll-external': true }, false, [android, vm], [], null],
+  ['devices', devices, false, all, ['android', 'external'], '/machines/new'],
+  ['virtual machines', machines, false, all, ['virtual-machine'], '/machines/new/vm'],
+  ['virtual machines while they are off', machines, false, [android, external], [], null],
+  ['everything', devices, true, all, ['android', 'virtual-machine', 'external'], '/machines/new'],
+  ['everything while only virtual machines are on', devices, true, [vm], ['virtual-machine'], '/machines/new/vm']
+])(
+  'offers the same kinds in the shell, the chooser and Overview to an account that may add %s',
+  async (_, permissions, isPlatformAdmin, features, kinds, href) => {
+    Object.assign(state, { permissions, isPlatformAdmin, features })
+    const user = toShellUser({ effectivePermissions: permissions, isPlatformAdmin } as Parameters<
+      typeof toShellUser
+    >[0])
+    const shell = enabledKinds(user.permittedKinds ?? [], feature => features.includes(feature))
+    expect(shell).toEqual(kinds)
+    expect(newMachineDestination(shell)).toBe(href)
+    expect(await chooser()).toEqual(kinds.length > 1 ? kinds : `redirect:${href ?? '/machines'}`)
+    expect(await loadOverviewAddDevice()).toEqual(href && { href, label: kinds.length === 1 ? kinds[0] : 'any' })
+  }
+)

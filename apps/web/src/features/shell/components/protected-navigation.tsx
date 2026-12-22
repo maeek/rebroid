@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { addableMachineKinds, newMachineDestination } from '@/shared/model/machines/machine-kinds'
+import { enabledKinds, newMachineDestination } from '@/shared/model/machines/machine-kinds'
 import {
   activeNavigationHref,
   areaNavigation,
@@ -107,7 +107,9 @@ export function ProtectedNavigation({
       <SectionHeader
         title={t('sections.machines')}
         variant={variant}
-        actionHref={newMachineDestination(addableMachineKinds(initialUser, isFeatureEnabled)) ?? undefined}
+        actionHref={
+          newMachineDestination(enabledKinds(initialUser.permittedKinds ?? [], isFeatureEnabled)) ?? undefined
+        }
         actionLabel={t('addMachine')}
         onNavigate={onNavigate}
       />

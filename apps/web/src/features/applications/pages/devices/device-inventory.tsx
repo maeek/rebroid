@@ -29,9 +29,8 @@ import {
   managedDeviceSearchArtwork,
   virtualMachineSearchArtwork
 } from '@/shared/contracts/workspace-search'
-import { addDeviceAction } from '@/shared/model/applications/add-device-action'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
-import { connectExternalDeviceHref, newMachineHref, newVirtualMachineHref } from '@/shared/model/machines/machine-kinds'
+import { newMachineDestination, type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import {
   isVirtualMachineHostCurrent,
   toVirtualMachineListItems,
@@ -88,6 +87,8 @@ type Props = {
   external: ExternalInventory | null
   externalError: boolean
   virtualMachines: VirtualMachineInventory
+  /** The kinds of machine the account may add. */
+  addable: MachineKindId[]
   /** Whether the live stream keeps virtual machine states current. Previews and tests turn it off. */
   live?: boolean
 }
@@ -105,7 +106,7 @@ const searchArtworkFor = (device: Parameters<typeof matchesInventory>[0]) => {
   return externalDeviceSearchArtwork
 }
 const pageKeys = new Set(['page', 'externalPage', 'vmPage'])
-function DeviceInventoryContent({ managed, external, externalError, virtualMachines, openedAt }: Props) {
+function DeviceInventoryContent({ managed, external, externalError, virtualMachines, addable, openedAt }: Props) {
   const t = useTranslations('machines')
   const queryClient = useQueryClient()
   const vmRunner = useVirtualMachineActionRunner()
@@ -254,8 +255,9 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
     externalEnabled: external?.availability.enabled === true
   }
   const canConnectMore = access.canEnroll && access.externalEnabled && !externalError
-  const canCreateVirtualMachines = virtualMachines.status !== 'hidden' && virtualMachines.abilities.create
-  const add = addDeviceAction(managed.canCreate, canConnectMore, canCreateVirtualMachines)
+  const offered = addable.filter(kind => kind !== 'external' || canConnectMore)
+  const addHref = newMachineDestination(offered)
+  const addKind = offered.length === 1 ? offered[0] : 'any'
   const retryInventory = () =>
     retry(async () => {
       router.refresh()
@@ -279,11 +281,7 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
   else if (vmUnavailable) unavailableTitle = t('unavailable.vm')
   const hasInventory = hasApps || (external?.devices.length ?? 0) > 0 || vmItems.length > 0
   const firstUse = !hasInventory && !unavailable
-  let emptyDescription = t('empty.description')
-  if (add?.href === newMachineHref) emptyDescription = t('empty.descriptionAny')
-  else if (add?.href === newVirtualMachineHref) emptyDescription = t('empty.descriptionVirtualMachine')
-  else if (add && add.href !== connectExternalDeviceHref) emptyDescription = t('empty.descriptionManaged')
-  else if (add) emptyDescription = t('empty.descriptionExternal')
+  const emptyDescription = addHref ? t(`empty.add.${addKind}`) : t('empty.description')
   const resetFilters = (includeSearch = false) => {
     const url = new URL(window.location.href)
     for (const key of ['source', 'status', 'owner', 'host', 'tag', 'sort', ...pageKeys]) url.searchParams.delete(key)
@@ -542,17 +540,17 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
         actions={
           <>
             {managed.canCreate && <ImportDefinitionButton />}
-            {add && (
+            {addHref && (
               <Button asChild>
-                {add.href === connectDeviceHref ? (
+                {addHref === connectDeviceHref ? (
                   <ConnectDeviceLink>
                     <IconPlus aria-hidden />
-                    {text.addDevice(add)}
+                    {t(`add.${addKind}`)}
                   </ConnectDeviceLink>
                 ) : (
-                  <Link href={add.href}>
+                  <Link href={addHref}>
                     <IconPlus aria-hidden />
-                    {text.addDevice(add)}
+                    {t(`add.${addKind}`)}
                   </Link>
                 )}
               </Button>

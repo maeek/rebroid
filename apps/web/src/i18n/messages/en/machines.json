@@ -26,9 +26,9 @@
   },
   "add": {
     "any": "Add device",
-    "managed": "Create virtual device",
+    "android": "Create virtual device",
     "external": "Connect existing device",
-    "virtualMachine": "Add virtual machine"
+    "virtual-machine": "Add virtual machine"
   },
   "addTile": {
     "managed": "New virtual device",
@@ -117,10 +117,12 @@
   "empty": {
     "title": "No devices yet",
     "description": "Devices you can access will appear here.",
-    "descriptionAny": "Create a virtual Android device or connect a phone or VM you already use.",
-    "descriptionManaged": "Create a virtual Android device for your work. You can choose an APK to install.",
-    "descriptionExternal": "Connect an Android phone or VM you already have.",
-    "descriptionVirtualMachine": "Create a virtual machine on one of your hosts."
+    "add": {
+      "any": "Create a virtual Android device or connect a phone or VM you already use.",
+      "android": "Create a virtual Android device for your work. You can choose an APK to install.",
+      "external": "Connect an Android phone or VM you already have.",
+      "virtual-machine": "Create a virtual machine on one of your hosts."
+    }
   },
   "noResults": {
     "title": "No matching devices",
@@ -146,7 +148,7 @@
   },
   "chooser": {
     "options": "Machine kinds",
-    "managed": {
+    "android": {
       "title": "Android device",
       "description": "Create a managed Android environment in Rebroid. You can choose an APK to install."
     },
@@ -154,7 +156,7 @@
       "title": "External device",
       "description": "Register an Android phone or VM you already have, then verify its connection."
     },
-    "virtualMachine": {
+    "virtual-machine": {
       "title": "Virtual machine",
       "description": "Create a virtual machine on a libvirt host, from a template or from scratch."
     }

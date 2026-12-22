@@ -1,5 +1,5 @@
 import { IconDevices } from '@tabler/icons-react'
-import { addableMachineKinds } from '@/shared/model/machines/machine-kinds'
+import { enabledKinds } from '@/shared/model/machines/machine-kinds'
 import { defineArea } from '../area'
 
 const android = { feature: 'feature.android' } as const
@@ -10,16 +10,19 @@ export const machinesArea = defineArea({
   pages: {
     '/machines': { title: 'machines', nav: true, bottomBar: true, Icon: IconDevices },
     // With one kind to offer, the chooser sends on to it.
-    '/machines/new': { title: 'newMachine', access: (user, enabled) => addableMachineKinds(user, enabled).length > 1 },
+    '/machines/new': {
+      title: 'newMachine',
+      access: (user, enabled) => enabledKinds(user.permittedKinds ?? [], enabled).length > 1
+    },
     '/machines/new/android': {
       title: 'androidDevice',
       feature: 'feature.android',
-      access: user => Boolean(user.canCreateApp)
+      access: user => Boolean(user.permittedKinds?.includes('android'))
     },
     '/machines/new/vm': {
       title: 'virtualMachine',
       feature: 'feature.virtual-machines',
-      access: user => Boolean(user.canCreateVirtualMachines)
+      access: user => Boolean(user.permittedKinds?.includes('virtual-machine'))
     },
     '/machines/new/vm/custom': {
       title: 'customMachine',

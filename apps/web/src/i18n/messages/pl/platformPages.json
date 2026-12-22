@@ -74,11 +74,6 @@
   },
   "overview": {
     "unavailableDescription": "Stan urządzeń, ostatnia aktywność, uruchomienia przepływów pracy i zasoby.",
-    "addDevice": {
-      "chooser": "Dodaj urządzenie",
-      "managed": "Utwórz urządzenie wirtualne",
-      "external": "Połącz istniejące urządzenie"
-    },
     "alerts": {
       "needsAttention": "Wymaga uwagi",
       "inProgress": "W toku",

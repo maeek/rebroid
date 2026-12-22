@@ -1,46 +1,51 @@
 import { pagePath, withQuery } from '@/shared/navigation/path'
-import type { ShellUser } from '@/shared/contracts/shell-user'
+import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { FeatureCheck } from '@/shared/navigation/area'
 import type { Route } from 'next'
 
-export type MachineKindId = 'android' | 'external' | 'virtual-machine' | 'container'
+export type MachineKindId = 'android' | 'external' | 'virtual-machine'
 
-export const newMachineHref = pagePath('/machines/new')
-export const newVirtualMachineHref = pagePath('/machines/new/vm')
-/** Where connecting a phone starts; it opens the Connect existing device dialog over the inventory. */
-export const connectExternalDeviceHref = withQuery(pagePath('/machines'), { connect: 'external' })
+export type MachineAccount = { permissions: PermissionMap; isPlatformAdmin: boolean }
 
-export type MachineKind = { id: MachineKindId; built: true; href: Route }
+type MachineKind = {
+  feature: FeatureFlagKey
+  /** Where adding one starts. */
+  newHref: Route
+  /** Permission only; `addableKinds` adds the feature. */
+  mayAdd: (account: MachineAccount) => boolean
+}
 
-/**
- * Every kind of machine the New chooser can offer. A kind that is not built stays hidden whatever the account may do,
- * so its phase only has to flip `built` and supply its route.
- */
-export const machineKinds: readonly (MachineKind | { id: MachineKindId; built: false })[] = [
-  { id: 'android', href: pagePath('/machines/new/android'), built: true },
-  { id: 'external', href: connectExternalDeviceHref, built: true },
-  { id: 'virtual-machine', href: newVirtualMachineHref, built: true },
-  { id: 'container', built: false }
-]
+/** Every kind of machine, in the order the New chooser shows them. */
+export const machineKinds: Record<MachineKindId, MachineKind> = {
+  android: {
+    feature: 'feature.android',
+    newHref: pagePath('/machines/new/android'),
+    mayAdd: account => hasPermission(account.permissions, 'applications:create')
+  },
+  'virtual-machine': {
+    feature: 'feature.virtual-machines',
+    newHref: pagePath('/machines/new/vm'),
+    mayAdd: account => virtualMachineAbilities(account.permissions, account.isPlatformAdmin).create
+  },
+  external: {
+    feature: 'feature.external-devices',
+    // Opens the Connect existing device dialog over the inventory.
+    newHref: withQuery(pagePath('/machines'), { connect: 'external' }),
+    mayAdd: account => hasPermission(account.permissions, 'devices:enroll-external')
+  }
+}
 
-/** Whether each kind is allowed now: the create or enrol permission held and the kind's feature effective. */
-export type MachineKindAccess = Partial<Record<MachineKindId, boolean>>
+export const enabledKinds = (kinds: readonly MachineKindId[], enabled: FeatureCheck) =>
+  kinds.filter(id => enabled(machineKinds[id].feature))
 
-/** The kinds to offer: built, enabled and permitted, in registry order. */
-export const availableMachineKinds = (access: MachineKindAccess): MachineKind[] =>
-  machineKinds.filter((kind): kind is MachineKind => kind.built && access[kind.id] === true)
-
-/** The kinds the signed-in account may add now. */
-export const addableMachineKinds = (user: ShellUser, enabled: FeatureCheck) =>
-  availableMachineKinds({
-    android: enabled('feature.android') && user.canCreateApp,
-    external: enabled('feature.external-devices') && user.canEnrollExternalDevices,
-    'virtual-machine': enabled('feature.virtual-machines') && user.canCreateVirtualMachines
-  })
+/** The kinds an account may add now. */
+export const addableKinds = (account: MachineAccount, enabled: FeatureCheck) =>
+  enabledKinds(Object.keys(machineKinds) as MachineKindId[], enabled).filter(id => machineKinds[id].mayAdd(account))
 
 /** The New destination: the kind itself when only one is offered, the chooser when several are, null when none. */
-export const newMachineDestination = (kinds: readonly MachineKind[]) => {
+export const newMachineDestination = (kinds: readonly MachineKindId[]) => {
   if (kinds.length === 0) return null
-  if (kinds.length === 1) return kinds[0].href
-  return newMachineHref
+  return kinds.length === 1 ? machineKinds[kinds[0]].newHref : pagePath('/machines/new')
 }

@@ -18,7 +18,7 @@ const trail = (isPlatformAdmin: boolean, props: PageTrailProps) => {
           name: 'Ada',
           avatarDataUrl: null,
           isPlatformAdmin,
-          canCreateVirtualMachines: true,
+          permittedKinds: ['virtual-machine'],
           canManageWorkflows: true
         }}
       >

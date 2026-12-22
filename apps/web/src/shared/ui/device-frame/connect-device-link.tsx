@@ -2,10 +2,10 @@
 
 import { createContext, useContext, type ComponentProps, type MouseEvent } from 'react'
 import Link from 'next/link'
-import { connectExternalDeviceHref } from '@/shared/model/machines/machine-kinds'
+import { machineKinds } from '@/shared/model/machines/machine-kinds'
 
 /** Opens the Connect existing device dialog when a page links here; also the fallback when scripts have not loaded. */
-export const connectDeviceHref = connectExternalDeviceHref
+export const connectDeviceHref = machineKinds.external.newHref
 
 /** Opens the Connect existing device dialog in place; provided by the dialog's owner inside the protected shell. */
 export const ConnectDeviceContext = createContext<(() => Promise<void>) | null>(null)
