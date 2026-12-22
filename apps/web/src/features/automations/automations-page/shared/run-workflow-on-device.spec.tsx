@@ -64,3 +64,19 @@ it('runs on a virtual machine from the dialog with the inputs, and opens the run
     inputRevision: 3
   })
 })
+
+it('says Run from the start for a workflow that no device can run', async () => {
+  vi.mocked(getBff).mockResolvedValue({
+    workflows: [{ ...workflow, runsOn: ['virtual-machine'] }],
+    targets: [{ kind: 'virtual-machine', hostId: 'lab', id: 'uuid', name: 'Build server', icon: null }]
+  })
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RunWorkflowOnDevice workflow={workflow} />
+    </QueryClientProvider>
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Run…' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
+  await dialog.findByRole('combobox', { name: /Machine/ })
+  expect(dialog.getByRole('button', { name: 'Run' })).toBeDisabled()
+})

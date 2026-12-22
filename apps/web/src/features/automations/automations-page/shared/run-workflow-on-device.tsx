@@ -161,6 +161,8 @@ function WorkflowMachineChoices({
       setRunning(false)
     }
   }
+  // Before a choice the button says what every machine this workflow runs on has in common.
+  const runsFromHere = target ? target.kind === 'virtual-machine' : workflow?.runsOn.includes('device') === false
   const submit = () => {
     if (!ready) return
     // A device has its own run form, with its profile and start options.
@@ -199,7 +201,7 @@ function WorkflowMachineChoices({
         />
       ) : null}
       <DialogActions
-        submitLabel={target?.kind === 'virtual-machine' ? t('testRun.run') : t('runOnDevice.review')}
+        submitLabel={runsFromHere ? t('testRun.run') : t('runOnDevice.review')}
         disabled={!ready || running}
         onSubmit={submit}
       />
