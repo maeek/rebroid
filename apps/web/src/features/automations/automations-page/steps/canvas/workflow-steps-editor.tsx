@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useReorderFeedback } from '@/hooks/use-reorder-feedback'
 import { toast } from '@/hooks/use-toast'
+import { useWorkflowStepLabel } from '@/i18n/catalog'
 import { cn } from '@/lib/utils'
 import { WorkflowInputSettings } from '../../editor/workflow-input-settings'
 import { AutomationStepInspector } from '../inspector/automation-step-inspector'
@@ -43,6 +44,7 @@ import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { StepMenuActions } from '../inspector/step-actions-menu'
 import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
 import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { UnsupportedStep, WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
 /** Whether a paste lands in a text field, which keeps it instead of the workflow taking it as a step. */
 const isEditablePasteTarget = (target: EventTarget | null) => {
@@ -61,6 +63,7 @@ const isEditablePasteTarget = (target: EventTarget | null) => {
 export function WorkflowStepsEditor({
   steps,
   referenceIssues,
+  conflict,
   commands,
   selectedStepKey,
   yamlStepKey,
@@ -75,6 +78,8 @@ export function WorkflowStepsEditor({
 }: {
   steps: AutomationStepForm[]
   referenceIssues?: ReadonlyMap<string, StepReferenceIssues>
+  /** When no machine can run all steps, the first one each kind cannot run. */
+  conflict?: Record<WorkflowTargetKind, UnsupportedStep> | null
   commands: AutomationCommand[]
   selectedStepKey: string | null
   yamlStepKey: string | null
@@ -98,6 +103,7 @@ export function WorkflowStepsEditor({
   const [libraryDrawerOpen, setLibraryDrawerOpen] = useState(false)
   const canvasRef = useRef<WorkflowCanvasHandle | null>(null)
   const inspectorId = useId()
+  const stepLabel = useWorkflowStepLabel()
   const { reportMove, announcement } = useReorderFeedback(workspaceRef)
   const stepText = useStepText()
   const { t } = stepText
@@ -460,24 +466,38 @@ export function WorkflowStepsEditor({
           onAddStep={() => setLibraryDrawerOpen(true)}
           onFit={() => canvasRef.current?.fit()}
         />
-        {issueCount || hasInvalidSteps ? (
+        {conflict || issueCount || hasInvalidSteps ? (
           <div
             className={cn(
-              'pointer-events-none absolute inset-x-0 top-14 z-20 flex justify-center px-2 xl:fixed',
+              'pointer-events-none absolute inset-x-0 top-14 z-20 grid justify-items-center gap-2 px-2 xl:fixed',
               'xl:top-[calc(var(--workflow-toolbar-height)+0.5rem)]'
             )}
           >
-            <button
-              type='button'
-              className='pointer-events-auto flex max-w-full items-center gap-2 rounded-full bg-warning/15 px-3 py-1.5 text-sm text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-              onClick={() => selectStep(firstIssue ?? WORKFLOW_START_KEY)}
-            >
-              <IconAlertTriangle
-                aria-hidden
-                className='size-4 shrink-0'
-              />
-              <span className='truncate'>{workflowWarning}</span>
-            </button>
+            {conflict ? (
+              <Notice
+                tone='danger'
+                className='pointer-events-auto max-w-xl bg-background'
+                title={t('editor.noMachineTitle')}
+              >
+                {t('editor.noMachine', {
+                  deviceStep: stepLabel(conflict['virtual-machine'].uses),
+                  machineStep: stepLabel(conflict.device.uses)
+                })}
+              </Notice>
+            ) : null}
+            {issueCount || hasInvalidSteps ? (
+              <button
+                type='button'
+                className='pointer-events-auto flex max-w-full items-center gap-2 rounded-full bg-warning/15 px-3 py-1.5 text-sm text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                onClick={() => selectStep(firstIssue ?? WORKFLOW_START_KEY)}
+              >
+                <IconAlertTriangle
+                  aria-hidden
+                  className='size-4 shrink-0'
+                />
+                <span className='truncate'>{workflowWarning}</span>
+              </button>
+            ) : null}
           </div>
         ) : null}
         {/* On phones the canvas runs under the editor bar to the bottom of the screen. */}

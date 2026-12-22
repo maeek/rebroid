@@ -8,40 +8,45 @@ import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
-import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
-import type { ShortcutDeviceOption, ShortcutOptions } from '@/shared/contracts/workflow-shortcut'
+import { machineKinds, type MachineKindId } from '@/shared/model/machines/machine-kinds'
+import { workflowMachineKey, workflowMachineKinds } from '@/shared/model/workflows/workflow-machine'
+import { pagePath } from '@/shared/navigation/path'
+import { workflowMachineArtwork } from '@/shared/ui/automation/workflow-machine'
+import { ResourceLink } from '@/shared/ui/resource-link'
+import type { WorkflowRunMachine, WorkflowRunTargets } from '@/shared/contracts/automation'
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
-/** The combobox value for a device the workflow can run on. */
-export const workflowTargetChoice = (item: Pick<ShortcutDeviceOption, 'kind' | 'id'>) => `${item.kind}:${item.id}`
-
-/** Fresh device choices for running a workflow; never cached between dialogs. */
-export const useWorkflowTargetOptions = (queryKey: QueryKey) =>
+/** Fresh machines to run a workflow on; never cached between dialogs. */
+export const useWorkflowRunTargets = (queryKey: QueryKey) =>
   useQuery({
     queryKey,
-    queryFn: ({ signal }) => getBff<ShortcutOptions>('/api/bff/shortcuts/options?scope=all', signal),
+    queryFn: ({ signal }) => getBff<WorkflowRunTargets>('/api/bff/automations/run-targets', signal),
     staleTime: 0,
     gcTime: 0,
     retry: false
   })
 
+/** Whether a workflow that runs on these kinds can run on the machine now. */
+export const canRunOnMachine = (machine: WorkflowRunMachine, runsOn: readonly WorkflowTargetKind[]) =>
+  !machine.unowned && runsOn.includes(workflowMachineKinds[machine.kind].target)
+
 /**
- * The device field of a run dialog: the load failure with a retry, a loading line, `unavailable` when set, `empty`
- * when there are no devices, and otherwise the device combobox grouped by inventory.
+ * The machine field of a run dialog: the load failure with a retry, a loading line, `unavailable` when set, `empty`
+ * when there are no machines, and otherwise the machines grouped by kind. One that cannot run the workflow stays in
+ * the list, disabled, with the reason.
  */
 export function WorkflowTargetField({
   options,
+  runsOn,
   value,
   onValueChange,
-  label,
-  placeholder,
   unavailable,
   empty
 }: {
-  options: UseQueryResult<ShortcutOptions>
+  options: UseQueryResult<WorkflowRunTargets>
+  runsOn: readonly WorkflowTargetKind[]
   value: string
   onValueChange: (value: string) => void
-  label: string
-  placeholder: string
   unavailable?: ReactNode
   empty: ReactNode
 }) {
@@ -65,24 +70,52 @@ export function WorkflowTargetField({
   if (options.isPending) return <p role='status'>{t('targetField.loading')}</p>
   if (unavailable) return unavailable
   if (!targets.length) return empty
+
+  const groups: Record<MachineKindId, string> = {
+    android: t('inventory.managed'),
+    'virtual-machine': t('inventory.virtualMachines'),
+    external: t('inventory.external')
+  }
+  const description = (machine: WorkflowRunMachine) => {
+    if (machine.unowned) return t('targetField.noOwner')
+    if (canRunOnMachine(machine, runsOn)) return machine.description ?? machine.id
+    return t('targetField.cannotRun', { kind: machine.kind === 'virtual-machine' ? 'virtualMachine' : 'device' })
+  }
+  const kinds = Object.keys(machineKinds) as MachineKindId[]
+  const unowned = targets.filter(machine => machine.unowned).length
   return (
-    <FormField
-      layout='vertical'
-      label={label}
-      required
-    >
-      <SingleSelectCombobox
-        value={value}
-        onValueChange={onValueChange}
-        placeholder={placeholder}
-        options={targets.map(item => ({
-          value: workflowTargetChoice(item),
-          Artwork: item.kind === 'external' ? ExternalDeviceArtwork : undefined,
-          label: item.name,
-          description: item.description ?? item.id,
-          group: item.kind === 'managed' ? t('inventory.managed') : t('inventory.external')
-        }))}
-      />
-    </FormField>
+    <div className='grid gap-2'>
+      <FormField
+        layout='vertical'
+        label={t('targetField.label')}
+        required
+      >
+        <SingleSelectCombobox
+          value={value}
+          onValueChange={onValueChange}
+          placeholder={t('targetField.placeholder')}
+          options={kinds.flatMap(kind =>
+            targets
+              .filter(machine => workflowMachineKinds[machine.kind].listed === kind)
+              .map(machine => ({
+                value: workflowMachineKey(machine),
+                Artwork: workflowMachineArtwork(machine),
+                label: machine.name,
+                description: description(machine),
+                disabled: !canRunOnMachine(machine, runsOn),
+                group: groups[kind]
+              }))
+          )}
+        />
+      </FormField>
+      {unowned > 0 ? (
+        <p className='text-sm text-foreground-muted'>
+          {t.rich('targetField.unowned', {
+            count: unowned,
+            link: text => <ResourceLink href={pagePath('/admin/virtual-machines/machines')}>{text}</ResourceLink>
+          })}
+        </p>
+      ) : null}
+    </div>
   )
 }

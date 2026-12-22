@@ -53,7 +53,8 @@
     "editorLabel": "Edytor przepływu",
     "mode": "Tryb edytora",
     "visualMode": "Edytor wizualny",
-    "yamlMode": "YAML"
+    "yamlMode": "YAML",
+    "runsOn": "{kinds, select, virtualMachine {Działa na maszynach wirtualnych} both {Działa na urządzeniach i maszynach wirtualnych} other {Działa na urządzeniach}}"
   },
   "aiDraft": {
     "title": "Utwórz szkic przepływu z AI",

@@ -57,6 +57,26 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('workflow canvas editor', () => {
+  it('names the steps that no single machine can run', () => {
+    render(
+      <WorkflowStepsEditor
+        steps={[first]}
+        conflict={{
+          device: { id: 'start', uses: 'machine.start' },
+          'virtual-machine': { id: 'open', uses: 'android.launchPackage' }
+        }}
+        commands={commands}
+        selectedStepKey={null}
+        yamlStepKey={null}
+        onSelectStep={() => undefined}
+        onYamlStepKeyChange={() => undefined}
+        onChange={() => undefined}
+        onStepChange={() => undefined}
+      />
+    )
+    expect(screen.getByText('“Launch app” needs a device and “Start machine” needs a virtual machine.')).toBeVisible()
+  })
+
   it('adds a library step right after the selected step', () => {
     const { onChange, onSelectStep } = renderList('first')
     fireEvent.click(screen.getByRole('button', { name: 'Add Write to run log' }))

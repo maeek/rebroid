@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { runMachine, workflowMachineKey, workflowMachineLookup } from './workflow-machine'
+import { enabledTargetKinds, runMachine, workflowMachineKey, workflowMachineLookup } from './workflow-machine'
 import type { WorkflowMachine } from '@/shared/contracts/automation'
 
 const uuid = '7d1c0c5e-0000-4000-8000-000000000001'
@@ -21,4 +21,11 @@ it('never takes a virtual machine for a device with the same id', () => {
   const { of } = workflowMachineLookup([{ kind: 'managed', id: uuid, name: 'Pixel' }])
   expect(of({ targetKind: 'virtual-machine', targetDeviceId: uuid, targetHostId: 'lab' })).toBeUndefined()
   expect(workflowMachineKey(runMachine({ targetKind: 'managed', targetDeviceId: uuid }))).toBe(`managed:${uuid}`)
+})
+
+it('takes a device kind as on with either of its features, and devices when nothing is on', () => {
+  const on = (...keys: string[]) => enabledTargetKinds(key => keys.includes(key))
+  expect(on('feature.external-devices', 'feature.virtual-machines')).toEqual(['device', 'virtual-machine'])
+  expect(on('feature.virtual-machines')).toEqual(['virtual-machine'])
+  expect(on()).toEqual(['device'])
 })

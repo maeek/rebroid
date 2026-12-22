@@ -28,7 +28,9 @@ export function AutomationActionPicker({
   const t = useTranslations('automationSteps')
   const label = useCatalogLabel()
   const groupLabel = useActionGroupLabel()
-  const actions = commands.map(command => {
+  // A step that is not offered keeps its own name while it is the chosen one.
+  const listed = commands.filter(command => !command.notOffered || command.uses === value)
+  const actions = listed.map(command => {
     const [group, englishLabel, keywords] = automationActionPresentation[command.uses] ?? [
       'Device & apps' as const,
       command.label || command.uses

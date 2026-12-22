@@ -63,6 +63,13 @@
     },
     "ai": {
       "run": "Uruchom zadanie agenta na urządzeniu"
+    },
+    "machine": {
+      "start": "Uruchom maszynę",
+      "waitForState": "Czekaj na stan maszyny",
+      "shutdown": "Zamknij system maszyny",
+      "restart": "Uruchom maszynę ponownie",
+      "forceOff": "Wymuś wyłączenie maszyny"
     }
   },
   "actionDescription": {
@@ -124,6 +131,13 @@
     },
     "ai": {
       "run": "Uruchamia środowisko AI, które może wywoływać dozwolone narzędzia automatyzacji, aby wykonać polecenie."
+    },
+    "machine": {
+      "start": "Uruchamia maszynę. Kończy się od razu, gdy maszyna już działa. System gościa może się potem jeszcze uruchamiać.",
+      "waitForState": "Czeka, aż maszyna będzie uruchomiona, wyłączona albo odpowie jej agent gościa.",
+      "shutdown": "Prosi system gościa o zamknięcie i nie czeka, aż maszyna się wyłączy.",
+      "restart": "Prosi system gościa o ponowne uruchomienie i nie czeka na jego koniec.",
+      "forceOff": "Wyłącza maszynę od razu, bez zamykania systemu gościa."
     }
   },
   "actionGroup": {
@@ -137,7 +151,8 @@
     "files": "Pliki",
     "network": "Sieć",
     "ai": "AI",
-    "debugging": "Debugowanie"
+    "debugging": "Debugowanie",
+    "power": "Zasilanie"
   },
   "operator": {
     "equals": "jest równe",

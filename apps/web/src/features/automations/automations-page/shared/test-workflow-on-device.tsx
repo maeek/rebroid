@@ -18,14 +18,18 @@ import { Notice } from '@/components/ui/notice'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { runAutomationFromEditorAction } from '@/server/orchestrator/automations/automation-run-actions'
+import {
+  runAutomationFromEditorAction,
+  runOnVirtualMachineAction
+} from '@/server/orchestrator/automations/automation-run-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { requestMiniPlayer } from '@/shared/model/mini-player-request'
+import { workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
-import { useWorkflowTargetOptions, WorkflowTargetField, workflowTargetChoice } from './workflow-target-field'
-import type { AutomationRun, RunAutomationInput } from '@/shared/contracts/automation'
-import type { ShortcutDeviceOption } from '@/shared/contracts/workflow-shortcut'
+import { canRunOnMachine, useWorkflowRunTargets, WorkflowTargetField } from './workflow-target-field'
+import type { AutomationRun, WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
 const lastTargetKey = 'rebroid.workflow.test-target'
 
@@ -41,19 +45,20 @@ const rememberTarget = (choice: string) => {
   try {
     globalThis.localStorage?.setItem(lastTargetKey, choice)
   } catch {
-    // Storage may be unavailable; the next test then asks for a device again.
+    // Storage may be unavailable; the next test then asks for a machine again.
   }
 }
 
-export type WorkflowTestRun = { run: AutomationRun; target: ShortcutDeviceOption }
+export type WorkflowTestRun = { run: AutomationRun; target: WorkflowRunMachine }
 
 /**
- * Runs the workflow being edited on a live device without leaving the editor. Unsaved changes run as a one-off draft;
+ * Runs the workflow being edited on a machine without leaving the editor. Unsaved changes run as a one-off draft;
  * the saved workflow does not change. On desktop a managed device's display opens in the mini player.
  */
 export function TestWorkflowOnDevice({
   workflow,
   inputs,
+  runsOn,
   unsaved,
   draftYaml,
   disabled,
@@ -64,6 +69,8 @@ export function TestWorkflowOnDevice({
 }: {
   workflow: { id: string; name: string; inputRevision?: number; configuredSecrets?: string[] }
   inputs?: WorkflowInputDeclaration[]
+  /** The kinds of machine that can run every step as edited. */
+  runsOn: readonly WorkflowTargetKind[]
   unsaved: boolean
   /** The draft as YAML, or null when it has errors and cannot run. */
   draftYaml: string | null
@@ -101,6 +108,7 @@ export function TestWorkflowOnDevice({
         <TestRunDialog
           workflow={workflow}
           inputs={inputs}
+          runsOn={runsOn}
           unsaved={unsaved}
           draftYaml={draftYaml}
           close={() => setOpen(false)}
@@ -114,6 +122,7 @@ export function TestWorkflowOnDevice({
 function TestRunDialog({
   workflow,
   inputs = [],
+  runsOn,
   unsaved,
   draftYaml,
   close,
@@ -121,46 +130,61 @@ function TestRunDialog({
 }: {
   workflow: { id: string; name: string; inputRevision?: number; configuredSecrets?: string[] }
   inputs?: WorkflowInputDeclaration[]
+  /** The kinds of machine that can run every step as edited. */
+  runsOn: readonly WorkflowTargetKind[]
   unsaved: boolean
   draftYaml: string | null
   close: () => void
   onRunStarted: (started: WorkflowTestRun) => void
 }) {
   const t = useTranslations('automationWorkflows.testRun')
+  const tField = useTranslations('automationWorkflows.targetField')
   const failureText = useFailureText()
   const [choice, setChoice] = useState(readLastTarget)
   const [values, setValues] = useState<Record<string, string>>({})
   const [startIfNeeded, setStartIfNeeded] = useState(false)
   const [running, setRunning] = useState(false)
   const pending = useRef(false)
-  const options = useWorkflowTargetOptions(['workflow-test-targets'])
-  const targets = options.data?.targets ?? []
-  const target = targets.find(item => workflowTargetChoice(item) === choice)
+  const options = useWorkflowRunTargets(['workflow-test-targets'])
+  const target = options.data?.targets.find(
+    machine => workflowMachineKey(machine) === choice && canRunOnMachine(machine, runsOn)
+  )
   const blocked = unsaved && draftYaml === null
 
   const run = async () => {
     if (!target || pending.current || blocked) return
     pending.current = true
     setRunning(true)
-    const request: RunAutomationInput = {
-      targetDeviceId: target.id,
-      ...(Object.keys(values).length > 0 && { inputs: values, inputRevision: workflow.inputRevision ?? 0 }),
-      ...(target.kind === 'managed' && {
-        useCurrentProfile: true,
-        startPolicy: startIfNeeded ? 'start-if-needed' : 'require-running'
-      })
-    }
+    const entered = Object.keys(values).length > 0 && { inputs: values, inputRevision: workflow.inputRevision ?? 0 }
+    const draft = unsaved && draftYaml !== null ? draftYaml : undefined
+    const request = () =>
+      target.kind === 'virtual-machine'
+        ? runOnVirtualMachineAction(
+            workflow.id,
+            { target: { kind: target.kind, hostId: target.hostId, uuid: target.id }, ...entered },
+            draft
+          )
+        : runAutomationFromEditorAction(
+            workflow.id,
+            {
+              targetDeviceId: target.id,
+              ...entered,
+              ...(target.kind === 'managed' && {
+                useCurrentProfile: true,
+                startPolicy: startIfNeeded ? 'start-if-needed' : 'require-running'
+              })
+            },
+            draft
+          )
     try {
-      const result = unwrapActionResult(
-        await runAutomationFromEditorAction(workflow.id, request, unsaved && draftYaml !== null ? draftYaml : undefined)
-      )
+      const result = unwrapActionResult(await request())
       if ('staleInputs' in result) {
         setValues({})
         toast({ title: t('runFailed'), description: t('staleInputs'), variant: 'danger' })
         return
       }
-      rememberTarget(workflowTargetChoice(target))
-      requestMiniPlayer({ kind: target.kind, id: target.id })
+      rememberTarget(workflowMachineKey(target))
+      if (target.kind !== 'virtual-machine') requestMiniPlayer({ kind: target.kind, id: target.id })
       onRunStarted({ run: result, target })
       close()
     } catch (error) {
@@ -193,14 +217,13 @@ function TestRunDialog({
         ) : null}
         <WorkflowTargetField
           options={options}
+          runsOn={runsOn}
           value={target ? choice : ''}
           onValueChange={setChoice}
-          label={t('deviceLabel')}
-          placeholder={t('devicePlaceholder')}
           empty={
             <Notice
-              title={t('noDevicesTitle')}
-              description={t('noDevicesDescription')}
+              title={tField('emptyTitle')}
+              description={tField('emptyDescription')}
             />
           }
         />

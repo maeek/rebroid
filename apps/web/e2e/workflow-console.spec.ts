@@ -57,26 +57,26 @@ test('declares a workflow input at a step field and reuses it by name', async ({
 
 test('chooses a device for a saved workflow before visiting its run form', async ({ page, isMobile }, testInfo) => {
   await page.setViewportSize({ width: isMobile ? 320 : 1440, height: isMobile ? 720 : 900 })
-  await page.route('**/api/bff/shortcuts/options?scope=all', route =>
+  await page.route('**/api/bff/automations/run-targets', route =>
     route.fulfill({
       json: {
         ok: true,
         requestId: 'preview',
         data: {
-          workflows: [{ id: 'preview-workflow', name: 'Daily inventory check' }],
+          workflows: [{ id: 'preview-workflow', name: 'Daily inventory check', runsOn: ['device'] }],
           targets: [{ kind: 'external', id: 'preview-device', name: 'Shop phone' }]
         }
       }
     })
   )
   await page.goto('/skeleton-contract-test?editor=workflow')
-  const launch = page.getByRole('button', { name: 'Run on device…' })
+  const launch = page.getByRole('button', { name: 'Run…' })
   await expect(launch).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(isMobile ? 320 : 1440)
   await launch.click()
-  const dialog = page.getByRole('dialog', { name: 'Run on device' })
+  const dialog = page.getByRole('dialog', { name: 'Run workflow' })
   await expect(dialog.getByRole('button', { name: 'Review run' })).toBeDisabled()
-  await dialog.getByRole('combobox', { name: /Target device/ }).click()
+  await dialog.getByRole('combobox', { name: /Machine/ }).click()
   await page.getByRole('option', { name: 'Shop phone' }).click()
   await expect(dialog.getByRole('button', { name: 'Review run' })).toBeEnabled()
   await dialog.screenshot({ path: testInfo.outputPath('run-on-device.png') })

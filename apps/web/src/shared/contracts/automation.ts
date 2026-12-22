@@ -1,6 +1,7 @@
 import type { AutomationCommandEditorMetadata } from '@rebroid/core/automation/command-registry'
 import type { AutomationCommandOutput, AutomationDefinition, AutomationTag } from '@rebroid/core/automation/definition'
 import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
+import type { VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type AutomationLastStatus = 'never_run' | 'success' | 'failed' | 'running'
@@ -78,6 +79,8 @@ export interface AutomationCommand {
   administratorOnly: boolean
   /** What the command uses of its target. See `@rebroid/core/automation/target-capabilities`. */
   needs: string[]
+  /** No kind of machine that is on can run it: steps that use it stay, but the editor does not offer it. */
+  notOffered?: boolean
   inputSchema: Record<string, unknown>
   outputs: AutomationCommandOutput[]
   editor: AutomationCommandEditorMetadata
@@ -144,6 +147,25 @@ export interface RunAutomationInput {
   startPolicy?: AutomationStartPolicy
   useCurrentProfile?: boolean
   shortcutInvocation?: OrchestratorApiSchemas['ShortcutInvocationDto']
+}
+
+/** A manual run on a virtual machine: no profile and no start option, which are a device's. */
+export interface RunOnVirtualMachineInput {
+  target: VirtualMachineTargetRef
+  inputRevision?: number
+  inputs?: Record<string, string>
+}
+
+/** A machine in the picker of a manual or a test run. */
+export type WorkflowRunMachine = WorkflowMachine & {
+  description?: string
+  /** Shown to administrators only: nobody can run a workflow on it until it has an owner. */
+  unowned?: boolean
+}
+
+export interface WorkflowRunTargets {
+  workflows: RunnableAutomationOption[]
+  targets: WorkflowRunMachine[]
 }
 
 /** One workflow step tried on a running device from its Workflows tab. */

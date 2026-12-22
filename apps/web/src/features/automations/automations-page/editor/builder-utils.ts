@@ -127,8 +127,15 @@ export const defaultStep = (
   }
 }
 
-export const preferredWorkflowAction = (commands: readonly AutomationCommand[], preferred: string) =>
-  commands.find(command => command.uses === preferred) ?? commands[0]
+/** The step a new workflow starts with: waking the device, or starting the machine where no device can be used. */
+export const firstWorkflowAction = (commands: readonly AutomationCommand[]) => {
+  const offered = commands.filter(command => !command.notOffered)
+  return (
+    offered.find(command => command.uses === 'android.viewerCommand') ??
+    offered.find(command => command.uses === 'machine.start') ??
+    offered[0]
+  )
+}
 
 export const defaultForm = (
   action: string | AutomationCommand | null = 'android.viewerCommand',
@@ -345,7 +352,7 @@ const outcomeFormToDefinition = (outcome: AutomationStepOutcomeForm): Automation
   return outcome.steps.length ? { steps: outcome.steps.map(stepFormToDefinition) } : undefined
 }
 
-const buildDefinition = ({
+export const buildDefinition = ({
   name,
   description,
   tags,
@@ -370,10 +377,10 @@ const buildDefinition = ({
   }
 }
 
-const definitionToYaml = (definition: AutomationDefinition) => stringifyYaml(definition, { lineWidth: 0 }).trimEnd()
+export const definitionToYaml = (definition: AutomationDefinition) =>
+  stringifyYaml(definition, { lineWidth: 0 }).trimEnd()
 
-export const buildYaml = (form: Pick<AutomationFormState, 'name' | 'description' | 'tags' | 'inputs' | 'steps'>) =>
-  definitionToYaml(buildDefinition(form))
+export const buildYaml = (form: Parameters<typeof buildDefinition>[0]) => definitionToYaml(buildDefinition(form))
 
 const parseObjectJson = (value: string, fallback: Record<string, unknown> = {}) => {
   const parsed: unknown = JSON.parse(value || '{}')

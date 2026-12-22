@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useReducer, useRef } from 'react'
-import { buildYaml, type AutomationFormState } from './builder-utils'
-import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
+import { buildDefinition, definitionToYaml, type AutomationFormState } from './builder-utils'
+import type { AutomationDefinition, WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 
 // Undo and redo need pending writes in memory. A symbol keeps them out of serialized snapshots.
 const pendingSecrets = Symbol('pending workflow secrets')
@@ -112,19 +112,22 @@ const updateHistory = (history: EditorHistory, action: HistoryAction): EditorHis
   }
 }
 
-const serializeVisualDraft = (form: AutomationFormState) => {
+const defineVisualDraft = (form: AutomationFormState) => {
   try {
-    return buildYaml(form)
+    return buildDefinition(form)
   } catch {
     return null
   }
 }
 
+const serializeVisualDraft = (definition: AutomationDefinition | null) => definition && definitionToYaml(definition)
+
 export const useAutomationEditorHistory = (initialForm: AutomationFormState) => {
   const [history, dispatch] = useReducer(updateHistory, initialForm, initializeHistory)
   const { current, saved } = history
-  const visualYaml = useMemo(() => serializeVisualDraft(current.form), [current.form])
-  const savedVisualYaml = useMemo(() => serializeVisualDraft(saved.form), [saved.form])
+  const visualDefinition = useMemo(() => defineVisualDraft(current.form), [current.form])
+  const visualYaml = useMemo(() => serializeVisualDraft(visualDefinition), [visualDefinition])
+  const savedVisualYaml = useMemo(() => serializeVisualDraft(defineVisualDraft(saved.form)), [saved.form])
   const sameVisualDraft =
     visualYaml !== null && savedVisualYaml !== null
       ? visualYaml === savedVisualYaml
@@ -174,6 +177,7 @@ export const useAutomationEditorHistory = (initialForm: AutomationFormState) => 
 
   return {
     ...current,
+    visualDefinition,
     visualYaml,
     savedForm: saved.form,
     canRedo: history.redo.length > 0,

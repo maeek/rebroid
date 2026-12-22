@@ -16,6 +16,7 @@ import { defaultForm, defaultStep, type AutomationFormState } from './builder-ut
 import { useAutomationEditorHistory } from './use-automation-editor-history'
 import { useAutomationEditorSelection } from './use-automation-editor-selection'
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
+import { workflowFit } from './workflow-fit'
 import { WorkflowInputsProvider } from './workflow-input-settings'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -31,7 +32,7 @@ const previewCommands: AutomationCommand[] = getAutomationActionDefinitions().ma
   description: action.description ?? '',
   requiredPermissions: [],
   administratorOnly: false,
-  needs: ['android'],
+  needs: action.category === 'Power' ? ['state'] : ['android'],
   inputSchema:
     action.uses === 'debug.log' ? { type: 'object', properties: { message: { type: 'string' } } } : { type: 'object' },
   outputs: [summaryOutput],
@@ -73,7 +74,7 @@ export const WorkflowEditorPreview = ({
         }
   )
   const history = useAutomationEditorHistory(initialForm)
-  const { form, yamlOpen, yamlDraft, visualYaml, commitEditorChange, changeEditorView } = history
+  const { form, yamlOpen, yamlDraft, visualDefinition, visualYaml, commitEditorChange, changeEditorView } = history
   const referenceIssues = useMemo(
     () => collectStepReferenceIssues(form.steps, previewCommands, form.inputs),
     [form.steps, form.inputs]
@@ -88,6 +89,7 @@ export const WorkflowEditorPreview = ({
   return (
     <WorkflowEditorWorkspace
       title={form.name.trim() || t('newWorkflow')}
+      runsOn={workflowFit(visualDefinition, previewCommands)?.runsOn}
       onRename={name => updateForm({ name })}
       runAction={workflowId ? <RunWorkflowOnDevice workflow={{ id: workflowId, name: form.name }} /> : undefined}
       actions={

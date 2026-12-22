@@ -53,7 +53,8 @@
     "editorLabel": "Workflow editor",
     "mode": "Editor mode",
     "visualMode": "Visual editor",
-    "yamlMode": "YAML"
+    "yamlMode": "YAML",
+    "runsOn": "{kinds, select, virtualMachine {Runs on virtual machines} both {Runs on devices and virtual machines} other {Runs on devices}}"
   },
   "aiDraft": {
     "title": "Draft workflow with AI",

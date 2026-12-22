@@ -63,6 +63,13 @@
     },
     "ai": {
       "run": "Run a device agent task"
+    },
+    "machine": {
+      "start": "Start machine",
+      "waitForState": "Wait for machine state",
+      "shutdown": "Shut down machine",
+      "restart": "Restart machine",
+      "forceOff": "Force off machine"
     }
   },
   "actionDescription": {
@@ -124,6 +131,13 @@
     },
     "ai": {
       "run": "Runs an AI harness that can call permitted automation tools to satisfy a prompt."
+    },
+    "machine": {
+      "start": "Starts the machine. Succeeds at once when it already runs. The guest may still be starting afterwards.",
+      "waitForState": "Waits until the machine is running, shut off, or its guest agent answers.",
+      "shutdown": "Asks the guest to shut down and does not wait until the machine is off.",
+      "restart": "Asks the guest to restart and does not wait until it is up again.",
+      "forceOff": "Turns the machine off at once, without a shutdown of the guest."
     }
   },
   "actionGroup": {
@@ -137,7 +151,8 @@
     "files": "Files",
     "network": "Network",
     "ai": "AI",
-    "debugging": "Debugging"
+    "debugging": "Debugging",
+    "power": "Power"
   },
   "operator": {
     "equals": "equals",

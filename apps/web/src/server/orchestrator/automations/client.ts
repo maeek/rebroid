@@ -29,6 +29,7 @@ import type {
   DraftAutomationYamlInput,
   RunAdHocAiAutomationInput,
   RunAutomationInput,
+  RunOnVirtualMachineInput,
   RunAutomationStepInput,
   SaveAutomationInput,
   SaveAutomationTriggerInput,
@@ -101,7 +102,11 @@ export const orchestratorAutomationsClient = {
     })
   },
 
-  run(ownerUserId: string, id: string, input: RunAutomationInput & { draftYaml?: string }) {
+  run(
+    ownerUserId: string,
+    id: string,
+    input: (RunAutomationInput | RunOnVirtualMachineInput) & { draftYaml?: string }
+  ) {
     return jsonRequest(
       `/automations/${encodePathSegment(id)}/runs`,
       'POST',

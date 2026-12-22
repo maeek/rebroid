@@ -164,6 +164,7 @@ describe('ChatTurnSaveWorkflowAction', () => {
         <AutomationEditorPage
           draftOwnerUserId='owner-1'
           initialCommands={[]}
+          targetKinds={['device']}
           canUseAi={false}
           canManageAi={false}
         />
@@ -219,6 +220,7 @@ describe('ChatTurnSaveWorkflowAction', () => {
         <AutomationEditorPage
           draftOwnerUserId='owner-1'
           initialCommands={[]}
+          targetKinds={['device']}
           canUseAi={false}
           canManageAi={false}
         />,

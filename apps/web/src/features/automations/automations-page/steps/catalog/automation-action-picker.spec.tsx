@@ -58,4 +58,22 @@ describe('AutomationActionPicker', () => {
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(input).toHaveValue('Write to run log')
   })
+
+  it('lists a step that is not offered only while it is the chosen one', async () => {
+    const listed = [commands[1], { ...commands[0], uses: 'machine.start', notOffered: true }]
+    const picker = (value: string) => (
+      <AutomationActionPicker
+        aria-label='Action'
+        commands={listed}
+        value={value}
+        onChange={() => undefined}
+      />
+    )
+    const { rerender } = render(picker('machine.start'))
+    expect(screen.getByRole('combobox', { name: 'Action' })).toHaveValue('Start machine')
+    rerender(picker('debug.log'))
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Action' }))
+    expect(await screen.findByRole('option', { name: /Write to run log/ })).toBeVisible()
+    expect(screen.queryByRole('option', { name: /Start machine/ })).toBeNull()
+  })
 })

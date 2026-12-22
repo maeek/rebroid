@@ -14,7 +14,7 @@ test('manages a schedule and one webhook connection from the named workflow', as
   await page.goto('/skeleton-contract-test?editor=workflow-starts')
   const starts = page.getByRole('region', { name: 'When it runs' })
   if ((page.viewportSize()?.width ?? Infinity) < 640) {
-    const runNow = page.getByRole('button', { name: 'Run on device', exact: true })
+    const runNow = page.getByRole('button', { name: 'Run workflow', exact: true })
     await expect(runNow).toBeVisible()
     const run = (await runNow.boundingBox())!
     const more = (await page.getByRole('button', { name: 'More workflow actions' }).boundingBox())!

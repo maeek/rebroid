@@ -20,6 +20,8 @@ type Option = {
   description?: string
   keywords?: string[]
   group?: string
+  /** Listed but not selectable. The description says why. */
+  disabled?: boolean
 }
 type OptionGroup = { label: string; items: string[] }
 type Props = {
@@ -76,6 +78,7 @@ export const SingleSelectCombobox = ({
       <Combobox.Item
         key={itemValue}
         value={itemValue}
+        disabled={option?.disabled}
         className={cn(
           'relative grid gap-0.5 px-3 py-2 pr-9 text-sm touch:text-base/6',
           selectableItemClassName,

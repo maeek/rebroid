@@ -31,9 +31,10 @@ export const createAutomationYamlCompletionProvider = ({
     const { contents: root } = parseDocument(model.getValue(), { prettyErrors: false })
     const context = automationYamlCompletionContext(model, position, root)
     const range = completionRange(monaco, position, linePrefix)
+    const offered = commands.filter(command => !command.notOffered)
     const suggestions = [
-      ...usesSuggestions(monaco, context, position, commands),
-      ...stepSkeletonSuggestions(t, monaco, context, position, commands),
+      ...usesSuggestions(monaco, context, position, offered),
+      ...stepSkeletonSuggestions(t, monaco, context, position, offered),
       ...tagSkeletonSuggestions(t, monaco, context, position),
       ...propertyValueSuggestions(monaco, model, position, root, linePrefix, range, commands, schema),
       ...propertyNameSuggestions(monaco, model, position, root, context, linePrefix, range, commands, schema)

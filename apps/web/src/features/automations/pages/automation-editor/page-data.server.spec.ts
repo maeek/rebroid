@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { loadWorkflowEditor } from './page-data.server'
 
@@ -8,6 +9,7 @@ vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi
 vi.mock('@/server/orchestrator/automations/client', () => ({
   orchestratorAutomationsClient: { get: vi.fn(), listCommands: vi.fn() }
 }))
+vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: vi.fn() }))
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(getCurrentUserContext).mockResolvedValue({
@@ -56,3 +58,47 @@ it('checks management access before either editor read', async () => {
   expect(orchestratorAutomationsClient.get).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.listCommands).not.toHaveBeenCalled()
 })
+
+it.each([
+  { on: ['feature.android'], targetKinds: ['device'], hidden: ['machine.start'], canUseAi: true },
+  { on: ['feature.virtual-machines'], targetKinds: ['virtual-machine'], hidden: ['android.tap'], canUseAi: false },
+  {
+    on: ['feature.android', 'feature.virtual-machines'],
+    targetKinds: ['device', 'virtual-machine'],
+    hidden: [],
+    canUseAi: true
+  }
+])(
+  'offers only steps that a kind of machine that is on can run: $on',
+  async ({ on, targetKinds, hidden, canUseAi }) => {
+    vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({
+      ownerUserId: 'owner',
+      isPlatformAdmin: false,
+      permissions: {
+        'automations:manage': true,
+        'automations:run-ai': true,
+        'virtual-machines:view': true,
+        'virtual-machines:start': true
+      }
+    })
+    const command = (uses: string, needs: string[]) => ({
+      uses,
+      needs,
+      requiredPermissions: [],
+      administratorOnly: false
+    })
+    vi.mocked(orchestratorAutomationsClient.listCommands, { partial: true, deep: true }).mockResolvedValue([
+      command('android.tap', ['android']),
+      command('machine.start', ['start']),
+      command('debug.log', [])
+    ])
+    vi.mocked(loadFeatureFlags, { partial: true, deep: true }).mockResolvedValue({
+      features: on.map(key => ({ key: key as 'feature.android', effective: true }))
+    })
+    const result = await loadWorkflowEditor()
+    if (!result.ok) throw new Error(result.error.message)
+    expect(result.data).toMatchObject({ targetKinds, canUseAi })
+    expect(result.data.initialCommands).toHaveLength(3)
+    expect(result.data.initialCommands.flatMap(({ uses, notOffered }) => (notOffered ? [uses] : []))).toEqual(hidden)
+  }
+)

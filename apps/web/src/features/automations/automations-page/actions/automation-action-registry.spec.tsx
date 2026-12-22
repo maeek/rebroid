@@ -57,7 +57,12 @@ const knownV1Uses = [
   'debug.log',
   'artifact.saveScreenshot',
   'vision.observe',
-  'vision.locate'
+  'vision.locate',
+  'machine.start',
+  'machine.waitForState',
+  'machine.shutdown',
+  'machine.restart',
+  'machine.forceOff'
 ]
 
 describe('automation action registry', () => {
@@ -104,6 +109,14 @@ describe('automation action registry', () => {
     expect(summarizeActionInput(t, 'android.inputText', { text: 'ab' })).toBe('2 znaki')
     expect(summarizeActionInput(t, 'android.wait', { durationMs: 1500 })).toBe('Czekaj 1,5 s')
     expect(summarizeActionInput(t, 'debug.log', { message: 'Gotowe' })).toBe('6 znaków')
+  })
+
+  it('completes and summarizes the wait for a machine', () => {
+    const input = normalizeActionInput('machine.waitForState', { state: 'shut-off' })
+    expect(input).toEqual({ state: 'shut-off', timeoutMs: 300_000 })
+    expect(summarizeActionInput(englishActionTranslator(), 'machine.waitForState', input)).toBe(
+      'Is shut off, up to 300 s'
+    )
   })
 
   it('normalizes imported swipe inputs to backend fields', () => {

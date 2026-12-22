@@ -145,6 +145,15 @@ const commands: AutomationCommand[] = [
 ]
 
 describe('automation YAML completions', () => {
+  it('leaves out commands that are not offered', () => {
+    const offered = commands.map(command => ({ ...command, notOffered: command.uses === 'android.swipe' }))
+    const labels = (value: string) =>
+      complete(value, value.split('\n').length, value.split('\n').at(-1)!.length + 1, offered).map(({ label }) => label)
+    expect(labels('uses: android.')).toEqual(['android.viewerCommand'])
+    expect(labels('spec:\n  steps:\n    - ')).not.toContain('android.swipe')
+    expect(labels('spec:\n  steps:\n    - ')).toContain('android.viewerCommand')
+  })
+
   it('suggests commands for a mapping uses property', () => {
     const suggestions = completeAtEnd('uses: android.', 1)
 
@@ -345,8 +354,8 @@ describe('automation YAML completions', () => {
   })
 })
 
-const complete = (value: string, lineNumber: number, column: number) => {
-  const provider = createAutomationYamlCompletionProvider({ monaco, commands, schema: {}, t })
+const complete = (value: string, lineNumber: number, column: number, offered = commands) => {
+  const provider = createAutomationYamlCompletionProvider({ monaco, commands: offered, schema: {}, t })
   const model = new TextModelStub(value)
   const readSource = vi.spyOn(model, 'getValue')
   const result = provider.provideCompletionItems(

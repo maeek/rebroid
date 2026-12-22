@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -15,12 +15,23 @@ import {
 } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { Notice } from '@/components/ui/notice'
+import { useFailureText } from '@/hooks/use-failure-text'
+import { toast } from '@/hooks/use-toast'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
+import { runOnVirtualMachineAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
-import { pagePath, withQuery } from '@/shared/navigation/path'
-import { useWorkflowTargetOptions, WorkflowTargetField, workflowTargetChoice } from './workflow-target-field'
+import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
+import { pagePath } from '@/shared/navigation/path'
+import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
+import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
+import { canRunOnMachine, useWorkflowRunTargets, WorkflowTargetField } from './workflow-target-field'
+import type { WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { Route } from 'next'
+
+const deviceWorkflowsHref = { managed: appResourceHref, external: externalDeviceHref }
 
 export function RunWorkflowOnDevice({
   workflow,
@@ -86,7 +97,7 @@ export function WorkflowDevicePicker({
         <DialogTitle>{t('title')}</DialogTitle>
         <DialogDescription>{t('description', { name: workflow.name })}</DialogDescription>
       </DialogHeader>
-      <WorkflowDeviceChoices
+      <WorkflowMachineChoices
         workflowId={workflow.id}
         close={close}
         onNavigate={onNavigate}
@@ -95,7 +106,7 @@ export function WorkflowDevicePicker({
   )
 }
 
-function WorkflowDeviceChoices({
+function WorkflowMachineChoices({
   workflowId,
   close,
   onNavigate
@@ -106,57 +117,91 @@ function WorkflowDeviceChoices({
 }) {
   const t = useTranslations('automationWorkflows')
   const router = useRouter()
+  const failureText = useFailureText()
   const [choice, setChoice] = useState('')
-  const options = useWorkflowTargetOptions(['workflow-run-targets', workflowId])
-  const targets = options.data?.targets ?? []
-  const target = targets.find(item => workflowTargetChoice(item) === choice)
-  const runnable = options.data?.workflows.some(item => item.id === workflowId)
+  const [running, setRunning] = useState(false)
+  const pending = useRef(false)
+  const options = useWorkflowRunTargets(['workflow-run-targets', workflowId])
+  const workflow = options.data?.workflows.find(item => item.id === workflowId)
+  const inputs = useManualRunInputs(workflow)
+  const target = options.data?.targets.find(
+    machine => workflowMachineKey(machine) === choice && canRunOnMachine(machine, workflow?.runsOn ?? [])
+  )
+  const ready = target && workflow && !options.isFetching && !options.error
   const navigate = (href: Route) => {
     close()
     afterClosingBackEntry(() => (onNavigate ?? router.push)(href))
   }
-  const continueToDevice = () => {
-    if (!target || !runnable || options.isFetching || options.error) return
-    const deviceHref = target.kind === 'managed' ? appResourceHref : externalDeviceHref
-    navigate(deviceHref(target.id, 'workflows', { launchWorkflow: workflowId }))
+  const run = async (machine: Extract<WorkflowRunMachine, { kind: 'virtual-machine' }>) => {
+    if (pending.current) return
+    pending.current = true
+    setRunning(true)
+    try {
+      const result = unwrapActionResult(
+        await runOnVirtualMachineAction(workflowId, {
+          target: { kind: machine.kind, hostId: machine.hostId, uuid: machine.id },
+          ...inputs.payload
+        })
+      )
+      if ('staleInputs' in result) {
+        inputs.setValues({})
+        toast({ title: t('testRun.runFailed'), description: t('testRun.staleInputs'), variant: 'danger' })
+        await options.refetch()
+        return
+      }
+      navigate(workflowTraceHref(workflowId, result.id))
+    } catch (error) {
+      toast({
+        title: t('testRun.runFailed'),
+        ...failureText.toastFields(error, t('testRun.runFailedFallback')),
+        variant: 'danger'
+      })
+    } finally {
+      pending.current = false
+      setRunning(false)
+    }
+  }
+  const submit = () => {
+    if (!ready) return
+    // A device has its own run form, with its profile and start options.
+    if (target.kind === 'virtual-machine') void run(target)
+    else navigate(deviceWorkflowsHref[target.kind](target.id, 'workflows', { launchWorkflow: workflowId }))
   }
   return (
     <>
       <WorkflowTargetField
         options={options}
-        value={choice}
+        runsOn={workflow?.runsOn ?? []}
+        value={target ? choice : ''}
         onValueChange={setChoice}
-        label={t('runOnDevice.targetLabel')}
-        placeholder={t('runOnDevice.targetPlaceholder')}
-        unavailable={runnable ? null : <Notice>{t('runOnDevice.unavailable')}</Notice>}
+        unavailable={workflow ? null : <Notice>{t('runOnDevice.unavailable')}</Notice>}
         empty={
           <Notice
-            title={t('runOnDevice.noDevicesTitle')}
-            description={t('runOnDevice.noDevicesDescription')}
+            title={t('targetField.emptyTitle')}
+            description={t('targetField.emptyDescription')}
           >
             <Button
               type='button'
               variant='outline'
-              onClick={() => navigate(withQuery(pagePath('/machines'), { source: 'managed' }))}
+              onClick={() => navigate(pagePath('/machines'))}
             >
-              {t('inventory.managed')}
+              {t('targetField.openMachines')}
             </Button>
-            {options.data?.canBrowseExternal && (
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => navigate(withQuery(pagePath('/machines'), { source: 'external' }))}
-              >
-                {t('inventory.external')}
-              </Button>
-            )}
           </Notice>
         }
       />
+      {target?.kind === 'virtual-machine' ? (
+        <WorkflowRunInputs
+          inputs={workflow?.inputs}
+          configuredSecrets={workflow?.configuredSecrets}
+          values={inputs.values}
+          onChange={inputs.setValues}
+        />
+      ) : null}
       <DialogActions
-        submitLabel={t('runOnDevice.review')}
-        disabled={!target || !runnable || options.isFetching || !!options.error}
-        onSubmit={continueToDevice}
+        submitLabel={target?.kind === 'virtual-machine' ? t('testRun.run') : t('runOnDevice.review')}
+        disabled={!ready || running}
+        onSubmit={submit}
       />
     </>
   )

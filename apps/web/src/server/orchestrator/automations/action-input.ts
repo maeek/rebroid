@@ -1,4 +1,5 @@
 import { AUTOMATION_AI_RUN_MAX_TIMEOUT_MS } from '@rebroid/core/automation/ai-run'
+import { virtualMachineTargetSchema } from '@rebroid/core/automation/targets'
 import {
   isWorkflowInputKey,
   maxWorkflowInputs,
@@ -11,6 +12,7 @@ import type {
   RunAdHocAiAutomationInput,
   RunAutomationInput,
   RunAutomationStepInput,
+  RunOnVirtualMachineInput,
   SaveAutomationTriggerInput,
   SuggestAdHocAiPromptsInput
 } from '@/shared/contracts/automation'
@@ -106,6 +108,13 @@ export const runWorkflowInput = z.strictObject({
   useCurrentProfile: z.boolean().optional(),
   shortcutInvocation: z.never().optional()
 }) satisfies z.ZodType<RunAutomationInput>
+
+/** Every field of a device run is unknown here, so a profile or a start option is refused by name. */
+export const runOnVirtualMachineInput = z.strictObject({
+  target: virtualMachineTargetSchema,
+  inputRevision: workflowRevision.optional(),
+  inputs: workflowInputValues.optional()
+}) satisfies z.ZodType<RunOnVirtualMachineInput>
 
 const toolNames = z.array(z.string().max(120)).max(500)
 

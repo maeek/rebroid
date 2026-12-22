@@ -8,9 +8,9 @@ import { externalDevicesConfigured } from '../external-devices/configured'
 import { readWhileOn } from '../features'
 import { orchestratorVirtualMachinesClient } from '../virtual-machines/client'
 import type { WorkflowMachine } from '@/shared/contracts/automation'
-import type { VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 import type { MachineKindId } from '@/shared/model/machines/machine-kinds'
 
+type VirtualMachineList = Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.listMachines>>
 type WorkflowUser = Parameters<typeof listApplicationNames>[0] & { permissions: PermissionMap }
 
 const externalDevicesOn = () =>
@@ -23,19 +23,19 @@ export const listExternalWorkflowDevices = async (user: WorkflowUser, includeDis
   return devices.filter(device => device.ownerUserId === user.ownerUserId)
 }
 
-/** The virtual machines the account can see. Every one for an administrator, also those without an owner. */
-export const listVisibleVirtualMachines = async (user: WorkflowUser): Promise<VirtualMachineSummary[]> => {
-  if (!virtualMachineAbilities(user.permissions, user.isPlatformAdmin).view) return []
+const noMachines: VirtualMachineList = { hosts: [], machines: [] }
+
+/** The virtual machines the account can see: its own, or every one for an administrator, also without an owner. */
+export const readVisibleVirtualMachines = async (user: WorkflowUser) => {
+  if (!virtualMachineAbilities(user.permissions, user.isPlatformAdmin).view) return noMachines
   return readWhileOn(
     'feature.virtual-machines',
-    async () =>
-      (
-        await orchestratorVirtualMachinesClient.listMachines({
-          userId: user.ownerUserId,
-          scope: user.isPlatformAdmin ? 'all' : 'owner'
-        })
-      ).machines,
-    []
+    () =>
+      orchestratorVirtualMachinesClient.listMachines({
+        userId: user.ownerUserId,
+        scope: user.isPlatformAdmin ? 'all' : 'owner'
+      }),
+    noMachines
   )
 }
 
@@ -44,7 +44,7 @@ const readMachines: Record<MachineKindId, (user: WorkflowUser) => Promise<Workfl
   external: async user =>
     (await listExternalWorkflowDevices(user)).map(({ id, name }) => ({ id, name, kind: 'external' })),
   'virtual-machine': async user =>
-    (await listVisibleVirtualMachines(user))
+    (await readVisibleVirtualMachines(user)).machines
       .filter(machine => machine.ownerUserId !== null)
       .map(machine => ({
         kind: 'virtual-machine',

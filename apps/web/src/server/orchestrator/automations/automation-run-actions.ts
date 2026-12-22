@@ -25,6 +25,7 @@ import {
   automationId,
   runAdHocAiInput,
   runAutomationStepInput,
+  runOnVirtualMachineInput,
   runWorkflowInput,
   workflowDraftYaml,
   shortcutOnlyRunMessage,
@@ -35,9 +36,35 @@ import type {
   RunAdHocAiAutomationInput,
   RunAutomationInput,
   RunAutomationStepInput,
+  RunOnVirtualMachineInput,
   SuggestAdHocAiPromptsInput
 } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
+
+type AutomationUser = Awaited<ReturnType<typeof requireAutomationUser>>
+
+/** Requests a run. Inputs that changed since the form was read are an answer, so the form can ask for them again. */
+const requestRun = (ownerUserId: string, id: string, input: Parameters<typeof orchestratorAutomationsClient.run>[2]) =>
+  orchestratorAutomationsClient.run(ownerUserId, id, input).catch((error: unknown) => {
+    if (
+      error instanceof OrchestratorRequestError &&
+      error.status === 409 &&
+      error.details?.code === 'workflow_inputs_changed'
+    ) {
+      return { staleInputs: true } as const
+    }
+    throw error
+  })
+
+/** Running unsaved changes needs editing as well as running. */
+const readDraftDefinition = async (user: AutomationUser, yaml: string) => {
+  assertAutomationPermission(user, 'automations:manage')
+  const validation = await orchestratorAutomationsClient.validateYaml(yaml)
+  if (!validation.definition) {
+    throw new PublicActionError(validation.errors[0] ?? 'Fix the workflow before testing it.', { code: 'validation' })
+  }
+  return validation.definition
+}
 
 export const runAutomationAction = async (workflowId: string, request: RunAutomationInput) =>
   runSafeAction(
@@ -49,16 +76,7 @@ export const runAutomationAction = async (workflowId: string, request: RunAutoma
       )
       const user = await requireAutomationUser('automations:run')
       const automation = await requireRunnableWorkflow(user, id, input, { manualRun: true })
-      const run = await orchestratorAutomationsClient.run(user.ownerUserId, id, input).catch((error: unknown) => {
-        if (
-          error instanceof OrchestratorRequestError &&
-          error.status === 409 &&
-          error.details?.code === 'workflow_inputs_changed'
-        ) {
-          return { staleInputs: true } as const
-        }
-        throw error
-      })
+      const run = await requestRun(user.ownerUserId, id, input)
       if ('staleInputs' in run) return run
       revalidatePath(pagePath('/automations/workflows'))
       revalidatePath(pagePath('/automations/workflows/[id]', { id }))
@@ -87,34 +105,13 @@ export const runAutomationFromEditorAction = async (workflowId: string, request:
         { fieldMessages: { 'input.shortcutInvocation': shortcutOnlyRunMessage } }
       )
       const user = await requireAutomationUser('automations:run')
-      let definition: AutomationDefinition | undefined
-      if (yaml !== undefined) {
-        assertAutomationPermission(user, 'automations:manage')
-        const validation = await orchestratorAutomationsClient.validateYaml(yaml)
-        if (!validation.definition) {
-          throw new PublicActionError(validation.errors[0] ?? 'Fix the workflow before testing it.', {
-            code: 'validation'
-          })
-        }
-        definition = validation.definition
-      }
+      const definition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
       const external = await assertTargetApplication(input.targetDeviceId)
       const readyAttachment = external?.connection.state === 'ready' ? external.connection.attachmentId : null
       const target =
         readyAttachment && input.attachmentId === undefined ? { ...input, attachmentId: readyAttachment } : input
       const automation = await requireRunnableWorkflow(user, id, target, { manualRun: true, definition })
-      const run = await orchestratorAutomationsClient
-        .run(user.ownerUserId, id, { ...target, ...(yaml !== undefined && { draftYaml: yaml }) })
-        .catch((error: unknown) => {
-          if (
-            error instanceof OrchestratorRequestError &&
-            error.status === 409 &&
-            error.details?.code === 'workflow_inputs_changed'
-          ) {
-            return { staleInputs: true } as const
-          }
-          throw error
-        })
+      const run = await requestRun(user.ownerUserId, id, { ...target, ...(yaml !== undefined && { draftYaml: yaml }) })
       if ('staleInputs' in run) return run
       revalidatePath(pagePath('/automations/workflows/[id]', { id }))
       recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
@@ -127,6 +124,42 @@ export const runAutomationFromEditorAction = async (workflowId: string, request:
       return run
     },
     { fallbackMessage: 'Workflow could not be started.', logLabel: 'Run workflow from editor failed' }
+  )
+
+/**
+ * Runs a workflow on a virtual machine, or the editor's unsaved YAML in its place. The orchestrator decides whether the
+ * account owns the machine and whether its feature is on; here the steps are checked for this kind of machine.
+ */
+export const runOnVirtualMachineAction = async (
+  workflowId: string,
+  request: RunOnVirtualMachineInput,
+  draft?: string
+) =>
+  runSafeAction(
+    async () => {
+      const { id, input, yaml } = parseActionInput(
+        z.object({ id: automationId, input: runOnVirtualMachineInput, yaml: workflowDraftYaml.optional() }),
+        { id: workflowId, input: request, yaml: draft }
+      )
+      const user = await requireAutomationUser('automations:run')
+      assertAutomationPermission(user, 'virtual-machines:view')
+      const draftDefinition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
+      const automation = await orchestratorAutomationsClient.get(user.ownerUserId, id)
+      await assertDefinitionPermissions(user, draftDefinition ?? automation.definition, 'virtual-machine')
+      const run = await requestRun(user.ownerUserId, id, { ...input, ...(yaml !== undefined && { draftYaml: yaml }) })
+      if ('staleInputs' in run) return run
+      revalidatePath(pagePath('/automations/workflows'))
+      revalidatePath(pagePath('/automations/workflows/[id]', { id }))
+      recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
+        runId: run.id,
+        ...(yaml !== undefined && { draft: true }),
+        targetKind: run.targetKind,
+        targetHostId: run.targetHostId,
+        targetDeviceId: run.targetDeviceId
+      })
+      return run
+    },
+    { fallbackMessage: 'Workflow could not be started.', logLabel: 'Run workflow on a virtual machine failed' }
   )
 
 /**

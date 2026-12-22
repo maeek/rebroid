@@ -12,11 +12,18 @@ import { PageTrail } from '@/shared/ui/page/page-trail'
 import { WorkspaceSearchSlot } from '@/shared/ui/workspace-search/header-slot'
 import { handleEditorHistoryShortcut, type useAutomationEditorHistory } from './use-automation-editor-history'
 import styles from './workflow-editor-workspace.module.css'
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
+
+const runsOnText = (kinds: readonly WorkflowTargetKind[]) => {
+  if (kinds.length > 1) return 'both'
+  return kinds[0] === 'virtual-machine' ? 'virtualMachine' : 'device'
+}
 
 export const WorkflowEditorWorkspace = ({
   title,
   actions,
   runAction,
+  runsOn = [],
   children,
   yamlOpen,
   disabled = false,
@@ -28,6 +35,8 @@ export const WorkflowEditorWorkspace = ({
   actions: ReactNode
   /** Runs the workflow; sits beside undo and redo. */
   runAction?: ReactNode
+  /** The kinds of machine that can run the workflow. */
+  runsOn?: readonly WorkflowTargetKind[]
   children: ReactNode
   yamlOpen: boolean
   disabled?: boolean
@@ -114,6 +123,14 @@ export const WorkflowEditorWorkspace = ({
               </span>
             }
           />
+          {runsOn.length ? (
+            <p
+              data-workflow-runs-on=''
+              className='text-sm text-foreground-muted xl:ml-3 xl:shrink-0 xl:border-l xl:border-border xl:pl-3'
+            >
+              {t('runsOn', { kinds: runsOnText(runsOn) })}
+            </p>
+          ) : null}
         </div>
         <div
           role='group'

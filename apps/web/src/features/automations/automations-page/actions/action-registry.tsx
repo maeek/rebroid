@@ -34,6 +34,13 @@ import { pullFileAction } from './files/pull-file.action'
 import { pushFileAction } from './files/push-file.action'
 import { failAction } from './flow/fail.action'
 import { stopAction } from './flow/stop.action'
+import {
+  forceOffMachineAction,
+  restartMachineAction,
+  shutdownMachineAction,
+  startMachineAction
+} from './machine/power.action'
+import { waitForMachineStateAction } from './machine/wait-for-state.action'
 import { allowCidrAction } from './network/allow-cidr.action'
 import { clearAllowedCidrsAction } from './network/clear-allowed-cidrs.action'
 import { removeAllowedCidrAction } from './network/remove-allowed-cidr.action'
@@ -88,6 +95,11 @@ const actionDefinitions = [
   saveScreenshotAction,
   visionObserveAction,
   visionLocateAction,
+  startMachineAction,
+  waitForMachineStateAction,
+  shutdownMachineAction,
+  restartMachineAction,
+  forceOffMachineAction,
   aiRunAction
 ] satisfies AutomationActionDefinition[]
 

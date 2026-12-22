@@ -291,5 +291,16 @@
     "deny": "Odmawiaj",
     "allowListed": "Zezwalaj na polecenia z listy",
     "maxActions": "Maksymalna liczba akcji"
+  },
+  "waitForState": {
+    "label": "Czekaj, aż maszyna",
+    "running": "Będzie uruchomiona",
+    "shutOff": "Będzie wyłączona",
+    "guestAgent": "Odpowie przez agenta gościa",
+    "runningDescription": "System gościa może się jeszcze uruchamiać.",
+    "shutOffDescription": "Maszyna po awarii liczy się jako wyłączona.",
+    "guestAgentDescription": "System gościa się uruchomił, a jego agent odpowiada.",
+    "timeLimit": "Limit czasu",
+    "summary": "{state}, do {seconds, number} s"
   }
 }

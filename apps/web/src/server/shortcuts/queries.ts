@@ -82,8 +82,13 @@ export async function readWorkflowShortcuts() {
   )
 }
 
-export async function readShortcutOptions(scope: ShortcutScope): Promise<ShortcutOptions> {
-  const user = await shortcutUser()
+export const readShortcutOptions = async (scope: ShortcutScope) => shortcutOptionsFor(await shortcutUser(), scope)
+
+/** The workflows of an account and the devices it can run them on. */
+export async function shortcutOptionsFor(
+  user: Awaited<ReturnType<typeof shortcutUser>>,
+  scope: ShortcutScope
+): Promise<ShortcutOptions> {
   const [workflows, managed, external] = await Promise.all([
     orchestratorAutomationsClient.listRunnableOptions(user.ownerUserId),
     scope === 'external' ? [] : listGalleryRows(user.ownerUserId),

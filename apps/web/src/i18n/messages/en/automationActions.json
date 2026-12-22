@@ -291,5 +291,16 @@
     "deny": "Deny",
     "allowListed": "Allow listed commands",
     "maxActions": "Maximum actions"
+  },
+  "waitForState": {
+    "label": "Wait until the machine",
+    "running": "Is running",
+    "shutOff": "Is shut off",
+    "guestAgent": "Has a guest agent that answers",
+    "runningDescription": "The guest system may still be starting.",
+    "shutOffDescription": "A crashed machine counts as shut off.",
+    "guestAgentDescription": "The guest system has started and its agent is reachable.",
+    "timeLimit": "Time limit",
+    "summary": "{state}, up to {seconds, number} s"
   }
 }

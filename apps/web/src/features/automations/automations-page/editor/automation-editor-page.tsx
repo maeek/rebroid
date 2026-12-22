@@ -38,7 +38,7 @@ import {
   automationToForm,
   buildYaml,
   defaultForm,
-  preferredWorkflowAction,
+  firstWorkflowAction,
   definitionToForm,
   type AutomationFormState,
   type AutomationStepForm
@@ -49,6 +49,7 @@ import { useAutomationEditorHistory } from './use-automation-editor-history'
 import { useAutomationEditorSelection } from './use-automation-editor-selection'
 import { downloadWorkflowYaml, useAutomationWorkflowFiles } from './use-automation-workflow-files'
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
+import { shownTargetKinds, workflowFit } from './workflow-fit'
 import { WorkflowInputsProvider } from './workflow-input-settings'
 import { WorkflowStartSection } from './workflow-starts'
 import type { AutomationEditorPageProps, WorkflowLastRun } from './types'
@@ -60,6 +61,7 @@ export function AutomationEditorPage({
   starts,
   draftOwnerUserId,
   initialCommands,
+  targetKinds,
   canUseAi,
   canRun = false,
   canManageAi
@@ -71,13 +73,14 @@ export function AutomationEditorPage({
   const [initialForm] = useState(() =>
     initialAutomation
       ? automationToForm(initialAutomation)
-      : defaultForm(preferredWorkflowAction(initialCommands, 'android.viewerCommand') ?? null, t('newWorkflow'))
+      : defaultForm(firstWorkflowAction(initialCommands) ?? null, t('newWorkflow'))
   )
   const history = useAutomationEditorHistory(initialForm)
   const {
     form,
     yamlOpen,
     yamlDraft,
+    visualDefinition,
     visualYaml,
     commitEditorChange,
     changeEditorView,
@@ -89,6 +92,7 @@ export function AutomationEditorPage({
     () => collectStepReferenceIssues(form.steps, initialCommands, form.inputs),
     [form.steps, initialCommands, form.inputs]
   )
+  const visualFit = useMemo(() => workflowFit(visualDefinition, initialCommands), [visualDefinition, initialCommands])
   const { resetSelectionForSteps, selectedStepKey, setSelectedStepKey, setYamlStepKey, yamlStepKey } =
     useAutomationEditorSelection(form.steps)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -134,11 +138,15 @@ export function AutomationEditorPage({
     yamlDraft,
     visualYaml,
     hasBrokenReferences: referenceIssues.size > 0,
+    fitsNoMachine: Boolean(visualFit?.conflict),
     saving,
     validateImmediately: incomingDraft?.yaml === yamlDraft,
     changeEditorView
   })
   const { currentYaml, yamlForSaveOrExport, toggleYamlEditor, visualError, yamlError, yamlPending } = draft
+  const fit = yamlOpen ? workflowFit(draft.validatedDefinition, initialCommands) : visualFit
+  const runsOn = fit?.runsOn ?? automation?.runsOn ?? []
+  const shownKinds = shownTargetKinds(runsOn, targetKinds)
   const saveInFlight = useRef(false)
   const saveFeedback = useSaveFeedback(currentYaml)
   const navigation = useUnsavedNavigation({
@@ -350,6 +358,7 @@ export function AutomationEditorPage({
       <TestWorkflowOnDevice
         workflow={automation}
         inputs={form.inputs}
+        runsOn={runsOn}
         unsaved={hasUnsavedChanges}
         draftYaml={currentYaml}
         open={reviewRunOpen}
@@ -380,6 +389,7 @@ export function AutomationEditorPage({
     <>
       <WorkflowEditorWorkspace
         title={title}
+        runsOn={shownKinds}
         onRename={name => updateForm({ name })}
         runAction={runAction}
         actions={
@@ -471,6 +481,7 @@ export function AutomationEditorPage({
                   startChips={startChips}
                   steps={form.steps}
                   referenceIssues={referenceIssues}
+                  conflict={visualFit?.conflict}
                   commands={initialCommands}
                   selectedStepKey={selectedStepKey}
                   yamlStepKey={yamlStepKey}

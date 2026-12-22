@@ -219,7 +219,9 @@
     "brokenReferences": "{count, plural, one {# krok ma nieprawidłowe odwołania} few {# kroki mają nieprawidłowe odwołania} many {# kroków ma nieprawidłowe odwołania} other {# kroku ma nieprawidłowe odwołania}}",
     "invalidStepsHidden": "Niektóre nieprawidłowe kroki są ukryte. Popraw YAML przed zapisaniem.",
     "brokenReferencesDescription": "Wybierz krok, którego to dotyczy, i popraw jego odwołania przed zapisaniem.",
-    "issueStep": "{step} ({id})"
+    "issueStep": "{step} ({id})",
+    "noMachineTitle": "Żadna maszyna nie wykona wszystkich kroków",
+    "noMachine": "„{deviceStep}” wymaga urządzenia, a „{machineStep}” maszyny wirtualnej."
   },
   "condition": {
     "groupsHint": "Wszystkie reguły w grupie muszą pasować. Wystarczy, że pasuje dowolna grupa.",

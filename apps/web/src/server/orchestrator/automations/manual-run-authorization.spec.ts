@@ -7,7 +7,8 @@ import { draftWorkflowFromAdHocRunAction } from './automation-management-actions
 import {
   runAdHocAiAutomationAction,
   runAutomationAction,
-  runAutomationFromEditorAction
+  runAutomationFromEditorAction,
+  runOnVirtualMachineAction
 } from './automation-run-actions'
 import { runAutomationTriggerAction } from './automation-trigger-actions'
 import { orchestratorAutomationsClient } from './client'
@@ -208,5 +209,65 @@ it("runs from the editor on the external device's current verified connection", 
   expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', {
     targetDeviceId: 'target',
     attachmentId: currentAttachment
+  })
+})
+
+const uuid = '7d1c0c5e-0000-4000-8000-000000000001'
+const onVirtualMachine = { target: { kind: 'virtual-machine' as const, hostId: 'lab', uuid } }
+
+it('runs on a virtual machine only with the permission of every step on that kind', async () => {
+  const command = (uses: string, needs: string[]) => ({
+    uses,
+    needs,
+    requiredPermissions: [],
+    administratorOnly: false
+  })
+  vi.mocked(orchestratorAutomationsClient.listCommands, { partial: true, deep: true }).mockResolvedValue([
+    command('machine.start', ['start']),
+    command('android.tap', ['android'])
+  ])
+  const steps = (uses: string) =>
+    vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
+      id: 'workflow',
+      definition: { spec: { steps: [{ id: 'step', uses, with: {} }] } }
+    } as never)
+  const run = () => runOnVirtualMachineAction('workflow', onVirtualMachine)
+  steps('machine.start')
+  const refused = { ok: false, error: { status: 403 } }
+  await expect(run()).resolves.toMatchObject(refused)
+  signIn({ 'automations:run': true, 'virtual-machines:view': true })
+  await expect(run()).resolves.toMatchObject(refused)
+  signIn({ 'automations:run': true, 'virtual-machines:view': true, 'virtual-machines:start': true })
+  steps('android.tap')
+  await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'validation' } })
+  expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
+  steps('machine.start')
+  await expect(run()).resolves.toMatchObject({ ok: true })
+  expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', onVirtualMachine)
+  expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
+})
+
+it('refuses profile and start options for a virtual machine', async () => {
+  signIn({ 'automations:run': true, 'virtual-machines:view': true })
+  const options = { ...onVirtualMachine, startPolicy: 'start-if-needed' }
+  await expect(runOnVirtualMachineAction('workflow', options)).resolves.toMatchObject({
+    ok: false,
+    error: { status: 400 }
+  })
+  expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
+})
+
+it('needs the manage permission to run an unsaved draft on a virtual machine', async () => {
+  signIn({ 'automations:run': true, 'virtual-machines:view': true })
+  const run = () => runOnVirtualMachineAction('workflow', onVirtualMachine, 'kind: AndroidAutomation')
+  await expect(run()).resolves.toMatchObject({ ok: false, error: { status: 403 } })
+  signIn({ 'automations:run': true, 'automations:manage': true, 'virtual-machines:view': true })
+  vi.mocked(orchestratorAutomationsClient.validateYaml, { partial: true }).mockResolvedValue({
+    definition: { spec: { steps: [] } } as never
+  })
+  await expect(run()).resolves.toMatchObject({ ok: true })
+  expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', {
+    ...onVirtualMachine,
+    draftYaml: 'kind: AndroidAutomation'
   })
 })

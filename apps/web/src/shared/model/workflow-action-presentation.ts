@@ -1,6 +1,7 @@
 export const automationActionGroups = [
   'Flow control',
   'Device & apps',
+  'Power',
   'Touch & gestures',
   'Text & clipboard',
   'Timing',
@@ -18,6 +19,7 @@ type Group = (typeof automationActionGroups)[number]
 export const automationActionGroupKeys: Readonly<Record<Group, string>> = {
   'Flow control': 'flowControl',
   'Device & apps': 'deviceApps',
+  Power: 'power',
   'Touch & gestures': 'touchGestures',
   'Text & clipboard': 'textClipboard',
   Timing: 'timing',
@@ -41,6 +43,11 @@ export const automationActionPresentation: Readonly<Partial<Record<string, Prese
   'android.listPackages': ['Device & apps', 'List installed apps', 'package IDs'],
   'android.getSetting': ['Device & apps', 'Read Android setting', 'namespace'],
   'android.adbShell': ['Device & apps', 'Run ADB shell command', 'terminal'],
+  'machine.start': ['Power', 'Start machine', 'power on boot turn on virtual machine VM'],
+  'machine.waitForState': ['Power', 'Wait for machine state', 'running shut off guest agent virtual machine VM'],
+  'machine.shutdown': ['Power', 'Shut down machine', 'power off stop turn off virtual machine VM'],
+  'machine.restart': ['Power', 'Restart machine', 'reboot virtual machine VM'],
+  'machine.forceOff': ['Power', 'Force off machine', 'power off stop kill virtual machine VM'],
   'android.tapText': ['Touch & gestures', 'Tap text', 'click label accessibility'],
   'android.tapNormalized': ['Touch & gestures', 'Tap relative position', 'percent screen coordinates'],
   'android.swipeNormalized': ['Touch & gestures', 'Swipe', 'direction relative position scroll up down left right'],

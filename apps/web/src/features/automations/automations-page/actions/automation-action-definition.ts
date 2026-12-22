@@ -3,7 +3,7 @@ import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { MessageKeys, Messages, NestedKeyOf, useTranslations } from 'next-intl'
 
 export type AutomationActionCategory =
-  'Device' | 'Touch' | 'Text' | 'Files' | 'Network' | 'Assertions' | 'Flow' | 'Debug' | 'Vision' | 'AI'
+  'Device' | 'Power' | 'Touch' | 'Text' | 'Files' | 'Network' | 'Assertions' | 'Flow' | 'Debug' | 'Vision' | 'AI'
 
 export type AutomationActionIconKey =
   | 'alert'
@@ -20,6 +20,8 @@ export type AutomationActionIconKey =
   | 'keyboard'
   | 'message'
   | 'network'
+  | 'play'
+  | 'power'
   | 'route'
   | 'rotate'
   | 'screenshot'

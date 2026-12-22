@@ -13,6 +13,7 @@ import { buildYaml, defaultStep, definitionToForm, type AutomationStepForm } fro
 import { WorkflowInputSettings } from './workflow-input-settings'
 import type { Automation, AutomationCommand, AutomationValidation } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -22,7 +23,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn(), getBff: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({
-  runAutomationFromEditorAction: vi.fn()
+  runAutomationFromEditorAction: vi.fn(),
+  runOnVirtualMachineAction: vi.fn()
 }))
 vi.mock('@/server/orchestrator/automations/automation-management-actions', () => ({
   saveAutomationAction: vi.fn()
@@ -102,12 +104,17 @@ const savedWorkflow = {
   updatedAt: '2026-01-01T00:00:00.000Z'
 } satisfies Automation
 
-const renderEditor = (initialAutomation?: Automation, commands: AutomationCommand[] = []) =>
+const renderEditor = (
+  initialAutomation?: Automation,
+  commands: AutomationCommand[] = [],
+  targetKinds: WorkflowTargetKind[] = ['device']
+) =>
   render(
     <FeatureFlagsProvider manifest={null}>
       <AutomationEditorPage
         initialAutomation={initialAutomation}
         initialCommands={commands}
+        targetKinds={targetKinds}
         canUseAi={false}
         canManageAi={false}
       />
@@ -465,6 +472,7 @@ it('tests unsaved changes on a device without saving or leaving the editor', asy
         <AutomationEditorPage
           initialAutomation={savedWorkflow}
           initialCommands={[]}
+          targetKinds={['device']}
           canRun
           canUseAi={false}
           canManageAi={false}
@@ -477,7 +485,7 @@ it('tests unsaved changes on a device without saving or leaving the editor', asy
   fireEvent.change(input, { target: { value: name } })
   fireEvent.keyDown(input, { key: 'Enter' })
   fireEvent.click(screen.getByRole('button', { name: 'Test draft' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Test draft on a device' })
+  const dialog = await screen.findByRole('dialog', { name: 'Test draft' })
   const run = within(dialog).getByRole('button', { name: 'Test draft' })
   // The device used for the last test is chosen again.
   await waitFor(() => expect(run).toBeEnabled())
@@ -489,6 +497,52 @@ it('tests unsaved changes on a device without saving or leaving the editor', asy
   expect(yaml).toContain(name)
   expect(saveAutomationAction).not.toHaveBeenCalled()
   expect(screen.getByRole('heading', { name })).toBeVisible()
+})
+
+const command = (uses: string, needs: string[], notOffered = false): AutomationCommand => ({
+  uses,
+  label: uses,
+  description: '',
+  requiredPermissions: [],
+  administratorOnly: false,
+  needs,
+  notOffered,
+  inputSchema: {},
+  outputs: [],
+  editor: { inputDefaults: {}, inputFieldOrder: [], yamlSnippetFields: [] }
+})
+
+it('starts a new workflow with the machine when only virtual machines are on', async () => {
+  vi.mocked(saveAutomationAction).mockResolvedValue(actionError({ code: 'validation', message: 'Stop here' }))
+  renderEditor(
+    undefined,
+    [
+      command('android.viewerCommand', ['android'], true),
+      command('debug.log', []),
+      command('machine.start', ['start'])
+    ],
+    ['virtual-machine']
+  )
+  expect(screen.getByText('Runs on virtual machines')).toBeVisible()
+  fireEvent.click(saveButton())
+  await waitFor(() => expect(saveAutomationAction).toHaveBeenCalled())
+  expect(vi.mocked(saveAutomationAction).mock.calls[0][1].yaml).toContain('uses: machine.start')
+})
+
+it('does not save steps that no single machine can run', () => {
+  const mixed: AutomationDefinition = {
+    ...definition,
+    spec: {
+      steps: [
+        { id: 'start', uses: 'machine.start', with: {} },
+        { id: 'tap', uses: 'android.tap', with: {} }
+      ]
+    }
+  }
+  const commands = [command('machine.start', ['start']), command('android.tap', ['android'])]
+  renderEditor({ ...savedWorkflow, definition: mixed }, commands, ['device', 'virtual-machine'])
+  expect(saveButton()).toBeDisabled()
+  expect(screen.queryByText(/^Runs on/)).toBeNull()
 })
 
 it('undoes and redoes with the keyboard after a click on the canvas leaves focus on the page', () => {

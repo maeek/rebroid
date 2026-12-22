@@ -60,7 +60,7 @@ const runEventTypeSchema = z.enum([
   'heartbeat'
 ])
 
-export const automationCommandSchema = contractObject<AutomationCommand>()({
+export const automationCommandSchema = contractObject<Omit<AutomationCommand, 'notOffered'>>()({
   uses: z.string(),
   label: z.string(),
   description: z.string(),

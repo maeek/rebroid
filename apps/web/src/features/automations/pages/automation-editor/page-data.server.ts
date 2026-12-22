@@ -6,10 +6,14 @@ import {
   requireAutomationUser
 } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
+import { runsOnKind } from '@/server/orchestrator/automations/target-permissions'
 import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
+import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { enabledTargetKinds } from '@/shared/model/workflows/workflow-machine'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import {
@@ -94,21 +98,28 @@ export const loadWorkflowEditor = (id?: string) =>
     async () => {
       const user = await requireAutomationUser('automations:manage')
       const initialAutomation = id === undefined ? null : await getWorkflow(user.ownerUserId, id)
-      const [initialCommands, starts] = await Promise.all([
+      const [commands, manifest, starts] = await Promise.all([
         listPermittedAutomationCommands(user),
+        loadFeatureFlags(),
         initialAutomation
           ? runSafeAction(() => loadWorkflowStarts(user, initialAutomation), {
               logLabel: 'Load workflow triggers and latest run'
             })
           : undefined
       ])
+      const targetKinds = enabledTargetKinds(feature => isFeatureEffective(manifest, feature))
       return {
         initialAutomation,
         starts,
         canRun: hasPermission(user.permissions, 'automations:run'),
-        initialCommands,
+        initialCommands: commands.map(command => ({
+          ...command,
+          notOffered: !targetKinds.some(kind => runsOnKind(kind, command))
+        })),
+        targetKinds,
         draftOwnerUserId: id === undefined ? user.ownerUserId : undefined,
-        canUseAi: hasPermission(user.permissions, 'automations:run-ai'),
+        // AI drafts steps for devices only.
+        canUseAi: targetKinds.includes('device') && hasPermission(user.permissions, 'automations:run-ai'),
         canManageAi: user.isPlatformAdmin
       }
     },

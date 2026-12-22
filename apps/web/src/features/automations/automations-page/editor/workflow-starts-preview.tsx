@@ -102,6 +102,7 @@ export function WorkflowStartsPreview({ empty = false }: { empty?: boolean }) {
       canUseAi={false}
       canManageAi={false}
       initialCommands={[]}
+      targetKinds={['device']}
     />
   )
 }
