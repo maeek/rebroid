@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { OperationDeadline } from '../../../common/operation-deadline';
 import { DockerContainerLifecycleService } from '../../containers/services/docker-container-lifecycle.service';
 import type { DockerEngineService } from '../../engine/services/docker-engine.service';
@@ -66,18 +67,29 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
   const execInContainerWithOutput = jest
     .fn()
     .mockResolvedValue({ stdout: 'device', stderr: '', exitCode: 0 });
+  const revokeDisplaySessions = jest.fn();
+  const flags = { android: false, engine: true };
   const service = new DockerSidecarService(
     config,
     engine,
     lifecycle,
     { execInContainerWithOutput } as unknown as DockerContainerExecService,
-    { waitForReady } as unknown as DockerSidecarApiService,
+    {
+      waitForReady,
+      revokeDisplaySessions,
+    } as unknown as DockerSidecarApiService,
     network,
     {
       ensureImage: jest.fn().mockResolvedValue(undefined),
     } as unknown as DockerSidecarImageService,
+    {
+      isEnabled: () => flags.android,
+      isInstalled: () => flags.engine,
+    } as never,
   );
   return {
+    flags,
+    revokeDisplaySessions,
     service,
     container,
     listContainers,
@@ -88,6 +100,81 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
     execInContainerWithOutput,
   };
 };
+
+describe('viewer revocation', () => {
+  const failure = (cause: object) =>
+    new RequestRejectedError('conflict', 'Display sidecar failed.', undefined, {
+      cause: new TypeError('fetch failed', { cause }),
+    });
+  const refused = failure(
+    Object.assign(new Error('connect ECONNREFUSED'), { syscall: 'connect' }),
+  );
+  const reset = failure(
+    Object.assign(new Error('read ECONNRESET'), { syscall: 'read' }),
+  );
+  const answered = new RequestRejectedError(
+    'conflict',
+    'Display sidecar API returned 500.',
+  );
+  const nothing = { released: 0 };
+
+  it('asks a sidecar that runs, whether or not Android is on', async () => {
+    const { service, flags, revokeDisplaySessions, listContainers } = setup();
+    revokeDisplaySessions.mockResolvedValue({ released: 2 });
+    for (flags.android of [true, false])
+      await expect(service.revokeDisplaySessions(['a'])).resolves.toEqual({
+        released: 2,
+      });
+    expect(listContainers).not.toHaveBeenCalled();
+  });
+
+  it('has nothing to revoke while Android is off and no sidecar runs', async () => {
+    const stopped = setup(undefined, false);
+    stopped.revokeDisplaySessions.mockRejectedValue(refused);
+    await expect(stopped.service.revokeDisplaySessions(['a'])).resolves.toEqual(
+      nothing,
+    );
+
+    const absent = setup();
+    absent.revokeDisplaySessions.mockRejectedValue(refused);
+    absent.listContainers.mockResolvedValue([]);
+    await expect(absent.service.revokeDisplaySessions(['a'])).resolves.toEqual(
+      nothing,
+    );
+
+    const noEngine = setup();
+    noEngine.flags.engine = false;
+    noEngine.revokeDisplaySessions.mockRejectedValue(refused);
+    await expect(
+      noEngine.service.revokeDisplaySessions(['a']),
+    ).resolves.toEqual(nothing);
+    expect(noEngine.listContainers).not.toHaveBeenCalled();
+  });
+
+  it('keeps failing while a session could be left', async () => {
+    const running = setup();
+    running.revokeDisplaySessions.mockRejectedValue(refused);
+    await expect(running.service.revokeDisplaySessions(['a'])).rejects.toBe(
+      refused,
+    );
+
+    const { service, flags, revokeDisplaySessions, listContainers } = setup(
+      undefined,
+      false,
+    );
+    for (const error of [reset, answered]) {
+      revokeDisplaySessions.mockRejectedValue(error);
+      await expect(service.revokeDisplaySessions(['a'])).rejects.toBe(error);
+    }
+    revokeDisplaySessions.mockRejectedValue(refused);
+    const silent = new Error('engine is silent');
+    listContainers.mockRejectedValueOnce(silent);
+    await expect(service.revokeDisplaySessions(['a'])).rejects.toBe(silent);
+
+    flags.android = true;
+    await expect(service.revokeDisplaySessions(['a'])).rejects.toBe(refused);
+  });
+});
 
 describe('display sidecar discovery', () => {
   it('creates a sidecar that does not route between device networks', async () => {

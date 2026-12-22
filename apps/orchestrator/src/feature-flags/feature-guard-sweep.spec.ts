@@ -91,7 +91,8 @@ const sweep: FeatureGuardSweepEntry[] = [
     'External viewer administration',
     ExternalViewerAdministrationController,
     'feature.android',
-    null,
+    // Not the revocation, which must finish while Android is off.
+    ['list', 'release'],
   ],
 ];
 

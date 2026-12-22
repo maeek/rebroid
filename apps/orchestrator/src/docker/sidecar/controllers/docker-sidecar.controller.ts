@@ -47,6 +47,8 @@ export class DockerSidecarController {
     return this.sidecar.listDisplaySessions();
   }
 
+  /** Not behind the feature flag: a revocation must finish while Android is off. */
+  @RequiresFeature()
   @Post('sessions/revoke')
   @HttpCode(200)
   @ApiOperation({

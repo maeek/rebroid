@@ -59,6 +59,7 @@ const setup = () => {
     api,
     {} as DockerSidecarNetworkService,
     {} as DockerSidecarImageService,
+    {} as never,
   );
   return { getBoundedContainerLogs, service };
 };

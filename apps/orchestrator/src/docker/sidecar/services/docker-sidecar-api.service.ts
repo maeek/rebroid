@@ -290,6 +290,8 @@ export class DockerSidecarApiService
       throw new RequestRejectedError(
         'conflict',
         `Display sidecar API is not reachable: ${this.engine.errorMessage(error)}`,
+        undefined,
+        { cause: error },
       );
     });
 

@@ -23,6 +23,7 @@ const envKeys = [
   'BACKUPS_DIR',
   'DATABASE_PATH',
   'DISPLAY_SIDECAR_AUTO_START',
+  'DISPLAY_SIDECAR_INTERNAL_BASE_URL',
   'DOCKER_HOST',
   'DOCKER_SOCKET_PATH',
   'FIREWALL_POLICY_BOOTSTRAP',
@@ -66,6 +67,8 @@ describe('AppModule', () => {
     process.env.RUNTIME_LOGS_DIR = join(temporaryDirectory, 'logs');
     process.env.ORCHESTRATOR_SHARED_SECRET = 'test-secret';
     process.env.DISPLAY_SIDECAR_AUTO_START = 'false';
+    // Nothing listens there, so a request is refused at once.
+    process.env.DISPLAY_SIDECAR_INTERNAL_BASE_URL = 'http://127.0.0.1:65535';
     process.env.FIREWALL_POLICY_BOOTSTRAP = 'false';
     process.env.DOCKER_SOCKET_PATH = join(temporaryDirectory, 'docker.sock');
     delete process.env.DOCKER_HOST;
@@ -171,6 +174,74 @@ describe('AppModule', () => {
     });
     expect(revoked.statusCode).toBe(200);
     expect(revoked.json()).toEqual({ revoked: 0 });
+  });
+
+  it('serves the pages that are not about Docker, and account revocation, without a container engine', async () => {
+    engine?.close();
+    engine = null;
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication<NestFastifyApplication>(
+      createFastifyAdapter(),
+    );
+    await configureFastifyPlatform(app);
+    await app.init();
+    const headers = { 'x-orchestrator-secret': 'test-secret' };
+    const get = (url: string) => app!.inject({ method: 'GET', url, headers });
+    const post = (url: string, payload: object) =>
+      app!.inject({ method: 'POST', url: `/api/v1${url}`, headers, payload });
+
+    // Docker and Android are on by default, so a deployment that lost its socket is not ready.
+    expect((await get('/health/ready')).json()).toMatchObject({ ok: false });
+    expect(
+      (
+        await post('/features/usage-setup', {
+          revision: 0,
+          selection: ['virtual-machines'],
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect((await get('/health/ready')).json()).toMatchObject({ ok: true });
+
+    for (const url of [
+      '/platform/system-resources',
+      '/platform/system-resources/capacity',
+      '/platform/logging/entries',
+    ]) {
+      const response = await get(`/api/v1${url}`);
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        unavailable: 'feature_unsupported',
+      });
+    }
+    expect((await get('/api/v1/diagnostics')).json()).toMatchObject({
+      ok: true,
+      docker: false,
+      services: { docker: { ok: false, status: 'disabled' } },
+    });
+    expect(
+      (await get('/api/v1/scheduled-tasks/actions'))
+        .json<{ type: string }[]>()
+        .filter(({ type }) => type.startsWith('prune_')),
+    ).toEqual([]);
+
+    // Run history reads the database alone; the device names beside it belong to Android.
+    const history = await post('/automations/runs/history/search', {
+      ownerUserId: 'alice',
+    });
+    expect(history.statusCode).toBe(200);
+    expect(history.json()).toMatchObject({ items: [] });
+
+    const owners = { ownerUserIds: ['alice'] };
+    for (const url of [
+      '/platform/display-sidecar/sessions/revoke',
+      '/devices/external/viewer-sessions/revoke',
+    ]) {
+      const response = await post(url, owners);
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ released: 0 });
+    }
   });
 
   it('serves the backup API behind the shared secret', async () => {

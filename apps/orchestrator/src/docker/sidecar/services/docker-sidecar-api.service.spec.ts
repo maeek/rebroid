@@ -65,6 +65,19 @@ describe('DockerSidecarApiService', () => {
       } as never,
     );
 
+  it('keeps why the sidecar could not be reached, which decides whether a revocation is done', async () => {
+    const refused = new TypeError('fetch failed', {
+      cause: Object.assign(new Error('connect ECONNREFUSED'), {
+        syscall: 'connect',
+      }),
+    });
+    global.fetch = jest.fn().mockRejectedValue(refused);
+    await expect(service().revokeDisplaySessions(['a'])).rejects.toMatchObject({
+      rejection: 'conflict',
+      cause: refused,
+    });
+  });
+
   it('authenticates requests and validates generated response shapes', async () => {
     const fetchMock = jest
       .fn()

@@ -13,6 +13,7 @@ describeFeatureGuardSweep('Docker module feature guards', [
     'Display sidecar administration',
     DockerSidecarController,
     'feature.android',
-    null,
+    // Not the revocation, which must finish while Android is off.
+    ['health', 'repair', 'listSessions', 'releaseSession'],
   ],
 ]);

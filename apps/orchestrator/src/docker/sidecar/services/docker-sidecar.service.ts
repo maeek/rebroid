@@ -1,5 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { connectionNeverMade } from '../../../common/errors/connection-never-made';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
+import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
 import type { OperationDeadline } from '../../../common/operation-deadline';
@@ -64,6 +66,7 @@ export class DockerSidecarService
     private readonly sidecarApi: DockerSidecarApiService,
     private readonly sidecarNetwork: DockerSidecarNetworkService,
     private readonly sidecarImages: DockerSidecarImageService,
+    private readonly features: FeatureFlagsService,
   ) {
     this.displaySidecarContainerId = this.config.get<string>(
       'app.displaySidecar.containerId',
@@ -324,8 +327,32 @@ export class DockerSidecarService
     return this.sidecarApi.listDisplaySessions();
   }
 
-  revokeDisplaySessions(ownerUserIds: readonly string[]) {
-    return this.sidecarApi.revokeDisplaySessions(ownerUserIds);
+  /**
+   * Sessions live in the sidecar's memory. While Android is off, a sidecar that cannot be connected to and is known not
+   * to run has none left to revoke. Any other failure stays a failure, so the caller tries again.
+   */
+  async revokeDisplaySessions(ownerUserIds: readonly string[]) {
+    try {
+      return await this.sidecarApi.revokeDisplaySessions(ownerUserIds);
+    } catch (error) {
+      if (
+        this.features.isEnabled('feature.android') ||
+        !connectionNeverMade(error) ||
+        (await this.mayBeRunning())
+      )
+        throw error;
+      return { released: 0 };
+    }
+  }
+
+  private async mayBeRunning() {
+    if (!this.features.isInstalled('feature.docker')) return false;
+    const sidecar = await this.findSidecar();
+    if (!sidecar) return false;
+    const inspect =
+      sidecar.inspect ??
+      (await this.lifecycle.inspectContainer(sidecar.container.id));
+    return inspect.State?.Running !== false;
   }
 
   async releaseDisplaySession(id: string) {

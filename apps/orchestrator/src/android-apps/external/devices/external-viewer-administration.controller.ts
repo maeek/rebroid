@@ -94,6 +94,8 @@ export class ExternalViewerAdministrationController {
     return presentSession(await this.broker.releaseViewer(id), null);
   }
 
+  /** Not behind the feature flag: a revocation must finish while Android is off. */
+  @RequiresFeature()
   @Post('revoke')
   @HttpCode(200)
   @ApiBody({ type: ExternalViewerOwnersDto })
