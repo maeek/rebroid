@@ -10,7 +10,10 @@ import {
   type DockerHealthPort,
 } from '../../docker/contracts/docker-health.port';
 import type { FeatureSupport } from '../../feature-flags/contracts/feature-support-probe';
-import { ANDROID_FEATURE } from '../../feature-flags/feature-flag.registry';
+import {
+  ANDROID_FEATURE,
+  DOCKER_FEATURE,
+} from '../../feature-flags/feature-flag.registry';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 
 /** How long the engine may take to describe itself. */
@@ -43,6 +46,8 @@ export class AndroidFeatureSupportService
   }
 
   async support(signal: AbortSignal): Promise<FeatureSupport> {
+    if (!this.features.isInstalled(DOCKER_FEATURE))
+      return { status: 'available', message: '' };
     // An unsuitable runtime still starts devices in many setups, so it is a note, not unsupported.
     const note = await this.docker.runtimeSuitabilityNote({
       signal,
