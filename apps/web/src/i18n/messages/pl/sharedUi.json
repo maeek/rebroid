@@ -277,6 +277,7 @@
   },
   "runProgress": {
     "checkingTarget": "Sprawdzanie aplikacji i profilu…",
+    "checkingVirtualMachine": "Sprawdzanie maszyny wirtualnej…",
     "startingApp": "Uruchamianie aplikacji…",
     "waitingForAndroid": "Oczekiwanie na Androida…",
     "connectingDevice": "Łączenie z urządzeniem…",
@@ -284,6 +285,10 @@
     "runningStep": "Wykonywanie kroku · {step}",
     "running": "Wykonywanie przepływu pracy…",
     "stopping": "Zatrzymywanie przepływu pracy…"
+  },
+  "runFailure": {
+    "machineDenied": "Odmówiono dostępu przepływowi pracy",
+    "machineDeniedDescription": "Przepływ pracy nie może użyć tej maszyny wirtualnej albo jednego ze swoich poleceń. Maszyna wirtualna i przepływ pracy muszą mieć tego samego właściciela."
   },
   "runEvents": {
     "toolStarted": "Używanie: {tool}",

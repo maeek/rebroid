@@ -9,8 +9,9 @@ import { Notice } from '@/components/ui/notice'
 import { TabsList, TabsPanel, TabsRoot, TabsTrigger } from '@/components/ui/tabs'
 import { useWorkflowStepLabel } from '@/i18n/catalog'
 import { useFormatters } from '@/lib/use-formatters'
-import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
+import { workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
 import { AutomationRunEventsPanel } from '@/shared/ui/automation/automation-run-live-events'
+import { useRunAuthorizationFailure } from '@/shared/ui/automation/use-run-authorization-failure'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
@@ -47,7 +48,7 @@ export function AutomationRunTrace({
   const { feed, active, stopping, stop, stopError } = useWorkflowRunUpdates(run, tab === 'events', refresh)
   const failureIndex = run.stepResults.findIndex(step => step.status === 'failed')
   const failedStep = run.stepResults[failureIndex]
-  const authorizationFailure = workflowAuthorizationFailure(run.failureCode)
+  const authorizationFailure = useRunAuthorizationFailure(run.failureCode, run.targetKind)
   const clearStepFocus = useCallback(() => setJumpToFailure(false), [])
   const showStepOcrEvents = useCallback((step: { stepId: string; path?: string | null }) => {
     setOcrStep(step)

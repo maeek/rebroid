@@ -113,6 +113,29 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
   const stateOf = async (ref: MachineRef) =>
     (await world.model.readFresh(ref)).machine.state;
 
+  it('names the machine it checks, not the app and profile of a device', async () => {
+    const onPhase = jest.fn().mockResolvedValue(undefined);
+    await provider().prepare({
+      target: { kind: 'virtual-machine', ...machines.db },
+      ownerUserId: 'alice',
+      definition,
+      runId: 'run-1',
+      workflowName: 'Nightly',
+      authorization,
+      signal: new AbortController().signal,
+      admitWork: (operation) => operation(),
+      onPhase,
+    });
+    expect(onPhase.mock.calls).toEqual([
+      [
+        {
+          phase: 'checking-virtual-machine',
+          message: 'Checking the virtual machine.',
+        },
+      ],
+    ]);
+  });
+
   describe('whose machine', () => {
     it('takes the machine of the owner of the workflow, and stores its host', async () => {
       await expect(admit(machines.db)).resolves.toEqual({

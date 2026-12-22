@@ -138,7 +138,7 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     signal.throwIfAborted();
     this.assertUsable(machine);
     await onPhase?.({
-      phase: 'checking-target',
+      phase: 'checking-virtual-machine',
       message: 'Checking the virtual machine.',
     });
     const authorize = (during?: AbortSignal, command?: string) =>

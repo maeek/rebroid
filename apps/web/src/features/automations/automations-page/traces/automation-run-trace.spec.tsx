@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { AutomationRunTrace } from './automation-run-trace'
-import type { AutomationRun } from '@/shared/contracts/automation'
+import type { AutomationRun, AutomationRunEvent } from '@/shared/contracts/automation'
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 
@@ -96,5 +96,56 @@ describe('workflow trace cancellation', () => {
     expect(await screen.findByText('Could not stop the run')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Stop run' })).toBeEnabled()
     expect(refresh).not.toHaveBeenCalled()
+  })
+})
+
+describe('a run on a virtual machine', () => {
+  const machineRun: AutomationRun = {
+    ...run,
+    targetKind: 'virtual-machine',
+    targetHostId: 'lab',
+    targetProfileMode: null,
+    startedAt: null
+  }
+  const event = (type: AutomationRunEvent['type'], data: AutomationRunEvent['data']): AutomationRunEvent => ({
+    id: 'event-1',
+    runId: run.id,
+    ownerUserId: 'owner',
+    sequence: 1,
+    type,
+    stepId: null,
+    parentStepId: null,
+    message: 'Event',
+    data,
+    createdAt: '2026-11-01T00:00:01Z'
+  })
+  const show = (shown: AutomationRun, events: AutomationRunEvent[]) => {
+    vi.mocked(getBff).mockResolvedValue({ events, hasMore: false })
+    render(
+      <AutomationRunTrace
+        run={shown}
+        refresh={vi.fn()}
+        showTargetId={false}
+      />
+    )
+  }
+
+  it('says that the virtual machine is checked, not an app and its profile', async () => {
+    show({ ...machineRun, status: 'queued' }, [event('run.preparing', { phase: 'checking-virtual-machine' })])
+    expect(await screen.findByText('Checking the virtual machine…')).toBeVisible()
+  })
+
+  it.each([
+    ['virtual-machine' as const, /may not use this virtual machine/],
+    ['managed' as const, /Check your access to the app, the selected profile/]
+  ])('explains denied access to a %s in the summary and in the events', async (targetKind, text) => {
+    const failed = { ...machineRun, targetKind, status: 'failed' as const, failureCode: 'authorization_rejected' }
+    show(failed, [event('run.failed', { code: 'authorization_rejected' })])
+    expect(screen.getByText('Workflow access was denied')).toBeVisible()
+    expect(screen.getByText(text)).toBeVisible()
+    fireEvent.click(screen.getByRole('tab', { name: 'Events' }))
+    const log = within(await screen.findByRole('log'))
+    fireEvent.click(await log.findByText('Workflow access was denied'))
+    expect(log.getByText(text)).toBeVisible()
   })
 })

@@ -7,12 +7,13 @@ import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/u
 import { Notice } from '@/components/ui/notice'
 import { cn } from '@/lib/utils'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
-import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
+import { workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
 import { WorkflowOcrExchangeDetails } from '@/shared/ui/automation/workflow-ocr-exchange-details'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { JsonViewer } from '@/shared/ui/json-viewer'
 import { StateView } from '@/shared/ui/state-view'
 import { VirtualCardGrid, virtualCardGridThreshold } from '@/shared/ui/virtual-card-grid'
+import { useRunAuthorizationFailure } from './use-run-authorization-failure'
 import type { useAutomationRunEvents } from './use-automation-run-events'
 import type { AutomationRun, AutomationRunEvent } from '@/shared/contracts/automation'
 
@@ -73,20 +74,21 @@ const RunEventDetails = ({
 
 const ExpandableRunEvent = ({
   event,
-  startedAt,
+  run,
   open,
   onToggle
 }: {
   event: AutomationRunEvent
-  startedAt: string | null
+  run: Pick<AutomationRun, 'startedAt' | 'targetKind'>
   open: boolean
   onToggle: (id: string, open: boolean) => void
 }) => {
   const t = useTranslations('sharedUi.runEvents')
   const failed = event.type === 'run.failed'
-  const authorizationFailure = failed ? workflowAuthorizationFailure(event.data.code) : undefined
+  const authorizationFailure = useRunAuthorizationFailure(failed ? event.data.code : undefined, run.targetKind)
   const label =
-    authorizationFailure?.title ?? (failed ? workflowRunFailureMessage(event.message, startedAt) : eventLabel(t, event))
+    authorizationFailure?.title ??
+    (failed ? workflowRunFailureMessage(event.message, run.startedAt) : eventLabel(t, event))
   return (
     <Disclosure
       className='group border-b border-surface-border/50'
@@ -146,7 +148,7 @@ export function AutomationRunEventsPanel({
   ocrStep,
   onClearOcrStep
 }: {
-  run: Pick<AutomationRun, 'id' | 'startedAt'>
+  run: Pick<AutomationRun, 'id' | 'startedAt' | 'targetKind'>
   feed: ReturnType<typeof useAutomationRunEvents>
   ocrStep?: { stepId: string; path?: string | null }
   onClearOcrStep?: () => void
@@ -178,7 +180,7 @@ export function AutomationRunEventsPanel({
     <ExpandableRunEvent
       key={event.id}
       event={event}
-      startedAt={run.startedAt}
+      run={run}
       open={openEvents.has(event.id)}
       onToggle={(id, open) => {
         setOpenEvents(current => {

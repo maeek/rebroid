@@ -277,6 +277,7 @@
   },
   "runProgress": {
     "checkingTarget": "Checking app and profile…",
+    "checkingVirtualMachine": "Checking the virtual machine…",
     "startingApp": "Starting app…",
     "waitingForAndroid": "Waiting for Android…",
     "connectingDevice": "Connecting device…",
@@ -284,6 +285,10 @@
     "runningStep": "Running step · {step}",
     "running": "Running workflow…",
     "stopping": "Stopping workflow…"
+  },
+  "runFailure": {
+    "machineDenied": "Workflow access was denied",
+    "machineDeniedDescription": "The workflow may not use this virtual machine or one of its commands. The virtual machine and the workflow must have the same owner."
   },
   "runEvents": {
     "toolStarted": "Using {tool}",
