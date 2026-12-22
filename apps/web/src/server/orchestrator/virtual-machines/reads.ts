@@ -1,3 +1,4 @@
+import { updateMachineDefinitionSchema } from '@rebroid/core/virtual-machines/definition'
 import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -6,7 +7,6 @@ import { orchestratorDiagnosticsClient } from '@/server/orchestrator/diagnostics
 import { vmHostHealth } from '@/shared/model/virtual-machines/vm-host-health'
 import { authorizeVirtualMachines } from './caller'
 import { orchestratorVirtualMachinesClient as client } from './client'
-import { definitionChangeSchema } from './definition-change-input'
 import { machineTuningStorageClient } from './machine-tuning-storage-client'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
@@ -87,7 +87,7 @@ export const readMachineDefinition = async (hostIdParam: string, uuidParam: stri
  */
 export const previewMachineDefinition = async (hostIdParam: string, uuidParam: string, change: unknown) => {
   const { caller } = await authorizeVirtualMachines('admin')
-  const input = parseRouteInput(definitionChangeSchema, change, 'Review the definition change and try again.')
+  const input = parseRouteInput(updateMachineDefinitionSchema, change, 'Review the definition change and try again.')
   return client.previewDefinition(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'), input)
 }
 

@@ -107,6 +107,27 @@ describe('updateVirtualMachineDefinitionAction', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['change.tuning.bootOrder', { tuning: { bootOrder: 'x'.repeat(16_385) } }],
+    ['change.devices.0.more', { devices: [{ op: 'remove', id: 'disk:vda', more: 1 }] }],
+    ['change.resources.more', { resources: { vcpus: 1, memoryMiB: 512, more: 1 } }]
+  ])('names %s when it is not allowed', async (field, part) => {
+    expect(await updateVirtualMachineDefinitionAction(hostId, uuid, { ...change, ...part } as never)).toMatchObject({
+      ok: false,
+      error: { code: 'validation', fieldErrors: { [field]: [expect.any(String)] } }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('takes a stored tuning value that is longer than a change may send', async () => {
+    const tuning = { bootOrder: 'x'.repeat(16_385) }
+    answer({ ...updated, tuning })
+    expect(await updateVirtualMachineDefinitionAction(hostId, uuid, change)).toMatchObject({
+      ok: true,
+      data: { tuning }
+    })
+  })
+
   it('maps the refused parts to field errors keyed by device and field', async () => {
     answer(
       {

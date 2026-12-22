@@ -37,10 +37,10 @@ const wrongTypeOf = (value: unknown): unknown =>
 /** `value` with one thing in it changed, once for everything `change` changes. */
 const variants = (
   value: unknown,
-  change: (part: unknown) => unknown,
+  change: (part: unknown, path: string) => unknown,
   path = 'value',
 ): Changed[] => {
-  const own = change(value);
+  const own = change(value, path);
   const found: Changed[] =
     own === undefined ? [] : [{ what: path, value: own }];
   if (!isObject(value) && !Array.isArray(value)) return found;
@@ -73,6 +73,12 @@ const accepted = (schema: z.ZodType, changed: Changed[]): string[] =>
 const longestList = (operation: string) =>
   /^machineTuning\.pin/.test(operation) ? 4_096 : 1_024;
 
+/** A tuning value can be a boot order, which names every device. */
+const longestText = (text: string, path: string) => {
+  if (text.startsWith('<')) return 2 * 1024 * 1024;
+  return path.includes('.tuning.') ? 16_384 : 4_096;
+};
+
 describe.each(table)('$name', ({ name, spec, args, result }) => {
   it('takes its arguments as they are', () => {
     expect(inputOf(spec).parse(args)).toStrictEqual(args);
@@ -88,10 +94,9 @@ describe.each(table)('$name', ({ name, spec, args, result }) => {
   });
 
   it('refuses text and lists that are too long', () => {
-    const long = variants(args, (part) => {
+    const long = variants(args, (part, path) => {
       if (typeof part === 'string') {
-        const limit = part.startsWith('<') ? 2 * 1024 * 1024 : 4_096;
-        return part.padEnd(limit + 1, 'x');
+        return part.padEnd(longestText(part, path) + 1, 'x');
       }
       return Array.isArray(part)
         ? Array(longestList(name) + 1).fill(part[0])
@@ -151,6 +156,18 @@ it('takes a pin of 4,096 host CPUs', () => {
   ] as const) {
     expect(inputOf(spec).safeParse(args).success).toBe(true);
   }
+});
+
+it('takes a definition tuning value of 16,384 characters', () => {
+  const change = {
+    expectedRevision: 'a'.repeat(64),
+    tuning: { bootOrder: 'x'.repeat(16_384) },
+    devices: [],
+  };
+  const args = [{ hostId: 'h1', uuid: 'u1' }, change];
+  const { preview, apply } = libvirtOperations.machineDefinition;
+  expect(inputOf(preview).safeParse(args).success).toBe(true);
+  expect(inputOf(apply).safeParse(args).success).toBe(true);
 });
 
 it('leaves UUIDs, names and ranges to the adapter', () => {

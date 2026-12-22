@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { deviceKinds } from '@rebroid/core/virtual-machines/limits'
 import {
   IconDatabase,
   IconDeviceDesktop,
@@ -22,7 +23,6 @@ import {
   useResponsiveDialogMode
 } from '@/components/ui/responsive-dialog'
 import { cn } from '@/lib/utils'
-import { deviceKinds } from '@/shared/model/virtual-machines/device-kinds'
 import { deviceCategories } from '../domain-facts'
 import { categories, kindOf, type DeviceChoice } from './device-catalog'
 

@@ -1,6 +1,6 @@
 /**
- * Limits that forms, path checks and the request schemas share. This file has
- * no zod, so browser code can import it.
+ * Limits and names that forms, path checks and the request schemas share. This
+ * file has no zod, so browser code can import it.
  */
 
 /** A snapshot, checkpoint or storage pool made in Rebroid: letters, digits, dot, dash and underscore, starting with a letter or digit. */
@@ -26,3 +26,47 @@ export const isHostPath = (path: string) =>
 /** A host path that libvirt can write an image or a backup to. */
 export const isHostWritePath = (path: string) =>
   path !== "/" && isHostPath(path);
+
+/** What a user may put on a machine. */
+export const machineMetadataLimits = {
+  maxTags: 20,
+  maxTagLength: 32,
+  maxNoteLength: 2_000,
+  maxDisplayNameLength: 64,
+  maxUserIdLength: 200,
+} as const;
+
+/** The devices of a definition. */
+export const deviceKinds = [
+  "disk",
+  "interface",
+  "graphics",
+  "controller",
+  "filesystem",
+  "input",
+  "sound",
+  "serial",
+  "parallel",
+  "console",
+  "channel",
+  "hostdev",
+  "video",
+  "watchdog",
+  "smartcard",
+  "redirdev",
+  "tpm",
+  "rng",
+  "panic",
+  "vsock",
+  "audio",
+  "hub",
+  "redirfilter",
+  "shmem",
+  "memory",
+  "crypto",
+  "memballoon",
+  "nvram",
+  "iommu",
+  "pstore",
+  "lease",
+] as const;

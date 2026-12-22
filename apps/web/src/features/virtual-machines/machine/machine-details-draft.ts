@@ -1,4 +1,4 @@
-import { machineMetadataLimits } from '@/shared/model/virtual-machines/machine-metadata-limits'
+import { machineMetadataLimits } from '@rebroid/core/virtual-machines/limits'
 import type { VirtualMachineMetadataInput, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 import type { MachineIconKey } from '@rebroid/core/machines/icons'
 

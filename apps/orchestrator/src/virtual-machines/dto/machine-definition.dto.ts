@@ -3,32 +3,19 @@ import {
   ApiPropertyOptional,
   type SchemaObject,
 } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-  ArrayMaxSize,
-  IsArray,
-  IsIn,
-  IsInt,
-  IsObject,
-  IsOptional,
-  IsString,
-  Matches,
-  MaxLength,
-  ValidateNested,
-} from 'class-validator';
-import {
-  definitionDeviceKinds,
-  type DefinitionAppliesAt,
-  type DefinitionDeviceKind,
-  type DefinitionFields,
-  type DefinitionDeviceOperation,
-  type MachineDefinition,
-  type MachineDefinitionChange,
+import type { UpdateMachineDefinition } from '@rebroid/core/virtual-machines/definition';
+import { deviceKinds } from '@rebroid/core/virtual-machines/limits';
+import type {
+  DefinitionAppliesAt,
+  DefinitionDeviceKind,
+  DefinitionFields,
+  DefinitionDeviceOperation,
+  MachineDefinition,
+  MachineDefinitionChange,
 } from '@rebroid/libvirt-adapter/contracts';
 import type { MachineDefinitionUpdate } from '../definition/machine-definition.service';
 
 const appliesAt = ['next-start', 'already'] as const;
-const operations = ['add', 'update', 'remove'] as const;
 
 const fieldsSchema: { type: 'object'; additionalProperties: SchemaObject } = {
   type: 'object',
@@ -50,8 +37,8 @@ export class MachineDefinitionDeviceDto {
   })
   id!: string;
 
-  @ApiProperty({ enum: definitionDeviceKinds })
-  kind!: DefinitionDeviceKind;
+  @ApiProperty({ enum: deviceKinds })
+  kind!: (typeof deviceKinds)[number];
 
   @ApiProperty({ description: 'One line that names the device.' })
   summary!: string;
@@ -74,8 +61,6 @@ export class MachineDefinitionDto {
     type: 'object',
     additionalProperties: { type: 'string' },
   })
-  @IsOptional()
-  @IsObject()
   tuning?: Record<string, string>;
 
   @ApiProperty({
@@ -128,105 +113,8 @@ export const machineDefinitionUpdateDto = ({
   appliesAt: when,
 });
 
-export class MachineDefinitionResourcesInputDto {
-  @ApiProperty({ description: 'From 1 to 512.' })
-  @IsInt()
-  vcpus!: number;
-
-  @ApiProperty({ description: 'From 16 to 4194304 MiB.' })
-  @IsInt()
-  memoryMiB!: number;
-}
-
-export class MachineDeviceOperationDto {
-  @ApiProperty({ enum: operations })
-  @IsIn(operations)
-  op!: (typeof operations)[number];
-
-  @ApiPropertyOptional({
-    description:
-      'The id of the device to `update` or `remove`, as read. For `add`: a name for the draft that errors refer to (`new:<index>` without one).',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  id?: string;
-
-  @ApiPropertyOptional({
-    enum: definitionDeviceKinds,
-    description: 'The kind of the device to `add`.',
-  })
-  @IsOptional()
-  @IsIn(definitionDeviceKinds)
-  kind?: DefinitionDeviceKind;
-
-  @ApiPropertyOptional({
-    ...fieldsSchema,
-    description:
-      'Fields for disks, interfaces and graphics. Other kinds require XML. An `update` changes only the fields it names; an `add` starts from the kind’s defaults. The id field (disk `target`, interface `mac`) is set when adding and cannot change.',
-  })
-  @IsOptional()
-  @IsObject()
-  fields?: Record<string, unknown>;
-
-  @ApiPropertyOptional({
-    maxLength: 16384,
-    description:
-      'The device’s whole XML fragment, instead of `fields`. It must keep the device’s kind and id.',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(16384)
-  xml?: string;
-}
-
-export class DiscardPendingDefinitionDto {
-  @ApiProperty({
-    description: 'The `revision` of the stored definition the caller read.',
-  })
-  @IsString()
-  @Matches(/^[0-9a-f]{64}$/)
-  expectedRevision!: string;
-}
-
-export class UpdateMachineDefinitionDto {
-  @ApiPropertyOptional({
-    type: 'object',
-    additionalProperties: { type: 'string' },
-  })
-  @IsOptional()
-  @IsObject()
-  tuning?: Record<string, string>;
-
-  @ApiProperty({
-    description: 'The `revision` of the definition the change is based on.',
-  })
-  @IsString()
-  @Matches(/^[0-9a-f]{64}$/)
-  expectedRevision!: string;
-
-  @ApiPropertyOptional({ maxLength: 1048576 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(1048576)
-  domainXml?: string;
-
-  @ApiPropertyOptional({ type: MachineDefinitionResourcesInputDto })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => MachineDefinitionResourcesInputDto)
-  resources?: MachineDefinitionResourcesInputDto;
-
-  @ApiProperty({ type: [MachineDeviceOperationDto], maxItems: 64 })
-  @IsArray()
-  @ArrayMaxSize(64)
-  @ValidateNested({ each: true })
-  @Type(() => MachineDeviceOperationDto)
-  devices!: MachineDeviceOperationDto[];
-}
-
 const toOperation = (
-  dto: MachineDeviceOperationDto,
+  dto: UpdateMachineDefinition['devices'][number],
 ): DefinitionDeviceOperation => {
   if (dto.op === 'add') {
     return {
@@ -249,14 +137,12 @@ const toOperation = (
   return { op: 'remove', id: dto.id ?? '' };
 };
 
-export const machineDefinitionChange = (
-  dto: UpdateMachineDefinitionDto,
-): MachineDefinitionChange => ({
-  expectedRevision: dto.expectedRevision,
-  ...(dto.domainXml === undefined ? {} : { domainXml: dto.domainXml }),
-  ...(dto.tuning ? { tuning: dto.tuning } : {}),
-  ...(dto.resources === undefined ? {} : { resources: dto.resources }),
-  devices: dto.devices.map(toOperation),
+export const machineDefinitionChange = ({
+  devices,
+  ...change
+}: UpdateMachineDefinition): MachineDefinitionChange => ({
+  ...change,
+  devices: devices.map(toOperation),
 });
 
 export class MachineHostDeviceDto {

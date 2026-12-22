@@ -26418,28 +26418,31 @@
         "type": "object",
         "properties": {
           "tags": {
-            "maxItems": 20,
             "description": "Replaces the tags; left out, they stay. At most 20, each 1 to 32 characters; surrounding spaces are trimmed and repeats dropped.",
+            "maxItems": 20,
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
             }
           },
           "note": {
+            "description": "Replaces the note; left out, it stays. At most 2000 characters; an empty string clears it.",
             "type": "string",
-            "maxLength": 2000,
-            "description": "Replaces the note; left out, it stays. At most 2000 characters; an empty string clears it."
+            "maxLength": 2000
           },
           "displayName": {
-            "type": "string",
+            "description": "Sets the name Rebroid shows for the machine; left out, it stays; null shows the libvirt name again. 1 to 64 characters after trimming.",
             "nullable": true,
+            "type": "string",
             "minLength": 1,
-            "maxLength": 64,
-            "description": "Sets the name Rebroid shows for the machine; left out, it stays; null shows the libvirt name again. 1 to 64 characters after trimming."
+            "maxLength": 64
           },
           "icon": {
-            "type": "string",
+            "description": "Sets the machine icon; left out, it stays; null shows the generic desktop icon.",
             "nullable": true,
+            "type": "string",
             "enum": [
               "linux",
               "ubuntu",
@@ -26454,10 +26457,10 @@
               "server",
               "desktop",
               "terminal"
-            ],
-            "description": "Sets the machine icon; left out, it stays; null shows the generic desktop icon."
+            ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "MachineAnnotationDto": {
         "type": "object",
@@ -26519,16 +26522,18 @@
         "type": "object",
         "properties": {
           "ownerUserId": {
-            "type": "string",
             "nullable": true,
+            "description": "The user who owns the machine from now on, or null for no owner.",
+            "type": "string",
             "minLength": 1,
             "maxLength": 200,
-            "description": "The user who owns the machine from now on, or null for no owner."
+            "pattern": "^\\S(?:.*\\S)?$"
           }
         },
         "required": [
           "ownerUserId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineActionResponseDto": {
         "type": "object",
@@ -26721,22 +26726,63 @@
           "source"
         ]
       },
+      "UpdateMachineDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "tuning": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 16384
+            }
+          },
+          "expectedRevision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The `revision` of the definition the change is based on."
+          },
+          "domainXml": {
+            "type": "string",
+            "maxLength": 1048576
+          },
+          "resources": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineDefinitionResourcesInputDto"
+              }
+            ]
+          },
+          "devices": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineDeviceOperationDto"
+            }
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "devices"
+        ],
+        "additionalProperties": false
+      },
       "MachineDefinitionResourcesInputDto": {
         "type": "object",
         "properties": {
           "vcpus": {
-            "type": "number",
+            "type": "integer",
             "description": "From 1 to 512."
           },
           "memoryMiB": {
-            "type": "number",
+            "type": "integer",
             "description": "From 16 to 4194304 MiB."
           }
         },
         "required": [
           "vcpus",
           "memoryMiB"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineDeviceOperationDto": {
         "type": "object",
@@ -26750,10 +26796,12 @@
             ]
           },
           "id": {
+            "description": "The id of the device to `update` or `remove`, as read. For `add`: a name for the draft that errors refer to (`new:<index>` without one).",
             "type": "string",
-            "description": "The id of the device to `update` or `remove`, as read. For `add`: a name for the draft that errors refer to (`new:<index>` without one)."
+            "maxLength": 100
           },
           "kind": {
+            "description": "The kind of the device to `add`.",
             "type": "string",
             "enum": [
               "disk",
@@ -26787,15 +26835,17 @@
               "iommu",
               "pstore",
               "lease"
-            ],
-            "description": "The kind of the device to `add`."
+            ]
           },
           "fields": {
+            "description": "Fields for disks, interfaces and graphics. Other kinds require XML. An `update` changes only the fields it names; an `add` starts from the kind’s defaults. The id field (disk `target`, interface `mac`) is set when adding and cannot change.",
             "type": "object",
             "additionalProperties": {
-              "oneOf": [
+              "nullable": true,
+              "anyOf": [
                 {
-                  "type": "string"
+                  "type": "string",
+                  "maxLength": 4096
                 },
                 {
                   "type": "number"
@@ -26803,53 +26853,19 @@
                 {
                   "type": "boolean"
                 }
-              ],
-              "nullable": true
-            },
-            "description": "Fields for disks, interfaces and graphics. Other kinds require XML. An `update` changes only the fields it names; an `add` starts from the kind’s defaults. The id field (disk `target`, interface `mac`) is set when adding and cannot change."
+              ]
+            }
           },
           "xml": {
+            "description": "The device’s whole XML fragment, instead of `fields`. It must keep the device’s kind and id.",
             "type": "string",
-            "maxLength": 16384,
-            "description": "The device’s whole XML fragment, instead of `fields`. It must keep the device’s kind and id."
+            "maxLength": 16384
           }
         },
         "required": [
           "op"
-        ]
-      },
-      "UpdateMachineDefinitionDto": {
-        "type": "object",
-        "properties": {
-          "tuning": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
-          },
-          "expectedRevision": {
-            "type": "string",
-            "description": "The `revision` of the definition the change is based on."
-          },
-          "domainXml": {
-            "type": "string",
-            "maxLength": 1048576
-          },
-          "resources": {
-            "$ref": "#/components/schemas/MachineDefinitionResourcesInputDto"
-          },
-          "devices": {
-            "maxItems": 64,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MachineDeviceOperationDto"
-            }
-          }
-        },
-        "required": [
-          "expectedRevision",
-          "devices"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineDefinitionPreviewDto": {
         "type": "object",
@@ -26919,12 +26935,14 @@
         "properties": {
           "expectedRevision": {
             "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
             "description": "The `revision` of the stored definition the caller read."
           }
         },
         "required": [
           "expectedRevision"
-        ]
+        ],
+        "additionalProperties": false
       },
       "PendingFieldChangeDto": {
         "type": "object",
@@ -27879,19 +27897,21 @@
         "type": "object",
         "properties": {
           "ownerUserIds": {
-            "type": "array",
             "minItems": 1,
             "maxItems": 256,
+            "type": "array",
             "items": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 200
+              "maxLength": 200,
+              "pattern": "^\\S(?:.*\\S)?$"
             }
           }
         },
         "required": [
           "ownerUserIds"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ClearedMachineOwnersDto": {
         "type": "object",

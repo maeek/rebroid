@@ -18,7 +18,7 @@ The findings are based on source and documentation. No live hardware, migration 
 
 ## What the current checkout already has
 
-The [device catalog](../../apps/web/src/features/virtual-machines/machine/devices/device-catalog.ts) and [device kinds](../../apps/web/src/shared/model/virtual-machines/device-kinds.ts) cover the hardware choices in the virt-manager screenshots. The editor offers **33 choices across 31 XML element types**. USB, PCI and mediated devices share the hostdev element. Existing admin tools discover host devices, suggest storage and network sources, and edit device fragments. A draft is saved as one revision-checked persistent definition. A running VM keeps its current configuration until a full stop and start.
+The [device catalog](../../apps/web/src/features/virtual-machines/machine/devices/device-catalog.ts) and [device kinds](../../packages/core/src/virtual-machines/limits.ts) cover the hardware choices in the virt-manager screenshots. The editor offers **33 choices across 31 XML element types**. USB, PCI and mediated devices share the hostdev element. Existing admin tools discover host devices, suggest storage and network sources, and edit device fragments. A draft is saved as one revision-checked persistent definition. A running VM keeps its current configuration until a full stop and start.
 
 The Add Hardware screenshot shows 22 choices. Rebroid adds these **11 presets**.
 

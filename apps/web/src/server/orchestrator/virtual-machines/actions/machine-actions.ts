@@ -1,17 +1,19 @@
 'use server'
 
-import { machineIconKeys } from '@rebroid/core/machines/icons'
+import {
+  discardPendingDefinitionSchema,
+  updateMachineDefinitionSchema
+} from '@rebroid/core/virtual-machines/definition'
 import { createMachineSnapshotSchema, setMachineAutostartSchema } from '@rebroid/core/virtual-machines/machines'
+import { updateMachineMetadataSchema } from '@rebroid/core/virtual-machines/metadata'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
 import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
-import { machineMetadataLimits } from '@/shared/model/virtual-machines/machine-metadata-limits'
 import { authorizeVirtualMachines } from '../caller'
 import { orchestratorVirtualMachinesClient as client } from '../client'
-import { definitionChangeSchema } from '../definition-change-input'
 import type {
   VirtualMachineActionResponse,
   VirtualMachineAnnotation,
@@ -30,20 +32,10 @@ const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
 type MachineTarget = z.infer<typeof target>
 
 const metadataInput = target.extend({
-  details: z
-    .strictObject({
-      displayName: z.string().trim().min(1).max(machineMetadataLimits.maxDisplayNameLength).nullable(),
-      icon: z.enum(machineIconKeys).nullable(),
-      tags: z
-        .array(z.string().trim().min(1).max(machineMetadataLimits.maxTagLength))
-        .max(machineMetadataLimits.maxTags),
-      note: z.string().max(machineMetadataLimits.maxNoteLength)
-    })
-    .partial()
-    .refine(details => Object.keys(details).length > 0)
+  details: updateMachineMetadataSchema.refine(details => Object.keys(details).length > 0)
 })
-const definitionInput = target.extend({ change: definitionChangeSchema })
-const discardInput = target.extend({ expectedRevision: z.string().regex(/^[0-9a-f]{64}$/) })
+const definitionInput = target.extend({ change: updateMachineDefinitionSchema })
+const discardInput = target.extend(discardPendingDefinitionSchema.shape)
 const autostartInput = target.extend(setMachineAutostartSchema.shape)
 const snapshotInput = target.extend({ snapshot: createMachineSnapshotSchema })
 const snapshotTarget = target.extend({ name: createMachineSnapshotSchema.shape.name })

@@ -85,7 +85,8 @@ const deviceOperation = schemaOf<DefinitionDeviceOperation>()(
 
 export const definitionChange = schemaOf<MachineDefinitionChange>()(
   z.strictObject({
-    tuning: z.record(text, text).optional(),
+    // A boot order names every device, so it can be longer than other text.
+    tuning: z.record(text, z.string().max(16_384)).optional(),
     expectedRevision: text,
     domainXml: xml.optional(),
     resources: z

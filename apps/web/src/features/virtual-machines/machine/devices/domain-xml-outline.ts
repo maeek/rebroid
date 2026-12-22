@@ -1,4 +1,4 @@
-import { deviceKinds } from '@/shared/model/virtual-machines/device-kinds'
+import { deviceKinds } from '@rebroid/core/virtual-machines/limits'
 import { child, parseXml, type XmlElement } from '../domain-xml'
 import { xmlWellFormed } from './xml-well-formed'
 import type { DeviceKind } from './definition-draft'

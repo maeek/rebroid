@@ -1,6 +1,8 @@
 import type { HostReadStatus } from '@rebroid/core/virtual-machines/common'
+import type { UpdateMachineDefinition } from '@rebroid/core/virtual-machines/definition'
 import type { CreateHost, UpdateHost } from '@rebroid/core/virtual-machines/hosts'
 import type { CreateMachineSnapshot } from '@rebroid/core/virtual-machines/machines'
+import type { UpdateMachineMetadata } from '@rebroid/core/virtual-machines/metadata'
 import type {
   CreateNetwork,
   CreateNetworkResponse,
@@ -50,9 +52,9 @@ export type VirtualMachineDefinition = OrchestratorApiSchemas['MachineDefinition
 export type VirtualMachineDefinitionDevice = OrchestratorApiSchemas['MachineDefinitionDeviceDto']
 /** What an applied definition change returns: the definition read again, and when it takes effect. */
 export type VirtualMachineDefinitionUpdate = OrchestratorApiSchemas['MachineDefinitionUpdateResponseDto']
-export type VirtualMachineDefinitionChange = OrchestratorApiSchemas['UpdateMachineDefinitionDto']
+export type VirtualMachineDefinitionChange = UpdateMachineDefinition
 /** @public */
-export type VirtualMachineDefinitionOperation = OrchestratorApiSchemas['MachineDeviceOperationDto']
+export type VirtualMachineDefinitionOperation = VirtualMachineDefinitionChange['devices'][number]
 /**
  * Why a part of a definition change was refused.
  * @public
@@ -148,7 +150,7 @@ export type VirtualMachineAnnotation = OrchestratorApiSchemas['MachineAnnotation
 export type VirtualMachineConsoleSetupResult = OrchestratorApiSchemas['ConsoleSetupResponseDto']
 export type VirtualMachineConsoleSettings = OrchestratorApiSchemas['ConsoleSettingsDto']
 export type VirtualMachineKeyboardLayout = VirtualMachineConsoleSettings['keyboardLayout']
-export type VirtualMachineMetadataInput = OrchestratorApiSchemas['UpdateMachineMetadataDto']
+export type VirtualMachineMetadataInput = UpdateMachineMetadata
 
 /** The lifecycle actions the orchestrator's action route takes. */
 export type VirtualMachineLifecycleAction = 'start' | 'shutdown' | 'force-off' | 'reboot' | 'reset' | 'pause' | 'resume'

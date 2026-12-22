@@ -7,9 +7,10 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
-  ClearedMachineOwnersDto,
-  ClearMachineOwnersDto,
-} from '../dto/machine-metadata.dto';
+  type ClearMachineOwners,
+  clearMachineOwnersSchema,
+} from '@rebroid/core/virtual-machines/metadata';
+import { ClearedMachineOwnersDto } from '../dto/machine-metadata.dto';
 import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
 
@@ -31,7 +32,7 @@ export class MachineOwnersController {
   })
   @ApiOkResponse({ type: ClearedMachineOwnersDto })
   async clear(
-    @Body() dto: ClearMachineOwnersDto,
+    @Body({ schema: clearMachineOwnersSchema }) dto: ClearMachineOwners,
   ): Promise<ClearedMachineOwnersDto> {
     return { cleared: await this.metadata.clearOwners(dto.ownerUserIds) };
   }

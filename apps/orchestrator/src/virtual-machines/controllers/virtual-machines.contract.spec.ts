@@ -8,7 +8,6 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
 import { BrowserEventsController } from '../../browser-events/browser-events.controller';
 import { zodToOpenApi } from '../../common/zod-to-openapi';
-import { AssignMachineOwnerDto } from '../dto/machine-metadata.dto';
 import type { Caller } from '../scope/caller';
 import { VirtualMachinesModule } from '../virtual-machines.module';
 
@@ -107,12 +106,13 @@ it('validates every body and query', () => {
 });
 
 it('notices a body or query that nothing validates', () => {
+  class ProbeDto {}
   @Controller()
   class ProbeController {
     @Post() typeOnlyBody(@Body() _body: Caller) {}
     @Post() typeOnlyQuery(@Query() _query: Caller) {}
-    @Post() listBody(@Body() _body: AssignMachineOwnerDto[]) {}
-    @Post() classBody(@Body() _body: AssignMachineOwnerDto) {}
+    @Post() listBody(@Body() _body: ProbeDto[]) {}
+    @Post() classBody(@Body() _body: ProbeDto) {}
     @Post() ownPipe(@Body({ transform: String }) _body: Caller) {}
     @Post() oneField(@Query('name') _name: string) {}
   }

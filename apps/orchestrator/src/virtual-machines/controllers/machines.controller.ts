@@ -1,11 +1,15 @@
 import { Body, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { ApiExtraModels, ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import {
+  type AssignMachineOwner,
+  assignMachineOwnerSchema,
+  type UpdateMachineMetadata,
+  updateMachineMetadataSchema,
+} from '@rebroid/core/virtual-machines/metadata';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import {
-  AssignMachineOwnerDto,
   MachineAnnotationDto,
   machineAnnotationDto,
-  UpdateMachineMetadataDto,
 } from '../dto/machine-metadata.dto';
 import {
   MachineStatsResponseDto,
@@ -136,7 +140,7 @@ export class MachinesController {
   async putMetadata(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: UpdateMachineMetadataDto,
+    @Body({ schema: updateMachineMetadataSchema }) dto: UpdateMachineMetadata,
   ): Promise<MachineAnnotationDto> {
     return machineAnnotationDto(
       ref.hostId,
@@ -154,7 +158,7 @@ export class MachinesController {
   async putOwner(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: AssignMachineOwnerDto,
+    @Body({ schema: assignMachineOwnerSchema }) dto: AssignMachineOwner,
   ): Promise<MachineAnnotationDto> {
     return machineAnnotationDto(
       ref.hostId,

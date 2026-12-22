@@ -6,7 +6,7 @@ import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { InventoryReadEvent } from '../inventory/inventory-read-types';
 import type { Caller } from '../scope/caller';
 import { openMetadataDatabase } from '../testing/metadata-database';
-import { machineMetadataLimits } from './machine-metadata.rules';
+import { machineMetadataLimits } from '@rebroid/core/virtual-machines/limits';
 import { MachineMetadataService } from './machine-metadata.service';
 import { MachineMetadataStore } from './machine-metadata.store';
 import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';

@@ -7,7 +7,7 @@ import {
   Length,
   Matches,
 } from 'class-validator';
-import { machineMetadataLimits } from '../metadata/machine-metadata.rules';
+import { machineMetadataLimits } from '@rebroid/core/virtual-machines/limits';
 
 const { maxUserIdLength } = machineMetadataLimits;
 

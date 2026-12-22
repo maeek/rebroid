@@ -429,6 +429,11 @@ describe('machine definition routes', () => {
         devices: [
           { op: 'update', id: disk.id, fields: { file: '/etc/shadow' } },
           { op: 'update', id: disk.id, xml: '<disk/>' },
+          {
+            op: 'update',
+            id: disk.id,
+            fields: { ' bus': 'sata', bus: 'sata', toString: 'x', pool: null },
+          },
         ],
       },
       alice,
@@ -440,6 +445,9 @@ describe('machine definition routes', () => {
       errors: [
         { deviceId: disk.id, field: 'file', code: 'rejected' },
         { deviceId: disk.id, field: null, code: 'rejected' },
+        { deviceId: disk.id, field: ' bus', code: 'rejected' },
+        { deviceId: disk.id, field: 'toString', code: 'rejected' },
+        { deviceId: disk.id, field: 'pool', code: 'rejected' },
       ],
     });
     expect((await get(machines.web, alice)).json().revision).toBe(
@@ -577,9 +585,20 @@ describe('machine definition routes', () => {
       devices: [{ op: 'explode' }],
     });
 
+    const unknownPart = await patch(machines.db, {
+      ...change,
+      resources: { vcpus: 1, memoryMiB: 512, more: 1 },
+    });
+    const longTuning = await patch(machines.db, {
+      ...change,
+      tuning: { bootOrder: 'x'.repeat(16_385) },
+    });
+
     expect(foreign.statusCode).toBe(404);
     expect(malformed.statusCode).toBe(400);
     expect(unknownOp.statusCode).toBe(400);
+    expect(unknownPart.json()).toMatchObject({ fields: ['resources'] });
+    expect(longTuning.json()).toMatchObject({ fields: ['tuning'] });
   });
 
   it('answers a host that cannot be reached with 503', async () => {

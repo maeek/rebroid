@@ -7390,6 +7390,16 @@ export interface components {
             type: "pci" | "usb" | "mdev";
             source: string;
         };
+        UpdateMachineDefinitionDto: {
+            tuning?: {
+                [key: string]: string;
+            };
+            /** @description The `revision` of the definition the change is based on. */
+            expectedRevision: string;
+            domainXml?: string;
+            resources?: components["schemas"]["MachineDefinitionResourcesInputDto"];
+            devices: components["schemas"]["MachineDeviceOperationDto"][];
+        };
         MachineDefinitionResourcesInputDto: {
             /** @description From 1 to 512. */
             vcpus: number;
@@ -7412,16 +7422,6 @@ export interface components {
             };
             /** @description The device’s whole XML fragment, instead of `fields`. It must keep the device’s kind and id. */
             xml?: string;
-        };
-        UpdateMachineDefinitionDto: {
-            tuning?: {
-                [key: string]: string;
-            };
-            /** @description The `revision` of the definition the change is based on. */
-            expectedRevision: string;
-            domainXml?: string;
-            resources?: components["schemas"]["MachineDefinitionResourcesInputDto"];
-            devices: components["schemas"]["MachineDeviceOperationDto"][];
         };
         MachineDefinitionPreviewDto: {
             xml: string;

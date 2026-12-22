@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
+import { machineMetadataLimits } from '@rebroid/core/virtual-machines/limits';
 import {
   LibvirtAdapterError,
   type HostId,
@@ -45,7 +46,6 @@ import {
   VirtualMachineLifecycleService,
 } from '../lifecycle/virtual-machine-lifecycle.service';
 import {
-  machineMetadataLimits,
   newRecord,
   normalizeDisplayName,
 } from '../metadata/machine-metadata.rules';

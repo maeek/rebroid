@@ -1,10 +1,10 @@
 'use server'
 
+import { machineMetadataLimits } from '@rebroid/core/virtual-machines/limits'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
-import { machineMetadataLimits } from '@/shared/model/virtual-machines/machine-metadata-limits'
 import { authorizeVirtualMachines } from '../caller'
 import { machineProvisioningClient as client } from '../provisioning-client'
 import { machineNameInput, recipeInput } from '../recipe-input'

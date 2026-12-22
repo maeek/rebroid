@@ -1,24 +1,22 @@
 'use server'
 
-import { machineIconKeys } from '@rebroid/core/machines/icons'
+import { ownerUserIdSchema, updateMachineMetadataSchema } from '@rebroid/core/virtual-machines/metadata'
 import { z } from 'zod'
 import { runSafeAction, toActionError } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { routeResourceId } from '@/server/http/route-input'
 import { canOwnVirtualMachines } from '@/server/users/virtual-machine-owners'
-import { machineMetadataLimits } from '@/shared/model/virtual-machines/machine-metadata-limits'
 import { authorizeVirtualMachines } from '../caller'
 import { orchestratorVirtualMachinesClient as client } from '../client'
 import type { ActionError } from '@/shared/actions/action-result'
 import type { VirtualMachineAnnotation } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
-const ownerInput = target.extend({ ownerUserId: z.string().min(1).max(128) })
-const adoptInput = ownerInput.extend({
-  displayName: z.string().trim().min(1).max(machineMetadataLimits.maxDisplayNameLength).nullable(),
-  icon: z.enum(machineIconKeys).nullable()
-})
+const ownerInput = target.extend({ ownerUserId: ownerUserIdSchema })
+const adoptInput = ownerInput.extend(
+  updateMachineMetadataSchema.pick({ displayName: true, icon: true }).required().shape
+)
 
 /** What adopting did. The owner is set whenever the action succeeds; the name and icon are a second request. */
 export type AdoptVirtualMachineResult = {

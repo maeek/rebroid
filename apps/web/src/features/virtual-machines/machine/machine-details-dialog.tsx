@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useState, type ReactNode } from 'react'
+import { machineMetadataLimits } from '@rebroid/core/virtual-machines/limits'
 import { useTranslations } from 'next-intl'
 import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
@@ -16,7 +17,6 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-import { machineMetadataLimits } from '@/shared/model/virtual-machines/machine-metadata-limits'
 import { MachineIconPicker } from '@/shared/ui/machine-icon/machine-icon-picker'
 import { changedDetails, draftFromMachine, validateDraft } from './machine-details-draft'
 import { MachineTagsInput } from './machine-tags-input'

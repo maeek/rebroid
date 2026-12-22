@@ -1,9 +1,14 @@
 import { Body, Get, Patch, Post, HttpCode } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import {
+  type DiscardPendingDefinition,
+  discardPendingDefinitionSchema,
+  type UpdateMachineDefinition,
+  updateMachineDefinitionSchema,
+} from '@rebroid/core/virtual-machines/definition';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { MachineDefinitionService } from '../definition/machine-definition.service';
 import {
-  DiscardPendingDefinitionDto,
   MachineDefinitionDto,
   MachineDefinitionPreviewDto,
   MachineHostDeviceDto,
@@ -11,7 +16,6 @@ import {
   machineDefinitionDto,
   MachineDefinitionUpdateResponseDto,
   machineDefinitionUpdateDto,
-  UpdateMachineDefinitionDto,
 } from '../dto/machine-definition.dto';
 import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
@@ -54,7 +58,8 @@ export class MachineDefinitionController {
   async preview(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: UpdateMachineDefinitionDto,
+    @Body({ schema: updateMachineDefinitionSchema })
+    dto: UpdateMachineDefinition,
   ): Promise<MachineDefinitionPreviewDto> {
     const result = await this.definitions.preview(
       caller,
@@ -76,7 +81,8 @@ export class MachineDefinitionController {
   async patch(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: UpdateMachineDefinitionDto,
+    @Body({ schema: updateMachineDefinitionSchema })
+    dto: UpdateMachineDefinition,
   ): Promise<MachineDefinitionUpdateResponseDto> {
     return machineDefinitionUpdateDto(
       await this.definitions.edit(
@@ -97,7 +103,8 @@ export class MachineDefinitionController {
   async discardPending(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: DiscardPendingDefinitionDto,
+    @Body({ schema: discardPendingDefinitionSchema })
+    dto: DiscardPendingDefinition,
   ): Promise<MachineDefinitionUpdateResponseDto> {
     return machineDefinitionUpdateDto(
       await this.definitions.discardPending(
