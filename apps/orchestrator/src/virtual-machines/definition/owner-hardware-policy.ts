@@ -17,13 +17,12 @@ import {
  * and a shared installation image must stay a read-only CD-ROM. A field that
  * is not named here is refused, so a new one starts as an administrator's.
  */
-export const ownerDeviceFields: Readonly<
-  Record<FieldDeviceKind, readonly string[]>
-> = {
-  disk: ['bus'],
-  interface: ['model'],
-  graphics: ['type'],
-};
+const ownerDeviceFields: Readonly<Record<FieldDeviceKind, readonly string[]>> =
+  {
+    disk: ['bus'],
+    interface: ['model'],
+    graphics: ['type'],
+  };
 
 /**
  * The parts of a change that an owner-scoped caller may not make to `current`.
