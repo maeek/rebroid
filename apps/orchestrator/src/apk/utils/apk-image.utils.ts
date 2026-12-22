@@ -1,3 +1,4 @@
+import { cutText } from '@rebroid/core/text/cut-text';
 import { maxIconBytes } from '../types/apk.types';
 
 const pngHeader = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
@@ -77,5 +78,5 @@ export const launcherIconDataUrl = (
 
 export const normalizeApkDisplayName = (value: string) => {
   const normalized = value.replace(/\s+/g, ' ').trim();
-  return normalized.length > 0 ? normalized.slice(0, 120) : null;
+  return normalized.length > 0 ? cutText(normalized, 120) : null;
 };

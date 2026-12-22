@@ -1,3 +1,4 @@
+import { cutText } from '@rebroid/core/text/cut-text'
 import type { ShortcutOptions, WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
 
 type WorkflowShortcutInputSettings = NonNullable<WorkflowShortcutInput['inputSettings']>
@@ -51,7 +52,7 @@ export function shortcutDraftReducer(draft: ShortcutDraft, action: ShortcutDraft
     ...draft,
     workflow: action.id,
     settings: action.id === draft.workflow ? draft.settings : undefined,
-    name: keepName ? draft.name : (action.workflows.find(item => item.id === action.id)?.name.slice(0, 60) ?? ''),
+    name: keepName ? draft.name : cutText(action.workflows.find(item => item.id === action.id)?.name ?? '', 60),
     dirty: true
   }
 }

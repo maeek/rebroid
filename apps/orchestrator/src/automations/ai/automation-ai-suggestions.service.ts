@@ -1,5 +1,6 @@
 import { asRecord } from '../../common/object-record';
 import { Injectable, Logger } from '@nestjs/common';
+import { cutText } from '@rebroid/core/text/cut-text';
 import { externalAutomationCapability } from '@rebroid/core/automation/device-capabilities';
 import type { ChatMessage } from '../../ai-provider/ai-provider-request';
 import { AutomationAiProviderService } from './automation-ai-provider.service';
@@ -173,7 +174,7 @@ const sanitizeSuggestionLabel = (value: unknown, index: number) => {
   const fallback = `Suggestion ${index + 1}`;
   const normalized = label || fallback;
   return normalized.length > 36
-    ? `${normalized.slice(0, 35).trimEnd()}…`
+    ? `${cutText(normalized, 35).trimEnd()}…`
     : normalized;
 };
 

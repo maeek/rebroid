@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { cutText } from '@rebroid/core/text/cut-text'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -50,7 +51,7 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
     optionsQuery.isError && !optionsQuery.isFetching ? failureText.message(optionsQuery.error, t('loadFailed')) : ''
   const error = saveError || loadError
   const target = options?.find(item => item.kind + ':' + item.id === value)
-  const defaultName = target?.name.slice(0, 60) ?? ''
+  const defaultName = cutText(target?.name ?? '', 60)
   async function save() {
     if (!target || saving || stale) return
     setSaving(true)

@@ -1,6 +1,7 @@
 'use server'
 
 import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH, type AutomationYamlDraft } from '@rebroid/core/automation/yaml-draft'
+import { cutText } from '@rebroid/core/text/cut-text'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
@@ -38,7 +39,7 @@ const draftFromStream = async (ownerUserId: string, input: DraftAutomationYamlIn
 
 const eventLine = (event: AutomationRunEvent) => {
   const message = event.message.trim()
-  const data = Object.keys(event.data).length > 0 ? ` data=${JSON.stringify(event.data).slice(0, 1200)}` : ''
+  const data = Object.keys(event.data).length > 0 ? ` data=${cutText(JSON.stringify(event.data), 1200)}` : ''
   return `- ${event.type}${event.stepId ? ` step=${event.stepId}` : ''}${message ? `: ${message}` : ''}${data}`
 }
 
@@ -88,9 +89,9 @@ const promptFromAdHocRun = ({
           `Target profile name: ${targetProfileName ?? 'default'}`
         ]),
     '',
-    `Original request:\n${(userPrompt || 'Ad-hoc AI run').slice(0, 8_000)}`,
+    `Original request:\n${cutText(userPrompt || 'Ad-hoc AI run', 8_000)}`,
     '',
-    finalAnswer ? `Final assistant answer:\n${finalAnswer.slice(0, 1_000)}` : '',
+    finalAnswer ? `Final assistant answer:\n${cutText(finalAnswer, 1_000)}` : '',
     '',
     'Draft a complete workflow YAML with a clear name, short description, and only concrete steps.',
     'Relevant run events:'
@@ -100,7 +101,7 @@ const promptFromAdHocRun = ({
   const evidence = usefulEvents.length
     ? usefulEvents.map(eventLine).join('\n')
     : '- No detailed tool events were recorded.'
-  return `${context}\n${evidence}`.slice(0, AUTOMATION_DRAFT_PROMPT_MAX_LENGTH)
+  return cutText(`${context}\n${evidence}`, AUTOMATION_DRAFT_PROMPT_MAX_LENGTH)
 }
 
 export const draftWorkflowFromAdHocRunAction = async (request: {

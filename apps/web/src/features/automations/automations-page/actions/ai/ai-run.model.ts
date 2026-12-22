@@ -1,4 +1,5 @@
 import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/core/automation/ai-run'
+import { cutText } from '@rebroid/core/text/cut-text'
 import type { AutomationActionTranslator } from '../automation-action-definition'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -29,7 +30,7 @@ export const summarizeAiRunInput = (input: Record<string, unknown>, t: Automatio
   const visionModel = stringValue(input, 'visionModelId')
   const maxActions = numberValue(input, 'maxActions', defaultMaxActions)
   const timeoutSeconds = Math.round(numberValue(input, 'timeoutMs', defaultTimeoutMs) / 1000)
-  const preview = prompt.length > 72 ? `${prompt.slice(0, 72)}...` : prompt || t('aiRun.noPrompt')
+  const preview = prompt.length > 72 ? `${cutText(prompt, 72)}...` : prompt || t('aiRun.noPrompt')
   const fallback = t('aiRun.default')
   const vision =
     visionProvider || visionModel

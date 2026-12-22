@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { cutText } from '@rebroid/core/text/cut-text'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
@@ -129,7 +130,7 @@ export function ExternalWorkflowRun({
             disabled={pending}
             prefill={
               selectedWorkflow && {
-                name: selectedWorkflow.name.slice(0, 60),
+                name: cutText(selectedWorkflow.name, 60),
                 inputSettings: shortcutInputsFromRun(selectedWorkflow, inputs.values),
                 automationId: workflow,
                 presentation: 'stay-here',

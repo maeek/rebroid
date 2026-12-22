@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { cutText } from '@rebroid/core/text/cut-text'
 import { IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -56,7 +57,7 @@ const UserIdentity = ({ user }: { user: UserListEntry }) => (
             color: getHslColorFromCharCodeForeground(user.name)
           }}
         >
-          {user.name.slice(0, 2).toUpperCase()}
+          {cutText(user.name, 2).toUpperCase()}
         </AvatarFallback>
       </Avatar>
       <div className='min-w-0'>

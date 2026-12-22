@@ -1,3 +1,4 @@
+import { cutText } from '@rebroid/core/text/cut-text';
 import type { AutomationAiRunInput } from './automation-ai.types';
 import type { DeviceAgentSubgoal } from './automation-device-agent-run-state';
 
@@ -66,10 +67,10 @@ export const parseDevicePlan = (content: string): DeviceAgentSubgoal[] => {
         {
           id:
             typeof subgoal.id === 'string' && subgoal.id.trim()
-              ? subgoal.id.trim().slice(0, 120)
+              ? cutText(subgoal.id.trim(), 120)
               : `subgoal-${index + 1}`,
-          goal: subgoal.goal.trim().slice(0, 500),
-          successEvidence: subgoal.successEvidence.trim().slice(0, 500),
+          goal: cutText(subgoal.goal.trim(), 500),
+          successEvidence: cutText(subgoal.successEvidence.trim(), 500),
           status: 'pending' as const,
         },
       ];
@@ -82,7 +83,7 @@ export const parseDevicePlan = (content: string): DeviceAgentSubgoal[] => {
 export const fallbackDevicePlan = (prompt: string): DeviceAgentSubgoal[] => [
   {
     id: 'goal-1',
-    goal: prompt.trim().slice(0, 500),
+    goal: cutText(prompt.trim(), 500),
     successEvidence:
       'A fresh device snapshot or typed result confirms the requested outcome.',
     status: 'pending',
@@ -113,4 +114,4 @@ export const conversationGoal = (input: AutomationAiRunInput) => {
 export const boundedAiText = (value: string, maxLength: number) =>
   value.length <= maxLength
     ? value
-    : `${value.slice(0, maxLength)}…[truncated]`;
+    : `${cutText(value, maxLength)}…[truncated]`;

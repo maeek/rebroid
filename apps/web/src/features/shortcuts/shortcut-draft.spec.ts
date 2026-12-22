@@ -17,6 +17,12 @@ describe('shortcutDraftReducer', () => {
     expect(draft.name).toBe('Mine')
   })
 
+  it('does not end a cut name in half an emoji', () => {
+    const long = [workflow('a', `${'x'.repeat(59)}\u{1f680}`)]
+    const draft = shortcutDraftReducer(initialShortcutDraft(), { type: 'select-workflow', id: 'a', workflows: long })
+    expect(draft.name).toBe('x'.repeat(59))
+  })
+
   it('drops saved inputs only when the workflow changes', () => {
     const settings = { revision: 1, textValues: { code: '1' }, askBeforeRun: false }
     const draft = { ...initialShortcutDraft(), workflow: 'a', settings }

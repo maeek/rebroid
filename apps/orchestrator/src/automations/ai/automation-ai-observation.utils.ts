@@ -1,3 +1,5 @@
+import { cutText } from '@rebroid/core/text/cut-text';
+
 interface PreparedUiXml {
   xml: string;
   nodeCount: number;
@@ -11,7 +13,7 @@ export const prepareUiXml = (xml: string): PreparedUiXml => {
   const normalized = xml.trim();
   const truncated = normalized.length > UI_XML_MAX_CHARS;
   const visibleXml = truncated
-    ? `${normalized.slice(0, UI_XML_MAX_CHARS)}\n<!-- truncated -->`
+    ? `${cutText(normalized, UI_XML_MAX_CHARS)}\n<!-- truncated -->`
     : normalized;
 
   return {
@@ -28,7 +30,7 @@ export const sanitizeAiText = (
   const text = typeof value === 'string' ? value : String(value ?? '');
   if (text.length <= maxLength) return text;
 
-  return `${text.slice(0, maxLength)}... [truncated ${text.length - maxLength} chars]`;
+  return `${cutText(text, maxLength)}... [truncated ${text.length - maxLength} chars]`;
 };
 
 export const providerErrorDetailFromText = (text: string) => {

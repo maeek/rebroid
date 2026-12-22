@@ -76,6 +76,7 @@ describe('MachineProvisioningService create with a fixed address', () => {
   let created: string[];
   let define: LibvirtMachineProvisioningPort['create'];
   let service: MachineProvisioningService;
+  let templateName: string;
 
   beforeEach(async () => {
     fake = new InMemoryLibvirt([
@@ -85,6 +86,7 @@ describe('MachineProvisioningService create with a fixed address', () => {
     world = await openLifecycleWorld(fake);
     network = new FakeNetworkConfig();
     created = [];
+    templateName = 'Lab';
     define = (hostId, { name, uuid }) => {
       created.push(name);
       fake.defineMachine(hostId, { name, uuid });
@@ -103,7 +105,7 @@ describe('MachineProvisioningService create with a fixed address', () => {
       {
         usable: () => ({
           id: 'template',
-          name: 'Lab',
+          name: templateName,
           hostId: 'a',
           maxPerUser: 1,
           recipe: JSON.stringify(input({ network: null }).recipe),
@@ -132,6 +134,18 @@ describe('MachineProvisioningService create with a fixed address', () => {
     expect(machine.name).toBe('lab');
     expect(network.reserved()).toEqual([mac]);
     expect(world.store.ownerOf(machine)).toBe('alice');
+  });
+
+  it('cuts a long template name to a display name without splitting an emoji', async () => {
+    templateName = `${'a'.repeat(63)}\u{1f680} rest`;
+
+    const { machine } = await service.createFromTemplate(alice, {
+      templateId: 'template',
+      displayName: null,
+      start: false,
+    });
+
+    expect(world.store.get(machine)?.displayName).toBe('a'.repeat(63));
   });
 
   it('reserves nothing when a restore refuses the create', async () => {

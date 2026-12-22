@@ -1,3 +1,4 @@
+import { cutText } from '@rebroid/core/text/cut-text'
 import { cronToSchedule, defaultSchedule, scheduleToCron } from '@/shared/model/automation-schedule'
 import { appProfileMode, appProfileName, getScheduleCron, getStartPolicy } from './automation-trigger-utils'
 import type { TriggerApplication } from './automation-trigger-resource-options'
@@ -19,7 +20,7 @@ export const defaultTriggerName = (
   app: TriggerApplication | undefined
 ) => {
   if (automation && app) {
-    return naming.named(automation.name, app.name).slice(0, 120)
+    return cutText(naming.named(automation.name, app.name), 120)
   }
 
   return naming.untitled

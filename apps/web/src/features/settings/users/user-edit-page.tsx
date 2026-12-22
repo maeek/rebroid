@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
+import { cutText } from '@rebroid/core/text/cut-text'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -102,7 +103,7 @@ export const UserEditPage = ({
                   color: getHslColorFromCharCodeForeground(draft.name)
                 }}
               >
-                {draft.name.slice(0, 2).toUpperCase()}
+                {cutText(draft.name, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
           }

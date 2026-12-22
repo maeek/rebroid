@@ -37,6 +37,12 @@
       "types": "./dist/logging/*.d.ts",
       "default": "./dist/logging/*.js"
     },
+    "./text/*.spec": null,
+    "./text/*": {
+      "@rebroid/source": "./src/text/*.ts",
+      "types": "./dist/text/*.d.ts",
+      "default": "./dist/text/*.js"
+    },
     "./virtual-machines/*.spec": null,
     "./virtual-machines/testing/*": null,
     "./virtual-machines/*": {

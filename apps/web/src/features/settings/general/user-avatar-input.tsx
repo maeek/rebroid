@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ChangeEvent } from 'react'
+import { cutText } from '@rebroid/core/text/cut-text'
 import { IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -69,7 +70,7 @@ export const UserAvatarInput = ({
           className='text-sm'
           style={{ backgroundColor: getHslColorFromCharCode(name), color: getHslColorFromCharCodeForeground(name) }}
         >
-          {name.slice(0, 2).toUpperCase() || '?'}
+          {cutText(name, 2).toUpperCase() || '?'}
         </AvatarFallback>
       </Avatar>
       <FormField

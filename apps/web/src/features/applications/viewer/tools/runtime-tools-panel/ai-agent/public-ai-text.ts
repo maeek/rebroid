@@ -1,3 +1,5 @@
+import { cutText } from '@rebroid/core/text/cut-text'
+
 const fencedJsonPattern = /^```(?:json)?\s*([\s\S]*?)\s*```$/i
 const publicPlanLabelIds = new Map<string, PublicPlanLabelId>([
   ['current screen', 'currentScreen'],
@@ -193,4 +195,4 @@ const humanizeKey = (key: string) =>
     .replace(/^./, char => char.toUpperCase())
 
 const truncate = (value: string, maxLength: number) =>
-  value.length > maxLength ? `${value.slice(0, Math.max(0, maxLength - 1))}…` : value
+  value.length > maxLength ? `${cutText(value, Math.max(0, maxLength - 1))}…` : value

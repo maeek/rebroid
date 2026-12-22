@@ -1,4 +1,5 @@
 import { actionInputBinding } from '@rebroid/core/automation/command-registry'
+import { cutText } from '@rebroid/core/text/cut-text'
 import { parseStepInput } from '../shared/automation-step-utils'
 import { workflowInputKey } from '../value-ref/workflow-input-key'
 import type { AutomationStepForm } from '../../editor/builder-utils'
@@ -30,7 +31,7 @@ const humanize = (key: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-const shorten = (text: string, max = 32) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
+const shorten = (text: string, max = 32) => (text.length > max ? `${cutText(text, max - 1)}…` : text)
 
 const seconds = (ms: number) => Number((ms / 1000).toFixed(ms % 1000 === 0 ? 0 : 1))
 

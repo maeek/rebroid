@@ -1,3 +1,4 @@
+import { cutText } from '@rebroid/core/text/cut-text'
 import { firstSearchParamValue, paginationFromSearchParams, validatedSearchParam } from '@/shared/model/search-params'
 import type {
   AutomationsGridQuery,
@@ -29,7 +30,7 @@ const runSources = new Set<AutomationRunTrigger>(['manual', 'schedule', 'webhook
 // Run history loads further pages by cursor, so the server always renders the first page.
 export const historyQueryFromSearchParams = (params: WorkflowGridSearchParams): WorkflowRunHistoryQuery => ({
   pageSize: paginationFromSearchParams({ ...params, pageSize: params.pageSize ?? '50' }).pageSize,
-  q: firstSearchParamValue(params.q)?.trim().slice(0, 200) || undefined,
+  q: cutText(firstSearchParamValue(params.q)?.trim() ?? '', 200) || undefined,
   sort: firstSearchParamValue(params.sort)?.slice(0, 200) || undefined,
   targetDeviceId: firstSearchParamValue(params.targetDeviceId)?.slice(0, 120) || undefined,
   status: validatedSearchParam(params.status, runStatuses),

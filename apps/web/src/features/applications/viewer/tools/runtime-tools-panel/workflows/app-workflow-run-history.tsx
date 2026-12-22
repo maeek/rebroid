@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { cutText } from '@rebroid/core/text/cut-text'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
@@ -212,7 +213,7 @@ export function AppWorkflowRunHistory({
             const matches = await getBff<ApplicationWorkflowRunPage>(`${endpoint}?${searchParams}`, signal)
             return matches.items.map(searchHit)
           },
-          onChange: value => setSearchDraft(value.slice(0, 200)),
+          onChange: value => setSearchDraft(cutText(value, 200)),
           onSubmit: value => {
             setSearch(value.trim())
             setPage(0)

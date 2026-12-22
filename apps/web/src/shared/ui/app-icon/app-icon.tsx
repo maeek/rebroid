@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { cutText } from '@rebroid/core/text/cut-text'
 import Image from 'next/image'
 import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/lib/hsl-from-text'
 import { cn } from '@/lib/utils'
@@ -42,7 +43,7 @@ export const AppIcon = ({
           onError={() => setFailedIcon(displayIcon)}
         />
       ) : (
-        appName.slice(0, 3).toUpperCase()
+        cutText(appName, 3).toUpperCase()
       )}
     </div>
   )

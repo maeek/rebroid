@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
+import { cutText } from '@rebroid/core/text/cut-text';
 import { machineMetadataLimits } from '@rebroid/core/virtual-machines/limits';
 import {
   LibvirtAdapterError,
@@ -291,7 +292,10 @@ export class MachineProvisioningService
     );
     const displayName =
       normalizeDisplayName(input.displayName ?? null) ??
-      template.name.slice(0, machineMetadataLimits.maxDisplayNameLength);
+      cutText(
+        template.name,
+        machineMetadataLimits.maxDisplayNameLength,
+      ).trimEnd();
     // One create at a time per person and template, so two cannot pass the limit together.
     return this.queue.run(`${template.id}/${caller.userId}`, async () => {
       if (

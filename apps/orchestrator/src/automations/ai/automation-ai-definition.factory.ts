@@ -1,3 +1,4 @@
+import { cutText } from '@rebroid/core/text/cut-text';
 import { Injectable } from '@nestjs/common';
 import { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
@@ -42,7 +43,7 @@ export class AutomationAiDefinitionFactory {
       kind: 'AndroidAutomation',
       metadata: {
         name,
-        description: prompt.trim().slice(0, 240),
+        description: cutText(prompt.trim(), 240),
         tags: [{ name: 'ai', color: '#0ea5e9' }],
       },
       spec: {

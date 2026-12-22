@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { cutText } from '@rebroid/core/text/cut-text'
 import { IconPlayerPlay, IconSchema } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -230,7 +231,7 @@ export const AppAutomationRunAction = ({
                   canPinProfile={canPinProfile}
                   prefill={
                     selectedWorkflow && {
-                      name: selectedWorkflow.name.slice(0, 60),
+                      name: cutText(selectedWorkflow.name, 60),
                       inputSettings: shortcutInputsFromRun(selectedWorkflow, inputs.values),
                       automationId: selectedWorkflow.id,
                       presentation: 'stay-here',
