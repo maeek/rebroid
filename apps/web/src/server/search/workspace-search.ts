@@ -88,22 +88,26 @@ const machineCandidates: Record<MachineKindId, ((text: SearchText, user: User) =
   'virtual-machine': null
 }
 
-const apkCandidates = (user: User, text: SearchText): Candidates =>
-  orchestratorApkUploadsClient.listChoices(user.ownerUserId).then(choices =>
-    choices.map(apk => ({
-      area: 'APK library',
-      id: apk.id,
-      artwork: apkSearchArtwork(apk.id),
-      title: apk.displayName ?? apk.originalName,
-      href: pagePath('/registry/apks/[id]', { id: apk.id }),
-      detail: apk.packageName ?? apk.originalName,
-      fields: [
-        [text.t('fields.file'), apk.originalName],
-        [text.t('fields.package'), apk.packageName],
-        [text.t('fields.sha256'), apk.sha256]
-      ]
-    }))
+const apkCandidates = async (user: User, text: SearchText): Candidates => {
+  const choices = await readWhileOn(
+    'feature.android',
+    () => orchestratorApkUploadsClient.listChoices(user.ownerUserId),
+    []
   )
+  return choices.map(apk => ({
+    area: 'APK library',
+    id: apk.id,
+    artwork: apkSearchArtwork(apk.id),
+    title: apk.displayName ?? apk.originalName,
+    href: pagePath('/registry/apks/[id]', { id: apk.id }),
+    detail: apk.packageName ?? apk.originalName,
+    fields: [
+      [text.t('fields.file'), apk.originalName],
+      [text.t('fields.package'), apk.packageName],
+      [text.t('fields.sha256'), apk.sha256]
+    ]
+  }))
+}
 
 const workflowCandidates = async (user: User, text: SearchText): Candidates => {
   const workflows = await readWhileOn(
@@ -157,12 +161,13 @@ export async function searchWorkspace(params: URLSearchParams): Promise<Workspac
   const exclude = params.get('exclude')
   const searchDevices = exclude !== 'Devices'
   const searchWorkflows = exclude !== 'Workflows' && hasPermission(user.permissions, 'automations:manage')
-  const needsFlags = searchDevices || searchWorkflows
+  const searchApks = exclude !== 'APK library' && canBrowseApks(user.permissions)
+  const needsFlags = searchDevices || searchWorkflows || searchApks
   // The sources share this read. A later one could succeed after they left devices out, and hide that.
   const flags = needsFlags ? loadFeatureFlags() : Promise.resolve(null)
   const sources: Candidates[] = []
   if (searchDevices) sources.push(...Object.values(machineCandidates).flatMap(read => read?.(text, user) ?? []))
-  if (exclude !== 'APK library' && canBrowseApks(user.permissions)) sources.push(apkCandidates(user, text))
+  if (searchApks) sources.push(apkCandidates(user, text))
   if (searchWorkflows) sources.push(workflowCandidates(user, text))
 
   const settled = await settleCandidates(sources)

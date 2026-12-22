@@ -39,6 +39,12 @@ describe('workspace pages', () => {
     ['APK browser', { ...operator, canBrowseApks: true }, all, ['/machines', '/registry/apks']],
     ['reviewer who may inspect runs', reviewer, all, ['/machines', '/automations/runs/active', '/registry/apks']],
     [
+      'administrator while Android is off',
+      admin,
+      without('feature.android'),
+      ['/machines', ...workflowPages, '/registry/templates', '/admin']
+    ],
+    [
       'machine creator',
       { ...operator, permittedKinds: ['virtual-machine'] },
       all,

@@ -16,7 +16,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 ### Changed
 
 - Pages have one name in the sidebar, breadcrumbs, heading, search and browser tab. Among others, **Feature management** is now **Features**, **System health** is **Health**, **Service logs** is **Logs** and **Run history** is **Runs**. **All triggers** is split into **Schedules** and **Webhooks**.
-- The sidebar has a **Registry** heading with **APKs** and **Machine templates**, each on its own page.
+- The sidebar has a **Registry** heading with **APKs** and **Machine templates**, each on its own page. While Android is off, **APKs** is hidden there, and search leaves APKs out.
 - **Overview** offers virtual machines where the account may add them.
 - Every tab of a device or virtual machine has its own address, for example `/machines/android/<id>/files`. A virtual machine's **Devices** tab is now **Hardware**.
 - Administration pages moved under `/admin`. For example, Docker containers are at `/admin/docker/containers` and virtual machine hosts at `/admin/virtual-machines/hosts`. Workflows moved to `/automations/workflows`, schedules to `/automations/schedules`, and account pages to `/account`. The old addresses, and earlier ones such as `/apps`, `/devices` and `/apks`, no longer open or redirect.

@@ -2,12 +2,16 @@ import { IconPackage, IconTemplate } from '@tabler/icons-react'
 import { defineArea } from '../area'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 
-const seesApks = (user: ShellUser) => Boolean(user.isPlatformAdmin || user.canBrowseApks || user.canReviewApks)
+/** Hidden while Android is off, when nothing can use an APK. The addresses still open. */
+const apks = {
+  feature: 'feature.android',
+  access: (user: ShellUser) => Boolean(user.isPlatformAdmin || user.canBrowseApks || user.canReviewApks)
+} as const
 
 export const registryArea = defineArea({
   pages: {
-    '/registry/apks': { title: 'apks', nav: true, Icon: IconPackage, access: seesApks },
-    '/registry/apks/[id]': { title: 'apk', access: seesApks },
+    '/registry/apks': { title: 'apks', nav: true, Icon: IconPackage, ...apks },
+    '/registry/apks/[id]': { title: 'apk', ...apks },
     '/registry/templates': {
       title: 'machineTemplates',
       nav: true,

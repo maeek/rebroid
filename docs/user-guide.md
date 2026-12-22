@@ -89,7 +89,7 @@ Starting, shutting down, pausing, resetting and the console each need their own 
 
 ## Registry
 
-**Registry → APKs** lists your uploads and APKs shared with you. If you can create virtual machines, **Registry → Machine templates** lists the templates you can create one from. Choose **Upload APK** or drop files on the page. **Only me** keeps an APK private; administrators can choose **All library users** to share it.
+**Registry → APKs** lists your uploads and APKs shared with you. It is hidden while Android is off. If you can create virtual machines, **Registry → Machine templates** lists the templates you can create one from. Choose **Upload APK** or drop files on the page. **Only me** keeps an APK private; administrators can choose **All library users** to share it.
 
 If an upload fails, check **Max APK size** in platform settings and your reverse proxy's request size limit.
 

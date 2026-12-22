@@ -91,6 +91,18 @@ it('skips gated features and treats forbidden sources as empty', async () => {
   expect(mocks.workflows).not.toHaveBeenCalled()
 })
 
+it('finds APKs only while Android is on', async () => {
+  mocks.user.mockResolvedValue({ ownerUserId: 'operator', permissions: { 'applications:create': true } })
+  mocks.apks.mockResolvedValue([{ id: 'apk', originalName: 'scanner.apk', displayName: 'Scanner', sha256: 'abc' }])
+  const areas = async () => (await search('q=scan&exclude=Devices')).items.map(item => item.area)
+
+  expect(await areas()).toEqual(['APK library'])
+  mocks.apks.mockClear()
+  mocks.features.mockResolvedValue({ features: [{ key: 'feature.android', effective: false }] })
+  expect(await areas()).toEqual([])
+  expect(mocks.apks).not.toHaveBeenCalled()
+})
+
 it('marks the result partial when feature flags cannot load and rethrows lost sessions', async () => {
   mocks.features.mockResolvedValue(null)
   await expect(search('q=scan&refine=1')).resolves.toMatchObject({ partial: true })
