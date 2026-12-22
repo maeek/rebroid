@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ComponentProps } from 'react'
 import { IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
@@ -16,9 +16,12 @@ const refreshedQueries = [virtualMachineHostsQueryKey]
 
 const HostsPage = ({
   initialHosts,
+  agentCommand,
   featureEnabled
 }: {
   initialHosts: VirtualMachineHost[]
+  /** The command that starts an agent, without a token. */
+  agentCommand: string
   featureEnabled: boolean
 }) => {
   const t = useTranslations('virtualMachines.hosts')
@@ -59,6 +62,7 @@ const HostsPage = ({
       <AddHostDialog
         open={adding}
         hosts={hosts}
+        agentCommand={agentCommand}
         onOpenChange={setAdding}
       />
     </VmInventoryPage>
@@ -66,7 +70,7 @@ const HostsPage = ({
 }
 
 /** The hosts list. It is reachable while the feature is off, which only drops the stream and the machine counts. */
-export const HostsPageClient = (props: { initialHosts: VirtualMachineHost[]; featureEnabled: boolean }) => (
+export const HostsPageClient = (props: ComponentProps<typeof HostsPage>) => (
   <VirtualMachineEventsProvider enabled={props.featureEnabled}>
     <HostsPage {...props} />
   </VirtualMachineEventsProvider>

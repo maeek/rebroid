@@ -37,6 +37,7 @@ import {
   CreateHostPipe,
   CreateSshHostDto,
   EnrolHostDto,
+  HostAgentCommandDto,
   HostDto,
   HostEnrolmentDto,
   HostPublicKeyDto,
@@ -69,6 +70,15 @@ export class HostsController {
   @ApiOkResponse({ type: [HostDto] })
   list(): HostDto[] {
     return this.hosts.list().map(hostDto);
+  }
+
+  @Get('agent-command')
+  @ApiOperation({
+    summary: 'Show the command that starts an agent, without a token.',
+  })
+  @ApiOkResponse({ type: HostAgentCommandDto })
+  agentCommand(): HostAgentCommandDto {
+    return { command: this.hosts.agentCommand() };
   }
 
   @Post()

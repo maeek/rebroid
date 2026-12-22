@@ -461,6 +461,10 @@ export const hostResourcesSchema = contractObject<VirtualMachineHostResources>()
 
 export const hostListSchema = z.array(hostSchema)
 
+export const hostAgentCommandSchema = contractObject<Schemas['HostAgentCommandDto']>()({
+  command: z.string()
+})
+
 export const hostEnrolmentSchema = contractObject<VirtualMachineHostEnrolment>()({
   command: z.string(),
   expiresAt: z.string()

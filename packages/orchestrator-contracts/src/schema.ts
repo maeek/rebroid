@@ -2475,6 +2475,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/agent-command": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show the command that starts an agent, without a token. */
+        get: operations["HostsController_agentCommand"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/hosts/{hostId}/enrolment": {
         parameters: {
             query?: never;
@@ -6866,6 +6883,10 @@ export interface components {
             /** @description Null for a host of another kind. */
             ssh: components["schemas"]["HostSshDto"] | null;
             state: components["schemas"]["HostStateDto"];
+        };
+        HostAgentCommandDto: {
+            /** @description The shell command that starts an agent, with <token> in place of the token. A host that is added gets the command with its own. */
+            command: string;
         };
         CreateAgentHostDto: {
             /**
@@ -14569,6 +14590,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreatedHostDto"];
+                };
+            };
+        };
+    };
+    HostsController_agentCommand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostAgentCommandDto"];
                 };
             };
         };

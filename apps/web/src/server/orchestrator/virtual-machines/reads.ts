@@ -96,6 +96,12 @@ export const readHosts = async () => {
   return client.listHosts()
 }
 
+/** The command that starts a host's agent, without a token. */
+export const readAgentCommand = async () => {
+  await authorizeVirtualMachines('admin')
+  return (await client.getAgentCommand()).command
+}
+
 /** The console channel state of each host, from the libvirt diagnostics. A read that fails leaves the states out. */
 export const readHostConsoleStates = async (): Promise<HostConsoleStates> => {
   await authorizeVirtualMachines('admin')

@@ -10,7 +10,7 @@ import {
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
-import { agentHost, connectedState, hostEnrolment, localHost, sshHost } from './host-fixtures'
+import { agentCommand, agentHost, connectedState, hostEnrolment, localHost, sshHost } from './host-fixtures'
 import { HostsPageClient } from './hosts-page-client'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
@@ -54,6 +54,7 @@ const renderPage = (featureEnabled = true, initial = hosts) =>
   render(
     <HostsPageClient
       initialHosts={initial}
+      agentCommand={agentCommand}
       featureEnabled={featureEnabled}
     />,
     { wrapper: QueryClientWrapper }
@@ -97,6 +98,7 @@ describe('HostsPageClient', () => {
     renderWithLocale(
       <HostsPageClient
         initialHosts={hosts}
+        agentCommand={agentCommand}
         featureEnabled
       />,
       'pl',
@@ -189,6 +191,7 @@ describe('adding a host', () => {
   const created = (expiresAt?: string) =>
     actionOk({ host: waiting, enrolment: hostEnrolment(expiresAt), publicKey: null })
   const commandField = 'Run this on the host'
+  const submitLabel = 'Add host and copy command'
 
   const open = async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add host' }))
@@ -199,7 +202,7 @@ describe('adding a host', () => {
     const dialog = await open()
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Lab 3' } })
     fireEvent.change(within(dialog).getByLabelText(/^Rebroid address/), { target: { value: 'rebroid.example.com' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add host' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: submitLabel }))
     return dialog
   }
   const current = (dialog: HTMLElement) =>
@@ -208,7 +211,38 @@ describe('adding a host', () => {
       .find(item => item.hasAttribute('data-current'))
       ?.getAttribute('data-step')
 
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(navigator, 'clipboard')
+  })
+  const stubClipboard = (writeText: () => Promise<void>) => {
+    const write = vi.fn(writeText)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: write } })
+    return write
+  }
+
+  it('shows what will run on the host as soon as the dialog opens', async () => {
+    renderPage()
+    const preview = within(await open()).getByRole('group', { name: commandField })
+    expect(preview).toHaveTextContent('docker pull ghcr.io/maeek/rebroid/host-agent:latest')
+    expect(preview).toHaveTextContent('REBROID_AGENT_TOKEN=<token>')
+    expect(createHostAction).not.toHaveBeenCalled()
+  })
+
+  it('copies the command of the added host', async () => {
+    const write = stubClipboard(() => Promise.resolve())
+    renderPage()
+    const dialog = await submit()
+    await within(dialog).findByRole('textbox', { name: commandField })
+    expect(write).toHaveBeenCalledExactlyOnceWith(hostEnrolment().command)
+  })
+
+  it('still shows the command when the browser refuses the clipboard', async () => {
+    stubClipboard(() => Promise.reject(new Error('denied')))
+    renderPage()
+    const dialog = await submit()
+    expect(await within(dialog).findByRole('textbox', { name: commandField })).toHaveValue(hostEnrolment().command)
+  })
 
   it('asks for the name and starts with the address of this page', async () => {
     vi.stubGlobal('location', Object.assign(new URL('https://rebroid.example.com/admin/virtual-machines/hosts'), {}))
@@ -217,7 +251,7 @@ describe('adding a host', () => {
     expect(current(dialog)).toBe('details')
     expect(within(dialog).getByText('Step 1 of 2: Details')).toBeInTheDocument()
     expect(within(dialog).getByLabelText(/^Rebroid address/)).toHaveValue('rebroid.example.com')
-    expect(within(dialog).getByRole('button', { name: 'Add host' })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: submitLabel })).toBeDisabled()
   })
 
   it('leaves the address empty when the page is open on loopback', async () => {
@@ -229,7 +263,7 @@ describe('adding a host', () => {
     serverHosts = [...hosts, waiting]
     renderPage()
     const dialog = await submit()
-    const command = await within(dialog).findByLabelText(commandField)
+    const command = await within(dialog).findByRole('textbox', { name: commandField })
     expect(createHostAction).toHaveBeenCalledWith({ kind: 'agent', name: 'Lab 3', address: 'rebroid.example.com' })
     expect(command).toHaveValue(hostEnrolment().command)
     expect(current(dialog)).toBe('agent')
@@ -243,7 +277,7 @@ describe('adding a host', () => {
     renderPage()
     const dialog = await submit()
     expect(await within(dialog).findByText('kvm1 is connected from 192.0.2.10.')).toBeInTheDocument()
-    expect(within(dialog).queryByLabelText(commandField)).toBeNull()
+    expect(within(dialog).queryByRole('textbox', { name: commandField })).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
     expect(push).toHaveBeenCalledWith('/admin/virtual-machines/hosts/lab-3')
   })
@@ -254,9 +288,9 @@ describe('adding a host', () => {
     renderPage()
     const dialog = await submit(new Date(Date.now() - 1000).toISOString())
     expect(await within(dialog).findByText('The command has expired.')).toBeInTheDocument()
-    expect(within(dialog).queryByLabelText(commandField)).toBeNull()
+    expect(within(dialog).queryByRole('textbox', { name: commandField })).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'New enrolment command' }))
-    expect(await within(dialog).findByLabelText(commandField)).toHaveValue('docker run second')
+    expect(await within(dialog).findByRole('textbox', { name: commandField })).toHaveValue('docker run second')
     expect(enrolHostAction).toHaveBeenCalledWith('lab-3', 'rebroid.example.com')
   })
 
@@ -264,12 +298,12 @@ describe('adding a host', () => {
     serverHosts = [...hosts, waiting]
     renderPage()
     const dialog = await submit()
-    await within(dialog).findByLabelText(commandField)
+    await within(dialog).findByRole('textbox', { name: commandField })
     fireEvent.click(within(dialog).getAllByRole('button', { name: 'Close' })[0])
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(document.body.innerHTML).not.toContain('example-command')
     const again = await open()
-    expect(within(again).queryByLabelText(commandField)).toBeNull()
+    expect(within(again).queryByRole('textbox', { name: commandField })).toBeNull()
     expect(within(again).getByLabelText(/^Name/)).toHaveValue('')
   })
 
@@ -281,7 +315,7 @@ describe('adding a host', () => {
     const dialog = await open()
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Lab 3' } })
     fireEvent.change(within(dialog).getByLabelText(/^Rebroid address/), { target: { value: 'rebroid.example.com' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add host' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: submitLabel }))
     await within(dialog).findByText('A host named Lab 3 already exists.')
     expect(current(dialog)).toBe('details')
   })

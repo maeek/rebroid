@@ -35,6 +35,8 @@ export interface LibvirtHostsPort {
   subscribe(listener: (hostId: HostId, state: HostState) => void): () => void;
   /** What the console transport knows about the host, for health. Never throws; an unknown host reads as `n/a`. */
   consoleStatus(hostId: HostId): HostConsoleStatus;
+  /** The command that starts an agent, with `<token>` for the token. Changes nothing. */
+  agentCommand(): string;
   /** Adds an agent host. `address` is where its agent reaches Rebroid. */
   createAgentHost(input: {
     name: string;

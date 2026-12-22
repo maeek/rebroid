@@ -10,6 +10,7 @@ import {
   consoleSettingsSchema,
   consoleSetupResultSchema,
   createdHostSchema,
+  hostAgentCommandSchema,
   hostEnrolmentSchema,
   hostListSchema,
   hostPublicKeySchema,
@@ -255,6 +256,11 @@ export const orchestratorVirtualMachinesClient = {
   /** Host routes do not read the caller: the web app limits them to administrators. */
   listHosts() {
     return emptyRequest('/virtual-machines/hosts', hostListSchema)
+  },
+
+  /** The command that starts an agent, without a token. */
+  getAgentCommand() {
+    return emptyRequest('/virtual-machines/hosts/agent-command', hostAgentCommandSchema)
   },
 
   /** The host's live CPU and memory. CPU times are cumulative counters. */

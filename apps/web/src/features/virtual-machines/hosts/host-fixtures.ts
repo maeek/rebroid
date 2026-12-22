@@ -42,6 +42,18 @@ export const agentHost = (
   ...overrides
 })
 
+/** The command that starts an agent, as the orchestrator shows it before there is a token. */
+export const agentCommand = `docker pull ghcr.io/maeek/rebroid/host-agent:latest && {
+  { docker stop rebroid-host-agent; docker rm rebroid-host-agent; } >/dev/null 2>&1
+  docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 30 \\
+    --read-only --tmpfs /tmp --security-opt no-new-privileges \\
+    -v rebroid-host-agent:/var/lib/rebroid-agent \\
+    -v /var/run/libvirt:/var/run/libvirt \\
+    -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \\
+    -e REBROID_AGENT_TOKEN=<token> \\
+    ghcr.io/maeek/rebroid/host-agent:latest
+}`
+
 export const hostEnrolment = (
   expiresAt = new Date(Date.now() + 15 * 60_000).toISOString()
 ): VirtualMachineHostEnrolment => ({

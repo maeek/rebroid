@@ -61,6 +61,7 @@ describe('HostsController', () => {
   let server: NestFastifyApplication;
   const hosts = {
     list: jest.fn(),
+    agentCommand: jest.fn(),
     createAgentHost: jest.fn(),
     createSshHost: jest.fn(),
     enrol: jest.fn(),
@@ -173,6 +174,18 @@ describe('HostsController', () => {
     command: 'docker run ...',
     expiresAt: since.toISOString(),
   };
+
+  it('shows the command that starts an agent', async () => {
+    hosts.agentCommand.mockReturnValue('docker run <token>');
+
+    const response = await server.inject({
+      method: 'GET',
+      url: '/virtual-machines/hosts/agent-command',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ command: 'docker run <token>' });
+  });
 
   it('adds a host and answers with its enrolment command', async () => {
     hosts.createAgentHost.mockResolvedValue({ host, enrolment });

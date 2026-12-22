@@ -4,20 +4,23 @@ import { useId, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
+import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
+import { controlSurfaceClassName } from '@/components/ui/surface'
 import { toast } from '@/hooks/use-toast'
+import { cn } from '@/lib/utils'
 import { createHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
 import { pagePath } from '@/shared/navigation/path'
@@ -66,14 +69,44 @@ const toInput = (draft: Draft): CreateVirtualMachineHostInput =>
         ...(draft.fingerprint.trim() ? { hostKeyFingerprint: draft.fingerprint.trim() } : {})
       }
 
-const KindOption = ({ kind, title, description }: { kind: AddedHostKind; title: string; description: string }) => (
-  <RadioOption value={kind}>
-    <span className='grid min-w-0 gap-0.5 py-2'>
-      <span className='font-medium'>{title}</span>
-      <span className='text-xs text-foreground-muted'>{description}</span>
-    </span>
-  </RadioOption>
-)
+/** The clipboard can refuse, as on a page without HTTPS. The next step shows the command either way. */
+const copyCommand = async (command: string) => {
+  try {
+    await navigator.clipboard.writeText(command)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** What the host will run. It has no copy button: without a token the command does not work yet. */
+const AgentCommandPreview = ({ command }: { command: string }) => {
+  const t = useTranslations('virtualMachines.hosts')
+  const label = useId()
+  return (
+    <div className='grid min-w-0 gap-2'>
+      <div className='grid min-w-0 gap-0.5'>
+        <p
+          id={label}
+          className='text-sm font-medium'
+        >
+          {t('agent.command')}
+        </p>
+        <p className='text-xs text-foreground-muted'>{t('addDialog.commandPreview')}</p>
+      </div>
+      <pre
+        role='group'
+        aria-labelledby={label}
+        className={cn(
+          controlSurfaceClassName,
+          'max-h-44 select-none overflow-y-auto whitespace-pre-wrap rounded-control px-3 py-2 font-mono text-xs leading-5 text-foreground-muted [overflow-wrap:anywhere]'
+        )}
+      >
+        {command}
+      </pre>
+    </div>
+  )
+}
 
 const SshFields = ({
   draft,
@@ -171,11 +204,14 @@ const SshFields = ({
 export const AddHostDialog = ({
   open,
   hosts,
+  agentCommand,
   onOpenChange,
   initial
 }: {
   open: boolean
   hosts: VirtualMachineHost[]
+  /** The command that starts an agent, without a token. */
+  agentCommand: string
   onOpenChange: (open: boolean) => void
   /** Opens with a connection chosen or with a host already added, for previews. */
   initial?: { kind: AddedHostKind; created?: VirtualMachineCreatedHost; step?: SshStep }
@@ -183,8 +219,6 @@ export const AddHostDialog = ({
   const t = useTranslations('virtualMachines.hosts.addDialog')
   const agent = useTranslations('virtualMachines.hosts.agent')
   const kinds = useTranslations('virtualMachines.hosts.kind')
-  const ssh = useTranslations('virtualMachines.hosts.ssh')
-  const connectionLabel = useId()
   const queryClient = useQueryClient()
   const router = useRouter()
   const [draft, setDraft] = useState<Draft>({ ...emptyDraft, kind: initial?.kind ?? emptyDraft.kind })
@@ -208,9 +242,14 @@ export const AddHostDialog = ({
       }
       const { host, enrolment } = result.data
       if (enrolment) enrol.open(enrolment)
+      const copied = enrolment ? await copyCommand(enrolment.command) : false
       setCreated(result.data)
       await queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
-      toast({ title: t('toastCreated', { name: host.name }), variant: 'success' })
+      toast({
+        title: t('toastCreated', { name: host.name }),
+        description: copied ? t('toastCopied') : undefined,
+        variant: 'success'
+      })
     } finally {
       setPending(false)
     }
@@ -248,32 +287,30 @@ export const AddHostDialog = ({
         >
           <div className='grid min-w-0 gap-1.5'>
             <p
-              id={connectionLabel}
+              aria-hidden='true'
               className='text-sm font-medium'
             >
               {t('connection')}
             </p>
-            <RadioGroup<AddedHostKind>
-              aria-labelledby={connectionLabel}
+            <ChoiceTiles<AddedHostKind>
+              label={t('connection')}
               disabled={pending}
               value={draft.kind}
               onValueChange={kind => {
                 setFailure(null)
                 change({ kind })
               }}
-              className='grid gap-1'
-            >
-              <KindOption
-                kind='agent'
-                title={kinds('agent')}
-                description={t('agentDescription')}
-              />
-              <KindOption
-                kind='ssh'
-                title={kinds('ssh')}
-                description={ssh('description')}
-              />
-            </RadioGroup>
+              className='sm:grid-cols-2'
+              options={[
+                { value: 'agent', title: kinds('agent'), detail: t('agentDescription') },
+                {
+                  value: 'ssh',
+                  title: kinds('ssh'),
+                  detail: t('sshDescription'),
+                  badge: <Badge variant='warning'>{t('notRecommended')}</Badge>
+                }
+              ]}
+            />
           </div>
           <FormField
             layout='vertical'
@@ -291,11 +328,14 @@ export const AddHostDialog = ({
             />
           </FormField>
           {draft.kind === 'agent' ? (
-            <AgentAddressField
-              value={draft.agentAddress ?? defaultAgentAddress()}
-              error={fieldError('address')}
-              onChange={agentAddress => change({ agentAddress })}
-            />
+            <>
+              <AgentAddressField
+                value={draft.agentAddress ?? defaultAgentAddress()}
+                error={fieldError('address')}
+                onChange={agentAddress => change({ agentAddress })}
+              />
+              <AgentCommandPreview command={agentCommand} />
+            </>
           ) : (
             <SshFields
               draft={draft}
@@ -317,7 +357,7 @@ export const AddHostDialog = ({
           disabled={!ready}
           pending={pending}
           pendingLabel={t('pending')}
-          submitLabel={t('submit')}
+          submitLabel={draft.kind === 'agent' ? t('submitAndCopy') : t('submit')}
         />
       </form>
     </>

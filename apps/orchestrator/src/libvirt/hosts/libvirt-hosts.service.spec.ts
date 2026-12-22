@@ -284,6 +284,18 @@ describe('LibvirtHostsService', () => {
     await service.onModuleDestroy();
   });
 
+  it('shows the command without making a token', async () => {
+    const { service, agents, boot } = setup({ featureOn: true });
+    await boot();
+
+    const command = service.agentCommand();
+
+    expect(command).toContain('-e REBROID_AGENT_TOKEN=<token> ');
+    expect(command).toContain('registry.example/host-agent:v1.2.3');
+    expect(agents.issueToken).not.toHaveBeenCalled();
+    await service.onModuleDestroy();
+  });
+
   it('keeps no host whose token could not be stored', async () => {
     const { service, agents, records, boot } = setup();
     await boot();

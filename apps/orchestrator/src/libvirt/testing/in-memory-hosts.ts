@@ -11,6 +11,9 @@ export const inMemoryHostsPort = (fake: InMemoryLibvirt): LibvirtHostsPort => ({
   subscribe: (listener) => fake.subscribeStates(listener),
   consoleStatus: (hostId) => fake.consoleStatus(hostId),
   // The fake's hosts are given, so nothing enrols or connects here.
+  agentCommand: () => {
+    throw new LibvirtAdapterError('Unsupported');
+  },
   createAgentHost: unsupported,
   createSshHost: unsupported,
   enrol: unsupported,

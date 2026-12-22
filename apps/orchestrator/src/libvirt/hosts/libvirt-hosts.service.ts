@@ -160,6 +160,10 @@ export class LibvirtHostsService
     );
   }
 
+  agentCommand(): string {
+    return this.commandWith('<token>');
+  }
+
   async createAgentHost(input: { name: string; address: string }) {
     const id = await this.repository.createAgentHost(input.name);
     let enrolment: HostEnrolment;
@@ -344,8 +348,12 @@ export class LibvirtHostsService
     address: string,
   ): Promise<HostEnrolment> {
     const { token, expiresAt } = await this.agents.issueToken(hostId, address);
+    return { command: this.commandWith(token), expiresAt };
+  }
+
+  private commandWith(token: string): string {
     const image = this.config.getOrThrow<string>('app.hostAgents.image');
-    return { command: enrolmentCommand(image, token), expiresAt };
+    return enrolmentCommand(image, token);
   }
 
   private summaryOf(record: HostRecord): HostSummary {

@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { actionOk } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { AddHostDialog } from './add-host-dialog'
-import { agentHost, connectedState, hostEnrolment, hostKey, localHost, sshHost } from './host-fixtures'
+import { agentCommand, agentHost, connectedState, hostEnrolment, hostKey, localHost, sshHost } from './host-fixtures'
 import { hostPublicKeyQueryKey, virtualMachineHostsQueryKey } from './host-model'
 import { HostPageClient } from './host-page-client'
 import { HostsPageClient } from './hosts-page-client'
@@ -293,11 +293,13 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
       <QueryClientProvider client={client}>
         <HostsPageClient
           initialHosts={hosts}
+          agentCommand={agentCommand}
           featureEnabled
         />
         <AddHostDialog
           open
           hosts={added ? [...hosts, added] : hosts}
+          agentCommand={agentCommand}
           onOpenChange={() => undefined}
           initial={initial}
         />
@@ -320,6 +322,7 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
       ) : (
         <HostsPageClient
           initialHosts={hosts}
+          agentCommand={agentCommand}
           featureEnabled
         />
       )}

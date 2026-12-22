@@ -9826,6 +9826,28 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/agent-command": {
+      "get": {
+        "operationId": "HostsController_agentCommand",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostAgentCommandDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Show the command that starts an agent, without a token.",
+        "tags": [
+          "virtual-machines-hosts"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/hosts/{hostId}/enrolment": {
       "post": {
         "operationId": "HostsController_enrol",
@@ -24849,6 +24871,18 @@
           "openEnrolment",
           "ssh",
           "state"
+        ]
+      },
+      "HostAgentCommandDto": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The shell command that starts an agent, with <token> in place of the token. A host that is added gets the command with its own."
+          }
+        },
+        "required": [
+          "command"
         ]
       },
       "CreateAgentHostDto": {

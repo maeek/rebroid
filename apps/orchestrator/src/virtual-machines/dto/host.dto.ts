@@ -432,6 +432,14 @@ export class HostEnrolmentDto {
   expiresAt!: string;
 }
 
+export class HostAgentCommandDto {
+  @ApiProperty({
+    description:
+      'The shell command that starts an agent, with <token> in place of the token. A host that is added gets the command with its own.',
+  })
+  command!: string;
+}
+
 export class CreatedHostDto {
   @ApiProperty({ type: HostDto }) host!: HostDto;
 

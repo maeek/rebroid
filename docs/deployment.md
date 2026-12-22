@@ -264,7 +264,7 @@ The host needs Docker and must reach Rebroid on TCP port `3444`. It can be behin
 1. Allow port `3444` in the firewall of the Rebroid host, only from the addresses of your hosts: many connections from elsewhere can keep agents from connecting. `REBROID_AGENT_PORT` in `deploy/.env` publishes another port.
 2. Open **Administration → Virtual machines → Hosts**, choose **Add host** and keep **Agent** selected.
 3. Enter a name and the **Rebroid address**: the host name or IP address at which the libvirt host reaches Rebroid. Add a port only if it is not `REBROID_AGENT_PORT`, for example when a router forwards another one. It does not have to be in `REBROID_TLS_HOSTS`.
-4. Run the command Rebroid shows on the host as root. It works once, within an hour, and holds a secret, so do not share it.
+4. Choose **Add host and copy command** and run the command on the host as root. It works once, within an hour, and holds a secret, so do not share it.
 5. The dialog shows the host's name and address when its agent connects. Check that it is the host you meant.
 
 The command starts a container named `rebroid-host-agent`, which mounts `/var/run/libvirt` and `/var/lib/libvirt/qemu` and keeps its key in the volume of the same name.

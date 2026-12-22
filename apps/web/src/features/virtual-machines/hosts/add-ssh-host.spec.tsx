@@ -4,7 +4,7 @@ import { getBff } from '@/lib/http/bff'
 import { createHostAction, reconnectHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
-import { connectedState, hostKey, localHost, sshHost } from './host-fixtures'
+import { agentCommand, connectedState, hostKey, localHost, sshHost } from './host-fixtures'
 import { HostsPageClient } from './hosts-page-client'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
@@ -47,6 +47,7 @@ const renderPage = () =>
   render(
     <HostsPageClient
       initialHosts={hosts}
+      agentCommand={agentCommand}
       featureEnabled
     />,
     { wrapper: QueryClientWrapper }
@@ -84,7 +85,9 @@ describe('adding an SSH host', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('radio', { name: /^Agent/ })).toBeChecked()
     expect(within(dialog).getByRole('radio', { name: /^SSH/ })).not.toBeChecked()
-    expect(dialog).toHaveTextContent('Not recommended. Slower, and some features need an agent.')
+    const ssh = within(dialog).getByRole('radio', { name: /^SSH/ })
+    expect(within(ssh).getByText('Not recommended')).toBeInTheDocument()
+    expect(ssh).toHaveTextContent('Slower, and some features need an agent.')
     expect(within(dialog).queryByLabelText(/^User/)).toBeNull()
   })
 
@@ -94,6 +97,7 @@ describe('adding an SSH host', () => {
     expect(current(dialog)).toBe('details')
     expect(within(dialog).getByText('Step 1 of 3: Details')).toBeInTheDocument()
     expect(within(dialog).queryByLabelText(/^Rebroid address/)).toBeNull()
+    expect(within(dialog).queryByRole('group', { name: 'Run this on the host' })).toBeNull()
     expect(within(dialog).getByLabelText(/^Port/)).toHaveValue(22)
     expect(within(dialog).getByRole('button', { name: 'Add host' })).toBeDisabled()
     fireEvent.click(within(dialog).getByText('Advanced'))
