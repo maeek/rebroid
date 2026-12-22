@@ -21,6 +21,7 @@ import {
   RequestRejectedError,
 } from '../../../common/errors/request-rejected.error';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
+import type { FeatureFlagKey } from '../../../feature-flags/feature-flag.registry';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
   InvalidResponseBodyError,
@@ -75,6 +76,7 @@ export class DockerSidecarApiService
 {
   private unsubscribeFeatures?: () => void;
   private unsubscribeLogLevel?: () => void;
+  private reporting = false;
 
   constructor(
     private readonly config: ConfigService,
@@ -87,6 +89,8 @@ export class DockerSidecarApiService
 
   onModuleInit() {
     this.unsubscribeFeatures = this.features.subscribe(() => {
+      // What it reports itself changes nothing it pushes.
+      if (this.reporting) return;
       void this.synchronizeFeatures().catch(() => undefined);
     });
     this.unsubscribeLogLevel = this.logLevel?.subscribe(
@@ -251,14 +255,27 @@ export class DockerSidecarApiService
         },
         options,
       );
-      for (const { key } of displayFeatures) {
-        this.features.markSynchronization(key, manifest.revision, 'applied');
-      }
+      this.report(displayFeatures, manifest.revision, 'applied');
     } catch (error) {
-      for (const { key } of displayFeatures) {
-        this.features.markSynchronization(key, manifest.revision, 'failed');
-      }
+      this.report(displayFeatures, manifest.revision, 'failed');
       throw error;
+    }
+  }
+
+  private report(
+    features: readonly { key: FeatureFlagKey }[],
+    revision: number,
+    status: 'applied' | 'failed',
+  ) {
+    this.reporting = true;
+    try {
+      this.features.markSynchronization(
+        features.map(({ key }) => key),
+        revision,
+        status,
+      );
+    } finally {
+      this.reporting = false;
     }
   }
 

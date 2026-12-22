@@ -169,7 +169,7 @@ describe('FeatureFlagsService', () => {
       effective: false,
       syncStatus: 'pending',
     });
-    service.markSynchronization('feature.display-webrtc', 0, 'applied');
+    service.markSynchronization(['feature.display-webrtc'], 0, 'applied');
     expect(service.isEnabled('feature.display-webrtc')).toBe(true);
     for (const state of service.getManifest().features) {
       expect(Object.isFrozen(state)).toBe(true);
@@ -219,7 +219,7 @@ describe('FeatureFlagsService', () => {
       service
         .getManifest()
         .features.find(({ key }) => key === 'feature.display-webrtc');
-    service.markSynchronization('feature.display-webrtc', 0, 'applied');
+    service.markSynchronization(['feature.display-webrtc'], 0, 'applied');
     const applied = display();
     await store.updateSettings((current) => ({
       ...current,
@@ -230,12 +230,30 @@ describe('FeatureFlagsService', () => {
       revision: 0,
       changes: [{ key: 'feature.ocr', enabled: false }],
     });
-    service.markSynchronization('feature.display-webrtc', 0, 'applied');
+    service.markSynchronization(['feature.display-webrtc'], 0, 'applied');
     expect(display()).toMatchObject({
       revision: 1,
       effective: false,
       syncStatus: 'pending',
     });
+  });
+
+  it('announces a synchronization only when it changes whether a feature works', async () => {
+    const service = await createService(new SettingsStoreStub(settings()));
+    const heard = jest.fn(() => service.isEnabled('feature.display-webrtc'));
+    service.subscribe(heard);
+    const report = (status: 'applied' | 'failed') =>
+      service.markSynchronization(['feature.display-webrtc'], 0, status);
+
+    report('failed');
+    expect(heard).not.toHaveBeenCalled();
+    report('applied');
+    report('applied');
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(heard).toHaveLastReturnedWith(true);
+    report('failed');
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(heard).toHaveLastReturnedWith(false);
   });
 
   it('reports no failed display synchronization while there is no engine to retry for', async () => {
@@ -246,7 +264,7 @@ describe('FeatureFlagsService', () => {
         probe: () => Promise.resolve({ status, message: '' }),
       },
     ]);
-    service.markSynchronization('feature.display-webrtc', 0, 'failed');
+    service.markSynchronization(['feature.display-webrtc'], 0, 'failed');
     expect(stateOf(service, 'feature.display-webrtc').syncStatus).toBe(
       'applied',
     );
@@ -259,7 +277,7 @@ describe('FeatureFlagsService', () => {
     expect(stateOf(service, 'feature.display-webrtc').syncStatus).toBe(
       'failed',
     );
-    service.markSynchronization('feature.display-webrtc', 0, 'applied');
+    service.markSynchronization(['feature.display-webrtc'], 0, 'applied');
     expect(stateOf(service, 'feature.display-webrtc').syncStatus).toBe(
       'applied',
     );

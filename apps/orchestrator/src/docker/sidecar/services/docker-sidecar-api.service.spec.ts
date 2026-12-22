@@ -202,11 +202,38 @@ describe('DockerSidecarApiService', () => {
       'http://display.test/rebroid/display/health',
       'http://display.test/rebroid/display/features',
     ]);
+    expect(features.markSynchronization).toHaveBeenCalledTimes(1);
     expect(features.markSynchronization).toHaveBeenCalledWith(
-      'feature.display-webrtc',
+      ['feature.display-virtual', 'feature.display-webrtc'],
       4,
       'applied',
     );
+  });
+
+  it('pushes changed features once, not again for its own report', async () => {
+    const fetchMock = jest
+      .fn()
+      .mockImplementation(async () => Response.json({ revision: 4 }));
+    global.fetch = fetchMock;
+    const api = service();
+    let announce = () => {};
+    const { features } = api as unknown as {
+      features: { markSynchronization: jest.Mock; subscribe: unknown };
+    };
+    features.subscribe = (listener: () => void) => {
+      announce = listener;
+      return () => {};
+    };
+    features.markSynchronization.mockImplementation(() => announce());
+    api.onModuleInit();
+
+    announce();
+    await new Promise(setImmediate);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    announce();
+    await new Promise(setImmediate);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('does not look for a sidecar while the deployment has no engine', async () => {

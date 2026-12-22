@@ -285,15 +285,28 @@ export class FeatureFlagsService
     };
   }
 
+  /** Records what the owning service reported. Subscribers hear of it only when a feature starts or stops working. */
   markSynchronization(
-    key: FeatureFlagKey,
+    keys: readonly FeatureFlagKey[],
     revision: number,
     syncStatus: 'applied' | 'failed',
   ) {
-    if (this.snapshot.revision !== revision) return;
-    if (this.snapshot.states[key].syncStatus === syncStatus) return;
-    this.reportedSync.set(key, { revision, status: syncStatus });
+    const before = this.snapshot;
+    if (before.revision !== revision) return;
+    const changed = keys.filter(
+      (key) => before.states[key].syncStatus !== syncStatus,
+    );
+    if (!changed.length) return;
+    for (const key of changed)
+      this.reportedSync.set(key, { revision, status: syncStatus });
     this.rebuild(false);
+    if (
+      featureFlagDefinitions.some(
+        ({ key }) =>
+          before.states[key].effective !== this.snapshot.states[key].effective,
+      )
+    )
+      this.subscribers.notify();
   }
 
   /** Checks what the deployment provides again and returns the manifest. */
