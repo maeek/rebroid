@@ -7,6 +7,7 @@ export {
 } from "./client";
 export type { LogEntry, Logger } from "./connection";
 export { openDedicatedStream } from "./dedicated";
+export { callsAnswered } from "./open-calls";
 export { connectTls, type TlsTarget } from "./tls";
 export { connectUnix } from "./unix";
 export { EVENT_SEQUENCE, eventSequence } from "./events";

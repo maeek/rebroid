@@ -23,6 +23,7 @@ import {
   REMOTE_PROGRAM,
   REMOTE_PROTOCOL_VERSION,
 } from "./generated/protocol";
+import { callOpened } from "./open-calls";
 import { openStream, type StreamChannel, type StreamSink } from "./streams";
 import { XdrReader, XdrWriter } from "./xdr";
 
@@ -48,6 +49,8 @@ export type MessageHandler = (procedure: number, payload: Buffer) => boolean;
 
 interface PendingCall {
   readonly procedure: ProcedureInfo;
+  /** Set once the caller gave up; the call waits only for the daemon's reply. */
+  abandoned: boolean;
   /** Decodes the reply payload; throws on a malformed payload. */
   readonly decode: (payload: Buffer) => unknown;
   readonly resolve: (value: unknown) => void;
@@ -173,31 +176,13 @@ export class Connection implements ProcedureTransport {
       this.#streamChannel(procedure, serial),
     );
     this.#streams.set(serial, { procedure, sink });
-    return new Promise((resolve, reject) => {
-      let abandoned = false;
-      const onAbort = (): void => {
-        // Keep the call pending: if the daemon opens the stream anyway, it
-        // has to be aborted there too.
-        abandoned = true;
-        reject(signal?.reason);
-      };
-      signal?.addEventListener("abort", onAbort, { once: true });
-      this.#pending.set(serial, {
-        procedure,
-        decode: (payload) => decodeWhole(payload, decode),
-        resolve: (ret) => {
-          signal?.removeEventListener("abort", onAbort);
-          if (abandoned) stream.destroy();
-          else resolve({ ret: ret as R, stream });
-        },
-        reject: (error) => {
-          signal?.removeEventListener("abort", onAbort);
-          // The daemon never opened the stream; nobody holds it yet.
-          this.#releaseStream(serial);
-          reject(error);
-        },
-      });
-      this.#write(frame);
+    return this.#send(serial, frame, signal, {
+      procedure,
+      decode: (payload) => ({ ret: decodeWhole(payload, decode), stream }),
+      // The daemon opened the stream anyway, so it has to be aborted there too.
+      dropped: () => stream.destroy(),
+      // The daemon never opened the stream; nobody holds it yet.
+      failed: () => this.#releaseStream(serial),
     });
   }
 
@@ -270,35 +255,67 @@ export class Connection implements ProcedureTransport {
     } catch (error) {
       return Promise.reject(error);
     }
-    const { serial, frame } = call;
-    return new Promise<R>((resolve, reject) => {
-      const onAbort = (): void => {
-        // The protocol cannot cancel a call: the daemon still completes it
-        // and its late reply is dropped. Only the caller stops waiting.
-        this.#pending.delete(serial);
-        reject(signal?.reason);
-      };
-      signal?.addEventListener("abort", onAbort, { once: true });
-      this.#pending.set(serial, {
-        procedure,
-        decode: (payload) => decodeWhole(payload, decode),
+    return this.#send(call.serial, call.frame, signal, {
+      procedure,
+      decode: (payload) => decodeWhole(payload, decode),
+    });
+  }
+
+  /**
+   * Sends a call and settles with its reply. The protocol cannot cancel a
+   * call, so an aborted one rejects at once and stays pending until the daemon
+   * answers; the late reply is dropped.
+   */
+  #send<T>(
+    serial: number,
+    frame: Buffer,
+    signal: AbortSignal | undefined,
+    call: {
+      procedure: ProcedureInfo;
+      decode: (payload: Buffer) => T;
+      /** Runs instead of resolving when the caller already gave up. */
+      dropped?: () => void;
+      failed?: () => void;
+    },
+  ): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const answered = callOpened(signal);
+      const pending: PendingCall = {
+        procedure: call.procedure,
+        abandoned: false,
+        decode: call.decode,
         resolve: (value) => {
           signal?.removeEventListener("abort", onAbort);
-          resolve(value as R);
+          if (pending.abandoned) call.dropped?.();
+          else resolve(value as T);
+          answered();
         },
         reject: (error) => {
           signal?.removeEventListener("abort", onAbort);
+          call.failed?.();
           reject(error);
+          answered();
         },
-      });
+      };
+      const onAbort = (): void => {
+        pending.abandoned = true;
+        reject(signal?.reason);
+      };
+      signal?.addEventListener("abort", onAbort, { once: true });
+      this.#pending.set(serial, pending);
       this.#write(frame);
     });
   }
 
-  /** Whether other work shares the connection: calls, streams or events. */
+  /**
+   * Whether other work shares the connection: calls, streams or events. An
+   * abandoned call has nobody left who waits for it.
+   */
   #inUse(): boolean {
     return (
-      this.#pending.size > 0 || this.#streams.size > 0 || this.#subscribed()
+      [...this.#pending.values()].some((call) => !call.abandoned) ||
+      this.#streams.size > 0 ||
+      this.#subscribed()
     );
   }
 

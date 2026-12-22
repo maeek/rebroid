@@ -38,6 +38,11 @@ const HOST_KEY_FAMILIES = [
   "ecdsa-sha2-nistp521",
   "rsa",
 ];
+/**
+ * The family of the key each fingerprint matched, which later connections offer
+ * first: a server counts every connection that ends before the login.
+ */
+const matchedFamilies = new Map<string, string>();
 /** libvirt's default system socket, used by the `nc` fallback. */
 const DEFAULT_SOCKET = "/var/run/libvirt/libvirt-sock";
 const DEFAULT_READ_ONLY_SOCKET = "/var/run/libvirt/libvirt-sock-ro";
@@ -61,7 +66,8 @@ export interface SshTarget {
    * `SshHostKeyMismatchError` before the client authenticates. A public key
    * line makes the client accept only that key's algorithm. A fingerprint
    * does not name an algorithm, so the client tries each key type the server
-   * may hold, with one more connection per mismatching type.
+   * may hold, with one more connection per mismatching type, until it finds
+   * the type once.
    */
   hostKey: string;
   /**
@@ -82,6 +88,7 @@ interface HostKeyPin {
   matches: (key: Buffer) => boolean;
   /** The host key algorithms to offer; `null` for a fingerprint-only pin. */
   algorithms: string[] | null;
+  fingerprint: string;
 }
 
 /**
@@ -288,14 +295,21 @@ async function connectPinned<T>(
   let first: SshHostKeyMismatchError | undefined;
   for (;;) {
     let presented: string | null = null;
-    const families = HOST_KEY_FAMILIES.filter((f) => !excluded.has(f));
+    const known = matchedFamilies.get(pin.fingerprint);
+    const families = HOST_KEY_FAMILIES.filter((f) => !excluded.has(f)).sort(
+      (a, b) => Number(b === known) - Number(a === known),
+    );
     try {
       return await connectReady(
         {
           ...request,
           hostVerifier: (key) => {
             presented = blobType(key);
-            return pin.matches(key);
+            const matches = pin.matches(key);
+            if (matches) {
+              matchedFamilies.set(pin.fingerprint, familyOf(presented));
+            }
+            return matches;
           },
           algorithms: pin.algorithms ?? families.flatMap(algorithmsOf),
         },
@@ -415,7 +429,11 @@ const fingerprint = (key: Buffer): string =>
 function parseHostKey(hostKey: string): HostKeyPin {
   const value = hostKey.trim();
   if (/^SHA256:[A-Za-z0-9+/]{43}$/.test(value)) {
-    return { matches: (key) => fingerprint(key) === value, algorithms: null };
+    return {
+      matches: (key) => fingerprint(key) === value,
+      algorithms: null,
+      fingerprint: value,
+    };
   }
   const parsed = utils.parseKey(value);
   if (!(parsed instanceof Error) && parsed.getPrivatePEM() === null) {
@@ -423,6 +441,7 @@ function parseHostKey(hostKey: string): HostKeyPin {
     return {
       matches: (key) => key.equals(expected),
       algorithms: algorithmsOf(familyOf(parsed.type)),
+      fingerprint: fingerprint(expected),
     };
   }
   throw new RangeError(

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
+  callsAnswered,
   connect,
   ConnectionClosedError,
   ErrorDomain,
@@ -176,11 +177,38 @@ describe("calls", () => {
     await daemon.reached("sent");
     controller.abort();
     await assert.rejects(aborted, { name: "AbortError" });
+    let answered = false;
+    const waiting = callsAnswered(controller.signal).then(
+      () => (answered = true),
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(answered, false);
     daemon.resume();
 
     assert.deepEqual(await client.connectGetType(), { type: "TEST" });
+    await waiting;
     await client.close();
     await daemon.done();
+  });
+
+  it("count as answered when their connection closes, and when none was started", async () => {
+    const daemon = ReplayDaemon.fromFixture("abort-late-reply");
+    const client = await openRecorded(daemon);
+    const controller = new AbortController();
+    await callsAnswered(controller.signal);
+
+    const aborted = client.domainLookupByName(
+      { name: "test" },
+      { signal: controller.signal },
+    );
+    await daemon.reached("sent");
+    controller.abort();
+    await assert.rejects(aborted, { name: "AbortError" });
+    const waiting = callsAnswered(controller.signal);
+    daemon.duplex.destroy();
+
+    await waiting;
+    await callsAnswered(controller.signal);
   });
 
   it("reject at once with the signal's reason when already aborted, sending nothing", async () => {

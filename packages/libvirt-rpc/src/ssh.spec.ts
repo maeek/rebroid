@@ -279,6 +279,32 @@ describe("connectSsh", () => {
       });
     }
 
+    it("makes no more connections once it knows the type of a pinned key", async () => {
+      const rsaServer = utils.generateKeyPairSync("rsa", { bits: 2048 });
+      let connections = 0;
+      const server = new Server(
+        { hostKeys: [hostKeys.private, rsaServer.private] },
+        (connection) => {
+          connections += 1;
+          connection.on("error", () => undefined);
+          connection.on("authentication", (context) => context.accept());
+        },
+      );
+      await new Promise<void>((resolve) =>
+        server.listen(0, "127.0.0.1", resolve),
+      );
+      const pinned = target({
+        port: (server.address() as AddressInfo).port,
+        hostKey: fingerprintOf(rsaServer.public),
+      });
+
+      await (await openSshSession(pinned)).close();
+      assert.equal(connections, 2);
+      await (await openSshSession(pinned)).close();
+      assert.equal(connections, 3);
+      await new Promise((resolve) => server.close(resolve));
+    });
+
     it("reports the preferred key's fingerprint when no key matches", async () => {
       const other = utils.generateKeyPairSync("ed25519");
       for (const hostKey of [other.public, fingerprintOf(other.public)]) {

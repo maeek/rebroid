@@ -36,7 +36,7 @@ Every connect function takes `options.timeout` (20 s by default, `Infinity` for 
 
 Protocol limits callers must plan for:
 
-- **Abort only stops waiting.** libvirt has no call cancellation. An aborted call still runs on the daemon, and its late reply is dropped. Reconcile state afterwards.
+- **Abort only stops waiting.** libvirt has no call cancellation. An aborted call still runs on the daemon and counts against its limit per client, and its late reply is dropped. `callsAnswered(signal)` resolves once every call started with that signal was answered or its connection closed. Reconcile state afterwards.
 - **The daemon limits concurrent calls per client** (`max_client_requests`, default 5). Keep slow calls off a connection that also carries events.
 - **Streams have no flow control of their own.** A download pauses its whole connection while the reader is behind, so read streams are refused on a connection with pending calls, open streams or event subscriptions unless the call passes `allowSharedConnection: true`. Use `openDedicatedStream` instead.
 
