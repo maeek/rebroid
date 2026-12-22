@@ -1,15 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean } from 'class-validator';
 import { HostReadStatusDto } from './host-read-status.dto';
 import { MachineSummaryDto } from './machine.dto';
-
-export class SetMachineAutostartDto {
-  @ApiProperty({
-    description: 'Whether libvirt starts the machine when its host starts.',
-  })
-  @IsBoolean()
-  enabled!: boolean;
-}
 
 export class MachineActionResponseDto {
   @ApiProperty({ type: HostReadStatusDto }) host!: HostReadStatusDto;

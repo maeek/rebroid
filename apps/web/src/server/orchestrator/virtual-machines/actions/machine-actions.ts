@@ -1,6 +1,7 @@
 'use server'
 
 import { machineIconKeys } from '@rebroid/core/machines/icons'
+import { createMachineSnapshotSchema, setMachineAutostartSchema } from '@rebroid/core/virtual-machines/machines'
 import { z } from 'zod'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
@@ -8,7 +9,6 @@ import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
 import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { machineMetadataLimits } from '@/shared/model/virtual-machines/machine-metadata-limits'
-import { snapshotDescriptionMaxLength, snapshotNamePattern } from '@/shared/model/virtual-machines/snapshot-names'
 import { authorizeVirtualMachines } from '../caller'
 import { orchestratorVirtualMachinesClient as client } from '../client'
 import { definitionChangeSchema } from '../definition-change-input'
@@ -44,15 +44,9 @@ const metadataInput = target.extend({
 })
 const definitionInput = target.extend({ change: definitionChangeSchema })
 const discardInput = target.extend({ expectedRevision: z.string().regex(/^[0-9a-f]{64}$/) })
-const autostartInput = target.extend({ enabled: z.boolean() })
-const snapshotName = z.string().regex(snapshotNamePattern)
-const snapshotInput = target.extend({
-  snapshot: z.strictObject({
-    name: snapshotName,
-    description: z.string().trim().max(snapshotDescriptionMaxLength).optional()
-  })
-})
-const snapshotTarget = target.extend({ name: snapshotName })
+const autostartInput = target.extend(setMachineAutostartSchema.shape)
+const snapshotInput = target.extend({ snapshot: createMachineSnapshotSchema })
+const snapshotTarget = target.extend({ name: createMachineSnapshotSchema.shape.name })
 const keyboardLayoutInput = target.extend({ keyboardLayout: z.enum(keyboardLayouts) })
 
 /** What each lifecycle action needs, and the fallback text when it fails. Force off is a route (`forceOffMachine`). */

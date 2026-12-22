@@ -7,11 +7,12 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger';
-import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import {
-  MachineActionResponseDto,
-  SetMachineAutostartDto,
-} from '../dto/machine-action.dto';
+  type SetMachineAutostart,
+  setMachineAutostartSchema,
+} from '@rebroid/core/virtual-machines/machines';
+import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
+import { MachineActionResponseDto } from '../dto/machine-action.dto';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { machineSummaryDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
@@ -76,7 +77,7 @@ export class MachineActionsController {
   async autostart(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: SetMachineAutostartDto,
+    @Body({ schema: setMachineAutostartSchema }) dto: SetMachineAutostart,
   ): Promise<MachineActionResponseDto> {
     return this.respond(
       await this.lifecycle.setAutostart(userContext(caller), ref, dto.enabled),

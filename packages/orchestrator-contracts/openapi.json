@@ -26531,7 +26531,8 @@
         },
         "required": [
           "enabled"
-        ]
+        ],
+        "additionalProperties": false
       },
       "MachineDefinitionResourcesDto": {
         "type": "object",
@@ -27658,8 +27659,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
-            "maxLength": 64
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
           },
           "description": {
             "type": "string",
@@ -27668,7 +27669,8 @@
         },
         "required": [
           "name"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ConsoleVncDto": {
         "type": "object",

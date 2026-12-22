@@ -302,6 +302,16 @@ module.exports = {
       to: { path: "^(?:apps/|packages/(?!agent-protocol/)|@rebroid/)" },
     },
     {
+      // Type-only imports are exempt. The schemas would grow the client bundle,
+      // so browser code takes its limits from the one file without zod.
+      name: "virtual-machine-schemas-only-through-the-servers",
+      severity: "error",
+      from: {
+        path: "^(?:apps/(?!orchestrator/src/(?:virtual-machines|browser-events)/|web/src/server/)|packages/(?!core/))",
+      },
+      to: { path: "^packages/core/src/virtual-machines/(?!limits\\.ts$)" },
+    },
+    {
       // The open-machine ledger is shared by every domain and imports none.
       name: "open-machine-ledger-imports-no-domain",
       severity: "error",

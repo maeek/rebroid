@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { snapshotDescriptionMaxLength, snapshotNameMaxLength } from '@rebroid/core/virtual-machines/limits'
 import { IconCameraPlus, IconGitBranch, IconRestore, IconTrash } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -34,7 +35,6 @@ import {
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
-import { snapshotDescriptionMaxLength, snapshotNameMaxLength } from '@/shared/model/virtual-machines/snapshot-names'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { machineInsightsQueryKey } from '../use-machine-insights'
 import {

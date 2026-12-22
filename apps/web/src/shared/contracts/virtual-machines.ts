@@ -1,3 +1,4 @@
+import type { CreateMachineSnapshot } from '@rebroid/core/virtual-machines/machines'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type VirtualMachineSummary = OrchestratorApiSchemas['MachineSummaryDto']
@@ -73,7 +74,7 @@ export type VirtualMachineCheckpoint = OrchestratorApiSchemas['MachineCheckpoint
 export type VirtualMachineBlockJobRequest = OrchestratorApiSchemas['StartBlockJobDto']
 export type VirtualMachineCheckpointRequest = OrchestratorApiSchemas['CreateCheckpointDto']
 export type VirtualMachineBackupRequest = OrchestratorApiSchemas['BeginBackupDto']
-export type VirtualMachineSnapshotInput = OrchestratorApiSchemas['CreateMachineSnapshotDto']
+export type VirtualMachineSnapshotInput = CreateMachineSnapshot
 
 export type VirtualMachineHost = OrchestratorApiSchemas['HostDto']
 export type VirtualMachineHostResources = OrchestratorApiSchemas['HostResourcesDto']

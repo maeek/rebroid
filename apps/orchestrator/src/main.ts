@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { OrchestratorErrorResponseDto } from './common/errors/error-response.dto';
+import { zodToOpenApi } from './common/zod-to-openapi';
 import {
   configureFastifyPlatform,
   createOrchestratorApplication,
@@ -61,6 +62,7 @@ async function bootstrap() {
   if (config.get<boolean>('app.enableApiDocs')) {
     const document = SwaggerModule.createDocument(app, swaggerConfig, {
       extraModels: [OrchestratorErrorResponseDto],
+      standardSchemaConverter: zodToOpenApi,
     });
     SwaggerModule.setup('docs', app, document, {
       swaggerOptions: {

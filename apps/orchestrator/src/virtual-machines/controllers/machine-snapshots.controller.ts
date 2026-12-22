@@ -12,15 +12,18 @@ import {
   ApiOkResponse,
   ApiOperation,
 } from '@nestjs/swagger';
+import { snapshotNamePattern } from '@rebroid/core/virtual-machines/limits';
+import {
+  type CreateMachineSnapshot,
+  createMachineSnapshotSchema,
+} from '@rebroid/core/virtual-machines/machines';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { MachineActionResponseDto } from '../dto/machine-action.dto';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { machineSummaryDto } from '../dto/machine.dto';
 import {
-  CreateMachineSnapshotDto,
   MachineSnapshotDto,
   machineSnapshotDto,
-  snapshotNamePattern,
 } from '../dto/machine-snapshot.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { userContext } from '../lifecycle/machine-actions';
@@ -73,12 +76,12 @@ export class MachineSnapshotsController {
   async create(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: CreateMachineSnapshotDto,
+    @Body({ schema: createMachineSnapshotSchema }) dto: CreateMachineSnapshot,
   ): Promise<MachineSnapshotDto> {
     return machineSnapshotDto(
       await this.snapshots.create(userContext(caller), ref, {
         name: dto.name,
-        description: dto.description?.trim() || undefined,
+        description: dto.description || undefined,
       }),
     );
   }

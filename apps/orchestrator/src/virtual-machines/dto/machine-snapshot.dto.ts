@@ -1,9 +1,5 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
 import type { MachineSnapshot } from '@rebroid/libvirt-adapter/contracts';
-
-/** Letters, digits, dot, dash and underscore, starting with a letter or digit. */
-export const snapshotNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 const locations = ['internal', 'external', 'none'] as const;
 
@@ -48,19 +44,6 @@ export class MachineSnapshotDto {
 
   @ApiProperty({ type: [MachineSnapshotDiskDto] })
   disks!: MachineSnapshotDiskDto[];
-}
-
-export class CreateMachineSnapshotDto {
-  @ApiProperty({ pattern: snapshotNamePattern.source, maxLength: 64 })
-  @IsString()
-  @Matches(snapshotNamePattern)
-  name!: string;
-
-  @ApiPropertyOptional({ maxLength: 500 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  description?: string;
 }
 
 export const machineSnapshotDto = (

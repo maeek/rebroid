@@ -7,6 +7,7 @@ import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
 import { BrowserEventsController } from '../../browser-events/browser-events.controller';
+import { zodToOpenApi } from '../../common/zod-to-openapi';
 import { AssignMachineOwnerDto } from '../dto/machine-metadata.dto';
 import type { Caller } from '../scope/caller';
 import { VirtualMachinesModule } from '../virtual-machines.module';
@@ -34,6 +35,7 @@ it('matches the committed OpenAPI contract for virtual machines', async () => {
     const generated = SwaggerModule.createDocument(
       app,
       new DocumentBuilder().build(),
+      { standardSchemaConverter: zodToOpenApi },
     );
     const committed = JSON.parse(
       readFileSync(contractPath, 'utf8'),

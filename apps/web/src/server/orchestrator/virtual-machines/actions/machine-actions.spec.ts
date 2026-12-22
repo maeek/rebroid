@@ -4,10 +4,13 @@ import { fullPermissions, type PermissionMap } from '@/shared/permissions/permis
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
+  createVirtualMachineSnapshotAction,
+  deleteVirtualMachineSnapshotAction,
   pauseVirtualMachineAction,
   rebootVirtualMachineAction,
   resetVirtualMachineAction,
   resumeVirtualMachineAction,
+  revertVirtualMachineSnapshotAction,
   setUpVirtualMachineConsoleAction,
   setVirtualMachineAutostartAction,
   setVirtualMachineKeyboardLayoutAction,
@@ -277,6 +280,52 @@ describe('autostart', () => {
       ok: false,
       error: { code: 'validation' }
     })
+  })
+})
+
+describe('snapshots', () => {
+  const snapshot = {
+    name: 'before',
+    description: 'd',
+    createdAtMs: 1,
+    state: 'shutoff',
+    parent: null,
+    current: true,
+    memory: 'none',
+    disks: []
+  }
+
+  it('posts the name and the trimmed description', async () => {
+    answer(snapshot)
+    expect(
+      await createVirtualMachineSnapshotAction(hostId, uuid, { name: 'before', description: ' d ' })
+    ).toMatchObject({ ok: true, data: snapshot })
+    expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/snapshots`)
+    expect(JSON.parse(lastCall().init.body as string)).toEqual({ name: 'before', description: 'd' })
+  })
+
+  it.each([
+    ['a long name', { name: 'x'.repeat(65) }, 'snapshot.name'],
+    ['a long description', { name: 'x', description: 'x'.repeat(501) }, 'snapshot.description'],
+    ['an unknown field', { name: 'x', memory: true }, 'snapshot.memory']
+  ])('rejects %s', async (_label, input, field) => {
+    expect(await createVirtualMachineSnapshotAction(hostId, uuid, input)).toMatchObject({
+      ok: false,
+      error: { code: 'validation', fieldErrors: { [field]: [expect.any(String)] } }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('rejects a name in the path that no snapshot can have', async () => {
+    expect(await revertVirtualMachineSnapshotAction(hostId, uuid, '-x')).toMatchObject({
+      ok: false,
+      error: { code: 'validation' }
+    })
+    expect(await deleteVirtualMachineSnapshotAction(hostId, uuid, 'a/b')).toMatchObject({
+      ok: false,
+      error: { code: 'validation' }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 

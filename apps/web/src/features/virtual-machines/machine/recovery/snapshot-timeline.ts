@@ -1,4 +1,4 @@
-import { snapshotNamePattern } from '@/shared/model/virtual-machines/snapshot-names'
+import { snapshotNamePattern } from '@rebroid/core/virtual-machines/limits'
 import type { VirtualMachineSnapshot } from '@/shared/contracts/virtual-machines'
 
 /** What a snapshot brings back: a running machine with its memory, a stopped machine, or disks alone. */
