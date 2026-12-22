@@ -131,6 +131,24 @@ export const runContextOutputs: AutomationCommandOutputMetadata[] = [
     description: "Profile name selected for this run.",
   },
   {
+    key: "target.id",
+    label: "Machine ID",
+    type: "string",
+    description: "ID of the machine this run works on.",
+  },
+  {
+    key: "target.name",
+    label: "Machine name",
+    type: "string",
+    description: "Name of the machine this run works on.",
+  },
+  {
+    key: "target.kind",
+    label: "Machine kind",
+    type: "string",
+    description: "device or virtual-machine.",
+  },
+  {
     key: "device.id",
     label: "Device ID",
     type: "string",

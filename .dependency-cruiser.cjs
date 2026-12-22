@@ -318,7 +318,9 @@ module.exports = {
       name: "contract-helpers-only-through-the-servers",
       severity: "error",
       from: { path: "^apps/web/src/(?!server/)" },
-      to: { path: "^packages/core/src/contracts/" },
+      to: {
+        path: "^packages/core/src/(?:contracts/|automation/targets\\.ts$)",
+      },
     },
     {
       // The open-machine ledger is shared by every domain and imports none.

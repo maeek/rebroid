@@ -1,0 +1,63 @@
+import { strict as assert } from "node:assert";
+import { describe, it } from "node:test";
+import type {
+  AutomationDefinition,
+  AutomationDefinitionStep,
+} from "./definition";
+import {
+  targetCapabilities,
+  targetCapabilityPermissions,
+  undeclaredNeeds,
+  unsupportedSteps,
+  type TargetCapability,
+} from "./target-capabilities";
+
+const needs: Record<string, readonly TargetCapability[]> = {
+  "machine.start": ["start"],
+  "machine.waitForState": ["state"],
+  "debug.log": [],
+};
+const needsOf = (uses: string) => needs[uses] ?? undeclaredNeeds;
+
+const workflow = (steps: AutomationDefinitionStep[]) =>
+  ({
+    metadata: { name: "Test" },
+    spec: { steps },
+  }) as AutomationDefinition;
+
+describe("target capabilities", () => {
+  it("names the steps a kind cannot run, in every branch", () => {
+    const definition = workflow([
+      {
+        id: "start",
+        uses: "machine.start",
+        with: {},
+        onFailure: { steps: [{ id: "tap", uses: "android.tap", with: {} }] },
+      },
+      {
+        id: "loop",
+        type: "repeat",
+        count: 1,
+        maxIterations: 1,
+        steps: [{ id: "log", uses: "debug.log", with: {} }],
+      },
+    ]);
+    assert.deepEqual(
+      unsupportedSteps(
+        definition,
+        needsOf,
+        targetCapabilities["virtual-machine"],
+      ),
+      [{ id: "tap", uses: "android.tap" }],
+    );
+    assert.deepEqual(
+      unsupportedSteps(definition, needsOf, targetCapabilities.device),
+      [{ id: "start", uses: "machine.start" }],
+    );
+  });
+
+  it("has a permission for everything a virtual machine offers", () => {
+    for (const capability of targetCapabilities["virtual-machine"])
+      assert.ok(targetCapabilityPermissions["virtual-machine"][capability]);
+  });
+});

@@ -1,0 +1,32 @@
+import { strict as assert } from "node:assert";
+import { describe, it } from "node:test";
+import { workflowTargetSchema } from "./targets";
+
+const uuid = "A0000000-0000-0000-0000-00000000000F";
+
+describe("workflowTargetSchema", () => {
+  it("reads a device, and a virtual machine with its UUID in lower case", () => {
+    assert.deepEqual(workflowTargetSchema.parse({ kind: "device", id: "d1" }), {
+      kind: "device",
+      id: "d1",
+    });
+    assert.deepEqual(
+      workflowTargetSchema.parse({
+        kind: "virtual-machine",
+        hostId: "local",
+        uuid,
+      }),
+      { kind: "virtual-machine", hostId: "local", uuid: uuid.toLowerCase() },
+    );
+  });
+
+  it("refuses an unknown kind and a field of the other kind", () => {
+    for (const target of [
+      { kind: "container", name: "db" },
+      { kind: "device", id: "d1", hostId: "local" },
+      { kind: "virtual-machine", uuid },
+      { kind: "virtual-machine", hostId: "local", uuid: "d1" },
+    ])
+      assert.equal(workflowTargetSchema.safeParse(target).success, false);
+  });
+});
