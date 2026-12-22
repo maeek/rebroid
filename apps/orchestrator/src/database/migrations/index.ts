@@ -11,6 +11,7 @@ import { AddVirtualMachineHostRemoved1800000018000 } from './1800000018000-add-v
 import { AddLibvirtHostKeyAuthorized1800000019000 } from './1800000019000-add-libvirt-host-key-authorized';
 import { AddVirtualMachineTemplates1800000020000 } from './1800000020000-add-virtual-machine-templates';
 import { AddHostAgents1800000021000 } from './1800000021000-add-host-agents';
+import { AddWorkflowRunTargetHost1800000022000 } from './1800000022000-add-workflow-run-target-host';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -30,6 +31,7 @@ export const orchestratorMigrations = [
   AddLibvirtHostKeyAuthorized1800000019000,
   AddVirtualMachineTemplates1800000020000,
   AddHostAgents1800000021000,
+  AddWorkflowRunTargetHost1800000022000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

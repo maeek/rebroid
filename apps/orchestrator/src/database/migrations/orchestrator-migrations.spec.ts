@@ -6,6 +6,7 @@ import { DataSource } from 'typeorm';
 import { knownOrchestratorMigrationNames, orchestratorMigrations } from '.';
 import { InitializeSqliteSchema1800000009000 } from './1800000009000-initialize-sqlite-schema';
 import { AddHostAgents1800000021000 } from './1800000021000-add-host-agents';
+import { AddWorkflowRunTargetHost1800000022000 } from './1800000022000-add-workflow-run-target-host';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
@@ -526,6 +527,70 @@ describe('orchestrator migrations', () => {
       ).toEqual([{ logTail: 'previous log' }]);
     } finally {
       await db.destroy();
+    }
+  });
+
+  it('gives the runs of a release to devices, and drops the runs of virtual machines on the way back', async () => {
+    const runsOf = (db: DataSource) =>
+      db.query(
+        `SELECT id, status, targetKind, targetDeviceId FROM automation_runs ORDER BY id`,
+      ) as Promise<Array<{ id: string; status: string }>>;
+    const activeTargetIndex = async (db: DataSource) =>
+      (await db.query(
+        `SELECT sql FROM sqlite_master WHERE name = 'automation_runs_active_target_unique'`,
+      )) as unknown;
+    const fixtures = await releaseFixtures();
+    for (const fixture of fixtures) {
+      const copy = join(directory, `runs-${fixture.label}.sqlite`);
+      await copyFile(fixture.path, copy);
+      const older = await open(
+        copy,
+        true,
+        orchestratorMigrations.filter(
+          (migration) => migration !== AddWorkflowRunTargetHost1800000022000,
+        ),
+      );
+      const released = await runsOf(older);
+      const releasedIndex = await activeTargetIndex(older);
+      await older.destroy();
+      expect(released.map(({ status }) => status)).toEqual(
+        expect.arrayContaining(['queued', 'running', 'success']),
+      );
+
+      const db = await open(copy, true);
+      try {
+        expect(await runsOf(db)).toEqual(released);
+        expect(
+          await db.query('SELECT DISTINCT targetHostId FROM automation_runs'),
+        ).toEqual([{ targetHostId: '' }]);
+
+        const addRun = (id: string, hostId: string) =>
+          db.query(
+            `INSERT INTO automation_runs
+               (id, automationId, ownerUserId, targetKind, targetHostId, targetDeviceId, trigger, status)
+             VALUES (?, 'workflow', 'owner', 'virtual-machine', ?, 'same-uuid', 'manual', 'running')`,
+            [id, hostId],
+          );
+        await addRun('vm-a', 'a');
+        await addRun('vm-b', 'b');
+        await expect(addRun('vm-a-again', 'a')).rejects.toThrow('UNIQUE');
+        await db.query(
+          `INSERT INTO automation_run_events (id, runId, ownerUserId, sequence, type, message)
+           VALUES ('event', 'vm-a', 'owner', 1, 'run.queued', 'Queued.')`,
+        );
+
+        await db.undoLastMigration();
+
+        expect(await runsOf(db)).toEqual(released);
+        expect(await activeTargetIndex(db)).toEqual(releasedIndex);
+        expect(
+          await db.query(
+            `SELECT id FROM automation_run_events WHERE runId = 'vm-a'`,
+          ),
+        ).toEqual([]);
+      } finally {
+        await db.destroy();
+      }
     }
   });
 
