@@ -152,6 +152,27 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
     });
   });
 
+  it('gives the machine up when it has another owner, also between its steps', async () => {
+    const target = await prepare(machines.web);
+    expect(target.holdsDuring!('android.wait')).toBe(true);
+    const run = new AbortController().signal;
+    await expect(target.confirm!(run)).resolves.toBeUndefined();
+
+    await world.own(machines.web, 'bob');
+
+    // The new owner may have renamed it.
+    expect(() => target.conditionValues()).toThrow('was not found');
+    await expect(target.confirm!(run)).rejects.toThrow('was not found');
+  });
+
+  it('authorizes the run once more before it may succeed', async () => {
+    const target = await prepare(machines.web);
+    authorize.mockRejectedValue(new Error('revoked'));
+    await expect(target.confirm!(new AbortController().signal)).rejects.toThrow(
+      'revoked',
+    );
+  });
+
   it('authorizes the run for the machine, and each command again', async () => {
     const target = await prepare(machines.web);
     expect(authorize).toHaveBeenLastCalledWith(
@@ -527,7 +548,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
         expect(off.settled).toBe('reached');
       });
 
-      it('takes it as shut off in a step after the shutdown', async () => {
+      it('takes it as shut off in a step after the shutdown, and the run may succeed', async () => {
         const target = await prepare(machines.web);
         await use(target, ({ power }) => power!.shutdown());
         await goneAfter(1_000);
@@ -535,6 +556,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
         await use(target, ({ state }) =>
           state!.waitFor('shut-off', { timeoutMs: minuteMs }),
         );
+        await target.confirm!(new AbortController().signal);
       });
 
       it('does not take it as running', async () => {

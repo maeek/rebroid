@@ -101,6 +101,12 @@ const openWorld = async () => {
   const reauthorize = jest.fn<Promise<void>, [AbortSignal?, string?]>(
     async () => undefined,
   );
+  /** The account of the run no longer has the machine. */
+  const machineLost = { value: false };
+  const assertHeld = () => {
+    if (machineLost.value)
+      throw new NotFoundException('Virtual machine was not found.');
+  };
   const targets = androidWorkflowTargets({}, features);
   targets.register({
     kind: 'virtual-machine',
@@ -117,11 +123,17 @@ const openWorld = async () => {
       return {
         grant: { canUseInternet: false },
         binding: { targetProfileMode: null, targetProfileName: null },
-        conditionValues: () => ({ target: { name: 'web' } }),
+        conditionValues: () => {
+          assertHeld();
+          return { target: { name: 'web' } };
+        },
         adapters: () => ({ power, state }),
         reauthorize,
+        holdsDuring: () => true,
+        confirm: async () => assertHeld(),
         use: async (_grant, _signal, operation) => {
           features.assertEnabled('feature.virtual-machines');
+          assertHeld();
           return operation({ power, state });
         },
       };
@@ -194,6 +206,7 @@ const openWorld = async () => {
     runs,
     runner,
     off,
+    machineLost,
     power,
     state,
     reauthorize,
@@ -260,9 +273,10 @@ describe('a workflow run on a virtual machine', () => {
       timeoutMs: 60_000,
       signal: expect.any(AbortSignal),
     });
-    // Each command that touches the machine was authorized by its own name.
+    // Each command was authorized by its own name.
     expect(world.reauthorize.mock.calls.map(([, command]) => command)).toEqual([
       'machine.start',
+      'debug.log',
       'machine.waitForState',
       'machine.shutdown',
     ]);
@@ -357,6 +371,44 @@ describe('a workflow run on a virtual machine', () => {
       status: AutomationRunStatus.Canceled,
     });
   });
+
+  it.each([
+    ['a wait', [step('android.wait', { with: { durationMs: 1 } })]],
+    [
+      'a switch on its name',
+      [
+        {
+          id: 'name',
+          type: 'switch',
+          value: { source: 'runContext', key: 'target.name' },
+          cases: [],
+          default: [],
+        } as never,
+      ],
+    ],
+    ['the end of the run', []],
+  ])(
+    'fails and frees the machine at %s once its account has lost it',
+    async (_, steps) => {
+      world.state.waitFor.mockImplementation(async () => {
+        world.machineLost.value = true;
+      });
+      const { id } = await world.start([
+        step('machine.waitForState'),
+        ...steps,
+      ]);
+
+      expect(await world.finished(id)).toMatchObject({
+        status: AutomationRunStatus.Failed,
+        error: 'Virtual machine was not found.',
+      });
+      world.machineLost.value = false;
+      const next = await world.start([step('machine.shutdown')]);
+      expect(await world.finished(next.id)).toMatchObject({
+        status: AutomationRunStatus.Success,
+      });
+    },
+  );
 
   it('stops at the next power step once virtual machines are turned off', async () => {
     world.power.start.mockImplementation(async () => {

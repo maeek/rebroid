@@ -155,18 +155,29 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     return {
       grant: { canUseInternet, defaultAiCapabilities },
       binding: { targetProfileMode: null, targetProfileName: null },
-      conditionValues: () => ({
-        targetDeviceId: ref.uuid,
-        target: { id: ref.uuid, name: this.nameOf(ref), kind: this.kind },
-      }),
+      conditionValues: () => {
+        // The name is the owner's, who may be somebody else by now.
+        this.assertUsable(machine);
+        return {
+          targetDeviceId: ref.uuid,
+          target: { id: ref.uuid, name: this.nameOf(ref), kind: this.kind },
+        };
+      },
       adapters: () => adapters,
       reauthorize: async (during, command) => {
         await authorize(during, command);
       },
+      // A run that only waits would else keep a machine its account has lost.
+      holdsDuring: () => true,
       use: async (_grant, during, operation) => {
         during?.throwIfAborted();
         this.assertUsable(machine);
         return operation(adapters);
+      },
+      confirm: async (during) => {
+        await authorize(during);
+        during.throwIfAborted();
+        this.assertUsable(machine);
       },
     };
   }
