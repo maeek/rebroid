@@ -1,5 +1,5 @@
 import { storedDefinitionJson } from '../testing/stored-definition-json';
-import { ConflictException, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { genericFailureMessage } from '../../common/errors/public-failure-message';
 import { setImmediate } from 'node:timers/promises';
@@ -34,6 +34,7 @@ describe('trigger configuration', () => {
   const assertOwnerAccess = jest.fn();
   const getEntity = jest.fn();
   const enqueue = jest.fn();
+  const assertRunsOn = jest.fn();
   const unregister = jest.fn();
   const register = jest.fn();
   const findByOwnerAndId = jest.fn();
@@ -84,7 +85,7 @@ describe('trigger configuration', () => {
         },
         {
           provide: AutomationRunnerService,
-          useValue: { enqueue, validateBoundFields: jest.fn() },
+          useValue: { enqueue, assertRunsOn, validateBoundFields: jest.fn() },
         },
         {
           provide: AutomationRunsRepository,
@@ -113,6 +114,43 @@ describe('trigger configuration', () => {
       ],
     }).compile();
     service = module.get(AutomationTriggersService);
+  });
+
+  describe('of a workflow that no device can run', () => {
+    beforeEach(() => {
+      assertRunsOn.mockImplementation((kind: string) => {
+        throw new BadRequestException(`This workflow cannot run on ${kind}.`);
+      });
+    });
+    afterEach(() => assertRunsOn.mockReset());
+
+    it('is not created', async () => {
+      await expect(service.create(input)).rejects.toThrow(
+        'cannot run on device',
+      );
+      expect(await repository.findAll()).toEqual([]);
+    });
+
+    it.each([{ automationId: 'other-workflow' }, { targetDeviceId: 'other' }])(
+      'is not made by a change to %o, and stays possible to rename and turn off',
+      async (change) => {
+        assertRunsOn.mockImplementationOnce(() => undefined);
+        const { id } = await service.create(input);
+
+        await expect(service.update('owner', id, change)).rejects.toThrow(
+          'cannot run on device',
+        );
+        // A form sends the workflow and the device along with every change.
+        await expect(
+          service.update('owner', id, {
+            name: 'Renamed',
+            enabled: false,
+            automationId: input.automationId,
+            targetDeviceId: input.targetDeviceId,
+          }),
+        ).resolves.toMatchObject({ name: 'Renamed', enabled: false });
+      },
+    );
   });
 
   it('returns the accepted run when next-run bookkeeping fails', async () => {

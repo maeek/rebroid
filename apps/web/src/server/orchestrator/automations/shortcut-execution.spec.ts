@@ -35,6 +35,7 @@ const invocation = { shortcutId: 'shortcut', shortcutRevision: 2, invocationKey:
 const inputWorkflow = {
   id: 'workflow',
   name: 'Show card',
+  runsOn: ['device'],
   inputRevision: 2,
   configuredSecrets: ['savedKey'],
   definition: {
@@ -61,6 +62,7 @@ beforeEach(() => {
   vi.mocked(workflows.get).mockResolvedValue({
     id: 'workflow',
     name: 'Show card',
+    runsOn: ['device'],
     definition: { spec: { steps: [] } }
   } as never)
   vi.mocked(workflows.listCommands).mockResolvedValue([])
@@ -110,6 +112,12 @@ it('opens a managed viewer through the successful run', async () => {
   await expect(
     executeShortcut(user, { ...managed, presentation: 'open-viewer-on-success' }, invocation)
   ).resolves.toEqual({ runId: 'run', viewerHref: '/viewer/devices/target?run=run' })
+})
+
+it('does not save a shortcut for a workflow that no device can run', async () => {
+  vi.mocked(workflows.get).mockResolvedValue({ ...inputWorkflow, runsOn: ['virtual-machine'] } as never)
+  for (const shortcut of [managed, external])
+    await expect(validateShortcutExecution(user, shortcut)).rejects.toMatchObject({ code: 'validation' })
 })
 
 it('rejects saved secret, undeclared and stale text fields before persistence', async () => {

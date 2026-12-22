@@ -161,6 +161,7 @@ export class AutomationTriggersService implements OnModuleInit {
         dto.profileName,
         triggerConfig,
       );
+    this.assertRunsOnDevice(workflow);
     const trigger = this.triggers.create({
       id: randomUUID(),
       ownerUserId,
@@ -210,6 +211,16 @@ export class AutomationTriggersService implements OnModuleInit {
       dto,
       external,
     );
+    const automationId = dto.automationId ?? existing.automationId;
+    // One that is already stored can still be renamed or turned off.
+    if (
+      automationId !== existing.automationId ||
+      (dto.targetDeviceId ?? existing.targetDeviceId) !==
+        existing.targetDeviceId
+    )
+      this.assertRunsOnDevice(
+        workflow ?? (await this.queries.getEntity(ownerUserId, automationId)),
+      );
     // The patch is prepared inside the configuration transaction against the current row.
     const saved = await this.triggers.updateConfiguration(
       ownerUserId,
@@ -350,6 +361,14 @@ export class AutomationTriggersService implements OnModuleInit {
     if (definition.spec.inputs?.length)
       this.runner.validateBoundFields(definition, inputs);
     return binding.inputSecretsJson;
+  }
+
+  /** A trigger runs on a device, so it is refused for a workflow that only another kind of machine can run. */
+  private assertRunsOnDevice({ definitionJson }: Automation) {
+    this.runner.assertRunsOn(
+      'device',
+      readStoredAutomationDefinition(definitionJson),
+    );
   }
 
   private assertExternalConfiguration(
