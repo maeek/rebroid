@@ -216,6 +216,7 @@ describe('machine names', () => {
     expect(generatedMachineName('Mój Komputer!', 'abc123')).toBe(
       'moj-komputer-abc123',
     );
+    expect(generatedMachineName('Łódź', 'abc123')).toBe('lodz-abc123');
     expect(generatedMachineName('???', 'abc123')).toBe('vm-abc123');
   });
 });
