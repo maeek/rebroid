@@ -2,6 +2,7 @@ import type {
   ScheduledTaskActionContribution,
   ScheduledTaskActionRegistryPort,
 } from '../../../scheduled-tasks/contracts/scheduled-task-actions.port';
+import { DockerMaintenanceVolumesScheduledTaskActions } from '../../volumes/services/docker-maintenance-volumes-scheduled-task-actions';
 import { DockerMaintenancePruneScheduledTaskActions } from './docker-maintenance-prune-scheduled-task-actions';
 
 const pruneImages = jest.fn();
@@ -28,6 +29,18 @@ it('keeps the stored action types and predefined keys', () => {
     ['prune_volumes', ['prune-unused-volumes']],
     ['prune_all', ['full-docker-cleanup']],
   ]);
+});
+
+it('belongs to the Docker feature, like the volume measurement', () => {
+  const all = [...registered];
+  new DockerMaintenanceVolumesScheduledTaskActions(
+    { register: (action) => all.push(action) },
+    {} as never,
+  );
+  expect(all).toHaveLength(6);
+  expect(new Set(all.map(({ featureFlag }) => featureFlag))).toEqual(
+    new Set(['feature.docker']),
+  );
 });
 
 it('rejects an invalid stored image prune flag before running the adapter', async () => {

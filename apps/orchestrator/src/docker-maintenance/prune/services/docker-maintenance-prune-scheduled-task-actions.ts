@@ -32,6 +32,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneImagesAction,
       label: 'Prune images',
       description: 'Remove dangling or unused Docker images.',
+      featureFlag: 'feature.docker',
       normalizePayload: (payload) => ({ danglingOnly: danglingOnly(payload) }),
       run: (payload) => prune.pruneImages(danglingOnly(payload)),
       predefined: [
@@ -48,6 +49,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneContainersAction,
       label: 'Prune containers',
       description: 'Remove stopped Docker containers.',
+      featureFlag: 'feature.docker',
       run: () => prune.pruneContainers(),
       predefined: [
         {
@@ -63,6 +65,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneNetworksAction,
       label: 'Prune networks',
       description: 'Remove unused Docker networks.',
+      featureFlag: 'feature.docker',
       run: () => prune.pruneNetworks(),
       predefined: [
         {
@@ -78,6 +81,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneVolumesAction,
       label: 'Prune volumes',
       description: 'Remove unused Docker volumes.',
+      featureFlag: 'feature.docker',
       run: () => prune.pruneVolumes(),
       predefined: [
         {
@@ -94,6 +98,7 @@ export class DockerMaintenancePruneScheduledTaskActions {
       label: 'Full cleanup',
       description:
         'Prune stopped containers, unused networks, dangling images, and unused volumes.',
+      featureFlag: 'feature.docker',
       run: () => prune.pruneAll(),
       predefined: [
         {

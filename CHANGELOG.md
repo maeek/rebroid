@@ -28,6 +28,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - Over WebSocket, desktop Firefox decodes video with WebCodecs, and Chromium on a page without HTTPS uses MediaSource. A decoder that fails on the video is replaced by the next available one.
 - The **Low latency** preset streams at 8 Mbps instead of 16, and is the default where no streaming settings were saved.
 - The display sidecar is limited to 4 GB of memory, 4 CPUs and 4096 processes in `deploy/compose.yaml`.
+- While the Docker feature is off, maintenance tasks that clean up Docker or measure volumes are hidden and do not run. This includes the nightly **Prune Docker images** task, which used to run whenever the engine was there.
 
 ### Fixed
 
