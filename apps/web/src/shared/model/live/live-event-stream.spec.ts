@@ -53,6 +53,9 @@ let events: LiveEvent[]
 let changes: LiveTopic[]
 let stop: () => void
 
+const granted = () =>
+  Promise.resolve({ streamUrl: `wss://rebroid.test/ws?token=${sockets.length}`, token: `t${mint.mock.calls.length}` })
+
 const start = () => {
   stop = startLiveEventStream({
     mint,
@@ -73,9 +76,7 @@ beforeEach(() => {
   statuses = []
   events = []
   changes = []
-  mint = vi.fn(() =>
-    Promise.resolve({ streamUrl: `wss://rebroid.test/ws?token=${sockets.length}`, token: `t${mint.mock.calls.length}` })
-  )
+  mint = vi.fn(granted)
 })
 
 afterEach(() => {
@@ -311,6 +312,29 @@ describe('live event stream', () => {
     await idle(60_000)
     expect(sockets).toHaveLength(2)
     expect(statuses).toEqual(['live', 'reconnecting', 'live'])
+  })
+
+  it('does not wait for the backoff when the network comes back after the computer woke', async () => {
+    start()
+    await flush()
+    sockets[0]?.ready()
+    vi.setSystemTime(Date.now() + 60_000)
+    mint.mockRejectedValue(new TypeError('Failed to fetch'))
+    window.dispatchEvent(new Event('focus'))
+    await flush()
+    await vi.advanceTimersByTimeAsync(12_000)
+    expect(sockets).toHaveLength(1)
+
+    mint.mockReset().mockImplementation(granted)
+    window.dispatchEvent(new Event('online'))
+    window.dispatchEvent(new Event('online'))
+    await flush()
+    expect(mint).toHaveBeenCalledTimes(1)
+    expect(sockets).toHaveLength(2)
+    sockets[1]?.ready()
+    await vi.advanceTimersByTimeAsync(14_000)
+    expect(sockets).toHaveLength(2)
+    expect(statuses.at(-1)).toBe('live')
   })
 
   it('does not reconnect after it is stopped', async () => {

@@ -57,7 +57,8 @@ export type LiveEventStreamOptions = {
  * once; an error, a silent socket (no message for 45 s, heartbeats included), a close that asks to try again later,
  * one before `ready` and one right after it back off from 1.5 s to 30 s. It stops when the BFF answers 401, 403 or
  * 404, to a renewal too, and pauses after five minutes in a hidden tab until the tab is visible again. When the user
- * or the network comes back and the last message is older than 45 s, the computer slept, and it reconnects at once.
+ * or the network comes back and the last message is older than 45 s, the computer slept, and it reconnects at once. A
+ * reconnect that waits for its backoff runs as soon as the network is back.
  */
 export const startLiveEventStream = ({
   mint,
@@ -90,6 +91,7 @@ export const startLiveEventStream = ({
   const teardown = () => {
     run.abort()
     clearTimeout(retry)
+    retry = undefined
     clearTimeout(silence)
     clearTimeout(renewal)
     const connection = socket
@@ -104,7 +106,13 @@ export const startLiveEventStream = ({
   }
 
   const scheduleRetry = () => {
-    retry = setTimeout(() => void connect(), backoffMs(failures, firstBackoffMs, maxBackoffMs))
+    retry = setTimeout(
+      () => {
+        retry = undefined
+        void connect()
+      },
+      backoffMs(failures, firstBackoffMs, maxBackoffMs)
+    )
     failures += 1
   }
 
@@ -213,6 +221,17 @@ export const startLiveEventStream = ({
     void connect()
   }
 
+  /** A computer that wakes is often used before its network is up, so by now the old socket may be gone. */
+  const onOnline = () => {
+    if (retry === undefined) {
+      reconnectAfterSleep()
+      return
+    }
+    teardown()
+    failures = 0
+    void connect()
+  }
+
   const onVisibility = () => {
     if (document.visibilityState === 'hidden') {
       hiddenTimer ??= setTimeout(() => {
@@ -238,7 +257,7 @@ export const startLiveEventStream = ({
 
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('focus', reconnectAfterSleep)
-  window.addEventListener('online', reconnectAfterSleep)
+  window.addEventListener('online', onOnline)
   if (document.visibilityState === 'hidden') onVisibility()
   void connect()
 
@@ -246,7 +265,7 @@ export const startLiveEventStream = ({
     stopped = true
     document.removeEventListener('visibilitychange', onVisibility)
     window.removeEventListener('focus', reconnectAfterSleep)
-    window.removeEventListener('online', reconnectAfterSleep)
+    window.removeEventListener('online', onOnline)
     clearTimeout(hiddenTimer)
     teardown()
   }
