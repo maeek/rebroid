@@ -51,7 +51,23 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
   const createContainer = jest.fn().mockResolvedValue(container);
   const engine = {
     docker: { listContainers, getContainer, createContainer },
-    read: <T>(operation: () => Promise<T>) => operation(),
+    read: <T>(
+      operation: () => Promise<T>,
+      _description: string,
+      options?: { deadline?: OperationDeadline },
+    ) => {
+      const { deadline } = options ?? {};
+      if (!deadline) return operation();
+      return Promise.race([
+        operation(),
+        new Promise<never>((_resolve, reject) => {
+          setTimeout(
+            () => reject(new Error('deadline exceeded')),
+            deadline.remainingMs(),
+          ).unref();
+        }),
+      ]);
+    },
     coalesceRead: <T>(_key: string, operation: () => Promise<T>) => operation(),
     mutate: <T>(operation: () => Promise<T>) => operation(),
     isDockerNotFound: (error: { statusCode?: number }) =>
@@ -68,7 +84,7 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
     .fn()
     .mockResolvedValue({ stdout: 'device', stderr: '', exitCode: 0 });
   const revokeDisplaySessions = jest.fn();
-  const flags = { android: false, engine: true };
+  const flags = { android: false, engine: true, sync: 'applied' };
   const subscribers = new Set<() => void>();
   const service = new DockerSidecarService(
     config,
@@ -84,7 +100,16 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
       ensureImage: jest.fn().mockResolvedValue(undefined),
     } as unknown as DockerSidecarImageService,
     {
-      isEnabled: () => flags.android,
+      isEnabled: () => flags.android && flags.engine,
+      getManifest: () => ({
+        features: [
+          {
+            key: 'feature.android',
+            enabled: flags.android,
+            syncStatus: flags.sync,
+          },
+        ],
+      }),
       isInstalled: () => flags.engine,
       subscribe: (listener: () => void) => {
         subscribers.add(listener);
@@ -178,12 +203,35 @@ describe('viewer revocation', () => {
       await expect(service.revokeDisplaySessions(['a'])).rejects.toBe(error);
     }
     revokeDisplaySessions.mockRejectedValue(refused);
-    const silent = new Error('engine is silent');
-    listContainers.mockRejectedValueOnce(silent);
-    await expect(service.revokeDisplaySessions(['a'])).rejects.toBe(silent);
+    listContainers.mockRejectedValueOnce(new Error('engine is gone'));
+    await expect(service.revokeDisplaySessions(['a'])).rejects.toBe(refused);
 
     flags.android = true;
     await expect(service.revokeDisplaySessions(['a'])).rejects.toBe(refused);
+
+    // Nobody can see the sidecar now, and Android was not turned off.
+    flags.engine = false;
+    await expect(service.revokeDisplaySessions(['a'])).rejects.toBe(refused);
+    // It was turned off, but its devices are not known to have stopped.
+    flags.android = false;
+    flags.sync = 'failed';
+    await expect(service.revokeDisplaySessions(['a'])).rejects.toBe(refused);
+  });
+
+  it('does not wait long for a silent engine', async () => {
+    jest.useFakeTimers();
+    try {
+      const { service, revokeDisplaySessions, listContainers } = setup();
+      revokeDisplaySessions.mockRejectedValue(refused);
+      listContainers.mockReturnValue(new Promise(() => undefined));
+      const revoked = expect(service.revokeDisplaySessions(['a'])).rejects.toBe(
+        refused,
+      );
+      await jest.advanceTimersByTimeAsync(5_000);
+      await revoked;
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

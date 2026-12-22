@@ -6,10 +6,14 @@ import {
 } from '@nestjs/common';
 import { connectionNeverMade } from '../../../common/errors/connection-never-made';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
+import {
+  ANDROID_FEATURE,
+  DOCKER_FEATURE,
+} from '../../../feature-flags/feature-flag.registry';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
-import type { OperationDeadline } from '../../../common/operation-deadline';
+import { OperationDeadline } from '../../../common/operation-deadline';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
 import { DockerOperationQueue } from '../../engine/utils/docker-operation-queue';
 import { DockerContainerLifecycleService } from '../../containers/services/docker-container-lifecycle.service';
@@ -31,6 +35,9 @@ import {
   type DockerSidecarShellPort,
 } from '../../contracts/docker-sidecar-shell.port';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
+
+/** How long a silent engine may hold a question about the sidecar's container. */
+const CONTAINER_LOOKUP_DEADLINE_MS = 5_000;
 
 const throwIfStopped = (options?: DockerOperationOptions) => {
   options?.signal?.throwIfAborted();
@@ -351,32 +358,42 @@ export class DockerSidecarService
     return this.sidecarApi.listDisplaySessions();
   }
 
-  /**
-   * Sessions live in the sidecar's memory. While Android is off, a sidecar that cannot be connected to and is known not
-   * to run has none left to revoke. Any other failure stays a failure, so the caller tries again.
-   */
+  /** Fails unless every session is known to be gone, so the caller tries again. */
   async revokeDisplaySessions(ownerUserIds: readonly string[]) {
     try {
       return await this.sidecarApi.revokeDisplaySessions(ownerUserIds);
     } catch (error) {
-      if (
-        this.features.isEnabled('feature.android') ||
-        !connectionNeverMade(error) ||
-        (await this.mayBeRunning())
-      )
-        throw error;
-      return { released: 0 };
+      if (connectionNeverMade(error) && (await this.hasNoSessions()))
+        return { released: 0 };
+      throw error;
     }
   }
 
-  private async mayBeRunning() {
-    if (!this.features.isInstalled('feature.docker')) return false;
-    const sidecar = await this.findSidecar();
-    if (!sidecar) return false;
-    const inspect =
-      sidecar.inspect ??
-      (await this.lifecycle.inspectContainer(sidecar.container.id));
-    return inspect.State?.Running !== false;
+  /**
+   * Sessions live in the sidecar's memory, so one that does not run has none. This asks for the stored flag: Android
+   * also stops being effective when the engine's socket goes missing, and the sidecar keeps running then.
+   */
+  private async hasNoSessions() {
+    const android = this.features
+      .getManifest()
+      .features.find(({ key }) => key === ANDROID_FEATURE);
+    if (android?.enabled !== false) return false;
+    // Without an engine nobody can look, but turning Android off ended every session once it finished.
+    if (!this.features.isInstalled(DOCKER_FEATURE))
+      return android.syncStatus === 'applied';
+    const options = {
+      deadline: new OperationDeadline(CONTAINER_LOOKUP_DEADLINE_MS),
+    };
+    try {
+      const sidecar = await this.findSidecar(options);
+      if (!sidecar) return true;
+      const inspect =
+        sidecar.inspect ??
+        (await this.lifecycle.inspectContainer(sidecar.container.id, options));
+      return inspect.State?.Running === false;
+    } catch {
+      return false;
+    }
   }
 
   async releaseDisplaySession(id: string) {
