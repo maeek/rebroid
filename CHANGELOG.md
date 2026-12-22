@@ -32,6 +32,8 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - While the Docker feature is off, maintenance tasks that clean up Docker or measure volumes are hidden and do not run. This includes the nightly **Prune Docker images** task, which used to run whenever the engine was there.
 - The security audit lists the Android checks only while Android is on, and the container engine checks only where there is an engine.
 - Rebroid starts the display sidecar when Android is on or gets turned on, and no longer at every start. Turning Android off leaves it running.
+- An action on several selected items is sent as one request and works on several items at once where their order does not matter. It ends with one message that counts the items that succeeded and failed and gives the first reason. Items that failed stay selected. The dialog for several Android devices no longer counts accepted and pending requests.
+- The audit log records display sessions ended by an administrator, and changes to the networks, storage pools and volumes of virtual machine hosts.
 
 ### Fixed
 
@@ -48,6 +50,8 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - Ending the viewer sessions of a disabled or deleted account now completes while Android is off. It used to be retried forever.
 - Container terminals are refused, and open ones close, while the Docker feature is off.
 - Where the Docker socket is missing, Rebroid no longer keeps trying to reach the container engine and the display sidecar. It uses them again within about a minute after the socket appears.
+- The audit log records disabling a webhook as such. It used to say that the webhook was enabled.
+- When starting, stopping or deleting an Android device fails, the device list shows its current state at once instead of at the next refresh.
 
 ## v0.8.0 - 2026-12-16
 
