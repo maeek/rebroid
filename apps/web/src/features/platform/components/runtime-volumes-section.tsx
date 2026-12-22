@@ -18,7 +18,7 @@ import { useFormatters } from '@/lib/use-formatters'
 import {
   cancelPlatformVolumeSizeMeasurementAction,
   measurePlatformVolumeSizesAction,
-  removePlatformVolumeAction
+  removePlatformVolumesAction
 } from '@/server/orchestrator/platform/volume-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
@@ -176,7 +176,7 @@ export const RuntimeVolumesSection = ({
   const selectedNames = selectedItems.map(item => item.id)
   const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<RemovableVolume>({
     resource: 'volume',
-    remove: removePlatformVolumeAction,
+    remove: removePlatformVolumesAction,
     deselectItems,
     refresh
   })

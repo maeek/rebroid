@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
@@ -97,6 +98,10 @@ export const removePlatformImageAction = async (imageId: string, requestedForce 
     },
     { fallbackMessage: 'Could not remove image.', logLabel: 'removePlatformImageAction failed' }
   )
+
+/** One at a time: Docker refuses to remove an image that another image was built from. */
+export const removePlatformImagesAction = async (imageIds: string[]) =>
+  runBulk(imageIds, id => removePlatformImageAction(id), { concurrency: 1 })
 
 export const listImageBuildContextFilesAction = async () => {
   await requireAdmin()

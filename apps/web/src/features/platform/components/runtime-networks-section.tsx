@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
-import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
+import { removePlatformNetworksAction } from '@/server/orchestrator/platform/network-actions'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -63,7 +63,7 @@ export const RuntimeNetworksSection = ({
   })
   const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<PlatformNetwork>({
     resource: 'network',
-    remove: removePlatformNetworkAction,
+    remove: removePlatformNetworksAction,
     deselectItems,
     refresh
   })

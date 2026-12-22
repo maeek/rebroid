@@ -1,5 +1,6 @@
 'use server'
 
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
@@ -80,3 +81,12 @@ export const removePlatformContainerAction = async (containerId: string, request
     },
     { fallbackMessage: 'Could not remove container.', logLabel: 'removePlatformContainerAction failed' }
   )
+
+export const startPlatformContainersAction = async (containerIds: string[]) =>
+  runBulk(containerIds, startPlatformContainerAction)
+
+export const stopPlatformContainersAction = async (containerIds: string[]) =>
+  runBulk(containerIds, stopPlatformContainerAction)
+
+export const removePlatformContainersAction = async (containerIds: string[]) =>
+  runBulk(containerIds, id => removePlatformContainerAction(id))

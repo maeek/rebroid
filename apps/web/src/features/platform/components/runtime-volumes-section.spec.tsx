@@ -4,7 +4,7 @@ import { toast } from '@/hooks/use-toast'
 import {
   cancelPlatformVolumeSizeMeasurementAction,
   measurePlatformVolumeSizesAction,
-  removePlatformVolumeAction
+  removePlatformVolumesAction
 } from '@/server/orchestrator/platform/volume-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { RuntimeVolumesSection } from './runtime-volumes-section'
@@ -16,7 +16,7 @@ vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/platform/volume-actions', () => ({
   cancelPlatformVolumeSizeMeasurementAction: vi.fn(),
   measurePlatformVolumeSizesAction: vi.fn(),
-  removePlatformVolumeAction: vi.fn()
+  removePlatformVolumesAction: vi.fn()
 }))
 
 const volume = (overrides: Partial<PlatformVolume>): PlatformVolume => ({
@@ -80,7 +80,7 @@ describe('RuntimeVolumesSection', () => {
     vi.unstubAllGlobals()
     vi.mocked(measurePlatformVolumeSizesAction).mockReset()
     vi.mocked(cancelPlatformVolumeSizeMeasurementAction).mockReset()
-    vi.mocked(removePlatformVolumeAction).mockReset()
+    vi.mocked(removePlatformVolumesAction).mockReset()
   })
 
   it('shows each volume with its device, mounting containers and size estimate', () => {
@@ -387,7 +387,7 @@ describe('RuntimeVolumesSection', () => {
       'fetch',
       vi.fn(() => new Promise(() => undefined))
     )
-    vi.mocked(removePlatformVolumeAction).mockResolvedValue(actionOk({ id: 'x', removed: true }))
+    vi.mocked(removePlatformVolumesAction).mockResolvedValue(actionOk([actionOk({ id: 'x', removed: true })]))
     const orphan = volume({ name: 'rebroid-data-gone', applicationId: 'app-gone', orphaned: true })
     const mounted = volume({
       name: 'mounted',
@@ -412,8 +412,7 @@ describe('RuntimeVolumesSection', () => {
     expect(dialog).toHaveTextContent('2 selected volumes are in use or hold data of existing devices, and stay.')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove volume' }))
 
-    await waitFor(() => expect(removePlatformVolumeAction).toHaveBeenCalledTimes(1))
-    expect(removePlatformVolumeAction).toHaveBeenCalledWith('rebroid-data-gone')
+    await waitFor(() => expect(removePlatformVolumesAction).toHaveBeenCalledExactlyOnceWith(['rebroid-data-gone']))
   })
 
   it('cannot remove when every selected volume is in use or holds device data', () => {

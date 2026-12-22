@@ -1,5 +1,6 @@
 'use server'
 
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
@@ -38,6 +39,9 @@ export const removePlatformNetworkAction = async (networkId: string) =>
     },
     { fallbackMessage: 'Could not remove network.', logLabel: 'removePlatformNetworkAction failed' }
   )
+
+export const removePlatformNetworksAction = async (networkIds: string[]) =>
+  runBulk(networkIds, removePlatformNetworkAction)
 
 export const detachPlatformNetworkContainerAction = async (networkId: string, containerId: string) =>
   runSafeAction(

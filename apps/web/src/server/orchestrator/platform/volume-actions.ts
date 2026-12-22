@@ -1,6 +1,7 @@
 'use server'
 
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
@@ -35,6 +36,9 @@ export const removePlatformVolumeAction = async (volumeName: string) =>
     },
     { fallbackMessage: 'Could not remove volume.', logLabel: 'removePlatformVolumeAction failed' }
   )
+
+export const removePlatformVolumesAction = async (volumeNames: string[]) =>
+  runBulk(volumeNames, removePlatformVolumeAction)
 
 /** Stops the running measurement and drops the volumes waiting for it. Measured volumes keep their sizes. */
 export const cancelPlatformVolumeSizeMeasurementAction = async () =>

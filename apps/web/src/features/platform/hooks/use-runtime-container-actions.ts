@@ -6,29 +6,33 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
   removePlatformContainerAction,
+  removePlatformContainersAction,
   startPlatformContainerAction,
-  stopPlatformContainerAction
+  startPlatformContainersAction,
+  stopPlatformContainerAction,
+  stopPlatformContainersAction
 } from '@/server/orchestrator/platform/container-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import {
   canStartPlatformContainer,
   shouldStopContainerInBulkAction,
   type ContainerBulkActionType
 } from '../components/runtime-containers-section-model'
+import type { ActionResult } from '@/shared/actions/action-result'
 import type { PlatformContainer } from '@/shared/contracts/platform'
 
 type PendingContainerAction = { type: 'stop' | 'remove'; container: PlatformContainer } | null
 
 interface BulkContainerAction {
-  perform: (id: string) => Promise<unknown>
+  perform: (ids: string[]) => Promise<ActionResult<ActionResult<unknown>[]>>
   eligible: (container: PlatformContainer) => boolean
 }
 
 const bulkContainerActions: Record<ContainerBulkActionType, BulkContainerAction> = {
-  start: { perform: id => startPlatformContainerAction(id), eligible: canStartPlatformContainer },
-  stop: { perform: id => stopPlatformContainerAction(id), eligible: shouldStopContainerInBulkAction },
-  remove: { perform: id => removePlatformContainerAction(id), eligible: () => true }
+  start: { perform: startPlatformContainersAction, eligible: canStartPlatformContainer },
+  stop: { perform: stopPlatformContainersAction, eligible: shouldStopContainerInBulkAction },
+  remove: { perform: removePlatformContainersAction, eligible: () => true }
 }
 
 const bulkContainerTitleKeys = {
@@ -109,13 +113,19 @@ export const useRuntimeContainerActions = ({
     setBusyId('bulk')
     try {
       const { perform } = bulkContainerActions[type]
-      const { succeededIds } = await runBulkPerItem(failureText, targets, container => perform(container.id), {
-        successTitle: t(bulkContainerTitleKeys[type].successTitle),
-        failureTitle: t(bulkContainerTitleKeys[type].failureTitle)
-      })
+      const { succeededIds } = await runBulkAction(
+        failureText,
+        targets,
+        containers => perform(containers.map(container => container.id)),
+        {
+          successTitle: t(bulkContainerTitleKeys[type].successTitle),
+          failureTitle: t(bulkContainerTitleKeys[type].failureTitle)
+        }
+      )
       deselectItems(succeededIds)
       setPendingBulkAction(null)
-      refresh()
+      // A change refreshes the page itself. A failed request may have changed containers without saying so.
+      if (succeededIds.size < targets.length) refresh()
     } finally {
       setBusyId(null)
     }

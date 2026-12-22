@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
-import { removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
+import { removePlatformImagesAction } from '@/server/orchestrator/platform/image-actions'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { pagePath } from '@/shared/navigation/path'
@@ -60,7 +60,7 @@ export const RuntimeImagesSection = ({
   })
   const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<PlatformInventoryImage>({
     resource: 'image',
-    remove: removePlatformImageAction,
+    remove: removePlatformImagesAction,
     deselectItems,
     refresh
   })
