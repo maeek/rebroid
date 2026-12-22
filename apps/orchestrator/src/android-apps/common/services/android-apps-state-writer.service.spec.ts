@@ -129,13 +129,17 @@ describe('AndroidAppsStateWriter', () => {
 
         applications[update].mockResolvedValue({ affected: 1 });
         await write();
-        expect(publish.mock.calls).toEqual([['devices', 'owner']]);
+        expect(publish.mock.calls).toEqual([
+          ['devices', { ownerUserId: 'owner' }],
+        ]);
       },
     );
 
     it('tells the owner of a new package name', async () => {
       await writer.setApkPackageName(running, 'com.example');
-      expect(publish.mock.calls).toEqual([['devices', 'owner']]);
+      expect(publish.mock.calls).toEqual([
+        ['devices', { ownerUserId: 'owner' }],
+      ]);
     });
 
     it('stays silent when the same policy was applied again', async () => {

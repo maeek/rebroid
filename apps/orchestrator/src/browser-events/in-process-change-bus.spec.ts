@@ -11,12 +11,12 @@ describe('InProcessChangeBus', () => {
     });
     bus.subscribe(heard);
 
-    expect(() => bus.publish('restore')).not.toThrow();
-    bus.publish('features', 'alice');
+    expect(() => bus.publish('restore', 'everyone')).not.toThrow();
+    bus.publish('features', { ownerUserId: 'alice' });
 
     expect(heard.mock.calls).toEqual([
-      ['restore', null],
-      ['features', 'alice'],
+      ['restore', 'everyone'],
+      ['features', { ownerUserId: 'alice' }],
     ]);
     expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();
@@ -28,7 +28,7 @@ describe('InProcessChangeBus', () => {
     const stop = bus.subscribe(heard);
     stop();
 
-    bus.publish('restore');
+    bus.publish('restore', 'everyone');
 
     expect(heard).not.toHaveBeenCalled();
   });

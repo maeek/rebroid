@@ -108,14 +108,14 @@ describe('committed application changes', () => {
   it('tells the owner of each saved step, and of the removal when the row is gone', async () => {
     const rows = database.getRepository(AndroidApplication);
     await rows.update(app.id, { ownerUserId: 'alice' });
-    const heard: Array<[string, string | null, string | undefined]> = [];
+    const heard: Array<[string, unknown, string | undefined]> = [];
     const reads: Promise<unknown>[] = [];
-    publish.mockImplementation((topic, ownerUserId) => {
+    publish.mockImplementation((topic, reach) => {
       // A browser reads as soon as it hears, so the write has to be visible by then.
       reads.push(
         rows
           .findOneBy({ id: app.id })
-          .then((read) => heard.push([topic, ownerUserId, read?.status])),
+          .then((read) => heard.push([topic, reach, read?.status])),
       );
     });
 
@@ -131,8 +131,8 @@ describe('committed application changes', () => {
     await Promise.all(reads);
 
     expect(heard).toEqual([
-      ['devices', 'alice', AndroidApplicationStatus.Removing],
-      ['devices', 'alice', undefined],
+      ['devices', { ownerUserId: 'alice' }, AndroidApplicationStatus.Removing],
+      ['devices', { ownerUserId: 'alice' }, undefined],
     ]);
   });
 

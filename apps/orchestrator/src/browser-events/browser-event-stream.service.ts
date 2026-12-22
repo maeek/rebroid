@@ -21,6 +21,7 @@ import {
 import {
   CHANGE_BUS,
   type ChangeBus,
+  type ChangeReach,
   type ChangeTopic,
 } from './contracts/change-bus.port';
 import type {
@@ -96,10 +97,10 @@ export class BrowserEventStreamService implements OnModuleDestroy {
   ) {
     const stopFeatures = features.subscribe(() => {
       for (const stream of this.openStreams()) stream.updateFeeds();
-      this.announce('features', null);
+      this.announce('features', 'everyone');
     });
-    const stopChanges = changes.subscribe((topic, ownerUserId) =>
-      this.announce(topic, ownerUserId),
+    const stopChanges = changes.subscribe((topic, reach) =>
+      this.announce(topic, reach),
     );
     this.stopListening = () => {
       stopFeatures();
@@ -265,12 +266,12 @@ export class BrowserEventStreamService implements OnModuleDestroy {
   }
 
   /** A frame names the topic and nothing else, so it tells no account about another's objects. */
-  private announce(topic: ChangeTopic, ownerUserId: string | null) {
+  private announce(topic: ChangeTopic, reach: ChangeReach) {
     for (const { grant, send } of this.openStreams()) {
       if (
-        ownerUserId === null ||
+        reach === 'everyone' ||
         grant.scope === 'all' ||
-        grant.userId === ownerUserId
+        grant.userId === reach.ownerUserId
       )
         send({ type: 'changed', topic });
     }

@@ -332,6 +332,6 @@ export class RestoreService implements OnModuleDestroy {
   ) {
     this.state = state;
     this.blockedBy = blockedBy;
-    this.changes.publish('restore');
+    this.changes.publish('restore', 'everyone');
   }
 }

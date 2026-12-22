@@ -162,7 +162,8 @@ describe('external device enrollment', () => {
     const announced = () => {
       const calls = [...publish.mock.calls];
       publish.mockClear();
-      for (const call of calls) expect(call).toEqual(['devices', 'owner']);
+      for (const call of calls)
+        expect(call).toEqual(['devices', { ownerUserId: 'owner' }]);
       return calls.length;
     };
     const observe =

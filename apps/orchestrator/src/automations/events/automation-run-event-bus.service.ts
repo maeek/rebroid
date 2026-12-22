@@ -54,8 +54,8 @@ export class AutomationRunEventBus {
 
   /** Has browsers read a stored event. Lists of runs show none of its steps, so they only hear of the run itself. */
   publish({ runId, ownerUserId, type }: AutomationRunEventRecord) {
-    this.changes.publish(`run:${runId}`, ownerUserId);
-    if (type.startsWith('run.')) this.changes.publish('runs', ownerUserId);
+    this.changes.publish(`run:${runId}`, { ownerUserId });
+    if (type.startsWith('run.')) this.changes.publish('runs', { ownerUserId });
   }
 
   async listPage(ownerUserId: string, runId: string, after: number) {

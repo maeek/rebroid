@@ -223,6 +223,6 @@ export class ExternalDevicesRepository {
   }
 
   private announce({ ownerUserId }: StoredDevice) {
-    this.changes.publish('devices', ownerUserId);
+    this.changes.publish('devices', { ownerUserId });
   }
 }

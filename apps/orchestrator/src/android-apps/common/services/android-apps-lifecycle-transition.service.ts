@@ -577,7 +577,10 @@ export class AndroidAppsLifecycleTransitionService {
         changed = app;
       }),
     );
-    if (changed) this.changes.publish('devices', changed.ownerUserId);
+    if (changed) {
+      const { ownerUserId } = changed;
+      this.changes.publish('devices', { ownerUserId });
+    }
     return result;
   }
 

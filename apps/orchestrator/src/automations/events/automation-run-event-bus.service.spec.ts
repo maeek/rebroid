@@ -55,20 +55,22 @@ describe('AutomationRunEventBus', () => {
 
     await bus.enqueueRun({} as never);
     expect(publish.mock.calls).toEqual([
-      ['run:run-1', 'owner-1'],
-      ['runs', 'owner-1'],
-      ['run:run-1', 'owner-1'],
+      ['run:run-1', { ownerUserId: 'owner-1' }],
+      ['runs', { ownerUserId: 'owner-1' }],
+      ['run:run-1', { ownerUserId: 'owner-1' }],
     ]);
 
     publish.mockClear();
     await bus.recordStepOutcome(step, {} as never);
-    expect(publish.mock.calls).toEqual([['run:run-1', 'owner-1']]);
+    expect(publish.mock.calls).toEqual([
+      ['run:run-1', { ownerUserId: 'owner-1' }],
+    ]);
 
     publish.mockClear();
     await bus.transitionRun('run-1', {} as never);
     expect(publish.mock.calls).toEqual([
-      ['run:run-1', 'owner-1'],
-      ['runs', 'owner-1'],
+      ['run:run-1', { ownerUserId: 'owner-1' }],
+      ['runs', { ownerUserId: 'owner-1' }],
     ]);
   });
 

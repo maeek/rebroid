@@ -432,11 +432,11 @@ describe('BrowserEventStreamService', () => {
   describe('changes', () => {
     const changed = { type: 'changed', topic: 'restore' };
 
-    it('without an owner reach everyone', () => {
+    it('meant for everyone reach everyone', () => {
       const { changes, connect, frames } = setup([]);
       const sockets = [connect(alice), connect(bob), connect(admin)];
 
-      changes.publish('restore');
+      changes.publish('restore', 'everyone');
 
       for (const socket of sockets)
         expect(frames(socket)).toEqual([{ type: 'ready' }, changed]);
@@ -447,16 +447,29 @@ describe('BrowserEventStreamService', () => {
       const told = [connect(alice), connect(alice), connect(admin)];
       const other = connect(bob);
 
-      changes.publish('restore', 'alice');
+      changes.publish('restore', { ownerUserId: 'alice' });
 
       for (const socket of told) expect(frames(socket).at(-1)).toEqual(changed);
+      expect(frames(other)).toEqual([{ type: 'ready' }]);
+    });
+
+    it('of something without an owner reach administrators only', () => {
+      const { changes, connect, frames } = setup([]);
+      const other = connect(alice);
+      const told = connect(admin);
+
+      changes.publish('restore', { ownerUserId: null });
+
+      expect(frames(told).at(-1)).toEqual(changed);
       expect(frames(other)).toEqual([{ type: 'ready' }]);
     });
 
     it('during `ready` are not missed', () => {
       const { changes, connect, frames } = setup([]);
       const socket = createSocket();
-      socket.send.mockImplementationOnce(() => changes.publish('restore'));
+      socket.send.mockImplementationOnce(() =>
+        changes.publish('restore', 'everyone'),
+      );
 
       connect(bob, socket);
 
@@ -469,7 +482,7 @@ describe('BrowserEventStreamService', () => {
       const other = connect(alice);
       slow.bufferedAmount = 2 * 1024 * 1024;
 
-      changes.publish('restore');
+      changes.publish('restore', 'everyone');
 
       expect(slow.close).toHaveBeenCalledWith(1013, expect.any(String));
       expect(frames(other).at(-1)).toEqual(changed);
@@ -596,7 +609,7 @@ describe('BrowserEventStreamService', () => {
     const { token } = service.createToken(alice);
 
     service.onModuleDestroy();
-    changes.publish('restore');
+    changes.publish('restore', 'everyone');
 
     expect(frames(socket)).toHaveLength(2);
     expect(socket.close).toHaveBeenCalledWith(
