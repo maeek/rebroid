@@ -7,7 +7,7 @@ export const isViewerStreamingPreset = (value: unknown): value is ViewerStreamin
 
 /** Encoder bitrate each streaming preset starts with, in Mbps. */
 export const viewerStreamingPresetBitrates: Record<ViewerStreamingPreset, number> = {
-  'low-latency': 16,
+  'low-latency': 8,
   balanced: 3,
   'high-quality': 16,
   'bandwidth-saver': 1.5

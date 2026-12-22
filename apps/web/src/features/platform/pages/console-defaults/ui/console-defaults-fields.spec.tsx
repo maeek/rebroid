@@ -23,7 +23,7 @@ describe('Console defaults fields', () => {
     fireEvent.change(bitrate, { target: { value: '12' } })
     expect(bitrate).toHaveFocus()
     expect(bitrate).toHaveValue(12)
-    expect(bitrate).toHaveAccessibleDescription(/Custom\. The preset uses 16 Mbps\./)
+    expect(bitrate).toHaveAccessibleDescription(/Custom\. The preset uses 8 Mbps\./)
     expect(screen.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveAccessibleDescription(
       'Shorter intervals add load on the orchestrator. seconds'
     )

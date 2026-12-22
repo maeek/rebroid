@@ -160,7 +160,7 @@ describe('buildDisplayViewerSurfaces', () => {
       player: 'webcodecs',
       transport: 'webrtc',
       audio: '1',
-      bitrate: '16000000',
+      bitrate: '8000000',
       maxFps: '60',
       maxSize: '0',
       iFrameInterval: '1',

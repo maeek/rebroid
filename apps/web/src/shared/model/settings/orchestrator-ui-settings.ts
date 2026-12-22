@@ -1,6 +1,10 @@
 import { sourceLocale } from '@/i18n/locales'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
-import { isViewerStreamingPreset, type ViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
+import {
+  isViewerStreamingPreset,
+  viewerStreamingPresetBitrates,
+  type ViewerStreamingPreset
+} from '@/shared/model/settings/viewer-streaming-preset'
 import type { OrchestratorSettingsResponse, WebSettingsResponse } from '@/shared/contracts/ui-settings'
 import type { AndroidContainerSecuritySettings, AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime'
 
@@ -98,7 +102,7 @@ export const defaultOrchestratorUiSettings: OrchestratorUiSettings = {
   removeRuntimeOnStop: false,
   removeDataOnDelete: true,
   defaultViewerPreset: 'low-latency',
-  defaultViewerBitrateMbps: 16,
+  defaultViewerBitrateMbps: viewerStreamingPresetBitrates['low-latency'],
   defaultViewerMaxFps: 60,
   defaultViewerMaxSize: 0,
   defaultViewerIFrameInterval: 1,

@@ -10,6 +10,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - WebRTC video no longer retries for several seconds when the containers resolve the console's host name slowly. If the name does not resolve at all, set `DISPLAY_WEBRTC_ICE_HOST`.
 - `/metrics` adds `rebroid_nodejs_eventloop_utilization_histogram` and `rebroid_nodejs_eventloop_utilization_summary`. Existing metrics are unchanged.
 - A viewer in use is no longer disconnected after an hour. `DISPLAY_SESSION_MAX_LIFETIME_SECONDS` has no default anymore; a value you set still ends every viewer session after that time.
+- The **Low latency** preset streams at 8 Mbps instead of 16, and is the default where no streaming settings were saved.
 - The display sidecar is limited to 4 GB of memory, 4 CPUs and 4096 processes in `deploy/compose.yaml`.
 
 ### Fixed
