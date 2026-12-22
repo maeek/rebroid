@@ -1,11 +1,9 @@
 'use client'
 
-import { useState, type ComponentType, type CSSProperties } from 'react'
+import type { ComponentType, CSSProperties } from 'react'
 import {
   IconAlertTriangle,
-  IconArrowBackUp,
   IconApps,
-  IconChevronUp,
   IconCircle,
   IconCircleCheck,
   IconCircleDashed,
@@ -13,16 +11,13 @@ import {
   IconLoader2
 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
-import { MutationButton } from '@/components/ui/mutation-button'
-import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogTitle } from '@/components/ui/responsive-dialog'
 import { getHslColorFromCharCode } from '@/lib/hsl-from-text'
 import { cn } from '@/lib/utils'
 import { resolveAppIconUrl } from '@/shared/model/media/image-url'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
+import { CreateSummary } from '@/shared/ui/create-summary'
 import { DeviceFrame, DeviceStage, deviceScreenProps } from '@/shared/ui/device-frame/device-frame'
 import type { CreateAppReadiness, CreateAppReadinessTone } from './create-app-readiness'
-import takeover from '@/shared/ui/page/mobile-chrome-takeover.module.css'
 
 type Display = { width: number; height: number; dpi?: number } | null
 
@@ -53,133 +48,34 @@ const toneIcons: Record<CreateAppReadinessTone, { Icon: ComponentType<{ classNam
   optional: { Icon: IconCircle, className: 'text-foreground-muted/70' }
 }
 
-/**
- * What Create will produce, what still blocks it and what happens after it. A sticky card beside the form on wide
- * desktop pages; elsewhere a bar pinned to the bottom, in the mobile navigation's place on narrow screens, which opens
- * the same details in a drawer.
- */
+/** The new device beside its form: what Create will produce, what still blocks it and what happens after it. */
 export const CreateAppSummary = (props: CreateAppSummaryProps) => {
-  const { formId, readiness, creating, pendingLabel, disabled, takeover: takesOver, onDiscard } = props
+  const { formId, readiness, creating, pendingLabel, disabled, takeover, onDiscard } = props
   const t = useTranslations('applications.create.summary')
-  const [detailsOpen, setDetailsOpen] = useState(false)
-  const createDisabled = disabled || !readiness.ready
   const attention = readiness.items.filter(item => item.tone === 'warning' || item.tone === 'blocked').length
-  let barText = readiness.nextStep
-  if (readiness.ready) barText = [t('notes', { count: attention }), props.facts[0]].filter(Boolean).join(' · ')
-  if (creating) barText = t('creatingDevice')
+  let status = readiness.nextStep
+  if (readiness.ready) status = [t('notes', { count: attention }), props.facts[0]].filter(Boolean).join(' · ')
+  if (creating) status = t('creatingDevice')
 
   return (
-    <aside
-      aria-label={t('label')}
-      // Below the desktop layout the bar takes the mobile navigation's place, and gives it back on a blank form.
-      data-mobile-chrome-takeover={takesOver ? '' : undefined}
-      className={cn(
-        takeover.dock,
-        !takesOver && 'max-lg:hidden',
-        'sticky bottom-[calc(var(--console-bottom-inset)+1rem)] z-20 min-w-0',
-        'lg:@min-[60rem]/create:top-[calc(var(--console-top-inset)+1rem)] lg:@min-[60rem]/create:bottom-auto lg:@min-[60rem]/create:self-start'
-      )}
-    >
-      <div
-        className={cn(
-          takeover.surface,
-          'flex min-w-0 items-center gap-2 rounded-full border border-surface-border/40 bg-surface-elevated py-1.5 pr-1.5 shadow-floating oled:border-surface-border/70 max-lg:pr-2',
-          onDiscard ? 'pl-1.5 max-lg:pl-2' : 'pl-4',
-          'lg:@min-[60rem]/create:grid lg:@min-[60rem]/create:gap-5 lg:@min-[60rem]/create:rounded-panel lg:@min-[60rem]/create:border-0 lg:@min-[60rem]/create:bg-surface-editor lg:@min-[60rem]/create:p-5 lg:@min-[60rem]/create:shadow-none'
-        )}
-      >
-        <div className='hidden lg:@min-[60rem]/create:contents'>
-          <CreateAppSummaryDetails {...props} />
-        </div>
-        <div className='flex min-w-0 flex-1 items-center gap-2 lg:@min-[60rem]/create:grid lg:@min-[60rem]/create:gap-2'>
-          {onDiscard ? (
-            <Button
-              type='button'
-              variant='ghost'
-              size='icon-sm'
-              aria-label={t('discard')}
-              className='shrink-0 bg-surface-band max-lg:size-10 lg:@min-[60rem]/create:hidden'
-              onClick={onDiscard}
-            >
-              <IconArrowBackUp
-                aria-hidden='true'
-                className='size-5'
-              />
-            </Button>
-          ) : null}
-          <p
-            role='status'
-            aria-live='polite'
-            className='flex min-w-0 flex-1 items-center gap-2 text-sm lg:@min-[60rem]/create:order-last lg:@min-[60rem]/create:justify-center lg:@min-[60rem]/create:text-xs lg:@min-[60rem]/create:text-foreground-muted'
-          >
-            <span
-              aria-hidden='true'
-              className={cn(
-                'size-2 shrink-0 rounded-full lg:@min-[60rem]/create:hidden',
-                readiness.ready && attention === 0 ? 'bg-success' : 'bg-warning'
-              )}
-            />
-            <span className='truncate lg:@min-[60rem]/create:hidden'>{barText}</span>
-            <span className='hidden lg:@min-[60rem]/create:inline'>
-              {creating ? t('creatingDevice') : readiness.hint}
-            </span>
-          </p>
-          <Button
-            type='button'
-            variant='ghost'
-            size='icon-sm'
-            className='shrink-0 text-foreground-muted hover:text-foreground lg:@min-[60rem]/create:hidden'
-            aria-label={t('showDetails')}
-            aria-haspopup='dialog'
-            onClick={() => setDetailsOpen(true)}
-          >
-            <IconChevronUp aria-hidden='true' />
-          </Button>
-          <ResponsiveDialog
-            open={detailsOpen}
-            onOpenChange={setDetailsOpen}
-          >
-            <ResponsiveDialogContent
-              drawerClassName='max-h-[85dvh]'
-              dialogClassName='max-h-[85dvh] sm:max-w-[30rem]'
-            >
-              <div className='grid min-h-0 gap-5 overflow-y-auto px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]'>
-                <ResponsiveDialogTitle className='sr-only'>{t('newDevice')}</ResponsiveDialogTitle>
-                <CreateAppSummaryDetails {...props} />
-                <MutationButton
-                  type='submit'
-                  form={formId}
-                  pending={creating}
-                  pendingLabel={pendingLabel}
-                  disabled={createDisabled}
-                  className='w-full'
-                  onClick={() => setDetailsOpen(false)}
-                >
-                  {t('createDevice')}
-                </MutationButton>
-              </div>
-            </ResponsiveDialogContent>
-          </ResponsiveDialog>
-          <MutationButton
-            type='submit'
-            form={formId}
-            size='sm'
-            pending={creating}
-            pendingLabel={pendingLabel}
-            disabled={createDisabled}
-            className='shrink-0 max-lg:h-10 max-lg:px-5 lg:@min-[60rem]/create:h-10 lg:@min-[60rem]/create:w-full'
-          >
-            <span
-              aria-hidden='true'
-              className='lg:@min-[60rem]/create:hidden'
-            >
-              {t('create')}
-            </span>
-            <span className='max-lg:sr-only @max-[60rem]/create:sr-only'>{t('createDevice')}</span>
-          </MutationButton>
-        </div>
-      </div>
-    </aside>
+    <CreateSummary
+      label={t('label')}
+      detailsTitle={t('newDevice')}
+      details={() => <CreateAppSummaryDetails {...props} />}
+      status={status}
+      tone={readiness.ready && attention === 0 ? 'success' : 'warning'}
+      hint={creating ? t('creatingDevice') : readiness.hint}
+      action={{
+        label: t('createDevice'),
+        shortLabel: t('create'),
+        pending: creating,
+        pendingLabel,
+        disabled: disabled || !readiness.ready,
+        form: formId
+      }}
+      takesOver={takeover}
+      onDiscard={onDiscard}
+    />
   )
 }
 

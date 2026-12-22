@@ -1,13 +1,11 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { IconDeviceFloppy } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
-import { MutationButton } from '@/components/ui/mutation-button'
+import { countFieldChanges, FieldChangesProvider } from '@/components/ui/field-changes'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
@@ -18,6 +16,7 @@ import { resolveEffectiveAccess } from '@/shared/permissions/effective-access'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
+import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { AccessEditorLayout } from './components/access-editor-layout'
 import { GroupMembershipDialog, GroupMembershipEditor } from './components/group-membership-editor'
@@ -47,6 +46,8 @@ export const UserEditPage = ({
   const [avatarPending, setAvatarPending] = useState(false)
   const busy = isSaving || avatarPending
   const effectiveAccess = useMemo(() => resolveEffectiveAccess(groups, draft.groupIds), [draft.groupIds, groups])
+
+  const changeCount = countFieldChanges(draft, savedDraft)
 
   const updateDraft = (patch: Partial<UserDraft>) => {
     setDraft(current => ({ ...current, ...patch }))
@@ -114,26 +115,14 @@ export const UserEditPage = ({
             </>
           }
           actions={
-            <>
-              {user.passwordChangeRequired ? (
-                <Badge
-                  variant='warning'
-                  className='max-sm:hidden'
-                >
-                  {t('userEditor.passwordChangeRequired')}
-                </Badge>
-              ) : null}
-              <MutationButton
-                pending={isSaving}
-                pendingLabel={t('userEditor.saving')}
-                success={saveFeedback.saved}
-                disabled={avatarPending}
-                onClick={() => void saveUser()}
+            user.passwordChangeRequired ? (
+              <Badge
+                variant='warning'
+                className='max-sm:hidden'
               >
-                <IconDeviceFloppy className='size-4' />
-                {t('userEditor.save')}
-              </MutationButton>
-            </>
+                {t('userEditor.passwordChangeRequired')}
+              </Badge>
+            ) : null
           }
         />
         <PageContent>
@@ -169,10 +158,18 @@ export const UserEditPage = ({
             />
           </fieldset>
           {children}
+          <UnsavedChangesBar
+            changeCount={changeCount}
+            saving={isSaving}
+            saved={saveFeedback.saved}
+            saveDisabled={avatarPending}
+            onSave={() => void saveUser()}
+            onDiscard={() => setDraft(savedDraft)}
+          />
         </PageContent>
       </EditorPage>
       <UnsavedChangesGuard
-        dirty={!fieldValuesEqual(draft, savedDraft)}
+        dirty={changeCount > 0}
         onDiscard={() => setDraft(savedDraft)}
       />
     </FieldChangesProvider>

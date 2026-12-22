@@ -1,31 +1,30 @@
 'use client'
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { IconCode, IconTemplate } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { panelSurfaceClassName } from '@/components/ui/surface'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { cn } from '@/lib/utils'
 import { createVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import { virtualMachineViewHref } from '@/shared/model/machines/virtual-machine-links'
 import { machineNameFrom, virtualMachineNamePattern } from '@/shared/model/virtual-machines/new-machine'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
+import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { formGridClassName } from './form-grid'
-import { MachineSummary } from './machine-summary'
+import { MachineSummary, useMachineSummaryText } from './machine-summary'
 import { MachineXmlDialog } from './machine-xml-dialog'
 import { draftProblems, initialDraft, recipeOf, type RecipeDraft } from './recipe-draft'
 import { RecipeForm } from './recipe-form'
@@ -132,17 +131,19 @@ const NameSection = ({
 }
 
 const LoadingForm = () => (
-  <div className='grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]'>
-    <div className='grid gap-5'>
-      {[28, 40, 36, 24].map(height => (
-        <Skeleton
-          key={height}
-          className='rounded-feature'
-          style={{ height: `${height / 4}rem` }}
-        />
-      ))}
+  <div className={createPageClassName}>
+    <div className={createPageGridClassName}>
+      <div className='grid gap-5'>
+        {[28, 40, 36, 24].map(height => (
+          <Skeleton
+            key={height}
+            className='rounded-panel'
+            style={{ height: `${height / 4}rem` }}
+          />
+        ))}
+      </div>
+      <Skeleton className='h-80 rounded-panel max-lg:hidden @max-[60rem]/create:hidden' />
     </div>
-    <Skeleton className='h-80 rounded-feature' />
   </div>
 )
 
@@ -161,7 +162,8 @@ const CreateForm = ({
   const router = useRouter()
   const queryClient = useQueryClient()
   const failureText = useFailureText()
-  const [draft, setDraft] = useState<RecipeDraft>(() => initialDraft(options))
+  const [blank] = useState(() => initialDraft(options))
+  const [draft, setDraft] = useState<RecipeDraft>(blank)
   const [displayName, setDisplayName] = useState('')
   const [hostNameOverride, setHostNameOverride] = useState<string | null>(null)
   const [start, setStart] = useState(true)
@@ -170,12 +172,28 @@ const CreateForm = ({
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
   const reportCreated = useMachineCreatedToast()
+  const summary = useMachineSummaryText(draft)
+  const failureNotice = useRef<HTMLDivElement>(null)
 
   const hostName = hostNameOverride ?? (machineNameFrom(displayName) || machineNameFrom(t(`presets.${draft.osPreset}`)))
   const hostNameInvalid = !virtualMachineNamePattern.test(hostName)
   const problems = draftProblems(draft, options, false)
   const blocked = hostNameInvalid || Object.keys(problems).length > 0 || options.pools.length === 0
+  const blockedText = options.pools.length === 0 ? t('noPools') : t('summary.fixFields')
   const recipe = useMemo(() => recipeOf(draft), [draft])
+  const edited = displayName !== '' || hostNameOverride !== null || !fieldValuesEqual(draft, blank)
+
+  // The bar may be far from the notice. The XML dialog shows its own.
+  useEffect(() => {
+    if (failure && !xmlOpen) failureNotice.current?.focus()
+  }, [failure, xmlOpen])
+
+  const startOver = () => {
+    setDraft(blank)
+    setDisplayName('')
+    setHostNameOverride(null)
+    setFailure(null)
+  }
 
   const create = async (xml: string | null) => {
     if (blocked || pending) return
@@ -204,90 +222,115 @@ const CreateForm = ({
   }
 
   return (
-    <div className='grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]'>
-      <RecipeForm
-        draft={draft}
-        options={options}
-        problems={problems}
-        onChange={setDraft}
-        leading={
-          <NameSection
-            displayName={displayName}
-            hostName={hostName}
-            hostNameInvalid={hostNameInvalid}
-            onDisplayNameChange={setDisplayName}
-            onHostNameChange={setHostNameOverride}
-            hostSelect={
-              hosts.length > 1 ? (
-                <HostSelect
-                  hosts={hosts}
-                  hostId={hostId}
-                  onHostChange={onHostChange}
-                />
-              ) : null
-            }
-          />
-        }
-      />
-      <aside
-        aria-label={t('summary.title')}
-        className={cn(panelSurfaceClassName, 'grid gap-4 rounded-feature p-5 lg:sticky lg:top-4')}
-      >
-        <MachineSummary
-          name={displayName.trim() || hostName}
+    <div className={createPageClassName}>
+      <div className={createPageGridClassName}>
+        <RecipeForm
           draft={draft}
           options={options}
-        >
-          {options.pools.length === 0 ? (
-            <Notice
-              tone='warning'
-              title={t('noPools')}
-            />
-          ) : null}
-          {failure ? (
-            <Notice
-              tone='danger'
-              title={failureText.message(new ActionResultError(failure))}
-              requestId={failure.requestId}
-            />
-          ) : null}
-          <label className='flex items-center justify-between gap-3 border-t border-surface-border/60 pt-4 text-sm'>
-            {t('summary.start')}
-            <Switch
-              checked={start}
-              onCheckedChange={setStart}
-            />
-          </label>
-          <MutationButton
-            pending={pending}
-            pendingLabel={t('summary.creating')}
-            disabled={blocked}
-            onClick={() => void create(null)}
-          >
-            {t('summary.create')}
-          </MutationButton>
-          <div className='grid grid-cols-2 gap-2'>
-            <Button
-              type='button'
-              variant='secondary'
-              disabled={blocked}
-              onClick={() => setXmlOpen(true)}
+          problems={problems}
+          onChange={setDraft}
+          leading={
+            <>
+              {options.pools.length === 0 ? (
+                <Notice
+                  tone='warning'
+                  title={t('noPools')}
+                />
+              ) : null}
+              {failure ? (
+                <div
+                  ref={failureNotice}
+                  tabIndex={-1}
+                >
+                  <Notice
+                    tone='danger'
+                    title={failureText.message(new ActionResultError(failure))}
+                    requestId={failure.requestId}
+                  />
+                </div>
+              ) : null}
+              <NameSection
+                displayName={displayName}
+                hostName={hostName}
+                hostNameInvalid={hostNameInvalid}
+                onDisplayNameChange={setDisplayName}
+                onHostNameChange={setHostNameOverride}
+                hostSelect={
+                  hosts.length > 1 ? (
+                    <HostSelect
+                      hosts={hosts}
+                      hostId={hostId}
+                      onHostChange={onHostChange}
+                    />
+                  ) : null
+                }
+              />
+            </>
+          }
+        />
+        <CreateSummary
+          label={t('summary.title')}
+          detailsTitle={t('summary.untitled')}
+          status={blocked ? blockedText : summary}
+          tone={blocked ? 'warning' : 'success'}
+          onDiscard={edited && !pending ? startOver : undefined}
+          action={{
+            label: t('summary.create'),
+            shortLabel: t('summary.createShort'),
+            pending,
+            pendingLabel: t('summary.creating'),
+            disabled: blocked,
+            onClick: () => void create(null)
+          }}
+          details={close => (
+            <MachineSummary
+              name={displayName.trim() || hostName}
+              draft={draft}
+              options={options}
             >
-              <IconCode aria-hidden />
-              {t('summary.reviewXml')}
-            </Button>
-            <Button
-              type='button'
-              variant='secondary'
-              disabled={Object.keys(draftProblems(draft, options, true)).length > 0}
-              onClick={() => setTemplateOpen(true)}
-            >
-              <IconTemplate aria-hidden />
-              {t('summary.saveTemplate')}
-            </Button>
-          </div>
-        </MachineSummary>
-      </aside>
+              <div className='grid grid-cols-[auto_minmax(0,1fr)] gap-2'>
+                <Button
+                  type='button'
+                  variant='secondary'
+                  size='sm'
+                  disabled={blocked}
+                  onClick={() => {
+                    close()
+                    setXmlOpen(true)
+                  }}
+                >
+                  <IconCode aria-hidden />
+                  {t('summary.reviewXml')}
+                </Button>
+                <Button
+                  type='button'
+                  variant='secondary'
+                  size='sm'
+                  disabled={Object.keys(draftProblems(draft, options, true)).length > 0}
+                  onClick={() => {
+                    close()
+                    setTemplateOpen(true)
+                  }}
+                >
+                  <IconTemplate aria-hidden />
+                  {t('summary.saveTemplate')}
+                </Button>
+              </div>
+              <div className='border-t border-surface-border/45 pt-4'>
+                <FormField
+                  layout='horizontal'
+                  label={t('summary.start')}
+                >
+                  <Switch
+                    checked={start}
+                    onCheckedChange={setStart}
+                  />
+                </FormField>
+              </div>
+            </MachineSummary>
+          )}
+        />
+      </div>
       <MachineXmlDialog
         open={xmlOpen}
         onOpenChange={setXmlOpen}

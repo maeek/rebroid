@@ -2848,7 +2848,9 @@
       "create": "Create machine",
       "creating": "Creating…",
       "reviewXml": "Review XML",
-      "saveTemplate": "Save as template"
+      "saveTemplate": "Save as template",
+      "createShort": "Create",
+      "fixFields": "Fix the marked fields"
     },
     "problems": {
       "diskImageMissing": "Choose the disk image.",

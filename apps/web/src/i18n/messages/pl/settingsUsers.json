@@ -523,8 +523,6 @@
   "groupEditor": {
     "saveFailed": "Nie udało się zapisać grupy",
     "description": "Domyślne uprawnienia i limity członków grupy.",
-    "saving": "Zapisywanie…",
-    "save": "Zapisz grupę",
     "adminQuotasDescription": "Limity zasobów dla aplikacji i sesji.",
     "adminQuotasTitle": "Limity bez ograniczeń",
     "adminQuotas": "Administratorzy nie mają limitów. Limity zasobów grup nie ograniczają administratorów."
@@ -533,8 +531,6 @@
     "saveFailed": "Nie udało się zapisać użytkownika",
     "description": "Ustawienia konta, limity, grupy i uprawnienia.",
     "passwordChangeRequired": "Wymagana zmiana hasła",
-    "saving": "Zapisywanie…",
-    "save": "Zapisz użytkownika",
     "quotasDescription": "Efektywne limity wynikające z wybranych grup."
   },
   "users": {

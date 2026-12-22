@@ -72,11 +72,11 @@ describe('access editors', () => {
       requestId: 'failed',
       error: { code: 'conflict', message: 'Try again' }
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Save User' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save User' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled())
     expect(name).toHaveAccessibleDescription('Unsaved change')
     mocks.updateUser.mockResolvedValueOnce({ ok: true, requestId: 'saved', data: { ...user, name: 'Updated user' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save User' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(name).not.toHaveAccessibleDescription('Unsaved change'))
     expect(name).toHaveValue('Updated user')
     fireEvent.change(name, { target: { value: user.name } })
@@ -96,7 +96,7 @@ describe('access editors', () => {
     await selectOption(/Language/, 'Polski')
     expect(mocks.updateUser).not.toHaveBeenCalled()
     mocks.updateUser.mockResolvedValueOnce({ ok: true, requestId: 'saved', data: { ...user, locale: 'pl' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save User' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() =>
       expect(mocks.updateUser).toHaveBeenCalledWith(user.id, expect.objectContaining({ locale: 'pl' }))
     )
@@ -123,7 +123,7 @@ describe('access editors', () => {
       expect(screen.getByText('Using initials')).toBeVisible()
     }
     expect(mocks.updateUser).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Save User' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalled())
     expect(mocks.updateUser).toHaveBeenCalledExactlyOnceWith(
       user.id,
@@ -169,7 +169,7 @@ describe('access editors', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Permissions' }))
     expect(within(permission).getByText('Granted', { exact: true })).toBeVisible()
     expect(within(permission).getByText('From Operators')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Save User' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalled())
     expect(mocks.updateUser).toHaveBeenCalledWith(
       user.id,
@@ -214,7 +214,7 @@ describe('access editors', () => {
     expect(limit).toHaveDisplayValue('')
     expect(limit).toHaveFocus()
     expect(screen.queryByRole('button', { name: resetName })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Save Group' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalled())
     expect(mocks.updateGroup).toHaveBeenCalledWith(group.id, expect.objectContaining({ quotas }))
   })
@@ -235,8 +235,11 @@ describe('access editors', () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Max Open Apps' }), { target: { value: '7' } })
     expect(screen.queryByRole('table')).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'Permissions' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save Group' }))
-    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('status')).toHaveTextContent(
+      'Saving changes…'
+    )
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
     expect(screen.getByRole('combobox', { name: 'Set Start applications' })).toBeDisabled()
     expect(mocks.updateGroup).toHaveBeenCalledTimes(1)
     expect(mocks.updateGroup).toHaveBeenCalledWith(
@@ -251,7 +254,7 @@ describe('access editors', () => {
       requestId: 'failed',
       error: { code: 'conflict', message: 'Could not save', requestId: 'failed' }
     })
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save Group' })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled())
     expect(screen.getByRole('combobox', { name: 'Set Start applications' })).toHaveTextContent('Grant')
     fireEvent.click(screen.getByRole('tab', { name: 'Quotas' }))
     expect(screen.getByRole('spinbutton', { name: 'Max Open Apps' })).toHaveValue(7)

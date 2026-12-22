@@ -2848,7 +2848,9 @@
       "create": "Utwórz maszynę",
       "creating": "Tworzenie…",
       "reviewXml": "Przejrzyj XML",
-      "saveTemplate": "Zapisz jako szablon"
+      "saveTemplate": "Zapisz jako szablon",
+      "createShort": "Utwórz",
+      "fixFields": "Popraw zaznaczone pola"
     },
     "problems": {
       "diskImageMissing": "Wybierz obraz dysku.",

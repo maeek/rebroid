@@ -135,8 +135,6 @@
     },
     "settings": {
       "title": "Szczegóły webhooka",
-      "saving": "Zapisywanie…",
-      "save": "Zapisz zmiany",
       "appliesTo": "Te ustawienia dotyczą: {workflows}."
     },
     "fields": {

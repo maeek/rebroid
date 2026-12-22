@@ -121,10 +121,10 @@ test('General page titles stay aligned with and without actions, including while
   }
 })
 
-test('phone settings show the title once with Save in the breadcrumb row', async ({ page }) => {
+test('phone settings show the title once and save from the bar', async ({ page }) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 900 })
-    for (const [editor, title, saveLabel] of [
+    for (const [editor, title] of [
       ['runtime', 'Defaults'],
       ['runtime-loading', 'Defaults'],
       ['general', 'Preferences'],
@@ -132,22 +132,14 @@ test('phone settings show the title once with Save in the breadcrumb row', async
       ['features', 'Features'],
       ['activity', 'Audit log'],
       ['console-defaults', 'Viewer'],
-      ['group', 'Operators', 'Save Group'],
-      ['group-loading', 'Group', 'Save Group']
+      ['group', 'Operators'],
+      ['group-loading', 'Group']
     ]) {
       await page.goto(`/skeleton-contract-test?editor=${editor}`)
       const crumb = page.getByRole('navigation', { name: 'breadcrumb' })
       const heading = page.getByRole('heading', { level: 1, name: title, exact: true })
       await expect(crumb.locator('[aria-current="page"]')).toHaveText(title)
       await expect(heading.locator('..')).toHaveCSS('position', 'absolute')
-      if (saveLabel) {
-        const save = page.getByRole('button', { name: saveLabel, exact: true })
-        const [breadcrumbBounds, saveBounds] = await Promise.all([crumb.boundingBox(), save.boundingBox()])
-        expect(saveBounds!.y + saveBounds!.height / 2, editor).toBeCloseTo(
-          breadcrumbBounds!.y + breadcrumbBounds!.height / 2
-        )
-        expect(saveBounds!.x + saveBounds!.width, editor).toBeCloseTo(width - 16)
-      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth), editor).toBe(width)
     }
   }

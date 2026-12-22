@@ -1,9 +1,7 @@
 'use client'
 
-import { IconDeviceFloppy } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
@@ -26,28 +24,15 @@ const UsersHeaderSkeleton = ({
   page: AppPath
   description: string
   withAvatar?: boolean
-}) => {
-  const t = useTranslations('settingsUsers')
-  return (
-    <CompactPageHeader
-      inlineActions
-      page={page}
-      title={<Skeleton className='h-9 w-48 max-w-[50vw] max-sm:h-7' />}
-      actions={
-        <MutationButton
-          pendingLabel={withAvatar ? t('userEditor.saving') : t('groupEditor.saving')}
-          success={false}
-          disabled
-        >
-          <IconDeviceFloppy className='size-4' />
-          {withAvatar ? t('userEditor.save') : t('groupEditor.save')}
-        </MutationButton>
-      }
-      description={description}
-      leading={withAvatar ? <Skeleton className='size-12 rounded-full max-sm:size-10' /> : undefined}
-    />
-  )
-}
+}) => (
+  <CompactPageHeader
+    inlineActions
+    page={page}
+    title={<Skeleton className='h-9 w-48 max-w-[50vw] max-sm:h-7' />}
+    description={description}
+    leading={withAvatar ? <Skeleton className='size-12 rounded-full max-sm:size-10' /> : undefined}
+  />
+)
 
 export const UsersPageSkeleton = () => (
   <UsersSettings

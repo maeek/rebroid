@@ -549,8 +549,6 @@
       "notes": "{count, plural, =0 {Ready} one {# note} other {# notes}}",
       "creatingDevice": "Creating the device…",
       "label": "New device summary",
-      "discard": "Discard",
-      "showDetails": "Show what will be created",
       "newDevice": "New device",
       "display": "Display",
       "displaySize": "{width, number, ::group-off} × {height, number, ::group-off}",

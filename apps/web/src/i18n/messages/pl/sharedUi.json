@@ -38,6 +38,10 @@
     "region": "Niezapisane zmiany",
     "save": "Zapisz zmiany"
   },
+  "createSummary": {
+    "discard": "Odrzuć",
+    "showDetails": "Pokaż, co zostanie utworzone"
+  },
   "breadcrumbs": {
     "home": "Strona główna",
     "earlierPages": "Wcześniejsze strony"

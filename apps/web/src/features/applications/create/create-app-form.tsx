@@ -37,6 +37,7 @@ import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-lim
 import { pagePath } from '@/shared/navigation/path'
 import { resolveDeviceConfigAccess } from '@/shared/permissions/device-config'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
+import { createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { SettingsBlock, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
@@ -457,14 +458,14 @@ const CreateAppFormContent = ({
           ref={form}
           id={createFormId}
           aria-label={t('title')}
-          className='@container/create w-full pb-16'
+          className={createPageClassName}
           noValidate
           onInput={runtimeValidation.onInput}
           onSubmit={event => void handleSubmit(event)}
         >
           {/* The editor page stacks every field; this form uses settings rows with labels beside controls. */}
           <EditorFormContext.Provider value={false}>
-            <div className='grid min-w-0 items-start gap-6 lg:@min-[60rem]/create:grid-cols-[minmax(0,1fr)_20rem] @min-[80rem]/create:grid-cols-[minmax(0,1fr)_22rem] lg:@min-[60rem]/create:gap-8'>
+            <div className={createPageGridClassName}>
               <SettingsSections>
                 {failure ? (
                   <div

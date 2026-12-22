@@ -201,8 +201,6 @@ test('create app gives the phone bar to navigation until the form is edited, the
 
 test('phone editors reserve the top-right primary action while loading', async ({ page }) => {
   for (const [editor, label] of [
-    ['user', 'Save User'],
-    ['group', 'Save Group'],
     ['builder-gapps', 'Build image'],
     ['builder-custom', 'Build image']
   ]) {

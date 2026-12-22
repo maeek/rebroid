@@ -23,6 +23,10 @@ export const fieldValuesEqual = (value: unknown, baseline: unknown): boolean => 
   )
 }
 
+/** How many of the draft's own fields differ from what is saved, for the unsaved-changes bar. */
+export const countFieldChanges = <Draft extends object>(value: Draft, baseline: Draft) =>
+  (Object.keys(value) as (keyof Draft)[]).filter(key => !fieldValuesEqual(value[key], baseline[key])).length
+
 const fieldValue = (source: object, path: FieldPath): unknown => {
   let value: unknown = source
   for (const key of typeof path === 'string' ? [path] : path) {

@@ -135,8 +135,6 @@
     },
     "settings": {
       "title": "Webhook details",
-      "saving": "Saving…",
-      "save": "Save changes",
       "appliesTo": "These settings apply to {workflows}."
     },
     "fields": {

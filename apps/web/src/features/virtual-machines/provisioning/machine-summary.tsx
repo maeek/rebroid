@@ -11,6 +11,32 @@ import type { VirtualMachineCreationOptions } from '@/shared/contracts/virtual-m
 
 const volumeName = (key: string | null) => (key ? key.slice(key.indexOf('/') + 1) : '')
 
+const useDiskText = ({ disk }: RecipeDraft) => {
+  const t = useTranslations('virtualMachines.provisioning')
+  const locale = useLocale()
+  switch (disk.source) {
+    case 'new':
+      return t('summary.diskNew', { size: formatMemorySize(disk.sizeGib * gib, locale) })
+    case 'clone':
+      return disk.mode === 'linked'
+        ? t('summary.diskLinked', { name: volumeName(disk.volume) })
+        : t('summary.diskClone', { name: volumeName(disk.volume) })
+    case 'existing':
+      return t('summary.diskExisting', { name: volumeName(disk.volume) })
+    default:
+      return t('summary.diskNone')
+  }
+}
+
+/** The hardware in one line, for the bar under the form. */
+export const useMachineSummaryText = (draft: RecipeDraft) => {
+  const t = useTranslations('virtualMachines.provisioning')
+  const memoryText = useMemoryText()
+  const disk = useDiskText(draft)
+  const hardware = t('size.spec', { vcpus: draft.vcpus, memory: memoryText(draft.memoryMib) })
+  return draft.disk.source === 'none' ? hardware : `${hardware} · ${disk}`
+}
+
 /** The new machine in a few lines, as the form currently describes it. */
 export const MachineSummary = ({
   name,
@@ -25,24 +51,9 @@ export const MachineSummary = ({
   children?: ReactNode
 }) => {
   const t = useTranslations('virtualMachines.provisioning')
-  const locale = useLocale()
   const memoryText = useMemoryText()
+  const disk = useDiskText(draft)
   const preset = options.presets.find(item => item.id === draft.osPreset)
-  const size = (bytes: number) => formatMemorySize(bytes, locale)
-  const disk = () => {
-    switch (draft.disk.source) {
-      case 'new':
-        return t('summary.diskNew', { size: size(draft.disk.sizeGib * gib) })
-      case 'clone':
-        return draft.disk.mode === 'linked'
-          ? t('summary.diskLinked', { name: volumeName(draft.disk.volume) })
-          : t('summary.diskClone', { name: volumeName(draft.disk.volume) })
-      case 'existing':
-        return t('summary.diskExisting', { name: volumeName(draft.disk.volume) })
-      default:
-        return t('summary.diskNone')
-    }
-  }
   const network = () => {
     if (!draft.network) return t('network.none')
     return draft.network.slice(draft.network.indexOf(':') + 1)
@@ -50,7 +61,7 @@ export const MachineSummary = ({
   const rows: [string, string][] = [
     [t('summary.system'), t(`presets.${draft.osPreset}`)],
     [t('summary.hardware'), t('size.spec', { vcpus: draft.vcpus, memory: memoryText(draft.memoryMib) })],
-    [t('summary.disk'), disk()],
+    [t('summary.disk'), disk],
     [t('summary.image'), draft.cdrom ? volumeName(draft.cdrom) : t('summary.imageNone')],
     [t('summary.network'), network()]
   ]

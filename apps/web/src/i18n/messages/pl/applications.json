@@ -549,8 +549,6 @@
       "notes": "{count, plural, =0 {Gotowe} one {# uwaga} few {# uwagi} many {# uwag} other {# uwagi}}",
       "creatingDevice": "Tworzenie urządzenia…",
       "label": "Podsumowanie nowego urządzenia",
-      "discard": "Odrzuć",
-      "showDetails": "Pokaż, co zostanie utworzone",
       "newDevice": "Nowe urządzenie",
       "display": "Ekran",
       "displaySize": "{width, number, ::group-off} × {height, number, ::group-off}",

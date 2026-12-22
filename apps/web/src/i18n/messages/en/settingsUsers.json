@@ -523,8 +523,6 @@
   "groupEditor": {
     "saveFailed": "Could not save group",
     "description": "Default permissions and quotas for group members.",
-    "saving": "Saving…",
-    "save": "Save Group",
     "adminQuotasDescription": "Resource limits for applications and sessions.",
     "adminQuotasTitle": "Unlimited quotas",
     "adminQuotas": "Administrators have unlimited quotas. Group resource limits do not restrict administrator users."
@@ -533,8 +531,6 @@
     "saveFailed": "Could not save user",
     "description": "Account settings, quotas, groups, and permissions.",
     "passwordChangeRequired": "Password change required",
-    "saving": "Saving…",
-    "save": "Save User",
     "quotasDescription": "Effective limits from the selected groups."
   },
   "users": {

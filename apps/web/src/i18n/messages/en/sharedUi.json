@@ -38,6 +38,10 @@
     "region": "Unsaved changes",
     "save": "Save changes"
   },
+  "createSummary": {
+    "discard": "Discard",
+    "showDetails": "Show what will be created"
+  },
   "breadcrumbs": {
     "home": "Home",
     "earlierPages": "Earlier pages"
