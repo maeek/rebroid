@@ -19,7 +19,7 @@ describe('moveStepByOffset', () => {
 
   it('swaps root steps with their neighbour', () => {
     const first = defaultStep('debug.log', 1, 'first')
-    const second = defaultStep('android.wait', 2, 'second')
+    const second = defaultStep('flow.wait', 2, 'second')
     const third = defaultStep('android.viewerCommand', 3, 'third')
     const initial = [first, second, third]
 
@@ -37,7 +37,7 @@ describe('moveStepByOffset', () => {
 
   it('keeps steps at either end of a list, and steps named with the wrong list, where they are', () => {
     const first = defaultStep('debug.log', 1, 'first')
-    const second = defaultStep('android.wait', 2, 'second')
+    const second = defaultStep('flow.wait', 2, 'second')
     const initial = [first, second]
 
     expect(moveStepByOffset(initial, ROOT_STEP_LIST_ID, first.clientKey, -1)).toBe(initial)
@@ -49,7 +49,7 @@ describe('moveStepByOffset', () => {
 describe('otherStepIds', () => {
   it('lists the saved IDs of every other step, nested and generated ones included', () => {
     const first = { ...defaultStep('debug.log', 1), id: 'first' }
-    const nested = { ...defaultStep('android.wait', 1), id: 'nested' }
+    const nested = { ...defaultStep('flow.wait', 1), id: 'nested' }
     const unnamed = { ...defaultStep('debug.log', 1), id: '' }
     const condition = { ...defaultConditionStep(2), id: 'branch', thenSteps: [nested] }
 

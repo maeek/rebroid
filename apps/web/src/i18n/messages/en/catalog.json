@@ -12,40 +12,14 @@
       "getSetting": "Read Android setting",
       "adbShell": "Run ADB shell command",
       "tapText": "Tap text",
-      "tapNormalized": "Tap relative position",
-      "swipeNormalized": "Swipe",
       "tap": "Tap by pixels",
       "swipe": "Swipe by pixels",
-      "inputText": "Type text",
-      "setClipboard": "Set Android clipboard",
-      "getClipboard": "Read Android clipboard",
-      "wait": "Wait for a duration",
       "waitForText": "Wait for text",
       "pushFile": "Write file to Android",
       "pullFile": "Read file from Android",
       "deleteFile": "Delete Android file",
       "fileExists": "Check whether file exists",
       "listFiles": "List Android files",
-      "screenshot": "Capture screenshot"
-    },
-    "flow": {
-      "stop": "End workflow successfully",
-      "fail": "Fail workflow",
-      "condition": "Condition",
-      "switch": "Switch",
-      "repeat": "Repeat",
-      "ref": "Go back"
-    },
-    "assert": {
-      "textExists": "Require text on screen",
-      "textMissing": "Require text off screen",
-      "fileExists": "Require Android file"
-    },
-    "vision": {
-      "observe": "Observe screen",
-      "locate": "Find on screen"
-    },
-    "container": {
       "network": {
         "allowCidr": "Allow IPv4 address or range",
         "removeAllowedCidr": "Remove allowed IPv4 address or range",
@@ -53,13 +27,28 @@
         "setRestrictions": "Set network restrictions",
         "resetPolicy": "Reset network policy",
         "setEgressGateway": "Set egress gateway"
-      }
+      },
+      "assertTextExists": "Require text on screen",
+      "assertTextMissing": "Require text off screen"
+    },
+    "flow": {
+      "stop": "End workflow successfully",
+      "fail": "Fail workflow",
+      "condition": "Condition",
+      "switch": "Switch",
+      "repeat": "Repeat",
+      "ref": "Go back",
+      "wait": "Wait for a duration"
+    },
+    "assert": {
+      "fileExists": "Require Android file"
+    },
+    "vision": {
+      "observe": "Observe screen",
+      "locate": "Find on screen"
     },
     "debug": {
       "log": "Write to run log"
-    },
-    "artifact": {
-      "saveScreenshot": "Save screenshot in run"
     },
     "ai": {
       "run": "Run a device agent task"
@@ -70,6 +59,16 @@
       "shutdown": "Shut down machine",
       "restart": "Restart machine",
       "forceOff": "Force off machine"
+    },
+    "screen": {
+      "tap": "Tap relative position",
+      "swipe": "Swipe",
+      "typeText": "Type text",
+      "capture": "Capture screenshot"
+    },
+    "clipboard": {
+      "read": "Read Android clipboard",
+      "write": "Set Android clipboard"
     }
   },
   "actionDescription": {
@@ -78,56 +77,45 @@
       "viewerCommand": "Sends a supported viewer control command.",
       "key": "Sends an Android key event.",
       "openSystemSettings": "Opens the Android system Settings main screen using typed, internally managed Android intent routes.",
-      "expandQuickSettings": "Opens the Android quick settings panel using the native status bar/viewer control. Use this for quick settings tiles instead of swipeNormalized.",
+      "expandQuickSettings": "Opens the Android quick settings panel using the native status bar/viewer control. Use this for quick settings tiles instead of screen.swipe.",
       "collapsePanels": "Closes the open Android system panel.",
       "rotateDisplay": "Sets the Android display orientation.",
       "listPackages": "Lists installed Android packages, optionally filtered by package-name text.",
       "getSetting": "Reads one Android setting by namespace and key.",
       "adbShell": "Runs an Android device shell command.",
       "tapText": "Finds visible UI text and taps its bounds center.",
-      "tapNormalized": "Taps normalized screen coordinates from 0 to 1.",
-      "swipeNormalized": "Swipes between start and end points with normalized screen coordinates from 0 to 1.",
       "tap": "Taps absolute display coordinates.",
       "swipe": "Swipes between absolute display coordinates.",
-      "inputText": "Types text through Android input.",
-      "setClipboard": "Writes Android clipboard text.",
-      "getClipboard": "Reads Android clipboard text.",
-      "wait": "Pauses the automation for a fixed duration.",
       "waitForText": "Waits for a visible, tappable Android label.",
       "pushFile": "Writes base64 content to a device file.",
       "pullFile": "Reads a device file as base64 content.",
       "deleteFile": "Deletes a device file.",
       "fileExists": "Checks whether a device file exists.",
       "listFiles": "Lists device files under a directory.",
-      "screenshot": "Captures a PNG screenshot artifact."
-    },
-    "flow": {
-      "stop": "Stops the automation successfully at this step.",
-      "fail": "Fails the automation intentionally."
-    },
-    "assert": {
-      "textExists": "Fails unless a visible label matches in the current Android UI hierarchy.",
-      "textMissing": "Fails when a visible label matches in the current Android UI hierarchy.",
-      "fileExists": "Fails unless a device file exists."
-    },
-    "vision": {
-      "observe": "Captures the current screen and returns normalized detected elements.",
-      "locate": "Finds visible UI elements by text, label, role, or description."
-    },
-    "container": {
       "network": {
         "allowCidr": "Adds a CIDR to the selected app container network allowlist.",
         "removeAllowedCidr": "Removes a CIDR from the selected app container network allowlist.",
         "clearAllowedCidrs": "Clears all custom CIDRs from the selected app container network allowlist.",
         "setRestrictions": "Enables or disables Rebroid network restrictions for the selected app container.",
         "resetPolicy": "Restricts the app to approved destinations and clears custom allowlist CIDRs."
-      }
+      },
+      "assertTextExists": "Fails unless a visible label matches in the current Android UI hierarchy.",
+      "assertTextMissing": "Fails when a visible label matches in the current Android UI hierarchy."
+    },
+    "flow": {
+      "stop": "Stops the automation successfully at this step.",
+      "fail": "Fails the automation intentionally.",
+      "wait": "Pauses the automation for a fixed duration."
+    },
+    "assert": {
+      "fileExists": "Fails unless a device file exists."
+    },
+    "vision": {
+      "observe": "Captures the current screen and returns normalized detected elements.",
+      "locate": "Finds visible UI elements by text, label, role, or description."
     },
     "debug": {
       "log": "Records a message in the run step results."
-    },
-    "artifact": {
-      "saveScreenshot": "Captures a screenshot into the run step output."
     },
     "ai": {
       "run": "Runs an AI harness that can call permitted automation tools to satisfy a prompt."
@@ -138,6 +126,16 @@
       "shutdown": "Asks the guest to shut down and does not wait until the machine is off.",
       "restart": "Asks the guest to restart and does not wait until it is up again.",
       "forceOff": "Turns the machine off at once, without a shutdown of the guest."
+    },
+    "screen": {
+      "tap": "Taps normalized screen coordinates from 0 to 1.",
+      "swipe": "Swipes between start and end points with normalized screen coordinates from 0 to 1.",
+      "typeText": "Types text through Android input.",
+      "capture": "Captures a PNG screenshot artifact."
+    },
+    "clipboard": {
+      "read": "Reads Android clipboard text.",
+      "write": "Writes Android clipboard text."
     }
   },
   "actionGroup": {

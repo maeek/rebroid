@@ -71,10 +71,10 @@ class AutomationDefinitionSpecDto {
 }
 
 export class AutomationDefinitionDto {
-  @ApiProperty({ example: 'rebroid.io/automation/v2' })
+  @ApiProperty({ example: 'rebroid.io/automation/v3' })
   apiVersion!: string;
 
-  @ApiProperty({ example: 'AndroidAutomation' })
+  @ApiProperty({ example: 'Workflow' })
   kind!: string;
 
   @ApiProperty({ type: AutomationDefinitionMetadataDto })

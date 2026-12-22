@@ -155,7 +155,7 @@ it.each([
     payload: {
       ownerUserId: 'owner',
       targetDeviceId: 'phone',
-      uses: 'android.tapNormalized',
+      uses: 'screen.tap',
       with: { x: 0.05, y: 0.05 },
     },
     feature: 'feature.workflows' as const,

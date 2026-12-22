@@ -17,7 +17,7 @@ const englishActionTranslator = () => renderHook(() => useTranslations('automati
 
 const knownV1Uses = [
   'ai.run',
-  'android.wait',
+  'flow.wait',
   'android.viewerCommand',
   'android.expandQuickSettings',
   'android.collapsePanels',
@@ -25,16 +25,16 @@ const knownV1Uses = [
   'android.getSetting',
   'android.rotateDisplay',
   'android.tap',
-  'android.tapNormalized',
+  'screen.tap',
   'android.swipe',
-  'android.swipeNormalized',
-  'android.inputText',
+  'screen.swipe',
+  'screen.typeText',
   'android.key',
   'android.listPackages',
   'android.launchPackage',
-  'android.setClipboard',
-  'android.getClipboard',
-  'android.screenshot',
+  'clipboard.write',
+  'clipboard.read',
+  'screen.capture',
   'android.waitForText',
   'android.tapText',
   'android.adbShell',
@@ -43,19 +43,18 @@ const knownV1Uses = [
   'android.deleteFile',
   'android.fileExists',
   'android.listFiles',
-  'container.network.allowCidr',
-  'container.network.removeAllowedCidr',
-  'container.network.clearAllowedCidrs',
-  'container.network.setRestrictions',
-  'container.network.resetPolicy',
-  'container.network.setEgressGateway',
-  'assert.textExists',
-  'assert.textMissing',
+  'android.network.allowCidr',
+  'android.network.removeAllowedCidr',
+  'android.network.clearAllowedCidrs',
+  'android.network.setRestrictions',
+  'android.network.resetPolicy',
+  'android.network.setEgressGateway',
+  'android.assertTextExists',
+  'android.assertTextMissing',
   'assert.fileExists',
   'flow.stop',
   'flow.fail',
   'debug.log',
-  'artifact.saveScreenshot',
   'vision.observe',
   'vision.locate',
   'machine.start',
@@ -69,11 +68,12 @@ describe('automation action registry', () => {
   it.each([
     ['ai.newFile', 'AI', 'sparkles'],
     ['vision.newFile', 'Vision', 'search'],
-    ['container.network.newFile', 'Network', 'network'],
+    ['android.network.newFile', 'Network', 'network'],
     ['assert.newFile', 'Assertions', 'check'],
     ['flow.newFile', 'Flow', 'route'],
     ['debug.newFile', 'Debug', 'debug'],
-    ['artifact.newFile', 'Debug', 'debug'],
+    ['screen.newFile', 'Touch', 'click'],
+    ['clipboard.newFile', 'Text', 'message'],
     ['android.newFile', 'Files', 'file'],
     ['unknown', 'Device', 'device']
   ])('chooses the fallback presentation for %s', (uses, category, iconKey) => {
@@ -105,9 +105,9 @@ describe('automation action registry', () => {
 
   it('summarizes in the active language with plural forms', () => {
     const t = renderHook(() => useTranslations('automationActions'), { wrapper: withIntl('pl') }).result.current
-    expect(summarizeActionInput(t, 'android.inputText', { text: 'abcde' })).toBe('5 znaków')
-    expect(summarizeActionInput(t, 'android.inputText', { text: 'ab' })).toBe('2 znaki')
-    expect(summarizeActionInput(t, 'android.wait', { durationMs: 1500 })).toBe('Czekaj 1,5 s')
+    expect(summarizeActionInput(t, 'screen.typeText', { text: 'abcde' })).toBe('5 znaków')
+    expect(summarizeActionInput(t, 'screen.typeText', { text: 'ab' })).toBe('2 znaki')
+    expect(summarizeActionInput(t, 'flow.wait', { durationMs: 1500 })).toBe('Czekaj 1,5 s')
     expect(summarizeActionInput(t, 'debug.log', { message: 'Gotowe' })).toBe('6 znaków')
   })
 
@@ -155,8 +155,8 @@ describe('automation builder serialization', () => {
     const model = { visionProviderId: 'provider-1', visionModelId: 'model-1' }
     const region = { left: 0.2, top: 0.3, width: 0.4, height: 0.5 }
     const form = definitionToForm({
-      apiVersion: 'rebroid.io/automation/v2',
-      kind: 'AndroidAutomation',
+      apiVersion: 'rebroid.io/automation/v3',
+      kind: 'Workflow',
       metadata: { name: 'Locate Żappka' },
       spec: {
         steps: [

@@ -55,12 +55,37 @@ describe('automation YAML schema', () => {
 
   it('offers typed workflow input references on string data fields', () => {
     const schema = buildAutomationYamlSchema([
-      { ...commands[0], uses: 'assert.textExists', inputSchema: { properties: { text: { type: 'string' } } } }
+      { ...commands[0], uses: 'android.assertTextExists', inputSchema: { properties: { text: { type: 'string' } } } }
     ])
     const action = stepVariants(schema)[0] as { properties: { with: { properties: { text: { anyOf: unknown[] } } } } }
     expect(action.properties.with.properties.text.anyOf).toContainEqual(
       expect.objectContaining({ required: ['$input'] })
     )
+  })
+
+  it('declares format v3 with its machine types, and does not suggest the one that is not available', () => {
+    type InputSchema = { properties: { type: unknown }; allOf: unknown[] }
+    const { properties } = buildAutomationYamlSchema(commands) as unknown as {
+      properties: {
+        apiVersion: unknown
+        kind: unknown
+        spec: { required: string[]; properties: { inputs: { maxItems: number; items: InputSchema } } }
+      }
+    }
+    expect([properties.apiVersion, properties.kind]).toEqual([
+      { enum: ['rebroid.io/automation/v3'] },
+      { enum: ['Workflow'] }
+    ])
+    const { inputs } = properties.spec.properties
+    expect(properties.spec.required).toContain('inputs')
+    expect(inputs.maxItems).toBe(33)
+    expect(inputs.items.properties.type).toEqual({
+      anyOf: [{ enum: ['text', 'secret', 'android', 'virtual-machine'] }, { enum: ['docker'], doNotSuggest: true }]
+    })
+    expect(inputs.items.allOf).toContainEqual({
+      if: { properties: { type: { enum: ['android', 'docker', 'virtual-machine'] } } },
+      then: { properties: { required: { enum: [true] } } }
+    })
   })
 
   it('keeps command defaults on the command input schema', () => {

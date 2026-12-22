@@ -243,7 +243,7 @@ describe('AutomationStepExecutorService', () => {
         registryExecute: jest
           .fn()
           .mockImplementation((uses: string) =>
-            uses === 'android.wait'
+            uses === 'flow.wait'
               ? new Promise(() => {})
               : Promise.resolve({ summary: 'Logged.' }),
           ),
@@ -252,7 +252,7 @@ describe('AutomationStepExecutorService', () => {
         [
           {
             id: 'wait',
-            uses: 'android.wait',
+            uses: 'flow.wait',
             with: {},
             timeoutMs: 100,
             onFailure: 'fail',
@@ -270,7 +270,7 @@ describe('AutomationStepExecutorService', () => {
         'Step timed out after 100ms.',
       );
       expect(executedSteps(registryExecute)).toEqual([
-        'android.wait',
+        'flow.wait',
         'debug.log',
       ]);
     });
@@ -353,7 +353,7 @@ describe('AutomationStepExecutorService', () => {
         [
           {
             id: 'tap',
-            uses: 'android.tapNormalized',
+            uses: 'screen.tap',
             with: {
               x: {
                 $ref: {
@@ -378,7 +378,7 @@ describe('AutomationStepExecutorService', () => {
         );
       } else {
         expect(registryExecute).toHaveBeenCalledWith(
-          'android.tapNormalized',
+          'screen.tap',
           { x, y: 0.5 },
           expect.any(Object),
         );
@@ -397,7 +397,7 @@ describe('AutomationStepExecutorService', () => {
         async (_uses, _input, context: AutomationCommandContext) => {
           await expect(
             context.executeCommand!({
-              uses: 'android.tapNormalized',
+              uses: 'screen.tap',
               input: { x: 0.5, y: 0.5 },
               signal: deadline.signal,
             }),
@@ -420,9 +420,9 @@ describe('AutomationStepExecutorService', () => {
         {
           id: 'agent',
           uses: 'ai.run',
-          with: { capabilities: ['android.tapNormalized'] },
+          with: { capabilities: ['screen.tap'] },
         },
-        { id: 'next', uses: 'android.wait', with: { durationMs: 1 } },
+        { id: 'next', uses: 'flow.wait', with: { durationMs: 1 } },
       ],
       createState(),
       createRun(),
@@ -448,7 +448,7 @@ describe('AutomationStepExecutorService', () => {
         async (_uses, _input, context: AutomationCommandContext) => {
           expect(context.aiDriven).toBeUndefined();
           return context.executeCommand!({
-            uses: 'container.network.setEgressGateway',
+            uses: 'android.network.setEgressGateway',
             input: { gateway: 'Netherlands' },
           });
         },
@@ -464,7 +464,7 @@ describe('AutomationStepExecutorService', () => {
     );
 
     expect(registryExecute).toHaveBeenLastCalledWith(
-      'container.network.setEgressGateway',
+      'android.network.setEgressGateway',
       { gateway: 'Netherlands' },
       expect.objectContaining({ aiDriven: true, runId: 'run-1' }),
     );
@@ -537,9 +537,7 @@ describe('AutomationStepExecutorService', () => {
             type: 'repeat',
             count: 1,
             maxIterations: 1,
-            steps: [
-              { id: 'wait', uses: 'android.wait', with: { durationMs: 1 } },
-            ],
+            steps: [{ id: 'wait', uses: 'flow.wait', with: { durationMs: 1 } }],
           },
         ],
         createState(),
@@ -574,7 +572,7 @@ describe('AutomationStepExecutorService', () => {
         [
           {
             id: 'compare',
-            uses: 'assert.textExists',
+            uses: 'android.assertTextExists',
             with: { text: { $input: 'marker' } },
           },
         ],
@@ -626,7 +624,7 @@ describe('AutomationStepExecutorService', () => {
       await expect(
         service.executeSteps(
           [
-            { id: 'wait', uses: 'android.wait', with: { durationMs: 1 } },
+            { id: 'wait', uses: 'flow.wait', with: { durationMs: 1 } },
             { id: 'log', uses: 'debug.log', with: { message: 'Hi' } },
           ],
           bareState(use),
@@ -636,7 +634,7 @@ describe('AutomationStepExecutorService', () => {
       ).resolves.toEqual({ failed: false, stopped: false });
 
       expect(registryExecute.mock.calls.map(([uses]) => uses)).toEqual([
-        'android.wait',
+        'flow.wait',
         'debug.log',
       ]);
       expect(registryExecute.mock.calls[0][2]).not.toHaveProperty('app');
@@ -706,7 +704,7 @@ describe('AutomationStepExecutorService', () => {
       await service.executeSteps(
         [
           { id: 'log', uses: 'debug.log', with: { message: 'Hi' } },
-          { id: 'wait', uses: 'android.wait', with: { durationMs: 1 } },
+          { id: 'wait', uses: 'flow.wait', with: { durationMs: 1 } },
           { id: 'tap', uses: 'android.tap', with: { x: 1, y: 2 } },
         ],
         { ...createState(), target },
@@ -716,9 +714,9 @@ describe('AutomationStepExecutorService', () => {
 
       expect(calls).toEqual([
         'run debug.log',
-        'authorize android.wait',
+        'authorize flow.wait',
         'check device',
-        'run android.wait',
+        'run flow.wait',
         'authorize android.tap',
         'check device',
         'run android.tap',
@@ -795,7 +793,7 @@ describe('AutomationStepExecutorService', () => {
   it('dispatches fresh AI defaults and preserves explicit capability lists', async () => {
     const registryExecute = jest.fn().mockResolvedValue({ summary: 'Done.' });
     const { service } = createService({ registryExecute });
-    const state = { ...createState(), defaultAiCapabilities: ['android.wait'] };
+    const state = { ...createState(), defaultAiCapabilities: ['flow.wait'] };
     const prompt = 'Wait for the device';
     await expect(
       service.executeSteps(
@@ -815,7 +813,7 @@ describe('AutomationStepExecutorService', () => {
     expect(registryExecute).toHaveBeenNthCalledWith(
       1,
       'ai.run',
-      { prompt, capabilities: ['android.wait'] },
+      { prompt, capabilities: ['flow.wait'] },
       expect.any(Object),
     );
     expect(registryExecute).toHaveBeenNthCalledWith(

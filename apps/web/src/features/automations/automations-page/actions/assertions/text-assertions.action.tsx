@@ -64,5 +64,5 @@ const createTextAssertion = (uses: string, iconKey: 'check' | 'x'): AutomationAc
   )
 })
 
-export const textExistsAction = createTextAssertion('assert.textExists', 'check')
-export const textMissingAction = createTextAssertion('assert.textMissing', 'x')
+export const textExistsAction = createTextAssertion('android.assertTextExists', 'check')
+export const textMissingAction = createTextAssertion('android.assertTextMissing', 'x')

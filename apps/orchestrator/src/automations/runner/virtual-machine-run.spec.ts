@@ -377,7 +377,7 @@ describe('a workflow run on a virtual machine', () => {
   });
 
   it.each([
-    ['a wait', [step('android.wait', { with: { durationMs: 1 } })]],
+    ['a wait', [step('flow.wait', { with: { durationMs: 1 } })]],
     [
       'a switch on its name',
       [

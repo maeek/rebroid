@@ -45,8 +45,8 @@ const model: AutomationAiProviderModel = {
 };
 
 const validYaml = `
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
+apiVersion: rebroid.io/automation/v3
+kind: Workflow
 metadata:
   name: Login smoke
   description: Open the app and verify home text.
@@ -54,6 +54,8 @@ metadata:
     - name: ai
       color: '#0ea5e9'
 spec:
+  inputs:
+    - { key: machine, type: android, required: true }
   steps:
     - id: wake-device
       uses: android.viewerCommand
@@ -67,14 +69,16 @@ spec:
 `;
 
 const controlYaml = `
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
+apiVersion: rebroid.io/automation/v3
+kind: Workflow
 metadata:
   name: Retry readiness
 spec:
+  inputs:
+    - { key: machine, type: android, required: true }
   steps:
     - id: read-clipboard
-      uses: android.getClipboard
+      uses: clipboard.read
       with: {}
     - id: branch
       type: condition
@@ -100,7 +104,7 @@ spec:
           count: 2
           steps:
             - id: wait
-              uses: android.wait
+              uses: flow.wait
               with:
                 durationMs: 500
 `;
@@ -276,7 +280,7 @@ describe('AutomationAiYamlDraftService', () => {
         type: 'function_call_output',
         call_id: 'call_1',
         output: expect.stringContaining(
-          'apiVersion must be rebroid.io/automation/v2',
+          'apiVersion must be rebroid.io/automation/v3',
         ),
       },
     ]);
@@ -355,6 +359,32 @@ describe('AutomationAiYamlDraftService', () => {
     expect(draft.yaml).toContain('type: repeat');
   });
 
+  it('asks for the current format, and converts a draft in an older one', async () => {
+    const { chat, service } = createService();
+    const olderYaml = validYaml
+      .replace('automation/v3', 'automation/v2')
+      .replace('kind: Workflow', 'kind: AndroidAutomation')
+      .replace(/ {2}inputs:\n.*\n/, '');
+    chat.mockResolvedValue(toolResponse(olderYaml));
+
+    const draft = completedDraft(
+      await collectDraftEvents(service, { prompt: 'Draft a smoke test.' }),
+    );
+
+    const [system] = chat.mock.calls[0][0].messages;
+    expect(system.content).toContain(
+      'Use apiVersion rebroid.io/automation/v3 and kind Workflow.',
+    );
+    expect(system.content).toContain(
+      '{key: machine, type: android, required: true}',
+    );
+    expect(draft.definition).toMatchObject({
+      apiVersion: 'rebroid.io/automation/v3',
+      spec: { inputs: [{ key: 'machine', type: 'android' }] },
+    });
+    expect(draft.yaml).toContain('kind: Workflow');
+  });
+
   it('repairs invalid model YAML before returning a draft', async () => {
     const { chat, service } = createService();
     chat
@@ -373,7 +403,7 @@ describe('AutomationAiYamlDraftService', () => {
     expect(events.map((event) => event.type)).toContain('draft.repair.started');
     expect(chat).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(chat.mock.calls[1][0].messages)).toContain(
-      'apiVersion must be rebroid.io/automation/v2',
+      'apiVersion must be rebroid.io/automation/v3',
     );
   });
 
@@ -383,14 +413,14 @@ describe('AutomationAiYamlDraftService', () => {
 
     const events = await collectDraftEvents(service, {
       prompt: 'Draft with restricted tools.',
-      allowedTools: ['android.wait'],
+      allowedTools: ['flow.wait'],
     });
     const failed = events.find((event) => event.type === 'draft.failed');
     expect(failed?.message).toContain(
       'Draft uses unavailable automation command',
     );
     const promptMessage = chat.mock.calls[0][0].messages[1].content;
-    expect(promptMessage).toContain('"uses":"android.wait"');
+    expect(promptMessage).toContain('"uses":"flow.wait"');
     expect(promptMessage).not.toContain('"uses":"android.viewerCommand"');
   });
 

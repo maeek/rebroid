@@ -1,3 +1,4 @@
+import { currentStepName } from '@rebroid/core/automation/definition-upgrade'
 import type { AutomationRunEvent } from '@/shared/contracts/automation'
 
 type CompactValueRow = {
@@ -106,8 +107,9 @@ const isToolEvent = (event: AutomationRunEvent) =>
   event.type === 'ai.tool.completed' ||
   event.type === 'ai.tool.failed'
 
+/** Earlier runs name steps as the format they ran in did. */
 const eventToolName = (event: AutomationRunEvent) =>
-  typeof event.data.uses === 'string' ? event.data.uses : event.message
+  currentStepName(typeof event.data.uses === 'string' ? event.data.uses : event.message)
 
 const isPerceptionObservedEvent = (event: AutomationRunEvent) => event.type === 'ai.perception.observed'
 const isPerceptionSummaryEvent = (event: AutomationRunEvent) => event.type === 'ai.perception.summary'

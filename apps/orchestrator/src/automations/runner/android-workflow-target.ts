@@ -79,6 +79,6 @@ export function androidWorkflowTarget(
           `Command "${command}" requires a managed device.`,
         );
     },
-    holdsDuring: (command) => command === 'android.wait',
+    holdsDuring: (command) => command === 'flow.wait',
   };
 }

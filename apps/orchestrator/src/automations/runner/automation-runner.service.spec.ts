@@ -143,7 +143,7 @@ describe('AutomationRunnerService', () => {
         steps: [
           {
             id: 'presence',
-            uses: 'assert.textExists',
+            uses: 'android.assertTextExists',
             with: { text: { $input: 'marker' } },
           },
         ],
@@ -168,7 +168,7 @@ describe('AutomationRunnerService', () => {
     expect(events.enqueueRun).not.toHaveBeenCalled();
     await service.enqueue(automation, AutomationRunTrigger.Manual, runOptions);
     expect(normalizeInput).toHaveBeenLastCalledWith(
-      'assert.textExists',
+      'android.assertTextExists',
       { text: value },
       [],
     );
@@ -273,7 +273,7 @@ describe('AutomationRunnerService', () => {
     'rejects a nested external %s before reservation',
     async (uses) => {
       const definition = {
-        apiVersion: 'rebroid.io/automation/v2',
+        apiVersion: 'rebroid.io/automation/v3',
         kind: 'Automation',
         metadata: { name: 'nested unsupported step' },
         spec: {

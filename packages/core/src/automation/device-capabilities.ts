@@ -6,27 +6,31 @@ type ExternalAutomationCapability =
 const externalCapabilities: Readonly<
   Record<string, ExternalAutomationCapability>
 > = {
-  "android.wait": "neutral",
+  "flow.wait": "neutral",
   "debug.log": "neutral",
   "flow.stop": "neutral",
   "flow.fail": "neutral",
   "ai.run": "screen",
   "vision.observe": "screen",
   "vision.locate": "screen",
-  "android.screenshot": "screen",
+  "screen.capture": "screen",
   "android.tap": "input",
-  "android.tapNormalized": "input",
+  "screen.tap": "input",
   "android.swipe": "input",
-  "android.swipeNormalized": "input",
-  "android.inputText": "input",
+  "screen.swipe": "input",
+  "screen.typeText": "input",
   "android.key": "input",
   "android.launchPackage": "input",
   "android.viewerCommand": "input",
   "android.expandQuickSettings": "input",
   "android.collapsePanels": "input",
-  "android.getClipboard": "clipboard",
-  "android.setClipboard": "clipboard",
+  "clipboard.read": "clipboard",
+  "clipboard.write": "clipboard",
 };
+
+/** Every step a connected device supports. */
+export const externalDeviceSteps: readonly string[] =
+  Object.keys(externalCapabilities);
 
 export const externalAutomationCapability = (uses: string) =>
   Object.hasOwn(externalCapabilities, uses)

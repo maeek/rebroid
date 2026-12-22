@@ -118,10 +118,11 @@ describe('AutomationVisionService', () => {
       registry,
       conditions,
     ).normalize({
-      apiVersion: 'rebroid.io/automation/v2',
-      kind: 'AndroidAutomation',
+      apiVersion: 'rebroid.io/automation/v3',
+      kind: 'Workflow',
       metadata: { name: 'Check OCR' },
       spec: {
+        inputs: [{ key: 'machine', type: 'android', required: true }],
         steps: [
           { id: 'observe', uses: 'vision.observe', with: { maxDetections: 1 } },
           { id: 'search', uses: 'vision.locate', with: { query: 'Żappka' } },

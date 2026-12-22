@@ -227,7 +227,7 @@ export class DeviceAgentRunState implements DeviceAgentState {
           ? fact(`Observed package IDs: ${names.join(', ')}`)
           : [];
       }
-      case 'android.getClipboard':
+      case 'clipboard.read':
         return typeof data?.text === 'string'
           ? fact(
               `Clipboard text: ${JSON.stringify(sanitizeAiText(data.text, 300))}`,

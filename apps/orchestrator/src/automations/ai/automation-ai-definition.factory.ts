@@ -1,6 +1,10 @@
 import { cutText } from '@rebroid/core/text/cut-text';
 import { Injectable } from '@nestjs/common';
-import { AutomationDefinition } from '@rebroid/core/automation/definition';
+import {
+  AUTOMATION_API_VERSION,
+  AUTOMATION_KIND,
+  AutomationDefinition,
+} from '@rebroid/core/automation/definition';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 
 type AutomationAiDefinitionInput = {
@@ -39,14 +43,15 @@ export class AutomationAiDefinitionFactory {
     clientMessageId,
   }: AutomationAiDefinitionInput): AutomationDefinition {
     return this.definitions.normalize({
-      apiVersion: 'rebroid.io/automation/v2',
-      kind: 'AndroidAutomation',
+      apiVersion: AUTOMATION_API_VERSION,
+      kind: AUTOMATION_KIND,
       metadata: {
         name,
         description: cutText(prompt.trim(), 240),
         tags: [{ name: 'ai', color: '#0ea5e9' }],
       },
       spec: {
+        inputs: [{ key: 'machine', type: 'android', required: true }],
         steps: [
           {
             id: 'ai-run',

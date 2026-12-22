@@ -18,10 +18,10 @@ describe('workflow update input', () => {
   it('checks command permissions for both YAML preview and persistence', async () => {
     vi.mocked(orchestratorAutomationsClient.validateYaml).mockResolvedValue({
       valid: true,
-      definition: { spec: { steps: [{ uses: 'android.wait', with: {} }] } }
+      definition: { spec: { steps: [{ uses: 'flow.wait', with: {} }] } }
     } as never)
     vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([
-      { uses: 'android.wait', requiredPermissions: ['automations:run'], needs: ['android'] }
+      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: ['android'] }
     ] as never)
     const input = { yaml: 'example' }
     const preview = await validateWorkflow(

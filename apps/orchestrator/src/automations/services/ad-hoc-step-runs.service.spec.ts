@@ -41,6 +41,7 @@ describe('AdHocStepRunsService', () => {
     expect(definitions.normalize).toHaveBeenCalledWith(
       expect.objectContaining({
         spec: {
+          inputs: [{ key: 'machine', type: 'android', required: true }],
           steps: [
             {
               id: 'step',

@@ -46,7 +46,7 @@ describe('automation AI execution policy', () => {
     'routes screen lookup and package discovery for "%s"',
     (goal) => {
       const commands = [
-        'android.getClipboard',
+        'clipboard.read',
         'android.getSetting',
         'android.deleteFile',
         'android.listFiles',
@@ -154,7 +154,7 @@ describe('automation AI execution policy', () => {
     const action = resolveActionCommand(
       {
         type: 'invoke_capability',
-        uses: 'android.setClipboard',
+        uses: 'clipboard.write',
         input: { text: 'Żappka' },
       },
       { candidates: [] },

@@ -9,7 +9,7 @@ function setup(inputs: WorkflowInputDeclaration[], configured: string[] = []) {
   const nested = defaultConditionStep()
   nested.elseSteps = [
     {
-      ...defaultStep('assert.textExists', 1),
+      ...defaultStep('android.assertTextExists', 1),
       id: 'check-message',
       withJson: JSON.stringify({ text: { $input: 'message' } })
     }

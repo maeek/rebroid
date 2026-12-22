@@ -55,7 +55,7 @@ import type { AutomationCommand, AutomationRun } from '@/shared/contracts/automa
 import type { WorkflowStepToolsTarget } from '@/shared/ui/automation/workflow-step-tools'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const preferredStep = 'android.tapNormalized'
+const preferredStep = 'screen.tap'
 const pollMs = 400
 const pollLimitMs = 6 * 60_000
 
@@ -160,9 +160,9 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
       getBff<StepCommands>(`/api/bff/automations/step-commands${external ? '?external=1' : ''}`, signal),
     staleTime: 5 * 60_000
   })
-  // Flow steps only make sense inside a workflow.
+  // Flow steps other than a wait only make sense inside a workflow.
   const commands = useMemo(
-    () => (commandsQuery.data?.commands ?? []).filter(command => !command.uses.startsWith('flow.')),
+    () => (commandsQuery.data?.commands ?? []).filter(({ uses }) => uses === 'flow.wait' || !uses.startsWith('flow.')),
     [commandsQuery.data]
   )
   const catalogLabel = useCatalogLabel()

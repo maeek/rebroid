@@ -68,7 +68,7 @@ it('offers compatible workflow inputs and step outputs and restores the fixed va
   const patch = vi.fn()
   render(
     <Field
-      uses='android.inputText'
+      uses='screen.typeText'
       patch={patch}
     />
   )
@@ -91,7 +91,7 @@ it('binds a secret by key in a supported assertion', async () => {
   const patch = vi.fn()
   render(
     <Field
-      uses='assert.textExists'
+      uses='android.assertTextExists'
       patch={patch}
     />
   )

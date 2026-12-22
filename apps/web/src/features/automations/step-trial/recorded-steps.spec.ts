@@ -16,15 +16,15 @@ describe('recorded steps', () => {
       [{ kind: 'command', command: 'home' }, 300]
     ])
     expect(steps.map(({ uses, longPress, input }) => ({ uses, longPress, input }))).toEqual([
-      { uses: 'android.tapNormalized', longPress: false, input: { x: 0.05, y: 0.05 } },
+      { uses: 'screen.tap', longPress: false, input: { x: 0.05, y: 0.05 } },
       {
-        uses: 'android.swipeNormalized',
+        uses: 'screen.swipe',
 
         longPress: true,
         input: { start: { x: 0.5, y: 0.5 }, end: { x: 0.5, y: 0.5 }, durationMs: 800 }
       },
       {
-        uses: 'android.swipeNormalized',
+        uses: 'screen.swipe',
 
         longPress: false,
         input: { start: { x: 0.5, y: 0.8 }, end: { x: 0.5, y: 0.2 }, durationMs: 240 }
@@ -49,7 +49,7 @@ describe('recorded steps', () => {
       [key('Enter'), 200]
     ])
     expect(steps.map(({ uses, input }) => ({ uses, input }))).toEqual([
-      { uses: 'android.inputText', input: { text: 'he' } },
+      { uses: 'screen.typeText', input: { text: 'he' } },
       { uses: 'android.key', input: { key: 'KEYCODE_ENTER' } }
     ])
   })
@@ -60,9 +60,9 @@ describe('recorded steps', () => {
       [tap, 0],
       [tap, 3_240]
     ]
-    expect(play(inputs).map(item => item.uses)).toEqual(['android.tapNormalized', 'android.tapNormalized'])
+    expect(play(inputs).map(item => item.uses)).toEqual(['screen.tap', 'screen.tap'])
     const kept = play(inputs, true)
-    expect(kept.map(item => item.uses)).toEqual(['android.tapNormalized', 'android.wait', 'android.tapNormalized'])
+    expect(kept.map(item => item.uses)).toEqual(['screen.tap', 'flow.wait', 'screen.tap'])
     expect(kept[1]?.input).toEqual({ durationMs: 3200 })
     expect(kept[1]?.summary).toEqual({ kind: 'wait', durationMs: 3200 })
   })

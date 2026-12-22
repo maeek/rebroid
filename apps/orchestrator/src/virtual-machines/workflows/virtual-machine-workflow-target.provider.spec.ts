@@ -177,7 +177,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
 
   it('gives the machine up when it has another owner, also between its steps', async () => {
     const target = await prepare(machines.web);
-    expect(target.holdsDuring!('android.wait')).toBe(true);
+    expect(target.holdsDuring!('flow.wait')).toBe(true);
     const run = new AbortController().signal;
     await expect(target.confirm!(run)).resolves.toBeUndefined();
 

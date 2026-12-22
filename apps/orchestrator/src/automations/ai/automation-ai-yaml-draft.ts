@@ -1,6 +1,8 @@
 import type { ChatMessage } from '../../ai-provider/ai-provider-request';
 import { parseArguments } from './core/arguments';
 import {
+  AUTOMATION_API_VERSION,
+  AUTOMATION_KIND,
   visitAutomationSteps,
   type AutomationDefinition,
 } from '@rebroid/core/automation/definition';
@@ -34,10 +36,11 @@ export const buildYamlDraftMessages = ({
   {
     role: 'system',
     content: [
-      'You generate Rebroid Android automation YAML drafts.',
+      'You generate Rebroid workflow YAML drafts for Android devices.',
       'Return one complete automation definition by calling submitAutomationYaml.',
       `If one missing detail blocks a runnable draft, ask exactly one concise question by calling ${REQUEST_CLARIFICATION_TOOL_NAME}. Do not ask broad preference questions.`,
-      'Use apiVersion rebroid.io/automation/v2 and kind AndroidAutomation.',
+      `Use apiVersion ${AUTOMATION_API_VERSION} and kind ${AUTOMATION_KIND}.`,
+      'Declare exactly this input first in spec.inputs: {key: machine, type: android, required: true}. It names the kind of machine; never use it as a value.',
       'Use concrete available command steps and control steps; do not use ai.run.',
       'Prefer typed commands over android.adbShell. Prefer normalized coordinates when coordinates are necessary.',
       'If a package name is unknown, do not guess it; draft discovery or checks using available package/text/vision commands instead.',
@@ -46,7 +49,7 @@ export const buildYamlDraftMessages = ({
       'Condition expressions use groups[].conditions[] with value refs: {source: literal, value}, {source: runContext, key}, or {source: stepOutput, stepId, outputKey}.',
       'For a scalar command input, an earlier output of the same type can be passed as {$ref: {source: stepOutput, stepId, outputKey}}. Use only listed outputs and keep shell command inputs literal.',
       'Use earlier steps in the current scope. Outputs of nested branches are unavailable outside their branch.',
-      'Good draft shape: metadata has a short name and description; spec.steps use stable ids; waits/checks have explicit timeouts when supported.',
+      'Good draft shape: metadata has a short name and description; spec.inputs starts with the machine; spec.steps use stable ids; waits/checks have explicit timeouts when supported.',
       'Bad draft shape: guessed package names, ai.run steps, unsupported command uses, raw pixel coordinates, or references to outputs not listed in the command catalog.',
       modelSystemPrompt,
     ]
@@ -153,8 +156,7 @@ export const submitYamlTool = () => ({
       properties: {
         yaml: {
           type: 'string',
-          description:
-            'Complete rebroid.io/automation/v2 AndroidAutomation YAML.',
+          description: `Complete ${AUTOMATION_API_VERSION} ${AUTOMATION_KIND} YAML.`,
         },
         notes: {
           type: 'string',

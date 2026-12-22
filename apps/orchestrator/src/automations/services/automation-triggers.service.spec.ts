@@ -166,6 +166,46 @@ describe('trigger configuration', () => {
     expect(enqueue.mock.calls[0][2]).not.toHaveProperty('inputs');
   });
 
+  it('refuses the machine of the workflow as an input', async () => {
+    const message = '"machine" is the machine of the run.';
+    await expect(
+      service.create({
+        ...input,
+        triggerConfig: {
+          cronExpression: '0 9 * * *',
+          inputs: { machine: 'app' },
+        },
+      }),
+    ).rejects.toThrow(message);
+    await expect(
+      service.create({ ...input, secretChanges: { machine: 'app' } }),
+    ).rejects.toThrow(message);
+  });
+
+  it('passes the text input that a v2 workflow calls machine', async () => {
+    getEntity.mockResolvedValue({
+      id: input.automationId,
+      definitionJson: JSON.stringify({
+        apiVersion: 'rebroid.io/automation/v2',
+        kind: 'AndroidAutomation',
+        metadata: { name: 'Till' },
+        spec: { inputs: [{ key: 'machine', type: 'text' }], steps: [] },
+      }),
+    });
+    enqueue.mockResolvedValueOnce({ id: 'run', createdAt: new Date() });
+    const { id } = await service.create({
+      ...input,
+      triggerConfig: {
+        cronExpression: '0 9 * * *',
+        inputs: { machine: 'front' },
+      },
+    });
+    await service.run('owner', id);
+    expect(enqueue.mock.calls[0][2]).toMatchObject({
+      inputs: { machine: 'front' },
+    });
+  });
+
   it('returns the accepted run when next-run bookkeeping fails', async () => {
     const trigger = await service.create(input);
     enqueue.mockResolvedValueOnce({

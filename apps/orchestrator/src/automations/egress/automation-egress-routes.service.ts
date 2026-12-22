@@ -40,7 +40,7 @@ import type { AutomationRunEgressRestore } from '../entities/automation-run-egre
 import { AutomationRunEgressRestoresRepository } from '../persistence/automation-run-egress-restores.repository';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 
-export const setEgressGatewayCommand = 'container.network.setEgressGateway';
+export const setEgressGatewayCommand = 'android.network.setEgressGateway';
 
 const activeRunStatuses = new Set<AutomationRunStatus>([
   AutomationRunStatus.Queued,

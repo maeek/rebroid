@@ -58,24 +58,24 @@ const step = (
   at
 })
 
-const typed = (text: string, at: number) => step('android.inputText', { text }, { kind: 'text', text }, at)
+const typed = (text: string, at: number) => step('screen.typeText', { text }, { kind: 'text', text }, at)
 
 /** The recorded input as a workflow step, or null when no step repeats it (a lone modifier key, for example). */
 const stepFor = (input: RecordedViewerInput, at: number): RecordedStep | null => {
   switch (input.kind) {
     case 'tap':
-      return step('android.tapNormalized', { ...input.point }, { kind: 'point', point: input.point }, at)
+      return step('screen.tap', { ...input.point }, { kind: 'point', point: input.point }, at)
     case 'swipe': {
       const value = { start: input.start, end: input.end, durationMs: input.durationMs }
       if (samePoint(input.start, input.end))
         return step(
-          'android.swipeNormalized',
+          'screen.swipe',
           value,
           { kind: 'press', point: input.start, durationMs: input.durationMs },
           at,
           true
         )
-      return step('android.swipeNormalized', value, { kind: 'swipe', start: input.start, end: input.end }, at)
+      return step('screen.swipe', value, { kind: 'swipe', start: input.start, end: input.end }, at)
     }
     case 'key': {
       if ([...input.key].length === 1) return typed(input.key, at)
@@ -100,7 +100,7 @@ export const appendRecordedInput = (
   const last = steps.at(-1)
   const pause = last ? at - last.at : 0
   const paused = keepPauses && pause >= recordedPauseMs
-  if (input.kind === 'key' && !paused && last?.uses === 'android.inputText') {
+  if (input.kind === 'key' && !paused && last?.uses === 'screen.typeText') {
     const text = typeof last.input.text === 'string' ? last.input.text : ''
     if ([...input.key].length === 1) return [...steps.slice(0, -1), { ...typed(text + input.key, at), id: last.id }]
     if (input.key === 'Backspace' && text) {
@@ -112,5 +112,5 @@ export const appendRecordedInput = (
   if (!next) return steps
   if (!paused) return [...steps, next]
   const durationMs = Math.min(maxRecordedPauseMs, Math.round(pause / 100) * 100)
-  return [...steps, step('android.wait', { durationMs }, { kind: 'wait', durationMs }, at), next]
+  return [...steps, step('flow.wait', { durationMs }, { kind: 'wait', durationMs }, at), next]
 }

@@ -23,7 +23,7 @@ import type { AutomationCommand } from '@/shared/contracts/automation'
 
 const commandLabels: Record<string, string> = {
   'android.viewerCommand': 'Viewer command',
-  'android.wait': 'Wait',
+  'flow.wait': 'Wait',
   'debug.log': 'Log message'
 }
 
@@ -66,10 +66,10 @@ export const WorkflowEditorPreview = ({
           name: 'Daily inventory check',
           steps: [
             defaultStep('android.viewerCommand', 1, 'wake'),
-            { ...defaultStep('android.wait', 2, 'wait'), id: 'wait' },
+            { ...defaultStep('flow.wait', 2, 'wait'), id: 'wait' },
             { ...defaultStep('debug.log', 3, 'log'), id: 'log' },
             ...(long
-              ? Array.from({ length: 24 }, (_, index) => defaultStep('android.wait', index + 4, `wait-${index + 4}`))
+              ? Array.from({ length: 24 }, (_, index) => defaultStep('flow.wait', index + 4, `wait-${index + 4}`))
               : [])
           ]
         }

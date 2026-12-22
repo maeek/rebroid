@@ -14,7 +14,7 @@ describe("automation command registry helpers", () => {
     };
     assert.equal(
       actionInputBindingType(
-        "container.network.setEgressGateway",
+        "android.network.setEgressGateway",
         "gateway",
         nullableString,
       ),

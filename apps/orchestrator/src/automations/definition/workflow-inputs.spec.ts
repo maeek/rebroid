@@ -2,6 +2,7 @@ import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import {
   patchWorkflowSecrets,
   resolveWorkflowInputs,
+  textInputOverrides,
   workflowInputDeclarations,
 } from './workflow-inputs';
 
@@ -11,8 +12,8 @@ const workflow = {
   inputSecretsJson: '{}',
 };
 const definition: AutomationDefinition = {
-  apiVersion: 'rebroid.io/automation/v2',
-  kind: 'AndroidAutomation',
+  apiVersion: 'rebroid.io/automation/v3',
+  kind: 'Workflow',
   metadata: { name: 'Check' },
   spec: {
     inputs: [
@@ -22,6 +23,9 @@ const definition: AutomationDefinition = {
     steps: [],
   },
 };
+const notAnInput =
+  '"machine" is the machine of the run. Send it as target or targetDeviceId, not in inputs.';
+
 describe('workflow input binding', () => {
   const original = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
   beforeEach(() => {
@@ -89,7 +93,22 @@ describe('workflow input binding', () => {
     });
     expect(() =>
       resolveWorkflowInputs(workflow, withMachine, { machine: 'device-1' }),
-    ).toThrow();
+    ).toThrow(notAnInput);
+    expect(() =>
+      textInputOverrides({ machine: 'device-1' }, withMachine),
+    ).toThrow(notAnInput);
+    expect(() =>
+      patchWorkflowSecrets(workflow, withMachine, { machine: 'device-1' }),
+    ).toThrow(notAnInput);
+  });
+
+  it('lets go of a secret saved under a key that names the machine now', () => {
+    const inputs = [{ key: 'machine', type: 'android', required: true }];
+    const changed = { ...definition, spec: { inputs, steps: [] } } as never;
+    const saved = { ...workflow, inputSecretsJson: '{"machine":"sealed"}' };
+    expect(
+      patchWorkflowSecrets(saved, changed, { machine: null }, 'explicit'),
+    ).toBe('{}');
   });
 
   it('validates required and supplied values before admission', () => {

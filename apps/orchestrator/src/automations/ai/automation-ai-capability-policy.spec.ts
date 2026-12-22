@@ -36,7 +36,7 @@ const route = (
 describe('commandAllowedForRun', () => {
   it('allows only default capabilities when the run grants none explicitly', () => {
     expect(commandAllowedForRun({}, 'vision.observe')).toBe(true);
-    expect(commandAllowedForRun({}, 'android.tapNormalized')).toBe(true);
+    expect(commandAllowedForRun({}, 'screen.tap')).toBe(true);
     expect(commandAllowedForRun({}, 'android.rotateDisplay')).toBe(false);
   });
 
@@ -44,9 +44,9 @@ describe('commandAllowedForRun', () => {
     const input = { capabilities: ['android.rotateDisplay'] };
     expect(commandAllowedForRun(input, 'android.rotateDisplay')).toBe(true);
     expect(commandAllowedForRun(input, 'vision.observe')).toBe(false);
-    expect(
-      commandAllowedForRun({ capabilities: [] }, 'android.tapNormalized'),
-    ).toBe(false);
+    expect(commandAllowedForRun({ capabilities: [] }, 'screen.tap')).toBe(
+      false,
+    );
   });
 
   it('never allows a capability outside the selectable set, even when granted', () => {
@@ -67,7 +67,7 @@ describe('routeCapabilities', () => {
           'vision.observe',
           'android.getSetting',
           'android.rotateDisplay',
-          'android.getClipboard',
+          'clipboard.read',
           'android.listPackages',
           'vision.locate',
         ],
@@ -76,7 +76,7 @@ describe('routeCapabilities', () => {
           'vision.observe',
           'android.getSetting',
           'android.rotateDisplay',
-          'android.getClipboard',
+          'clipboard.read',
           'android.listPackages',
           'vision.locate',
         ],
@@ -84,34 +84,34 @@ describe('routeCapabilities', () => {
     ).toEqual([
       'vision.locate',
       'android.listPackages',
-      'android.getClipboard',
       'android.getSetting',
       'android.rotateDisplay',
+      'clipboard.read',
     ]);
   });
 
   it('requires the capability context term before matching its verbs', () => {
-    const uses = ['android.setClipboard', 'android.getSetting'];
+    const uses = ['clipboard.write', 'android.getSetting'];
     expect(route(uses, 'Set the screen setting', uses)).toEqual([
       'android.getSetting',
     ]);
     expect(
       route(uses, 'Write hello to the clipboard and read the setting', uses),
-    ).toEqual(['android.getSetting', 'android.setClipboard']);
+    ).toEqual(['android.getSetting', 'clipboard.write']);
   });
 
   it('matches network policy verbs only with network context, else offers every grant', () => {
     const uses = [
-      'container.network.allowCidr',
-      'container.network.setRestrictions',
+      'android.network.allowCidr',
+      'android.network.setRestrictions',
       'vision.locate',
     ];
     expect(route(uses, 'Allow 10.0.0.0/8 through the firewall', uses)).toEqual([
-      'container.network.allowCidr',
+      'android.network.allowCidr',
     ]);
     expect(route(uses, 'Allow notifications', uses)).toEqual([
-      'container.network.allowCidr',
-      'container.network.setRestrictions',
+      'android.network.allowCidr',
+      'android.network.setRestrictions',
       'vision.locate',
     ]);
   });
@@ -143,7 +143,7 @@ describe('routeCapabilities', () => {
       route(
         [
           'android.rotateDisplay',
-          'android.getClipboard',
+          'clipboard.read',
           'vision.observe',
           'android.getSetting',
         ],
@@ -168,11 +168,11 @@ describe('routeCapabilities', () => {
 
   it('ignores commands that are not routed AI capabilities', () => {
     expect(
-      route(
-        ['android.tapNormalized', 'flow.stop', 'android.adbShell'],
-        'Tap the button',
-        ['android.tapNormalized', 'flow.stop', 'android.adbShell'],
-      ),
+      route(['screen.tap', 'flow.stop', 'android.adbShell'], 'Tap the button', [
+        'screen.tap',
+        'flow.stop',
+        'android.adbShell',
+      ]),
     ).toEqual([]);
   });
 });

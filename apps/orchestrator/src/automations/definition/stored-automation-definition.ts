@@ -1,9 +1,12 @@
 import {
   AUTOMATION_API_VERSION,
-  AUTOMATION_KIND,
   type AutomationDefinition,
 } from '@rebroid/core/automation/definition';
-import { automationDefinitionFormat } from '@rebroid/core/automation/definition-upgrade';
+import {
+  automationDefinitionFormat,
+  automationDefinitionKinds,
+  upgradeDefinitionV2,
+} from '@rebroid/core/automation/definition-upgrade';
 import { isRecord } from '../../common/object-record';
 import {
   StoredFormatError,
@@ -21,7 +24,14 @@ export const currentAutomationDefinitionFormat = automationDefinitionFormat(
  * workflows saved by earlier releases keep loading. Format 1 predates stored
  * versioning and was never saved by a release that upgrades to this one.
  */
-const definitionUpgrades: StoredFormatUpgrades = {};
+const definitionUpgrades: StoredFormatUpgrades = {
+  2: upgradeDefinitionV2,
+};
+
+const notAWorkflow = () =>
+  new StoredFormatError(
+    'A saved workflow definition is not a Rebroid workflow.',
+  );
 
 /**
  * Reads a definition saved by the automations repository. Definitions are
@@ -33,17 +43,16 @@ export const readStoredAutomationDefinition = (
   definitionJson: string,
 ): AutomationDefinition => {
   const stored: unknown = JSON.parse(definitionJson);
-  if (!isRecord(stored) || stored.kind !== AUTOMATION_KIND) {
-    throw new StoredFormatError(
-      'A saved workflow definition is not a Rebroid workflow.',
-    );
-  }
+  if (!isRecord(stored)) throw notAWorkflow();
   const format = automationDefinitionFormat(stored.apiVersion);
   if (format === null) {
     throw new StoredFormatError(
       'A saved workflow definition has no known apiVersion.',
     );
   }
+  // A newer format may have another kind. The upgrade below says that it is newer.
+  const kind = automationDefinitionKinds[format];
+  if (kind !== undefined && stored.kind !== kind) throw notAWorkflow();
   const definition = upgradeStoredFormat(
     stored,
     format,

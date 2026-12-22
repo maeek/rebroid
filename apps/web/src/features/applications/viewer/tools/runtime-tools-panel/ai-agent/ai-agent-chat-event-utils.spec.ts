@@ -23,6 +23,11 @@ describe('buildTimelineItems', () => {
     eventSequence = 0
   })
 
+  it('gives a tool of an earlier conversation the name its step has now', () => {
+    const events = [event('ai.tool.started', { data: { uses: 'android.tapNormalized' } })]
+    expect(buildTimelineItems(events)).toMatchObject([{ type: 'tool', name: 'screen.tap' }])
+  })
+
   it('coalesces matching ai tool events into a single tool item', () => {
     const events: AutomationRunEvent[] = [
       event('ai.tool.arguments', {

@@ -3,6 +3,7 @@ import {
   type AutomationConditionExpression,
   type AutomationValueRef
 } from '@rebroid/core/automation/definition'
+import { currentStepName } from '@rebroid/core/automation/definition-upgrade'
 import { mapAutomationSteps, nestedListsForStep } from '../tree/automation-step-tree'
 import { rewriteAutomationStepReferences } from './automation-step-reference-rewrite'
 import type {
@@ -139,12 +140,27 @@ const parseActionStep = (value: Record<string, unknown>): AutomationActionStepFo
     kind: 'action',
     clientKey: value.clientKey as string,
     id: value.id as string,
-    uses: value.uses,
-    withJson: value.withJson,
+    uses: currentStepName(value.uses),
+    withJson: value.uses === 'ai.run' ? withCurrentCapabilities(value.withJson) : value.withJson,
     ...(isRecord(value.uiState) ? { uiState: value.uiState } : {}),
     ...(typeof value.timeoutMs === 'number' ? { timeoutMs: value.timeoutMs } : {}),
     ...(outcomes ? { outcomes } : {})
   }
+}
+
+/** The step may come from an older Rebroid, whose device agent task lists steps by their old names. */
+const withCurrentCapabilities = (withJson: string) => {
+  let input: unknown
+  try {
+    input = JSON.parse(withJson)
+  } catch {
+    return withJson
+  }
+  if (!isRecord(input) || !Array.isArray(input.capabilities)) return withJson
+  const names: unknown[] = input.capabilities.map((uses: unknown) =>
+    typeof uses === 'string' ? currentStepName(uses) : uses
+  )
+  return JSON.stringify({ ...input, capabilities: [...new Set(names)] }, null, 2)
 }
 
 const parseOutcomes = (value: unknown): AutomationStepOutcomesForm | null | undefined => {

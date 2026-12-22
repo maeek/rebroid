@@ -81,10 +81,10 @@ export function WorkflowStartsPreview({ empty = false }: { empty?: boolean }) {
       ...previewWorkflow.definition,
       spec: {
         ...previewWorkflow.definition.spec,
-        inputs: [{ key: 'version', type: 'text' as const }],
+        inputs: [...(previewWorkflow.definition.spec.inputs ?? []), { key: 'version', type: 'text' as const }],
         steps: [
           { id: 'wake', uses: 'android.viewerCommand', with: { command: 'wake' } },
-          { id: 'wait_for_sign_in', uses: 'android.wait', with: { durationMs: 1000 } },
+          { id: 'wait_for_sign_in', uses: 'flow.wait', with: { durationMs: 1000 } },
           { id: 'report', uses: 'debug.log', with: { message: 'Signed in' } }
         ]
       }

@@ -26,7 +26,6 @@ import { waitAction } from './android/wait.action'
 import { assertFileExistsAction } from './assertions/file-exists.action'
 import { textExistsAction, textMissingAction } from './assertions/text-assertions.action'
 import { logAction } from './debug/log.action'
-import { saveScreenshotAction } from './debug/save-screenshot.action'
 import { deleteFileAction } from './files/delete-file.action'
 import { fileExistsAction } from './files/file-exists.action'
 import { listFilesAction } from './files/list-files.action'
@@ -92,7 +91,6 @@ const actionDefinitions = [
   stopAction,
   failAction,
   logAction,
-  saveScreenshotAction,
   visionObserveAction,
   visionLocateAction,
   startMachineAction,
@@ -108,10 +106,12 @@ const actionDefinitionByUses = new Map(actionDefinitions.map(definition => [defi
 const fallbackAppearance = (uses: string): Pick<AutomationActionDefinition, 'category' | 'iconKey'> => {
   if (uses.startsWith('ai.')) return { category: 'AI', iconKey: 'sparkles' }
   if (uses.startsWith('vision.')) return { category: 'Vision', iconKey: 'search' }
-  if (uses.startsWith('container.network.')) return { category: 'Network', iconKey: 'network' }
+  if (uses.startsWith('android.network.')) return { category: 'Network', iconKey: 'network' }
+  if (uses.startsWith('screen.')) return { category: 'Touch', iconKey: 'click' }
+  if (uses.startsWith('clipboard.')) return { category: 'Text', iconKey: 'message' }
   if (uses.startsWith('assert.')) return { category: 'Assertions', iconKey: 'check' }
   if (uses.startsWith('flow.')) return { category: 'Flow', iconKey: 'route' }
-  if (uses.startsWith('debug.') || uses.startsWith('artifact.')) return { category: 'Debug', iconKey: 'debug' }
+  if (uses.startsWith('debug.')) return { category: 'Debug', iconKey: 'debug' }
   if (uses.includes('File')) return { category: 'Files', iconKey: 'file' }
   return { category: 'Device', iconKey: 'device' }
 }

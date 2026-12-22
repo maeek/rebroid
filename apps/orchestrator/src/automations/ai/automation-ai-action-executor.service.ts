@@ -446,4 +446,4 @@ const usesCurrentVisionSnapshot = (uses: string) =>
 
 /** Normalized gestures map onto the screenshot the decision was made on. */
 const measuresAgainstObservation = (uses: string) =>
-  uses === 'android.tapNormalized' || uses === 'android.swipeNormalized';
+  uses === 'screen.tap' || uses === 'screen.swipe';

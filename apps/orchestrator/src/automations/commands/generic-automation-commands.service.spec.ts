@@ -3,7 +3,7 @@ import { GenericAutomationCommandsService } from './generic-automation-commands.
 it('requires a usable UI hierarchy to assert that text is missing', async () => {
   const command = new GenericAutomationCommandsService()
     .list()
-    .find(({ uses }) => uses === 'assert.textMissing')!;
+    .find(({ uses }) => uses === 'android.assertTextMissing')!;
   const app = { id: 'app-1' };
   const { signal } = new AbortController();
   const dumpUi = jest

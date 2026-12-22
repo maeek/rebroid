@@ -94,8 +94,8 @@ const routingHints: Record<
       'ustawienia',
     ],
   },
-  'android.getClipboard': { terms: clipboardTerms },
-  'android.setClipboard': {
+  'clipboard.read': { terms: clipboardTerms },
+  'clipboard.write': {
     terms: ['set', 'write', 'copy', 'replace', 'clear', 'zapisz'],
     context: clipboardTerms,
   },
@@ -133,27 +133,27 @@ const routingHints: Record<
     terms: ['delete', 'remove', 'erase', 'unlink', 'usun'],
     context: fileTerms,
   },
-  'container.network.allowCidr': {
+  'android.network.allowCidr': {
     terms: ['allow', 'add', 'permit'],
     context: networkTerms,
   },
-  'container.network.removeAllowedCidr': {
+  'android.network.removeAllowedCidr': {
     terms: ['remove', 'revoke', 'delete'],
     context: networkTerms,
   },
-  'container.network.clearAllowedCidrs': {
+  'android.network.clearAllowedCidrs': {
     terms: ['clear', 'empty'],
     context: networkTerms,
   },
-  'container.network.setRestrictions': {
+  'android.network.setRestrictions': {
     terms: ['set', 'enable', 'disable', 'restrict', 'unrestrict'],
     context: networkTerms,
   },
-  'container.network.resetPolicy': {
+  'android.network.resetPolicy': {
     terms: ['reset', 'restore'],
     context: networkTerms,
   },
-  'container.network.setEgressGateway': {
+  'android.network.setEgressGateway': {
     terms: [
       'gateway',
       'egress',

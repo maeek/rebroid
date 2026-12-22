@@ -1,7 +1,7 @@
 import type { WorkflowMachineType } from "./machine-types";
 
-export const AUTOMATION_API_VERSION = "rebroid.io/automation/v2" as const;
-export const AUTOMATION_KIND = "AndroidAutomation" as const;
+export const AUTOMATION_API_VERSION = "rebroid.io/automation/v3" as const;
+export const AUTOMATION_KIND = "Workflow" as const;
 
 export type AutomationValueType =
   "string" | "number" | "boolean" | "array" | "object" | "unknown";

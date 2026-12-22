@@ -1,5 +1,11 @@
 import { acceptsWorkflowInput, actionInputBindingType } from '@rebroid/core/automation/command-registry'
-import { AUTOMATION_STEP_TIMEOUT_MAX_MS, AUTOMATION_STEP_TIMEOUT_MIN_MS } from '@rebroid/core/automation/definition'
+import {
+  AUTOMATION_API_VERSION,
+  AUTOMATION_KIND,
+  AUTOMATION_STEP_TIMEOUT_MAX_MS,
+  AUTOMATION_STEP_TIMEOUT_MIN_MS
+} from '@rebroid/core/automation/definition'
+import { availableMachineTypes, workflowMachineTypes } from '@rebroid/core/automation/machine-types'
 import {
   conditionOperators,
   retiredRunContextKeys,
@@ -203,8 +209,8 @@ export const buildAutomationYamlSchema = (commands: AutomationCommand[]): JsonSc
     type: 'object',
     required: ['apiVersion', 'kind', 'metadata', 'spec'],
     properties: {
-      apiVersion: { enum: ['rebroid.io/automation/v2'] },
-      kind: { enum: ['AndroidAutomation'] },
+      apiVersion: { enum: [AUTOMATION_API_VERSION] },
+      kind: { enum: [AUTOMATION_KIND] },
       metadata: {
         type: 'object',
         required: ['name'],
@@ -229,22 +235,40 @@ export const buildAutomationYamlSchema = (commands: AutomationCommand[]): JsonSc
       },
       spec: {
         type: 'object',
-        required: ['steps'],
+        required: ['inputs', 'steps'],
         properties: {
           inputs: {
             type: 'array',
-            maxItems: maxWorkflowInputs,
+            minItems: 1,
+            // The machine does not count as one of the values.
+            maxItems: maxWorkflowInputs + 1,
             items: {
               type: 'object',
               required: ['key', 'type'],
               properties: {
                 key: { type: 'string', pattern: workflowInputKeyPattern.source },
-                type: { enum: ['text', 'secret'] },
+                type: {
+                  anyOf: [
+                    { enum: ['text', 'secret', ...availableMachineTypes] },
+                    {
+                      enum: workflowMachineTypes.filter(type => !availableMachineTypes.includes(type)),
+                      doNotSuggest: true
+                    }
+                  ]
+                },
                 required: { type: 'boolean' },
                 default: { type: 'string', maxLength: maxWorkflowInputValueLength }
               },
-              if: { properties: { type: { const: 'secret' } } },
-              then: { not: { required: ['default'] } },
+              allOf: [
+                {
+                  if: { properties: { type: { enum: ['secret', ...workflowMachineTypes] } } },
+                  then: { not: { required: ['default'] } }
+                },
+                {
+                  if: { properties: { type: { enum: workflowMachineTypes } } },
+                  then: { properties: { required: { enum: [true] } } }
+                }
+              ],
               additionalProperties: false
             }
           },

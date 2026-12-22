@@ -43,6 +43,10 @@ const fixture = async ({
   inputs = [
     { key: 'tag', type: 'text', required: true, default: 'approved-default' },
   ] as unknown[],
+  definitionJson = storedDefinitionJson({
+    metadata: { name: 'Release' },
+    spec: { steps, inputs },
+  }),
   features = { assertEnabled: (() => {}) as (feature: string) => void },
   admission = new InstanceAdmissionService(),
 } = {}) => {
@@ -59,15 +63,7 @@ const fixture = async ({
     workflows.create({
       ownerUserId: 'owner',
       name: 'Release',
-      definitionJson: storedDefinitionJson({
-        apiVersion: 'rebroid.io/automation/v2',
-        kind: 'AndroidAutomation',
-        metadata: { name: 'Release' },
-        spec: {
-          steps,
-          inputs,
-        },
-      }),
+      definitionJson,
     }),
   );
   const writer = new AutomationRunEventsRepository(
@@ -931,6 +927,69 @@ it('never binds the machine of a workflow in a listener', async () => {
       inputs: {},
       targetDeviceId: 'first',
     });
+  } finally {
+    await db.destroy();
+  }
+});
+
+it('runs a listener of a workflow stored in format v2, whose text input is called machine', async () => {
+  const { db, repo, workflow, service, endpoint, capability, runner } =
+    await fixture({
+      definitionJson: JSON.stringify({
+        apiVersion: 'rebroid.io/automation/v2',
+        kind: 'AndroidAutomation',
+        metadata: { name: 'Release' },
+        spec: {
+          inputs: [{ key: 'machine', type: 'text', required: true }],
+          steps: [
+            { id: 'pause', uses: 'android.wait', with: { durationMs: 1 } },
+          ],
+        },
+      }),
+    });
+  try {
+    await service.addListener('owner', endpoint.id, {
+      workflowRevision: workflow.inputRevision!,
+      workflowId: workflow.id,
+      targetDeviceId: 'device',
+      startPolicy: 'require-running',
+      mappings: { machine: '/till' },
+    });
+    await service.deliver(capability, '{"till":"front"}');
+    const [{ outcomes }] = await repo.deliveries('owner', endpoint.id);
+    expect(outcomes).toMatchObject([{ status: 'queued' }]);
+    const [, runnable, options] = runner.dispatchCommittedRun.mock
+      .calls[0] as unknown[] as [
+      string,
+      { definition: AutomationDefinition },
+      { inputs: object },
+    ];
+    expect(options.inputs).toEqual({ machine: 'front' });
+    expect(runnable.definition.spec.steps).toMatchObject([
+      { uses: 'flow.wait' },
+    ]);
+  } finally {
+    await db.destroy();
+  }
+});
+
+it.each([
+  { mappings: { machine: '/machine' } },
+  { values: { machine: 'device' } },
+  { secretChanges: { machine: 'device' } },
+])('refuses the machine as an input of a listener: %j', async (source) => {
+  const { db, workflow, service, endpoint } = await fixture({ inputs: [] });
+  try {
+    await expect(
+      service.addListener('owner', endpoint.id, {
+        workflowRevision: workflow.inputRevision!,
+        workflowId: workflow.id,
+        targetDeviceId: 'device',
+        startPolicy: 'require-running',
+        mappings: {},
+        ...source,
+      }),
+    ).rejects.toThrow('"machine" is the machine of the run.');
   } finally {
     await db.destroy();
   }

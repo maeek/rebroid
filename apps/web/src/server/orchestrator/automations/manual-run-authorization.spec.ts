@@ -152,7 +152,7 @@ it('requires run permission before reading AI history for a workflow draft', asy
 })
 
 it('runs an editor draft only with edit permission and checks the draft steps, not the saved ones', async () => {
-  const draft = 'apiVersion: rebroid.io/automation/v2'
+  const draft = 'apiVersion: rebroid.io/automation/v3'
   vi.mocked(orchestratorAutomationsClient.validateYaml).mockResolvedValue({
     valid: true,
     definition: { spec: { steps: [{ id: 'shell', uses: 'android.adbShell', with: {} }] } },
@@ -193,7 +193,7 @@ it('rejects a draft with errors before reaching the device', async () => {
     errors: ['spec.steps must contain at least one step.']
   })
   await expect(
-    runAutomationFromEditorAction('workflow', { targetDeviceId: 'target' }, 'kind: AndroidAutomation')
+    runAutomationFromEditorAction('workflow', { targetDeviceId: 'target' }, 'kind: Workflow')
   ).resolves.toMatchObject({ ok: false, error: { code: 'validation' } })
   expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.run).not.toHaveBeenCalled()
@@ -287,7 +287,7 @@ it('refuses profile and start options for a virtual machine', async () => {
 
 it('needs the manage permission to run an unsaved draft on a virtual machine', async () => {
   signIn({ 'automations:run': true, 'virtual-machines:view': true })
-  const run = () => runOnVirtualMachineAction('workflow', onVirtualMachine, 'kind: AndroidAutomation')
+  const run = () => runOnVirtualMachineAction('workflow', onVirtualMachine, 'kind: Workflow')
   await expect(run()).resolves.toMatchObject({ ok: false, error: { status: 403 } })
   signIn({ 'automations:run': true, 'automations:manage': true, 'virtual-machines:view': true })
   vi.mocked(orchestratorAutomationsClient.validateYaml, { partial: true }).mockResolvedValue({
@@ -296,6 +296,6 @@ it('needs the manage permission to run an unsaved draft on a virtual machine', a
   await expect(run()).resolves.toMatchObject({ ok: true })
   expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', {
     ...onVirtualMachine,
-    draftYaml: 'kind: AndroidAutomation'
+    draftYaml: 'kind: Workflow'
   })
 })

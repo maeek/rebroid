@@ -354,7 +354,7 @@ describe('AutomationAiHarnessService', () => {
       commandUses: [
         'vision.locate',
         'android.listPackages',
-        'android.getClipboard',
+        'clipboard.read',
         'android.deleteFile',
       ],
       observations: [current, observation('screen-2')],
@@ -426,7 +426,7 @@ describe('AutomationAiHarnessService', () => {
     expect(executeCommand).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        uses: 'android.tapNormalized',
+        uses: 'screen.tap',
         input: { x: 0.375, y: 0.625 },
         signal: expect.any(AbortSignal),
       }),
@@ -511,7 +511,7 @@ describe('AutomationAiHarnessService', () => {
 
     expect(executeCommand).toHaveBeenCalledWith(
       expect.objectContaining({
-        uses: 'android.tapNormalized',
+        uses: 'screen.tap',
         input: { x: 0.2, y: 0.25 },
         signal: expect.any(AbortSignal),
       }),

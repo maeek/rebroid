@@ -313,6 +313,25 @@ const seed = async (db: DataSource) => {
     createdAt: at(4),
     updatedAt: at(4),
   });
+  await insert(db, 'automations', {
+    id: 'workflow-restart-machine',
+    ownerUserId: owner,
+    name: 'Restart machine',
+    definitionJson: JSON.stringify({
+      apiVersion: 'rebroid.io/automation/v3',
+      kind: 'Workflow',
+      metadata: { name: 'Restart machine' },
+      spec: {
+        inputs: [{ key: 'machine', type: 'virtual-machine', required: true }],
+        steps: [
+          { id: 'start', uses: 'machine.start', with: {} },
+          { id: 'pause', uses: 'flow.wait', with: { durationMs: 5000 } },
+        ],
+      },
+    }),
+    createdAt: at(4),
+    updatedAt: at(4),
+  });
   await insert(db, 'automation_triggers', {
     id: 'trigger-nightly',
     ownerUserId: owner,

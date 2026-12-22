@@ -179,8 +179,7 @@
   },
   "debug": {
     "message": "Komunikat",
-    "messageDescription": "Zapisuje komunikat w wyniku uruchomienia tego kroku.",
-    "saveScreenshot": "Wykonuje nowy zrzut ekranu do wyniku uruchomienia tego kroku."
+    "messageDescription": "Zapisuje komunikat w wyniku uruchomienia tego kroku."
   },
   "flow": {
     "failLabel": "Komunikat błędu",

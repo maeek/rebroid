@@ -87,7 +87,8 @@ export const acceptsWorkflowInput = (
   if (type === "text") return true;
   return (
     field === "text" &&
-    (uses === "assert.textExists" || uses === "assert.textMissing")
+    (uses === "android.assertTextExists" ||
+      uses === "android.assertTextMissing")
   );
 };
 

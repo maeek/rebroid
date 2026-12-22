@@ -126,7 +126,10 @@ it('runs a shortcut of a workflow whose only input is its machine without a revi
       ...managed,
       inputSettings: { revision: 2, textValues: { machine: 'target' }, askBeforeRun: false }
     })
-  ).rejects.toMatchObject({ code: 'validation' })
+  ).rejects.toMatchObject({
+    code: 'validation',
+    message: expect.stringContaining('"machine" is the machine of the run.')
+  })
 })
 
 it('opens a managed viewer through the successful run', async () => {

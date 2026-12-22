@@ -1,4 +1,7 @@
+import { AUTOMATION_API_VERSION, AUTOMATION_KIND, type WorkflowMachineInput } from '@rebroid/core/automation/definition'
 import type { Automation, AutomationGridRow, AutomationOption } from '@/shared/contracts/automation'
+
+const previewMachine: WorkflowMachineInput = { key: 'machine', type: 'android', required: true }
 
 export const previewWorkflowOption: AutomationOption = {
   id: 'preview-workflow',
@@ -30,10 +33,10 @@ export const previewWorkflow: Automation = {
   ...previewSummary,
   runsOn: previewWorkflowOption.runsOn,
   definition: {
-    apiVersion: 'rebroid.io/automation/v2',
-    kind: 'AndroidAutomation',
+    apiVersion: AUTOMATION_API_VERSION,
+    kind: AUTOMATION_KIND,
     metadata: { name: 'Daily inventory check' },
-    spec: { steps: [] }
+    spec: { inputs: [previewMachine], steps: [] }
   },
   yaml: ''
 }

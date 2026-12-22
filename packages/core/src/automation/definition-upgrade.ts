@@ -1,3 +1,4 @@
+import type { WorkflowMachineInput } from "./definition";
 import {
   isWorkflowMachineType,
   type WorkflowMachineType,
@@ -112,16 +113,25 @@ const upgradeStep = (raw: unknown, index: number): unknown => {
 const upgradeSteps = (steps: unknown): unknown =>
   Array.isArray(steps) ? steps.map(upgradeStep) : steps;
 
+/** A machine input for a workflow that has none, with a key that no other input uses. */
+export const newMachineInput = (
+  type: WorkflowMachineType,
+  usedKeys: ReadonlySet<unknown>,
+): WorkflowMachineInput => {
+  let key = "machine";
+  for (let suffix = 2; usedKeys.has(key); suffix += 1)
+    key = `machine_${suffix}`;
+  return { key, type, required: true };
+};
+
 const upgradeInputs = (inputs: unknown, type: WorkflowMachineType): unknown => {
   const declared: unknown = inputs === undefined ? [] : inputs;
   if (!Array.isArray(declared)) return declared;
   const entries = declared.filter(isRecord);
   if (entries.some((entry) => isWorkflowMachineType(entry.type)))
     return declared;
-  const keys = new Set(entries.map((entry) => entry.key));
-  let key = "machine";
-  for (let suffix = 2; keys.has(key); suffix += 1) key = `machine_${suffix}`;
-  return [{ key, type, required: true }, ...(declared as unknown[])];
+  const usedKeys = new Set(entries.map((entry) => entry.key));
+  return [newMachineInput(type, usedKeys), ...(declared as unknown[])];
 };
 
 /**

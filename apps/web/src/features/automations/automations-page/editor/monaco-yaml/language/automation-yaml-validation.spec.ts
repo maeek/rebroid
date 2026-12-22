@@ -51,7 +51,7 @@ class TextModelStub {
 
 const commands: AutomationCommand[] = [
   {
-    uses: 'android.swipeNormalized',
+    uses: 'screen.swipe',
     label: 'Swipe normalized',
     description: 'Swipes between normalized coordinates.',
     requiredPermissions: ['automations:run'],
@@ -183,9 +183,9 @@ ${steps.join('\n')}`)
     expect(readSource).toHaveBeenCalledTimes(1)
   })
 
-  it('accepts nested android.swipeNormalized point fields', () => {
+  it('accepts nested screen.swipe point fields', () => {
     const messages = validate(
-      workflowYaml('android.swipeNormalized', [
+      workflowYaml('screen.swipe', [
         '        start:',
         '          x: 0.5',
         '          y: 0.8',
@@ -228,8 +228,8 @@ ${steps.join('\n')}`)
   })
 })
 
-const workflowYaml = (uses: string, withLines: string[]) => `apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
+const workflowYaml = (uses: string, withLines: string[]) => `apiVersion: rebroid.io/automation/v3
+kind: Workflow
 metadata:
   name: Test
 spec:

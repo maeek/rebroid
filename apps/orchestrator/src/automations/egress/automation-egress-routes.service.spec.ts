@@ -7,6 +7,7 @@ import { AutomationRunStatus } from '../entities/automation-run.entity';
 import { AutomationRunEgressRestoresRepository } from '../persistence/automation-run-egress-restores.repository';
 import type { EgressGatewayState } from '../../egress-gateways/contracts/egress-gateways.port';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
+import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { AutomationEgressRoutesService } from './automation-egress-routes.service';
 
 type Gateway = { id: string; name: string; state: EgressGatewayState };
@@ -398,14 +399,14 @@ describe('AutomationEgressRoutesService', () => {
   describe('preparation', () => {
     const definition = (gateway: unknown): AutomationDefinition =>
       ({
-        apiVersion: 'rebroid.io/automation/v2',
-        kind: 'AndroidAutomation',
+        apiVersion: 'rebroid.io/automation/v3',
+        kind: 'Workflow',
         metadata: { name: 'Switch' },
         spec: {
           steps: [
             {
               id: 'route',
-              uses: 'container.network.setEgressGateway',
+              uses: 'android.network.setEgressGateway',
               with: { gateway },
             },
           ],
@@ -432,6 +433,29 @@ describe('AutomationEgressRoutesService', () => {
           country: 'Atlantis',
         }),
       ).rejects.toThrow('Egress gateway "Atlantis" does not exist.');
+    });
+
+    it('finds the gateway of a workflow stored in format v2', async () => {
+      const { service } = setup();
+      const stored = readStoredAutomationDefinition(
+        JSON.stringify({
+          apiVersion: 'rebroid.io/automation/v2',
+          kind: 'AndroidAutomation',
+          metadata: { name: 'Switch' },
+          spec: {
+            steps: [
+              {
+                id: 'route',
+                uses: 'container.network.setEgressGateway',
+                with: { gateway: 'Atlantis' },
+              },
+            ],
+          },
+        }),
+      );
+      await expect(service.assertRunRoutesAvailable(stored)).rejects.toThrow(
+        'Egress gateway "Atlantis" does not exist.',
+      );
     });
 
     it('refuses a gateway while egress gateways are off', async () => {

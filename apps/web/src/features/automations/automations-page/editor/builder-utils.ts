@@ -1,4 +1,11 @@
-import { AUTOMATION_STEP_OUTCOMES } from '@rebroid/core/automation/definition'
+import {
+  AUTOMATION_API_VERSION,
+  AUTOMATION_KIND,
+  AUTOMATION_STEP_OUTCOMES,
+  visitAutomationSteps
+} from '@rebroid/core/automation/definition'
+import { newMachineInput } from '@rebroid/core/automation/definition-upgrade'
+import { machineInputs, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { stringify as stringifyYaml } from 'yaml'
 import {
   getActionUiStateFromInput,
@@ -173,7 +180,7 @@ const defaultConditionExpression = (): AutomationConditionExpression => ({
 export const defaultConditionStep = (
   index = 1,
   clientKey?: string,
-  action: string | AutomationCommand = 'android.wait'
+  action: string | AutomationCommand = 'flow.wait'
 ): AutomationConditionStepForm => ({
   kind: 'condition',
   clientKey: createClientKey(clientKey),
@@ -205,7 +212,7 @@ export const defaultSwitchStep = (
 export const defaultRepeatStep = (
   index = 1,
   clientKey?: string,
-  action: string | AutomationCommand = 'android.wait'
+  action: string | AutomationCommand = 'flow.wait'
 ): AutomationRepeatStepForm => ({
   kind: 'repeat',
   clientKey: createClientKey(clientKey),
@@ -361,6 +368,22 @@ const outcomeFormToDefinition = (outcome: AutomationStepOutcomeForm): Automation
   return outcome.steps.length ? { steps: outcome.steps.map(stepFormToDefinition) } : undefined
 }
 
+/**
+ * The machine first, then the values. A new workflow has no machine input until the editor asks for its type, so it
+ * follows from the steps: only a virtual machine has power steps.
+ */
+const withMachine = (inputs: AutomationFormState['inputs'], steps: AutomationDefinitionStep[]) => {
+  const values = valueInputs(inputs)
+  const machines = machineInputs(inputs)
+  if (machines.length > 0) return [...machines, ...values]
+  let hasPowerStep = false
+  visitAutomationSteps(steps, step => {
+    if ('uses' in step && step.uses.startsWith('machine.')) hasPowerStep = true
+  })
+  const usedKeys = new Set(values.map(({ key }) => key))
+  return [newMachineInput(hasPowerStep ? 'virtual-machine' : 'android', usedKeys), ...values]
+}
+
 export const buildDefinition = ({
   name,
   description,
@@ -372,15 +395,15 @@ export const buildDefinition = ({
   const trimmedDescription = description.trim()
 
   return {
-    apiVersion: 'rebroid.io/automation/v2',
-    kind: 'AndroidAutomation',
+    apiVersion: AUTOMATION_API_VERSION,
+    kind: AUTOMATION_KIND,
     metadata: {
       name: name.trim() || 'Automation',
       ...(trimmedDescription ? { description: trimmedDescription } : {}),
       ...(tags.length > 0 ? { tags } : {})
     },
     spec: {
-      ...(inputs?.length && { inputs }),
+      inputs: withMachine(inputs, normalizedSteps),
       steps: normalizedSteps
     }
   }

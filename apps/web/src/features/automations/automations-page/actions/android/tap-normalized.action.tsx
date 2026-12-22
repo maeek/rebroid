@@ -48,7 +48,7 @@ function TapNormalizedEditor({ input, patchInput }: Pick<AutomationActionEditorP
 }
 
 export const tapNormalizedAction: AutomationActionDefinition = {
-  uses: 'android.tapNormalized',
+  uses: 'screen.tap',
   category: 'Touch',
   iconKey: 'click',
   defaultInput: () => ({ x: 0.5, y: 0.5 }),

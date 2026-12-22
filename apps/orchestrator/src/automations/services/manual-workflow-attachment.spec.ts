@@ -1,4 +1,6 @@
+import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { Test } from '@nestjs/testing';
+import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
@@ -53,7 +55,11 @@ it('binds a manual external run to the verified attachment at queue admission', 
 });
 
 it('checks the input revision for new viewer and API runs and preserves accepted API receipts', async () => {
-  const snapshot = { id: 'workflow', inputRevision: 3 };
+  const snapshot = {
+    id: 'workflow',
+    inputRevision: 3,
+    definitionJson: storedDefinitionJson(),
+  };
   const enqueue = jest.fn().mockResolvedValue({});
   const module = await Test.createTestingModule({
     providers: [
@@ -126,6 +132,66 @@ it('checks the input revision for new viewer and API runs and preserves accepted
       }),
     ).resolves.toEqual({ id: 'prior-run' });
     expect(enqueue).toHaveBeenCalledTimes(4);
+  } finally {
+    await module.close();
+  }
+});
+
+it('refuses the machine of the workflow as an input of any run', async () => {
+  const enqueue = jest.fn();
+  const module = await Test.createTestingModule({
+    providers: [
+      AutomationRunRequestsService,
+      { provide: AutomationRunnerService, useValue: { enqueue } },
+      {
+        provide: AutomationsQueryService,
+        useValue: {
+          getEntity: () => ({
+            id: 'workflow',
+            definitionJson: storedDefinitionJson(),
+          }),
+        },
+      },
+      {
+        provide: AutomationDefinitionService,
+        useValue: {
+          parseYaml: () =>
+            JSON.parse(
+              storedDefinitionJson({
+                spec: { inputs: [{ key: 'phone', type: 'android' }] },
+              }),
+            ) as unknown,
+        },
+      },
+    ],
+  })
+    .useMocker(() => ({}))
+    .compile();
+  try {
+    const service = module.get(AutomationRunRequestsService);
+    const request = (key: string) => ({
+      ownerUserId: 'owner',
+      targetDeviceId: 'app',
+      inputs: { [key]: 'app' },
+    });
+    const message = 'Send it as target or targetDeviceId, not in inputs.';
+    // It is said before the missing revision of the inputs.
+    await expect(
+      service.run('owner', 'workflow', request('machine')),
+    ).rejects.toThrow(`"machine" is the machine of the run. ${message}`);
+    await expect(
+      service.run('owner', 'workflow', {
+        ...request('phone'),
+        draftYaml: 'draft',
+      }),
+    ).rejects.toThrow(`"phone" is the machine of the run. ${message}`);
+    await expect(
+      service.runFromApi('workflow', {
+        ...request('machine'),
+        apiTokenId: 'token',
+      }),
+    ).rejects.toThrow(message);
+    expect(enqueue).not.toHaveBeenCalled();
   } finally {
     await module.close();
   }

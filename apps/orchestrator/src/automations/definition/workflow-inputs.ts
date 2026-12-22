@@ -6,10 +6,17 @@ import {
 } from '../../database/secret-envelope';
 import type {
   AutomationDefinition,
-  WorkflowValueInput,
+  WorkflowInputDeclaration,
+  WorkflowMachineInput,
 } from '@rebroid/core/automation/definition';
 import {
+  availableMachineTypes,
+  isWorkflowMachineType,
+  type WorkflowMachineType,
+} from '@rebroid/core/automation/machine-types';
+import {
   isWorkflowInputKey,
+  machineInputs,
   maxWorkflowInputs,
   maxWorkflowInputValueLength,
   valueInputs,
@@ -17,38 +24,99 @@ import {
 import { isRecord } from '../../common/object-record';
 import type { Automation } from '../entities/automation.entity';
 
+const typeChoice = availableMachineTypes.join(' or ');
+
+const tooManyInputs = () =>
+  new BadRequestException('Declare at most 32 workflow inputs.');
+
+const invalidDeclaration = (index: number) =>
+  new BadRequestException(
+    `Invalid or duplicate declaration at spec.inputs[${index}]. Save secret values separately.`,
+  );
+
 const validValue = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= maxWorkflowInputValueLength;
 
-export function workflowInputDeclarations(raw: unknown): WorkflowValueInput[] {
-  if (raw === undefined) return [];
-  if (!Array.isArray(raw) || raw.length > maxWorkflowInputs)
-    throw new BadRequestException('Declare at most 32 workflow inputs.');
+const machineInputDeclaration = (
+  key: string,
+  type: WorkflowMachineType,
+  entry: Record<string, unknown>,
+): WorkflowMachineInput => {
+  if (!availableMachineTypes.includes(type))
+    throw new BadRequestException(
+      `Workflows on Docker containers are not available in this version. Use the type ${typeChoice}.`,
+    );
+  if (entry.default !== undefined || (entry.required ?? true) !== true)
+    throw new BadRequestException(
+      `The machine input "${key}" is always required and has no default.`,
+    );
+  return { key, type, required: true };
+};
+
+/** Checks declared inputs and gives them back with the machine first. */
+export function workflowInputDeclarations(
+  raw: unknown,
+): WorkflowInputDeclaration[] {
+  const entries: unknown = raw === undefined ? [] : raw;
+  if (!Array.isArray(entries) || entries.length > maxWorkflowInputs + 1)
+    throw tooManyInputs();
   const keys = new Set<string>();
-  return raw.map((entry: unknown, index) => {
-    if (
-      !isRecord(entry) ||
-      !isWorkflowInputKey(entry.key) ||
-      keys.has(entry.key) ||
-      (entry.type !== 'text' && entry.type !== 'secret') ||
-      (entry.required !== undefined && typeof entry.required !== 'boolean') ||
-      (entry.default !== undefined &&
-        (entry.type !== 'text' || !validValue(entry.default))) ||
-      Object.keys(entry).some(
-        (k) => !['key', 'type', 'required', 'default'].includes(k),
+  const declared = entries.map(
+    (entry: unknown, index): WorkflowInputDeclaration => {
+      if (
+        !isRecord(entry) ||
+        !isWorkflowInputKey(entry.key) ||
+        keys.has(entry.key) ||
+        Object.keys(entry).some(
+          (k) => !['key', 'type', 'required', 'default'].includes(k),
+        )
       )
-    )
-      throw new BadRequestException(
-        `Invalid or duplicate declaration at spec.inputs[${index}]. Save secret values separately.`,
-      );
-    keys.add(entry.key);
-    return {
-      key: entry.key,
-      type: entry.type,
-      ...(entry.required === true && { required: true }),
-      ...(typeof entry.default === 'string' && { default: entry.default }),
-    };
-  });
+        throw invalidDeclaration(index);
+      keys.add(entry.key);
+      if (isWorkflowMachineType(entry.type))
+        return machineInputDeclaration(entry.key, entry.type, entry);
+      if (
+        (entry.type !== 'text' && entry.type !== 'secret') ||
+        (entry.required !== undefined && typeof entry.required !== 'boolean') ||
+        (entry.default !== undefined &&
+          (entry.type !== 'text' || !validValue(entry.default)))
+      )
+        throw invalidDeclaration(index);
+      return {
+        key: entry.key,
+        type: entry.type,
+        ...(entry.required === true && { required: true }),
+        ...(typeof entry.default === 'string' && { default: entry.default }),
+      };
+    },
+  );
+  const values = valueInputs(declared);
+  if (values.length > maxWorkflowInputs) throw tooManyInputs();
+  const [machine, another] = machineInputs(declared);
+  if (!machine)
+    throw new BadRequestException(
+      `This workflow does not say what it runs on. Add an input with the key "machine" and the type ${typeChoice}.`,
+    );
+  if (another)
+    throw new BadRequestException(
+      `A workflow runs on one machine. Remove the input "${another.key}".`,
+    );
+  return [machine, ...values];
+}
+
+/** The machine of a run is chosen apart from its values, so it is refused by name here. */
+export function refuseMachineKeys(
+  definition: AutomationDefinition,
+  values: unknown,
+) {
+  if (!isRecord(values)) return;
+  const machine = machineInputs(definition.spec.inputs).find(({ key }) =>
+    Object.hasOwn(values, key),
+  );
+  if (machine)
+    throw new BadRequestException(
+      `"${machine.key}" is the machine of the run. Send it as target or targetDeviceId, not in inputs.`,
+    );
 }
 
 export function workflowInputReference(value: unknown): string | undefined {
@@ -94,10 +162,12 @@ export function patchWorkflowSecrets(
     for (const [k, v] of Object.entries(changes)) {
       const removingSaved =
         removal === 'explicit' && v === null && Object.hasOwn(values, k);
-      if (!keys.has(k) && !removingSaved)
+      if (!keys.has(k) && !removingSaved) {
+        refuseMachineKeys(definition, { [k]: v });
         throw new BadRequestException(
           'Secret changes must reference a declared secret.',
         );
+      }
       if (v === null) delete values[k];
       else if (validValue(v) && v.length)
         values[k] = sealSecret(inputContext(workflow, k), v);
@@ -134,6 +204,7 @@ export function textInputOverrides(
   value: unknown,
   definition?: AutomationDefinition,
 ) {
+  if (definition) refuseMachineKeys(definition, value);
   if (!isRecord(value) || Object.keys(value).length > maxWorkflowInputs)
     throw new BadRequestException('Invalid trigger inputs.');
   const result: Record<string, string> = {};
@@ -160,6 +231,7 @@ export function resolveWorkflowInputs(
   supplied?: Record<string, string>,
   withoutDefaults?: ReadonlySet<string>,
 ) {
+  refuseMachineKeys(definition, supplied);
   const declared = valueInputs(definition.spec.inputs);
   if (
     supplied !== undefined &&

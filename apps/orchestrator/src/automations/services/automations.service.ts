@@ -5,6 +5,8 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { patchWorkflowSecrets } from '../definition/workflow-inputs';
 import {
@@ -15,6 +17,23 @@ import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationTriggerSchedulerService } from './automation-trigger-scheduler.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
+
+/**
+ * Whether a saved text already says what is being saved. It then stays as it
+ * is, also in an older format, because webhook listeners approve its exact text.
+ */
+const saysTheSame = (saved: string, definition: AutomationDefinition) => {
+  let current: unknown;
+  try {
+    current = readStoredAutomationDefinition(saved);
+  } catch {
+    // Saving repairs a workflow that can no longer be read.
+    return false;
+  }
+  return isDeepStrictEqual(plain(current), plain(definition));
+};
+
+const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
 /** Writes stored workflow definitions and their input secrets. Reads go through AutomationsQueryService. */
 @Injectable()
@@ -50,7 +69,8 @@ export class AutomationsService {
       const definition = this.definitionFromDto(dto);
       automation.name = definition.metadata.name;
       automation.description = definition.metadata.description ?? null;
-      automation.definitionJson = JSON.stringify(definition);
+      if (!saysTheSame(automation.definitionJson, definition))
+        automation.definitionJson = JSON.stringify(definition);
     }
 
     const revision = automation.inputRevision ?? 0;

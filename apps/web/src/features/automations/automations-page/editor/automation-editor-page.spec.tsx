@@ -82,8 +82,8 @@ vi.mock('./automation-yaml-editor-section', () => ({
 }))
 
 const definition: AutomationDefinition = {
-  apiVersion: 'rebroid.io/automation/v2',
-  kind: 'AndroidAutomation',
+  apiVersion: 'rebroid.io/automation/v3',
+  kind: 'Workflow',
   metadata: { name: 'Saved workflow' },
   spec: { steps: [{ id: 'start', uses: 'debug.log', with: { message: 'Start' } }] }
 }
@@ -390,13 +390,13 @@ it.each([false, true])(
   async redo => {
     const assertion: AutomationDefinition = {
       ...definition,
-      spec: { steps: [{ id: 'check', uses: 'assert.textExists', with: { text: 'Ready' } }] }
+      spec: { steps: [{ id: 'check', uses: 'android.assertTextExists', with: { text: 'Ready' } }] }
     }
     const workflow = { ...savedWorkflow, definition: assertion, yaml: buildYaml(definitionToForm(assertion)) }
     vi.mocked(saveAutomationAction).mockResolvedValue(actionOk(workflow))
     renderEditor(workflow, [
       {
-        uses: 'assert.textExists',
+        uses: 'android.assertTextExists',
         label: 'Check text',
         description: '',
         requiredPermissions: [],

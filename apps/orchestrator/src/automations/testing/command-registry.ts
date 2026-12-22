@@ -1,13 +1,14 @@
+import { AiAutomationCommandsService } from '../commands/ai-automation-commands.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
+import { ContainerNetworkAutomationCommandsService } from '../commands/container-network-automation-commands.service';
 import { GenericAutomationCommandsService } from '../commands/generic-automation-commands.service';
 
-/** The real registry, without the network and AI commands. */
+/** The real registry. The vision commands register themselves elsewhere. */
 export const commandRegistry = () => {
-  const none = { list: () => [] };
   const registry = new AutomationCommandRegistryService(
-    none as never,
+    new ContainerNetworkAutomationCommandsService(),
     new GenericAutomationCommandsService(),
-    none as never,
+    new AiAutomationCommandsService(),
     { privileged: false } as never,
   );
   registry.onModuleInit();

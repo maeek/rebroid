@@ -5,7 +5,7 @@ import type { AutomationRun } from '@/shared/contracts/automation'
 it('drops inline images from step outputs and keeps everything else', () => {
   const step = {
     stepId: 'capture',
-    uses: 'android.screenshot',
+    uses: 'screen.capture',
     status: 'success' as const,
     startedAt: '2026-12-10T10:00:00.000Z',
     completedAt: '2026-12-10T10:00:01.000Z',

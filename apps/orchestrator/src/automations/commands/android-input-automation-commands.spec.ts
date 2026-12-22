@@ -21,8 +21,8 @@ describe('normalized Android input commands', () => {
   beforeEach(() => jest.resetAllMocks());
 
   it.each([
-    ['android.tapNormalized', { x: 0.5, y: 0.5 }],
-    ['android.swipeNormalized', swipeInput],
+    ['screen.tap', { x: 0.5, y: 0.5 }],
+    ['screen.swipe', swipeInput],
   ])(
     'rejects %s before dispatch when the screenshot cannot be decoded',
     async (uses, input) => {
@@ -49,7 +49,7 @@ describe('normalized Android input commands', () => {
       dataUrl: `data:image/png;base64,${png.toString('base64')}`,
     });
     const command = commands.find(
-      (command) => command.uses === 'android.swipeNormalized',
+      (command) => command.uses === 'screen.swipe',
     )!;
 
     await command.execute(swipeInput, context);
@@ -62,9 +62,7 @@ describe('normalized Android input commands', () => {
   });
 
   it('measures an AI gesture against the observation it was chosen on', async () => {
-    const command = commands.find(
-      (command) => command.uses === 'android.tapNormalized',
-    )!;
+    const command = commands.find((command) => command.uses === 'screen.tap')!;
 
     await command.execute({ x: 0.25, y: 0.5 }, {
       ...context,

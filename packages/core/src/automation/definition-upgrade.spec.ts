@@ -1,13 +1,18 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
+import { aiCapabilities } from "./ai-run";
+import { acceptsWorkflowInput } from "./command-registry";
+import { AUTOMATION_API_VERSION, AUTOMATION_KIND } from "./definition";
 import {
   automationDefinitionFormat,
+  automationDefinitionKinds,
   currentStepName,
   renamedSteps,
   stableStepId,
   upgradeAutomationDefinition,
   upgradeDefinitionV2,
 } from "./definition-upgrade";
+import { externalDeviceSteps } from "./device-capabilities";
 
 type Step = Record<string, unknown>;
 type Upgraded = {
@@ -304,5 +309,22 @@ describe("definition formats and step ids", () => {
   it("creates stable readable step ids", () => {
     assert.equal(stableStepId("android.tap", 1), "android-tap-2");
     assert.equal(stableStepId("***", 0), "step-1");
+  });
+});
+
+describe("the current format", () => {
+  it("is the one the upgrade writes", () => {
+    const { apiVersion, kind } = upgrade({ steps: [] });
+    assert.equal(AUTOMATION_API_VERSION, apiVersion);
+    assert.equal(AUTOMATION_KIND, kind);
+    assert.equal(automationDefinitionKinds[3], kind);
+  });
+
+  it("has no old step name in the lists both apps share", () => {
+    for (const old of renamedSteps.keys()) {
+      assert.ok(!aiCapabilities.includes(old), old);
+      assert.ok(!externalDeviceSteps.includes(old), old);
+      assert.ok(!acceptsWorkflowInput(old, "text", "secret"), old);
+    }
   });
 });

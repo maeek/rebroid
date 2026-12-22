@@ -15,7 +15,7 @@ const setup = () => {
   } as unknown as AutomationEgressRoutesService);
   const command = service
     .list()
-    .find(({ uses }) => uses === 'container.network.setEgressGateway')!;
+    .find(({ uses }) => uses === 'android.network.setEgressGateway')!;
   const app = { id: 'phone', egressGatewayId: null };
   const run = (
     input: Record<string, unknown>,
@@ -29,7 +29,7 @@ const setup = () => {
   return { command, setRunRoute, app, run };
 };
 
-describe('container.network.setEgressGateway', () => {
+describe('android.network.setEgressGateway', () => {
   it('needs network automation and egress gateway permissions', () => {
     expect(setup().command.requiredPermissions).toEqual([
       'automations:manage-network',

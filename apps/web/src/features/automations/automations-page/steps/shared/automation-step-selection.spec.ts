@@ -4,7 +4,7 @@ import { collectStepKeys, firstStepKey, selectionAfterDelete } from './automatio
 
 describe('automation step selection helpers', () => {
   it('collects root and nested step keys in visible workflow order', () => {
-    const rootAction = defaultStep('android.wait', 1, 'root-action')
+    const rootAction = defaultStep('flow.wait', 1, 'root-action')
     const nestedAction = defaultStep('debug.log', 1, 'nested-action')
     const condition = {
       ...defaultConditionStep(2, 'condition-block'),
@@ -17,9 +17,9 @@ describe('automation step selection helpers', () => {
   })
 
   it('selects the nearest sibling after deleting a step', () => {
-    const first = defaultStep('android.wait', 1, 'first')
-    const second = defaultStep('android.wait', 2, 'second')
-    const third = defaultStep('android.wait', 3, 'third')
+    const first = defaultStep('flow.wait', 1, 'first')
+    const second = defaultStep('flow.wait', 2, 'second')
+    const third = defaultStep('flow.wait', 3, 'third')
 
     expect(selectionAfterDelete([first, second, third], 1)).toBe('third')
     expect(selectionAfterDelete([first, second, third], 2)).toBe('second')

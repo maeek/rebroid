@@ -22185,7 +22185,7 @@
         "properties": {
           "yaml": {
             "type": "string",
-            "example": "apiVersion: rebroid.io/automation/v2\n..."
+            "example": "apiVersion: rebroid.io/automation/v3\n..."
           }
         },
         "required": [
@@ -22296,11 +22296,11 @@
         "properties": {
           "apiVersion": {
             "type": "string",
-            "example": "rebroid.io/automation/v2"
+            "example": "rebroid.io/automation/v3"
           },
           "kind": {
             "type": "string",
-            "example": "AndroidAutomation"
+            "example": "Workflow"
           },
           "metadata": {
             "$ref": "#/components/schemas/AutomationDefinitionMetadataDto"
@@ -22392,7 +22392,7 @@
           },
           "allowedTools": {
             "example": [
-              "android.tapNormalized",
+              "screen.tap",
               "android.waitForText"
             ],
             "type": "array",

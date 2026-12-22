@@ -1,5 +1,6 @@
 'use server'
 
+import { AUTOMATION_API_VERSION, AUTOMATION_KIND } from '@rebroid/core/automation/definition'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
@@ -185,10 +186,13 @@ export const runAutomationStepAction = async (request: RunAutomationStepInput) =
       const external = await assertTargetApplication(input.targetDeviceId)
       assertCurrentExternalAttachment(external, input.attachmentId)
       const definition: AutomationDefinition = {
-        apiVersion: 'rebroid.io/automation/v2',
-        kind: 'AndroidAutomation',
+        apiVersion: AUTOMATION_API_VERSION,
+        kind: AUTOMATION_KIND,
         metadata: { name: 'Step trial' },
-        spec: { steps: [{ id: 'step', uses: input.uses, with: input.with }] }
+        spec: {
+          inputs: [{ key: 'machine', type: 'android', required: true }],
+          steps: [{ id: 'step', uses: input.uses, with: input.with }]
+        }
       }
       if (input.uses === 'ai.run') {
         throw new PublicActionError('Try AI steps from the device agent instead.', { code: 'validation' })

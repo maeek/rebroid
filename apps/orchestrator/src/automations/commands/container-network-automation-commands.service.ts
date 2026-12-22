@@ -75,7 +75,7 @@ export class ContainerNetworkAutomationCommandsService {
   list(): AutomationCommandDefinition[] {
     return [
       defineAutomationCommand({
-        uses: 'container.network.allowCidr',
+        uses: 'android.network.allowCidr',
         label: 'Allow CIDR',
         description:
           'Adds a CIDR to the selected app container network allowlist.',
@@ -92,7 +92,7 @@ export class ContainerNetworkAutomationCommandsService {
         },
       }),
       defineAutomationCommand({
-        uses: 'container.network.removeAllowedCidr',
+        uses: 'android.network.removeAllowedCidr',
         label: 'Remove allowed CIDR',
         description:
           'Removes a CIDR from the selected app container network allowlist.',
@@ -109,7 +109,7 @@ export class ContainerNetworkAutomationCommandsService {
         },
       }),
       defineAutomationCommand({
-        uses: 'container.network.clearAllowedCidrs',
+        uses: 'android.network.clearAllowedCidrs',
         label: 'Clear allowed CIDRs',
         description:
           'Clears all custom CIDRs from the selected app container network allowlist.',
@@ -125,7 +125,7 @@ export class ContainerNetworkAutomationCommandsService {
         },
       }),
       defineAutomationCommand({
-        uses: 'container.network.setRestrictions',
+        uses: 'android.network.setRestrictions',
         label: 'Set network restrictions',
         description:
           'Enables or disables Rebroid network restrictions for the selected app container.',
@@ -143,7 +143,7 @@ export class ContainerNetworkAutomationCommandsService {
         },
       }),
       defineAutomationCommand({
-        uses: 'container.network.resetPolicy',
+        uses: 'android.network.resetPolicy',
         label: 'Reset network policy',
         description:
           'Restricts the app to approved destinations and clears custom allowlist CIDRs.',

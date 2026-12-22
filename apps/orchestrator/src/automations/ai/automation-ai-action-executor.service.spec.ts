@@ -213,7 +213,7 @@ describe('AutomationAiActionExecutor', () => {
       });
 
       expect(executeCommand).toHaveBeenCalledWith({
-        uses: 'android.tapNormalized',
+        uses: 'screen.tap',
         input: { x: expect.closeTo(0.2), y: expect.closeTo(0.25) },
         signal: undefined,
         deadline,
@@ -221,8 +221,8 @@ describe('AutomationAiActionExecutor', () => {
       });
       expect(observe).toHaveBeenCalledWith(
         expect.objectContaining({
-          reason: 'after:android.tapNormalized',
-          uses: 'android.tapNormalized',
+          reason: 'after:screen.tap',
+          uses: 'screen.tap',
           deadline,
         }),
       );
@@ -232,7 +232,7 @@ describe('AutomationAiActionExecutor', () => {
         'ai.tool.completed',
       ]);
       expect(emitted[2].data).toMatchObject({
-        uses: 'android.tapNormalized',
+        uses: 'screen.tap',
         failed: false,
         commandOutcome: 'succeeded',
         evidenceOutcome: 'succeeded',
@@ -344,7 +344,7 @@ describe('AutomationAiActionExecutor', () => {
         message: 'denied: Bearer [redacted]',
       });
       expect(
-        state.repeatsFailedCommand('android.inputText', { text: 'hello' }),
+        state.repeatsFailedCommand('screen.typeText', { text: 'hello' }),
       ).toBe(true);
     });
 
@@ -496,7 +496,7 @@ describe('AutomationAiActionExecutor', () => {
 
       expect(executeCommand).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          uses: 'android.tapNormalized',
+          uses: 'screen.tap',
           input: { x: expect.closeTo(0.6), y: expect.closeTo(0.6) },
         }),
       );

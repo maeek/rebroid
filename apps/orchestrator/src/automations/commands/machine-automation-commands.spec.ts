@@ -44,10 +44,10 @@ it('lets the steps that touch no machine run anywhere, and leaves every other on
     .map(({ uses }) => uses)
     .sort();
   expect(everywhere).toEqual([
-    'android.wait',
     'debug.log',
     'flow.fail',
     'flow.stop',
+    'flow.wait',
   ]);
   expect(registry.needsOf('android.tap')).toEqual(['android']);
   // A saved workflow can name a command that no longer exists.

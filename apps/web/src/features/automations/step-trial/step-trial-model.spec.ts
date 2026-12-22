@@ -22,7 +22,7 @@ const run = (patch: Partial<AutomationRun> = {}): AutomationRun =>
     stepResults: [
       {
         stepId: 'step',
-        uses: 'android.tapNormalized',
+        uses: 'screen.tap',
         status: 'success',
         startedAt: '2026-12-14T10:00:00.100Z',
         completedAt: '2026-12-14T10:00:00.220Z',
@@ -34,7 +34,7 @@ const run = (patch: Partial<AutomationRun> = {}): AutomationRun =>
 
 const tried = (patch: Partial<TriedStep> = {}): TriedStep => ({
   id: 'a',
-  uses: 'android.tapNormalized',
+  uses: 'screen.tap',
   label: 'Tap at a point',
   summary: '5% across, 5% down',
   input: { x: 0.05, y: 0.05 },
@@ -70,19 +70,19 @@ describe('step trial model', () => {
     expect(parse(triedStepsYaml(steps))).toEqual({
       steps: [
         { id: 'step-1', uses: 'android.waitForText', with: { text: 'Menu' } },
-        { id: 'step-2', uses: 'android.tapNormalized', with: { x: 0.05, y: 0.05 } }
+        { id: 'step-2', uses: 'screen.tap', with: { x: 0.05, y: 0.05 } }
       ]
     })
     expect(parse(triedStepsWorkflowYaml(steps, 'Tried steps'))).toMatchObject({
-      apiVersion: 'rebroid.io/automation/v2',
-      kind: 'AndroidAutomation',
+      apiVersion: 'rebroid.io/automation/v3',
+      kind: 'Workflow',
       spec: { steps: [{ id: 'step-1' }, { id: 'step-2' }] }
     })
   })
 
   it('finds the screen point of a normalized tap only', () => {
-    expect(stepPoint('android.tapNormalized', { x: 0.05, y: 0.5 })).toEqual({ x: 0.05, y: 0.5 })
-    expect(stepPoint('android.tapNormalized', { x: 2, y: 0.5 })).toBeNull()
+    expect(stepPoint('screen.tap', { x: 0.05, y: 0.5 })).toEqual({ x: 0.05, y: 0.5 })
+    expect(stepPoint('screen.tap', { x: 2, y: 0.5 })).toBeNull()
     expect(stepPoint('android.tap', { x: 54, y: 117 })).toBeNull()
   })
 })

@@ -28,7 +28,7 @@ const input = {
   ownerUserId: 'user',
   targetDeviceId: 'app',
   operation: 'attach',
-  definition: { spec: { steps: [{ uses: 'android.wait', with: {} }] } }
+  definition: { spec: { steps: [{ uses: 'flow.wait', with: {} }] } }
 } as Parameters<typeof authorizeAutomationExecution>[0]
 const account = {
   id: 'user',
@@ -47,7 +47,7 @@ describe('execution authorization', () => {
       status: { currentStatus: 'running' }
     } as never)
     vi.mocked(workflows.listCommands).mockResolvedValue([
-      { uses: 'android.wait', requiredPermissions: ['automations:run'], needs: ['android'] }
+      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: ['android'] }
     ] as never)
   })
   it('allows permitted steps against an owned running target', async () => {
@@ -95,7 +95,7 @@ describe('execution authorization', () => {
   })
   it('rechecks revoked command permissions', async () => {
     vi.mocked(workflows.listCommands).mockResolvedValue([
-      { uses: 'android.wait', requiredPermissions: ['automations:run-adb-shell'], needs: ['android'] }
+      { uses: 'flow.wait', requiredPermissions: ['automations:run-adb-shell'], needs: ['android'] }
     ] as never)
     await expect(authorizeAutomationExecution(input)).rejects.toThrow()
   })
@@ -105,17 +105,17 @@ describe('execution authorization', () => {
       permissions: { ...defaultUserPermissions, 'automations:run-adb-shell': false }
     }
     vi.mocked(workflows.listCommands).mockResolvedValue([
-      { uses: 'android.wait', requiredPermissions: ['automations:run'], needs: ['android'] },
+      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: ['android'] },
       { uses: 'vision.locate', requiredPermissions: ['automations:run'], needs: ['android'] },
       { uses: 'flow.stop', requiredPermissions: ['automations:run'], needs: ['android'] },
       { uses: 'android.deleteFile', requiredPermissions: ['automations:run'], needs: ['android'] },
       { uses: 'android.adbShell', requiredPermissions: ['automations:run-adb-shell'], needs: ['android'] },
-      { uses: 'android.getClipboard', requiredPermissions: ['unknown:permission'], needs: ['android'] }
+      { uses: 'clipboard.read', requiredPermissions: ['unknown:permission'], needs: ['android'] }
     ] as never)
     const editor = (await listPermittedAutomationCommands(user)).map(command => command.uses)
-    expect(editor).toEqual(['android.wait', 'vision.locate', 'flow.stop', 'android.deleteFile'])
+    expect(editor).toEqual(['flow.wait', 'vision.locate', 'flow.stop', 'android.deleteFile'])
     await expect(listPermittedDraftCommands(user)).resolves.toEqual(editor)
-    await expect(listPermittedDefaultAiCapabilities(user)).resolves.toEqual(['android.wait', 'vision.locate'])
+    await expect(listPermittedDefaultAiCapabilities(user)).resolves.toEqual(['flow.wait', 'vision.locate'])
   })
   it('authorizes omitted AI defaults against current group permissions and denies explicit restricted tools', async () => {
     vi.mocked(userService.getUserById).mockResolvedValue({
@@ -124,9 +124,9 @@ describe('execution authorization', () => {
     } as never)
     vi.mocked(workflows.listCommands).mockResolvedValue([
       { uses: 'ai.run', requiredPermissions: ['automations:run-ai'], needs: ['android'] },
-      { uses: 'android.wait', requiredPermissions: ['automations:run'], needs: ['android'] },
+      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: ['android'] },
       { uses: 'android.getSetting', requiredPermissions: ['automations:run-adb-shell'], needs: ['android'] },
-      { uses: 'android.getClipboard', requiredPermissions: ['unknown:permission'], needs: ['android'] }
+      { uses: 'clipboard.read', requiredPermissions: ['unknown:permission'], needs: ['android'] }
     ] as never)
     const withAiStep = (options: Record<string, unknown>) => ({
       ...input,
@@ -137,9 +137,9 @@ describe('execution authorization', () => {
     })
 
     await expect(authorizeAutomationExecution(withAiStep({}))).resolves.toMatchObject({
-      defaultAiCapabilities: ['android.wait']
+      defaultAiCapabilities: ['flow.wait']
     })
-    for (const capabilities of [['android.getSetting'], ['android.getClipboard'], ['android.unknown']]) {
+    for (const capabilities of [['android.getSetting'], ['clipboard.read'], ['android.unknown']]) {
       await expect(authorizeAutomationExecution(withAiStep({ capabilities }))).rejects.toThrow()
     }
     await expect(authorizeAutomationExecution(withAiStep({ rawShellPolicy: 'allowlisted' }))).rejects.toThrow()
@@ -191,7 +191,7 @@ describe('execution authorization', () => {
     vi.mocked(userService.getUserById).mockResolvedValue(shellAccount as never)
     vi.mocked(workflows.listCommands).mockResolvedValue([
       { uses: 'ai.run', requiredPermissions: ['automations:run-ai'], needs: ['android'], administratorOnly: false },
-      { uses: 'android.wait', requiredPermissions: ['automations:run'], needs: ['android'], administratorOnly: false },
+      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: ['android'], administratorOnly: false },
       {
         uses: 'android.adbShell',
         requiredPermissions: ['automations:run-adb-shell'],

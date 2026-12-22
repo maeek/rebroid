@@ -90,7 +90,7 @@ describe('private execution authorization endpoint', () => {
     expect(response.status).toBe(400)
     expect(authorizeAutomationExecution).not.toHaveBeenCalled()
   })
-  it.each([{ capabilities: [] }, { capabilities: ['android.wait'] }])(
+  it.each([{ capabilities: [] }, { capabilities: ['flow.wait'] }])(
     'requires support for authorized AI defaults (%j)',
     async ({ capabilities }) => {
       vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', 'secret')

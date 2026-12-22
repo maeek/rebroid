@@ -22,6 +22,7 @@ import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import type { AndroidAutomationApplication } from '../../android-apps/contracts/android-apps-automation.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
+  refuseMachineKeys,
   resolveWorkflowInputs,
   patchWorkflowSecrets,
   readBoundWorkflowSecrets,
@@ -141,6 +142,8 @@ export class WorkflowWebhooksService {
     if (workflow.inputRevision !== workflowRevision)
       throw workflowReviewConflict();
     const definition = readStoredAutomationDefinition(workflow.definitionJson);
+    refuseMachineKeys(definition, input.mappings);
+    refuseMachineKeys(definition, input.values);
     await this.authorize(owner, definition, input);
     const declared = new Map(
       valueInputs(definition.spec.inputs).map(({ key, type }) => [key, type]),

@@ -179,8 +179,7 @@
   },
   "debug": {
     "message": "Message",
-    "messageDescription": "Writes the message to this step’s run result.",
-    "saveScreenshot": "Captures a fresh screenshot for this step’s run result."
+    "messageDescription": "Writes the message to this step’s run result."
   },
   "flow": {
     "failLabel": "Failure message",

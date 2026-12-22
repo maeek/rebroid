@@ -16,7 +16,7 @@ vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({ runAutomationStepAction: vi.fn() }))
 
 const tapCommand: AutomationCommand = {
-  uses: 'android.tapNormalized',
+  uses: 'screen.tap',
   label: 'Tap at a point',
   description: 'Taps a point given as fractions of the screen.',
   requiredPermissions: [],
@@ -43,7 +43,7 @@ const run = (status: AutomationRun['status']): AutomationRun =>
         : [
             {
               stepId: 'step',
-              uses: 'android.tapNormalized',
+              uses: 'screen.tap',
               status: 'success',
               startedAt: '2026-12-14T10:00:00.100Z',
               completedAt: '2026-12-14T10:00:00.200Z'
@@ -72,6 +72,19 @@ beforeEach(() => {
 })
 
 describe('WorkflowStepTrial', () => {
+  it('offers a wait, and no other step that steers a workflow', async () => {
+    const commands = ['flow.stop', 'flow.wait', 'flow.fail'].map(uses => ({ ...tapCommand, uses }))
+    vi.mocked(getBff).mockResolvedValue({ ownerUserId: 'owner-1', commands })
+    renderTrial()
+    await waitFor(() => expect(getBff).toHaveBeenCalled())
+    const step = screen.getByRole('combobox')
+    await act(async () => step.focus())
+    fireEvent.keyDown(step, { key: 'ArrowDown' })
+    expect((await screen.findAllByRole('option')).map(option => option.textContent)).toEqual([
+      expect.stringContaining('Wait for a duration')
+    ])
+  })
+
   it('runs one step on the device, shows how it went, and opens the kept steps as a new workflow', async () => {
     vi.mocked(runAutomationStepAction).mockResolvedValue(actionOk(run('running')))
     renderTrial()
@@ -83,7 +96,7 @@ describe('WorkflowStepTrial', () => {
     expect(await screen.findByText('Passed')).toBeVisible()
     expect(runAutomationStepAction).toHaveBeenCalledWith({
       targetDeviceId: 'device-1',
-      uses: 'android.tapNormalized',
+      uses: 'screen.tap',
       with: { x: 0.5, y: 0.5 }
     })
     expect(getBff).toHaveBeenCalledWith('/api/bff/automations/step-runs/run-1')
@@ -91,7 +104,7 @@ describe('WorkflowStepTrial', () => {
     const grid = screen.getByRole('table')
     fireEvent.click(within(grid).getAllByRole('checkbox').at(-1)!)
     fireEvent.click(screen.getByRole('button', { name: 'Open as new workflow' }))
-    expect(readPendingAutomationDraft('owner-1')?.yaml).toContain('uses: android.tapNormalized')
+    expect(readPendingAutomationDraft('owner-1')?.yaml).toContain('uses: screen.tap')
     expect(push).toHaveBeenCalledWith('/automations/workflows/new')
   })
 

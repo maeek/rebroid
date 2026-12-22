@@ -11,7 +11,7 @@ const actionWithReference = (stepId: string) => ({
 
 describe('workflow step reference issues', () => {
   it('identifies the consumer after a reorder and clears the issue when the order is restored', () => {
-    const producer = { ...defaultStep('android.wait'), id: 'producer' }
+    const producer = { ...defaultStep('flow.wait'), id: 'producer' }
     const consumer = actionWithReference(producer.id)
     const steps = [producer, consumer]
     expect(collectStepReferenceIssues(steps).size).toBe(0)
@@ -23,7 +23,7 @@ describe('workflow step reference issues', () => {
   })
 
   it('finds consumers left behind when a producer moves into another branch', () => {
-    const producer = { ...defaultStep('android.wait'), id: 'producer' }
+    const producer = { ...defaultStep('flow.wait'), id: 'producer' }
     const consumer = actionWithReference(producer.id)
     const condition = { ...defaultConditionStep(), thenSteps: [producer, consumer], elseSteps: [] }
     const steps = [condition]
@@ -34,7 +34,7 @@ describe('workflow step reference issues', () => {
   })
 
   it('reports consumers inside collapsed branches and keeps parent outputs available to condition and switch branches', () => {
-    const producer = { ...defaultStep('android.wait'), id: 'producer' }
+    const producer = { ...defaultStep('flow.wait'), id: 'producer' }
     const inThen = actionWithReference('gate')
     const inElse = actionWithReference(producer.id)
     const inCase = actionWithReference('choice')
@@ -81,8 +81,8 @@ describe('workflow step reference issues', () => {
     ['debug.log', 'message', 'string', { $input: 'release' }, true],
     ['debug.log', 'message', 'string', { $input: 'absent' }, false],
     ['debug.log', 'message', 'string', { $input: 'pin' }, false],
-    ['assert.textExists', 'text', 'string', { $input: 'pin' }, true],
-    ['android.wait', 'durationMs', 'integer', { $input: 'release' }, false],
+    ['android.assertTextExists', 'text', 'string', { $input: 'pin' }, true],
+    ['flow.wait', 'durationMs', 'integer', { $input: 'release' }, false],
     ['ai.run', 'prompt', 'string', { $input: 'release' }, false],
     ['debug.log', 'message', 'string', { $input: 'release', extra: true }, false],
     ['debug.log', 'message', 'string', { $input: 5 }, false]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cloneAutomationStep } from './automation-step-clipboard'
+import { cloneAutomationStep, readAutomationStepFromText } from './automation-step-clipboard'
 import { rewriteAutomationStepReferences } from './automation-step-reference-rewrite'
 import { parseStepInput } from './automation-step-utils'
 import type { AutomationStepForm } from '../../editor/builder-utils'
@@ -20,6 +20,38 @@ describe('automation step clipboard', () => {
     const existing = [actionStep('wake-device'), actionStep('wake-device-copy')]
 
     expect(cloneAutomationStep(step, existing).id).toBe('wake-device-copy-2')
+  })
+
+  it('gives the steps an older Rebroid copied their new names, in every branch', () => {
+    const old = (id: string, uses: string, withJson = '{}') => ({ ...actionStep(id, withJson), uses })
+    const task = { prompt: 'Check', capabilities: ['android.getClipboard', 'clipboard.read', 'android.key'] }
+    const step: AutomationStepForm = {
+      kind: 'condition',
+      clientKey: 'branch',
+      id: 'branch',
+      condition: { groups: [] },
+      thenSteps: [
+        {
+          ...old('wait', 'android.wait', '{"durationMs":5}'),
+          outcomes: { onFailure: { steps: [old('keep', 'artifact.saveScreenshot')] } }
+        }
+      ],
+      elseSteps: [old('agent', 'ai.run', JSON.stringify(task)), old('broken', 'ai.run', '{')]
+    }
+    const pasted = readAutomationStepFromText(JSON.stringify({ type: 'rebroid.workflow.step', version: 1, step }), [])
+    expect(pasted).toMatchObject({
+      thenSteps: [
+        {
+          uses: 'flow.wait',
+          withJson: '{"durationMs":5}',
+          outcomes: { onFailure: { steps: [{ uses: 'screen.capture' }] } }
+        }
+      ],
+      elseSteps: [{ uses: 'ai.run' }, { uses: 'ai.run', withJson: '{' }]
+    })
+    const agent = pasted?.kind === 'condition' ? pasted.elseSteps[0] : undefined
+    if (agent?.kind !== 'action') throw new Error('Expected the agent step')
+    expect(parseStepInput(agent)).toEqual({ prompt: 'Check', capabilities: ['clipboard.read', 'android.key'] })
   })
 
   it('renames nested pasted step ids', () => {

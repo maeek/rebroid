@@ -1,7 +1,7 @@
 import { createTextAction } from '../shared/definition-builders'
 
 export const inputTextAction = createTextAction({
-  uses: 'android.inputText',
+  uses: 'screen.typeText',
   category: 'Text',
   iconKey: 'text',
   field: 'text',

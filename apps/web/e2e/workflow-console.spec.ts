@@ -354,7 +354,7 @@ test('workflow YAML fills the desktop workspace and validates edits in Monaco', 
 
   await editor.locator('.view-lines').click()
   await page.keyboard.press('ControlOrMeta+a')
-  await page.keyboard.insertText('apiVersion: invalid\nkind: AndroidAutomation\n')
+  await page.keyboard.insertText('apiVersion: invalid\nkind: Workflow\n')
   await expect(editor.locator('.view-lines')).toContainText('invalid')
   await expect(editor.locator('.squiggly-error').first()).toBeVisible()
   expect(workerErrors).toEqual([])

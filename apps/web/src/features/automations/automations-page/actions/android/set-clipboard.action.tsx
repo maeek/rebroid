@@ -1,7 +1,7 @@
 import { createTextAction } from '../shared/definition-builders'
 
 export const setClipboardAction = createTextAction({
-  uses: 'android.setClipboard',
+  uses: 'clipboard.write',
   category: 'Text',
   iconKey: 'message',
   field: 'text',

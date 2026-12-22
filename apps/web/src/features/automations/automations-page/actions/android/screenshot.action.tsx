@@ -1,7 +1,7 @@
 import { createNoInputAction } from '../shared/definition-builders'
 
 export const screenshotAction = createNoInputAction({
-  uses: 'android.screenshot',
+  uses: 'screen.capture',
   category: 'Debug',
   iconKey: 'screenshot',
   noInputMessage: 'screenshot.description'

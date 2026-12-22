@@ -793,7 +793,7 @@ it('projects ordered step results through the run and fences writes after cancel
     const received = jest.spyOn(bus, 'publish');
     const result = (stepId: string): AutomationStepResult => ({
       stepId,
-      uses: 'android.wait',
+      uses: 'flow.wait',
       status: 'success',
       startedAt: '2026-11-11T00:00:00.000Z',
       completedAt: '2026-11-11T00:00:01.000Z',

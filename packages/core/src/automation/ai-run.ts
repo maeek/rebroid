@@ -4,15 +4,15 @@ export const AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER =
   "x-rebroid-ai-default-capabilities";
 
 const fixedActionUses = [
-  "android.tapNormalized",
-  "android.swipeNormalized",
-  "android.inputText",
+  "screen.tap",
+  "screen.swipe",
+  "screen.typeText",
   "android.key",
   "android.launchPackage",
   "android.openSystemSettings",
   "android.expandQuickSettings",
   "android.viewerCommand",
-  "android.wait",
+  "flow.wait",
 ] as const;
 
 const defaultRoutedUses = [
@@ -20,28 +20,35 @@ const defaultRoutedUses = [
   "vision.observe",
   "android.listPackages",
   "android.getSetting",
-  "android.getClipboard",
+  "clipboard.read",
 ] as const;
 
 const optionalRoutedUses = [
   "android.collapsePanels",
   "android.rotateDisplay",
-  "android.setClipboard",
+  "clipboard.write",
   "android.fileExists",
   "android.listFiles",
   "android.pullFile",
   "android.pushFile",
   "android.deleteFile",
-  "container.network.allowCidr",
-  "container.network.removeAllowedCidr",
-  "container.network.clearAllowedCidrs",
-  "container.network.setRestrictions",
-  "container.network.resetPolicy",
-  "container.network.setEgressGateway",
+  "android.network.allowCidr",
+  "android.network.removeAllowedCidr",
+  "android.network.clearAllowedCidrs",
+  "android.network.setRestrictions",
+  "android.network.resetPolicy",
+  "android.network.setEgressGateway",
 ] as const;
 
 export type RoutedAiCapability =
   (typeof defaultRoutedUses)[number] | (typeof optionalRoutedUses)[number];
+
+/** Every step the device agent can use, which must all be steps the orchestrator has. */
+export const aiCapabilities: readonly string[] = [
+  ...fixedActionUses,
+  ...defaultRoutedUses,
+  ...optionalRoutedUses,
+];
 
 const defaultCapabilities = new Set<string>([
   ...fixedActionUses,
@@ -51,12 +58,13 @@ const routedCapabilities = new Set<string>([
   ...defaultRoutedUses,
   ...optionalRoutedUses,
 ]);
+const selectableCapabilities = new Set(aiCapabilities);
 
 export const isDefaultAiCapability = (uses: string) =>
   defaultCapabilities.has(uses);
 
 export const isSelectableAiCapability = (uses: string) =>
-  defaultCapabilities.has(uses) || routedCapabilities.has(uses);
+  selectableCapabilities.has(uses);
 
 export const isRoutedAiCapability = (
   uses: string,

@@ -18,6 +18,8 @@ import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 import { errorBody } from '../../common/errors/error-body';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
+import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
+import { refuseMachineKeys } from '../definition/workflow-inputs';
 
 /** Admits manual and API runs of a stored workflow against the verified target. */
 @Injectable()
@@ -75,6 +77,12 @@ export class AutomationRunRequestsService {
       dto.draftYaml === undefined
         ? undefined
         : this.definitions.parseYaml(dto.draftYaml);
+    if (dto.inputs)
+      refuseMachineKeys(
+        draftDefinition ??
+          readStoredAutomationDefinition(automation.definitionJson),
+        dto.inputs,
+      );
     // Compare against the same snapshot the runner uses to classify and redact inputs.
     if (
       (Object.keys(dto.inputs ?? {}).length > 0 && dto.inputRevision == null) ||

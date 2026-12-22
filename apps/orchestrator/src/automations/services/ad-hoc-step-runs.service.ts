@@ -1,4 +1,8 @@
 import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  AUTOMATION_API_VERSION,
+  AUTOMATION_KIND,
+} from '@rebroid/core/automation/definition';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { RunAutomationStepDto } from '../dto/automation-step-run.dto';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
@@ -32,10 +36,11 @@ export class AdHocStepRunsService {
     }
     // The same validation as a saved step: command, fields and timeout.
     const definition = this.definitions.normalize({
-      apiVersion: 'rebroid.io/automation/v2',
-      kind: 'AndroidAutomation',
+      apiVersion: AUTOMATION_API_VERSION,
+      kind: AUTOMATION_KIND,
       metadata: { name: 'Step trial' },
       spec: {
+        inputs: [{ key: 'machine', type: 'android', required: true }],
         steps: [
           {
             id: 'step',

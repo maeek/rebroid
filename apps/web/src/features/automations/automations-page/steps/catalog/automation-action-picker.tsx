@@ -56,7 +56,7 @@ export function AutomationActionPicker({
         .toSorted((left, right) => {
           const groupOrder = automationActionGroups.indexOf(left.group) - automationActionGroups.indexOf(right.group)
           if (groupOrder) return groupOrder
-          return Number(right.value === 'android.swipeNormalized') - Number(left.value === 'android.swipeNormalized')
+          return Number(right.value === 'screen.swipe') - Number(left.value === 'screen.swipe')
         })
         .map(option => ({ ...option, group: groupLabel(option.group) }))}
     />

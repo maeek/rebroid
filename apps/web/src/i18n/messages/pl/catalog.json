@@ -12,40 +12,14 @@
       "getSetting": "Odczytaj ustawienie Androida",
       "adbShell": "Uruchom polecenie powłoki ADB",
       "tapText": "Dotknij tekstu",
-      "tapNormalized": "Dotknij względnej pozycji",
-      "swipeNormalized": "Przesuń",
       "tap": "Dotknij w pikselach",
       "swipe": "Przesuń w pikselach",
-      "inputText": "Wpisz tekst",
-      "setClipboard": "Ustaw schowek Androida",
-      "getClipboard": "Odczytaj schowek Androida",
-      "wait": "Czekaj określony czas",
       "waitForText": "Czekaj na tekst",
       "pushFile": "Zapisz plik na Androidzie",
       "pullFile": "Odczytaj plik z Androida",
       "deleteFile": "Usuń plik z Androida",
       "fileExists": "Sprawdź, czy plik istnieje",
       "listFiles": "Wyświetl pliki na Androidzie",
-      "screenshot": "Zrób zrzut ekranu"
-    },
-    "flow": {
-      "stop": "Zakończ przepływ pomyślnie",
-      "fail": "Zakończ przepływ błędem",
-      "condition": "Warunek",
-      "switch": "Przełącznik",
-      "repeat": "Powtarzaj",
-      "ref": "Wróć"
-    },
-    "assert": {
-      "textExists": "Wymagaj tekstu na ekranie",
-      "textMissing": "Wymagaj braku tekstu na ekranie",
-      "fileExists": "Wymagaj pliku na Androidzie"
-    },
-    "vision": {
-      "observe": "Obserwuj ekran",
-      "locate": "Znajdź na ekranie"
-    },
-    "container": {
       "network": {
         "allowCidr": "Zezwól na adres lub zakres IPv4",
         "removeAllowedCidr": "Usuń dozwolony adres lub zakres IPv4",
@@ -53,13 +27,28 @@
         "setRestrictions": "Ustaw ograniczenia sieci",
         "resetPolicy": "Przywróć zasady sieci",
         "setEgressGateway": "Ustaw bramę wyjściową"
-      }
+      },
+      "assertTextExists": "Wymagaj tekstu na ekranie",
+      "assertTextMissing": "Wymagaj braku tekstu na ekranie"
+    },
+    "flow": {
+      "stop": "Zakończ przepływ pomyślnie",
+      "fail": "Zakończ przepływ błędem",
+      "condition": "Warunek",
+      "switch": "Przełącznik",
+      "repeat": "Powtarzaj",
+      "ref": "Wróć",
+      "wait": "Czekaj określony czas"
+    },
+    "assert": {
+      "fileExists": "Wymagaj pliku na Androidzie"
+    },
+    "vision": {
+      "observe": "Obserwuj ekran",
+      "locate": "Znajdź na ekranie"
     },
     "debug": {
       "log": "Zapisz w dzienniku uruchomienia"
-    },
-    "artifact": {
-      "saveScreenshot": "Zapisz zrzut ekranu w uruchomieniu"
     },
     "ai": {
       "run": "Uruchom zadanie agenta na urządzeniu"
@@ -70,6 +59,16 @@
       "shutdown": "Zamknij system maszyny",
       "restart": "Uruchom maszynę ponownie",
       "forceOff": "Wymuś wyłączenie maszyny"
+    },
+    "screen": {
+      "tap": "Dotknij względnej pozycji",
+      "swipe": "Przesuń",
+      "typeText": "Wpisz tekst",
+      "capture": "Zrób zrzut ekranu"
+    },
+    "clipboard": {
+      "read": "Odczytaj schowek Androida",
+      "write": "Ustaw schowek Androida"
     }
   },
   "actionDescription": {
@@ -78,56 +77,45 @@
       "viewerCommand": "Wysyła obsługiwane polecenie sterowania podglądem.",
       "key": "Wysyła zdarzenie klawisza Androida.",
       "openSystemSettings": "Otwiera główny ekran Ustawień systemu Android za pomocą wewnętrznie zarządzanych intencji Androida.",
-      "expandQuickSettings": "Otwiera panel szybkich ustawień Androida za pomocą natywnego sterowania paskiem stanu lub podglądem. Używaj go do kafelków szybkich ustawień zamiast swipeNormalized.",
+      "expandQuickSettings": "Otwiera panel szybkich ustawień Androida za pomocą natywnego sterowania paskiem stanu lub podglądem. Używaj go do kafelków szybkich ustawień zamiast screen.swipe.",
       "collapsePanels": "Zamyka otwarty panel systemowy Androida.",
       "rotateDisplay": "Ustawia orientację ekranu Androida.",
       "listPackages": "Wyświetla zainstalowane pakiety Androida, opcjonalnie filtrowane po fragmencie nazwy pakietu.",
       "getSetting": "Odczytuje jedno ustawienie Androida według przestrzeni nazw i klucza.",
       "adbShell": "Uruchamia polecenie powłoki na urządzeniu z Androidem.",
       "tapText": "Znajduje widoczny tekst interfejsu i dotyka środka jego obszaru.",
-      "tapNormalized": "Dotyka znormalizowanych współrzędnych ekranu od 0 do 1.",
-      "swipeNormalized": "Przesuwa między punktem początkowym a końcowym w znormalizowanych współrzędnych ekranu od 0 do 1.",
       "tap": "Dotyka bezwzględnych współrzędnych ekranu.",
       "swipe": "Przesuwa między bezwzględnymi współrzędnymi ekranu.",
-      "inputText": "Wpisuje tekst przez wejście Androida.",
-      "setClipboard": "Zapisuje tekst w schowku Androida.",
-      "getClipboard": "Odczytuje tekst ze schowka Androida.",
-      "wait": "Wstrzymuje automatyzację na określony czas.",
       "waitForText": "Czeka na widoczną etykietę Androida, której można dotknąć.",
       "pushFile": "Zapisuje zawartość base64 do pliku na urządzeniu.",
       "pullFile": "Odczytuje plik z urządzenia jako zawartość base64.",
       "deleteFile": "Usuwa plik z urządzenia.",
       "fileExists": "Sprawdza, czy plik istnieje na urządzeniu.",
       "listFiles": "Wyświetla pliki w katalogu na urządzeniu.",
-      "screenshot": "Zapisuje zrzut ekranu PNG jako artefakt."
-    },
-    "flow": {
-      "stop": "Kończy automatyzację pomyślnie na tym kroku.",
-      "fail": "Celowo kończy automatyzację błędem."
-    },
-    "assert": {
-      "textExists": "Kończy się błędem, jeśli w bieżącej hierarchii interfejsu Androida nie ma pasującej widocznej etykiety.",
-      "textMissing": "Kończy się błędem, gdy w bieżącej hierarchii interfejsu Androida jest pasująca widoczna etykieta.",
-      "fileExists": "Kończy się błędem, jeśli plik na urządzeniu nie istnieje."
-    },
-    "vision": {
-      "observe": "Przechwytuje bieżący ekran i zwraca wykryte elementy w znormalizowanych współrzędnych.",
-      "locate": "Znajduje widoczne elementy interfejsu po tekście, etykiecie, roli lub opisie."
-    },
-    "container": {
       "network": {
         "allowCidr": "Dodaje CIDR do listy dozwolonych adresów sieci kontenera wybranej aplikacji.",
         "removeAllowedCidr": "Usuwa CIDR z listy dozwolonych adresów sieci kontenera wybranej aplikacji.",
         "clearAllowedCidrs": "Usuwa wszystkie własne CIDR z listy dozwolonych adresów sieci kontenera wybranej aplikacji.",
         "setRestrictions": "Włącza lub wyłącza ograniczenia sieci Rebroid dla kontenera wybranej aplikacji.",
         "resetPolicy": "Ogranicza aplikację do zatwierdzonych miejsc docelowych i czyści własne CIDR z listy dozwolonych."
-      }
+      },
+      "assertTextExists": "Kończy się błędem, jeśli w bieżącej hierarchii interfejsu Androida nie ma pasującej widocznej etykiety.",
+      "assertTextMissing": "Kończy się błędem, gdy w bieżącej hierarchii interfejsu Androida jest pasująca widoczna etykieta."
+    },
+    "flow": {
+      "stop": "Kończy automatyzację pomyślnie na tym kroku.",
+      "fail": "Celowo kończy automatyzację błędem.",
+      "wait": "Wstrzymuje automatyzację na określony czas."
+    },
+    "assert": {
+      "fileExists": "Kończy się błędem, jeśli plik na urządzeniu nie istnieje."
+    },
+    "vision": {
+      "observe": "Przechwytuje bieżący ekran i zwraca wykryte elementy w znormalizowanych współrzędnych.",
+      "locate": "Znajduje widoczne elementy interfejsu po tekście, etykiecie, roli lub opisie."
     },
     "debug": {
       "log": "Zapisuje komunikat w wynikach kroku uruchomienia."
-    },
-    "artifact": {
-      "saveScreenshot": "Zapisuje zrzut ekranu w wyniku kroku uruchomienia."
     },
     "ai": {
       "run": "Uruchamia środowisko AI, które może wywoływać dozwolone narzędzia automatyzacji, aby wykonać polecenie."
@@ -138,6 +126,16 @@
       "shutdown": "Prosi system gościa o zamknięcie i nie czeka, aż maszyna się wyłączy.",
       "restart": "Prosi system gościa o ponowne uruchomienie i nie czeka na jego koniec.",
       "forceOff": "Wyłącza maszynę od razu, bez zamykania systemu gościa."
+    },
+    "screen": {
+      "tap": "Dotyka znormalizowanych współrzędnych ekranu od 0 do 1.",
+      "swipe": "Przesuwa między punktem początkowym a końcowym w znormalizowanych współrzędnych ekranu od 0 do 1.",
+      "typeText": "Wpisuje tekst przez wejście Androida.",
+      "capture": "Zapisuje zrzut ekranu PNG jako artefakt."
+    },
+    "clipboard": {
+      "read": "Odczytuje tekst ze schowka Androida.",
+      "write": "Zapisuje tekst w schowku Androida."
     }
   },
   "actionGroup": {

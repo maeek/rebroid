@@ -6088,7 +6088,7 @@ export interface components {
         };
         ValidateAutomationYamlDto: {
             /**
-             * @example apiVersion: rebroid.io/automation/v2
+             * @example apiVersion: rebroid.io/automation/v3
              *     ...
              */
             yaml: string;
@@ -6134,9 +6134,9 @@ export interface components {
             steps: Record<string, never>[];
         };
         AutomationDefinitionDto: {
-            /** @example rebroid.io/automation/v2 */
+            /** @example rebroid.io/automation/v3 */
             apiVersion: string;
-            /** @example AndroidAutomation */
+            /** @example Workflow */
             kind: string;
             metadata: components["schemas"]["AutomationDefinitionMetadataDto"];
             spec: components["schemas"]["AutomationDefinitionSpecDto"];
@@ -6167,7 +6167,7 @@ export interface components {
             prompt: string;
             /**
              * @example [
-             *       "android.tapNormalized",
+             *       "screen.tap",
              *       "android.waitForText"
              *     ]
              */

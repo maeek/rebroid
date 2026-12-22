@@ -32,11 +32,24 @@ const createService = () => {
   return { registry, service };
 };
 
-const definition = (steps: unknown[], extra: Record<string, unknown> = {}) => ({
-  apiVersion: 'rebroid.io/automation/v2',
-  kind: 'AndroidAutomation',
+const machine = { key: 'machine', type: 'android', required: true };
+
+/** A definition whose machine is Android, also when the test gives other inputs. */
+const definition = (
+  steps: unknown[],
+  {
+    inputs = [],
+    ...extra
+  }: { inputs?: unknown } & Record<string, unknown> = {},
+) => ({
+  apiVersion: 'rebroid.io/automation/v3',
+  kind: 'Workflow',
   metadata: { name: 'Workflow' },
-  spec: { steps, ...extra },
+  spec: {
+    steps,
+    ...extra,
+    inputs: Array.isArray(inputs) ? [machine, ...inputs] : inputs,
+  },
 });
 
 const logStep = (id: string, message = 'hello') => ({
@@ -232,11 +245,46 @@ describe('AutomationDefinitionNormalizerService', () => {
       for (const apiVersion of ['x', 'rebroid.io/automation/v1']) {
         expect(() =>
           service.normalize({ ...definition([logStep('a')]), apiVersion }),
-        ).toThrow('apiVersion must be rebroid.io/automation/v2.');
+        ).toThrow('apiVersion must be rebroid.io/automation/v3.');
       }
       expect(() =>
         service.normalize({ ...definition([logStep('a')]), kind: 'Other' }),
-      ).toThrow('kind must be AndroidAutomation.');
+      ).toThrow('kind must be Workflow.');
+    });
+
+    it('reads format v2 by its own kind only', () => {
+      const { service } = createService();
+      const v2 = {
+        ...definition([]),
+        apiVersion: 'rebroid.io/automation/v2',
+        kind: 'AndroidAutomation',
+        spec: { steps: [{ id: 'pause', uses: 'android.wait', with: {} }] },
+      };
+      expect(service.normalize(v2)).toMatchObject({
+        apiVersion: 'rebroid.io/automation/v3',
+        kind: 'Workflow',
+        spec: { inputs: [machine], steps: [{ uses: 'flow.wait' }] },
+      });
+      expect(() => service.normalize({ ...v2, kind: 'Workflow' })).toThrow(
+        'kind must be AndroidAutomation.',
+      );
+    });
+
+    it('names a newer release instead of the kind it does not know', () => {
+      const { service } = createService();
+      expect(() =>
+        service.normalize({
+          apiVersion: 'rebroid.io/automation/v4',
+          kind: 'Later',
+        }),
+      ).toThrow('from a newer Rebroid release. Update Rebroid to import it.');
+    });
+
+    it('gives the new name of a step that format v3 calls differently', () => {
+      const { service } = createService();
+      expect(() =>
+        service.normalize(definition([{ uses: ' android.wait ' }])),
+      ).toThrow('"android.wait" is called "flow.wait" in this format.');
     });
 
     it.each([
@@ -261,7 +309,7 @@ describe('AutomationDefinitionNormalizerService', () => {
     );
   });
 
-  it('trims metadata, drops blank descriptions and omits empty inputs', () => {
+  it('trims metadata and drops blank descriptions', () => {
     const { service } = createService();
 
     expect(
@@ -270,10 +318,10 @@ describe('AutomationDefinitionNormalizerService', () => {
         metadata: { name: '  Wake  ', description: '   ' },
       }),
     ).toEqual({
-      apiVersion: 'rebroid.io/automation/v2',
-      kind: 'AndroidAutomation',
+      apiVersion: 'rebroid.io/automation/v3',
+      kind: 'Workflow',
       metadata: { name: 'Wake' },
-      spec: { steps: [logStep('a')] },
+      spec: { inputs: [machine], steps: [logStep('a')] },
     });
     expect(
       service.normalize({
@@ -349,24 +397,105 @@ describe('AutomationDefinitionNormalizerService', () => {
       with: { [field]: { $input: key } },
     });
 
+    const withInputs = (inputs: unknown) => ({
+      ...definition([]),
+      spec: { inputs, steps: [logStep('a')] },
+    });
+
     it('keeps declared inputs and their references', () => {
       const { service } = createService();
       const inputs = [{ key: 'marker', type: 'secret', required: true }];
 
       expect(
         service.normalize(
-          definition([inputStep('assert.textExists', 'text')], { inputs }),
+          definition([inputStep('android.assertTextExists', 'text')], {
+            inputs,
+          }),
         ).spec,
       ).toEqual({
-        inputs,
+        inputs: [machine, ...inputs],
         steps: [
           {
             id: 'step',
-            uses: 'assert.textExists',
+            uses: 'android.assertTextExists',
             with: { text: { $input: 'marker' } },
           },
         ],
       });
+    });
+
+    it('writes the machine first and requires it, wherever the workflow declares it', () => {
+      const { service } = createService();
+      const title = { key: 'title', type: 'text' };
+      const inputs = [title, { key: 'host', type: 'virtual-machine' }];
+      expect(service.normalize(withInputs(inputs)).spec.inputs).toEqual([
+        { key: 'host', type: 'virtual-machine', required: true },
+        title,
+      ]);
+    });
+
+    it('takes 32 values beside the machine', () => {
+      const { service } = createService();
+      const values = Array.from({ length: 33 }, (_, index) => ({
+        key: `value_${index}`,
+        type: 'text',
+      }));
+      const accepted = [machine, ...values.slice(1)];
+      expect(service.normalize(withInputs(accepted)).spec.inputs).toEqual(
+        accepted,
+      );
+      for (const inputs of [values, [machine, ...values]])
+        expect(() => service.normalize(withInputs(inputs))).toThrow(
+          'Declare at most 32 workflow inputs.',
+        );
+    });
+
+    it.each([
+      [
+        [],
+        'This workflow does not say what it runs on. Add an input with the key "machine" and the type android or virtual-machine.',
+      ],
+      [
+        [machine, { key: 'phone', type: 'android' }],
+        'A workflow runs on one machine. Remove the input "phone".',
+      ],
+      [
+        [{ key: 'machine', type: 'docker', required: true }],
+        'Workflows on Docker containers are not available in this version. Use the type android or virtual-machine.',
+      ],
+      [
+        [{ ...machine, required: false }],
+        'The machine input "machine" is always required and has no default.',
+      ],
+      [
+        [{ ...machine, default: 'device-1' }],
+        'The machine input "machine" is always required and has no default.',
+      ],
+      [
+        [machine, { key: 'machine', type: 'text' }],
+        'Invalid or duplicate declaration at spec.inputs[1].',
+      ],
+    ])('refuses the inputs %j', (inputs, message) => {
+      const { service } = createService();
+      expect(() => service.normalize(withInputs(inputs))).toThrow(message);
+    });
+
+    it('refuses a workflow without any inputs', () => {
+      const { service } = createService();
+      expect(() => service.normalize(withInputs(undefined))).toThrow(
+        'This workflow does not say what it runs on.',
+      );
+    });
+
+    it('refuses the machine as a value of a step', () => {
+      const { service } = createService();
+      expect(() =>
+        service.normalize(
+          definition([inputStep('debug.log', 'message', 'machine')]),
+        ),
+      ).toThrow(
+        'Step "step" uses the machine input "machine" as a value. Use target.name or target.id instead.',
+      );
     });
 
     it('rejects undeclared inputs and secrets outside text assertions', () => {
@@ -375,7 +504,7 @@ describe('AutomationDefinitionNormalizerService', () => {
 
       expect(() =>
         service.normalize(
-          definition([inputStep('assert.textExists', 'text', 'other')], {
+          definition([inputStep('android.assertTextExists', 'text', 'other')], {
             inputs,
           }),
         ),

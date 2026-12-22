@@ -1,4 +1,3 @@
-import { screenshotCommand } from './screenshot-command';
 import { Injectable } from '@nestjs/common';
 import {
   findUiTextTarget,
@@ -73,7 +72,7 @@ export class GenericAutomationCommandsService {
   list(): AutomationCommandDefinition[] {
     return [
       defineAutomationCommand({
-        uses: 'assert.textExists',
+        uses: 'android.assertTextExists',
         label: 'Assert text exists',
         description:
           'Fails unless a visible label matches in the current Android UI hierarchy.',
@@ -82,7 +81,7 @@ export class GenericAutomationCommandsService {
         execute: assertText(true),
       }),
       defineAutomationCommand({
-        uses: 'assert.textMissing',
+        uses: 'android.assertTextMissing',
         label: 'Assert text missing',
         description:
           'Fails when a visible label matches in the current Android UI hierarchy.',
@@ -146,13 +145,6 @@ export class GenericAutomationCommandsService {
         execute: async ({ message }: { message: string }) => ({
           summary: message,
         }),
-      }),
-      defineAutomationCommand({
-        uses: 'artifact.saveScreenshot',
-        label: 'Save screenshot artifact',
-        description: 'Captures a screenshot into the run step output.',
-        requiredPermissions: ['automations:run'],
-        ...screenshotCommand('Screenshot artifact saved.'),
       }),
     ];
   }

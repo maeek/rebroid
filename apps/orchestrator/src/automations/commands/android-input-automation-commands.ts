@@ -29,7 +29,7 @@ export const createAndroidInputAutomationCommands =
       },
     }),
     defineAutomationCommand({
-      uses: 'android.tapNormalized',
+      uses: 'screen.tap',
       label: 'Tap normalized',
       description: 'Taps normalized screen coordinates from 0 to 1.',
       requiredPermissions: ['automations:run'],
@@ -77,7 +77,7 @@ export const createAndroidInputAutomationCommands =
       },
     }),
     defineAutomationCommand({
-      uses: 'android.swipeNormalized',
+      uses: 'screen.swipe',
       label: 'Swipe normalized',
       description:
         'Swipes between start and end points with normalized screen coordinates from 0 to 1.',
@@ -147,7 +147,7 @@ export const createAndroidInputAutomationCommands =
       },
     }),
     defineAutomationCommand({
-      uses: 'android.inputText',
+      uses: 'screen.typeText',
       label: 'Input text',
       description: 'Types text through Android input.',
       requiredPermissions: ['automations:run'],
@@ -169,7 +169,7 @@ export const createAndroidInputAutomationCommands =
       },
     }),
     defineAutomationCommand({
-      uses: 'android.setClipboard',
+      uses: 'clipboard.write',
       label: 'Set clipboard',
       description: 'Writes Android clipboard text.',
       requiredPermissions: ['automations:run'],
@@ -183,7 +183,7 @@ export const createAndroidInputAutomationCommands =
       },
     }),
     defineAutomationCommand({
-      uses: 'android.getClipboard',
+      uses: 'clipboard.read',
       label: 'Get clipboard',
       description: 'Reads Android clipboard text.',
       requiredPermissions: ['automations:run'],

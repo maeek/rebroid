@@ -206,8 +206,8 @@ describe('workflow run summaries', () => {
       with: { message: id },
     });
     const definition: AutomationDefinition = {
-      apiVersion: 'rebroid.io/automation/v2',
-      kind: 'AndroidAutomation',
+      apiVersion: 'rebroid.io/automation/v3',
+      kind: 'Workflow',
       metadata: {
         name: 'Inventory audit',
         tags: [{ name: 'nightly', color: '#64748b' }],

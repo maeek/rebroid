@@ -30,17 +30,19 @@ describe('AutomationDefinitionService', () => {
     const { service } = createService();
 
     const definition = service.parseYaml(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
+apiVersion: rebroid.io/automation/v3
+kind: Workflow
 metadata:
   name: Wake and wait
 spec:
+  inputs:
+    - { key: machine, type: android, required: true }
   steps:
     - uses: android.viewerCommand
       with:
         command: wake
     - id: wait
-      uses: android.wait
+      uses: flow.wait
       with:
         durationMs: 1000
 `);
@@ -57,13 +59,15 @@ spec:
   it('preserves typed input references and rejects unsafe secret destinations', () => {
     const { service } = createService();
     const yaml = `
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
+apiVersion: rebroid.io/automation/v3
+kind: Workflow
 metadata: { name: Private assertion }
 spec:
-  inputs: [{ key: marker, type: secret, required: true }]
+  inputs:
+    - { key: machine, type: android, required: true }
+    - { key: marker, type: secret, required: true }
   steps:
-    - uses: assert.textExists
+    - uses: android.assertTextExists
       with: { text: { $input: marker } }
 `;
     const definition = service.parseYaml(yaml);
@@ -77,7 +81,7 @@ spec:
     expect(() =>
       service.parseYaml(
         yaml
-          .replace('assert.textExists', 'debug.log')
+          .replace('android.assertTextExists', 'debug.log')
           .replace('with: { text', 'with: { message'),
       ),
     ).toThrow('Secret inputs');
@@ -93,11 +97,13 @@ spec:
 
     expect(() =>
       service.parseYaml(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
+apiVersion: rebroid.io/automation/v3
+kind: Workflow
 metadata:
   name: Bad command
 spec:
+  inputs:
+    - { key: machine, type: android, required: true }
   steps:
     - uses: android.nope
       with: {}
@@ -111,11 +117,13 @@ spec:
       const { service } = createService();
       expect(() =>
         service.parseYaml(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
+apiVersion: rebroid.io/automation/v3
+kind: Workflow
 metadata:
   name: AI capability check
 spec:
+  inputs:
+    - { key: machine, type: android, required: true }
   steps:
     - uses: ai.run
       with:
@@ -131,17 +139,19 @@ spec:
 
     expect(() =>
       service.parseYaml(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
+apiVersion: rebroid.io/automation/v3
+kind: Workflow
 metadata:
   name: Bad input
 spec:
+  inputs:
+    - { key: machine, type: android, required: true }
   steps:
-    - uses: container.network.allowCidr
+    - uses: android.network.allowCidr
       with:
         cidr: not-a-cidr
 `),
-    ).toThrow('Invalid input for container.network.allowCidr');
+    ).toThrow('Invalid input for android.network.allowCidr');
   });
 
   it.each([
@@ -153,10 +163,12 @@ spec:
       const { service } = createService();
       expect(() =>
         service.parseYaml(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
+apiVersion: rebroid.io/automation/v3
+kind: Workflow
 metadata: { name: AI settings }
 spec:
+  inputs:
+    - { key: machine, type: android, required: true }
   steps:
     - id: note
       uses: debug.log
@@ -173,11 +185,13 @@ spec:
   it('accepts type-compatible earlier outputs and rejects wrong types or authorization inputs', () => {
     const { service } = createService();
     const yaml = `
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
+apiVersion: rebroid.io/automation/v3
+kind: Workflow
 metadata:
   name: Copy a file
 spec:
+  inputs:
+    - { key: machine, type: android, required: true }
   steps:
     - id: source
       uses: android.pullFile
@@ -250,8 +264,8 @@ spec:
     const { service } = createService();
 
     const definition = service.parseYaml(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
+apiVersion: rebroid.io/automation/v3
+kind: Workflow
 metadata:
   name: Branching
   tags:
@@ -262,9 +276,11 @@ metadata:
     - name: Login
       color: '#f97316'
 spec:
+  inputs:
+    - { key: machine, type: android, required: true }
   steps:
     - id: check-clipboard
-      uses: android.getClipboard
+      uses: clipboard.read
       with: {}
     - id: branch
       type: condition
@@ -281,7 +297,7 @@ spec:
                   value: ready
       then:
         - id: wait-ready
-          uses: android.wait
+          uses: flow.wait
           with:
             durationMs: 1000
       else:
@@ -312,7 +328,7 @@ spec:
       maxIterations: 2
       steps:
         - id: retry-wait
-          uses: android.wait
+          uses: flow.wait
           with:
             durationMs: 500
 `);
@@ -346,7 +362,7 @@ spec:
     expect(permissions.get('android.adbShell')).toContain(
       'automations:run-adb-shell',
     );
-    expect(permissions.get('container.network.allowCidr')).toContain(
+    expect(permissions.get('android.network.allowCidr')).toContain(
       'automations:manage-network',
     );
   });
@@ -391,7 +407,7 @@ spec:
       inputFieldOrder: ['command', 'timeoutMs'],
       yamlSnippetFields: ['command', 'timeoutMs'],
     });
-    expect(commands.get('android.getClipboard')?.editor).toMatchObject({
+    expect(commands.get('clipboard.read')?.editor).toMatchObject({
       inputDefaults: {},
       inputFieldOrder: [],
       yamlSnippetFields: [],

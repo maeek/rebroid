@@ -8,7 +8,7 @@ import {
 const saved = (overrides: Record<string, unknown> = {}) =>
   JSON.stringify({
     apiVersion: AUTOMATION_API_VERSION,
-    kind: 'AndroidAutomation',
+    kind: 'Workflow',
     metadata: { name: 'Saved' },
     spec: { steps: [{ id: 'wait', uses: 'wait', with: { ms: 1 } }] },
     ...overrides,
@@ -22,12 +22,37 @@ describe('readStoredAutomationDefinition', () => {
     });
   });
 
-  it('refuses a definition from a newer release', () => {
-    const newer = `rebroid.io/automation/v${currentAutomationDefinitionFormat + 1}`;
+  it('upgrades a definition saved in format v2', () => {
+    const v2 = {
+      apiVersion: 'rebroid.io/automation/v2',
+      kind: 'AndroidAutomation',
+      spec: { steps: [{ uses: 'android.wait', with: { durationMs: 1 } }] },
+    };
+    expect(readStoredAutomationDefinition(saved(v2))).toEqual({
+      apiVersion: 'rebroid.io/automation/v3',
+      kind: 'Workflow',
+      metadata: { name: 'Saved' },
+      spec: {
+        inputs: [{ key: 'machine', type: 'android', required: true }],
+        steps: [
+          { id: 'android-wait-1', uses: 'flow.wait', with: { durationMs: 1 } },
+        ],
+      },
+    });
     expect(() =>
-      readStoredAutomationDefinition(saved({ apiVersion: newer })),
-    ).toThrow(/written by a newer Rebroid release/);
+      readStoredAutomationDefinition(saved({ ...v2, kind: 'Workflow' })),
+    ).toThrow('is not a Rebroid workflow');
   });
+
+  it.each(['Workflow', 'Later'])(
+    'refuses a definition of kind %s from a newer release',
+    (kind) => {
+      const apiVersion = `rebroid.io/automation/v${currentAutomationDefinitionFormat + 1}`;
+      expect(() =>
+        readStoredAutomationDefinition(saved({ apiVersion, kind })),
+      ).toThrow(/written by a newer Rebroid release/);
+    },
+  );
 
   it('refuses documents that are not saved workflows', () => {
     for (const json of [

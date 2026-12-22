@@ -65,7 +65,7 @@ export class CreateAutomationDto extends AutomationOwnerDto {
 export class UpdateAutomationDto extends PartialType(CreateAutomationDto) {}
 
 export class ValidateAutomationYamlDto {
-  @ApiProperty({ example: 'apiVersion: rebroid.io/automation/v2\n...' })
+  @ApiProperty({ example: 'apiVersion: rebroid.io/automation/v3\n...' })
   @IsString()
   yaml!: string;
 }
@@ -96,7 +96,7 @@ export class DraftAutomationYamlDto extends AutomationAiModelSelectionDto {
   @ApiPropertyOptional({
     type: String,
     isArray: true,
-    example: ['android.tapNormalized', 'android.waitForText'],
+    example: ['screen.tap', 'android.waitForText'],
   })
   @IsOptional()
   @IsArray()

@@ -41,11 +41,11 @@ describe('Set egress gateway action', () => {
   it('defaults to Direct and summarizes the route', () => {
     expect(setEgressGatewayAction.defaultInput()).toEqual({ gateway: null, waitForExitIpChange: false })
     const t = englishActionTranslator()
-    expect(summarizeActionInput(t, 'container.network.setEgressGateway', { gateway: null })).toBe(
+    expect(summarizeActionInput(t, 'android.network.setEgressGateway', { gateway: null })).toBe(
       'Route Direct for this run'
     )
     expect(
-      summarizeActionInput(t, 'container.network.setEgressGateway', {
+      summarizeActionInput(t, 'android.network.setEgressGateway', {
         gateway: 'Sweden VPN',
         waitForExitIpChange: true
       })
@@ -54,9 +54,9 @@ describe('Set egress gateway action', () => {
 
   it('never asks to wait for a new exit IP when routing Direct', () => {
     expect(
-      getBackendActionInput('container.network.setEgressGateway', { gateway: '  ', waitForExitIpChange: true })
+      getBackendActionInput('android.network.setEgressGateway', { gateway: '  ', waitForExitIpChange: true })
     ).toEqual({ gateway: null, waitForExitIpChange: false })
-    expect(getBackendActionInput('container.network.setEgressGateway', { gateway: { $input: 'country' } })).toEqual({
+    expect(getBackendActionInput('android.network.setEgressGateway', { gateway: { $input: 'country' } })).toEqual({
       gateway: { $input: 'country' }
     })
   })
