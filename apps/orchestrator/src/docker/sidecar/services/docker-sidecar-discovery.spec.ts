@@ -13,15 +13,16 @@ import type { DockerNetworkRuntimeService } from '../../networks/services/docker
 const id = 'a'.repeat(64);
 const sidecarName = 'rebroid.display-sidecar';
 
-const setup = (containerId?: string, running = true) => {
+const setup = (containerId?: string, running = true, autoStart = false) => {
   const config = new ConfigService({
     app: {
+      webInternalUrl: 'http://rebroid:3102',
       displaySidecar: {
         containerId,
         containerName: sidecarName,
         image: 'rebroid/display-sidecar:latest',
         buildContext: '../display-sidecar',
-        autoStart: false,
+        autoStart,
         port: 8000,
         publishedHostPort: 0,
         webrtcUdpPort: 40000,
@@ -46,13 +47,15 @@ const setup = (containerId?: string, running = true) => {
     { Id: id, Names: [`/${sidecarName}`] },
   ]);
   const getContainer = jest.fn().mockReturnValue(container);
+  const createContainer = jest.fn().mockResolvedValue(container);
   const engine = {
-    docker: { listContainers, getContainer },
+    docker: { listContainers, getContainer, createContainer },
     read: <T>(operation: () => Promise<T>) => operation(),
     coalesceRead: <T>(_key: string, operation: () => Promise<T>) => operation(),
     mutate: <T>(operation: () => Promise<T>) => operation(),
     isDockerNotFound: (error: { statusCode?: number }) =>
       error.statusCode === 404,
+    labels: () => ({}),
   } as unknown as DockerEngineService;
   const lifecycle = new DockerContainerLifecycleService(engine);
   const connectContainerToNetwork = jest.fn().mockResolvedValue(undefined);
@@ -70,13 +73,16 @@ const setup = (containerId?: string, running = true) => {
     { execInContainerWithOutput } as unknown as DockerContainerExecService,
     { waitForReady } as unknown as DockerSidecarApiService,
     network,
-    {} as DockerSidecarImageService,
+    {
+      ensureImage: jest.fn().mockResolvedValue(undefined),
+    } as unknown as DockerSidecarImageService,
   );
   return {
     service,
     container,
     listContainers,
     getContainer,
+    createContainer,
     waitForReady,
     connectContainerToNetwork,
     execInContainerWithOutput,
@@ -84,6 +90,25 @@ const setup = (containerId?: string, running = true) => {
 };
 
 describe('display sidecar discovery', () => {
+  it('creates a sidecar that does not route between device networks', async () => {
+    const { service, listContainers, createContainer } = setup(
+      undefined,
+      true,
+      true,
+    );
+    listContainers.mockResolvedValue([]);
+
+    await service.ensureSidecarOnNetwork('app-network');
+
+    expect(createContainer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        HostConfig: expect.objectContaining({
+          Sysctls: { 'net.ipv4.ip_forward': '0' },
+        }),
+      }),
+    );
+  });
+
   it('observes published port load without adding Docker calls to a warm attachment', async () => {
     const { service, container, connectContainerToNetwork } = setup();
     const original = await container.inspect();

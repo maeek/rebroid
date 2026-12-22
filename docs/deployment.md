@@ -65,6 +65,8 @@ Without an optional service:
 - **`external-adb`**: you cannot connect phones or VMs. Rebroid no longer runs a container that reaches your LAN or USB devices.
 - **`ocr-sidecar`**: workflows cannot read text on the screen, and the stack downloads about 1.1 GB less.
 
+`display-sidecar` is limited to 4 GB of memory, 4 CPUs and 4096 processes. Other limits go in `deploy/compose.override.yaml`. `rebroid` and `display-sidecar` join every device network and run with IP forwarding off, so devices cannot reach each other through them.
+
 Only `rebroid` publishes a TCP port on the host. The other services listen only on Compose's private networks, over plain HTTP: `ocr-sidecar` on port 8100, without authentication, and `display-sidecar` and `external-adb` on port 8000, which require a generated secret. Do not publish these ports, and do not attach other containers to the `platform` or `external-adb` networks in `deploy/compose.override.yaml`: anything on them can send images to the OCR service.
 
 To remove one, delete its service from `deploy/compose.yaml` and the `rebroid` environment line named in its comment, then apply the change:

@@ -494,6 +494,8 @@ export class DockerSidecarService
       PublishAllPorts: false,
       RestartPolicy: { Name: 'unless-stopped' },
       PortBindings: portBindings,
+      // It joins every device network and must not route between them.
+      Sysctls: { 'net.ipv4.ip_forward': '0' },
       ...(this.displaySidecarPlatformNetwork
         ? { NetworkMode: this.displaySidecarPlatformNetwork }
         : {}),

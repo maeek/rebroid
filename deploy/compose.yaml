@@ -27,6 +27,13 @@ x-display-environment: &display-environment
   DISPLAY_SESSION_MAX_LIFETIME_SECONDS:
   SCRCPY_VIDEO_ENCODER:
 
+# For services the orchestrator joins to every device network: without this, one
+# device could route packets to another through them. IPv6 forwarding is off by
+# default in a container, and naming it here would stop the service from
+# starting on hosts without IPv6.
+x-no-forwarding: &no-forwarding
+  net.ipv4.ip_forward: "0"
+
 services:
   # The orchestrator, the web console and the HTTPS entry point (nginx).
   # Starts as root for the engine socket; the web console and nginx run as an
@@ -36,6 +43,7 @@ services:
     image: ghcr.io/maeek/rebroid/app:${REBROID_IMAGE_TAG:-latest}
     build: { context: .., dockerfile: deploy/app/Dockerfile }
     restart: unless-stopped
+    sysctls: *no-forwarding
     depends_on: [display-sidecar]
     env_file: [{ path: .env, required: false }]
     environment:
@@ -105,6 +113,14 @@ services:
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
+    sysctls: *no-forwarding
+    # Well above what the default 64 sessions need, so that a fault here cannot
+    # take the whole host. cpu_quota over cpu_period is 4 CPUs; unlike `cpus`,
+    # it also starts on hosts with fewer.
+    mem_limit: 4g
+    cpu_period: 100000
+    cpu_quota: 400000
+    pids_limit: 4096
     environment:
       <<: *display-environment
       # The container listens on the port it publishes.

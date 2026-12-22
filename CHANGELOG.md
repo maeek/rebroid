@@ -9,10 +9,12 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - Live screens now bundle scrcpy 5.1 and its adb 37.0.4.
 - WebRTC video no longer retries for several seconds when the containers resolve the console's host name slowly. If the name does not resolve at all, set `DISPLAY_WEBRTC_ICE_HOST`.
 - `/metrics` adds `rebroid_nodejs_eventloop_utilization_histogram` and `rebroid_nodejs_eventloop_utilization_summary`. Existing metrics are unchanged.
+- The display sidecar is limited to 4 GB of memory, 4 CPUs and 4096 processes in `deploy/compose.yaml`.
 
 ### Fixed
 
 - Workflow runs, device screenshots and the audit log now show why an action was refused instead of a generic error.
+- The `rebroid` and `display-sidecar` containers no longer forward packets, so a device cannot reach another device's network through them.
 
 ## v0.8.0 - 2026-12-16
 

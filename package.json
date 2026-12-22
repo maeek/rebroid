@@ -34,6 +34,7 @@
     "test:supervisor": "node --test deploy/app/supervisor.test.mjs deploy/app/log-lines.test.mjs",
     "test:gapps-patcher": "./scripts/test-gapps-patcher.sh",
     "test:egress-adapter": "./scripts/test-egress-adapter.sh",
+    "test:device-isolation": "./scripts/test-device-isolation.sh",
     "test:volume-archive-helper": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-volume-archive-helper.mjs",
     "test:ocr": "cd apps/ocr-sidecar && \"${OCR_TEST_PYTHON:-python3}\" -m pytest -q",
     "openapi:orchestrator:check": "node scripts/openapi-generate.mjs --contract=orchestrator --check",

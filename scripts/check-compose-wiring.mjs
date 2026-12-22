@@ -84,6 +84,16 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
   // adb daemonizes its server; an init process reaps it instead of Node as PID 1.
   assert.equal(display.init, true);
   assertUnprivileged(display);
+  // Both join every device network and must not route between them.
+  for (const service of [rebroid, display]) {
+    assert.deepEqual(service.sysctls, { "net.ipv4.ip_forward": "0" });
+  }
+  // A fault in the sidecar stays within its limits. `cpus` is absent because
+  // engines refuse a value above the CPU count of the host.
+  assert.equal(Number(display.mem_limit), 4 * 1024 ** 3);
+  assert.equal(Number(display.cpu_quota) / Number(display.cpu_period), 4);
+  assert.equal(display.cpus, undefined);
+  assert.equal(display.pids_limit, 4096);
   // The sidecars read their secret when it appears, so they wait for nothing;
   // rebroid's nginx resolves the display sidecar at start.
   assert.equal(display.depends_on, undefined);
