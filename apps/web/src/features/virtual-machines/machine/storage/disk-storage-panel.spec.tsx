@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { setVirtualMachineBlockJobSpeedAction } from '@/server/orchestrator/virtual-machines/actions/machine-tuning-storage-actions'
 import { actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { DiskStoragePanel } from './disk-storage-panel'
+import { typeNoNumber } from './type-no-number.test-support'
 
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-tuning-storage-actions', () => ({
   beginVirtualMachineBackupAction: vi.fn(),
@@ -39,9 +40,27 @@ vi.mock('./use-machine-storage', () => ({
 }))
 
 const setSpeed = (value: string) => {
-  fireEvent.change(screen.getByRole('spinbutton', { name: 'Speed limit' }), { target: { value } })
+  fireEvent.input(screen.getByRole('spinbutton', { name: 'Speed limit' }), { target: { value } })
   fireEvent.click(screen.getByRole('button', { name: 'Set' }))
 }
+
+beforeEach(() => vi.clearAllMocks())
+
+it('refuses a speed that is no number instead of lifting the limit', () => {
+  render(
+    <DiskStoragePanel
+      machine={{ hostId: 'lab-1', uuid: 'u' }}
+      target='vda'
+      running
+    />,
+    { wrapper: QueryClientWrapper }
+  )
+  const field = screen.getByRole('spinbutton', { name: 'Speed limit' })
+  typeNoNumber(field)
+  fireEvent.click(screen.getByRole('button', { name: 'Set' }))
+  expect(field).toHaveAccessibleDescription(/Enter a whole number from 0 to 1,000,000\./)
+  expect(setVirtualMachineBlockJobSpeedAction).not.toHaveBeenCalled()
+})
 
 it('says which speeds a running job takes', async () => {
   vi.mocked(setVirtualMachineBlockJobSpeedAction).mockResolvedValue(actionOk(undefined))

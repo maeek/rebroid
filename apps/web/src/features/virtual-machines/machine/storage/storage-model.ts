@@ -85,8 +85,23 @@ export const resizeProblem = (bytes: number | null, capacity: number | null): Re
   return null
 }
 
+/** The text of a number field. A field whose text is no number, such as `5-`, has the same empty value as an empty one. */
+export type TypedNumber = { text: string; unreadable: boolean }
+
+export const typedNumber = (text = ''): TypedNumber => ({ text, unreadable: false })
+
+/**
+ * Reads the field on `input`: React sends no `change` when text that is no number is typed in an empty field, since the
+ * value stays empty.
+ */
+export const typedNumberIn = ({ value, validity }: HTMLInputElement): TypedNumber => ({
+  text: value,
+  unreadable: validity.badInput
+})
+
 /** A disk job's speed limit as typed, in MiB/s: 0 when empty, null when a job cannot have it. */
-export const jobSpeedOf = (text: string): number | null => {
+export const jobSpeedOf = ({ text, unreadable }: TypedNumber): number | null => {
+  if (unreadable) return null
   const speed = Number(text)
   return Number.isInteger(speed) && speed >= 0 && speed <= diskJobMaxSpeedMiBs ? speed : null
 }

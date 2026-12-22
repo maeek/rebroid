@@ -28,7 +28,9 @@ import {
   gibText,
   jobSpeedOf,
   resizeProblem,
-  suggestedCheckpointName
+  suggestedCheckpointName,
+  typedNumber,
+  typedNumberIn
 } from './storage-model'
 import type { StorageMutation } from './use-storage-mutation'
 import type {
@@ -127,7 +129,7 @@ export const BlockJobDialog = ({
   const [format, setFormat] = useState<'qcow2' | 'raw'>('qcow2')
   const [shallow, setShallow] = useState(false)
   const [reuse, setReuse] = useState(false)
-  const [speed, setSpeed] = useState('')
+  const [speed, setSpeed] = useState(typedNumber())
   const [submitted, setSubmitted] = useState(false)
   /** The chain the images were chosen from: libvirt can give their numbers to others later. */
   const [chosenFrom, setChosenFrom] = useState<string | null>(null)
@@ -205,7 +207,7 @@ export const BlockJobDialog = ({
         setFormat('qcow2')
         setShallow(false)
         setReuse(false)
-        setSpeed('')
+        setSpeed(typedNumber())
         setSubmitted(false)
         mutation.clearFailure()
       }}
@@ -375,8 +377,8 @@ export const BlockJobDialog = ({
           max={diskJobMaxSpeedMiBs}
           placeholder={t('unlimited')}
           className='w-40'
-          value={speed}
-          onChange={event => setSpeed(event.target.value)}
+          value={speed.text}
+          onInput={event => setSpeed(typedNumberIn(event.currentTarget))}
         />
       </FormField>
     </StorageDialog>

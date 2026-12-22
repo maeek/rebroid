@@ -30,7 +30,7 @@ import {
 } from '@/server/orchestrator/virtual-machines/actions/machine-tuning-storage-actions'
 import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { BlockJobDialog, ResizeDiskDialog } from './storage-dialogs'
-import { chainOf, jobProgress, jobSpeedOf } from './storage-model'
+import { chainOf, jobProgress, jobSpeedOf, typedNumber, typedNumberIn, type TypedNumber } from './storage-model'
 import { useMachineStorage } from './use-machine-storage'
 import { useStorageMutation, type StorageMutation } from './use-storage-mutation'
 import type { VirtualMachineStorageDisk } from '@/shared/contracts/virtual-machines'
@@ -99,10 +99,10 @@ const JobCard = ({
   const t = useTranslations('virtualMachines.machine.storage.jobs')
   const tStorage = useTranslations('virtualMachines.machine.storage')
   const speedErrorId = useId()
-  const [speed, setSpeed] = useState<string | null>(null)
+  const [speed, setSpeed] = useState<TypedNumber | null>(null)
   const [speedInvalid, setSpeedInvalid] = useState(false)
   const progress = jobProgress(job)
-  const shownSpeed = speed ?? (job.bandwidthMiBs ? `${job.bandwidthMiBs}` : '')
+  const shownSpeed = speed ?? typedNumber(job.bandwidthMiBs ? `${job.bandwidthMiBs}` : '')
   const amount =
     progress === null ? t('starting') : t('progress', { done: formatBytes(job.current), total: formatBytes(job.end) })
   const end = (pivot: boolean) =>
@@ -159,9 +159,9 @@ const JobCard = ({
             placeholder={t('unlimited')}
             className='w-36'
             disabled={mutation.pending}
-            value={shownSpeed}
-            onChange={event => {
-              setSpeed(event.target.value)
+            value={shownSpeed.text}
+            onInput={event => {
+              setSpeed(typedNumberIn(event.currentTarget))
               setSpeedInvalid(false)
               mutation.clearFailure()
             }}

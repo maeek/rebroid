@@ -7,6 +7,7 @@ import {
   startVirtualMachineBlockJobAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-tuning-storage-actions'
 import { BackupDialog, BlockJobDialog } from './storage-dialogs'
+import { typeNoNumber } from './type-no-number.test-support'
 import type { StorageMutation } from './use-storage-mutation'
 import type { VirtualMachineStorageDisk } from '@/shared/contracts/virtual-machines'
 
@@ -104,7 +105,7 @@ describe('the disk job form', () => {
   )
   const sent = () => vi.mocked(startVirtualMachineBlockJobAction).mock.lastCall?.at(-1)
   const speed = (value: string) =>
-    fireEvent.change(screen.getByRole('spinbutton', { name: /^Speed limit/ }), { target: { value } })
+    fireEvent.input(screen.getByRole('spinbutton', { name: /^Speed limit/ }), { target: { value } })
 
   it.each(['/images/', '/images/.'])('refuses the directory %s as the file of a copy', path => {
     render(job())
@@ -122,6 +123,15 @@ describe('the disk job form', () => {
     expect(screen.getByRole('spinbutton', { name: /^Speed limit/ })).toHaveAccessibleDescription(
       /Enter a whole number from 0 to 1,000,000\./
     )
+    expect(startVirtualMachineBlockJobAction).not.toHaveBeenCalled()
+  })
+
+  it('refuses a speed that is no number, even in a field that was empty', () => {
+    render(job())
+    const field = screen.getByRole('spinbutton', { name: /^Speed limit/ })
+    typeNoNumber(field)
+    submit('Destination file', 'Start', '/images/copy.qcow2')
+    expect(field).toHaveAccessibleDescription(/Enter a whole number from 0 to 1,000,000\./)
     expect(startVirtualMachineBlockJobAction).not.toHaveBeenCalled()
   })
 
