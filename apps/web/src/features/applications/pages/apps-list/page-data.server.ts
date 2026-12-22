@@ -5,16 +5,26 @@ import { getStoredAppIcons } from '@/server/app-icons/store'
 import { getRequestId } from '@/server/observability/request-id'
 import { listApplicationGallery } from '@/server/orchestrator/applications/application-gallery-query'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { getServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 
 /** With Android turned off there are no managed devices to list, and nobody may create or run one. */
-export const getAppsListPageData = async ({ androidEnabled = true }: { androidEnabled?: boolean } = {}) => {
+export const getAppsListPageData = async () => {
   const initialSettingsPromise = getServerOrchestratorUiSettings()
-  const user = await getCurrentUserContext()
+  const [user, flags] = await Promise.all([getCurrentUserContext(), loadFeatureFlags()])
+  const androidEnabled = isFeatureEffective(flags, 'feature.android')
   const can = (permission: PermissionId) => androidEnabled && hasPermission(user.permissions, permission)
-  const appsPromise = (androidEnabled ? listApplicationGallery(user) : Promise.resolve([]))
+  const readGallery = async () => {
+    if (androidEnabled) return listApplicationGallery(user)
+    const android = flags?.features.find(feature => feature.key === 'feature.android')
+    // Nobody turned Android off, so an empty list would say that the devices are gone.
+    if (android?.enabled && !android.supported) throw new Error('Android is on but not supported here.')
+    return []
+  }
+  const appsPromise = readGallery()
     .then(async rows => {
       const icons = await getStoredAppIcons(rows.map(row => row.id))
       return {
@@ -38,6 +48,7 @@ export const getAppsListPageData = async ({ androidEnabled = true }: { androidEn
 
   return {
     ...gallery,
+    androidEnabled,
     canCreate: can('applications:create'),
     canStart: can('applications:start'),
     canStop: can('applications:stop'),

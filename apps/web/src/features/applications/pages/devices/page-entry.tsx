@@ -23,10 +23,8 @@ async function readExternalInventory(flags: Awaited<ReturnType<typeof loadFeatur
 }
 export async function DevicesPageEntry() {
   const [user, flags] = await Promise.all([getCurrentUserContext(), loadFeatureFlags()])
-  // An unreadable manifest keeps the managed list: the orchestrator still refuses what Android being off forbids.
-  const androidEnabled = !flags || isFeatureEffective(flags, 'feature.android')
   const [managed, external, virtualMachines, addable] = await Promise.all([
-    getAppsListPageData({ androidEnabled }),
+    getAppsListPageData(),
     readExternalInventory(flags),
     loadVirtualMachineInventory(user),
     loadAddableKinds(user)

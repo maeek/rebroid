@@ -24,6 +24,7 @@ export const inventoryPreviewManaged = {
     })
   ),
   currentOwnerUserId: owner,
+  androidEnabled: true,
   canCreate: true,
   canStart: true,
   canStop: true,

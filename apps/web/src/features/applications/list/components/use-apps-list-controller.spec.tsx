@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -15,28 +15,28 @@ vi.mock('@/lib/http/bff', async importOriginal => ({
 }))
 vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions', () => ({}))
 
+beforeEach(() => {
+  vi.mocked(getBff).mockReset().mockRejectedValue(new Error('offline'))
+  vi.useFakeTimers()
+})
 afterEach(() => vi.useRealTimers())
 
 const inventoryFilter = () => true
 const yourApps: never[] = []
 
-const renderController = (androidOn: boolean) => {
+type PageData = { androidEnabled: boolean; orchestratorError?: string }
+
+/** The layout's flags say the opposite of the page data, as in a tab opened before the feature changed. */
+const renderController = (initialProps: PageData) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const flags = { android: androidOn }
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>
-      <FeatureFlagsProvider
-        manifest={
-          { revision: 1, features: [{ key: 'feature.android', effective: flags.android }] } as FeatureFlagManifest
-        }
-      >
-        {children}
-      </FeatureFlagsProvider>
-    </QueryClientProvider>
-  )
-  const view = renderHook(
-    () =>
+  const layoutFlags = {
+    revision: 1,
+    features: [{ key: 'feature.android', effective: !initialProps.androidEnabled }]
+  } as FeatureFlagManifest
+  return renderHook(
+    (page: PageData) =>
       useAppsListController({
+        ...page,
         canStop: true,
         canDelete: true,
         currentOwnerUserId: 'owner',
@@ -44,36 +44,40 @@ const renderController = (androidOn: boolean) => {
         yourApps,
         initialSettings: defaultOrchestratorUiSettings
       }),
-    { wrapper }
-  )
-  return {
-    ...view,
-    turnOff: () => {
-      flags.android = false
-      view.rerender()
+    {
+      initialProps,
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>
+          <FeatureFlagsProvider manifest={layoutFlags}>{children}</FeatureFlagsProvider>
+        </QueryClientProvider>
+      )
     }
-  }
+  )
 }
-const deviceReads = () => vi.mocked(getBff).mock.calls.filter(([path]) => path === '/api/bff/devices').length
+const tenMinutes = () => act(() => vi.advanceTimersByTimeAsync(10 * 60_000))
 
-it('never asks for devices while Android is off', async () => {
-  vi.useFakeTimers()
-  const { result } = renderController(false)
-  await act(() => vi.advanceTimersByTimeAsync(10 * 60_000))
-  expect(deviceReads()).toBe(0)
+it('never asks for devices while the page says Android is off', async () => {
+  const { result } = renderController({ androidEnabled: false })
+  await tenMinutes()
+  expect(getBff).not.toHaveBeenCalled()
   expect(result.current.managedUnavailable).toBe(false)
 })
 
-it('reports a failed list while Android is on, and stops asking and reporting once it goes off', async () => {
-  vi.mocked(getBff).mockRejectedValue(new Error('offline'))
-  vi.useFakeTimers()
-  const { result, turnOff } = renderController(true)
-  await act(() => vi.advanceTimersByTimeAsync(10 * 60_000))
+it('reports a failed list while the page says Android is on, and stops asking and reporting once it goes off', async () => {
+  const { result, rerender } = renderController({ androidEnabled: true })
+  await tenMinutes()
   expect(result.current.managedUnavailable).toBe(true)
-  const reads = deviceReads()
+  const reads = vi.mocked(getBff).mock.calls.length
   expect(reads).toBeGreaterThan(1)
-  turnOff()
-  await act(() => vi.advanceTimersByTimeAsync(10 * 60_000))
-  expect(deviceReads()).toBe(reads)
+  rerender({ androidEnabled: false })
+  await tenMinutes()
+  expect(getBff).toHaveBeenCalledTimes(reads)
   expect(result.current.managedUnavailable).toBe(false)
+})
+
+it('reports devices that cannot be listed because Android lost its support, without asking for them', async () => {
+  const { result } = renderController({ androidEnabled: false, orchestratorError: 'Unavailable' })
+  await tenMinutes()
+  expect(getBff).not.toHaveBeenCalled()
+  expect(result.current.managedUnavailable).toBe(true)
 })

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from '@/app/api/bff/devices/route'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { getAppsListPageData } from './page-data.server'
@@ -11,6 +12,8 @@ vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
   orchestratorAppCatalogClient: { listApplicationGallery: vi.fn() }
 }))
 vi.mock('@/server/orchestrator/get-server-ui-settings', () => ({ getServerOrchestratorUiSettings: vi.fn() }))
+vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
+vi.mock('next-intl/server', () => ({ getTranslations: () => Promise.resolve((key: string) => key) }))
 vi.mock('@/server/app-icons/store', () => ({ getStoredAppIcons: () => Promise.resolve(new Map()) }))
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('gallery-test') }))
 vi.mock('@/server/users/owner-display-names', async importOriginal => ({
@@ -42,6 +45,8 @@ const row = {
 
 describe('application gallery reads', () => {
   beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(readFeatureManifest).mockRejectedValue(new Error('unreadable'))
     vi.mocked(getCurrentUserContext).mockResolvedValue(owner)
     vi.mocked(getVisibleOwnerDisplayNames).mockReturnValue(new Map([['another-owner', 'Operations']]))
     const full = { ...row, containerId: 'private-container', apkFilePath: '/private/test.apk' }
@@ -76,5 +81,22 @@ describe('application gallery reads', () => {
         expect.objectContaining({ id: 'foreign', ownerDisplayName: 'Operations' })
       ]
     })
+  })
+  it.each([
+    ['turned off', { enabled: false, supported: true }, null, expect.any(Number)],
+    ['on but not supported', { enabled: true, supported: false }, 'loadFailedWithReference', undefined]
+  ])('asks for no devices while Android is %s', async (_name, state, orchestratorError, appsLoadedAt) => {
+    vi.mocked(getCurrentUserContext).mockResolvedValue({ ...owner, permissions: { 'applications:delete': true } })
+    vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
+      features: [{ key: 'feature.android', effective: false, ...state }]
+    })
+    expect(await getAppsListPageData()).toMatchObject({
+      apps: [],
+      androidEnabled: false,
+      canDelete: false,
+      orchestratorError,
+      appsLoadedAt
+    })
+    expect(orchestratorAppCatalogClient.listApplicationGallery).not.toHaveBeenCalled()
   })
 })
