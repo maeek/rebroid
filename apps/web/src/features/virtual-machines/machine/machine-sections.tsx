@@ -14,7 +14,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
-import { virtualMachinePowerActions } from '@/shared/model/machines/virtual-machine-power-actions'
+import { isVirtualMachineOff, virtualMachinePowerActions } from '@/shared/model/machines/virtual-machine-power-actions'
 import { type DetailField } from '@/shared/ui/detail-fields'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
@@ -221,7 +221,8 @@ export const MachineConsoleSection = ({
   const setUp = async () => {
     const result = await runner.setUpConsole(machine)
     if (!result.ok) return
-    setApplied(result.data.appliesAt === 'next-start' ? 'next-start' : null)
+    // A machine that is off has nothing to shut down first.
+    setApplied(result.data.appliesAt === 'next-start' && !isVirtualMachineOff(machine.state) ? 'next-start' : null)
     await refetch()
   }
 

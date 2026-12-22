@@ -466,6 +466,27 @@ describe('Console tab', () => {
     expect(await screen.findByText('Console setup saved')).toBeVisible()
   })
 
+  it('does not speak of a next start for a machine that is off', async () => {
+    vi.mocked(setUpVirtualMachineConsoleAction)
+      .mockClear()
+      .mockResolvedValue(actionOk({ appliesAt: 'next-start' }))
+    const off = withState('shutoff')
+    renderPage({
+      view: 'console',
+      detail: {
+        ...off,
+        console: { ...off.console, vnc: { state: 'setup-required', reason: 'no-vnc', hasPassword: null } }
+      }
+    })
+    const reads = vi.fn(() => Promise.reject(new Error('offline')))
+    vi.stubGlobal('fetch', reads)
+    fireEvent.click(screen.getByRole('button', { name: 'Set up console' }))
+    // The page reads the console again once it took the answer.
+    await waitFor(() => expect(reads).toHaveBeenCalledWith(expect.stringMatching(/console/), expect.anything()))
+    vi.unstubAllGlobals()
+    expect(screen.queryByText('Console setup saved')).toBeNull()
+  })
+
   it('shows readiness without setup or layout controls to an account that may only open the console', () => {
     const abilities = virtualMachineAbilities(
       { 'virtual-machines:view': true, 'virtual-machines:open-console': true },
