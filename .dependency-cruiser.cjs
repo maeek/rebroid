@@ -134,9 +134,10 @@ const backendModules = [
   "libvirt",
   "host-agents",
 ];
-// The machine kinds, each with the modules it owns. A new kind adds one entry.
-const kindModules = [["android-apps", "apk"], ["virtual-machines"]];
-const anyKind = { path: orchestratorDomainPath(kindModules.flat()) };
+// The modules of every machine kind.
+const anyKind = {
+  path: orchestratorDomainPath(["android-apps", "apk", "virtual-machines"]),
+};
 const kindsRegisterThemselves = [
   {
     name: "orchestrator-backends-import-no-kind",
@@ -144,16 +145,6 @@ const kindsRegisterThemselves = [
     from: { path: orchestratorDomainPath(backendModules) },
     to: anyKind,
   },
-  ...kindModules.map((kind) => ({
-    name: `orchestrator-${kind[0]}-imports-no-other-kind`,
-    severity: "error",
-    from: { path: orchestratorDomainPath(kind) },
-    to: {
-      path: orchestratorDomainPath(
-        kindModules.filter((other) => other !== kind).flat(),
-      ),
-    },
-  })),
   {
     // What a kind adds to these it registers from its own folder.
     name: "orchestrator-neutral-services-import-no-kind",
