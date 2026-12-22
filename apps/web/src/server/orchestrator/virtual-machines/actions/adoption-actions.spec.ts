@@ -204,6 +204,9 @@ describe('adopting a machine', () => {
       displayName: null,
       icon: 'beos' as never
     })
+    const { displayName: _, ...withoutName } = { ownerUserId: 'ada', displayName: null, icon: null }
+    const noName = await adoptVirtualMachineAction(hostId, uuid, withoutName as never)
+    expect(noName).toMatchObject({ ok: false, error: { code: 'validation' } })
     expect(tooLong).toMatchObject({ ok: false, error: { code: 'validation' } })
     expect(badIcon).toMatchObject({ ok: false, error: { code: 'validation' } })
     expect(orchestrator).not.toHaveBeenCalled()

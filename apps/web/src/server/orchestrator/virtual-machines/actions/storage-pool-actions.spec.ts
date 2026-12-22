@@ -6,6 +6,7 @@ import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
   activateStoragePoolsAction,
+  createDiskVolumeAction,
   createStoragePoolAction,
   deactivateStoragePoolsAction,
   removeStoragePoolAction,
@@ -275,6 +276,24 @@ describe('storage pool actions', () => {
       ...change
     } as never)
     expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('creates a disk with its name and size', async () => {
+    answer(null, 204)
+    expect(await createDiskVolumeAction('lab-1', poolUuid, 'data.qcow2', 20)).toMatchObject({ ok: true })
+    expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}/volumes`)
+    expect(JSON.parse(String(lastCall().init.body))).toEqual({ name: 'data.qcow2', sizeGiB: 20 })
+  })
+
+  it.each([
+    ['name', '../x.qcow2', 20],
+    ['sizeGiB', 'data.qcow2', 513]
+  ])('refuses a disk by its %s before calling the orchestrator', async (field, name, sizeGiB) => {
+    expect(await createDiskVolumeAction('lab-1', poolUuid, name, sizeGiB)).toMatchObject({
+      ok: false,
+      error: { code: 'validation', fieldErrors: { [field]: expect.any(Array) } }
+    })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

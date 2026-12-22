@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
-import { updateVirtualMachineDefinitionAction } from './machine-actions'
+import { discardVirtualMachinePendingChangesAction, updateVirtualMachineDefinitionAction } from './machine-actions'
 
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
@@ -165,5 +165,24 @@ describe('updateVirtualMachineDefinitionAction', () => {
       ok: false,
       error: { code: 'conflict', status: 409 }
     })
+  })
+})
+
+describe('discardVirtualMachinePendingChangesAction', () => {
+  it('sends the revision that was read', async () => {
+    answer(updated)
+    expect(await discardVirtualMachinePendingChangesAction(hostId, uuid, revision)).toMatchObject({ ok: true })
+    expect(lastCall().url.pathname).toBe(
+      `/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/definition/pending/discard`
+    )
+    expect(JSON.parse(lastCall().init.body as string)).toEqual({ expectedRevision: revision })
+  })
+
+  it('refuses another revision before calling the orchestrator', async () => {
+    expect(await discardVirtualMachinePendingChangesAction(hostId, uuid, 'x')).toMatchObject({
+      ok: false,
+      error: { code: 'validation', fieldErrors: { expectedRevision: expect.any(Array) } }
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

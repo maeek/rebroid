@@ -78,6 +78,15 @@ describe('NetworkConfigController', () => {
     });
   });
 
+  it('hands on an emptied domain name as null', async () => {
+    const domain = { name: ' ', localOnly: true };
+    await expect(
+      passedOn({ expectedRevision: 'r', settings: { ...settings, domain } }),
+    ).resolves.toMatchObject({
+      settings: { domain: { name: null, localOnly: true } },
+    });
+  });
+
   it('hands on XML as it is', async () => {
     const change = { expectedRevision: 'r', xml: ' <network/>\n' };
     await expect(passedOn(change)).resolves.toEqual(change);
