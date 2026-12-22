@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
-import { pulseHistoryLength, type MachinePulseHistory } from './machine-pulse-history'
+import { emptyPulseHistory, pulseHistoryLength, type MachinePulseHistory } from './machine-pulse-history'
 import { hostPulseKey, machinePulseStore, pulseKey } from './machine-pulse-store'
 
 const pitch = 3
@@ -58,7 +58,8 @@ const usePulse = (key: string, enabled: boolean) => {
   const history = useSyncExternalStore(
     subscribe,
     () => machinePulseStore.get(key),
-    () => machinePulseStore.get(key)
+    // The server knows no points, so the first draw of the page has none either.
+    () => emptyPulseHistory
   )
   const failing = useSyncExternalStore(
     subscribe,

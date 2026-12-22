@@ -10,13 +10,14 @@ import { NetworksPageClient } from './networks-page-client'
 import { StoragePoolsPageClient } from './storage-pools-page-client'
 import { VolumesPageClient } from './volumes-page-client'
 
+const address = vi.hoisted(() => ({ search: '' }))
 const push = vi.fn()
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({
   useParams: () => ({}),
   usePathname: () => '/admin/virtual-machines/networks',
   useRouter: () => ({ push, refresh, replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams()
+  useSearchParams: () => new URLSearchParams(address.search)
 }))
 
 vi.mock('@/hooks/use-toast', async importOriginal => ({
@@ -54,6 +55,7 @@ const wrap = { wrapper: QueryClientWrapper }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  address.search = ''
   window.history.replaceState(null, '', '/')
 })
 
@@ -266,6 +268,18 @@ describe('VolumesPageClient', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(rowNames()).toHaveLength(1))
     expect(window.location.search).toBe('?format=iso')
+  })
+
+  it('starts with the format in the address, as the server rendered it', () => {
+    address.search = '?format=iso'
+    render(
+      <VolumesPageClient
+        data={previewVolumes}
+        view='volumes'
+      />,
+      wrap
+    )
+    expect(rowNames()).toHaveLength(1)
   })
 
   it('deletes the selected volumes after a confirmation that names the machines using them', async () => {

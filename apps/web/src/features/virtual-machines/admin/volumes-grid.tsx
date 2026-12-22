@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { IconCopy, IconTrash, IconUpload } from '@tabler/icons-react'
+import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -31,11 +32,8 @@ const noVolumes: readonly VolumeRow[] = []
 
 /** The `?format=` filter, kept in the address without a navigation. */
 const useFormatParam = () => {
-  const [format, setFormatState] = useState(() =>
-    typeof window === 'undefined'
-      ? anyFormat
-      : (new URLSearchParams(window.location.search).get(formatParam) ?? anyFormat)
-  )
+  const searchParams = useSearchParams()
+  const [format, setFormatState] = useState(() => searchParams.get(formatParam) ?? anyFormat)
   const setFormat = (next: string) => {
     setFormatState(next)
     const url = new URL(window.location.href)
