@@ -430,7 +430,7 @@
     },
     "virtual-machines:edit-details": {
       "name": "Edycja szczegółów maszyn wirtualnych",
-      "description": "Zmiana wyświetlanej nazwy, ikony, tagów i notatki własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+      "description": "Zmiana wyświetlanej nazwy, ikony, tagów, notatki, procesorów, pamięci i niektórych ustawień urządzeń własnych maszyn wirtualnych oraz usuwanie ich dysków, interfejsów sieciowych i ekranów. Wymaga uprawnienia Podgląd maszyn wirtualnych."
     },
     "virtual-machines:configure-console": {
       "name": "Konfiguracja konsol maszyn wirtualnych",

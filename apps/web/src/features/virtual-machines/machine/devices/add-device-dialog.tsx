@@ -24,7 +24,7 @@ import {
 import { cn } from '@/lib/utils'
 import { deviceKinds } from '@/shared/model/virtual-machines/device-kinds'
 import { deviceCategories } from '../domain-facts'
-import { categories, kindOf, usesFields, type DeviceChoice } from './device-catalog'
+import { categories, kindOf, type DeviceChoice } from './device-catalog'
 
 const icons = {
   storage: IconDatabase,
@@ -43,14 +43,12 @@ const Body = ({ children }: { children: ReactNode }) => {
   return <div className={cn('grid gap-4', mode === 'drawer' && 'min-h-0 overflow-y-auto px-5 pb-5')}>{children}</div>
 }
 
-/** Picks the kind of device to add. A dialog on desktop and a bottom drawer on phones. */
+/** Picks the kind of device an administrator adds. A dialog on desktop and a bottom drawer on phones. */
 export const AddDeviceDialog = ({
-  allowXml,
   open,
   onOpenChange,
   onPick
 }: {
-  allowXml: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   onPick: (kind: DeviceChoice) => void
@@ -89,7 +87,6 @@ export const AddDeviceDialog = ({
               const group = hardware(`categories.${category}`)
               const matches = choices.filter(
                 choice =>
-                  (allowXml || usesFields(kindOf(choice))) &&
                   categories[kindOf(choice)] === category &&
                   [name(choice), choice, group].join(' ').toLowerCase().includes(query.trim().toLowerCase())
               )

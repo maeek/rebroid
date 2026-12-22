@@ -1929,6 +1929,7 @@
         "limits": "I/O limits",
         "limitsHint": "Caps on this disk's throughput and operations per second. Set a total, or read and write limits. Empty means no limit. They apply at the next start.",
         "limitsReadOnly": "Caps on this disk's throughput and operations per second. An administrator sets them.",
+        "connectionReadOnly": "An administrator sets what this device connects to.",
         "noLimit": "No limit",
         "unitMebibytes": "MiB/s",
         "unitOperations": "IOPS"

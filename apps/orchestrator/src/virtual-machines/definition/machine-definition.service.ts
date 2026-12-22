@@ -9,9 +9,7 @@ import {
   LibvirtAdapterError,
   type MachineRef,
   LIBVIRT_MACHINE_DEFINITION,
-  diskLimitFields,
   supportsDeviceFields,
-  type DefinitionDeviceKind,
   type DefinitionAppliesAt,
   type DefinitionError,
   type LibvirtMachineDefinitionPort,
@@ -25,6 +23,7 @@ import { ownerSeesAllPending } from '../insights/machine-insights.service';
 import type { MachineActionContext } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
 import type { Caller } from '../scope/caller';
+import { refusedForOwner } from './owner-hardware-policy';
 
 /** What an applied change returns: the definition read again, and when it takes effect. */
 export interface MachineDefinitionUpdate {
@@ -32,52 +31,22 @@ export interface MachineDefinitionUpdate {
   appliesAt: DefinitionAppliesAt;
 }
 
-/**
- * What a machine's owner may not change: where a device connects to, and the
- * limits an administrator sets on it. A file path, a pool volume, a network or
- * bridge and a listen address can point at another machine's disk or at the
- * host, so only administrators set them, and raw XML (which can name anything)
- * is theirs too. Disk I/O limits protect the host's storage from one machine.
- */
-const ownerRefusedFields: Readonly<Record<string, readonly string[]>> = {
-  disk: ['sourceType', 'file', 'pool', 'volume', ...diskLimitFields],
-  interface: ['sourceType', 'network', 'bridge'],
-  graphics: ['listen', 'address', 'port'],
-};
+const definitionConflict = () =>
+  new ConflictException(
+    errorBody(
+      'definition_conflict',
+      'The machine’s definition changed since it was read.',
+    ),
+  );
 
-/** The parts of a change that an owner-scoped caller may not make. */
-const refusedForOwner = (
-  change: MachineDefinitionChange,
-  kindOf: (id: string) => DefinitionDeviceKind | undefined,
-): DefinitionError[] => {
-  const errors: DefinitionError[] = [];
-  if (change.tuning || change.domainXml !== undefined)
-    errors.push({ deviceId: null, field: null, code: 'rejected' });
-  for (const operation of change.devices) {
-    const kind = operation.op === 'add' ? operation.kind : kindOf(operation.id);
-    if (kind && !supportsDeviceFields(kind)) {
-      errors.push({
-        deviceId:
-          operation.op === 'add' ? (operation.clientId ?? null) : operation.id,
-        field: null,
-        code: 'rejected',
-      });
-      continue;
-    }
-    if (operation.op === 'remove') continue;
-    const deviceId =
-      operation.op === 'add' ? (operation.clientId ?? null) : operation.id;
-    if (operation.xml !== undefined) {
-      errors.push({ deviceId, field: null, code: 'rejected' });
-    }
-    for (const field of ownerRefusedFields[kind ?? ''] ?? []) {
-      if (operation.fields && field in operation.fields) {
-        errors.push({ deviceId, field, code: 'rejected' });
-      }
-    }
-  }
-  return errors;
-};
+const refusedChange = (errors: readonly DefinitionError[]) =>
+  new UnprocessableEntityException(
+    errorBody(
+      'definition_invalid',
+      'The change was refused. See `errors` for the parts.',
+      { errors },
+    ),
+  );
 
 const visibleDefinition = (
   caller: Caller,
@@ -126,13 +95,7 @@ export class MachineDefinitionService {
       throw new LibvirtAdapterError('NotFound');
     const result = await this.definitions.preview(ref, change);
     if ('status' in result) {
-      if (result.status === 'stale')
-        throw new ConflictException(
-          errorBody(
-            'definition_conflict',
-            'The machine’s definition changed since it was read.',
-          ),
-        );
+      if (result.status === 'stale') throw definitionConflict();
       throw new UnprocessableEntityException(
         errorBody(
           'definition_invalid',
@@ -159,8 +122,8 @@ export class MachineDefinitionService {
   /**
    * Applies the change as one redefinition, or changes nothing. 409
    * `definition_conflict` when the machine's definition is not the revision
-   * the caller read; 422 `definition_invalid` with the refused parts. Only
-   * for the `all` scope: a definition can name any file of the host.
+   * the caller read; 422 `definition_invalid` with the refused parts. An
+   * owner may change only what `owner-hardware-policy.ts` allows.
    */
   async edit(
     context: MachineActionContext,
@@ -169,20 +132,6 @@ export class MachineDefinitionService {
   ): Promise<MachineDefinitionUpdate> {
     if (!this.model.isVisible(context.caller, ref)) {
       throw new LibvirtAdapterError('NotFound');
-    }
-    if (context.caller.scope !== 'all') {
-      const current = await this.definitions.read(ref);
-      const kinds = new Map(current.devices.map((d) => [d.id, d.kind]));
-      const errors = refusedForOwner(change, (id) => kinds.get(id));
-      if (errors.length > 0) {
-        throw new UnprocessableEntityException(
-          errorBody(
-            'definition_invalid',
-            'The change was refused. See `errors` for the parts.',
-            { errors },
-          ),
-        );
-      }
     }
     return this.lifecycle.runExclusive(
       context,
@@ -193,23 +142,21 @@ export class MachineDefinitionService {
         if (!this.model.isVisible(context.caller, machine)) {
           throw new LibvirtAdapterError('NotFound');
         }
+        if (context.caller.scope !== 'all') {
+          // Judged against the revision the change is applied to, never another.
+          const current = await this.definitions.read(machine, signal);
+          if (current.revision !== change.expectedRevision) {
+            throw definitionConflict();
+          }
+          const errors = refusedForOwner(change, current);
+          if (errors.length > 0) throw refusedChange(errors);
+        }
         const outcome = await this.definitions.apply(machine, change, signal);
         if (outcome.status === 'stale') {
-          throw new ConflictException(
-            errorBody(
-              'definition_conflict',
-              'The machine’s definition changed since it was read.',
-            ),
-          );
+          throw definitionConflict();
         }
         if (outcome.status === 'invalid') {
-          throw new UnprocessableEntityException(
-            errorBody(
-              'definition_invalid',
-              'The change was refused. See `errors` for the parts.',
-              { errors: outcome.errors },
-            ),
-          );
+          throw refusedChange(outcome.errors);
         }
         // The snapshot follows the change without waiting for libvirt's event.
         await this.model.readFresh(machine, signal).catch(() => undefined);
@@ -268,12 +215,7 @@ export class MachineDefinitionService {
           signal,
         );
         if (outcome.status === 'stale') {
-          throw new ConflictException(
-            errorBody(
-              'definition_conflict',
-              'The machine’s definition changed since it was read.',
-            ),
-          );
+          throw definitionConflict();
         }
         if (outcome.status === 'invalid') {
           throw new UnprocessableEntityException(

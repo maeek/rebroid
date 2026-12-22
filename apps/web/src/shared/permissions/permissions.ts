@@ -259,7 +259,7 @@ export const permissionDefinitions = [
     category: 'virtual-machines',
     name: 'Edit virtual machine details',
     description:
-      'Change the display name, icon, tags and note of owned virtual machines. Requires View virtual machines.'
+      'Change the display name, icon, tags, note, processors, memory and some device settings of owned virtual machines, and remove their disks, network interfaces and displays. Requires View virtual machines.'
   },
   {
     id: 'virtual-machines:configure-console',

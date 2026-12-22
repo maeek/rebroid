@@ -65,6 +65,12 @@ const specs: Record<FieldKind, readonly FieldSpec[]> = {
   ]
 }
 
+/**
+ * What an owner may change on a device. The orchestrator decides (`owner-hardware-policy.ts`); this only keeps the
+ * form from offering what it refuses.
+ */
+const ownerFields: Record<FieldKind, readonly string[]> = { disk: ['bus'], interface: ['model'], graphics: ['type'] }
+
 const isOptionName = (key: string): key is OptionName => (optionNames as readonly string[]).includes(key)
 
 const asText = (value: FieldValue | undefined) => (value === null || value === undefined ? '' : String(value))
@@ -92,7 +98,7 @@ export const DeviceFieldsForm = ({
   added,
   disabled,
   errors,
-  limitsEditable = false,
+  administers = false,
   onChange
 }: {
   hostId?: string
@@ -105,8 +111,8 @@ export const DeviceFieldsForm = ({
   disabled: boolean
   /** Error codes by field name. */
   errors: Record<string, string[]>
-  /** Disk I/O limits are set by administrators; others see them read-only. */
-  limitsEditable?: boolean
+  /** Offers every field. Others get only what an owner may change; the rest is read-only. */
+  administers?: boolean
   onChange: (key: string, value: FieldValue) => void
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
@@ -157,12 +163,12 @@ export const DeviceFieldsForm = ({
     },
     {
       title: kind === 'disk' ? t('detail.storageSource') : t('detail.connection'),
-      description: undefined,
+      description: administers ? undefined : t('detail.connectionReadOnly'),
       fields: visible.filter(spec => connectionKeys.includes(spec.key))
     },
     {
       title: t('detail.limits'),
-      description: limitsEditable ? t('detail.limitsHint') : t('detail.limitsReadOnly'),
+      description: administers ? t('detail.limitsHint') : t('detail.limitsReadOnly'),
       fields: visible.filter(spec => spec.control === 'limit')
     }
   ].filter(group => group.fields.length > 0)
@@ -177,6 +183,7 @@ export const DeviceFieldsForm = ({
           {group.fields.map(spec => {
             const value = fields[spec.key]
             const locked = spec.identity === true && !added
+            const reserved = !administers && !ownerFields[kind].includes(spec.key)
             const modified = saved ? !Object.is(saved[spec.key], value) : undefined
             const common = {
               controlId: `${idBase}-${spec.key}`,
@@ -202,7 +209,7 @@ export const DeviceFieldsForm = ({
                       min={0}
                       step={isByteLimit(limit) ? 'any' : 1}
                       autoComplete='off'
-                      disabled={disabled || pending || !limitsEditable}
+                      disabled={disabled || pending || reserved}
                       placeholder={t('detail.noLimit')}
                       value={limitText(limit, value)}
                       onChange={event => onChange(limit, limitValue(limit, event.target.value))}
@@ -223,7 +230,7 @@ export const DeviceFieldsForm = ({
                 >
                   <Switch
                     checked={value === true}
-                    disabled={disabled || pending}
+                    disabled={disabled || pending || reserved}
                     onCheckedChange={checked => onChange(spec.key, checked)}
                   />
                 </SettingsField>
@@ -251,7 +258,7 @@ export const DeviceFieldsForm = ({
                       label={common.label}
                       value={current}
                       options={allowed.map(option => ({ value: option, label: optionLabel(name, option) }))}
-                      disabled={disabled || pending}
+                      disabled={disabled || pending || reserved}
                       onChange={next => onChange(spec.key, next)}
                     />
                   </SettingsField>
@@ -265,7 +272,7 @@ export const DeviceFieldsForm = ({
                 >
                   <Select
                     value={current === '' ? undefined : current}
-                    disabled={disabled || pending}
+                    disabled={disabled || pending || reserved}
                     onValueChange={next => onChange(spec.key, next)}
                   >
                     <SelectTrigger
@@ -317,7 +324,7 @@ export const DeviceFieldsForm = ({
                 >
                   <Select
                     value={current || undefined}
-                    disabled={disabled || pending || (spec.key === 'volume' && !sources.poolUuid)}
+                    disabled={disabled || pending || reserved || (spec.key === 'volume' && !sources.poolUuid)}
                     onValueChange={next => {
                       if (spec.key === 'bridge' && next === '__manual__') {
                         setManualBridge(true)
@@ -383,7 +390,7 @@ export const DeviceFieldsForm = ({
                   list={suggestions.length ? listId : undefined}
                   autoComplete='off'
                   spellCheck={false}
-                  disabled={disabled || locked || pending}
+                  disabled={disabled || locked || pending || reserved}
                   type={spec.control === 'number' ? 'number' : undefined}
                   inputMode={spec.control === 'number' ? 'numeric' : undefined}
                   placeholder={placeholder}

@@ -1929,6 +1929,7 @@
         "limits": "Limity we/wy",
         "limitsHint": "Limity przepustowości i liczby operacji na sekundę dla tego dysku. Ustaw limit łączny albo limity odczytu i zapisu. Puste pole oznacza brak limitu. Obowiązują od następnego uruchomienia.",
         "limitsReadOnly": "Limity przepustowości i liczby operacji na sekundę dla tego dysku. Ustawia je administrator.",
+        "connectionReadOnly": "To, z czym łączy się to urządzenie, ustawia administrator.",
         "noLimit": "Bez limitu",
         "unitMebibytes": "MiB/s",
         "unitOperations": "IOPS"

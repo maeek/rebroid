@@ -62,7 +62,6 @@ describe('hardware editor', () => {
     render(
       <AddDeviceDialog
         open
-        allowXml
         onOpenChange={vi.fn()}
         onPick={pick}
       />
@@ -71,18 +70,6 @@ describe('hardware editor', () => {
     expect(screen.getByText('Mediated host device')).toBeVisible()
     fireEvent.click(screen.getByText('PCI host device'))
     expect(pick).toHaveBeenCalledWith('pci')
-  })
-  it('keeps the original picker for owners', async () => {
-    render(
-      <AddDeviceDialog
-        open
-        allowXml={false}
-        onOpenChange={vi.fn()}
-        onPick={vi.fn()}
-      />
-    )
-    expect(await screen.findByText('Disk')).toBeVisible()
-    expect(screen.queryByText('PCI host device')).toBeNull()
   })
   it('maps every preset to exactly one matching root', () => {
     for (const [choice, xml] of Object.entries(templates)) {
@@ -120,11 +107,41 @@ describe('device settings layout', () => {
   })
 })
 
+it.each([
+  ['disk', { device: 'disk', bus: 'virtio', format: 'qcow2', sourceType: 'file', file: '/a' }, ['Bus']],
+  ['interface', { model: 'virtio', sourceType: 'network', network: 'default' }, ['Model']],
+  ['graphics', { type: 'vnc', listen: 'address', address: '127.0.0.1' }, ['Type']]
+] as const)('lets an owner change only the %s settings that are theirs', (kind, fields, own) => {
+  render(
+    <DeviceFieldsForm
+      kind={kind}
+      fields={{ ...fields }}
+      saved={{ ...fields }}
+      added={false}
+      disabled={false}
+      errors={{}}
+      onChange={vi.fn()}
+    />,
+    { wrapper: QueryClientWrapper }
+  )
+  const controls = ['radiogroup', 'combobox', 'textbox', 'spinbutton', 'switch'].flatMap(role =>
+    screen.queryAllByRole(role)
+  )
+  const isEnabled = (control: HTMLElement) =>
+    [control, ...within(control).queryAllByRole('radio')].every(
+      element => !element.matches(':disabled, [aria-disabled="true"], [data-disabled]')
+    )
+  expect(controls.length).toBeGreaterThan(own.length)
+  expect(controls.filter(isEnabled)).toEqual(own.map(name => screen.getByLabelText(name)))
+  expect(screen.getByText('An administrator sets what this device connects to.')).toBeVisible()
+})
+
 it('creates a volume from disk settings and stages its attachment', async () => {
   const change = vi.fn()
   vi.mocked(createDiskVolumeAction).mockResolvedValueOnce(actionOk(undefined))
   render(
     <DeviceFieldsForm
+      administers
       hostId='host'
       kind='disk'
       fields={{ device: 'disk', sourceType: 'volume', pool: 'default' }}

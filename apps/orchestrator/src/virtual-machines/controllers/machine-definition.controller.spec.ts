@@ -328,14 +328,20 @@ describe('machine definition routes', () => {
 
   it('lets an owner change resources and device settings on their own machine', async () => {
     const before = (await get(machines.web, alice)).json();
-    const device = before.devices[0];
+    const nic = before.devices.find(
+      (device: { kind: string }) => device.kind === 'interface',
+    );
 
     const response = await patch(
       machines.web,
       {
         expectedRevision: before.revision,
         resources: { vcpus: 3, memoryMiB: 2048 },
-        devices: [{ op: 'update', id: device.id, fields: { readOnly: false } }],
+        devices: [
+          { op: 'update', id: 'disk:vda', fields: { bus: 'sata' } },
+          { op: 'update', id: nic.id, fields: { model: 'e1000e' } },
+          { op: 'remove', id: 'disk:sda' },
+        ],
       },
       alice,
     );
@@ -372,6 +378,109 @@ describe('machine definition routes', () => {
     });
     expect((await get(machines.web, alice)).json().revision).toBe(
       before.revision,
+    );
+  });
+
+  it.each([
+    ['disk:vda', { format: 'raw' }],
+    ['disk:vda', { device: 'cdrom' }],
+    ['disk:sda', { device: 'disk' }],
+    ['disk:sda', { readOnly: false }],
+    ['disk:vda', { totalBytesSec: null }],
+    ['graphics:0', { address: '0.0.0.0' }],
+    ['disk:vda', { somethingNew: true }],
+  ])('refuses an owner the settings of %s in %j', async (id, fields) => {
+    const { revision } = (await get(machines.web, alice)).json();
+
+    const response = await patch(
+      machines.web,
+      { expectedRevision: revision, devices: [{ op: 'update', id, fields }] },
+      alice,
+    );
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json().errors).toEqual([
+      { deviceId: id, field: Object.keys(fields)[0], code: 'rejected' },
+    ]);
+    expect((await get(machines.web, alice)).json().revision).toBe(revision);
+  });
+
+  it.each(['disk', 'interface', 'graphics'])(
+    'refuses an owner a new %s device, which connects to the defaults',
+    async (kind) => {
+      const { revision } = (await get(machines.web, alice)).json();
+
+      const response = await patch(
+        machines.web,
+        {
+          expectedRevision: revision,
+          devices: [{ op: 'add', id: 'new:0', kind, fields: {} }],
+        },
+        alice,
+      );
+
+      expect(response.statusCode).toBe(422);
+      expect(response.json().errors).toEqual([
+        { deviceId: 'new:0', field: null, code: 'rejected' },
+      ]);
+    },
+  );
+
+  it('refuses an owner a device the definition does not have', async () => {
+    const { revision } = (await get(machines.web, alice)).json();
+
+    const response = await patch(
+      machines.web,
+      {
+        expectedRevision: revision,
+        devices: [
+          { op: 'update', id: 'disk:vdz', fields: { file: '/etc/shadow' } },
+        ],
+      },
+      alice,
+    );
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json().errors).toEqual([
+      { deviceId: 'disk:vdz', field: null, code: 'not_found' },
+    ]);
+  });
+
+  it('judges an owner’s change against the revision it is applied to', async () => {
+    const before = (await get(machines.web, alice)).json();
+    const nic = before.devices.find(
+      (device: { kind: string }) => device.kind === 'interface',
+    );
+    // An administrator's change gives the machine a device the owner's change
+    // names, while the owner's change waits behind it.
+    const added = {
+      op: 'add',
+      id: 'draft',
+      kind: 'disk',
+      fields: { target: 'vdb', file: '/images/extra.qcow2' },
+    };
+    const [saved, response] = await Promise.all([
+      patch(machines.web, {
+        expectedRevision: before.revision,
+        devices: [added, { op: 'remove', id: nic.id }],
+      }),
+      patch(
+        machines.web,
+        {
+          expectedRevision: before.revision,
+          devices: [
+            { op: 'update', id: 'disk:vdb', fields: { file: '/etc/shadow' } },
+          ],
+        },
+        alice,
+      ),
+    ]);
+
+    expect(saved.statusCode).toBe(200);
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toMatchObject({ code: 'definition_conflict' });
+    expect((await get(machines.web)).json().revision).toBe(
+      saved.json().revision,
     );
   });
 

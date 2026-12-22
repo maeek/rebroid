@@ -13,7 +13,6 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
-import { cn } from '@/lib/utils'
 import {
   discardVirtualMachinePendingChangesAction,
   updateVirtualMachineDefinitionAction
@@ -337,7 +336,7 @@ const DefinitionEditor = ({
     const added = addDevice(baseDraft, kind)
     update(() => {
       const newDisk = added.draft.added.find(item => item.id === added.id)
-      return allowXml && newDisk?.kind === 'disk' ? setField(added.draft, newDisk, 'sourceType', 'volume') : added.draft
+      return newDisk?.kind === 'disk' ? setField(added.draft, newDisk, 'sourceType', 'volume') : added.draft
     })
     setFilter('')
     select(added.id)
@@ -506,7 +505,7 @@ const DefinitionEditor = ({
     return deviceName(subject) ? () => select(subject) : undefined
   }
 
-  const add = (
+  const add = allowXml ? (
     <Button
       className='min-w-0 justify-center gap-1 has-[>svg]:px-2 @min-[1024px]:gap-2 @min-[1024px]:has-[>svg]:px-3'
       disabled={disabled || domainInvalid}
@@ -519,15 +518,15 @@ const DefinitionEditor = ({
       <IconPlus className='size-4' />
       <span className='truncate'>{t('list.add')}</span>
     </Button>
-  )
+  ) : null
   const navigation = (
     <HardwareNavigation
       filter={filter}
       onFilter={setFilter}
       actions={
-        <div className={cn('grid gap-2', allowXml && 'grid-cols-[minmax(0,1fr)_auto]')}>
-          {add}
-          {allowXml ? (
+        allowXml ? (
+          <div className='grid grid-cols-[minmax(0,1fr)_auto] gap-2'>
+            {add}
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -549,8 +548,8 @@ const DefinitionEditor = ({
               </TooltipTrigger>
               <TooltipContent>{e(domainView ? 'hardwareMode' : 'domainXml')}</TooltipContent>
             </Tooltip>
-          ) : null}
-        </div>
+          </div>
+        ) : null
       }
       panels={panelEntries}
       onPanel={next => (domainView ? selectXml(`resource:${next}`) : openPanel(next))}
@@ -814,12 +813,13 @@ const DefinitionEditor = ({
           void (definitionChanges === 0 ? applyTuning() : apply())
         }}
       />
-      <AddDeviceDialog
-        allowXml={allowXml}
-        open={addOpen}
-        onOpenChange={setAddOpen}
-        onPick={kind => void pickDevice(kind)}
-      />
+      {allowXml ? (
+        <AddDeviceDialog
+          open={addOpen}
+          onOpenChange={setAddOpen}
+          onPick={kind => void pickDevice(kind)}
+        />
+      ) : null}
       <UnsavedChangesGuard
         dirty={changeCount > 0}
         onDiscard={discardAll}

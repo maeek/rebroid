@@ -219,7 +219,7 @@ export const DeviceDetail = ({
             added={!saved}
             disabled={disabled}
             errors={errors}
-            limitsEditable={allowXml}
+            administers={allowXml}
             onChange={onField}
           />
         </>
