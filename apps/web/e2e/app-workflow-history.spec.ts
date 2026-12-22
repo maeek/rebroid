@@ -1,4 +1,4 @@
-import { expect, test, type WebSocketRoute } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { filterGrid } from './filter-grid'
 
 const id = '76e85cb0-135b-4ca0-9782-bcb7233b4672'
@@ -183,8 +183,6 @@ test('workflow loading keeps the device and the requested run view', async ({ pa
 })
 
 test('Summary follows a cold workflow run and retains its live events across tabs', async ({ page }) => {
-  const socket = Promise.withResolvers<WebSocketRoute>()
-  await page.routeWebSocket('**/test-workflow-events', connection => socket.resolve(connection))
   const ok = (data: unknown) => ({ json: { ok: true, requestId: 'test', data } })
   let status = 'queued'
   await page.route(`**/api/bff/devices/preview-app/workflow-runs/${id}`, route =>
@@ -199,19 +197,16 @@ test('Summary follows a cold workflow run and retains its live events across tab
       })
     )
   )
-  await page.route(`**/api/bff/automations/runs/${id}/events?*`, route =>
-    route.fulfill(
-      ok(
-        route.request().method() === 'POST'
-          ? { streamUrl: 'ws://127.0.0.1:3001/test-workflow-events' }
-          : { events: [], nextAfter: null }
-      )
-    )
-  )
+  const recorded: ({ sequence: number } & Record<string, unknown>)[] = []
+  await page.route(`**/api/bff/automations/runs/${id}/events?*`, route => {
+    const after = Number(new URL(route.request().url()).searchParams.get('after'))
+    return route.fulfill(ok({ events: recorded.filter(event => event.sequence > after), nextAfter: null }))
+  })
+  // The preview has no live stream, so the page reads new events every five seconds.
+  const nextRead = { timeout: 10_000 }
 
   await page.goto(`/skeleton-contract-test?editor=app-resource&view=workflows&run=${id}`)
   await expect(page.getByText('Waiting in queue…')).toBeVisible()
-  const connection = await socket.promise
   const publish = (
     sequence: number,
     type: string,
@@ -219,33 +214,28 @@ test('Summary follows a cold workflow run and retains its live events across tab
     data: Record<string, unknown> = {},
     stepId?: string
   ) =>
-    connection.send(
-      JSON.stringify({
-        type: 'event',
-        event: {
-          id: `test-event-${sequence}`,
-          runId: id,
-          sequence,
-          type,
-          message,
-          data,
-          stepId,
-          createdAt: run.createdAt
-        }
-      })
-    )
+    recorded.push({
+      id: `test-event-${sequence}`,
+      runId: id,
+      sequence,
+      type,
+      message,
+      data,
+      stepId,
+      createdAt: run.createdAt
+    })
 
   publish(1, 'run.preparing', 'Waiting for Android to be ready.', { phase: 'waiting-for-android' })
-  await expect(page.getByText('Waiting for Android…')).toBeVisible()
+  await expect(page.getByText('Waiting for Android…')).toBeVisible(nextRead)
   await page.getByRole('tab', { name: 'Events' }).click()
   await expect(page.getByRole('log').getByText('Waiting for Android to be ready.')).toBeVisible()
   await page.getByRole('tab', { name: 'Summary' }).click()
   publish(2, 'run.started', 'Workflow started.')
   publish(3, 'step.started', 'Starting android.launchPackage.', { uses: 'android.launchPackage' }, 'launch')
-  await expect(page.getByText('Running step · Launch app')).toBeVisible()
+  await expect(page.getByText('Running step · Launch app')).toBeVisible(nextRead)
 
   status = 'success'
   publish(4, 'run.completed', 'Workflow completed.')
-  await expect(page.getByText('Completed', { exact: true })).toBeVisible()
+  await expect(page.getByText('Completed', { exact: true })).toBeVisible(nextRead)
   await expect(page.getByRole('button', { name: 'Stop run' })).toHaveCount(0)
 })
