@@ -20,6 +20,7 @@ const liveSessionActiveSince = (now: number) => {
   return idleHours > 0 ? now - idleHours * 3_600_000 : 0
 }
 
+/** Returns the new session's id and whether an older one ended for it, or null when the account changed meanwhile. */
 export const insertAccountSession = (
   userId: string,
   sessionVersion: number,
@@ -47,7 +48,8 @@ export const insertAccountSession = (
       if (changes !== 1) return null
       recordAccountActivity(userId, now)
       // Past the limit, the sessions used least recently end. The new session is the most recent.
-      if (maxSessions > 0) {
+      const endedAnother =
+        maxSessions > 0 &&
         client
           .prepare(
             `DELETE FROM account_sessions WHERE user_id = ? AND id NOT IN (
@@ -55,9 +57,8 @@ export const insertAccountSession = (
                ORDER BY id = ? DESC, last_active_at DESC, signed_in_at DESC LIMIT ?
              )`
           )
-          .run(userId, userId, id, maxSessions)
-      }
-      return id
+          .run(userId, userId, id, maxSessions).changes > 0
+      return { id, endedAnother }
     })
     .immediate()
 }

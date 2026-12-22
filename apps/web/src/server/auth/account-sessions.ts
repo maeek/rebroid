@@ -8,6 +8,7 @@ import {
   revokeActiveAccountSessions
 } from '@/server/persistence/account-sessions-repository'
 import { getAuthEpoch } from '@/server/persistence/auth-security-repository'
+import { closeLiveStreams } from '@/server/users/close-live-streams'
 import { accountPolicyLimits } from '@/shared/model/settings/account-policy'
 import { describeAccountSessionDevice } from './account-session-device'
 import type { AccountSessionIdentity } from './session-identity'
@@ -20,14 +21,16 @@ export const accountSessionLifetimeMs = () => readAccountPolicy().sessionLifetim
 export const startAccountSession = (user: { id: string; sessionVersion: number }, userAgent: unknown) => {
   const authEpoch = getAuthEpoch()
   const policy = readAccountPolicy()
-  const sessionId = insertAccountSession(
+  const started = insertAccountSession(
     user.id,
     user.sessionVersion,
     describeAccountSessionDevice(userAgent),
     policy.sessionLifetimeDays * 86_400_000,
     policy.maxSessionsPerUser
   )
-  return sessionId ? { userId: user.id, sessionVersion: user.sessionVersion, sessionId, authEpoch } : null
+  if (!started) return null
+  if (started.endedAnother) void closeLiveStreams(user.id)
+  return { userId: user.id, sessionVersion: user.sessionVersion, sessionId: started.id, authEpoch }
 }
 
 export const checkAccountSession = (identity: AccountSessionIdentity, { recordActivity = false } = {}) => {

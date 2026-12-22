@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent } from 'react'
 interface UseVisibilityAwareIntervalOptions {
   enabled?: boolean
   immediate?: boolean
+  /** Without one (`null`) the task runs only on focus and when the page becomes visible. */
   intervalMs: number | null
   runOnFocus?: boolean
   stopOnError?: boolean
@@ -22,7 +23,7 @@ export const useVisibilityAwareInterval = ({
   const runTask = useEffectEvent(task)
 
   useEffect(() => {
-    if (!enabled || !intervalMs) return
+    if (!enabled) return
     const controller = new AbortController()
     let running = false
     let intervalId: number | undefined
@@ -45,7 +46,7 @@ export const useVisibilityAwareInterval = ({
     const tick = () => void run()
     const schedule = () => {
       window.clearInterval(intervalId)
-      if (!controller.signal.aborted && document.visibilityState === 'visible') {
+      if (intervalMs !== null && !controller.signal.aborted && document.visibilityState === 'visible') {
         intervalId = window.setInterval(tick, intervalMs)
       }
     }

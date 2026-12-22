@@ -36,7 +36,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - An action on several selected items is sent as one request and works on several items at once where their order does not matter. It ends with one message that counts the items that succeeded and failed and gives the first reason. Items that failed stay selected. The dialog for several Android devices no longer counts accepted and pending requests.
 - Lists of managed devices, their pages, **Overview** and run histories update when a device or workflow run changes instead of asking every few seconds. If the browser cannot keep the live connection open, they ask at the earlier intervals. **List refresh interval** under **Administration → Android → Viewer** now applies only then.
 - Turning a feature on or off updates the pages and sidebar in every open tab, and the notice about a running restore appears at once.
-- A session ended from another device or by an administrator shows the sign-in page at once instead of after up to 15 seconds.
+- When a session ends, its open tabs show the sign-in page at once instead of after up to 15 seconds: after signing out in one of them, after it was ended from another device or by an administrator, and when a new sign-in passed the session limit.
 - The health status in the sidebar is checked every 30 seconds instead of every 10, and at once when the live connection drops or returns.
 - The audit log records display sessions ended by an administrator, and changes to the networks, storage pools and volumes of virtual machine hosts.
 

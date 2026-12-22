@@ -2,8 +2,10 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { updateAccountPolicy } from '@/server/persistence/account-policy-repository'
 import { listActiveAccountSessions } from '@/server/persistence/account-sessions-repository'
 import { resetDatabaseForTests } from '@/server/persistence/database'
+import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { completeTestAdministratorSetup, createTestSessionIdentity } from '@/test/test-administrator'
 import {
   accountSessionLifetimeMs,
@@ -102,5 +104,27 @@ describe('account sessions', () => {
     await authOptions.events!.signOut!({ token: refreshed, session: { expires: '', user: { id: user.id } } })
     expect(checkAccountSession(refreshed)).toBeNull()
     expect(checkAccountSession(current)).not.toBeNull()
+  })
+
+  it('closes the live streams of an account when it signs out or a new session ends an older one', async () => {
+    const user = await createMember('member')
+    updateAccountPolicy(policy => ({ ...policy, maxSessionsPerUser: 2 }))
+    const revoke = vi.mocked(revokeViewerSessionsForUsers)
+    const closed = [[user.id], expect.any(AbortSignal), 'events']
+    revoke.mockClear()
+
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const oldest = createTestSessionIdentity(user)
+    vi.setSystemTime(Date.now() + 1_000)
+    const second = createTestSessionIdentity(user)
+    expect(revoke).not.toHaveBeenCalled()
+    createTestSessionIdentity(user)
+    expect(checkAccountSession(oldest)).toBeNull()
+    expect(revoke.mock.calls).toEqual([closed])
+
+    revoke.mockRejectedValueOnce(new Error('unavailable'))
+    await authOptions.events!.signOut!({ token: second, session: { expires: '', user: { id: user.id } } })
+    expect(checkAccountSession(second)).toBeNull()
+    expect(revoke.mock.calls).toEqual([closed, closed])
   })
 })

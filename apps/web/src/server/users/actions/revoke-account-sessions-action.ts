@@ -7,8 +7,7 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { revokeAccountSessions } from '@/server/auth/account-sessions'
 import { getCurrentSessionIdentity, getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { logger } from '@/server/observability/logger'
-import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
+import { closeLiveStreams } from '@/server/users/close-live-streams'
 
 const inputSchema = z.object({
   userId: z.string().min(1).max(200).optional(),
@@ -43,20 +42,6 @@ const endSessions = async (input: z.input<typeof inputSchema>) => {
     })
   }
   return { count, target }
-}
-
-/**
- * Closes the live streams of the account, whose tabs ask for a new token at once: the ended sessions are refused and
- * the others go on. A failure is only logged, since a stream without a renewal ends within a minute.
- */
-const closeLiveStreams = async (userId: string) => {
-  try {
-    await revokeViewerSessionsForUsers([userId], AbortSignal.timeout(5_000), 'events')
-  } catch (error) {
-    logger.warn('auth.sessions.live_streams_open', {
-      errorName: error instanceof Error ? error.name : 'UnknownError'
-    })
-  }
 }
 
 export const revokeAccountSessionsAction = async (input: z.input<typeof inputSchema>) =>
