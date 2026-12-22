@@ -8,8 +8,8 @@ vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
 vi.mock('../applications/catalog-client', () => ({ orchestratorAppCatalogClient: { getApplication: vi.fn() } }))
 vi.mock('../settings/client', () => ({ orchestratorSettingsClient: { getFeatures: vi.fn() } }))
 
-const features = (effective: boolean) =>
-  ({ features: [{ key: 'feature.firewall', effective }] }) as Awaited<
+const features = (...effective: string[]) =>
+  ({ features: effective.map(key => ({ key, effective: true })) }) as Awaited<
     ReturnType<typeof orchestratorSettingsClient.getFeatures>
   >
 
@@ -18,7 +18,7 @@ const policy = { enabled: true, allowCidrs: ['10.0.0.0/8'], result: null, applie
 describe('device egress policy', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValue(features(true))
+    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValue(features('feature.firewall', 'feature.android'))
     vi.mocked(orchestratorAppCatalogClient.getApplication).mockResolvedValue({
       id: 'app-1',
       name: 'Shop',
@@ -45,8 +45,11 @@ describe('device egress policy', () => {
     expect(orchestratorSettingsClient.getFeatures).not.toHaveBeenCalled()
   })
 
-  it('shows no policy while the firewall feature is off', async () => {
-    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValue(features(false))
+  it.each([
+    ['the firewall', 'feature.android'],
+    ['Android', 'feature.firewall']
+  ])('shows no policy while %s is off', async (_name, on) => {
+    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValue(features(on))
 
     await expect(loadDeviceEgressPolicy('app-1')).resolves.toBeNull()
     expect(orchestratorAppCatalogClient.getApplication).not.toHaveBeenCalled()

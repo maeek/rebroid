@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getSanitizedAccessibleApplication } from '@/server/orchestrator/applications/actions/common/action-helpers'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
+import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { getApplicationLoadingDisplaySize, getApplicationPageData } from './application-page-data.server'
 
@@ -20,6 +21,7 @@ vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn() } }))
 vi.mock('@/server/orchestrator/settings/client', () => ({
   orchestratorSettingsClient: { listAiModelCatalog: vi.fn() }
 }))
+vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 
 describe('Application page data failure states', () => {
   const appId = '6d8b5e09-e4bf-4568-9aa9-0572237c04d3'
@@ -69,6 +71,12 @@ describe('Application page data failure states', () => {
     const provider = { id: 'local', label: 'Local', kind: 'ollama' as const, models: [] }
     const model = { id: 'm', label: 'Model', roles: ['controller' as const], enabled: true }
 
+    const aiFeature = (effective: boolean) =>
+      vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
+        features: [{ key: 'feature.ai', effective }]
+      })
+    beforeEach(() => aiFeature(true))
+
     const pageData = async (permissions: Record<string, boolean>) => {
       vi.mocked(getCurrentUserContext).mockResolvedValueOnce({
         permissions,
@@ -92,11 +100,17 @@ describe('Application page data failure states', () => {
       await expect(pageData(aiRunner)).resolves.toBe(false)
     })
 
-    it('hides the agent when the catalog is refused, as it is while AI is off', async () => {
+    it('hides the agent when the catalog cannot be read', async () => {
       vi.mocked(orchestratorSettingsClient.listAiModelCatalog).mockRejectedValueOnce(
-        new OrchestratorRequestError('Feature disabled', 403, 'catalog-request')
+        new OrchestratorRequestError('Unavailable', 503, 'catalog-request')
       )
       await expect(pageData(aiRunner)).resolves.toBe(false)
+    })
+
+    it('hides the agent without reading the catalog while AI is off', async () => {
+      aiFeature(false)
+      await expect(pageData(aiRunner)).resolves.toBe(false)
+      expect(orchestratorSettingsClient.listAiModelCatalog).not.toHaveBeenCalled()
     })
 
     it('does not read the catalog for people who cannot run the agent', async () => {

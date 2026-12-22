@@ -8,6 +8,7 @@ import { logger } from '@/server/observability/logger'
 import { getRequestId, normalizeRequestId } from '@/server/observability/request-id'
 import { getSanitizedAccessibleApplication } from '@/server/orchestrator/applications/actions/common/action-helpers'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { readWhileOn } from '@/server/orchestrator/features'
 import { getServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
@@ -58,12 +59,12 @@ export const getApplicationPageMetadata = async (id: string): Promise<Metadata> 
 
 /**
  * Whether the AI agent has anything to run: an enabled provider with an enabled model. Read with the page so the
- * tool is either there from the first paint or absent. The catalog is refused while the AI feature is off.
+ * tool is either there from the first paint or absent.
  */
 const loadAiAgentAvailable = async (permissions: PermissionMap) => {
   if (!hasPermission(permissions, 'automations:run') || !hasPermission(permissions, 'automations:run-ai')) return false
   try {
-    const catalog = await orchestratorSettingsClient.listAiModelCatalog()
+    const catalog = await readWhileOn('feature.ai', () => orchestratorSettingsClient.listAiModelCatalog(), [])
     return catalog.some(provider => provider.models.length > 0)
   } catch (error) {
     unstable_rethrow(error)

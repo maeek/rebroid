@@ -1,35 +1,64 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { orchestratorEgressGatewaysClient } from '@/server/orchestrator/egress-gateways/client'
+import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
+import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { loadOverviewAlertInputs } from './overview-alerts'
-import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
-
-const unread = vi.hoisted(() => () => Promise.reject(new Error('not read')))
 
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
-vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: vi.fn() }))
-vi.mock('@/server/orchestrator/backups/client', () => ({ orchestratorBackupsClient: { listJobs: unread } }))
+vi.mock('@/server/orchestrator/backups/client', () => ({ orchestratorBackupsClient: { listJobs: vi.fn() } }))
 vi.mock('@/server/orchestrator/diagnostics/client', () => ({
-  orchestratorDiagnosticsClient: { getSystemResources: unread, healthSummary: unread }
+  orchestratorDiagnosticsClient: { getSystemResources: vi.fn(), healthSummary: vi.fn() }
 }))
-vi.mock('@/server/orchestrator/egress-gateways/client', () => ({ orchestratorEgressGatewaysClient: { list: unread } }))
-vi.mock('@/server/orchestrator/settings/ai-provider-billing-query', () => ({ readAiProviderBillingIssues: unread }))
+vi.mock('@/server/orchestrator/egress-gateways/client', () => ({ orchestratorEgressGatewaysClient: { list: vi.fn() } }))
+vi.mock('@/server/orchestrator/settings/client', () => ({ orchestratorSettingsClient: { listAiProviders: vi.fn() } }))
+vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 
-const manifest = (docker: { enabled: boolean; supported: boolean }) =>
-  ({
-    revision: 1,
-    features: [{ key: 'feature.docker', effective: docker.enabled && docker.supported, ...docker }]
-  }) as FeatureFlagManifest
-
-describe('overview alert inputs', () => {
-  beforeEach(() => vi.mocked(loadFeatureFlags).mockReset())
-
-  it.each([
-    ['Docker is on without an engine', manifest({ enabled: true, supported: false }), true],
-    ['Docker is on with an engine', manifest({ enabled: true, supported: true }), false],
-    ['an administrator turned Docker off', manifest({ enabled: false, supported: false }), false],
-    ['the flags could not be read', null, false]
-  ])('reports a missing engine only when one is expected: %s', async (_case, flags, engineMissing) => {
-    vi.mocked(loadFeatureFlags).mockResolvedValue(flags)
-    await expect(loadOverviewAlertInputs()).resolves.toMatchObject({ engineMissing, health: null })
+const features = (effective: boolean) =>
+  vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
+    features: [
+      { key: 'feature.ai', effective },
+      { key: 'feature.egress-gateways', effective }
+    ]
   })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  const billingIssue = { code: 'insufficient_quota', observedAt: '2026-01-01T00:00:00.000Z' }
+  vi.mocked(orchestratorSettingsClient.listAiProviders).mockResolvedValue([{ id: 'openai', billingIssue }] as never)
+  vi.mocked(orchestratorEgressGatewaysClient.list).mockResolvedValue({
+    availability: { available: true },
+    gateways: [{ id: 'vpn', name: 'VPN', state: 'connected' }]
+  } as never)
+})
+
+it('reads AI billing and egress gateways while their features are on', async () => {
+  features(true)
+  expect(await loadOverviewAlertInputs()).toMatchObject({
+    aiBillingIssues: [{ providerId: 'openai' }],
+    egressGateways: [{ id: 'vpn' }]
+  })
+})
+
+it('asks for neither AI providers nor egress gateways while their features are off', async () => {
+  features(false)
+  expect(await loadOverviewAlertInputs()).toMatchObject({ aiBillingIssues: null, egressGateways: null })
+  expect(orchestratorSettingsClient.listAiProviders).not.toHaveBeenCalled()
+  expect(orchestratorEgressGatewaysClient.list).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['Docker is on without an engine', { enabled: true, supported: false }, true],
+  ['Docker is on with an engine', { enabled: true, supported: true }, false],
+  ['an administrator turned Docker off', { enabled: false, supported: false }, false],
+  ['the flags could not be read', null, false]
+])('reports a missing engine only when one is expected: %s', async (_case, docker, engineMissing) => {
+  const manifest = vi.mocked(readFeatureManifest, { partial: true, deep: true })
+  if (docker) {
+    manifest.mockResolvedValue({
+      features: [{ key: 'feature.docker', effective: docker.enabled && docker.supported, ...docker }]
+    })
+  } else {
+    manifest.mockRejectedValue(new Error('unreachable'))
+  }
+  expect(await loadOverviewAlertInputs()).toMatchObject({ engineMissing })
 })

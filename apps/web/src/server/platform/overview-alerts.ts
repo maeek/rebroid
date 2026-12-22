@@ -4,11 +4,10 @@ import { logger } from '@/server/observability/logger'
 import { orchestratorBackupsClient } from '@/server/orchestrator/backups/client'
 import { orchestratorDiagnosticsClient } from '@/server/orchestrator/diagnostics/client'
 import { orchestratorEgressGatewaysClient } from '@/server/orchestrator/egress-gateways/client'
-import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { loadFeatureFlags, readWhileOn } from '@/server/orchestrator/features'
 import { readAiProviderBillingIssues } from '@/server/orchestrator/settings/ai-provider-billing-query'
 import { getSystemStats } from '@/server/platform/system-stats'
 import { isActiveBackupJob } from '@/shared/model/backups/backup-presentation'
-import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import type { BackupJob } from '@/shared/contracts/backups'
 import type { OverviewAlertInputs, OverviewHostLoad } from '@/shared/contracts/overview-alerts'
 
@@ -66,12 +65,17 @@ export const loadOverviewAlertInputs = async (): Promise<OverviewAlertInputs> =>
     settle('health', signal => orchestratorDiagnosticsClient.healthSummary(signal)),
     isEngineMissing(),
     settle('backups', signal => orchestratorBackupsClient.listJobs(signal)),
-    settle('ai_billing', signal => readAiProviderBillingIssues(signal)),
-    settle('egress_gateways', async signal => {
-      if (!isFeatureEffective(await loadFeatureFlags(), 'feature.egress-gateways')) return null
-      const { availability, gateways } = await orchestratorEgressGatewaysClient.list(signal)
-      return availability.available ? gateways.map(({ id, name, state }) => ({ id, name, state })) : null
-    })
+    settle('ai_billing', signal => readWhileOn('feature.ai', () => readAiProviderBillingIssues(signal), null)),
+    settle('egress_gateways', signal =>
+      readWhileOn(
+        'feature.egress-gateways',
+        async () => {
+          const { availability, gateways } = await orchestratorEgressGatewaysClient.list(signal)
+          return availability.available ? gateways.map(({ id, name, state }) => ({ id, name, state })) : null
+        },
+        null
+      )
+    )
   ])
   return {
     collectedAt: new Date().toISOString(),
