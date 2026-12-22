@@ -11,6 +11,7 @@ import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
+import { DevicesOnlyNotice } from '@/shared/ui/automation/devices-only-notice'
 import { targetOptionValue } from './shortcut-draft'
 import { ShortcutInputsFieldset, ShortcutManagedTargetFields } from './shortcut-editor-fields'
 import { useShortcutEditor } from './use-shortcut-editor'
@@ -102,6 +103,7 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
                 onValueChange={id => dispatch({ type: 'select-workflow', id, workflows: choices?.workflows ?? [] })}
               />
             </FormField>
+            <DevicesOnlyNotice workflow={selectedWorkflow} />
             <FormField
               layout='vertical'
               label={t(`target.${scope}`)}

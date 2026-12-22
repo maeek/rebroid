@@ -45,3 +45,6 @@ export const enabledTargetKinds = (enabled: FeatureCheck): WorkflowTargetKind[] 
     .map(({ target }) => target)
   return kinds.length ? [...new Set(kinds)] : ['device']
 }
+
+/** Schedules, webhooks, shortcuts and a device's own pages run workflows on devices only. */
+export const runsOnDevices = ({ runsOn }: { runsOn: readonly WorkflowTargetKind[] }) => runsOn.includes('device')

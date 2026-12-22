@@ -367,6 +367,28 @@ describe('Triggers editor workflow', () => {
     )
   })
 
+  it('explains that schedules run on devices when the workflow fits virtual machines only', async () => {
+    render(
+      <AutomationTriggersPage
+        initialApplications={[applicationPreview]}
+        targetApps={[applicationPreview]}
+        initialAutomations={[{ ...previewWorkflowOption, runsOn: ['virtual-machine'] }]}
+        triggersPage={{
+          items: [previewTrigger],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+          facets: { tags: [], targetDeviceIds: [] }
+        }}
+        gridQuery={{}}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: previewTrigger.name }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit schedule' }))
+    expect(dialog.getByText('Schedules, webhooks and shortcuts run workflows on devices.')).toBeVisible()
+    expect(dialog.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+  })
+
   it.each([true, false])('repairs obsolete overrides with current text inputs present: %s', async hasTextInput => {
     const trigger = {
       ...previewTrigger,

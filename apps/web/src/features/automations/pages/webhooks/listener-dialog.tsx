@@ -23,6 +23,8 @@ import {
   updateWebhookListenerAction
 } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { runsOnDevices } from '@/shared/model/workflows/workflow-machine'
+import { DevicesOnlyNotice } from '@/shared/ui/automation/devices-only-notice'
 import {
   triggerWorkflowOption,
   type TriggerApplication
@@ -68,6 +70,7 @@ export const WebhookListenerDialog = ({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const device = target.device ?? targets.find(item => item.id === listener?.targetDeviceId)
+  const mayAdd = Boolean(target.device && workflow && runsOnDevices(workflow))
   function changeOpen(next: boolean) {
     if (pending) return
     if (next) {
@@ -190,6 +193,7 @@ export const WebhookListenerDialog = ({
               />
             </>
           )}
+          {!listener && <DevicesOnlyNotice workflow={workflow} />}
           {workflow && (
             <ListenerInputs
               workflow={workflow}
@@ -213,7 +217,7 @@ export const WebhookListenerDialog = ({
             onCancel={() => changeOpen(false)}
             pending={pending}
             pendingLabel={t('saving')}
-            disabled={!endpointId || workflow?.inputRevision === undefined || (!listener && !target.device)}
+            disabled={!endpointId || workflow?.inputRevision === undefined || !(listener || mayAdd)}
             submitLabel={listener ? t('save') : t('add')}
           />
         </form>

@@ -121,3 +121,22 @@ describe('editing listener inputs', () => {
     )
   })
 })
+
+it('says why a new listener cannot use a workflow for virtual machines', async () => {
+  render(
+    <WebhookListenerDialog
+      endpointId='endpoint'
+      workflows={[]}
+      fixedWorkflow={{ ...workflow, runsOn: ['virtual-machine'], inputRevision: 4 }}
+      targets={[{ id: 'phone', name: 'Shop phone', transport: 'tcp', verified: true }]}
+      canStart={false}
+      canSwitchProfile={false}
+    />
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Add listener' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(dialog.getByText('This workflow runs on virtual machines only')).toBeVisible()
+  fireEvent.click(dialog.getByRole('combobox', { name: /device/i }))
+  fireEvent.click(await screen.findByRole('option', { name: /^Shop phone/ }))
+  expect(dialog.getByRole('button', { name: 'Add listener' })).toBeDisabled()
+})

@@ -8,6 +8,8 @@ import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/u
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { runsOnDevices } from '@/shared/model/workflows/workflow-machine'
+import { DevicesOnlyNotice } from '@/shared/ui/automation/devices-only-notice'
 import {
   TriggerDescriptionFields,
   TriggerInputFields,
@@ -58,7 +60,7 @@ export function AutomationTriggerFormDialog({
   const t = useTranslations('automationTriggers.form')
   const tOptions = useTranslations('automationTriggers.options')
   const selectedWorkflow = automations.find(automation => automation.id === form?.automationId)
-  const validTarget = Boolean(selectedApplication && selectedWorkflow)
+  const validTarget = Boolean(selectedApplication && selectedWorkflow && runsOnDevices(selectedWorkflow))
   const fieldProps = { saving, onUpdateForm }
   const targetProps = { ...fieldProps, baseline, applications, selectedApplication, onUpdateTargetApplication }
   const inputProps = { selectedWorkflow, onUpdateForm }
@@ -202,7 +204,8 @@ export function AutomationTriggerFormDialog({
                   </fieldset>
                 )}
               </div>
-              {selectedWorkflow && selectedApplication && form.enabled && (
+              <DevicesOnlyNotice workflow={selectedWorkflow} />
+              {selectedWorkflow && validTarget && selectedApplication && form.enabled && (
                 <p className='text-sm text-foreground-muted'>
                   {t('summary', { workflow: selectedWorkflow.name, target: selectedApplication.name })}
                 </p>

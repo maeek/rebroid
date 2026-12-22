@@ -130,7 +130,7 @@ it('confirms the selected revisions and keeps the selection available after a re
 
 it('preserves an edit on a failed save and submits the owned revision with the selected behavior', async () => {
   vi.mocked(getBff).mockResolvedValue({
-    workflows: [{ id: 'workflow', name: 'Show card' }],
+    workflows: [{ id: 'workflow', name: 'Show card', runsOn: ['device'] }],
     targets: [{ kind: 'managed', id: 'app', name: 'Selgros' }]
   })
   const saved = { ...first, revision: 3, presentation: 'stay-here' as const, name: 'My shop card' }
@@ -170,7 +170,7 @@ it('preserves an edit on a failed save and submits the owned revision with the s
 it('saves an external-device preset with no managed startup or profile fields', async () => {
   const preset = { ...first, target: { kind: 'external' as const, targetDeviceId: 'phone' } }
   vi.mocked(getBff).mockResolvedValue({
-    workflows: [{ id: 'workflow', name: 'Show card' }],
+    workflows: [{ id: 'workflow', name: 'Show card', runsOn: ['device'] }],
     targets: [{ kind: 'external', id: 'phone', name: 'Pixel' }]
   })
   vi.mocked(saveShortcutAction).mockResolvedValue(actionOk(preset))

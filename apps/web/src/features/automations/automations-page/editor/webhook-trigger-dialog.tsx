@@ -26,6 +26,8 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
 import { addWebhookListenerAction, createWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { runsOnDevices } from '@/shared/model/workflows/workflow-machine'
+import { DevicesOnlyNotice } from '@/shared/ui/automation/devices-only-notice'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
 import {
   bindingIssue,
@@ -101,7 +103,9 @@ export function AddTriggerDialog({
   }
 
   const creating = source === 'new' && !created
+  const devicesCanRun = runsOnDevices(workflow)
   const ready =
+    devicesCanRun &&
     workflow.inputRevision !== undefined &&
     Boolean(target.device) &&
     (creating ? name.trim().length > 0 && methods.length > 0 : Boolean(created || endpointId))
@@ -159,23 +163,26 @@ export function AddTriggerDialog({
                 {dirty && ` ${t('dirtyNote')}`}
               </DialogDescription>
             </DialogHeader>
-            <div className='grid gap-2 sm:grid-cols-2'>
-              <TriggerTile
-                icon={IconClock}
-                title={t('scheduleTile')}
-                description={t('scheduleTileDescription')}
-                onClick={() => {
-                  onOpenChange(false)
-                  onSchedule()
-                }}
-              />
-              <TriggerTile
-                icon={IconWebhook}
-                title={t('webhookTile')}
-                description={t('webhookTileDescription')}
-                onClick={() => setStep('webhook')}
-              />
-            </div>
+            <DevicesOnlyNotice workflow={workflow} />
+            {devicesCanRun && (
+              <div className='grid gap-2 sm:grid-cols-2'>
+                <TriggerTile
+                  icon={IconClock}
+                  title={t('scheduleTile')}
+                  description={t('scheduleTileDescription')}
+                  onClick={() => {
+                    onOpenChange(false)
+                    onSchedule()
+                  }}
+                />
+                <TriggerTile
+                  icon={IconWebhook}
+                  title={t('webhookTile')}
+                  description={t('webhookTileDescription')}
+                  onClick={() => setStep('webhook')}
+                />
+              </div>
+            )}
           </>
         )}
         {step === 'webhook' && done && created && (
@@ -321,6 +328,7 @@ export function AddTriggerDialog({
                   canSwitchProfile={canSwitchProfile}
                 />
               </fieldset>
+              <DevicesOnlyNotice workflow={workflow} />
               <ListenerInputs
                 workflow={workflow}
                 draft={bindings}

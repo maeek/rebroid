@@ -1,4 +1,5 @@
 import { cutText } from '@rebroid/core/text/cut-text'
+import { runsOnDevices } from '@/shared/model/workflows/workflow-machine'
 import type { ShortcutOptions, WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
 
 type WorkflowShortcutInputSettings = NonNullable<WorkflowShortcutInput['inputSettings']>
@@ -77,7 +78,7 @@ export function canSaveShortcutDraft(
   workflow?: ShortcutWorkflowOption,
   target?: ShortcutTargetOption
 ) {
-  if (!draft.name.trim() || !workflow || !target) return false
+  if (!draft.name.trim() || !workflow || !target || !runsOnDevices(workflow)) return false
   return !(target.kind === 'managed' && draft.binding === 'persistent' && !draft.profileName.trim())
 }
 

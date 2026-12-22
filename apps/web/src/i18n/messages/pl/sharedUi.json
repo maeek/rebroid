@@ -444,5 +444,9 @@
     "memory": "Pamięć: {used} z {total} w użyciu",
     "waiting": "Odczytywanie użycia…",
     "unavailable": "Nie udało się odczytać użycia"
+  },
+  "devicesOnly": {
+    "title": "Ten przepływ działa tylko na maszynach wirtualnych",
+    "description": "Harmonogramy, webhooki i skróty uruchamiają przepływy na urządzeniach."
   }
 }

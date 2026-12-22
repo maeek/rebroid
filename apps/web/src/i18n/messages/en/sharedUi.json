@@ -444,5 +444,9 @@
     "memory": "Memory {used} of {total} in use",
     "waiting": "Reading usage…",
     "unavailable": "Usage could not be read"
+  },
+  "devicesOnly": {
+    "title": "This workflow runs on virtual machines only",
+    "description": "Schedules, webhooks and shortcuts run workflows on devices."
   }
 }
