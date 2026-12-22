@@ -109,6 +109,12 @@ describe('virtual machine error bodies', () => {
       { name: 'lab', recipe: [] },
       ['recipe'],
     ],
+    [
+      'an unknown field of a usage read',
+      'POST pulses',
+      { machines: [{ hostId, uuid, more: 1 }] },
+      ['machines'],
+    ],
   ])('names the fields of %s', async (_, route, payload, fields) => {
     const { status, body } = await send(route, payload);
     const answer = JSON.parse(body) as Record<string, unknown>;

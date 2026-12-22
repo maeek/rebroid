@@ -16,6 +16,7 @@ import type {
   UpdateNetworkConfig
 } from '@rebroid/core/virtual-machines/networks'
 import type { CreateMachineFromTemplate, DeleteMachine } from '@rebroid/core/virtual-machines/provisioning'
+import type { PulsesRequest } from '@rebroid/core/virtual-machines/stats'
 import type {
   BeginBackup,
   CreateCheckpoint,
@@ -46,7 +47,7 @@ export type VirtualMachineStatsRead = OrchestratorApiSchemas['MachineStatsRespon
 export type VirtualMachineStatsSample = NonNullable<VirtualMachineStatsRead['stats']>
 export type VirtualMachinePulses = OrchestratorApiSchemas['PulsesResponseDto']
 export type VirtualMachinePulse = Omit<OrchestratorApiSchemas['HostPulseDto'], 'hostId'>
-export type VirtualMachinePulsesRequest = OrchestratorApiSchemas['PulsesRequestDto']
+export type VirtualMachinePulsesRequest = PulsesRequest
 /** A machine's stored definition for the hardware editor: resources, devices and the revision to send back. */
 export type VirtualMachineDefinition = OrchestratorApiSchemas['MachineDefinitionDto']
 /** @public */

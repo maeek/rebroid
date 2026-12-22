@@ -1,4 +1,5 @@
 import { updateMachineDefinitionSchema } from '@rebroid/core/virtual-machines/definition'
+import { pulsesRequestSchema } from '@rebroid/core/virtual-machines/stats'
 import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -57,20 +58,10 @@ export const readMachineStats = async (hostIdParam: string, uuidParam: string) =
   return client.getMachineStats(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
 }
 
-const pulsesInputSchema = z.object({
-  machines: z
-    .array(z.object({ hostId: z.string().min(1).max(128), uuid: z.uuid(), history: z.boolean().optional() }))
-    .max(60),
-  hosts: z
-    .array(z.object({ hostId: z.string().min(1).max(128), history: z.boolean().optional() }))
-    .max(20)
-    .optional()
-})
-
 /** Recent CPU and memory of the machines and hosts a list shows, for its live charts. */
 export const readPulses = async (input: unknown) => {
   const { caller } = await authorizeVirtualMachines('view')
-  const request = parseRouteInput(pulsesInputSchema, input, 'Invalid machines.')
+  const request = parseRouteInput(pulsesRequestSchema, input, 'Invalid machines.')
   if (request.machines.length === 0 && !request.hosts?.length) return { machines: [], hosts: [] }
   return client.getPulses(caller, request)
 }

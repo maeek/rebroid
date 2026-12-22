@@ -5,6 +5,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
+import type { PulsesRequest } from '@rebroid/core/virtual-machines/stats';
 import {
   LIBVIRT_INVENTORY,
   type LibvirtInventoryPort,
@@ -22,11 +23,6 @@ export const PULSE_LINGER_MS = 2 * 60_000;
 const SAMPLE_TIMEOUT_MS = 4_000;
 /** A sample this recent answers a reader without a new libvirt call. */
 const FRESH_MS = PULSE_STEP_MS - 1_000;
-
-export interface PulseRequest {
-  machines: readonly { hostId: string; uuid: string; history?: boolean }[];
-  hosts?: readonly { hostId: string; history?: boolean }[];
-}
 
 const machineKey = (hostId: string, uuid: string) => `${hostId}/${uuid}`;
 
@@ -116,7 +112,7 @@ export class PulseHistoryService implements OnModuleInit, OnModuleDestroy {
    * caller may not see are left out, and hosts unless the caller sees every
    * machine. A host read for the first time is sampled before answering.
    */
-  async read(caller: Caller, request: PulseRequest, now = Date.now()) {
+  async read(caller: Caller, request: PulsesRequest, now = Date.now()) {
     const machines = request.machines.filter((ref) =>
       this.model.isVisible(caller, ref),
     );

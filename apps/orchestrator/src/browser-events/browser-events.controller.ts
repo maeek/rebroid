@@ -10,8 +10,10 @@ import { BrowserEventStreamService } from './browser-event-stream.service';
 import {
   BrowserEventFrameDto,
   BrowserEventsTokenDto,
-  CreateBrowserEventsTokenDto,
-  RevokeBrowserEventsDto,
+  type CreateBrowserEventsToken,
+  createBrowserEventsTokenSchema,
+  type RevokeBrowserEvents,
+  revokeBrowserEventsSchema,
 } from './dto/browser-events.dto';
 
 /**
@@ -32,7 +34,10 @@ export class BrowserEventsController {
       'A single-use token that opens or renews the live stream of one browser tab for 60 seconds.',
   })
   @ApiCreatedResponse({ type: BrowserEventsTokenDto })
-  createToken(@Body() dto: CreateBrowserEventsTokenDto): BrowserEventsTokenDto {
+  createToken(
+    @Body({ schema: createBrowserEventsTokenSchema })
+    dto: CreateBrowserEventsToken,
+  ): BrowserEventsTokenDto {
     return this.stream.createToken(dto);
   }
 
@@ -43,7 +48,9 @@ export class BrowserEventsController {
       'Close the live streams of the supplied accounts and drop their unused tokens.',
   })
   @ApiNoContentResponse()
-  revoke(@Body() dto: RevokeBrowserEventsDto): void {
+  revoke(
+    @Body({ schema: revokeBrowserEventsSchema }) dto: RevokeBrowserEvents,
+  ): void {
     this.stream.revoke(dto.ownerUserIds);
   }
 }

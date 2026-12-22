@@ -1,47 +1,33 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  ArrayMaxSize,
-  ArrayMinSize,
-  ArrayUnique,
-  IsArray,
-  IsIn,
-  IsString,
-  Length,
-} from 'class-validator';
-import {
-  featureFlagKeys,
-  type FeatureFlagKey,
-} from '../../feature-flags/feature-flag.registry';
+  ownerUserIdSchema,
+  ownerUserIdsSchema,
+} from '@rebroid/core/virtual-machines/metadata';
+import { request } from '@rebroid/core/virtual-machines/schema';
+import { z } from 'zod';
+import { featureFlagKeys } from '../../feature-flags/feature-flag.registry';
 import type { ChangeTopic } from '../contracts/change-bus.port';
 
-const maxUserIdLength = 200;
-const grantScopes = ['all', 'owner'] as const;
-
-export class CreateBrowserEventsTokenDto {
-  @ApiProperty({ minLength: 1, maxLength: maxUserIdLength })
-  @IsString()
-  @Length(1, maxUserIdLength)
-  userId!: string;
-
-  @ApiProperty({
-    enum: grantScopes,
-    description:
-      '`all` for administrators; `owner` limits the stream to what the account owns.',
-  })
-  @IsIn(grantScopes)
-  scope!: (typeof grantScopes)[number];
-
-  @ApiProperty({
-    enum: featureFlagKeys,
-    isArray: true,
-    description:
-      'The features whose feeds the account may receive, whether or not they are on.',
-  })
-  @IsArray()
-  @ArrayUnique()
-  @IsIn(featureFlagKeys, { each: true })
-  feeds!: FeatureFlagKey[];
-}
+export const createBrowserEventsTokenSchema = request(
+  'CreateBrowserEventsTokenDto',
+  {
+    userId: ownerUserIdSchema,
+    scope: z.enum(['all', 'owner']).meta({
+      description:
+        '`all` for administrators; `owner` limits the stream to what the account owns.',
+    }),
+    feeds: z
+      .array(z.enum(featureFlagKeys))
+      .refine((feeds) => new Set(feeds).size === feeds.length)
+      .meta({
+        description:
+          'The features whose feeds the account may receive, whether or not they are on.',
+      }),
+  },
+);
+export type CreateBrowserEventsToken = z.output<
+  typeof createBrowserEventsTokenSchema
+>;
 
 export class BrowserEventsTokenDto {
   @ApiProperty({
@@ -58,21 +44,12 @@ export class BrowserEventsTokenDto {
   expiresAt!: string;
 }
 
-export class RevokeBrowserEventsDto {
-  @ApiProperty({
-    type: 'array',
-    minItems: 1,
-    maxItems: 256,
-    items: { type: 'string', minLength: 1, maxLength: maxUserIdLength },
+export const revokeBrowserEventsSchema = request('RevokeBrowserEventsDto', {
+  ownerUserIds: ownerUserIdsSchema.meta({
     description: 'Accounts whose streams close and whose unused tokens stop.',
-  })
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(256)
-  @IsString({ each: true })
-  @Length(1, maxUserIdLength, { each: true })
-  ownerUserIds!: string[];
-}
+  }),
+});
+export type RevokeBrowserEvents = z.output<typeof revokeBrowserEventsSchema>;
 
 export const browserEventFrameTypes = [
   'ready',

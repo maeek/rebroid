@@ -5,9 +5,8 @@ import {
   hostStates,
   inventoryWarningSchema
 } from '@rebroid/core/virtual-machines/common'
-import { deviceKinds } from '@rebroid/core/virtual-machines/limits'
+import { deviceKinds, keyboardLayouts } from '@rebroid/core/virtual-machines/limits'
 import { z } from 'zod'
-import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { contractObject } from '../response-schema'
 import type {
   VirtualMachineActionResponse,

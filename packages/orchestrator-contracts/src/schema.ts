@@ -7262,6 +7262,11 @@ export interface components {
             /** @description One sample of cumulative counters; null while the machine is not running. */
             stats: components["schemas"]["MachineStatsDto"] | null;
         };
+        PulsesRequestDto: {
+            machines: components["schemas"]["PulseMachineRefDto"][];
+            /** @description Hosts, for callers that see every machine; left out for others. */
+            hosts?: components["schemas"]["PulseHostRefDto"][];
+        };
         PulseMachineRefDto: {
             hostId: string;
             /** @description Also send the stored points, for a chart with nothing drawn yet. */
@@ -7273,11 +7278,6 @@ export interface components {
             hostId: string;
             /** @description Also send the stored points, for a chart with nothing drawn yet. */
             history?: boolean;
-        };
-        PulsesRequestDto: {
-            machines: components["schemas"]["PulseMachineRefDto"][];
-            /** @description Hosts, for callers that see every machine; left out for others. */
-            hosts?: components["schemas"]["PulseHostRefDto"][];
         };
         PulseHistoryDto: {
             /** @description When each point was sampled, epoch milliseconds, oldest first. */
@@ -8473,15 +8473,21 @@ export interface components {
             /** @description How many filesystems the guest agent froze or thawed. */
             count: number;
         };
-        ConsoleCapabilitiesDto: {
+        CreateConsoleSessionDto: {
+            /** @description What web grants the user from their permissions; viewing is always implied. The session never allows more than the account still holds. */
+            capabilities: components["schemas"]["ConsoleCapabilitiesInputDto"];
+        };
+        ConsoleCapabilitiesInputDto: {
             /** @description Send keyboard and pointer input. */
             control: boolean;
             /** @description Share the clipboard with the machine. */
             clipboard: boolean;
         };
-        CreateConsoleSessionDto: {
-            /** @description What web grants the user from their permissions; viewing is always implied. The session never allows more than the account still holds. */
-            capabilities: components["schemas"]["ConsoleCapabilitiesDto"];
+        ConsoleCapabilitiesDto: {
+            /** @description Send keyboard and pointer input. */
+            control: boolean;
+            /** @description Share the clipboard with the machine. */
+            clipboard: boolean;
         };
         ConsoleSessionDto: {
             /** Format: uuid */

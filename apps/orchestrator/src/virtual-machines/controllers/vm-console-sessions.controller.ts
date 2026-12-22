@@ -1,11 +1,14 @@
 import { Body, Post } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOperation } from '@nestjs/swagger';
+import {
+  type CreateConsoleSession,
+  createConsoleSessionSchema,
+} from '@rebroid/core/virtual-machines/console';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import {
   consoleSessionDto,
   ConsoleSessionDto,
-  CreateConsoleSessionDto,
 } from '../dto/console-session.dto';
 import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
@@ -28,7 +31,7 @@ export class VmConsoleSessionsController {
   async create(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: CreateConsoleSessionDto,
+    @Body({ schema: createConsoleSessionSchema }) dto: CreateConsoleSession,
   ): Promise<ConsoleSessionDto> {
     return consoleSessionDto(
       await this.sessions.mint(caller, ref, dto.capabilities),

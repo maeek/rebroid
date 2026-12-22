@@ -6,11 +6,12 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import {
-  RevokeConsoleSessionsDto,
-  RevokedConsoleSessionsDto,
-} from '../dto/console-revocation.dto';
+  type RevokeConsoleSessions,
+  revokeConsoleSessionsSchema,
+} from '@rebroid/core/virtual-machines/console';
+import { ConsoleSessionService } from '../console/sessions/console-session.service';
+import { RevokedConsoleSessionsDto } from '../dto/console-revocation.dto';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
 
 /**
@@ -31,7 +32,9 @@ export class VmConsoleRevocationController {
       'Close the console sessions of the supplied accounts and refuse their sessions that are not open yet.',
   })
   @ApiOkResponse({ type: RevokedConsoleSessionsDto })
-  revoke(@Body() dto: RevokeConsoleSessionsDto): RevokedConsoleSessionsDto {
+  revoke(
+    @Body({ schema: revokeConsoleSessionsSchema }) dto: RevokeConsoleSessions,
+  ): RevokedConsoleSessionsDto {
     return { revoked: this.sessions.revokeForUsers(dto.ownerUserIds) };
   }
 }

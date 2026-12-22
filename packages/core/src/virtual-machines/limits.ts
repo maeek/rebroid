@@ -43,6 +43,22 @@ export const machineTemplateLimits = {
   maxMachinesPerUser: 1_000,
 } as const;
 
+/** The most one read of recent CPU and memory may ask for: a screenful of rows. */
+export const pulseLimits = { maxMachines: 60, maxHosts: 20 } as const;
+
+/** The keyboard layouts a guest may have. */
+export const keyboardLayouts = [
+  "us",
+  "gb",
+  "de",
+  "fr",
+  "es",
+  "it",
+  "pl",
+  "se",
+  "ch-de",
+] as const;
+
 /** The devices of a definition. */
 export const deviceKinds = [
   "disk",

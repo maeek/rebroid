@@ -1,5 +1,9 @@
 import { Body, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import {
+  type UpdateConsoleSettings,
+  updateConsoleSettingsSchema,
+} from '@rebroid/core/virtual-machines/console';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { VmConsoleService } from '../console/vm-console.service';
 import {
@@ -7,7 +11,6 @@ import {
   ConsoleSetupResponseDto,
   MachineConsoleInfoDto,
   machineConsoleInfoDto,
-  UpdateConsoleSettingsDto,
 } from '../dto/vm-console.dto';
 import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
@@ -59,7 +62,7 @@ export class VmConsoleController {
   async putSettings(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: UpdateConsoleSettingsDto,
+    @Body({ schema: updateConsoleSettingsSchema }) dto: UpdateConsoleSettings,
   ): Promise<ConsoleSettingsDto> {
     return {
       keyboardLayout: await this.console.setKeyboardLayout(

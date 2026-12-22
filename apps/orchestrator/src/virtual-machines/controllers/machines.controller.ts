@@ -6,6 +6,10 @@ import {
   type UpdateMachineMetadata,
   updateMachineMetadataSchema,
 } from '@rebroid/core/virtual-machines/metadata';
+import {
+  type PulsesRequest,
+  pulsesRequestSchema,
+} from '@rebroid/core/virtual-machines/stats';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import {
   MachineAnnotationDto,
@@ -15,7 +19,7 @@ import {
   MachineStatsResponseDto,
   machineStatsDto,
 } from '../dto/machine-stats.dto';
-import { PulsesRequestDto, PulsesResponseDto } from '../dto/pulses.dto';
+import { PulsesResponseDto } from '../dto/pulses.dto';
 import { PulseHistoryService } from '../pulses/pulse-history.service';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { VirtualMachineStreamEventDto } from '../dto/inventory-stream.dto';
@@ -126,7 +130,7 @@ export class MachinesController {
   @ApiOkResponse({ type: PulsesResponseDto })
   pulses(
     @CallerParam() caller: Caller,
-    @Body() body: PulsesRequestDto,
+    @Body({ schema: pulsesRequestSchema }) body: PulsesRequest,
   ): Promise<PulsesResponseDto> {
     return this.pulseHistory.read(caller, body);
   }

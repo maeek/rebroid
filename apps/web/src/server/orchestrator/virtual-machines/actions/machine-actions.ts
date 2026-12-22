@@ -1,5 +1,6 @@
 'use server'
 
+import { updateConsoleSettingsSchema } from '@rebroid/core/virtual-machines/console'
 import {
   discardPendingDefinitionSchema,
   updateMachineDefinitionSchema
@@ -11,7 +12,6 @@ import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
-import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { authorizeVirtualMachines } from '../caller'
 import { orchestratorVirtualMachinesClient as client } from '../client'
 import type {
@@ -39,7 +39,7 @@ const discardInput = target.extend(discardPendingDefinitionSchema.shape)
 const autostartInput = target.extend(setMachineAutostartSchema.shape)
 const snapshotInput = target.extend({ snapshot: createMachineSnapshotSchema })
 const snapshotTarget = target.extend({ name: createMachineSnapshotSchema.shape.name })
-const keyboardLayoutInput = target.extend({ keyboardLayout: z.enum(keyboardLayouts) })
+const keyboardLayoutInput = target.extend(updateConsoleSettingsSchema.shape)
 
 /** What each lifecycle action needs, and the fallback text when it fails. Force off is a route (`forceOffMachine`). */
 const lifecycle = {

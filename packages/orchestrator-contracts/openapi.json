@@ -20543,7 +20543,8 @@
           "userId": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "pattern": "^\\S(?:.*\\S)?$"
           },
           "scope": {
             "type": "string",
@@ -20555,7 +20556,6 @@
           },
           "feeds": {
             "type": "array",
-            "description": "The features whose feeds the account may receive, whether or not they are on.",
             "items": {
               "type": "string",
               "enum": [
@@ -20573,14 +20573,16 @@
                 "feature.display-webrtc",
                 "feature.virtual-machines"
               ]
-            }
+            },
+            "description": "The features whose feeds the account may receive, whether or not they are on."
           }
         },
         "required": [
           "userId",
           "scope",
           "feeds"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BrowserEventsTokenDto": {
         "type": "object",
@@ -20604,20 +20606,22 @@
         "type": "object",
         "properties": {
           "ownerUserIds": {
-            "type": "array",
             "minItems": 1,
             "maxItems": 256,
+            "type": "array",
             "items": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 200
+              "maxLength": 200,
+              "pattern": "^\\S(?:.*\\S)?$"
             },
             "description": "Accounts whose streams close and whose unused tokens stop."
           }
         },
         "required": [
           "ownerUserIds"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ScrcpyViewerErrorDto": {
         "type": "object",
@@ -26214,41 +26218,6 @@
           "stats"
         ]
       },
-      "PulseMachineRefDto": {
-        "type": "object",
-        "properties": {
-          "hostId": {
-            "type": "string"
-          },
-          "history": {
-            "type": "boolean",
-            "description": "Also send the stored points, for a chart with nothing drawn yet."
-          },
-          "uuid": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "hostId",
-          "uuid"
-        ]
-      },
-      "PulseHostRefDto": {
-        "type": "object",
-        "properties": {
-          "hostId": {
-            "type": "string"
-          },
-          "history": {
-            "type": "boolean",
-            "description": "Also send the stored points, for a chart with nothing drawn yet."
-          }
-        },
-        "required": [
-          "hostId"
-        ]
-      },
       "PulsesRequestDto": {
         "type": "object",
         "properties": {
@@ -26260,8 +26229,8 @@
             }
           },
           "hosts": {
-            "maxItems": 20,
             "description": "Hosts, for callers that see every machine; left out for others.",
+            "maxItems": 20,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PulseHostRefDto"
@@ -26270,7 +26239,50 @@
         },
         "required": [
           "machines"
-        ]
+        ],
+        "additionalProperties": false
+      },
+      "PulseMachineRefDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "history": {
+            "description": "Also send the stored points, for a chart with nothing drawn yet.",
+            "type": "boolean"
+          },
+          "uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          }
+        },
+        "required": [
+          "hostId",
+          "uuid"
+        ],
+        "additionalProperties": false
+      },
+      "PulseHostRefDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "history": {
+            "description": "Also send the stored points, for a chart with nothing drawn yet.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hostId"
+        ],
+        "additionalProperties": false
       },
       "PulseHistoryDto": {
         "type": "object",
@@ -27869,7 +27881,8 @@
         },
         "required": [
           "keyboardLayout"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ConsoleSettingsDto": {
         "type": "object",
@@ -31274,6 +31287,41 @@
           "count"
         ]
       },
+      "CreateConsoleSessionDto": {
+        "type": "object",
+        "properties": {
+          "capabilities": {
+            "description": "What web grants the user from their permissions; viewing is always implied. The session never allows more than the account still holds.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsoleCapabilitiesInputDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "capabilities"
+        ],
+        "additionalProperties": false
+      },
+      "ConsoleCapabilitiesInputDto": {
+        "type": "object",
+        "properties": {
+          "control": {
+            "type": "boolean",
+            "description": "Send keyboard and pointer input."
+          },
+          "clipboard": {
+            "type": "boolean",
+            "description": "Share the clipboard with the machine."
+          }
+        },
+        "required": [
+          "control",
+          "clipboard"
+        ],
+        "additionalProperties": false
+      },
       "ConsoleCapabilitiesDto": {
         "type": "object",
         "properties": {
@@ -31289,22 +31337,6 @@
         "required": [
           "control",
           "clipboard"
-        ]
-      },
-      "CreateConsoleSessionDto": {
-        "type": "object",
-        "properties": {
-          "capabilities": {
-            "description": "What web grants the user from their permissions; viewing is always implied. The session never allows more than the account still holds.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ConsoleCapabilitiesDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "capabilities"
         ]
       },
       "ConsoleSessionDto": {
@@ -31370,20 +31402,22 @@
         "type": "object",
         "properties": {
           "ownerUserIds": {
-            "type": "array",
             "minItems": 1,
             "maxItems": 256,
+            "type": "array",
             "items": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 200
+              "maxLength": 200,
+              "pattern": "^\\S(?:.*\\S)?$"
             },
             "description": "Accounts whose open consoles close and whose unopened sessions and mints in flight are refused."
           }
         },
         "required": [
           "ownerUserIds"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RevokedConsoleSessionsDto": {
         "type": "object",

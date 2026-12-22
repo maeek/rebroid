@@ -3,7 +3,6 @@ import {
   keyboardLayoutIds,
   type KeyboardLayoutId,
 } from '@rebroid/rfb/keyboard';
-import { IsIn, IsString } from 'class-validator';
 import type {
   ConsoleSetupAppliesAt,
   MachineConsoleInfo,
@@ -118,16 +117,6 @@ export class MachineConsoleInfoDto {
       'Whether an automation holds the machine’s console now, and whether it blocks viewers’ key and pointer input.',
   })
   automation!: ConsoleAutomationDto;
-}
-
-export class UpdateConsoleSettingsDto {
-  @ApiProperty({
-    enum: keyboardLayoutIds,
-    description: 'The keyboard layout of the guest.',
-  })
-  @IsString()
-  @IsIn(keyboardLayoutIds)
-  keyboardLayout!: KeyboardLayoutId;
 }
 
 export class ConsoleSettingsDto {

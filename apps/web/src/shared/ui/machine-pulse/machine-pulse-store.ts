@@ -1,3 +1,4 @@
+import { pulseLimits } from '@rebroid/core/virtual-machines/limits'
 import { sendBff } from '@/lib/http/bff'
 import { emptyPulseHistory, freshPulse, mergePulse, type MachinePulseHistory } from './machine-pulse-history'
 import type { VirtualMachinePulses, VirtualMachinePulsesRequest } from '@/shared/contracts/virtual-machines'
@@ -5,9 +6,8 @@ import type { VirtualMachinePulses, VirtualMachinePulsesRequest } from '@/shared
 const intervalMs = 5_000
 /** Rows that scroll into view together share one read. */
 const gatherMs = 150
-/** The orchestrator's limits for one read; more rows on screen are read in turns. */
-const maxMachinesPerRead = 60
-const maxHostsPerRead = 20
+/** More rows on screen than one read takes are read in turns. */
+const { maxMachines: maxMachinesPerRead, maxHosts: maxHostsPerRead } = pulseLimits
 /** A chart whose newest point is older than this asks for the stored points again. */
 const staleMs = 3 * intervalMs
 /** Histories kept for rows that scrolled away, so they come back drawn. */

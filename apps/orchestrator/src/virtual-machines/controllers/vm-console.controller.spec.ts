@@ -6,6 +6,7 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
+import { keyboardLayouts } from '@rebroid/core/virtual-machines/limits';
 import { keyboardLayoutIds } from '@rebroid/rfb/keyboard';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import {
@@ -300,6 +301,7 @@ describe('virtual machine console routes', () => {
     });
 
     it('accepts every layout of the keyboard tables', async () => {
+      expect([...keyboardLayouts]).toEqual([...keyboardLayoutIds]);
       for (const keyboardLayout of keyboardLayoutIds) {
         const response = await putSettings(machines.db, { keyboardLayout });
         expect([keyboardLayout, response.statusCode]).toEqual([

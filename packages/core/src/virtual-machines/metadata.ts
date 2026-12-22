@@ -25,6 +25,9 @@ export const displayNameSchema = z
   .min(1)
   .max(maxDisplayNameLength);
 
+/** The accounts one request may name. */
+export const ownerUserIdsSchema = z.array(ownerUserIdSchema).min(1).max(256);
+
 /** The service refuses control characters in a tag and a name. */
 export const updateMachineMetadataSchema = request("UpdateMachineMetadataDto", {
   tags: z
@@ -63,6 +66,6 @@ export const assignMachineOwnerSchema = request("AssignMachineOwnerDto", {
 export type AssignMachineOwner = z.output<typeof assignMachineOwnerSchema>;
 
 export const clearMachineOwnersSchema = request("ClearMachineOwnersDto", {
-  ownerUserIds: z.array(ownerUserIdSchema).min(1).max(256),
+  ownerUserIds: ownerUserIdsSchema,
 });
 export type ClearMachineOwners = z.output<typeof clearMachineOwnersSchema>;

@@ -1,6 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsBoolean, IsDefined, ValidateNested } from 'class-validator';
 import {
   capabilitiesOfPolicy,
   consolePolicyOf,
@@ -10,24 +8,10 @@ import { consoleSessionsPath } from '../console/sessions/console-session.store';
 
 export class ConsoleCapabilitiesDto {
   @ApiProperty({ description: 'Send keyboard and pointer input.' })
-  @IsBoolean()
   control!: boolean;
 
   @ApiProperty({ description: 'Share the clipboard with the machine.' })
-  @IsBoolean()
   clipboard!: boolean;
-}
-
-export class CreateConsoleSessionDto {
-  @ApiProperty({
-    type: ConsoleCapabilitiesDto,
-    description:
-      'What web grants the user from their permissions; viewing is always implied. The session never allows more than the account still holds.',
-  })
-  @IsDefined()
-  @ValidateNested()
-  @Type(() => ConsoleCapabilitiesDto)
-  capabilities!: ConsoleCapabilitiesDto;
 }
 
 export class ConsoleSessionDto {
