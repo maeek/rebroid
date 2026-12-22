@@ -8,7 +8,10 @@ import type {
 } from '../settings/contracts/settings-ports';
 import type { PersistedFeatureFlags } from './feature-flag-settings';
 import type { FeatureShutdownHandler } from './contracts/feature-shutdown-handler';
-import type { FeatureSupportProbe } from './contracts/feature-support-probe';
+import type {
+  FeatureSupport,
+  FeatureSupportProbe,
+} from './contracts/feature-support-probe';
 import {
   featureFlagDefinitions,
   type FeatureFlagKey,
@@ -233,6 +236,33 @@ describe('FeatureFlagsService', () => {
       effective: false,
       syncStatus: 'pending',
     });
+  });
+
+  it('reports no failed display synchronization while there is no engine to retry for', async () => {
+    let status: FeatureSupport['status'] = 'missing';
+    const service = await createService(undefined, [
+      {
+        features: ['feature.docker'],
+        probe: () => Promise.resolve({ status, message: '' }),
+      },
+    ]);
+    service.markSynchronization('feature.display-webrtc', 0, 'failed');
+    expect(stateOf(service, 'feature.display-webrtc').syncStatus).toBe(
+      'applied',
+    );
+
+    const changed = jest.fn();
+    service.subscribe(changed);
+    status = 'available';
+    await service.refreshSupport();
+    expect(changed).toHaveBeenCalled();
+    expect(stateOf(service, 'feature.display-webrtc').syncStatus).toBe(
+      'failed',
+    );
+    service.markSynchronization('feature.display-webrtc', 0, 'applied');
+    expect(stateOf(service, 'feature.display-webrtc').syncStatus).toBe(
+      'applied',
+    );
   });
 
   it('uses stable errors for disabled, unknown and duplicate features', async () => {

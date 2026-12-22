@@ -111,6 +111,7 @@ export class DockerSidecarApiService
    * was already running when the orchestrator started and one that restarted
    * on its own and lost its snapshot. An unreachable sidecar stays pending.
    * It also runs while Android is off, because the sidecar keeps running then.
+   * Without an engine only a change is pushed, once.
    */
   @Cron('*/15 * * * * *', {
     name: 'display-sidecar-features',

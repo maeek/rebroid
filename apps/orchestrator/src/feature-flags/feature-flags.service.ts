@@ -40,6 +40,7 @@ import type {
 } from './dto/feature-flags.dto';
 import {
   defaultRuntimeFeatureFlagValues,
+  DOCKER_FEATURE,
   featureFlagDefinitions,
   featureFlagRegistry,
   isFeatureFlagKey,
@@ -830,6 +831,10 @@ export class FeatureFlagsService
     errorCode: string | null;
   } {
     if (featureFlagRegistry[key].owner === 'display') {
+      // Without an engine no device has a viewer, and nothing sends the state to the sidecar again after a failure.
+      const engine = this.probedSupport.get(DOCKER_FEATURE) ?? noProbe;
+      if (!isSupportedStatus(engine.status))
+        return { status: 'applied', errorCode: null };
       const reported = this.reportedSync.get(key);
       return {
         status:
