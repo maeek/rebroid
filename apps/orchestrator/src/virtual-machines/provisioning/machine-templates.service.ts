@@ -6,6 +6,7 @@ import {
   NotFoundException,
   type OnModuleInit,
 } from '@nestjs/common';
+import type { BlueprintVolumeRef } from '@rebroid/libvirt-adapter/contracts';
 import { MachineMetadataStore } from '../metadata/machine-metadata.store';
 import { MachineTemplate } from '../persistence/machine-template.entity';
 import { MachineTemplateRepository } from '../persistence/machine-template.repository';
@@ -102,6 +103,15 @@ const recipeOf = (value: unknown): MachineRecipe => {
   }
 };
 
+/** The volumes a template's machines are made from: its installation image and the disk it clones. */
+const volumesOf = (template: MachineTemplate): BlueprintVolumeRef[] => {
+  // Read as stored: a recipe this release no longer accepts still names them.
+  const { cdrom, disk } = JSON.parse(template.recipe) as MachineRecipe;
+  return [cdrom, disk?.kind === 'clone' ? disk.from : null].filter(
+    (volume) => volume != null,
+  );
+};
+
 /**
  * The templates administrators keep for new machines. Everyone who may
  * create machines sees the enabled ones; only administrators see disabled
@@ -164,6 +174,19 @@ export class MachineTemplatesService implements OnModuleInit {
           record.ownerUserId === userId &&
           !record.hostRemovedAt,
       ).length;
+  }
+
+  /** Whether a template of the host, enabled or not, makes machines from the volume. */
+  usesVolume(hostId: string, volume: BlueprintVolumeRef): boolean {
+    return [...this.templates.values()].some(
+      (template) =>
+        template.hostId === hostId &&
+        volumesOf(template).some(
+          (used) =>
+            used.volume === volume.volume &&
+            used.poolUuid.toLowerCase() === volume.poolUuid.toLowerCase(),
+        ),
+    );
   }
 
   async create(caller: Caller, input: TemplateInput): Promise<TemplateView> {

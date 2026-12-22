@@ -354,15 +354,21 @@ export class MachineProvisioningService
             )
             .map((machine) => machine.name)
         : [];
-      const ownDisk = disk.device === 'disk' && sharedWith.length === 0;
+      const unshared = disk.volume !== null && sharedWith.length === 0;
+      // What a template is made of belongs to every machine made from it later.
+      const ownDisk =
+        disk.volume !== null &&
+        unshared &&
+        disk.device === 'disk' &&
+        !this.templates.usesVolume(ref.hostId, {
+          poolUuid: disk.volume.poolUuid,
+          volume: disk.volume.name,
+        });
       return {
         ...disk,
         sharedWith,
-        deletable:
-          disk.volume !== null &&
-          sharedWith.length === 0 &&
-          (caller.scope === 'all' || disk.device === 'disk'),
-        suggested: disk.volume !== null && ownDisk,
+        deletable: caller.scope === 'all' ? unshared : ownDisk,
+        suggested: ownDisk,
       };
     });
   }

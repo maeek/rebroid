@@ -2,6 +2,7 @@ import {
   LibvirtAdapterError,
   type LibvirtMachineProvisioningPort,
   type MachineRef,
+  type RemovalDisk,
 } from '@rebroid/libvirt-adapter/contracts';
 import {
   InMemoryLibvirt,
@@ -327,15 +328,45 @@ describe('MachineProvisioningService on machines that exist', () => {
   let world: Awaited<ReturnType<typeof openLifecycleWorld>>;
   let removed: { ref: MachineRef; forceOff: boolean }[];
   let service: MachineProvisioningService;
+  let disks: RemovalDisk[];
+
+  const poolUuid = 'aaaaaaaa-1111-1111-1111-111111111111';
+  const templateRecipe = {
+    cdrom: { poolUuid: poolUuid.toUpperCase(), volume: 'installer.iso' },
+    disk: { kind: 'clone', from: { poolUuid, volume: 'golden.qcow2' } },
+  };
+  const diskOf = (name: string): RemovalDisk => ({
+    target: 'vda',
+    device: 'disk',
+    volume: {
+      poolUuid,
+      poolName: 'images',
+      name,
+      capacityBytes: 1,
+      path: `/images/${name}`,
+    },
+    source: `/images/${name}`,
+  });
 
   const open = async (seeds: { id: string; seed: SeedHost }[]) => {
     fake = new InMemoryLibvirt(seeds);
     world = await openLifecycleWorld(fake);
     removed = [];
+    disks = [];
+    const templates = new MachineTemplatesService(
+      {
+        list: () =>
+          Promise.resolve([
+            { id: 't', hostId: 'a', recipe: JSON.stringify(templateRecipe) },
+          ]),
+      } as never,
+      world.store,
+    );
+    await templates.onModuleInit();
     service = new MachineProvisioningService(
       world.changes,
       {
-        removalDisks: () => Promise.resolve([]),
+        removalDisks: () => Promise.resolve(disks),
         remove: (ref: MachineRef, options: { forceOff: boolean }) => {
           removed.push({ ref, forceOff: options.forceOff });
           return Promise.resolve({ deleted: [], failed: [] });
@@ -346,7 +377,7 @@ describe('MachineProvisioningService on machines that exist', () => {
       world.store,
       world.claims,
       world.lifecycle,
-      {} as never,
+      templates,
       {} as never,
       noMachineActionJournal,
     );
@@ -358,6 +389,34 @@ describe('MachineProvisioningService on machines that exist', () => {
     { id: 'a', seed: seedA },
     { id: 'b', seed: seedB },
   ];
+
+  it.each(['installer.iso', 'golden.qcow2'])(
+    'keeps %s, which a template uses, from being deleted by an owner',
+    async (volume) => {
+      await open(both);
+      disks = [diskOf(volume), diskOf('own.qcow2')];
+
+      const plan = await service.removalPlan(
+        alice.caller,
+        lifecycleMachines.web,
+      );
+      expect(plan.map(({ deletable }) => deletable)).toEqual([false, true]);
+      await expect(
+        service.remove(alice, lifecycleMachines.web, {
+          volumes: [{ poolUuid, volume }],
+          forceOff: false,
+        }),
+      ).rejects.toMatchObject({ response: { code: 'volume_not_deletable' } });
+      expect(removed).toEqual([]);
+
+      // An administrator may, but is not led to it.
+      const [shared] = await service.removalPlan(
+        context.caller,
+        lifecycleMachines.web,
+      );
+      expect(shared).toMatchObject({ deletable: true, suggested: false });
+    },
+  );
 
   it('deletes a machine by force while another change of it hangs', async () => {
     await open(both);
