@@ -17,6 +17,7 @@ import {
   configureFastifyPlatform,
   createFastifyAdapter,
 } from './platform/http-platform';
+import { registerRawRoutes } from './raw-routes/register-raw-routes';
 import type { ScheduledTaskDto } from './scheduled-tasks/dto/scheduled-task.dto';
 
 const envKeys = [
@@ -233,6 +234,16 @@ describe('AppModule', () => {
     expect(history.statusCode).toBe(200);
     expect(history.json()).toMatchObject({ items: [] });
 
+    const audit = await get('/api/v1/platform/security-audit');
+    expect(
+      audit.json<{ checks: { id: string }[] }>().checks.map(({ id }) => id),
+    ).toEqual([
+      'kernel_updates',
+      'unprivileged_bpf',
+      'host_virtualization',
+      'vm_console_limits',
+    ]);
+
     const owners = { ownerUserIds: ['alice'] };
     for (const url of [
       '/platform/display-sidecar/sessions/revoke',
@@ -241,6 +252,106 @@ describe('AppModule', () => {
       const response = await post(url, owners);
       expect(response.statusCode).toBe(200);
       expect(response.json()).toEqual({ released: 0 });
+    }
+  });
+
+  it('registers these routes outside Nest and refuses those of a feature that is off', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication<NestFastifyApplication>(
+      createFastifyAdapter(),
+    );
+    await configureFastifyPlatform(app);
+    const fastify = app.getHttpAdapter().getInstance();
+    const routes: string[] = [];
+    fastify.addHook('onRoute', ({ method, url }) => {
+      if (method !== 'HEAD') routes.push(`${String(method)} ${url}`);
+    });
+    await registerRawRoutes(app);
+    const rawRoutes = [...routes].sort();
+    await app.init();
+    expect(rawRoutes).toEqual([
+      'GET /api/v1/automations/runs/events/ws',
+      'GET /api/v1/virtual-machines/events/ws',
+      'GET /backups/transfer/files/:fileName',
+      'GET /console/vm/sessions/:id',
+      'GET /terminal/docker/containers/:id',
+      'POST /backups/transfer/upload',
+      'POST /virtual-machines/transfer/volumes',
+    ]);
+
+    const changed = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/features',
+      headers: { 'x-orchestrator-secret': 'test-secret' },
+      payload: {
+        revision: 0,
+        changes: [
+          { key: 'feature.android', enabled: false },
+          { key: 'feature.docker', enabled: false },
+        ],
+      },
+    });
+    expect(changed.statusCode).toBe(200);
+
+    // Web lets the browser do everything, so only the orchestrator can refuse.
+    const web = jest.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(
+        Response.json({
+          userId: 'alice',
+          accountSessionId: randomUUID(),
+          label: 'Alice',
+        }),
+      ),
+    );
+    const headers = {
+      host: 'rebroid.example.com',
+      origin: 'https://rebroid.example.com',
+      cookie: 'next-auth.session-token=abc',
+    };
+    const closed = (path: string) =>
+      new Promise<[number, string]>((resolve, reject) => {
+        fastify
+          .injectWS(
+            path,
+            { headers },
+            {
+              onInit: (socket) =>
+                socket.once('close', (code, reason) =>
+                  resolve([code, reason.toString()]),
+                ),
+            },
+          )
+          .catch(reject);
+      });
+    try {
+      // Automations and backups are always on; they ask for a token or a session.
+      await expect(
+        closed('/api/v1/virtual-machines/events/ws?token=unknown'),
+      ).resolves.toEqual([1008, 'Virtual machine stream is not authorized.']);
+      await expect(
+        closed(`/console/vm/sessions/${randomUUID()}`),
+      ).resolves.toEqual([1008, 'denied']);
+      await expect(
+        closed(
+          `/terminal/docker/containers/${'a'.repeat(64)}?startedAt=2026-01-01T00:00:00Z`,
+        ),
+      ).resolves.toEqual([1008, 'Docker administration is turned off.']);
+      const upload = await app.inject({
+        method: 'POST',
+        url: `/virtual-machines/transfer/volumes?host=local&pool=${randomUUID()}&name=disk.raw`,
+        headers: {
+          ...headers,
+          'x-rebroid-volume-upload': '1',
+          'content-type': 'application/octet-stream',
+        },
+        payload: Buffer.from('image'),
+      });
+      // No host is connected while virtual machines are off.
+      expect(upload.statusCode).toBe(404);
+    } finally {
+      web.mockRestore();
     }
   });
 

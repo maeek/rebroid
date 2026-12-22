@@ -48,7 +48,6 @@ export class DockerHealthService
     }
   }
 
-  /** Why the engine may not suit Android devices, or null when it suits them or cannot be inspected. */
   async runtimeSuitabilityNote(
     options?: DockerOperationOptions,
   ): Promise<string | null> {

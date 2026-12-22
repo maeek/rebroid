@@ -97,7 +97,9 @@ const vmPlatformModules = [
   "logging",
   "metrics",
   "open-machine-ledger",
+  "raw-routes",
   "scheduled-tasks",
+  "security-audit",
 ];
 const vmImportsOnlyPlatform = [
   {
@@ -121,8 +123,52 @@ const vmImportsOnlyPlatform = [
       pathNot: "(?:\\.spec\\.ts$|/testing/)",
     },
     to: {
-      path: "^apps/orchestrator/src/(?:health|instance-admission|open-machine-ledger|scheduled-tasks)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
+      path: "^apps/orchestrator/src/(?:health|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
     },
+  },
+];
+const backendModules = [
+  "docker",
+  "device-runtime",
+  "display-sidecar-adb",
+  "libvirt",
+  "host-agents",
+];
+// The machine kinds, each with the modules it owns. A new kind adds one entry.
+const kindModules = [["android-apps", "apk"], ["virtual-machines"]];
+const anyKind = { path: orchestratorDomainPath(kindModules.flat()) };
+const kindsRegisterThemselves = [
+  {
+    name: "orchestrator-backends-import-no-kind",
+    severity: "error",
+    from: { path: orchestratorDomainPath(backendModules) },
+    to: anyKind,
+  },
+  ...kindModules.map((kind) => ({
+    name: `orchestrator-${kind[0]}-imports-no-other-kind`,
+    severity: "error",
+    from: { path: orchestratorDomainPath(kind) },
+    to: {
+      path: orchestratorDomainPath(
+        kindModules.filter((other) => other !== kind).flat(),
+      ),
+    },
+  })),
+  {
+    // What a kind adds to these it registers from its own folder.
+    name: "orchestrator-neutral-services-import-no-kind",
+    severity: "error",
+    from: {
+      path: orchestratorDomainPath([
+        "health",
+        "logging",
+        "metrics",
+        "raw-routes",
+        "security-audit",
+        "system-resources",
+      ]),
+    },
+    to: anyKind,
   },
 ];
 const noCrossOrchestratorPersistenceImports = orchestratorDomains.flatMap(
@@ -273,6 +319,7 @@ module.exports = {
     ...noDeviceVmImports,
     ...vmDomainOrder,
     ...vmImportsOnlyPlatform,
+    ...kindsRegisterThemselves,
     {
       name: "orchestrator-ports-do-not-import-adapters",
       severity: "error",

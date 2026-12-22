@@ -1,10 +1,16 @@
-import { Module } from '@nestjs/common';
+import { Inject, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { HealthContributionsModule } from '../health/health-contributions.module';
 import { LibvirtModule } from '../libvirt/libvirt.module';
 import { MetricsModule } from '../metrics/metrics.module';
 import { OpenMachineLedgerModule } from '../open-machine-ledger/open-machine-ledger.module';
+import {
+  RAW_ROUTES,
+  type RawRoutes,
+} from '../raw-routes/contracts/raw-routes.port';
+import { RawRoutesModule } from '../raw-routes/raw-routes.module';
+import { SecurityAuditContributionsModule } from '../security-audit/security-audit-contributions.module';
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { ActivityOutboxSender } from './activity/activity-outbox.sender';
 import { MachineActivityRecorder } from './activity/machine-activity.recorder';
@@ -15,6 +21,7 @@ import { VM_CONSOLE_AUTOMATION } from './contracts/vm-console-automation.port';
 import { VIRTUAL_MACHINE_SETUP_STATE } from './contracts/virtual-machine-setup-state.port';
 import { ConsoleAuthorizationClient } from './console/sessions/console-authorization.client';
 import { ConsoleMetrics } from './console/sessions/console-metrics';
+import { registerConsoleSessionWebSocket } from './console/sessions/console-session-websocket';
 import { ConsoleSessionService } from './console/sessions/console-session.service';
 import { MachineDefinitionController } from './controllers/machine-definition.controller';
 import { MachineDefinitionService } from './definition/machine-definition.service';
@@ -43,6 +50,7 @@ import { VmConsoleRevocationController } from './controllers/vm-console-revocati
 import { VmConsoleSessionsController } from './controllers/vm-console-sessions.controller';
 import { MachinesController } from './controllers/machines.controller';
 import { VirtualMachineSetupStateService } from './hosts/virtual-machine-setup-state.service';
+import { VirtualMachinesSecurityAuditContribution } from './hosts/virtual-machines-security-audit.contribution';
 import { VirtualMachinesHealthContribution } from './hosts/virtual-machines-health.contribution';
 import { InventoryReadModel } from './inventory/inventory-read-model.service';
 import { MACHINE_OWNERSHIP } from './inventory/machine-ownership';
@@ -62,6 +70,7 @@ import { MachineClaimRepository } from './persistence/machine-claim.repository';
 import { MachineMetadata } from './persistence/machine-metadata.entity';
 import { MachineMetadataRepository } from './persistence/machine-metadata.repository';
 import { VolumeUploadAuthorizationService } from './transfer/volume-upload-authorization.service';
+import { registerVolumeUploadRoutes } from './transfer/volume-upload-routes';
 import { VirtualMachineEventStreamService } from './stream/virtual-machine-event-stream.service';
 
 import { MachineTemplate } from './persistence/machine-template.entity';
@@ -80,6 +89,8 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     MetricsModule,
     ScheduledTaskActionsModule,
     OpenMachineLedgerModule,
+    RawRoutesModule,
+    SecurityAuditContributionsModule,
     TypeOrmModule.forFeature([
       MachineMetadata,
       MachineTemplate,
@@ -111,6 +122,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
   ],
   providers: [
     VirtualMachinesHealthContribution,
+    VirtualMachinesSecurityAuditContribution,
     VirtualMachinesFeatureSupportService,
     MachineMetadataRepository,
     MachineMetadataStore,
@@ -156,4 +168,19 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
   ],
   exports: [VM_CONSOLE_AUTOMATION, VIRTUAL_MACHINE_SETUP_STATE],
 })
-export class VirtualMachinesModule {}
+export class VirtualMachinesModule {
+  constructor(
+    @Inject(RAW_ROUTES) routes: RawRoutes[],
+    stream: VirtualMachineEventStreamService,
+    consoles: ConsoleSessionService,
+    authorization: VolumeUploadAuthorizationService,
+    pools: StoragePoolLifecycleService,
+  ) {
+    routes.push(
+      (fastify) => stream.register(fastify),
+      (fastify) => registerConsoleSessionWebSocket(fastify, consoles),
+      (fastify) =>
+        registerVolumeUploadRoutes(fastify, { authorization, pools }),
+    );
+  }
+}

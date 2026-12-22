@@ -17,6 +17,12 @@ import { EXTERNAL_DEVICE_INVENTORY } from './contracts/external-device-inventory
 import { ExternalAndroidDevicesService } from './external/devices/external-android-devices.service';
 import { ExternalAndroidDevicesModule } from './external/external-android-devices.module';
 import { AndroidFeatureShutdownService } from './feature/android-feature-shutdown.service';
+import { AndroidFeatureSupportService } from './feature/android-feature-support.service';
+import { AndroidSecurityAuditContribution } from './feature/android-security-audit.contribution';
+import { AppConfigModule } from '../config/app-config.module';
+import { DockerModule } from '../docker/docker.module';
+import { SecurityAuditContributionsModule } from '../security-audit/security-audit-contributions.module';
+import { SettingsModule } from '../settings/settings.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { AndroidAppsPersistenceModule } from './persistence/android-apps-persistence.module';
 
@@ -38,6 +44,10 @@ const androidAppsAutomationProvider = {
     AndroidAppsRuntimeModule,
     ExternalAndroidDevicesModule,
     FeatureFlagsModule,
+    AppConfigModule,
+    DockerModule,
+    SecurityAuditContributionsModule,
+    SettingsModule,
     AndroidAppsPersistenceModule,
   ],
   controllers: [AndroidAppsController],
@@ -56,6 +66,8 @@ const androidAppsAutomationProvider = {
     },
     InactivityService,
     AndroidFeatureShutdownService,
+    AndroidFeatureSupportService,
+    AndroidSecurityAuditContribution,
   ],
   exports: [
     AndroidAppsService,

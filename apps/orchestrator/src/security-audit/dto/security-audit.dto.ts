@@ -4,7 +4,7 @@ import {
   securityAuditStatuses,
   type SecurityAuditCheckId,
   type SecurityAuditStatus,
-} from '../security-audit-checks';
+} from '../contracts/security-audit-check';
 
 export class SecurityAuditCheckDto {
   @ApiProperty({ enum: securityAuditCheckIds })

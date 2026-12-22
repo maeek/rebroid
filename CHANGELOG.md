@@ -29,6 +29,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - The **Low latency** preset streams at 8 Mbps instead of 16, and is the default where no streaming settings were saved.
 - The display sidecar is limited to 4 GB of memory, 4 CPUs and 4096 processes in `deploy/compose.yaml`.
 - While the Docker feature is off, maintenance tasks that clean up Docker or measure volumes are hidden and do not run. This includes the nightly **Prune Docker images** task, which used to run whenever the engine was there.
+- The security audit lists the Android checks only while Android is on, and the container engine checks only where there is an engine.
 - Rebroid starts the display sidecar when Android is on or gets turned on, and no longer at every start. Turning Android off leaves it running.
 
 ### Fixed
@@ -40,6 +41,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - The overview, system health and service logs no longer fail when there is no container engine or it does not answer. Docker pages then say that the engine is unavailable.
 - System health no longer checks a container engine the deployment does not have, or the display service and device runtime while Android is off, and no longer counts them as failures.
 - Ending the viewer sessions of a disabled or deleted account now completes while Android is off. It used to be retried forever.
+- Container terminals are refused, and open ones close, while the Docker feature is off.
 - Where the Docker socket is missing, Rebroid no longer keeps trying to reach the container engine and the display sidecar. It uses them again within about a minute after the socket appears.
 
 ## v0.8.0 - 2026-12-16

@@ -17,6 +17,8 @@ import {
   DOCKER_CONTAINER_LIFECYCLE,
   type DockerContainerLifecyclePort,
 } from '../../../docker/contracts/docker-container-lifecycle.port';
+import { DOCKER_FEATURE } from '../../../feature-flags/feature-flag.registry';
+import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import type { DockerTerminalIdentity } from './docker-terminal-authorization.service';
 import {
   monitorDockerTerminalSession,
@@ -41,6 +43,7 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
     @Inject(DOCKER_CONTAINER_LIFECYCLE)
     private readonly containers: DockerContainerLifecyclePort,
     private readonly applications: AndroidAppsFacadeService,
+    private readonly features: FeatureFlagsService,
   ) {}
 
   async beforeApplicationShutdown() {
@@ -55,6 +58,10 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
     identity: DockerTerminalIdentity,
     reauthorize: ReauthorizeDockerTerminal,
   ) {
+    if (!this.features.isEnabled(DOCKER_FEATURE)) {
+      socket.close(1008, 'Docker administration is turned off.');
+      return;
+    }
     if (
       this.sessions.size >= 16 ||
       [...this.sessions.values()].filter((id) => id === identity.userId)
@@ -77,7 +84,8 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
       socket,
       controller,
       identity,
-      reauthorize,
+      async (recheck) =>
+        this.features.isEnabled(DOCKER_FEATURE) ? reauthorize(recheck) : null,
     );
 
     let opened = false;

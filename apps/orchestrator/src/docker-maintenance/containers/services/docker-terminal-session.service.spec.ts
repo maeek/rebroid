@@ -4,6 +4,7 @@ import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import type { AndroidAppsFacadeService } from '../../../android-apps/services/android-apps-facade.service';
 import type { DockerContainerLifecyclePort } from '../../../docker/contracts/docker-container-lifecycle.port';
+import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { DockerTerminalSessionService } from './docker-terminal-session.service';
 
 const identity = { userId: 'user-1', accountSessionId: 'session-1' };
@@ -49,10 +50,12 @@ function setup() {
       operation: () => Promise<void>,
     ) => operation(),
   );
+  const isEnabled = jest.fn().mockReturnValue(true);
   const service = new DockerTerminalSessionService(
     { open },
     { inspectContainer } as unknown as DockerContainerLifecyclePort,
     { withPlatformContainerTerminal } as unknown as AndroidAppsFacadeService,
+    { isEnabled } as unknown as FeatureFlagsService,
   );
   const reauthorize = jest.fn().mockResolvedValue(identity);
   return {
@@ -63,6 +66,7 @@ function setup() {
     inspectContainer,
     withPlatformContainerTerminal,
     reauthorize,
+    isEnabled,
     ready,
     connect: (user?: string) =>
       service.connect(
@@ -97,6 +101,32 @@ describe('DockerTerminalSessionService', () => {
     expect(session.close).toHaveBeenCalledTimes(1);
     expect(session.socket.eventNames()).toEqual([]);
     expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('opens nothing while the Docker feature is off', async () => {
+    const session = setup();
+    session.isEnabled.mockReturnValue(false);
+    await session.connect();
+    expect(session.socket.close).toHaveBeenCalledWith(
+      1008,
+      'Docker administration is turned off.',
+    );
+    expect(session.inspectContainer).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('closes an open terminal when the Docker feature is turned off', async () => {
+    const session = setup();
+    const connected = session.connect();
+    await session.ready;
+    session.isEnabled.mockReturnValue(false);
+    await jest.advanceTimersByTimeAsync(5_000);
+    await connected;
+    expect(session.socket.close).toHaveBeenCalledWith(
+      1008,
+      'Terminal access was revoked.',
+    );
+    expect(session.close).toHaveBeenCalledTimes(1);
   });
 
   it('cancels stalled setup before opening a shell', async () => {
