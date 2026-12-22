@@ -214,7 +214,6 @@ export type PreviewState =
 const session = (state: PreviewState): ConsoleSession => ({
   url: previewUrl,
   capabilities: { control: state !== 'view-only', clipboard: state !== 'view-only' },
-  clipboard: 'agent-connected',
   pointer: 'tablet'
 })
 

@@ -53,6 +53,8 @@ type ConsoleToolbarProps = {
   onPin?: () => void
   onSendChord: (chord: ConsoleChord) => void
   onSendClipboard: (text: string) => void
+  /** Reads the clipboard's state again while its panel is open. */
+  onRefreshClipboard?: () => Promise<unknown>
   onScaling: (mode: ConsoleScalingMode) => void
   onToggleFullscreen: () => void
   onKeyboard: () => void
@@ -103,6 +105,7 @@ export const ConsoleToolbar = ({
   onPin,
   onSendChord,
   onSendClipboard,
+  onRefreshClipboard,
   onScaling,
   onToggleFullscreen,
   onKeyboard,
@@ -178,6 +181,7 @@ export const ConsoleToolbar = ({
           canSend={!viewOnly}
           received={clipboardReceived}
           onSend={onSendClipboard}
+          onRefresh={onRefreshClipboard}
         />
       </ConsoleToolbarPanel>
       {!desktop && control ? (

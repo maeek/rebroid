@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover'
 import { getBaseChildren, getBaseRender } from '@/components/ui/base-render'
 import { popupFadeClassName } from '@/components/ui/feedback-motion'
+import { usePortalContainer } from '@/components/ui/portal-container'
 import { floatingLayerClassName, menuSurfaceClassName, triggerResetClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 
@@ -44,7 +45,7 @@ const PopoverContent = React.forwardRef<
     { className, align = 'center', collisionAvoidance, collisionPadding, side = 'bottom', sideOffset = 4, ...props },
     ref
   ) => (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal container={usePortalContainer()}>
       <PopoverPrimitive.Positioner
         align={align}
         className={floatingLayerClassName}

@@ -11,7 +11,10 @@ const generatedContracts = new Set([
 // workspace that may consume it.
 const standaloneProtocolPackages = new Map([
   ["@rebroid/libvirt-rpc", new Set(["@rebroid/libvirt-adapter"])],
-  ["@rebroid/rfb", new Set(["@rebroid/libvirt-adapter", "rebroid-orchestrator"])],
+  [
+    "@rebroid/rfb",
+    new Set(["@rebroid/libvirt-adapter", "rebroid-orchestrator", "rebroid-web"]),
+  ],
   [
     "@rebroid/libvirt-adapter",
     new Set(["rebroid-orchestrator", "rebroid-host-agent"]),

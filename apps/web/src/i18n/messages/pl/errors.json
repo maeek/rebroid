@@ -115,7 +115,7 @@
     "open_machine_quota_exceeded": "Osiągnięto limit otwartych maszyn. Uruchomione urządzenia wliczają się do limitu.",
     "console_unavailable_state": "Konsola jest niedostępna w obecnym stanie maszyny.",
     "console_setup_required": "Maszyna wymaga konfiguracji konsoli, zanim konsola się otworzy.",
-    "console_restart_required": "Konfiguracja konsoli zaczyna działać przy następnym uruchomieniu maszyny.",
+    "console_restart_required": "Konfiguracja konsoli zadziała po wyłączeniu i uruchomieniu maszyny.",
     "console_unreachable": "Nie udało się połączyć z konsolą na hoście.",
     "definition_conflict": "Maszyna zmieniła się od czasu wczytania. Wczytaj jej sprzęt ponownie i zastosuj zmiany jeszcze raz.",
     "snapshot_exists": "Maszyna ma już migawkę o tej nazwie. Wybierz inną nazwę.",

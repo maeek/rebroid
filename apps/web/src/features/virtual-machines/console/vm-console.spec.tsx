@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
@@ -13,7 +13,9 @@ import type { ConsolePlayerProps } from '@/shared/ui/console-player/console-play
 const mocks = vi.hoisted(() => ({
   props: [] as unknown[],
   run: vi.fn(),
-  setUpConsole: vi.fn()
+  setUpConsole: vi.fn(),
+  shutdownInFlight: vi.fn(),
+  shutdownExpired: vi.fn()
 }))
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
@@ -21,13 +23,15 @@ vi.mock('@/hooks/use-virtual-machine-action-runner', () => ({
   useVirtualMachineActionRunner: () => ({
     run: mocks.run,
     setUpConsole: mocks.setUpConsole,
-    pending: () => undefined
+    pending: () => undefined,
+    shutdownInFlight: mocks.shutdownInFlight,
+    shutdownExpired: mocks.shutdownExpired
   })
 }))
 vi.mock('@/shared/ui/console-player/console-player', () => ({
   ConsolePlayer: (props: ConsolePlayerProps) => {
     mocks.props.push(props)
-    return <div data-testid='player' />
+    return <div data-testid='player'>{props.children}</div>
   }
 }))
 
@@ -134,13 +138,35 @@ describe('VmConsole', () => {
     expect(props.blockActions?.['setup-required']).toEqual([])
   })
 
-  it('blocks a machine that applies its setup at the next start and offers Reboot', () => {
-    const props = renderConsole(
-      detail('running', consoleInfo({ vnc: { state: 'restart-required', reason: null, hasPassword: null } }))
-    )
-    expect(props.block).toBe('restart-required')
-    props.blockActions?.['restart-required']?.[0]?.onClick?.()
-    expect(mocks.run).toHaveBeenCalledWith({ hostId, uuid }, 'reboot')
+  describe('with a setup that waits for a shutdown and start', () => {
+    const waiting = (state = 'running') =>
+      detail(state, consoleInfo({ vnc: { state: 'restart-required', reason: null, hasPassword: null } }))
+    const labels = (props: ConsolePlayerProps) => props.blockActions?.['restart-required']?.map(action => action.label)
+
+    it('asks, then shuts the machine down', () => {
+      const props = renderConsole(waiting())
+      expect(props.block).toBe('restart-required')
+      expect(labels(props)).toEqual(['Shut down'])
+      act(() => props.blockActions?.['restart-required']?.[0]?.onClick?.())
+      expect(mocks.run).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Shut down' }))
+      expect(mocks.run).toHaveBeenCalledWith({ hostId, uuid }, 'shutdown')
+    })
+
+    it('waits for the shutdown, and offers Force off when it does not finish', () => {
+      mocks.shutdownInFlight.mockReturnValue(true)
+      expect(renderConsole(waiting()).blockActions?.['restart-required']).toMatchObject([{ pending: true }])
+      mocks.shutdownInFlight.mockReturnValue(false)
+      mocks.shutdownExpired.mockReturnValue(true)
+      expect(labels(renderConsole(waiting()))).toEqual(['Shut down', 'Force off…'])
+      expect(labels(renderConsole(waiting('shutting-down')))).toEqual(['Force off…'])
+      expect(labels(renderConsole(waiting('shutting-down'), viewer))).toEqual([])
+    })
+
+    it('offers nothing without the permission to stop, or for a paused machine', () => {
+      expect(labels(renderConsole(waiting(), viewer))).toEqual([])
+      expect(labels(renderConsole(waiting('paused')))).toEqual([])
+    })
   })
 
   it('blocks an unreachable console without an action', () => {

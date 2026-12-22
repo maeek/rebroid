@@ -2,14 +2,16 @@
 
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import RFB from '@novnc/novnc'
-import { keysymOfCharacter, type ConsoleChord, type ConsoleKey } from './console-keys'
+import { consoleTextChords } from './console-text'
+import type { ConsoleChord, ConsoleKey } from './console-keys'
 import type { ConsoleScalingMode } from './console-session'
+import type { VirtualMachineKeyboardLayout } from '@/shared/contracts/virtual-machines'
 
 export type ConsoleScreenHandle = {
   /** Presses a chord: every key down in order, then up in reverse. */
   sendChord: (chord: ConsoleChord) => void
-  /** Types text, one key press per character. */
-  sendText: (text: string) => void
+  /** Types text on a guest with this keyboard layout. Returns the characters the layout has no key for. */
+  sendText: (text: string, layout: VirtualMachineKeyboardLayout) => string
   /** Presses and releases one key. */
   tapKey: (key: ConsoleKey) => void
   pasteClipboard: (text: string) => void
@@ -20,6 +22,20 @@ export type ConsoleScreenHandle = {
 
 const socketClosed = 3
 
+/**
+ * noVNC copies between the browser's and the guest's clipboard by itself where the browser allows it, and then reports
+ * no received text. It has no option for that, so this gives it the answer of a browser that does not allow it.
+ */
+const turnOffClipboardSync = (rfb: RFB) => {
+  const { _asyncClipboard: sync } = rfb as unknown as { _asyncClipboard?: { _isAvailable: boolean | null } }
+  if (sync) sync._isAvailable = false
+}
+
+const press = (rfb: RFB, chord: ConsoleChord) => {
+  for (const { keysym, code } of chord) rfb.sendKey(keysym, code, true)
+  for (const { keysym, code } of [...chord].reverse()) rfb.sendKey(keysym, code, false)
+}
+
 type ConsoleScreenProps = {
   /** The handle for input and clipboard. A prop rather than `ref`, which `next/dynamic` does not forward. */
   handle: Ref<ConsoleScreenHandle>
@@ -28,7 +44,8 @@ type ConsoleScreenProps = {
   viewOnly: boolean
   scaling: ConsoleScalingMode
   onConnected: () => void
-  onClosed: (event: { code: number; reason: string }) => void
+  /** `focused` says whether the screen had the keyboard focus. */
+  onClosed: (event: { reason: string; focused: boolean }) => void
   onClipboard: (text: string) => void
 }
 
@@ -55,8 +72,14 @@ const ConsoleScreen = ({ handle, url, viewOnly, scaling, onConnected, onClosed, 
 
     const start = () => {
       const socket = new WebSocket(url)
+      // Before noVNC's own listener, which removes the canvas and the focus with it.
+      let focused = false
+      socket.addEventListener('close', () => {
+        focused = element.contains(document.activeElement)
+      })
       const rfb = new RFB(element, socket, { shared: true })
       client.current = rfb
+      turnOffClipboardSync(rfb)
       rfb.background = 'rgb(0, 0, 0)'
       rfb.showDotCursor = true
       rfb.viewOnly = options.current.viewOnly
@@ -70,7 +93,7 @@ const ConsoleScreen = ({ handle, url, viewOnly, scaling, onConnected, onClosed, 
         if (live) callbacks.current.onClipboard(event.detail.text)
       }
       const closed = (event: CloseEvent) => {
-        if (live) callbacks.current.onClosed({ code: event.code, reason: event.reason })
+        if (live) callbacks.current.onClosed({ reason: event.reason, focused })
       }
       rfb.addEventListener('connect', connected)
       rfb.addEventListener('clipboard', clipboard)
@@ -107,18 +130,14 @@ const ConsoleScreen = ({ handle, url, viewOnly, scaling, onConnected, onClosed, 
     handle,
     () => ({
       sendChord: chord => {
-        const rfb = client.current
-        if (!rfb) return
-        for (const { keysym, code } of chord) rfb.sendKey(keysym, code, true)
-        for (const { keysym, code } of [...chord].reverse()) rfb.sendKey(keysym, code, false)
+        if (client.current) press(client.current, chord)
       },
-      sendText: text => {
+      sendText: (text, layout) => {
         const rfb = client.current
-        if (!rfb) return
-        for (const character of text) {
-          if (character === '\n') rfb.sendKey(0xff0d, 'Enter')
-          else rfb.sendKey(keysymOfCharacter(character), null)
-        }
+        if (!rfb) return ''
+        const { chords, untyped } = consoleTextChords(text, layout)
+        for (const chord of chords) press(rfb, chord)
+        return untyped
       },
       tapKey: ({ keysym, code }) => client.current?.sendKey(keysym, code),
       pasteClipboard: text => client.current?.clipboardPasteFrom(text),

@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { Drawer as DrawerPrimitive } from '@base-ui/react/drawer'
 import { getBaseChildren, getBaseRender } from '@/components/ui/base-render'
+import { usePortalContainer } from '@/components/ui/portal-container'
 import { dialogSurfaceClassName, overlayClassName, triggerResetClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { useModalBack } from './use-modal-back'
@@ -62,7 +63,7 @@ const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Popup>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Popup> & { backdropClassName?: string }
 >(({ className, backdropClassName, children, ...props }, ref) => (
-  <DrawerPortal>
+  <DrawerPortal container={usePortalContainer()}>
     <DrawerOverlay className={backdropClassName} />
     {/* Clipping keeps the translated popup from turning its viewport into a scroll container during a swipe. */}
     <DrawerPrimitive.Viewport className='pointer-events-none fixed inset-0 z-50 flex items-end overflow-clip'>

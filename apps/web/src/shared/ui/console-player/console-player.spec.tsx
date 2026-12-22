@@ -29,7 +29,6 @@ const context = new Proxy(
 const session = (overrides: Partial<ConsoleSession> = {}): ConsoleSession => ({
   url: 'wss://rebroid.test/console/vm/sessions/5f2c8d1e-7a3b-4c4d-8e5f-6a7b8c9d0e1f',
   capabilities: { control: true, clipboard: true },
-  clipboard: 'agent-connected',
   pointer: 'tablet',
   ...overrides
 })
@@ -136,7 +135,6 @@ describe('ConsolePlayer connection', () => {
     ['unavailable', 'host-too-old', "The host's libvirt is older than 8.4, so the clipboard is unavailable."]
   ] as const)('says why the clipboard is unavailable when it is %s (%s)', async (state, reason, text) => {
     const { player } = renderPlayer({
-      createSession: vi.fn().mockResolvedValue(session({ clipboard: state })),
       clipboard: { state, reason }
     })
     await connected(player)
@@ -204,7 +202,7 @@ describe('ConsolePlayer states', () => {
   it.each([
     ['stopped', 'The virtual machine is stopped.'],
     ['setup-required', 'The console needs setup.'],
-    ['restart-required', 'Console setup applies at the next start.'],
+    ['restart-required', 'Console setup applies when the machine is shut down and started.'],
     ['unreachable', 'The console socket is outside the mounted directories.'],
     ['forwarding-refused', 'The host refused the console channel.'],
     ['session-limit', 'Too many open consoles.']
@@ -247,7 +245,7 @@ describe('ConsolePlayer states', () => {
     ['console_session_limit', 'Too many open consoles.'],
     ['console_forwarding_refused', 'The host refused the console channel.'],
     ['console_setup_required', 'The console needs setup.'],
-    ['console_restart_required', 'Console setup applies at the next start.'],
+    ['console_restart_required', 'Console setup applies when the machine is shut down and started.'],
     ['console_unreachable', 'The console socket is outside the mounted directories.'],
     ['console_unavailable_state', 'The virtual machine is stopped.']
   ])('turns a refused mint (%s) into its state', async (code, title) => {
@@ -268,7 +266,7 @@ describe('ConsolePlayer states', () => {
   })
 
   it('shows another mint failure with a retry', async () => {
-    renderPlayer({ createSession: vi.fn().mockRejectedValue(new Error('boom')) })
+    renderPlayer({ createSession: vi.fn().mockRejectedValue(mintFailure('errors.action.failed')) })
     expect(await screen.findByText('The console could not be opened.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
   })
@@ -325,10 +323,8 @@ describe('ConsolePlayer closes', () => {
     ['machine_stopped', 1000, 'The virtual machine stopped.', true],
     ['idle', 1000, 'The console closed after being idle.', true],
     ['expired', 1000, 'The console session reached its time limit.', true],
-    ['closed', 1000, 'The console was closed.', true],
     ['revoked', 1008, 'Access to this console was withdrawn.', false],
-    ['denied', 1008, 'The console refused this connection.', false],
-    ['upstream_failed', 1011, 'The console of the virtual machine could not be reached.', true],
+    ['denied', 1008, 'Rebroid refused this console connection.', false],
     [
       'console_auth_unsupported',
       1011,
@@ -336,13 +332,71 @@ describe('ConsolePlayer closes', () => {
       true
     ],
     ['protocol_error', 1011, 'The console connection ended after a protocol error.', true],
-    ['limit', 1013, 'Too many consoles are open.', true],
-    ['slow_client', 1013, 'The console closed because the browser did not keep up with the screen.', true],
-    ['', 1006, 'The console connection was lost.', true]
+    ['limit', 1013, 'Too many consoles are open.', true]
   ])('shows the text for %s and offers Reconnect only when allowed', async (reason, code, text, reconnects) => {
     await closeWith(code, reason)
     expect(await screen.findByText(text)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Reconnect' }) !== null).toBe(reconnects)
+  })
+
+  it.each([
+    ['closed', 1000, 'The console was closed.'],
+    ['upstream_failed', 1011, 'The console of the virtual machine could not be reached.'],
+    ['slow_client', 1013, 'The console closed because the browser did not keep up with the screen.'],
+    ['unverified', 1013, 'Rebroid could not check the access to this console.'],
+    ['', 1006, 'The console connection was lost.']
+  ])('reconnects after %s and says why', async (reason, code, text) => {
+    const { player, createSession } = await closeWith(code, reason)
+    expect(screen.getByText('Reconnecting to the console')).toBeInTheDocument()
+    expect(screen.getByText(text)).toBeInTheDocument()
+    await connected(player)
+    expect(createSession).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText('Reconnecting to the console')).not.toBeInTheDocument()
+  })
+
+  it('reconnects at once on request, or not at all once cancelled', async () => {
+    const { player, createSession } = await closeWith(1006, '')
+    fireEvent.click(screen.getByRole('button', { name: 'Reconnect now' }))
+    expect(createSession).toHaveBeenCalledTimes(2)
+    await connected(player)
+    act(() => FakeConsoleSocket.last.serverClose(1006, ''))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText('The console is disconnected.')).toBeInTheDocument()
+  })
+
+  const canvasOf = (player: () => HTMLElement) =>
+    // eslint-disable-next-line testing-library/no-node-access -- noVNC's canvas has no role.
+    player().querySelector('canvas')
+
+  it('gives the focus back to the screen that had it', async () => {
+    const { player } = renderPlayer()
+    await connected(player)
+    canvasOf(player)?.focus()
+    act(() => FakeConsoleSocket.last.serverClose(1006, ''))
+    expect(document.body).toHaveFocus()
+    await connected(player)
+    expect(canvasOf(player)).toHaveFocus()
+  })
+
+  it('leaves the focus alone when the screen did not have it, or the user moved it since', async () => {
+    const { player } = await closeWith(1006, '')
+    await connected(player)
+    expect(document.body).toHaveFocus()
+
+    canvasOf(player)?.focus()
+    act(() => FakeConsoleSocket.last.serverClose(1006, ''))
+    const keyboard = screen.getByLabelText('Keyboard')
+    keyboard.focus()
+    await connected(player)
+    expect(keyboard).toHaveFocus()
+  })
+
+  it('reconnects in the mini-player too, with the same actions', async () => {
+    const { player } = await closeWith(1006, '', { variant: 'mini' })
+    expect(screen.getByText('Reconnecting to the console')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reconnect now' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    await connected(player)
   })
 
   it('never reconnects by itself after idle, revoked or denied', async () => {
@@ -361,32 +415,132 @@ describe('ConsolePlayer closes', () => {
     expect(createSession).toHaveBeenCalledTimes(2)
   })
 
-  it('reconnects after the machine stopped once the stream reports it running again', async () => {
-    const createSession = vi.fn().mockResolvedValue(session())
-    const props = {
-      createSession,
-      clipboard: { state: 'agent-connected', reason: null } as const,
-      capabilities: { control: true, clipboard: true }
-    }
-    const { player, rerender } = renderPlayer({ createSession })
-    await connected(player)
-    act(() => FakeConsoleSocket.last.serverClose(1000, 'machine_stopped'))
-    await screen.findByText('The virtual machine stopped.')
-    const view = (machineRunning: boolean) => (
-      <TooltipProvider>
-        <ConsolePlayer
-          {...props}
-          machineRunning={machineRunning}
-        />
-      </TooltipProvider>
-    )
-    rerender(view(true))
-    expect(createSession).toHaveBeenCalledTimes(1)
-    rerender(view(false))
-    expect(createSession).toHaveBeenCalledTimes(1)
-    rerender(view(true))
+  it('reconnects after the machine stopped and started, without having seen it stopped', async () => {
+    const { player, createSession } = await closeWith(1000, 'machine_stopped')
+    expect(screen.getByText('The virtual machine stopped.')).toBeInTheDocument()
     await connected(player)
     expect(createSession).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('ConsolePlayer input', () => {
+  const type = (text: string) => fireEvent.input(screen.getByLabelText('Keyboard'), { target: { value: text } })
+  const keysyms = () =>
+    FakeConsoleSocket.server.messages.flatMap(message =>
+      message.type === 'keyEvent' || message.type === 'qemuExtendedKeyEvent' ? [message.keysym] : []
+    )
+
+  it('types text from the on-screen keyboard with Shift', async () => {
+    const { player } = renderPlayer({ keyboardLayout: 'us' })
+    await connected(player)
+    type('P')
+    await waitFor(() => expect(keysyms()).toEqual([0xffe1, 0x50, 0x50, 0xffe1]))
+  })
+
+  it('names the characters the layout cannot type and types the others', async () => {
+    const { player } = renderPlayer({ keyboardLayout: 'us' })
+    await connected(player)
+    type('€a')
+    expect(screen.getByText('Not typed, because the keyboard layout has no key for it: €')).toBeInTheDocument()
+    await waitFor(() => expect(keysyms()).toEqual([0x61, 0x61]))
+    type('b')
+    expect(screen.queryByText(/Not typed/)).not.toBeInTheDocument()
+  })
+
+  it('drops the characters it could not type when the keyboard closes or the session ends', async () => {
+    const { player } = renderPlayer({ createSession: vi.fn(() => Promise.resolve(session())) })
+    await connected(player)
+    type('€')
+    expect(screen.getByText(/Not typed/)).toBeInTheDocument()
+    fireEvent.blur(screen.getByLabelText('Keyboard'))
+    expect(screen.queryByText(/Not typed/)).not.toBeInTheDocument()
+
+    type('€')
+    act(() => FakeConsoleSocket.last.serverClose(1006, ''))
+    expect(screen.queryByText(/Not typed/)).not.toBeInTheDocument()
+    await connected(player)
+    expect(screen.queryByText(/Not typed/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the relative pointer notice while it reconnects', async () => {
+    const createSession = vi
+      .fn()
+      .mockResolvedValueOnce(session({ pointer: 'relative-only' }))
+      .mockReturnValue(new Promise(() => undefined))
+    const { player } = renderPlayer({ createSession })
+    await connected(player)
+    act(() => FakeConsoleSocket.last.serverClose(1011, 'upstream_failed'))
+    expect(screen.getByText('Reconnecting to the console')).toBeInTheDocument()
+    expect(screen.getByText(/reads only relative pointer movement/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText(/reads only relative pointer movement/)).not.toBeInTheDocument()
+  })
+
+  it('says when the guest reads only relative pointer movement, except in the mini-player', async () => {
+    const createSession = () => Promise.resolve(session({ pointer: 'relative-only' }))
+    const text = /reads only relative pointer movement/
+    const inline = renderPlayer({ createSession })
+    await connected(inline.player)
+    expect(screen.getByText(text)).toBeInTheDocument()
+    inline.unmount()
+    const mini = renderPlayer({ createSession, variant: 'mini' })
+    await connected(mini.player)
+    expect(screen.queryByText(text)).not.toBeInTheDocument()
+  })
+})
+
+describe('ConsolePlayer clipboard panel', () => {
+  it('leaves the browser clipboard alone and shows received text where noVNC could sync it', async () => {
+    const readText = vi.fn().mockResolvedValue('secret')
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText, writeText } })
+    Object.defineProperty(navigator, 'permissions', {
+      configurable: true,
+      value: { query: () => Promise.resolve({ state: 'granted' }) }
+    })
+    const { player } = renderPlayer()
+    await connected(player)
+    // eslint-disable-next-line testing-library/no-node-access -- noVNC's canvas has no role.
+    fireEvent.focus(player().querySelector('canvas')!)
+    FakeConsoleSocket.server.sendServerCutText('from the guest')
+    fireEvent.click(screen.getByRole('button', { name: 'Clipboard' }))
+    expect(await screen.findByText('from the guest')).toBeInTheDocument()
+    expect(readText).not.toHaveBeenCalled()
+    expect(writeText).not.toHaveBeenCalled()
+  })
+
+  it('reads the clipboard state again while the panel is open', async () => {
+    const onRefreshClipboard = vi.fn().mockResolvedValue(undefined)
+    const { player } = renderPlayer({ onRefreshClipboard })
+    await connected(player)
+    expect(onRefreshClipboard).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Clipboard' }))
+    await waitFor(() => expect(onRefreshClipboard).toHaveBeenCalled())
+  })
+})
+
+describe('ConsolePlayer in fullscreen', () => {
+  const setFullscreen = (element: Element | null) => {
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: element })
+    fireEvent(document, new Event('fullscreenchange'))
+  }
+
+  it('opens its panels and menus inside the fullscreen element', async () => {
+    const { player } = renderPlayer()
+    await connected(player)
+    setFullscreen(player())
+    fireEvent.click(screen.getByRole('button', { name: 'Send keys' }))
+    expect(player()).toContainElement(await screen.findByRole('button', { name: 'Ctrl+Alt+Del' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send keys' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Fit' }))
+    expect(player()).toContainElement(await screen.findByRole('menuitemradio', { name: '1:1' }))
+  })
+
+  it('opens them on the page otherwise', async () => {
+    const { player } = renderPlayer()
+    await connected(player)
+    fireEvent.click(screen.getByRole('button', { name: 'Send keys' }))
+    expect(player()).not.toContainElement(await screen.findByRole('button', { name: 'Ctrl+Alt+Del' }))
   })
 })
 

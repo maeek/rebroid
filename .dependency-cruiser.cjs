@@ -178,11 +178,12 @@ module.exports = {
       // The VM domain owns the console pipe and its fake RFB server wiring. The
       // adapter's console runs the security handshake (the VNC password never
       // leaves it) and its fake and contract suite speak RFB; the console
-      // integration suites speak it to a real QEMU.
+      // integration suites speak it to a real QEMU. The web console player
+      // types with its keyboard layouts and tests against its fake server.
       name: "rfb-only-through-orchestrator-virtual-machines",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/src/virtual-machines/|web/src/shared/ui/console-player/[^/]+\\.test-support\\.ts$)|packages/(?!rfb/|libvirt-adapter/src/(?:console|testing|integration)/))",
+        path: "^(?:apps/(?!orchestrator/src/virtual-machines/|web/src/shared/ui/console-player/(?:console-text|[^/]+\\.test-support)\\.ts$)|packages/(?!rfb/|libvirt-adapter/src/(?:console|testing|integration)/))",
       },
       to: { path: "^(?:packages/rfb/|@rebroid/rfb(?:/|$))" },
     },

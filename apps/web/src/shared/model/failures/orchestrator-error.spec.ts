@@ -46,7 +46,7 @@ describe('orchestrator error catalog', () => {
 
   it('words machine, console and host failures in its own copy', () => {
     expect(orchestratorErrorMessage('console_restart_required', 'Restart the machine.')).toBe(
-      "Console setup applies at the machine's next start."
+      'Console setup applies when the machine is shut down and started.'
     )
     expect(orchestratorErrorMessage('open_machine_quota_exceeded', 'Limit 2')).toBe('Open machine limit reached.')
     expect(orchestratorErrorMessage('host_unavailable', 'agent on kvm1.internal refused')).toBe(

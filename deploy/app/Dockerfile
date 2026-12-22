@@ -46,14 +46,16 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/core/package.json packages/core/package.json
 COPY packages/orchestrator-contracts/package.json packages/orchestrator-contracts/package.json
+COPY packages/rfb/package.json packages/rfb/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter rebroid-web... --frozen-lockfile
 
 FROM web-deps AS web-build
 WORKDIR /workspace/apps/web
-# Workspace packages are symlinked; Next compiles @rebroid/core from source.
+# Workspace packages are symlinked; Next compiles @rebroid/core and @rebroid/rfb from source.
 # The cache mount keeps Turbopack's build cache between builds.
 COPY packages/core /workspace/packages/core
 COPY packages/orchestrator-contracts /workspace/packages/orchestrator-contracts
+COPY packages/rfb /workspace/packages/rfb
 COPY apps/web ./
 RUN --mount=type=cache,target=/workspace/apps/web/.next/cache \
   pnpm build

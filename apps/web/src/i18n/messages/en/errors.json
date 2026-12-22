@@ -115,7 +115,7 @@
     "open_machine_quota_exceeded": "Open machine limit reached. Running devices count towards it.",
     "console_unavailable_state": "The console is not available in the machine's current state.",
     "console_setup_required": "The machine needs console setup before its console can open.",
-    "console_restart_required": "Console setup applies at the machine's next start.",
+    "console_restart_required": "Console setup applies when the machine is shut down and started.",
     "console_unreachable": "The console could not be reached on the host.",
     "definition_conflict": "The machine changed since you loaded it. Reload its hardware and apply your changes again.",
     "snapshot_exists": "The machine already has a snapshot with this name. Choose another name.",

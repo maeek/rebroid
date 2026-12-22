@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
@@ -8,9 +8,11 @@ import {
   type VirtualMachineActionRunner
 } from '@/hooks/use-virtual-machine-action-runner'
 import { sendBff } from '@/lib/http/bff'
+import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import {
   isVirtualMachineInactive,
-  isVirtualMachineRunning
+  isVirtualMachineRunning,
+  virtualMachinePowerActions
 } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import {
@@ -19,6 +21,11 @@ import {
   readVirtualMachines
 } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { ConsolePlayer, type ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
+import {
+  ConfirmVirtualMachineActionDialog,
+  type ConfirmedVirtualMachineAction
+} from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
+import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
 import { useVirtualMachineConsoleInfo, virtualMachineRoute } from './use-console-info'
 import type { VirtualMachineConsoleSession, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { ConsoleAutomationStates } from '@/shared/model/virtual-machines/virtual-machine-cache'
@@ -81,6 +88,8 @@ const VmConsoleBody = ({
   className
 }: Required<Pick<VmConsoleProps, 'runner'>> & Omit<VmConsoleProps, 'runner'>) => {
   const t = useTranslations('virtualMachines.console')
+  const powerLabel = useVirtualMachineActionLabels()
+  const [confirming, setConfirming] = useState<ConfirmedVirtualMachineAction | null>(null)
   const target = useMemo(() => ({ hostId, uuid }), [hostId, uuid])
 
   const list = useQuery({
@@ -122,6 +131,19 @@ const VmConsoleBody = ({
   else if (consoleInfo.vnc.state === 'restart-required') block = 'restart-required'
   else if (consoleInfo.vnc.state === 'unreachable') block = 'unreachable'
 
+  // A reboot keeps the same QEMU process, so only a shutdown and a start apply the console setup.
+  const shutDownActions: StateViewAction[] = []
+  const powerActions = virtualMachinePowerActions(machine.state, abilities)
+  if (powerActions.includes('shutdown'))
+    shutDownActions.push({
+      label: powerLabel('shutdown'),
+      pending: runner.pending(target) === 'shutdown' || runner.shutdownInFlight(target),
+      onClick: () => setConfirming('shutdown')
+    })
+  // A machine that hangs in a shutdown offers no other one.
+  if (powerActions.includes('force-off') && runner.shutdownExpired(target))
+    shutDownActions.push({ label: powerLabel('force-off'), onClick: () => setConfirming('force-off') })
+
   const blockActions: Partial<Record<ConsoleBlockKind, StateViewAction[]>> = {
     stopped: abilities.start
       ? [
@@ -143,16 +165,7 @@ const VmConsoleBody = ({
           }
         ]
       : [],
-    'restart-required': abilities.restart
-      ? [
-          {
-            label: t('actions.reboot'),
-            variant: 'primary',
-            pending: runner.pending(target) === 'reboot',
-            onClick: () => void runner.run(target, 'reboot')
-          }
-        ]
-      : [],
+    'restart-required': shutDownActions,
     'forwarding-refused': hostHref ? [{ label: t('actions.host'), href: hostHref }] : []
   }
 
@@ -165,6 +178,7 @@ const VmConsoleBody = ({
       blockActions={blockActions}
       machineRunning={isVirtualMachineRunning(machine.state)}
       clipboard={consoleInfo.clipboard}
+      onRefreshClipboard={refetchInfo}
       capabilities={abilities.console}
       automation={{ active: automationState.automation === 'active', viewerInput: automationState.viewerInput }}
       keyboardLayout={consoleInfo.keyboardLayout}
@@ -174,6 +188,15 @@ const VmConsoleBody = ({
       onPin={onPin}
       onClosure={onClosure}
       className={className}
-    />
+    >
+      <ConfirmVirtualMachineActionDialog
+        action={confirming}
+        machineName={virtualMachineName(machine)}
+        onOpenChange={open => {
+          if (!open) setConfirming(null)
+        }}
+        onConfirm={action => void runner.run(target, action)}
+      />
+    </ConsolePlayer>
   )
 }

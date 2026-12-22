@@ -5,11 +5,12 @@ export type ConsoleSession = {
   /** The absolute `wss://` URL. A session opens once, so the player mints again on every connect. */
   url: string
   capabilities: { control: boolean; clipboard: boolean }
-  clipboard: 'agent-connected' | 'agent-disconnected' | 'unavailable'
   pointer: 'tablet' | 'relative-only'
 }
 
 export type ConsoleSessionFactory = (signal: AbortSignal) => Promise<ConsoleSession>
+
+export type ConsoleClipboardState = 'agent-connected' | 'agent-disconnected' | 'unavailable'
 
 /** Why the clipboard cannot work on this machine, as the console info reports it. */
 export type ConsoleClipboardReason = 'no-channel' | 'spice-agent-channel' | 'host-too-old' | 'copypaste-off'
@@ -25,7 +26,8 @@ const consoleCloseReasons = [
   'console_auth_unsupported',
   'protocol_error',
   'limit',
-  'slow_client'
+  'slow_client',
+  'unverified'
 ] as const
 
 export type ConsoleCloseReason = (typeof consoleCloseReasons)[number]
@@ -41,6 +43,11 @@ export const consoleClosureOf = (reason: string): ConsoleClosure => (isCloseReas
 
 /** Whether the closed state offers Reconnect: a revoked or denied console stays closed until the page reloads. */
 export const closureOffersReconnect = (closure: ConsoleClosure) => closure !== 'revoked' && closure !== 'denied'
+
+/** Closures that say nothing against a new session, so the player opens one by itself. */
+const passingClosures: readonly ConsoleClosure[] = ['lost', 'closed', 'upstream_failed', 'slow_client', 'unverified']
+
+export const closureReconnects = (closure: ConsoleClosure) => passingClosures.includes(closure)
 
 /** The conditions that replace the screen before or instead of a session. */
 export type ConsoleBlockKind =
@@ -63,6 +70,16 @@ export const consoleBlockFromError = (error: unknown): ConsoleBlockKind | null =
   const key = error.failure.messageKey
   if (!key?.startsWith(orchestratorKeyPrefix)) return null
   return blockForCode[key.slice(orchestratorKeyPrefix.length)] ?? null
+}
+
+/**
+ * Whether a failed mint can succeed unchanged: the web app gave no readable answer, or it or the orchestrator failed.
+ * A refusal stays.
+ */
+export const isPassingMintFailure = (error: unknown) => {
+  if (!(error instanceof ActionResultError)) return true
+  const { status, code } = error.failure
+  return status === undefined ? code === 'internal' : status >= 500
 }
 
 export const scalingModes = ['fit', 'native', 'resize'] as const

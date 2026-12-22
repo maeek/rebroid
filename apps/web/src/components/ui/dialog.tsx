@@ -6,6 +6,7 @@ import { IconX } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { getBaseChildren, getBaseRender } from '@/components/ui/base-render'
 import { EditorFormContext, EditorSectionContext } from '@/components/ui/editor-form-context'
+import { usePortalContainer } from '@/components/ui/portal-container'
 import { dialogSurfaceClassName, overlayClassName, triggerResetClassName } from '@/components/ui/surface'
 import { Visible } from '@/components/ui/visible'
 import { cn } from '@/lib/utils'
@@ -105,10 +106,11 @@ function DialogContent({
   'data-editor-dialog'?: string
 }) {
   const t = useTranslations('ui')
+  const inheritedContainer = usePortalContainer()
   return (
     <DialogPortal
       data-slot='dialog-portal'
-      container={portalContainer}
+      container={portalContainer ?? inheritedContainer}
     >
       <DialogOverlay className={backdropClassName} />
       <DialogPrimitive.Viewport className='scrollbar-thin pointer-events-none fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden overflow-y-auto p-4'>

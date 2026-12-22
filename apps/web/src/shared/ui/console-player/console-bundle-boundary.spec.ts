@@ -30,4 +30,16 @@ describe('noVNC and the server bundle', () => {
     expect(player).toMatch(/dynamic\(\(\) => import\('\.\/console-screen'\), \{ ssr: false \}\)/)
     expect(player.match(/console-screen/g)).toHaveLength(2)
   })
+
+  it('keeps the keyboard layout tables behind the same import', () => {
+    const importersOf = (pattern: RegExp) =>
+      sourceFiles(sourceRoot)
+        .filter(file => pattern.test(readFileSync(file, 'utf8')))
+        .map(file => path.relative(sourceRoot, file))
+    expect(importersOf(/from '@rebroid\/rfb/).toSorted()).toEqual([
+      'shared/ui/console-player/console-socket.test-support.ts',
+      'shared/ui/console-player/console-text.ts'
+    ])
+    expect(importersOf(/['"]\.\/console-text['"]/)).toEqual(['shared/ui/console-player/console-screen.tsx'])
+  })
 })

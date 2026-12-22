@@ -24,6 +24,7 @@
     "@novnc/novnc": "catalog:",
     "@rebroid/core": "workspace:*",
     "@rebroid/orchestrator-contracts": "workspace:*",
+    "@rebroid/rfb": "workspace:*",
     "@tabler/icons-react": "^3.61.0",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-table": "^9.3.4",
@@ -60,7 +61,6 @@
   "devDependencies": {
     "@base-ui/utils": "0.6.0",
     "@playwright/test": "^1.66.1",
-    "@rebroid/rfb": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

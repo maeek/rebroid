@@ -102,7 +102,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   scope_forbidden: 'That machine is outside the access of this account.',
   console_unavailable_state: "The console is not available in the machine's current state.",
   console_setup_required: 'The machine needs console setup before its console can open.',
-  console_restart_required: "Console setup applies at the machine's next start.",
+  console_restart_required: 'Console setup applies when the machine is shut down and started.',
   console_unreachable: 'The console could not be reached on the host.',
   console_forwarding_refused: 'The host refused to forward the console connection.',
   definition_invalid: fallback,

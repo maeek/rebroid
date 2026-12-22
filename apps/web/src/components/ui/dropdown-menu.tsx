@@ -5,6 +5,7 @@ import { Menu as DropdownMenuPrimitive } from '@base-ui/react/menu'
 import { IconCheck } from '@tabler/icons-react'
 import { getBaseChildren, getBaseRender } from '@/components/ui/base-render'
 import { handleMenuSelect, type MenuSelectEvent } from '@/components/ui/menu-select-event'
+import { usePortalContainer } from '@/components/ui/portal-container'
 import {
   actionMenuItemClassName,
   actionMenuSurfaceClassName,
@@ -56,7 +57,7 @@ const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Popup>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Popup> & PositionerProps
 >(({ className, sideOffset = 4, align = 'start', side, ...props }, ref) => (
-  <DropdownMenuPrimitive.Portal>
+  <DropdownMenuPrimitive.Portal container={usePortalContainer()}>
     <DropdownMenuPrimitive.Positioner
       align={align}
       className={floatingLayerClassName}

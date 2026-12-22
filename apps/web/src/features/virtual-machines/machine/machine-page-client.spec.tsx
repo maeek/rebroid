@@ -375,6 +375,21 @@ describe('Console tab', () => {
     await waitFor(() => expect(setVirtualMachineKeyboardLayoutAction).toHaveBeenCalledWith(hostId, uuid, 'de'))
   })
 
+  it('offers a shutdown, not a reboot, while the console setup waits', async () => {
+    vi.mocked(shutdownVirtualMachineAction).mockReturnValue(new Promise(() => undefined))
+    renderPage({
+      view: 'console',
+      detail: {
+        ...previewDetail,
+        console: { ...previewDetail.console, vnc: { state: 'restart-required', reason: null, hasPassword: null } }
+      }
+    })
+    expect(screen.queryByRole('button', { name: 'Reboot' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Shut down' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Shut down' }))
+    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith(hostId, uuid))
+  })
+
   it('offers console setup when it is needed, and says when it applies', async () => {
     vi.mocked(setUpVirtualMachineConsoleAction).mockResolvedValue(actionOk({ appliesAt: 'next-start' }))
     renderPage({

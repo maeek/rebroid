@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import { releaseVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/adoption-actions'
 import {
+  startVirtualMachineAction,
   updateVirtualMachineDefinitionAction,
   shutdownVirtualMachineAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
@@ -404,6 +405,17 @@ describe('machine page for an administrator', () => {
     expect(screen.getByTestId('admin-console')).toBeInTheDocument()
   })
 
+  it("shows someone else's stopped machine as stopped, with Start instead of Open console", () => {
+    renderPage({ ...previewDetail, machine: { ...previewDetail.machine, state: 'shutoff', stateReason: 'shutdown' } })
+    expect(screen.queryByRole('button', { name: 'Open console' })).toBeNull()
+    vi.mocked(startVirtualMachineAction).mockReturnValue(new Promise(() => undefined))
+    const title = 'The virtual machine is stopped.'
+    const stopped = screen.getAllByRole('status').find(state => within(state).queryByText(title))!
+    fireEvent.click(within(stopped).getByRole('button', { name: 'Start' }))
+    expect(startVirtualMachineAction).toHaveBeenCalled()
+    expect(screen.queryByTestId('admin-console')).toBeNull()
+  })
+
   it("opens the console of the administrator's own machine, and keeps it when the machine is released", () => {
     const view = render(<AdministratorPage viewerUserId={previewDetail.machine.ownerUserId ?? undefined} />, {
       wrapper: QueryClientWrapper
@@ -515,7 +527,8 @@ describe('machine page for an administrator', () => {
 
   it('offers Start directly for a stopped machine', () => {
     renderPage(unowned({ state: 'shutoff', stateReason: 'shutdown' }))
-    expect(screen.getByRole('button', { name: 'Start' })).toBeVisible()
+    // In the header and in place of the console.
+    expect(screen.getAllByRole('button', { name: 'Start' })).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Power actions' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Shut down' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Performance' })).toBeNull()

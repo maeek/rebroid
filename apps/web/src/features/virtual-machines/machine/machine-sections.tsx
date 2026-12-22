@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { IconEdit, IconUserCheck, IconUserMinus } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -13,10 +13,11 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
-import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
+import { virtualMachinePowerActions } from '@/shared/model/machines/virtual-machine-power-actions'
 import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { type DetailField } from '@/shared/ui/detail-fields'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
 import { XmlViewer } from '@/shared/ui/xml-viewer'
 import { UnownedOwnerValue } from '../admin/owner-field-value'
 import { ConsoleCapabilities } from '../console/console-capabilities'
@@ -193,25 +194,29 @@ export const MachineConsoleSection = ({
   host,
   abilities,
   initial,
-  leadingActions
+  onShutDown
 }: {
   runner: VirtualMachineActionRunner
   machine: Pick<Machine, 'hostId' | 'uuid' | 'state'>
   host: HostReadStatus
   abilities: VirtualMachineAbilities
   initial: VirtualMachineConsoleInfo
-  /** Shown before Set up and Restart, such as Open console. */
-  leadingActions?: ReactNode
+  /** Asks before the shutdown that lets the machine apply its console setup. The page owns the dialog. */
+  onShutDown: () => void
 }) => {
   const t = useTranslations('virtualMachines.machine.console')
   const tAction = useTranslations('virtualMachines.console.actions')
+  const powerLabel = useVirtualMachineActionLabels()
   const queryClient = useQueryClient()
   const { info, refetch } = useVirtualMachineConsoleInfo(machine.hostId, machine.uuid, initial, machine.state)
   const [applied, setApplied] = useState<'next-start' | null>(null)
   const current = isVirtualMachineHostCurrent(host)
   const pending = runner.pending(machine)
   const needsSetup = info.vnc.state === 'setup-required' && abilities.configureConsole
-  const needsRestart = info.vnc.state === 'restart-required' && abilities.restart && !isVirtualMachineOff(machine.state)
+  // A reboot keeps the same QEMU process, so only a shutdown and a start apply the setup.
+  const needsShutdown =
+    info.vnc.state === 'restart-required' && virtualMachinePowerActions(machine.state, abilities).includes('shutdown')
+  const shuttingDown = pending === 'shutdown' || runner.shutdownInFlight(machine)
 
   const setUp = async () => {
     const result = await runner.setUpConsole(machine)
@@ -241,7 +246,6 @@ export const MachineConsoleSection = ({
         info={info}
         actions={
           <>
-            {leadingActions}
             {needsSetup ? (
               <MutationButton
                 size='sm'
@@ -253,16 +257,15 @@ export const MachineConsoleSection = ({
                 {tAction('setUp')}
               </MutationButton>
             ) : null}
-            {needsRestart ? (
+            {needsShutdown ? (
               <MutationButton
                 size='sm'
                 variant='secondary'
-                pending={pending === 'reboot'}
-                pendingLabel={tAction('reboot')}
+                pending={shuttingDown}
                 disabled={!current || pending !== undefined}
-                onClick={() => void runner.run(machine, 'reboot')}
+                onClick={onShutDown}
               >
-                {tAction('reboot')}
+                {powerLabel('shutdown')}
               </MutationButton>
             ) : null}
           </>

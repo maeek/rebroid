@@ -5,7 +5,9 @@ const key = (keysym: number, code: string): ConsoleKey => ({ keysym, code })
 
 const controlKey = key(0xffe3, 'ControlLeft')
 const altKey = key(0xffe9, 'AltLeft')
-const shiftKey = key(0xffe1, 'ShiftLeft')
+export const shiftKey = key(0xffe1, 'ShiftLeft')
+/** The right Alt key, the third level of most European layouts. */
+export const altGrKey = key(0xfe03, 'AltRight')
 const superKey = key(0xffeb, 'MetaLeft')
 
 const deleteKey = key(0xffff, 'Delete')
@@ -64,10 +66,4 @@ export const customChord = (modifiers: readonly ChordModifier[], targetId: strin
   const target = chordTargets.find(candidate => candidate.id === targetId)
   if (!target) return null
   return [...chordModifiers.filter(modifier => modifiers.includes(modifier)).map(m => modifierKeys[m]), target.key]
-}
-
-/** The keysym of a typed character: Latin-1 keeps its code, anything else is a Unicode keysym. */
-export const keysymOfCharacter = (character: string) => {
-  const codePoint = character.codePointAt(0) ?? 0
-  return codePoint < 0x100 ? codePoint : 0x01000000 + codePoint
 }

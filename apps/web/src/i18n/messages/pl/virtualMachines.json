@@ -293,7 +293,7 @@
         "viewerInput": "Wejście podglądu",
         "vncState": {
           "ready": "Gotowe",
-          "restart-required": "Wymaga restartu",
+          "restart-required": "Zadziała po wyłączeniu i uruchomieniu",
           "setup-required": "Wymaga konfiguracji",
           "unreachable": "Nieosiągalne"
         },
@@ -1545,6 +1545,8 @@
         "unavailable": "Schowek jest niedostępny dla tej maszyny wirtualnej."
       }
     },
+    "relativePointer": "Ta maszyna wirtualna odczytuje tylko względne ruchy wskaźnika, więc jej wskaźnik może się rozejść ze wskaźnikiem w przeglądarce.",
+    "untyped": "Nie wpisano, bo układ klawiatury nie ma klawisza dla: {characters}",
     "splitter": {
       "label": "Wysokość konsoli"
     },
@@ -1560,7 +1562,7 @@
         "title": "Konsola wymaga konfiguracji."
       },
       "restart-required": {
-        "title": "Konfiguracja konsoli zadziała po następnym uruchomieniu."
+        "title": "Konfiguracja konsoli zadziała po wyłączeniu i uruchomieniu maszyny."
       },
       "unreachable": {
         "title": "Gniazdo konsoli jest poza zamontowanymi katalogami."
@@ -1573,6 +1575,9 @@
       },
       "connecting": {
         "title": "Łączenie z konsolą"
+      },
+      "reconnecting": {
+        "title": "Ponowne łączenie z konsolą"
       },
       "failed": {
         "title": "Nie udało się otworzyć konsoli."
@@ -1597,21 +1602,22 @@
       "expired": "Sesja konsoli osiągnęła limit czasu.",
       "closed": "Konsola została zamknięta.",
       "revoked": "Dostęp do tej konsoli został cofnięty.",
-      "denied": "Konsola odrzuciła to połączenie.",
+      "denied": "Rebroid odrzucił to połączenie z konsolą.",
       "upstream_failed": "Nie udało się połączyć z konsolą maszyny wirtualnej.",
       "console_auth_unsupported": "Konsola maszyny wirtualnej używa uwierzytelniania, którego Rebroid nie obsługuje.",
       "protocol_error": "Połączenie z konsolą zakończyło się błędem protokołu.",
       "limit": "Otwartych jest zbyt wiele konsol.",
       "slow_client": "Konsola zamknęła się, bo przeglądarka nie nadążała za ekranem.",
+      "unverified": "Rebroid nie mógł sprawdzić dostępu do tej konsoli.",
       "lost": "Połączenie z konsolą zostało utracone."
     },
     "actions": {
       "start": "Uruchom",
       "setUp": "Skonfiguruj konsolę",
-      "reboot": "Uruchom ponownie",
       "host": "Otwórz host",
       "retry": "Spróbuj ponownie",
       "reconnect": "Połącz ponownie",
+      "reconnectNow": "Połącz teraz",
       "connect": "Połącz",
       "cancel": "Anuluj"
     },
@@ -1762,7 +1768,7 @@
     },
     "console": {
       "setupSaved": "Zapisano konfigurację konsoli",
-      "setupAppliesAtNextStart": "Działająca maszyna zastosuje ją przy następnym uruchomieniu.",
+      "setupAppliesAtNextStart": "Zadziała po wyłączeniu i uruchomieniu maszyny.",
       "settingUp": "Konfigurowanie",
       "keyboardLayoutTitle": "Klawiatura",
       "keyboardLayoutDescription": "Układ, którego konsola używa do wpisywania w systemie gościa.",

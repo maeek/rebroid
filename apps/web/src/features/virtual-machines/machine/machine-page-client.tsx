@@ -16,7 +16,11 @@ import {
   virtualMachineViews,
   type VirtualMachineView
 } from '@/shared/model/machines/virtual-machine-links'
-import { isVirtualMachineOn } from '@/shared/model/machines/virtual-machine-power-actions'
+import {
+  isVirtualMachineInactive,
+  isVirtualMachineOn,
+  virtualMachinePowerActions
+} from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
 import { useShellUser } from '@/shared/model/shell-user-context'
@@ -82,6 +86,8 @@ type MachineFrameState = {
   editDetails: () => void
   changeOwner: (mode: 'adopt' | 'transfer') => void
   release: () => void
+  /** Opens the dialog that asks before a power action. */
+  confirmPower: (action: ConfirmedVirtualMachineAction) => void
 }
 
 const MachineFrameContext = createContext<MachineFrameState | null>(null)
@@ -128,6 +134,7 @@ const FrameContent = ({
 }: Omit<MachineFrameProps, 'live'>) => {
   const t = useTranslations('virtualMachines.machine')
   const tAdmin = useTranslations('virtualMachines.admin')
+  const tConsole = useTranslations('virtualMachines.console')
   const actionLabel = useVirtualMachineActionLabels()
   const navigation = useTranslations('shell.navigation')
   const routeView = useRouteMachineView(views)
@@ -184,6 +191,27 @@ const FrameContent = ({
   }
 
   let screen: ReactNode = viewer
+  if (!screen && abilities.openConsole && !consoleOpen && isVirtualMachineInactive(machine.state)) {
+    screen = (
+      <StateView
+        scope='grid'
+        kind='not-applicable'
+        title={tConsole('state.stopped.title')}
+        actions={
+          virtualMachinePowerActions(machine.state, abilities).includes('start')
+            ? [
+                {
+                  label: tConsole('actions.start'),
+                  variant: 'primary',
+                  pending: runner.pending(machine) === 'start',
+                  onClick: () => void runner.run(machine, 'start')
+                }
+              ]
+            : []
+        }
+      />
+    )
+  }
   if (!screen && abilities.openConsole && !consoleOpen) {
     screen = (
       <StateView
@@ -227,7 +255,8 @@ const FrameContent = ({
     accounts,
     editDetails: () => setEditing(true),
     changeOwner: setOwnerDialog,
-    release: () => setReleasing(true)
+    release: () => setReleasing(true),
+    confirmPower: setConfirming
   }
 
   return (
@@ -373,8 +402,19 @@ export const MachineSections = ({
   viewUnavailable = false
 }: MachineSectionsProps) => {
   const t = useTranslations('virtualMachines.machine')
-  const { detail, machine, host, runner, abilities, isAdmin, accounts, editDetails, changeOwner, release } =
-    useMachineFrame()
+  const {
+    detail,
+    machine,
+    host,
+    runner,
+    abilities,
+    isAdmin,
+    accounts,
+    editDetails,
+    changeOwner,
+    release,
+    confirmPower
+  } = useMachineFrame()
   // Libvirt keeps no definition for a transient machine, so there is nothing to edit.
   const editable = abilities.editDetails && abilities.viewBackendDetails && machine.persistent
   const facts = useMemo(() => (isAdmin && 'xml' in xml ? domainFacts(xml.xml.xml) : null), [isAdmin, xml])
@@ -409,6 +449,7 @@ export const MachineSections = ({
           host={host}
           abilities={abilities}
           initial={detail.console}
+          onShutDown={() => confirmPower('shutdown')}
         />
       ) : null}
       {view === 'xml' && !(isAdmin && editable) ? <MachineXmlSection xml={xml} /> : null}

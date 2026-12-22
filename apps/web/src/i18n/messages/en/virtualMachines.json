@@ -293,7 +293,7 @@
         "viewerInput": "Viewer input",
         "vncState": {
           "ready": "Ready",
-          "restart-required": "Restart required",
+          "restart-required": "Applies after shutdown and start",
           "setup-required": "Setup required",
           "unreachable": "Unreachable"
         },
@@ -1545,6 +1545,8 @@
         "unavailable": "The clipboard is unavailable for this virtual machine."
       }
     },
+    "relativePointer": "This virtual machine reads only relative pointer movement, so its pointer can drift away from the one in the browser.",
+    "untyped": "Not typed, because the keyboard layout has no key for it: {characters}",
     "splitter": {
       "label": "Console height"
     },
@@ -1560,7 +1562,7 @@
         "title": "The console needs setup."
       },
       "restart-required": {
-        "title": "Console setup applies at the next start."
+        "title": "Console setup applies when the machine is shut down and started."
       },
       "unreachable": {
         "title": "The console socket is outside the mounted directories."
@@ -1573,6 +1575,9 @@
       },
       "connecting": {
         "title": "Connecting to the console"
+      },
+      "reconnecting": {
+        "title": "Reconnecting to the console"
       },
       "failed": {
         "title": "The console could not be opened."
@@ -1597,21 +1602,22 @@
       "expired": "The console session reached its time limit.",
       "closed": "The console was closed.",
       "revoked": "Access to this console was withdrawn.",
-      "denied": "The console refused this connection.",
+      "denied": "Rebroid refused this console connection.",
       "upstream_failed": "The console of the virtual machine could not be reached.",
       "console_auth_unsupported": "The console of the virtual machine uses an authentication Rebroid does not support.",
       "protocol_error": "The console connection ended after a protocol error.",
       "limit": "Too many consoles are open.",
       "slow_client": "The console closed because the browser did not keep up with the screen.",
+      "unverified": "Rebroid could not check the access to this console.",
       "lost": "The console connection was lost."
     },
     "actions": {
       "start": "Start",
       "setUp": "Set up console",
-      "reboot": "Reboot",
       "host": "Open host",
       "retry": "Retry",
       "reconnect": "Reconnect",
+      "reconnectNow": "Reconnect now",
       "connect": "Connect",
       "cancel": "Cancel"
     },
@@ -1762,7 +1768,7 @@
     },
     "console": {
       "setupSaved": "Console setup saved",
-      "setupAppliesAtNextStart": "The running machine applies it at its next start.",
+      "setupAppliesAtNextStart": "It applies when the machine is shut down and started.",
       "settingUp": "Setting up",
       "keyboardLayoutTitle": "Keyboard",
       "keyboardLayoutDescription": "The layout the console uses to type into the guest.",

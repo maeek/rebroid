@@ -4,7 +4,6 @@
   "version": "0.1.0",
   "description": "RFB (VNC) protocol library: handshakes, a streaming client-message parser and filter, and an in-memory fake server. Contains no Rebroid concepts.",
   "private": true,
-  "type": "commonjs",
   "sideEffects": false,
   "exports": {
     ".": {

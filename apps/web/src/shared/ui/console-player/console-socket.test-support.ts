@@ -36,11 +36,11 @@ export class FakeConsoleSocket extends EventTarget {
   extensions = ''
   onopen: Listener | null = null
   onmessage: Listener | null = null
-  onclose: Listener | null = null
   onerror: Listener | null = null
   readonly sent: Uint8Array[] = []
   readonly #stream: Duplex
   readonly #inbox: ArrayBuffer[] = []
+  #onclose: Listener | null = null
 
   constructor(readonly url: string) {
     super()
@@ -56,6 +56,16 @@ export class FakeConsoleSocket extends EventTarget {
       this.#emit('open', new Event('open'))
       this.#deliver()
     }, 0)
+  }
+
+  get onclose() {
+    return this.#onclose
+  }
+
+  /** As in a browser, the handler takes its turn among the listeners from when it was first set. */
+  set onclose(listener: Listener | null) {
+    if (!this.#onclose) this.addEventListener('close', event => this.#onclose?.(event))
+    this.#onclose = listener
   }
 
   send(data: ArrayBufferLike | ArrayBufferView) {
@@ -90,7 +100,7 @@ export class FakeConsoleSocket extends EventTarget {
   }
 
   #emit(type: 'open' | 'message' | 'close' | 'error', event: Event) {
-    const handler = { open: this.onopen, message: this.onmessage, close: this.onclose, error: this.onerror }[type]
+    const handler = { open: this.onopen, message: this.onmessage, close: null, error: this.onerror }[type]
     handler?.call(this, event)
     this.dispatchEvent(event)
   }

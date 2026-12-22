@@ -1,3 +1,4 @@
+import { backoffMs } from '@/lib/reconnect'
 import { ActionResultError } from '@/shared/actions/action-result'
 import type {
   VirtualMachineEventStream,
@@ -62,7 +63,7 @@ export const startVirtualMachineStream = ({
   let retry: ReturnType<typeof setTimeout> | undefined
   let hiddenTimer: ReturnType<typeof setTimeout> | undefined
   let silence: ReturnType<typeof setTimeout> | undefined
-  let backoff = firstBackoffMs
+  let failures = 0
   let hasConnected = false
   let paused = false
   let stopped = false
@@ -90,9 +91,8 @@ export const startVirtualMachineStream = ({
   }
 
   const scheduleRetry = () => {
-    const delay = backoff
-    backoff = Math.min(backoff * 2, maxBackoffMs)
-    retry = setTimeout(() => void connect(), delay)
+    retry = setTimeout(() => void connect(), backoffMs(failures, firstBackoffMs, maxBackoffMs))
+    failures += 1
   }
 
   const connect = async () => {
@@ -125,7 +125,7 @@ export const startVirtualMachineStream = ({
       clearTimeout(silence)
       socket = null
       const stable = received && Date.now() - liveAt >= stableAfterMs
-      if (stable) backoff = firstBackoffMs
+      if (stable) failures = 0
       if (stable && !failed) void connect()
       else {
         setStatus(hasConnected ? 'reconnecting' : 'connecting')
@@ -183,7 +183,7 @@ export const startVirtualMachineStream = ({
     if (!paused || stopped) return
     paused = false
     run = new AbortController()
-    backoff = firstBackoffMs
+    failures = 0
     void connect()
   }
 

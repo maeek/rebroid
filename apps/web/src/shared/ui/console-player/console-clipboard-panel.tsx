@@ -3,13 +3,18 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { CopyButton } from '@/components/ui/copy-button'
 import { Textarea } from '@/components/ui/textarea'
-import type { ConsoleClipboardReason, ConsoleSession } from './console-session'
+import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
+import type { ConsoleClipboardReason, ConsoleClipboardState } from './console-session'
 
 export type ConsoleClipboardInfo = {
-  state: ConsoleSession['clipboard']
+  state: ConsoleClipboardState
   reason: ConsoleClipboardReason | null
 }
+
+/** The guest's agent can connect at any time and nothing announces it, so an open panel asks again this often. */
+const refreshIntervalMs = 5_000
 
 /** Why the clipboard cannot be used right now, or null when it can. */
 const consoleClipboardBlock = (
@@ -22,13 +27,17 @@ const consoleClipboardBlock = (
   return info.reason ?? 'unavailable'
 }
 
-/** The clipboard panel: a textarea to send to the guest and the last text the guest sent. */
+/**
+ * The clipboard panel: a textarea to send to the guest and the last text the guest sent. It is the only way between
+ * the two clipboards, so it works the same in every browser.
+ */
 export const ConsoleClipboardPanel = ({
   info,
   capability,
   canSend,
   received,
-  onSend
+  onSend,
+  onRefresh
 }: {
   info: ConsoleClipboardInfo
   capability: boolean
@@ -36,10 +45,20 @@ export const ConsoleClipboardPanel = ({
   canSend: boolean
   received: string | null
   onSend: (text: string) => void
+  /** Reads `info` again. */
+  onRefresh?: () => Promise<unknown>
 }) => {
   const t = useTranslations('virtualMachines.console.clipboard')
   const [text, setText] = useState('')
   const block = consoleClipboardBlock(info, capability)
+  useVisibilityAwareInterval({
+    enabled: capability && onRefresh !== undefined,
+    immediate: true,
+    intervalMs: refreshIntervalMs,
+    task: async () => {
+      await onRefresh?.()
+    }
+  })
 
   if (block) return <p className='text-sm text-foreground-muted'>{t(`block.${block}`)}</p>
 
@@ -72,7 +91,15 @@ export const ConsoleClipboardPanel = ({
         </div>
       </div>
       <div className='grid gap-1.5'>
-        <span className='text-sm font-medium'>{t('receivedLabel')}</span>
+        <div className='flex min-h-8 items-center justify-between gap-2'>
+          <span className='text-sm font-medium'>{t('receivedLabel')}</span>
+          {received === null ? null : (
+            <CopyButton
+              iconOnly
+              value={received}
+            />
+          )}
+        </div>
         {received === null ? (
           <p className='text-sm text-foreground-muted'>{t('receivedNone')}</p>
         ) : (

@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
 import { getBaseChildren, getBaseRender } from '@/components/ui/base-render'
+import { usePortalContainer } from '@/components/ui/portal-container'
 import { floatingLayerClassName, floatingSurfaceClassName, triggerResetClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { popupFadeClassName } from './feedback-motion'
@@ -53,7 +54,7 @@ const TooltipContent = React.forwardRef<
     sideOffset?: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Positioner>['sideOffset']
   }
 >(({ className, align = 'center', side = 'top', sideOffset = 4, ...props }, ref) => (
-  <TooltipPrimitive.Portal>
+  <TooltipPrimitive.Portal container={usePortalContainer()}>
     <TooltipPrimitive.Positioner
       align={align}
       className={floatingLayerClassName}

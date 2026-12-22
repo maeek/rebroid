@@ -10,14 +10,14 @@ describe('workspace source aliases', () => {
   it('maps runtime workspace packages to their TypeScript source', () => {
     expect(aliases['@rebroid/core/automation/*']).toBe('../../packages/core/src/automation/*.ts')
     expect(aliases['@rebroid/core/firewall/policy']).toBe('../../packages/core/src/firewall/policy.ts')
+    expect(aliases['@rebroid/rfb/keyboard']).toBe('../../packages/rfb/src/keyboard/index.ts')
   })
 
-  it('leaves blocked subpaths, packages without a source condition and dev dependencies unaliased', () => {
+  it('leaves blocked subpaths and packages without a source condition unaliased', () => {
     const requests = Object.keys(aliases)
     expect(requests).not.toContain('@rebroid/core/android/command-line')
     expect(requests.some(request => request.endsWith('.spec'))).toBe(false)
     expect(requests.some(request => request.startsWith('@rebroid/orchestrator-contracts'))).toBe(false)
-    expect(requests.some(request => request.startsWith('@rebroid/rfb'))).toBe(false)
   })
 
   it('points every exact alias at a file that exists', () => {
