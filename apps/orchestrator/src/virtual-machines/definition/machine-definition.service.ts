@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   UnprocessableEntityException,
@@ -23,7 +24,7 @@ import { ownerSeesAllPending } from '../insights/machine-insights.service';
 import type { MachineActionContext } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
 import type { Caller } from '../scope/caller';
-import { refusedForOwner } from './owner-hardware-policy';
+import { ownerMayRestore, refusedForOwner } from './owner-hardware-policy';
 
 /** What an applied change returns: the definition read again, and when it takes effect. */
 export interface MachineDefinitionUpdate {
@@ -173,8 +174,9 @@ export class MachineDefinitionService {
    * Drops the changes a running machine waits to get at its next start by
    * storing the configuration it runs with. Recorded as "Edit definition".
    * 409 `definition_conflict` when `expectedRevision` is stale; 422
-   * `definition_invalid` when the host refuses the running configuration or
-   * an owner would drop a change their editor does not show.
+   * `definition_invalid` when the host refuses the running configuration; 403
+   * `pending_reserved_hardware` when an owner would drop a change that only
+   * administrators make, or one their editor does not show.
    */
   async discardPending(
     context: MachineActionContext,
@@ -193,21 +195,7 @@ export class MachineDefinitionService {
           throw new LibvirtAdapterError('NotFound');
         }
         if (context.caller.scope !== 'all') {
-          const { changes } = await this.insights.pendingChanges(
-            machine,
-            signal,
-          );
-          if (!ownerSeesAllPending(changes)) {
-            throw new UnprocessableEntityException(
-              errorBody(
-                'definition_invalid',
-                'Some waiting changes can only be dropped by an administrator.',
-                {
-                  errors: [{ deviceId: null, field: null, code: 'rejected' }],
-                },
-              ),
-            );
-          }
+          await this.assertOwnerMayDiscard(machine, expectedRevision, signal);
         }
         const outcome = await this.definitions.discardPending(
           machine,
@@ -233,6 +221,29 @@ export class MachineDefinitionService {
         };
       },
       ({ appliesAt }) => ({ appliesAt }),
+    );
+  }
+
+  private async assertOwnerMayDiscard(
+    machine: MachineRef,
+    expectedRevision: string,
+    signal?: AbortSignal,
+  ) {
+    const { revision, differences } = await this.definitions.discardDifferences(
+      machine,
+      signal,
+    );
+    // Judged against the revision that is replaced, never another.
+    if (revision !== expectedRevision) throw definitionConflict();
+    if (ownerMayRestore(differences)) {
+      const { changes } = await this.insights.pendingChanges(machine, signal);
+      if (ownerSeesAllPending(changes)) return;
+    }
+    throw new ForbiddenException(
+      errorBody(
+        'pending_reserved_hardware',
+        'Some waiting changes can only be dropped by an administrator.',
+      ),
     );
   }
 }

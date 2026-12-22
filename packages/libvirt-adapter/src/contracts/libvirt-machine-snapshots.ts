@@ -1,5 +1,5 @@
 import type { MachineRef } from './libvirt-host';
-import type { FieldDeviceKind } from './libvirt-machine-definition';
+import type { DefinitionDifference } from './libvirt-machine-definition';
 
 /** Where a snapshot keeps the guest's memory or a disk's state. */
 export type SnapshotLocation = 'internal' | 'external' | 'none';
@@ -28,29 +28,6 @@ export interface SnapshotRequest {
   description?: string;
 }
 
-/**
- * One part of a machine's stored definition that a revert would change. It
- * names the part and never says its values, which can be secret.
- */
-export type SnapshotDefinitionChange =
-  | {
-      scope: 'device';
-      /** The hardware editor's id: `disk:<target>`, `interface:<mac>` or `graphics:<index>`. */
-      id: string;
-      kind: FieldDeviceKind;
-      /** What the revert does: `added` brings back a device the machine no longer has. */
-      change: 'added' | 'removed' | 'changed';
-      /** The typed fields that differ on a changed device. */
-      fields: string[];
-      /** Whether a changed device also differs in something no field shows. */
-      beyondFields: boolean;
-    }
-  | {
-      scope: 'setting';
-      /** `vcpus` and `memoryMiB` for the amounts, or the name of the element that differs. */
-      name: string;
-    };
-
 export const LIBVIRT_MACHINE_SNAPSHOTS = Symbol('LIBVIRT_MACHINE_SNAPSHOTS');
 
 /**
@@ -77,7 +54,7 @@ export interface LibvirtMachineSnapshotsPort {
     ref: MachineRef,
     name: string,
     signal?: AbortSignal,
-  ): Promise<SnapshotDefinitionChange[]>;
+  ): Promise<DefinitionDifference[]>;
   revert(ref: MachineRef, name: string, signal?: AbortSignal): Promise<void>;
   delete(ref: MachineRef, name: string, signal?: AbortSignal): Promise<void>;
 }

@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { definitionChangesOf } from './snapshot-definition';
+import {
+  runningDifferences,
+  snapshotDifferences,
+} from './definition-differences';
 
 /** Read from libvirt 11.3 with the QEMU driver, with secrets. */
 const fixture = (name: string) =>
   readFileSync(join(__dirname, 'fixtures', name), 'utf8');
-const running = fixture('running.xml');
-const pending = fixture('running-with-pending.xml');
+const running = fixture('snapshot-running.xml');
+const pending = fixture('snapshot-with-pending.xml');
 const stored = fixture('stored.xml');
 
 const replaced = (xml: string, from: string | RegExp, to: string) => {
@@ -31,24 +34,24 @@ const device = (
 
 /** What reverting to a snapshot of the unchanged machine does after `from` became `to` in its definition. */
 const after = (from: string | RegExp, to: string) =>
-  definitionChangesOf(
+  snapshotDifferences(
     replaced(running, /<inactiveDomain[\s\S]*<\/inactiveDomain>/, ''),
     replaced(stored, from, to),
   );
 
-describe('definitionChangesOf', () => {
+describe('snapshotDifferences', () => {
   it('finds nothing in a snapshot of a running machine that did not change', () => {
-    expect(definitionChangesOf(running, stored)).toEqual([]);
+    expect(snapshotDifferences(running, stored)).toEqual([]);
   });
 
   it('compares the definition that waited for the next start too', () => {
-    expect(definitionChangesOf(pending, stored)).toEqual([
+    expect(snapshotDifferences(pending, stored)).toEqual([
       device('disk:sdb', 'added'),
     ]);
   });
 
   it('names a snapshot that does not say what it brings back', () => {
-    expect(definitionChangesOf('<domainsnapshot/>', stored)).toEqual([
+    expect(snapshotDifferences('<domainsnapshot/>', stored)).toEqual([
       setting('domain'),
     ]);
   });
@@ -145,5 +148,43 @@ describe('definitionChangesOf', () => {
         '<input type="evdev"><source dev="/dev/input/event0"/></input></devices>',
       ),
     ).toEqual([setting('input')]);
+  });
+});
+
+describe('runningDifferences', () => {
+  const started = fixture('started.xml');
+  const startedStored = fixture('started-stored.xml');
+  const waiting = (from: string | RegExp, to: string) =>
+    runningDifferences(started, replaced(startedStored, from, to));
+
+  it('finds nothing while nothing waits for the next start', () => {
+    expect(runningDifferences(started, startedStored)).toEqual([]);
+  });
+
+  it('names what an owner is not shown as waiting', () => {
+    expect(
+      waiting('<os>', '<cputune><quota>1000</quota></cputune><os>'),
+    ).toEqual([setting('cputune')]);
+    expect(waiting("passwd='secret'", "passwd='other'")).toEqual([
+      device('graphics:0', 'changed', [], true),
+    ]);
+  });
+
+  it('tells a device that comes back from one that goes', () => {
+    expect(waiting(/<interface[\s\S]*<\/interface>/, '')).toEqual([
+      device('interface:52:54:00:11:22:33', 'added'),
+    ]);
+    expect(
+      waiting(
+        '</devices>',
+        "<disk type='file' device='disk'><source file='/img/b'/><target dev='vdb' bus='virtio'/></disk></devices>",
+      ),
+    ).toEqual([device('disk:vdb', 'removed')]);
+  });
+
+  it('counts a watchdog that does more than the chipset own one', () => {
+    expect(waiting("action='reset'", "action='poweroff'")).toEqual([
+      setting('watchdog'),
+    ]);
   });
 });

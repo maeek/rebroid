@@ -13,7 +13,7 @@ import {
   type MachineSnapshot,
   type SnapshotRequest,
 } from '@rebroid/libvirt-adapter/contracts';
-import { ownerMayRevert } from '../definition/owner-hardware-policy';
+import { ownerMayRestore } from '../definition/owner-hardware-policy';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type {
   MachineActionContext,
@@ -145,7 +145,7 @@ export class MachineSnapshotsService {
       name,
       signal,
     );
-    if (ownerMayRevert(changes)) return;
+    if (ownerMayRestore(changes)) return;
     throw new ForbiddenException(
       errorBody(
         'snapshot_reserved_hardware',

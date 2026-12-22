@@ -1,6 +1,6 @@
 import type {
   LibvirtMachineSnapshotsPort,
-  SnapshotDefinitionChange,
+  DefinitionDifference,
 } from '@rebroid/libvirt-adapter/contracts';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { MachineClaims } from '../lifecycle/machine-claims.service';
@@ -27,9 +27,7 @@ const world = (state = 'running') => {
   const port = {
     list: jest.fn(async () => [snapshot]),
     create: jest.fn(async () => ({ ...snapshot, name: 'next' })),
-    definitionChanges: jest.fn(
-      async (): Promise<SnapshotDefinitionChange[]> => [],
-    ),
+    definitionChanges: jest.fn(async (): Promise<DefinitionDifference[]> => []),
     revert: jest.fn(async () => undefined),
     delete: jest.fn(async () => undefined),
   } satisfies LibvirtMachineSnapshotsPort;
@@ -95,7 +93,7 @@ describe('MachineSnapshotsService', () => {
       beyondFields,
     }) as const;
 
-  it.each<[string, SnapshotDefinitionChange[]]>([
+  it.each<[string, DefinitionDifference[]]>([
     ['a limit set since', [{ scope: 'setting', name: 'memtune' }]],
     ['another image format', [changed(['bus', 'format'])]],
     ['a setting no field shows', [changed(['bus'], true)]],

@@ -106,6 +106,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   console_unreachable: 'The console could not be reached on the host.',
   console_forwarding_refused: 'The host refused to forward the console connection.',
   definition_invalid: fallback,
+  pending_reserved_hardware: 'Only an administrator can discard these waiting changes.',
   definition_conflict: 'The machine changed since you loaded it. Reload its hardware and apply your changes again.',
   snapshot_exists: 'The machine already has a snapshot with this name. Choose another name.',
   snapshot_reserved_hardware: 'The snapshot has hardware settings that only an administrator can bring back.',

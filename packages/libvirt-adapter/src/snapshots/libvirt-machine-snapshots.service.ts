@@ -12,17 +12,17 @@ import pLimit from 'p-limit';
 import { adapterLogger } from '../log';
 import type { HostCalls } from '../connection/host-call';
 import type { MachineRef } from '../contracts/libvirt-host';
+import type { DefinitionDifference } from '../contracts/libvirt-machine-definition';
 import type {
   LibvirtMachineSnapshotsPort,
   MachineSnapshot,
-  SnapshotDefinitionChange,
   SnapshotRequest,
 } from '../contracts/libvirt-machine-snapshots';
+import { snapshotDifferences } from '../definition/definition-differences';
 import { readDomainXml } from '../inventory/domain-xml';
 import { domainHandle } from '../inventory/handles';
 import { READ_CONCURRENCY, together, xmlReader } from '../inventory/read-calls';
 import { subjectOf, uuidBytes } from '../inventory/uuid';
-import { definitionChangesOf } from './snapshot-definition';
 import { bySnapshotAge, snapshotOf, snapshotRequestXml } from './snapshot-xml';
 
 const logger = adapterLogger('LibvirtMachineSnapshots');
@@ -106,7 +106,7 @@ export class LibvirtMachineSnapshotsService implements LibvirtMachineSnapshotsPo
     ref: MachineRef,
     name: string,
     signal?: AbortSignal,
-  ): Promise<SnapshotDefinitionChange[]> {
+  ): Promise<DefinitionDifference[]> {
     return this.host.call(
       { procedure: 'domainSnapshotGetXmlDesc', lane: 'read', signal },
       async (client, callSignal) => {
@@ -125,7 +125,7 @@ export class LibvirtMachineSnapshotsService implements LibvirtMachineSnapshotsPo
             callSignal,
           ),
         ]);
-        return parsed(() => definitionChangesOf(snapshot.xml, stored));
+        return parsed(() => snapshotDifferences(snapshot.xml, stored));
       },
     );
   }

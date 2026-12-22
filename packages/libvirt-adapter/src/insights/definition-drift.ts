@@ -1,5 +1,6 @@
 import type { Element, Node } from '@xmldom/xmldom';
 import type { DefinitionDevice } from '../contracts/libvirt-machine-definition';
+import { isAddedByHypervisor } from '../definition/definition-differences';
 import type {
   PendingChange,
   PendingFieldChange,
@@ -146,16 +147,16 @@ const sameDevice = (running: DefinitionDevice, next: DefinitionDevice) => {
 };
 
 /**
- * The PS/2 mouse and keyboard the hypervisor adds to every PC machine. The
- * running XML is read as migratable, which leaves them out, so one side
- * having them is no change.
+ * A device the hypervisor adds itself, such as the PS/2 mouse and keyboard of
+ * every PC machine. The running XML is read as migratable, which leaves them
+ * out, so one side having them is no change.
  */
-const isImplicitInput = (device: DefinitionDevice) => {
-  if (device.kind !== 'input') return false;
-  const input = elementOf(device.xml);
+const isImplicit = (device: DefinitionDevice) => {
+  const element = elementOf(device.xml);
+  if (device.kind !== 'input') return isAddedByHypervisor(element);
   return (
-    attribute(input, 'bus') === 'ps2' &&
-    ['mouse', 'keyboard'].includes(attribute(input, 'type') ?? '')
+    attribute(element, 'bus') === 'ps2' &&
+    ['mouse', 'keyboard'].includes(attribute(element, 'type') ?? '')
   );
 };
 
@@ -170,7 +171,7 @@ const deviceChanges = (
     const key = deviceKey(device);
     const previous = before.get(key);
     if (!previous) {
-      if (isImplicitInput(device)) continue;
+      if (isImplicit(device)) continue;
       changes.push({
         scope: 'device',
         id: device.id,
@@ -193,7 +194,7 @@ const deviceChanges = (
     });
   }
   for (const [key, device] of before) {
-    if (matched.has(key) || isImplicitInput(device)) continue;
+    if (matched.has(key) || isImplicit(device)) continue;
     changes.push({
       scope: 'device',
       id: device.id,

@@ -283,6 +283,23 @@ export const operationSamples: OperationSamples = {
         errors: [{ deviceId: null, field: 'bus', code: 'invalid' }],
       },
     },
+    discardDifferences: {
+      args: [ref],
+      result: {
+        revision: 'r1',
+        differences: [
+          {
+            scope: 'device',
+            id: 'disk:vdb',
+            kind: 'disk',
+            change: 'removed',
+            fields: [],
+            beyondFields: false,
+          },
+          { scope: 'setting', name: 'cputune' },
+        ],
+      },
+    },
     discardPending: {
       args: [ref, 'r1'],
       result: outcome as {

@@ -187,6 +187,17 @@ export interface LibvirtMachineDefinitionPort {
     signal?: AbortSignal,
   ): Promise<MachineDefinitionOutcome>;
   /**
+   * What `discardPending` would change in the stored definition, and the
+   * revision that was compared. Everything counts except guest addresses,
+   * controllers, plain input devices and what the hypervisor adds itself, so
+   * it names more than the pending changes a person is shown. Empty for a
+   * machine that is off.
+   */
+  discardDifferences(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<DiscardDifferences>;
+  /**
    * Stores the configuration a running machine runs with as its definition,
    * so the changes waiting for its next start are dropped. `stale` when
    * `expectedRevision` is not the current revision. A machine that is off
@@ -197,6 +208,35 @@ export interface LibvirtMachineDefinitionPort {
     expectedRevision: string,
     signal?: AbortSignal,
   ): Promise<MachineDefinitionOutcome>;
+}
+
+/**
+ * One part of a machine's stored definition that differs from another
+ * definition that would replace it, such as a snapshot's. It names the part and
+ * never says its values, which can be secret.
+ */
+export type DefinitionDifference =
+  | {
+      scope: 'device';
+      /** The hardware editor's id: `disk:<target>`, `interface:<mac>` or `graphics:<index>`. */
+      id: string;
+      kind: FieldDeviceKind;
+      /** What the replacement does: `added` brings back a device the stored definition no longer has. */
+      change: 'added' | 'removed' | 'changed';
+      /** The typed fields that differ on a changed device. */
+      fields: string[];
+      /** Whether a changed device also differs in something no field shows. */
+      beyondFields: boolean;
+    }
+  | {
+      scope: 'setting';
+      /** `vcpus` and `memoryMiB` for the amounts, or the name of the element that differs. */
+      name: string;
+    };
+
+export interface DiscardDifferences {
+  revision: string;
+  differences: DefinitionDifference[];
 }
 
 export interface HostDevice {

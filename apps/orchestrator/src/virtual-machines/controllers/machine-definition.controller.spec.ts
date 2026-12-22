@@ -193,6 +193,77 @@ describe('machine definition routes', () => {
     ).toEqual([]);
   });
 
+  describe('an owner discarding what waits for the next start', () => {
+    type Change = { resources?: object; devices: object[]; tuning?: object };
+    const discardAfter = async (
+      headers: Record<string, string>,
+      change: Change,
+    ) => {
+      const { revision } = (await get(machines.web)).json();
+      const edited = await patch(
+        machines.web,
+        { expectedRevision: revision, ...change },
+        headers,
+      );
+      expect(edited.statusCode).toBe(200);
+      expect(edited.json().appliesAt).toBe('next-start');
+      const saved = edited.json().revision as string;
+      const response = await server.inject({
+        method: 'POST',
+        url: url(machines.web) + '/pending/discard',
+        headers: alice,
+        payload: { expectedRevision: saved },
+      });
+      const { revision: now } = (await get(machines.web)).json();
+      return { response, kept: now === saved };
+    };
+
+    it.each<[string, Change]>([
+      [
+        'a disk limit',
+        {
+          devices: [
+            { op: 'update', id: 'disk:vda', fields: { readIopsSec: 100 } },
+          ],
+        },
+      ],
+      [
+        'a disk that was made read-only',
+        {
+          devices: [
+            { op: 'update', id: 'disk:vda', fields: { readOnly: true } },
+          ],
+        },
+      ],
+      ['a removed device', { devices: [{ op: 'remove', id: 'disk:sda' }] }],
+      ['processor shares', { devices: [], tuning: { shares: '512' } }],
+      [
+        'a limit next to a change of their own kind',
+        {
+          resources: { vcpus: 4, memoryMiB: 1024 },
+          devices: [],
+          tuning: { shares: '512' },
+        },
+      ],
+    ])('is refused for %s', async (_name, change) => {
+      const { response, kept } = await discardAfter(admin, change);
+
+      expect(response.statusCode).toBe(403);
+      expect(response.body).toContain('pending_reserved_hardware');
+      expect(kept).toBe(true);
+    });
+
+    it('is allowed for what an owner may set', async () => {
+      const { response, kept } = await discardAfter(alice, {
+        resources: { vcpus: 4, memoryMiB: 1024 },
+        devices: [{ op: 'update', id: 'disk:vda', fields: { bus: 'sata' } }],
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(kept).toBe(false);
+    });
+  });
+
   it('lets an owner read their machine and hides another’s', async () => {
     expect((await get(machines.web, alice)).statusCode).toBe(200);
     expect((await get(machines.web, bob)).statusCode).toBe(404);

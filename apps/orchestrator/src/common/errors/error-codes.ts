@@ -55,6 +55,7 @@ const machineErrorCodes = [
   'console_forwarding_refused',
   'definition_invalid',
   'definition_conflict',
+  'pending_reserved_hardware',
   'snapshot_exists',
   'snapshot_reserved_hardware',
   'machine_exists',

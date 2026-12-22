@@ -15,13 +15,18 @@ import {
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { MachineRef } from '../contracts/libvirt-host';
 import type {
+  DiscardDifferences,
   LibvirtMachineDefinitionPort,
   MachineDefinition,
   MachineDefinitionChange,
   MachineDefinitionOutcome,
 } from '../contracts/libvirt-machine-definition';
 import { domainXml, readDomainXml } from '../inventory/domain-xml';
-import { READ_CONCURRENCY, findMachine } from '../inventory/read-calls';
+import {
+  READ_CONCURRENCY,
+  findMachine,
+  xmlReader,
+} from '../inventory/read-calls';
 import { subjectOf, uuidBytes } from '../inventory/uuid';
 import {
   definitionRevision,
@@ -30,11 +35,17 @@ import {
 } from '../xml/machine-definition-xml';
 import { restoreDomainSecrets } from '../xml/full-domain-xml';
 import { XmlParseError } from '../xml/xml-document';
+import { runningDifferences } from './definition-differences';
 
 const logger = adapterLogger('LibvirtMachineDefinition');
 
+const parsed = xmlReader(logger, "A machine's XML could not be read.");
+
 /** The stored definition including the secrets a redefinition must keep. */
 const STORED_WITH_SECRETS = DomainXMLFlags.INACTIVE | DomainXMLFlags.SECURE;
+
+/** The running configuration without its runtime-only parts, with the secrets a definition must keep. */
+const RUNNING_WITH_SECRETS = DomainXMLFlags.MIGRATABLE | DomainXMLFlags.SECURE;
 
 /** What libvirt says when it refuses the definition itself rather than failing to work. */
 const rejectionCodes: ReadonlySet<number> = new Set([
@@ -281,6 +292,36 @@ export class LibvirtMachineDefinitionService implements LibvirtMachineDefinition
     );
   }
 
+  /** Both sides are read with their secrets, so that a replaced console password counts. Only names leave this. */
+  discardDifferences(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<DiscardDifferences> {
+    return this.host.call(
+      { procedure: 'domainGetXmlDesc', lane: 'read', signal },
+      async (client, callSignal) => {
+        const { dom, persistent, xml } = await this.load(
+          client,
+          uuidBytes(ref.uuid),
+          callSignal,
+          readDomainXml,
+        );
+        if (!persistent) throw new LibvirtAdapterError('Unsupported');
+        const revision = definitionRevision(xml);
+        if (dom.id < 0) return { revision, differences: [] };
+        const runningXml = await readDomainXml(
+          client,
+          { dom, flags: RUNNING_WITH_SECRETS },
+          callSignal,
+        );
+        return {
+          revision,
+          differences: parsed(() => runningDifferences(runningXml, xml)),
+        };
+      },
+    );
+  }
+
   async discardPending(
     ref: MachineRef,
     expectedRevision: string,
@@ -312,13 +353,9 @@ export class LibvirtMachineDefinitionService implements LibvirtMachineDefinition
             definition: definitionOf(xml, true, false),
             appliesAt: 'already',
           };
-        // The running configuration without its runtime-only parts, with the secrets a definition must keep.
         const runningXml = await domainXml(
           client,
-          {
-            dom,
-            flags: DomainXMLFlags.MIGRATABLE | DomainXMLFlags.SECURE,
-          },
+          { dom, flags: RUNNING_WITH_SECRETS },
           callSignal,
         );
         try {

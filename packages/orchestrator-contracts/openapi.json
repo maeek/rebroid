@@ -11075,7 +11075,7 @@
             }
           }
         },
-        "summary": "Drops the changes a running machine waits to get at its next start: the configuration it runs with becomes its stored definition again. A machine that is off is left as it is. 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` when the host refuses the running configuration, or for an owner when a waiting change is one their editor does not show.",
+        "summary": "Drops the changes a running machine waits to get at its next start: the configuration it runs with becomes its stored definition again. A machine that is off is left as it is. 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` when the host refuses the running configuration; for an owner-scoped caller, 403 `pending_reserved_hardware` when a waiting change is one that only administrators make.",
         "tags": [
           "virtual-machines"
         ]
@@ -34773,6 +34773,7 @@
               "console_forwarding_refused",
               "definition_invalid",
               "definition_conflict",
+              "pending_reserved_hardware",
               "snapshot_exists",
               "snapshot_reserved_hardware",
               "machine_exists",

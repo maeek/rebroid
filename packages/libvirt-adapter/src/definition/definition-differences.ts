@@ -1,5 +1,5 @@
 import type { Element } from '@xmldom/xmldom';
-import type { SnapshotDefinitionChange } from '../contracts/libvirt-machine-snapshots';
+import type { DefinitionDifference } from '../contracts/libvirt-machine-definition';
 import {
   fieldDevicesOf,
   resourcesOf,
@@ -91,11 +91,22 @@ const comparedPart = (part: Element): Element | null => {
 };
 
 /**
+ * The audio output that plays nothing and the q35 chipset's own watchdog.
+ * QEMU's driver adds both to a definition and leaves them out of migratable XML.
+ */
+export const isAddedByHypervisor = (device: Element) =>
+  (device.tagName === 'audio' && attribute(device, 'type') === 'none') ||
+  (device.tagName === 'watchdog' &&
+    attribute(device, 'model') === 'itco' &&
+    attribute(device, 'action') === 'reset');
+
+/**
  * Whether a device is compared as a whole. Libvirt adds controllers for the
  * devices that need them, and a plain input device reaches nothing on the host.
  */
 const isWholeDevice = (device: Element) => {
   if (device.tagName === 'input') return firstChild(device, 'source') !== null;
+  if (isAddedByHypervisor(device)) return false;
   return !['disk', 'interface', 'graphics', 'controller'].includes(
     device.tagName,
   );
@@ -124,10 +135,10 @@ const deviceChanges = (
   document: XmlDocument,
   stored: Element,
   snapshot: Element,
-): SnapshotDefinitionChange[] => {
+): DefinitionDifference[] => {
   const before = new Map(fieldDevicesOf(stored).map((d) => [d.id, d]));
   const after = new Map(fieldDevicesOf(snapshot).map((d) => [d.id, d]));
-  const changes: SnapshotDefinitionChange[] = [];
+  const changes: DefinitionDifference[] = [];
   const change = (
     { id, kind }: { id: string; kind: 'disk' | 'interface' | 'graphics' },
     what: 'added' | 'removed' | 'changed',
@@ -165,39 +176,59 @@ const deviceChanges = (
   return changes;
 };
 
+/** What the stored definition gets when `kept` replaces it. */
+const differencesOf = (
+  document: XmlDocument,
+  kept: Element,
+): DefinitionDifference[] => {
+  const stored = document.root;
+  const names = new Set<string>();
+  const amounts = resourcesOf(kept);
+  const currentAmounts = resourcesOf(stored);
+  if (amounts.vcpus !== currentAmounts.vcpus) names.add('vcpus');
+  if (amounts.memoryMiB !== currentAmounts.memoryMiB) names.add('memoryMiB');
+  const parts = partsOf(kept);
+  const currentParts = partsOf(stored);
+  for (const name of new Set([...parts.keys(), ...currentParts.keys()])) {
+    if (parts.get(name)?.join() !== currentParts.get(name)?.join()) {
+      names.add(name);
+    }
+  }
+  return [
+    ...[...names].map((name) => ({ scope: 'setting' as const, name })),
+    ...deviceChanges(document, stored, kept),
+  ];
+};
+
 /**
  * What a revert to the snapshot would change in the stored definition. The
  * snapshot's `<domain>` is what the machine ran with, or its definition while
  * it was off; `<inactiveDomain>` is the definition that waited for the next
  * start. A revert brings back both, so both are compared.
  */
-export const definitionChangesOf = (
+export const snapshotDifferences = (
   snapshotXml: string,
   storedXml: string,
-): SnapshotDefinitionChange[] => {
+): DefinitionDifference[] => {
   const { root } = parseXml(snapshotXml, 'domainsnapshot');
   const document = parseXml(storedXml, 'domain');
-  const stored = document.root;
   const domain = firstChild(root, 'domain');
   // Nothing says what the revert would bring back.
   if (!domain) return [{ scope: 'setting', name: 'domain' }];
-
-  const currentParts = partsOf(stored);
-  const currentAmounts = resourcesOf(stored);
-  return [domain, ...childElements(root, 'inactiveDomain')].flatMap((kept) => {
-    const names = new Set<string>();
-    const amounts = resourcesOf(kept);
-    if (amounts.vcpus !== currentAmounts.vcpus) names.add('vcpus');
-    if (amounts.memoryMiB !== currentAmounts.memoryMiB) names.add('memoryMiB');
-    const parts = partsOf(kept);
-    for (const name of new Set([...parts.keys(), ...currentParts.keys()])) {
-      if (parts.get(name)?.join() !== currentParts.get(name)?.join()) {
-        names.add(name);
-      }
-    }
-    return [
-      ...[...names].map((name) => ({ scope: 'setting' as const, name })),
-      ...deviceChanges(document, stored, kept),
-    ];
-  });
+  return [domain, ...childElements(root, 'inactiveDomain')].flatMap((kept) =>
+    differencesOf(document, kept),
+  );
 };
+
+/**
+ * What storing the configuration a machine runs with, read as migratable XML,
+ * would change in the stored definition.
+ */
+export const runningDifferences = (
+  runningXml: string,
+  storedXml: string,
+): DefinitionDifference[] =>
+  differencesOf(
+    parseXml(storedXml, 'domain'),
+    parseXml(runningXml, 'domain').root,
+  );

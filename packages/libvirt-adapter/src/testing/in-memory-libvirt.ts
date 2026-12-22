@@ -37,6 +37,7 @@ import { fakeDefinitionXml } from './fake-definition-xml';
 import { fakeDomainCapabilities } from './fake-domain-capabilities';
 import type { LibvirtMachineInsightsPort } from '../contracts/libvirt-machine-insights';
 import { compatibilityOf } from '../insights/compatibility';
+import { runningDifferences } from '../definition/definition-differences';
 import { pendingChangesOf } from '../insights/definition-drift';
 import type { HostResources } from '../contracts/libvirt-host-resources';
 import type { MachineStats } from '../contracts/libvirt-machine-stats';
@@ -1261,6 +1262,27 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
           status: 'applied',
           definition: this.#definitionOf(machine, edit.xml),
           appliesAt: running ? 'next-start' : 'already',
+        };
+      },
+      discardDifferences: async (ref, signal) => {
+        const host = await this.#read(
+          'getDefinition',
+          ref.hostId,
+          ref.uuid,
+          signal,
+        );
+        const machine = this.#storedMachine(host, ref.uuid);
+        if (!machine.detail.persistent) {
+          throw new LibvirtAdapterError('Unsupported');
+        }
+        const xml = this.#definitionXml(machine);
+        const running =
+          machine.runId === null
+            ? xml
+            : (machine.runningXml ?? fakeDefinitionXml(machine.detail));
+        return {
+          revision: definitionRevision(xml),
+          differences: runningDifferences(running, xml),
         };
       },
       discardPending: async (ref, expectedRevision, signal) => {

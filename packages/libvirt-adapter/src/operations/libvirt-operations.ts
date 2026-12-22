@@ -132,6 +132,7 @@ export const libvirtOperations = {
     read: read([ref], results.machineDefinition),
     preview: read([ref, args.definitionChange], results.definitionPreview),
     apply: change([ref, args.definitionChange], results.definitionOutcome), // G: the revision
+    discardDifferences: read([ref], results.discardDifferences),
     discardPending: change([ref, args.text], results.definitionOutcome), // G: the revision
   },
   machineInsights: {
@@ -163,7 +164,7 @@ export const libvirtOperations = {
     }),
     definitionChanges: read(
       [ref, args.text],
-      listOf(results.snapshotDefinitionChange),
+      listOf(results.definitionDifference),
     ),
     // U
     revert: change([ref, args.text], nothing, { deadlineMs: 11 * MINUTE }),

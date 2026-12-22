@@ -91,7 +91,7 @@ export class MachineDefinitionController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Drops the changes a running machine waits to get at its next start: the configuration it runs with becomes its stored definition again. A machine that is off is left as it is. 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` when the host refuses the running configuration, or for an owner when a waiting change is one their editor does not show.',
+      'Drops the changes a running machine waits to get at its next start: the configuration it runs with becomes its stored definition again. A machine that is off is left as it is. 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` when the host refuses the running configuration; for an owner-scoped caller, 403 `pending_reserved_hardware` when a waiting change is one that only administrators make.',
   })
   @ApiOkResponse({ type: MachineDefinitionUpdateResponseDto })
   async discardPending(

@@ -31,6 +31,8 @@ import {
   type LibvirtMachineDefinitionPort,
   type MachineDefinition,
   type MachineDefinitionOutcome,
+  DefinitionDifference,
+  DiscardDifferences,
 } from '../contracts/libvirt-machine-definition';
 import type {
   GuestInterface,
@@ -51,7 +53,6 @@ import type {
 } from '../contracts/libvirt-machine-provisioning';
 import type {
   MachineSnapshot,
-  SnapshotDefinitionChange,
   SnapshotLocation,
 } from '../contracts/libvirt-machine-snapshots';
 import type { MachineStats } from '../contracts/libvirt-machine-stats';
@@ -698,7 +699,7 @@ export const machineSnapshot = schemaOf<MachineSnapshot>()(
   }),
 );
 
-export const snapshotDefinitionChange = schemaOf<SnapshotDefinitionChange>()(
+export const definitionDifference = schemaOf<DefinitionDifference>()(
   z.discriminatedUnion('scope', [
     z.object({
       scope: z.literal('device'),
@@ -710,6 +711,10 @@ export const snapshotDefinitionChange = schemaOf<SnapshotDefinitionChange>()(
     }),
     z.object({ scope: z.literal('setting'), name: text }),
   ]),
+);
+
+export const discardDifferences = schemaOf<DiscardDifferences>()(
+  z.object({ revision: text, differences: listOf(definitionDifference) }),
 );
 
 export const blockJob = schemaOf<BlockJob>()(

@@ -160,6 +160,41 @@ describe('LibvirtMachineDefinitionService', () => {
     });
   });
 
+  it('compares what the machine runs with to its stored definition by name only', async () => {
+    dom = { ...dom, id: 7 };
+    const current = xml.replace('hunter2', 'hunter3');
+    client.domainGetXmlDesc
+      .mockResolvedValueOnce({ xml: current })
+      .mockResolvedValueOnce({ xml });
+
+    const result = await service.discardDifferences(ref);
+
+    expect(client.domainGetXmlDesc).toHaveBeenLastCalledWith(
+      { dom, flags: DomainXMLFlags.MIGRATABLE | DomainXMLFlags.SECURE },
+      expect.anything(),
+    );
+    expect(result).toEqual({
+      revision: definitionRevision(current),
+      differences: [
+        {
+          scope: 'device',
+          id: 'graphics:0',
+          kind: 'graphics',
+          change: 'changed',
+          fields: [],
+          beyondFields: true,
+        },
+      ],
+    });
+  });
+
+  it('finds nothing to discard on a machine that is off', async () => {
+    await expect(service.discardDifferences(ref)).resolves.toEqual({
+      revision: definitionRevision(xml),
+      differences: [],
+    });
+  });
+
   it('refuses a transient machine and an unknown one', async () => {
     persistent = 0;
     await expect(

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { readFixture } from '../testing/read-fixture';
 import { pendingChangesOf } from './definition-drift';
 
@@ -144,5 +146,16 @@ describe('pendingChangesOf', () => {
     expect(JSON.stringify(pendingChangesOf(running, next))).not.toContain(
       'hunter2',
     );
+  });
+
+  it('ignores the devices the hypervisor adds itself', () => {
+    const read = (name: string) =>
+      readFileSync(
+        join(__dirname, '../definition/fixtures', name),
+        'utf8',
+      ).replace(" passwd='secret'", '');
+    expect(
+      pendingChangesOf(read('started.xml'), read('started-stored.xml')),
+    ).toEqual([]);
   });
 });
