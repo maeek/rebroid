@@ -12,6 +12,7 @@ import {
   type CodeEditorMetrics,
   type CodeEditorStatus
 } from '@/shared/ui/code-editor-surface'
+import { createEditorTextSync } from './editor-text-sync'
 import { buildAutomationYamlSchema } from './schema/automation-yaml-schema'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type * as Monaco from 'monaco-editor'
@@ -48,6 +49,7 @@ export function AutomationMonacoYamlEditor({
   const modelRef = useRef<Monaco.editor.ITextModel | null>(null)
   const monacoRef = useRef<typeof Monaco | null>(null)
   const valueRef = useRef(value)
+  const syncRef = useRef<ReturnType<typeof createEditorTextSync> | null>(null)
   const onChangeRef = useRef(onChange)
   const onValidationChangeRef = useRef(onValidationChange)
   const [status, setStatus] = useState<CodeEditorStatus>('loading')
@@ -135,6 +137,8 @@ export function AutomationMonacoYamlEditor({
         const model = existingModel ?? monaco.editor.createModel(currentValue, 'yaml', uri)
         if (existingModel && existingModel.getValue() !== currentValue) existingModel.setValue(currentValue)
         modelRef.current = model
+        const sync = createEditorTextSync(model.getValue())
+        syncRef.current = sync
         const validateModel = () => {
           monaco.editor.setModelMarkers(
             model,
@@ -174,7 +178,7 @@ export function AutomationMonacoYamlEditor({
         )
         contentDisposable = model.onDidChangeContent(() => {
           const nextValue = model.getValue()
-          if (nextValue !== valueRef.current) onChangeRef.current(nextValue)
+          if (sync.edited(nextValue)) onChangeRef.current(nextValue)
           validateModel()
         })
         markersDisposable = monaco.editor.onDidChangeMarkers(uris => {
@@ -217,13 +221,13 @@ export function AutomationMonacoYamlEditor({
       }
       editorRef.current = null
       modelRef.current = null
+      syncRef.current = null
       monacoRef.current = null
     }
   }, [ariaLabel, localizedCommands, modelUri, resolvedCommands, resolvedSchema, t, unavailable])
 
   useEffect(() => {
-    const model = modelRef.current
-    if (model && model.getValue() !== value) model.setValue(value)
+    if (syncRef.current?.received(value)) modelRef.current?.setValue(value)
   }, [value])
 
   return (
