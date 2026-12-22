@@ -106,6 +106,7 @@ describe('Triggers editor workflow', () => {
         automationTriggerId,
         ownerUserId,
         targetDeviceId,
+        targetKind: 'managed',
         targetProfileMode: 'persistent',
         targetProfileName: 'default',
         trigger: 'manual',

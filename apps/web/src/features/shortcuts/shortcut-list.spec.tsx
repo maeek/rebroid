@@ -226,6 +226,7 @@ it.each(['managed', 'external'] as const)(
     const workflow = {
       id: 'workflow',
       name: 'Show card',
+      runsOn: ['device' as const],
       inputRevision: 3,
       inputs: [
         { key: 'city', type: 'text' as const, default: 'Paris' },

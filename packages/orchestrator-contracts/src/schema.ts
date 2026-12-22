@@ -6244,11 +6244,8 @@ export interface components {
             automationTriggerId: string | null;
             ownerUserId: string;
             targetDeviceId: string;
-            /**
-             * @description Left out for a managed device.
-             * @enum {string}
-             */
-            targetKind?: "managed" | "external" | "virtual-machine";
+            /** @enum {string} */
+            targetKind: "managed" | "external" | "virtual-machine";
             /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. */
             targetHostId?: string;
             targetAttachmentId?: string | null;
@@ -6365,6 +6362,8 @@ export interface components {
             updatedAt: string;
             stepCount: number;
             targetDeviceIds: string[];
+            /** @description The kinds of machine that can run every step. */
+            runsOn: ("device" | "virtual-machine")[];
         };
         AutomationsGridFacetsDto: {
             tags: string[];
@@ -6378,6 +6377,8 @@ export interface components {
             facets: components["schemas"]["AutomationsGridFacetsDto"];
         };
         AutomationOptionDto: {
+            /** @description The kinds of machine that can run every step. */
+            runsOn: ("device" | "virtual-machine")[];
             inputRevision?: number;
             inputs?: components["schemas"]["WorkflowInputDeclarationDto"][];
             configuredSecrets?: string[];
@@ -6388,6 +6389,8 @@ export interface components {
             topLevelStepCount: number;
         };
         RunnableAutomationOptionDto: {
+            /** @description The kinds of machine that can run every step. */
+            runsOn: ("device" | "virtual-machine")[];
             inputRevision?: number;
             inputs?: components["schemas"]["WorkflowInputDeclarationDto"][];
             configuredSecrets?: string[];
@@ -6419,6 +6422,8 @@ export interface components {
             lastError: string | null;
             createdAt: string;
             updatedAt: string;
+            /** @description The kinds of machine that can run every step. */
+            runsOn: ("device" | "virtual-machine")[];
             configuredSecrets?: string[];
             inputRevision?: number;
             definition: components["schemas"]["AutomationDefinitionDto"];
@@ -6428,11 +6433,8 @@ export interface components {
             id: string;
             automationId: string;
             targetDeviceId: string;
-            /**
-             * @description Left out for a managed device.
-             * @enum {string}
-             */
-            targetKind?: "managed" | "external" | "virtual-machine";
+            /** @enum {string} */
+            targetKind: "managed" | "external" | "virtual-machine";
             /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. */
             targetHostId?: string;
             /** @enum {string} */
@@ -6466,11 +6468,8 @@ export interface components {
             automationTriggerId: string | null;
             ownerUserId: string;
             targetDeviceId: string;
-            /**
-             * @description Left out for a managed device.
-             * @enum {string}
-             */
-            targetKind?: "managed" | "external" | "virtual-machine";
+            /** @enum {string} */
+            targetKind: "managed" | "external" | "virtual-machine";
             /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. */
             targetHostId?: string;
             targetAttachmentId?: string | null;
@@ -6498,6 +6497,10 @@ export interface components {
             events: components["schemas"]["AutomationRunEventDto"][];
             nextAfter: number | null;
         };
+        VirtualMachineMatchDto: {
+            hostId: string;
+            uuid: string;
+        };
         WorkflowRunHistoryQueryDto: {
             /** @example user_123 */
             ownerUserId: string;
@@ -6519,6 +6522,8 @@ export interface components {
             trigger?: "manual" | "api" | "schedule" | "webhook";
             /** @description Visible devices whose display names match the search. */
             matchingTargetIds?: string[];
+            /** @description Visible virtual machines whose display names match the search. */
+            matchingVirtualMachines?: components["schemas"]["VirtualMachineMatchDto"][];
             /** @description The nextCursor of the previous page. Pages after the first exclude runs that started later; page is ignored. */
             cursor?: string;
         };
@@ -6526,11 +6531,8 @@ export interface components {
             id: string;
             automationId: string;
             targetDeviceId: string;
-            /**
-             * @description Left out for a managed device.
-             * @enum {string}
-             */
-            targetKind?: "managed" | "external" | "virtual-machine";
+            /** @enum {string} */
+            targetKind: "managed" | "external" | "virtual-machine";
             /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. */
             targetHostId?: string;
             targetProfileMode: string | null;

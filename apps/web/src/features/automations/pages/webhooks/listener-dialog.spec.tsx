@@ -15,6 +15,7 @@ vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
 const workflow = {
   id: 'w',
   name: 'Prepare release',
+  runsOn: ['device'],
   description: null,
   tags: [],
   topLevelStepCount: 0,

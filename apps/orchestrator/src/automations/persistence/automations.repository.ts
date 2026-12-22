@@ -68,10 +68,7 @@ export class AutomationsRepository {
       .select('workflow.id', 'id')
       .addSelect('workflow.name', 'name')
       .addSelect('workflow.inputRevision', 'inputRevision')
-      .addSelect(
-        "json_extract(workflow.definitionJson, '$.spec.inputs')",
-        'inputsJson',
-      )
+      .addSelect('workflow.definitionJson', 'definitionJson')
       .addSelect(
         '(SELECT json_group_array(key) FROM json_each(workflow.inputSecretsJson))',
         'configuredKeysJson',
@@ -82,7 +79,7 @@ export class AutomationsRepository {
         id: string;
         name: string;
         inputRevision: number;
-        inputsJson: string | null;
+        definitionJson: string;
         configuredKeysJson: string;
       }>();
   }

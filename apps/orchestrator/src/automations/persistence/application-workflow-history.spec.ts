@@ -98,6 +98,22 @@ it('searches and pages retained workflow history beyond the first fifty runs', a
     sort: 'steps:desc',
   });
   expect(targets.items.map(({ run }) => run.id)).toEqual([failed.id]);
+  const uuid = '7d1c0c5e-0000-4000-8000-000000000001';
+  const onMachine = { ...old, targetDeviceId: uuid, createdAt: new Date() };
+  const [here, elsewhere] = await repository.save([
+    { ...onMachine, targetKind: 'virtual-machine', targetHostId: 'lab' },
+    { ...onMachine, targetKind: 'virtual-machine', targetHostId: 'attic' },
+  ]);
+  const machines = await runs.searchHistory('workflow', {
+    ...scope,
+    q: 'Build server',
+    matchingTargetIds: ['old-device', uuid],
+    matchingVirtualMachines: [{ hostId: 'lab', uuid }],
+  });
+  expect(machines.items.map(({ run }) => run.id).sort()).toEqual(
+    [failed.id, here.id].sort(),
+  );
+  await repository.delete([here.id, elsewhere.id]);
   const page = await runs.searchHistory('workflow', {
     ...scope,
     page: 2,

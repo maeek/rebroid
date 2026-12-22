@@ -99,6 +99,7 @@ describe('public API HTTP contract', () => {
           tags: [],
           definition: { spec: { steps: [] } },
           yaml: '',
+          runsOn: ['device', 'virtual-machine'],
           lastRunAt: null,
           lastRunId: null,
           lastStatus: 'never_run',

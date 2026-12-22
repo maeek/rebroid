@@ -2,7 +2,6 @@ import { readStoredAutomationDefinition } from '../definition/stored-automation-
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   visitAutomationSteps,
-  type AutomationDefinition,
   type AutomationDefinitionStep,
 } from '@rebroid/core/automation/definition';
 import {
@@ -39,6 +38,7 @@ export class AutomationsQueryService {
           id,
           name,
           description,
+          runsOn: this.mapper.runsOn(definition),
           inputRevision,
           ...(definition.spec.inputs?.length && {
             inputs: definition.spec.inputs,
@@ -58,17 +58,19 @@ export class AutomationsQueryService {
   ): Promise<RunnableAutomationOptionDto[]> {
     const automations = await this.automations.listRunnableByOwner(ownerUserId);
     return automations.map(
-      ({ id, name, inputsJson, configuredKeysJson, inputRevision }) => ({
-        id,
-        name,
-        inputRevision,
-        ...(inputsJson && {
-          inputs: JSON.parse(
-            inputsJson,
-          ) as AutomationDefinition['spec']['inputs'],
-          configuredSecrets: JSON.parse(configuredKeysJson) as string[],
-        }),
-      }),
+      ({ id, name, definitionJson, configuredKeysJson, inputRevision }) => {
+        const definition = readStoredAutomationDefinition(definitionJson);
+        return {
+          id,
+          name,
+          runsOn: this.mapper.runsOn(definition),
+          inputRevision,
+          ...(definition.spec.inputs && {
+            inputs: definition.spec.inputs,
+            configuredSecrets: JSON.parse(configuredKeysJson) as string[],
+          }),
+        };
+      },
     );
   }
 
@@ -89,6 +91,7 @@ export class AutomationsQueryService {
             definition.metadata.tags ?? [],
             automation.latestRun,
           ),
+          runsOn: this.mapper.runsOn(definition),
           stepCount: countAutomationSteps(definition.spec.steps),
           targetDeviceIds: Array.from(
             targetDeviceIdsByAutomation.get(automation.id) ?? [],

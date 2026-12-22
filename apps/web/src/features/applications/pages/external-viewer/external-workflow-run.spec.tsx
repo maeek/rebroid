@@ -24,6 +24,7 @@ it('opens shortcut review on the selected external device with reusable text and
   const option: RunnableAutomationOption = {
     id: 'workflow',
     name: 'Inventory',
+    runsOn: ['device'],
     inputRevision: 1,
     inputs: [
       { key: 'city', type: 'text' },
@@ -57,6 +58,7 @@ it('discards entered values on a revision change and submits new values with the
   const option: RunnableAutomationOption = {
     id: 'workflow',
     name: 'Inventory',
+    runsOn: ['device'],
     inputRevision: 4,
     inputs: [{ key: 'pin', type: 'secret' }]
   }
@@ -100,7 +102,7 @@ it('shows why the server refused the run', async () => {
       deviceId='phone'
       attachmentId='attachment'
       initialWorkflowId='workflow'
-      workflows={[{ id: 'workflow', name: 'Inventory', inputRevision: 1, inputs: [] }]}
+      workflows={[{ id: 'workflow', name: 'Inventory', runsOn: ['device'], inputRevision: 1, inputs: [] }]}
     />
   )
   fireEvent.click(screen.getByRole('button', { name: 'Run workflow' }))

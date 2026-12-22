@@ -22610,8 +22610,7 @@
               "managed",
               "external",
               "virtual-machine"
-            ],
-            "description": "Left out for a managed device."
+            ]
           },
           "targetHostId": {
             "type": "string",
@@ -22691,6 +22690,7 @@
           "automationTriggerId",
           "ownerUserId",
           "targetDeviceId",
+          "targetKind",
           "targetProfileMode",
           "targetProfileName",
           "trigger",
@@ -23019,6 +23019,17 @@
             "items": {
               "type": "string"
             }
+          },
+          "runsOn": {
+            "type": "array",
+            "description": "The kinds of machine that can run every step.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "device",
+                "virtual-machine"
+              ]
+            }
           }
         },
         "required": [
@@ -23034,7 +23045,8 @@
           "createdAt",
           "updatedAt",
           "stepCount",
-          "targetDeviceIds"
+          "targetDeviceIds",
+          "runsOn"
         ]
       },
       "AutomationsGridFacetsDto": {
@@ -23091,6 +23103,17 @@
       "AutomationOptionDto": {
         "type": "object",
         "properties": {
+          "runsOn": {
+            "type": "array",
+            "description": "The kinds of machine that can run every step.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "device",
+                "virtual-machine"
+              ]
+            }
+          },
           "inputRevision": {
             "type": "integer",
             "minimum": 0
@@ -23129,6 +23152,7 @@
           }
         },
         "required": [
+          "runsOn",
           "id",
           "name",
           "description",
@@ -23139,6 +23163,17 @@
       "RunnableAutomationOptionDto": {
         "type": "object",
         "properties": {
+          "runsOn": {
+            "type": "array",
+            "description": "The kinds of machine that can run every step.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "device",
+                "virtual-machine"
+              ]
+            }
+          },
           "inputRevision": {
             "type": "integer",
             "minimum": 0
@@ -23163,6 +23198,7 @@
           }
         },
         "required": [
+          "runsOn",
           "id",
           "name"
         ]
@@ -23247,6 +23283,17 @@
           "updatedAt": {
             "type": "string"
           },
+          "runsOn": {
+            "type": "array",
+            "description": "The kinds of machine that can run every step.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "device",
+                "virtual-machine"
+              ]
+            }
+          },
           "configuredSecrets": {
             "type": "array",
             "items": {
@@ -23275,6 +23322,7 @@
           "lastError",
           "createdAt",
           "updatedAt",
+          "runsOn",
           "definition",
           "yaml"
         ]
@@ -23297,8 +23345,7 @@
               "managed",
               "external",
               "virtual-machine"
-            ],
-            "description": "Left out for a managed device."
+            ]
           },
           "targetHostId": {
             "type": "string",
@@ -23323,6 +23370,7 @@
           "id",
           "automationId",
           "targetDeviceId",
+          "targetKind",
           "status",
           "createdAt",
           "workflowName"
@@ -23437,8 +23485,7 @@
               "managed",
               "external",
               "virtual-machine"
-            ],
-            "description": "Left out for a managed device."
+            ]
           },
           "targetHostId": {
             "type": "string",
@@ -23522,6 +23569,7 @@
           "automationTriggerId",
           "ownerUserId",
           "targetDeviceId",
+          "targetKind",
           "targetProfileMode",
           "targetProfileName",
           "trigger",
@@ -23552,6 +23600,21 @@
         "required": [
           "events",
           "nextAfter"
+        ]
+      },
+      "VirtualMachineMatchDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hostId",
+          "uuid"
         ]
       },
       "WorkflowRunHistoryQueryDto": {
@@ -23614,6 +23677,13 @@
               "type": "string"
             }
           },
+          "matchingVirtualMachines": {
+            "description": "Visible virtual machines whose display names match the search.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VirtualMachineMatchDto"
+            }
+          },
           "cursor": {
             "type": "string",
             "description": "The nextCursor of the previous page. Pages after the first exclude runs that started later; page is ignored."
@@ -23641,8 +23711,7 @@
               "managed",
               "external",
               "virtual-machine"
-            ],
-            "description": "Left out for a managed device."
+            ]
           },
           "targetHostId": {
             "type": "string",
@@ -23708,6 +23777,7 @@
           "id",
           "automationId",
           "targetDeviceId",
+          "targetKind",
           "targetProfileMode",
           "targetProfileName",
           "trigger",

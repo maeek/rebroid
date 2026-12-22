@@ -165,11 +165,13 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
     if (search)
       query.andWhere(
         `(instr(rebroid_lower(concat_ws(' ', run.id, run.targetDeviceId, run.error)), :q) > 0
-        OR (run.targetHostId = :deviceHostId AND run.targetDeviceId IN (SELECT value FROM json_each(:matches))))`,
+        OR (run.targetHostId = :deviceHostId AND run.targetDeviceId IN (SELECT value FROM json_each(:matches)))
+        OR (run.targetHostId, run.targetDeviceId) IN (SELECT json_extract(value, '$.hostId'), json_extract(value, '$.uuid') FROM json_each(:machines)))`,
         {
           deviceHostId,
           q: search,
           matches: JSON.stringify(input.matchingTargetIds ?? []),
+          machines: JSON.stringify(input.matchingVirtualMachines ?? []),
         },
       );
     const total = await query.getCount();

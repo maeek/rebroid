@@ -8,6 +8,7 @@ const run: AutomationRun = {
   automationTriggerId: null,
   ownerUserId: 'preview-owner',
   targetDeviceId: 'preview-app',
+  targetKind: 'managed',
   targetProfileMode: 'persistent',
   targetProfileName: 'default',
   trigger: 'manual',

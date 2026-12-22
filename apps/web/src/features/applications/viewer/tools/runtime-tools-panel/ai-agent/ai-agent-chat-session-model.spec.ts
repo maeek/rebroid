@@ -18,6 +18,7 @@ const run = (override: Partial<AutomationRun> = {}): AutomationRun => ({
   automationTriggerId: null,
   ownerUserId: 'owner',
   targetDeviceId: 'app',
+  targetKind: 'managed',
   targetProfileMode: null,
   targetProfileName: null,
   trigger: 'manual',

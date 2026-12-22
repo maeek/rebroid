@@ -55,3 +55,18 @@ export const unsupportedSteps = (
   });
   return unsupported;
 };
+
+export const workflowTargetKinds = Object.keys(
+  targetCapabilities,
+) as WorkflowTargetKind[];
+
+/** The kinds of target that can run every step of a workflow. */
+export const kindsThatRun = (
+  definition: AutomationDefinition,
+  needsOf: (uses: string) => readonly TargetCapability[],
+): WorkflowTargetKind[] =>
+  workflowTargetKinds.filter(
+    (kind) =>
+      unsupportedSteps(definition, needsOf, targetCapabilities[kind]).length ===
+      0,
+  );

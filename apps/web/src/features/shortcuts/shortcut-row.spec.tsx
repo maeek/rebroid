@@ -135,6 +135,7 @@ it('asks for missing secrets at launch, accepts one-run overrides and keeps secr
           workflow: {
             id: 'workflow',
             name: 'Show card',
+            runsOn: ['device'],
             inputRevision: 1,
             inputs: [
               { key: 'city', type: 'text', default: 'Paris' },

@@ -3,6 +3,7 @@ import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { SerialQueue } from '../../common/serial-queue';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { orchestratorMigrations } from '../../database/migrations';
+import type { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import {
   Automation,
@@ -23,6 +24,13 @@ import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationTriggersService } from './automation-triggers.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
+
+/** `debug.log` runs on every kind and `machine.start` on a virtual machine. */
+const commands = {
+  needsOf: (uses: string) =>
+    ({ 'debug.log': [], 'machine.start': ['start'] })[uses] ?? ['android'],
+} as unknown as AutomationCommandRegistryService;
+const everyKind = ['device', 'virtual-machine'];
 
 describe('workflow run summaries', () => {
   let db: SerializedSqliteDataSource;
@@ -46,7 +54,7 @@ describe('workflow run summaries', () => {
     queries = new AutomationsQueryService(
       new AutomationsRepository(db.getRepository(Automation)),
       runs,
-      new AutomationsDtoMapper(definitions),
+      new AutomationsDtoMapper(definitions, commands),
     );
     await db.getRepository(Automation).insert({
       id: 'workflow',
@@ -76,10 +84,44 @@ describe('workflow run summaries', () => {
       {
         id: 'workflow',
         name: 'Check inventory',
+        runsOn: everyKind,
         inputs,
         inputRevision: 7,
         configuredSecrets: [],
       },
+    ]);
+  });
+
+  it('says which kinds of machine can run every step, wherever a workflow is offered', async () => {
+    const save = (id: string, uses: string[]) =>
+      db.getRepository(Automation).insert({
+        id,
+        ownerUserId: 'kinds',
+        name: id,
+        definitionJson: storedDefinitionJson({
+          metadata: {},
+          spec: {
+            steps: uses.map((use) => ({ id: use, uses: use, with: {} })),
+          },
+        }),
+      });
+    await save('start', ['machine.start', 'debug.log']);
+    await save('tap', ['android.tap']);
+    await save('both', ['machine.start', 'android.tap']);
+
+    const expected = {
+      start: ['virtual-machine'],
+      tap: ['device'],
+      both: [],
+    };
+    const kinds = (rows: { id: string; runsOn: string[] }[]) =>
+      Object.fromEntries(rows.map(({ id, runsOn }) => [id, runsOn]));
+    expect(kinds(await queries.listOptions('kinds'))).toEqual(expected);
+    expect(kinds(await queries.listRunnableOptions('kinds'))).toEqual(expected);
+    const grid = await queries.listGrid({ ownerUserId: 'kinds' });
+    expect(kinds(grid.items)).toEqual(expected);
+    expect((await queries.get('kinds', 'start')).runsOn).toEqual([
+      'virtual-machine',
     ]);
   });
 
@@ -213,6 +255,7 @@ describe('workflow run summaries', () => {
         {
           id: 'audit',
           tags: [{ name: 'nightly' }],
+          runsOn: everyKind,
           stepCount: 8,
           targetDeviceIds: ['app-1'],
         },
@@ -226,6 +269,7 @@ describe('workflow run summaries', () => {
       id: 'audit',
       name: 'Inventory audit',
       description: null,
+      runsOn: everyKind,
       inputRevision: 0,
       tags: definition.metadata.tags,
       topLevelStepCount: 3,
@@ -237,6 +281,7 @@ describe('workflow run summaries', () => {
     ).toEqual({
       id: 'audit',
       name: 'Inventory audit',
+      runsOn: everyKind,
       inputRevision: 0,
     });
     await expect(queries.listOptions('other-owner')).resolves.toEqual([]);
@@ -314,7 +359,10 @@ describe('workflow run summaries', () => {
       automations,
       triggers,
       {} as never,
-      new AutomationsDtoMapper(new AutomationDefinitionService({} as never)),
+      new AutomationsDtoMapper(
+        new AutomationDefinitionService({} as never),
+        commands,
+      ),
       {} as never,
       queries,
       {} as never,

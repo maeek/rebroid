@@ -23,6 +23,7 @@ const naming: ScheduleNaming = {
 const automation: AutomationOption = {
   id: 'automation-1',
   name: 'Daily smoke test',
+  runsOn: ['device'],
   description: null,
   tags: [],
   topLevelStepCount: 0

@@ -209,7 +209,7 @@ const openWorld = async () => {
     request: new AutomationRunRequestsService(
       runs,
       runner,
-      new AutomationsDtoMapper({} as never),
+      new AutomationsDtoMapper({} as never, {} as never),
       {
         getEntity: async () => workflowOf([step('machine.shutdown')]),
       } as never,

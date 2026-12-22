@@ -1,3 +1,7 @@
+import {
+  workflowTargetKinds,
+  type WorkflowTargetKind,
+} from '@rebroid/core/automation/target-capabilities';
 import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH } from '@rebroid/core/automation/yaml-draft';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
@@ -200,6 +204,13 @@ export class AutomationSummaryDto {
 }
 
 export class AutomationDto extends AutomationSummaryDto {
+  @ApiProperty({
+    enum: workflowTargetKinds,
+    isArray: true,
+    description: 'The kinds of machine that can run every step.',
+  })
+  runsOn!: WorkflowTargetKind[];
+
   @ApiPropertyOptional({ type: String, isArray: true })
   configuredSecrets?: string[];
 
@@ -219,9 +230,23 @@ class AutomationGridRowDto extends AutomationSummaryDto {
 
   @ApiProperty({ type: String, isArray: true })
   targetDeviceIds!: string[];
+
+  @ApiProperty({
+    enum: workflowTargetKinds,
+    isArray: true,
+    description: 'The kinds of machine that can run every step.',
+  })
+  runsOn!: WorkflowTargetKind[];
 }
 
 export class RunnableAutomationOptionDto {
+  @ApiProperty({
+    enum: workflowTargetKinds,
+    isArray: true,
+    description: 'The kinds of machine that can run every step.',
+  })
+  runsOn!: WorkflowTargetKind[];
+
   @ApiPropertyOptional({ type: 'integer', minimum: 0 })
   inputRevision?: number;
 

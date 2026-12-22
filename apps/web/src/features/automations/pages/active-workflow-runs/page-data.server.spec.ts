@@ -45,6 +45,7 @@ describe('active workflow run page data', () => {
         automationId: 'workflow',
         workflowName: 'Inventory',
         targetDeviceId: 'target',
+        targetKind: 'managed',
         status: 'queued',
         createdAt: '2026-11-12T12:00:00Z'
       }

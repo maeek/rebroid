@@ -89,6 +89,7 @@ const savedYaml = buildYaml(definitionToForm(definition))
 const savedWorkflow = {
   id: 'workflow-1',
   name: definition.metadata.name,
+  runsOn: ['device', 'virtual-machine'],
   description: null,
   tags: [],
   ownerUserId: 'owner-1',

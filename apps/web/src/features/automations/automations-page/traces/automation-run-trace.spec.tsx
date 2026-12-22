@@ -12,6 +12,7 @@ const run: AutomationRun = {
   automationTriggerId: null,
   ownerUserId: 'owner',
   targetDeviceId: 'app',
+  targetKind: 'managed',
   targetProfileMode: 'temporary',
   targetProfileName: null,
   trigger: 'manual',

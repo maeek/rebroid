@@ -20,7 +20,7 @@ import { AutomationRunDetailsService } from './automation-run-details.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import {
   AutomationsDtoMapper,
-  virtualMachineOf,
+  targetKindOf,
 } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 
@@ -76,14 +76,7 @@ export class AutomationRunHistoryService {
     const rows = await this.runs.listActive(ownerUserId);
     const showNames = this.features.isEnabled('feature.workflows');
     return rows.flatMap(({ run, workflowName }) => {
-      const {
-        id,
-        automationId,
-        targetDeviceId,
-        targetKind,
-        status,
-        createdAt,
-      } = run;
+      const { id, automationId, targetDeviceId, status, createdAt } = run;
       if (
         status !== AutomationRunStatus.Queued &&
         status !== AutomationRunStatus.Running
@@ -94,8 +87,7 @@ export class AutomationRunHistoryService {
           id,
           automationId,
           targetDeviceId,
-          ...(targetKind === 'external' && { targetKind }),
-          ...virtualMachineOf(run),
+          ...targetKindOf(run),
           status,
           createdAt: createdAt.toISOString(),
           workflowName: showNames ? workflowName : null,

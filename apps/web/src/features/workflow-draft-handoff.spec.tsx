@@ -56,6 +56,7 @@ const turn = {
     automationTriggerId: null,
     ownerUserId: 'owner-1',
     targetDeviceId: 'app-1',
+    targetKind: 'managed',
     targetProfileMode: null,
     targetProfileName: null,
     trigger: 'manual',

@@ -2,7 +2,12 @@ import { readStoredTriggerConfig } from '../persistence/stored-trigger-config';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { Injectable } from '@nestjs/common';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
-import type { AutomationTag } from '@rebroid/core/automation/definition';
+import type {
+  AutomationDefinition,
+  AutomationTag,
+} from '@rebroid/core/automation/definition';
+import { kindsThatRun } from '@rebroid/core/automation/target-capabilities';
+import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDto, AutomationSummaryDto } from '../dto/automation.dto';
 import {
   AutomationRunDto,
@@ -24,7 +29,14 @@ import { parseAutomationTagsJson } from '../tags/automation-tags';
 
 @Injectable()
 export class AutomationsDtoMapper {
-  constructor(private readonly definitions: AutomationDefinitionService) {}
+  constructor(
+    private readonly definitions: AutomationDefinitionService,
+    private readonly commands: AutomationCommandRegistryService,
+  ) {}
+
+  runsOn(definition: AutomationDefinition) {
+    return kindsThatRun(definition, (uses) => this.commands.needsOf(uses));
+  }
 
   automation(automation: Automation, latestRun?: AutomationRun): AutomationDto {
     const definition = readStoredAutomationDefinition(
@@ -36,6 +48,7 @@ export class AutomationsDtoMapper {
         definition.metadata.tags ?? [],
         latestRun,
       ),
+      runsOn: this.runsOn(definition),
       inputRevision: automation.inputRevision ?? 0,
       ...(definition.spec.inputs?.length && {
         configuredSecrets: Object.keys(
@@ -94,11 +107,10 @@ export class AutomationsDtoMapper {
       id: run.id,
       automationId: run.automationId,
       targetDeviceId: run.targetDeviceId,
+      ...targetKindOf(run),
       ...(run.targetKind === 'external' && {
-        targetKind: run.targetKind,
         targetAttachmentId: run.targetAttachmentId,
       }),
-      ...virtualMachineOf(run),
       targetProfileMode: run.targetProfileMode,
       targetProfileName: run.targetProfileName,
       trigger: run.trigger,
@@ -146,12 +158,14 @@ export class AutomationsDtoMapper {
   }
 }
 
-/** Names the kind and the host of a run on a virtual machine. */
-export const virtualMachineOf = ({
-  targetKind,
+/** The kind of machine a run is on, and the host of a virtual machine. */
+export const targetKindOf = ({
+  targetKind = 'managed',
   targetHostId,
-}: Pick<AutomationRunSummaryFields, 'targetKind' | 'targetHostId'>) =>
-  targetKind === 'virtual-machine' ? { targetKind, targetHostId } : {};
+}: Pick<AutomationRunSummaryFields, 'targetKind' | 'targetHostId'>) => ({
+  targetKind,
+  ...(targetKind === 'virtual-machine' && { targetHostId }),
+});
 
 const toIso = (value: Date | string | null | undefined) =>
   value ? new Date(value).toISOString() : null;

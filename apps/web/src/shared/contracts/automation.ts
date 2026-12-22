@@ -1,5 +1,6 @@
 import type { AutomationCommandEditorMetadata } from '@rebroid/core/automation/command-registry'
 import type { AutomationCommandOutput, AutomationDefinition, AutomationTag } from '@rebroid/core/automation/definition'
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type AutomationLastStatus = 'never_run' | 'success' | 'failed' | 'running'
@@ -15,6 +16,8 @@ export interface WorkflowDeviceName {
 }
 
 export interface Automation {
+  /** The kinds of machine that can run every step. */
+  runsOn: WorkflowTargetKind[]
   configuredSecrets?: string[]
   inputRevision?: number
   id: string
@@ -94,7 +97,7 @@ export type AutomationRunHistoryRow = OrchestratorApiSchemas['AutomationRunHisto
 
 export type WorkflowRunHistoryQuery = Omit<
   OrchestratorApiSchemas['WorkflowRunHistoryQueryDto'],
-  'ownerUserId' | 'matchingTargetIds'
+  'ownerUserId' | 'matchingTargetIds' | 'matchingVirtualMachines'
 >
 export type WorkflowRunHistoryPage = OrchestratorApiSchemas['WorkflowRunHistoryPageDto']
 
@@ -105,7 +108,7 @@ export interface AutomationRun {
   automationTriggerId: string | null
   ownerUserId: string
   targetDeviceId: string
-  targetKind?: 'managed' | 'external' | 'virtual-machine'
+  targetKind: 'managed' | 'external' | 'virtual-machine'
   /** The host of a virtual machine, whose UUID is in `targetDeviceId`. */
   targetHostId?: string
   targetAttachmentId?: string | null

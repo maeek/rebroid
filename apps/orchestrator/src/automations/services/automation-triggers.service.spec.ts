@@ -19,6 +19,7 @@ import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { WORKFLOW_TARGETS } from '../../workflow-targets/contracts/workflow-targets.port';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import { androidWorkflowTargets } from '../testing/android-workflow-targets';
+import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationTriggerSchedulerService } from './automation-trigger-scheduler.service';
@@ -66,6 +67,10 @@ describe('trigger configuration', () => {
       providers: [
         AutomationTriggersService,
         AutomationsDtoMapper,
+        {
+          provide: AutomationCommandRegistryService,
+          useValue: { needsOf: () => [] },
+        },
         {
           provide: AutomationTriggersRepository,
           useValue: repository,

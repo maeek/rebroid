@@ -106,6 +106,7 @@ export async function executeShortcut(
   const option: RunnableAutomationOption = {
     id: workflow.id,
     name: workflow.name,
+    runsOn: workflow.runsOn,
     inputs: workflow.definition.spec.inputs,
     inputRevision: workflow.inputRevision ?? 0,
     configuredSecrets: workflow.configuredSecrets

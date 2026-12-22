@@ -26,7 +26,7 @@ const contextFor = (url: URL, params: Record<string, string> = {}) => ({
 
 it('returns the revision alongside the declarations that classify public run inputs', async () => {
   const option = { id: 'workflow', name: 'Check', inputRevision: 7, inputs: [{ key: 'pin', type: 'secret' as const }] }
-  vi.spyOn(orchestratorAutomationsClient, 'listRunnableOptions').mockResolvedValue([option])
+  vi.spyOn(orchestratorAutomationsClient, 'listRunnableOptions').mockResolvedValue([{ ...option, runsOn: ['device'] }])
   const operation = workflowOperations.find(op => op.method === 'GET' && op.path === '/workflows')!
   expect(
     await operation.execute(contextFor(new URL('https://rebroid.example/api/public/v1/workflows')), undefined)

@@ -1,3 +1,4 @@
+import { workflowTargetKinds } from '@rebroid/core/automation/target-capabilities'
 import { z } from 'zod'
 import { contractObject, jsonObject } from '../response-schema'
 import type {
@@ -29,6 +30,7 @@ const lastStatusSchema = z.enum(['never_run', 'success', 'failed', 'running'])
 const runStatusSchema = z.enum(['queued', 'running', 'success', 'failed', 'canceled'])
 const runTriggerSchema = z.enum(['manual', 'api', 'schedule', 'webhook'])
 const targetKindSchema = z.enum(['managed', 'external', 'virtual-machine'])
+const runsOnSchema = z.array(z.enum(workflowTargetKinds))
 const runEventTypeSchema = z.enum([
   'run.queued',
   'run.preparing',
@@ -83,6 +85,7 @@ export const automationOptionSchema = contractObject<AutomationOption>()({
   configuredSecrets: z.array(z.string()).optional(),
   id: z.string(),
   name: z.string(),
+  runsOn: runsOnSchema,
   description: z.string().nullable(),
   tags: z.array(jsonObject),
   topLevelStepCount: z.number()
@@ -101,6 +104,7 @@ const automationGridRowSchema = contractObject<AutomationGridRow>()({
   createdAt: z.string(),
   updatedAt: z.string(),
   stepCount: z.number(),
+  runsOn: runsOnSchema,
   targetDeviceIds: z.array(z.string())
 })
 
@@ -117,10 +121,12 @@ export const runnableAutomationOptionSchema = contractObject<RunnableAutomationO
   inputs: z.array(jsonObject).optional(),
   configuredSecrets: z.array(z.string()).optional(),
   id: z.string(),
-  name: z.string()
+  name: z.string(),
+  runsOn: runsOnSchema
 })
 
 export const automationSchema = contractObject<Automation>()({
+  runsOn: runsOnSchema,
   id: z.string(),
   ownerUserId: z.string(),
   name: z.string(),
@@ -162,7 +168,7 @@ export const automationRunSchema = contractObject<AutomationRun>()({
   automationTriggerId: z.string().nullable(),
   ownerUserId: z.string(),
   targetDeviceId: z.string(),
-  targetKind: targetKindSchema.optional(),
+  targetKind: targetKindSchema,
   targetHostId: z.string().optional(),
   targetAttachmentId: z.string().nullable().optional(),
   targetProfileMode: z.string().nullable(),
@@ -184,7 +190,7 @@ export const automationRunHistoryRowSchema = contractObject<AutomationRunHistory
   id: z.string(),
   automationId: z.string(),
   targetDeviceId: z.string(),
-  targetKind: targetKindSchema.optional(),
+  targetKind: targetKindSchema,
   targetHostId: z.string().optional(),
   targetProfileMode: z.string().nullable(),
   targetProfileName: z.string().nullable(),
@@ -239,7 +245,7 @@ export const activeAutomationRunSchema = contractObject<OrchestratorApiSchemas['
   id: z.string(),
   automationId: z.string(),
   targetDeviceId: z.string(),
-  targetKind: targetKindSchema.optional(),
+  targetKind: targetKindSchema,
   targetHostId: z.string().optional(),
   status: z.enum(['queued', 'running']),
   createdAt: z.string(),
@@ -303,7 +309,7 @@ export const applicationWorkflowRunSchema = contractObject<ApplicationWorkflowRu
   automationTriggerId: z.string().nullable(),
   ownerUserId: z.string(),
   targetDeviceId: z.string(),
-  targetKind: targetKindSchema.optional(),
+  targetKind: targetKindSchema,
   targetHostId: z.string().optional(),
   targetAttachmentId: z.string().nullable().optional(),
   targetProfileMode: z.string().nullable(),

@@ -4,16 +4,18 @@ export const previewWorkflowOption: AutomationOption = {
   id: 'preview-workflow',
   name: 'Daily inventory check',
   description: null,
+  runsOn: ['device'],
   tags: [],
   topLevelStepCount: 0
 }
 
-const { id, name, description, tags } = previewWorkflowOption
+const { id, name, description, tags, runsOn } = previewWorkflowOption
 const previewSummary = {
   id,
   name,
   description,
   tags,
+  runsOn,
   ownerUserId: 'preview-owner',
   lastRunAt: null,
   lastRunId: null,

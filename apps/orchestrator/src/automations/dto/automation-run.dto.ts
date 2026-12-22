@@ -31,7 +31,6 @@ import {
 
 const targetKindProperty = {
   enum: ['managed', 'external', 'virtual-machine'],
-  description: 'Left out for a managed device.',
 };
 const targetHostIdProperty = {
   type: String,
@@ -128,8 +127,8 @@ export class ActiveAutomationRunDto {
   @ApiProperty()
   targetDeviceId!: string;
 
-  @ApiPropertyOptional(targetKindProperty)
-  targetKind?: AutomationRunTargetKind;
+  @ApiProperty(targetKindProperty)
+  targetKind!: AutomationRunTargetKind;
 
   @ApiPropertyOptional(targetHostIdProperty)
   targetHostId?: string;
@@ -194,8 +193,8 @@ export class AutomationRunDto {
   @ApiProperty()
   targetDeviceId!: string;
 
-  @ApiPropertyOptional(targetKindProperty)
-  targetKind?: AutomationRunTargetKind;
+  @ApiProperty(targetKindProperty)
+  targetKind!: AutomationRunTargetKind;
 
   @ApiPropertyOptional(targetHostIdProperty)
   targetHostId?: string;
@@ -274,6 +273,18 @@ export class AutomationRunHistoryRowDto extends PickType(AutomationRunDto, [
   failedSteps!: number;
 }
 
+class VirtualMachineMatchDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(128)
+  hostId!: string;
+
+  @ApiProperty()
+  @IsString()
+  @MaxLength(128)
+  uuid!: string;
+}
+
 export class WorkflowRunHistoryQueryDto extends PickType(
   ListAutomationsGridQueryDto,
   ['ownerUserId', 'page', 'pageSize', 'q', 'targetDeviceId', 'sort'] as const,
@@ -306,6 +317,17 @@ export class WorkflowRunHistoryQueryDto extends PickType(
   @IsString({ each: true })
   @MaxLength(128, { each: true })
   matchingTargetIds?: string[];
+
+  @ApiPropertyOptional({
+    type: [VirtualMachineMatchDto],
+    description:
+      'Visible virtual machines whose display names match the search.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => VirtualMachineMatchDto)
+  matchingVirtualMachines?: VirtualMachineMatchDto[];
 
   @ApiPropertyOptional({
     description:

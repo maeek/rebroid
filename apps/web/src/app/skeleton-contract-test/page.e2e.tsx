@@ -500,6 +500,7 @@ export default async function SkeletonContractPage({
             automationId: 'workflow-1',
             workflowName: 'Inventory scan',
             targetDeviceId: 'preview-app',
+            targetKind: 'managed',
             createdAt: '2026-11-12T12:30:00Z',
             status: 'queued'
           },
@@ -508,6 +509,7 @@ export default async function SkeletonContractPage({
             automationId: 'workflow-2',
             workflowName: 'Order sync',
             targetDeviceId: 'preview-app',
+            targetKind: 'managed',
             createdAt: '2026-11-12T12:00:00Z',
             status: 'running'
           }

@@ -187,6 +187,7 @@ it('reviews the exact skipped listener and requires access to the workflow and t
       {
         id: 'workflow',
         name: 'Deploy',
+        runsOn: ['device' as const],
         tags: [],
         description: null,
         topLevelStepCount: 1,
