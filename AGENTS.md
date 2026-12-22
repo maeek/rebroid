@@ -25,7 +25,7 @@ Decisions are in `docs/adr/`. The [platform redesign](docs/research/platform-red
 - The orchestrator stays one service.
 - A [host agent](docs/adr/0010-host-agent.md) is the recommended way to reach another libvirt host. SSH stays, marked as not recommended, as another transport of the same adapter. New host features may need an agent.
 - QEMU's VNC is the console and recovery path of a virtual machine, and RDP is planned as the better path ([ADR-0007](docs/adr/0007-vm-rdp-with-vnc-console.md)). SPICE is not used. Install nothing in a virtual machine's guest or a container workspace. Prefer maintained open source for streaming over writing our own.
-- Workflows run on Android devices only. Workflows for any kind of machine are planned next ([plan](docs/research/workflows-any-machine.md), ADR-0011).
+- Workflows run on Android devices and, when a person starts the run, on virtual machines, where they can only switch the machine and wait for its state. Triggers and more steps for virtual machines, and other kinds of machine, are planned ([plan](docs/research/workflows-any-machine.md), ADR-0011).
 - Pages can move freely: old paths are not redirected.
 
 ## Code placement
@@ -45,7 +45,7 @@ Decisions are in `docs/adr/`. The [platform redesign](docs/research/platform-red
 - Keep transport translation in controllers, persistence in repositories, and pure policy independent of either. Use the owning module's folder conventions and co-locate focused tests.
 - Modules consume each other's contracts, facades or module exports, never each other's tables. Declare capability interfaces independently of their adapters and bind implementations to tokens.
 - Android is `android-apps` and `apk`. Docker is `docker` and `docker-maintenance`. Virtual machines are `virtual-machines` → `libvirt` → `host-agents`, in that direction only. Device code and virtual machine code never import each other.
-- Platform code does not name a machine kind. A module adds itself to the list the platform module owns: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS` or `OPEN_MACHINE_LEDGER`. Do not edit `main.ts` or the platform service for it.
+- Platform code does not name a machine kind. A module adds itself to the list the platform module owns: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS`, `OPEN_MACHINE_LEDGER` or `WORKFLOW_TARGETS`. Do not edit `main.ts` or the platform service for it.
 - Docker callers use `docker/contracts` and `DockerModule`. Device code observes runtimes and runs guest commands through `device-runtime/contracts`. Automations use `ANDROID_APPS_AUTOMATION`. Only `@rebroid/libvirt-adapter` handles libvirt XML and RPC; everything else uses its contracts.
 
 ### Web
