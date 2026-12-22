@@ -221,6 +221,34 @@ describe('machine page for an administrator', () => {
     expect(within(console).getByText('Keyboard')).toBeVisible()
   })
 
+  it.each([true, false])('reads the tuning for administrators only (administrator=%s)', async isAdmin => {
+    const requests = vi.fn((url: string) => Promise.reject(new Error(url)))
+    vi.stubGlobal('fetch', requests)
+    const abilities = virtualMachineAbilities(
+      {
+        'virtual-machines:view': true,
+        'virtual-machines:view-backend-details': true,
+        'virtual-machines:edit-details': true
+      },
+      isAdmin
+    )
+    render(
+      <AdministratorPage
+        detail={previewDetail}
+        view='hardware'
+        isAdmin={isAdmin}
+        abilities={abilities}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'vda' }))
+    const adminReads = () => requests.mock.calls.filter(([url]) => /\/(tuning|disks)/.test(url)).length
+    await waitFor(() => expect(requests).toHaveBeenCalled())
+    if (isAdmin) await waitFor(() => expect(adminReads()).toBeGreaterThan(0))
+    else expect(adminReads()).toBe(0)
+    vi.unstubAllGlobals()
+  })
+
   it('groups devices in the hardware navigation, with links to the pool volume and the network', () => {
     render(
       <AdministratorPage

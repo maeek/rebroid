@@ -833,7 +833,8 @@ const DefinitionEditor = ({
 
 /**
  * Edits a machine's CPU, memory and devices: a list of devices, the selected one in a detail pane (settings or XML),
- * and one draft applied as a single change. Offered to administrators only; the caller checks that.
+ * and one draft applied as a single change. An owner gets it without the XML, the tuning and the storage of a disk,
+ * which only administrators may read: `allowXml` says which of the two it is.
  */
 export const MachineDefinitionEditor = ({
   allowXml,
@@ -858,7 +859,7 @@ export const MachineDefinitionEditor = ({
   const failureText = useFailureText()
   const query = useMachineDefinition(hostId, uuid, true)
   const definition = query.data
-  const tuning = useTuningDraft(hostId, uuid, definition?.persistent === true)
+  const tuning = useTuningDraft(hostId, uuid, allowXml && definition?.persistent === true)
 
   let body: ReactNode
   if (definition?.persistent === false) {
@@ -881,7 +882,7 @@ export const MachineDefinitionEditor = ({
         hostCurrent={isVirtualMachineHostCurrent(host)}
         links={links}
         facts={facts}
-        tuning={tuning}
+        tuning={allowXml ? tuning : null}
         onReload={() => query.refetch()}
       />
     )
