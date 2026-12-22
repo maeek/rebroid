@@ -1,6 +1,7 @@
 import { auditActorLabel, auditTargetLabel, type AuditMessages } from '@/shared/model/audit-event-presentation'
 import type { Formatters } from '@/lib/formatters'
 import type { AuditEvent } from '@/shared/contracts/audit'
+import type { WorkflowMachineRef } from '@/shared/contracts/automation'
 
 const summaryVerbs = new Set([
   'clone',
@@ -73,3 +74,26 @@ export const activityEventDataFields = (
       ...(hint ? { hint } : {})
     }
   })
+
+const detailText = (event: AuditEvent, key: string) => {
+  const value = event.details[key]
+  return typeof value === 'string' && value ? value : null
+}
+
+type ActivityVirtualMachine = Extract<WorkflowMachineRef, { kind: 'virtual-machine' }> & { name: string }
+
+/** The virtual machine an event is about: the one that changed, or the one a workflow was run on. */
+export const activityVirtualMachine = (event: AuditEvent): ActivityVirtualMachine | null => {
+  if (event.resourceType === 'virtual_machine') {
+    const [hostId, id, ...rest] = event.resourceId?.split('/') ?? []
+    if (!hostId || !id || rest.length) return null
+    return { kind: 'virtual-machine', hostId, id, name: detailText(event, 'displayName') ?? event.resourceLabel ?? id }
+  }
+  const hostId = detailText(event, 'targetHostId')
+  const id = detailText(event, 'targetDeviceId')
+  if (event.details.targetKind !== 'virtual-machine' || !hostId || !id) return null
+  return { kind: 'virtual-machine', hostId, id, name: detailText(event, 'targetName') ?? id }
+}
+
+/** The workflow whose run did it, when an event is about something else. */
+export const activityWorkflowName = (event: AuditEvent) => detailText(event, 'workflowName')

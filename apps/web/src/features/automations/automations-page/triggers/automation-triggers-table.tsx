@@ -6,10 +6,10 @@ import { useTranslations } from 'next-intl'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { cn } from '@/lib/utils'
-import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { pagePath } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
+import { workflowMachineHref } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -211,11 +211,10 @@ export function AutomationTriggersTable({
           return (
             <div className='grid gap-1 text-sm text-foreground-muted'>
               <ResourceLink
-                href={
-                  application?.external
-                    ? externalDeviceHref(trigger.targetDeviceId)
-                    : pagePath('/machines/android/[slug]', { slug: trigger.targetDeviceId })
-                }
+                href={workflowMachineHref({
+                  kind: application?.external ? 'external' : 'managed',
+                  id: trigger.targetDeviceId
+                })}
                 className='truncate'
               >
                 {application?.name ?? trigger.targetDeviceId}

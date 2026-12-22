@@ -12,9 +12,8 @@ import { Dialog } from '@/components/ui/dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteAutomationsAction } from '@/server/orchestrator/automations/automation-management-actions'
-import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { pagePath } from '@/shared/navigation/path'
+import { workflowMachineHref } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -186,7 +185,7 @@ export function AutomationsTable({
                   return (
                     <ResourceLink
                       key={id}
-                      href={target.kind === 'external' ? externalDeviceHref(id) : appResourceHref(id)}
+                      href={workflowMachineHref(target)}
                       className='max-w-full truncate'
                       title={target.name}
                     >

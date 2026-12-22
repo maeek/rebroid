@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { pagePath } from '@/shared/navigation/path'
 import { OrchestratorRequestError } from '../request'
 import {
@@ -32,6 +33,7 @@ import {
   suggestAdHocAiPromptsInput
 } from './action-input'
 import { orchestratorAutomationsClient } from './client'
+import { readVisibleVirtualMachines } from './workflow-device-options'
 import type {
   RunAdHocAiAutomationInput,
   RunAutomationInput,
@@ -55,6 +57,13 @@ const requestRun = (ownerUserId: string, id: string, input: Parameters<typeof or
     }
     throw error
   })
+
+/** The machine's name for the activity log. The run has started, so a failed read leaves the name out. */
+const virtualMachineLabel = async (user: AutomationUser, { hostId, uuid }: RunOnVirtualMachineInput['target']) => {
+  const { machines } = await readVisibleVirtualMachines(user).catch(() => ({ machines: [] }))
+  const machine = machines.find(item => item.hostId === hostId && item.uuid === uuid)
+  return machine && virtualMachineName(machine)
+}
 
 /** Running unsaved changes needs editing as well as running. */
 const readDraftDefinition = async (user: AutomationUser, yaml: string) => {
@@ -155,7 +164,8 @@ export const runOnVirtualMachineAction = async (
         ...(yaml !== undefined && { draft: true }),
         targetKind: run.targetKind,
         targetHostId: run.targetHostId,
-        targetDeviceId: run.targetDeviceId
+        targetDeviceId: run.targetDeviceId,
+        targetName: await virtualMachineLabel(user, input.target)
       })
       return run
     },

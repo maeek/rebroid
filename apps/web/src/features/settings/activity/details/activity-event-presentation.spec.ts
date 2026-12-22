@@ -5,7 +5,7 @@ import { loadMessages } from '@/i18n/load-messages'
 import { createFormatters } from '@/lib/formatters'
 import { auditMessageLookup } from '@/shared/model/audit-event-presentation'
 import { previewAuditEvent } from '../activity-preview-data'
-import { activityEventDataFields, activityEventSummary } from './activity-event-presentation'
+import { activityEventDataFields, activityEventSummary, activityVirtualMachine } from './activity-event-presentation'
 import type { Locale } from '@/i18n/locales'
 
 const textFor = (locale: Locale) => {
@@ -76,5 +76,28 @@ describe('activity event presentation', () => {
         { key: 'reclaimedBytes', value: '1288490188', hint: '1,20 GB' }
       ]
     )
+  })
+})
+
+describe('the virtual machine of an event', () => {
+  const machine = { kind: 'virtual-machine', hostId: 'lab', id: 'uuid', name: 'Build server' }
+
+  it('is the machine that changed, by its name in Rebroid', () => {
+    const event = {
+      ...previewAuditEvent,
+      resourceType: 'virtual_machine',
+      resourceId: 'lab/uuid',
+      resourceLabel: 'vm-1'
+    }
+    expect(activityVirtualMachine({ ...event, details: { displayName: 'Build server' } })).toEqual(machine)
+    expect(activityVirtualMachine({ ...event, details: {} })?.name).toBe('vm-1')
+    expect(activityVirtualMachine({ ...event, resourceId: 'uuid' })).toBeNull()
+  })
+
+  it('is the machine a workflow was run on, never a device', () => {
+    const target = { targetHostId: 'lab', targetDeviceId: 'uuid', targetName: 'Build server' }
+    const event = { ...previewAuditEvent, action: 'automation.run', resourceType: 'automation' }
+    expect(activityVirtualMachine({ ...event, details: { ...target, targetKind: 'virtual-machine' } })).toEqual(machine)
+    expect(activityVirtualMachine({ ...event, details: { targetDeviceId: 'phone' } })).toBeNull()
   })
 })

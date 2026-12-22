@@ -96,7 +96,9 @@
     "sheetDescription": "Recorded details of this audit event.",
     "sheetTitle": "Event details",
     "succeeded": "{actor} {verb, select, clone {cloned} create {created} delete {deleted} purge {purged} remove {removed} reset {reset} revoke {revoked} run {ran} start {started} stop {stopped} update {updated} other {updated}}{withTarget, select, yes { {target}} other {}}",
-    "failed": "{actor} could not {verb, select, clone {clone} create {create} delete {delete} purge {purge} remove {remove} reset {reset} revoke {revoke} run {run} start {start} stop {stop} update {update} other {update}}{withTarget, select, yes { {target}} other {}}"
+    "failed": "{actor} could not {verb, select, clone {clone} create {create} delete {delete} purge {purge} remove {remove} reset {reset} revoke {revoke} run {run} start {start} stop {stop} update {update} other {update}}{withTarget, select, yes { {target}} other {}}",
+    "machine": "Virtual machine",
+    "workflow": "Workflow"
   },
   "retention": {
     "title": "Activity retention",

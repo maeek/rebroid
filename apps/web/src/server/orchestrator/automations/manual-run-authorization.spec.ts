@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
 import { externalDeviceClient } from '../external-devices/client'
@@ -12,6 +13,7 @@ import {
 } from './automation-run-actions'
 import { runAutomationTriggerAction } from './automation-trigger-actions'
 import { orchestratorAutomationsClient } from './client'
+import { readVisibleVirtualMachines } from './workflow-device-options'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -19,6 +21,7 @@ vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('../applications/catalog-client', () => ({ orchestratorAppCatalogClient: { getViewerRuntime: vi.fn() } }))
 vi.mock('../external-devices/client', () => ({ externalDeviceClient: { get: vi.fn() } }))
+vi.mock('./workflow-device-options', () => ({ readVisibleVirtualMachines: vi.fn() }))
 vi.mock('./client', () => ({
   orchestratorAutomationsClient: {
     get: vi.fn(),
@@ -52,6 +55,7 @@ beforeEach(() => {
     definition: { spec: { steps: [] } }
   } as never)
   vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
+  vi.mocked(readVisibleVirtualMachines).mockRejectedValue(new Error('The host list is away'))
   vi.mocked(orchestratorAutomationsClient.run).mockResolvedValue({ id: 'accepted' } as never)
 })
 
@@ -245,6 +249,30 @@ it('runs on a virtual machine only with the permission of every step on that kin
   await expect(run()).resolves.toMatchObject({ ok: true })
   expect(orchestratorAutomationsClient.run).toHaveBeenCalledExactlyOnceWith('owner', 'workflow', onVirtualMachine)
   expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
+})
+
+it('records the name of the virtual machine a run is on', async () => {
+  signIn({ 'automations:run': true, 'virtual-machines:view': true })
+  vi.mocked(orchestratorAutomationsClient.run, { partial: true }).mockResolvedValue({
+    id: 'run',
+    targetKind: 'virtual-machine',
+    targetHostId: 'lab',
+    targetDeviceId: uuid
+  })
+  vi.mocked(readVisibleVirtualMachines, { partial: true, deep: true }).mockResolvedValue({
+    machines: [
+      { hostId: 'attic', uuid, name: 'copy' },
+      { hostId: 'lab', uuid, name: 'vm-1', displayName: 'Build server' }
+    ]
+  })
+  await runOnVirtualMachineAction('workflow', onVirtualMachine)
+  expect(vi.mocked(recordAuditEvent).mock.calls[0][0].details).toEqual({
+    runId: 'run',
+    targetKind: 'virtual-machine',
+    targetHostId: 'lab',
+    targetDeviceId: uuid,
+    targetName: 'Build server'
+  })
 })
 
 it('refuses profile and start options for a virtual machine', async () => {

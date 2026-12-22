@@ -14,11 +14,18 @@ import {
   auditTargetLabel,
   auditValueLabel
 } from '@/shared/model/audit-event-presentation'
+import { workflowMachineHref } from '@/shared/ui/automation/workflow-machine'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { DetailFieldRow } from '@/shared/ui/detail-fields'
 import { JsonViewer } from '@/shared/ui/json-viewer'
+import { ResourceLink } from '@/shared/ui/resource-link'
 import { useAuditMessages } from '../use-audit-messages'
-import { activityEventDataFields, activityEventSummary } from './activity-event-presentation'
+import {
+  activityEventDataFields,
+  activityEventSummary,
+  activityVirtualMachine,
+  activityWorkflowName
+} from './activity-event-presentation'
 import type { AuditEvent } from '@/shared/contracts/audit'
 
 export type ActivityEventNavigation = {
@@ -107,6 +114,8 @@ export const ActivityEventDetail = ({
   const target = auditTargetLabel(event, audit)
   const actor = auditActorLabel(event, audit)
   const resourceType = event.resourceType ? auditValueLabel(event.resourceType, audit) : null
+  const machine = activityVirtualMachine(event)
+  const workflowName = activityWorkflowName(event)
   const hasTarget = Boolean(event.resourceType || event.resourceId || event.resourceLabel)
 
   return (
@@ -206,6 +215,22 @@ export const ActivityEventDetail = ({
                   {resourceType}
                 </Muted>
               ) : null}
+            </DetailFieldRow>
+          ) : null}
+          {machine ? (
+            <DetailFieldRow
+              layout='columns'
+              label={t('detail.machine')}
+            >
+              <ResourceLink href={workflowMachineHref(machine)}>{machine.name}</ResourceLink>
+            </DetailFieldRow>
+          ) : null}
+          {workflowName ? (
+            <DetailFieldRow
+              layout='columns'
+              label={t('detail.workflow')}
+            >
+              {workflowName}
             </DetailFieldRow>
           ) : null}
           {event.resourceId ? (

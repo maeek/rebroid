@@ -96,7 +96,9 @@
     "sheetDescription": "Zarejestrowane szczegóły tego zdarzenia audytu.",
     "sheetTitle": "Szczegóły zdarzenia",
     "succeeded": "{actor}: {verb, select, clone {sklonowano} create {utworzono} delete {usunięto} purge {wyczyszczono} remove {usunięto} reset {zresetowano} revoke {unieważniono} run {uruchomiono} start {uruchomiono} stop {zatrzymano} update {zaktualizowano} other {zaktualizowano}}{withTarget, select, yes { {target}} other {}}",
-    "failed": "{actor}: nie udało się {verb, select, clone {sklonować} create {utworzyć} delete {usunąć} purge {wyczyścić} remove {usunąć} reset {zresetować} revoke {unieważnić} run {uruchomić} start {uruchomić} stop {zatrzymać} update {zaktualizować} other {zaktualizować}}{withTarget, select, yes { {target}} other {}}"
+    "failed": "{actor}: nie udało się {verb, select, clone {sklonować} create {utworzyć} delete {usunąć} purge {wyczyścić} remove {usunąć} reset {zresetować} revoke {unieważnić} run {uruchomić} start {uruchomić} stop {zatrzymać} update {zaktualizować} other {zaktualizować}}{withTarget, select, yes { {target}} other {}}",
+    "machine": "Maszyna wirtualna",
+    "workflow": "Przepływ"
   },
   "retention": {
     "title": "Przechowywanie aktywności",
