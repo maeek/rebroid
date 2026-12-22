@@ -48,6 +48,8 @@ export type PanelEntry = {
   current: boolean
   disabled?: boolean
   marker?: InsightMarker
+  /** Whether a value in the panel cannot be applied. */
+  invalid?: boolean
   /** Shown on the right, such as the number of unsupported values. */
   hint?: string
 }
@@ -57,7 +59,7 @@ const rowClassName =
 const currentClassName = 'bg-primary/15 font-medium text-primary hover:bg-primary/20'
 
 /** The draft state of a row as one dot: what a review would list for it. */
-const DraftStatus = ({ row }: { row: HardwareRow }) => {
+const DraftStatus = ({ row }: { row: Pick<HardwareRow, 'invalid' | 'removed' | 'added' | 'modified'> }) => {
   const t = useTranslations('virtualMachines.machine.devices.list')
   let status: { tone: StatusDotTone; label: string } | null = null
   if (row.invalid) status = { tone: 'danger', label: t('invalid') }
@@ -164,6 +166,7 @@ export const HardwareNavigation = ({
                 <span className='min-w-0 flex-1 truncate'>{panel.label}</span>
                 {panel.hint ? <small className='text-foreground-muted'>{panel.hint}</small> : null}
                 <InsightStatus marker={panel.marker} />
+                <DraftStatus row={{ invalid: panel.invalid }} />
                 <IconChevronRight className='size-3.5 shrink-0 text-foreground-muted' />
               </button>
             )

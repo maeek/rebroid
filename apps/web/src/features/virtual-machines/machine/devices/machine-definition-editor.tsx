@@ -24,6 +24,7 @@ import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { XmlEditor } from '@/shared/ui/xml-editor'
 import { noHardwareLinks, type MachineHardwareLinks } from '../../admin/hardware-links'
 import { DiskStoragePanel } from '../storage/disk-storage-panel'
+import { problemPlaces } from '../tuning/tuning-model'
 import { tuningReview } from '../tuning/tuning-review'
 import { InterfaceBandwidth } from '../tuning/tuning-sections'
 import { useTuningDraft, type TuningEditor } from '../tuning/use-tuning-draft'
@@ -56,6 +57,7 @@ import {
   domainXmlRows,
   editorDevices,
   filterRows,
+  interfaceMac,
   readOnlyRows,
   type HardwareRow,
   type HardwareRowLabels
@@ -232,6 +234,7 @@ const DefinitionEditor = ({
   const definitionChanges = domainEdited ? 1 : countChanges(draft) + (domainBase ? 1 : 0)
   const changeCount = definitionChanges + (tuning?.count ?? 0)
   const tuningInvalid = tuning?.invalid ?? false
+  const invalidTuning = problemPlaces(tuning?.problems ?? {})
   const disabled = saving || previewing || !hostCurrent
   const tTuning = useTranslations('virtualMachines.machine.tuning')
   const tuningItems =
@@ -249,7 +252,12 @@ const DefinitionEditor = ({
     newDevice: t('list.newDevice'),
     hardware: key => tHardware(key as never)
   }
-  const devices = editorDevices(definition, draft, errors, { links, facts, labels })
+  const devices = editorDevices(definition, draft, errors, {
+    links,
+    facts,
+    labels,
+    invalidMacs: invalidTuning.macs
+  })
   const hardwareRows: HardwareRow[] = [...devices.map(device => device.row), ...(allowXml ? [] : readOnlyRows(facts))]
   const shownOutline = outline ?? lastOutline
   const xmlRows = shownOutline ? domainXmlRows(shownOutline, Boolean(outline), labels) : []
@@ -455,6 +463,20 @@ const DefinitionEditor = ({
   const resources = resourceState(definition, draft, capacity, allowXml)
   const { invalid } = resources
 
+  const openMac = !domainView && savedDevice && !current?.removed ? interfaceMac(savedDevice) : null
+  const isPanelOpen = (section: ResourceSection) => !domainView && !current && panel === section
+  /** Where the tuning that blocks the review is. What is on screen is left out: its field says what is wrong. */
+  const invalidElsewhere = [
+    ...(['cpu', 'ram'] as const).filter(section => invalidTuning[section] && !isPanelOpen(section)).map(key => e(key)),
+    ...[...invalidTuning.macs].filter(mac => mac !== openMac)
+  ]
+  const invalidElsewhereNotice = invalidElsewhere.length ? (
+    <Notice
+      tone='danger'
+      title={e('invalidElsewhere', { places: invalidElsewhere.join(', ') })}
+    />
+  ) : null
+
   const needle = filter.trim().toLowerCase()
   const unsupportedCount = compatibility.data?.checks.filter(check => check.status === 'unsupported').length ?? 0
   const panelEntries: PanelEntry[] = [
@@ -465,7 +487,8 @@ const DefinitionEditor = ({
         label: e(section),
         current: domainView ? xmlSelection?.id === `resource:${section}` : !current && panel === section,
         disabled: domainView && !outline?.ranges.get(`resource:${section}`)?.length,
-        marker: domainView ? undefined : markers.sections.get(section)
+        marker: domainView ? undefined : markers.sections.get(section),
+        invalid: !domainView && section !== 'boot' && invalidTuning[section]
       })),
     ...(domainView || !hostCurrent
       ? []
@@ -737,6 +760,7 @@ const DefinitionEditor = ({
                     {t(`errors.${domainProblem}`)}
                   </p>
                 ) : null}
+                {invalidElsewhereNotice}
               </div>
             ) : (
               <div
@@ -754,6 +778,7 @@ const DefinitionEditor = ({
                     </Button>
                     {add}
                   </div>
+                  {invalidElsewhereNotice}
                   <PendingChangesNotice
                     pending={pending.data}
                     nameOf={pendingName}

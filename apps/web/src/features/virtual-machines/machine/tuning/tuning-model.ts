@@ -237,6 +237,15 @@ export const tuningProblems = (saved: TuningDraft, draft: TuningDraft): TuningPr
   return problems
 }
 
+/** Where the fields with a problem are: the processor and memory panels, and interfaces by MAC address in lower case. */
+export const problemPlaces = (problems: TuningProblems) => {
+  const keys = Object.keys(problems)
+  const macs = keys.filter(key => key.startsWith('interfaces.')).map(key => key.split('.')[1].toLowerCase())
+  const cpu = keys.some(key => key === 'cpuShares' || key === 'vcpuCapPercent')
+  const ram = keys.some(key => key.startsWith('memory') || key === 'numaNodes')
+  return { cpu, ram, macs: new Set(macs) }
+}
+
 /** How many edits the draft has that no change can express: a cleared CPU weight or NUMA nodes. */
 export const clearedCount = (draft: TuningDraft, problems: TuningProblems) =>
   Number(draft.cpuShares === null && 'cpuShares' in problems) + Number('numaNodes' in problems)

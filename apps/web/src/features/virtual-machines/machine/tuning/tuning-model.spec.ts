@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { changeOf, changeSize, cpuListText, draftOf, sideOf, tuningScopeOf } from './tuning-model'
+import {
+  changeOf,
+  changeSize,
+  cpuListText,
+  draftOf,
+  problemPlaces,
+  rateKey,
+  sideOf,
+  tuningScopeOf
+} from './tuning-model'
 import type { VirtualMachineTuning } from '@/shared/contracts/virtual-machines'
 
 const pair = <T>(live: T | null, config: T | null) => ({ live, config })
@@ -110,6 +119,20 @@ describe('tuning model', () => {
       'live'
     )
     expect(change.interfaces).toEqual([{ mac: '52:54:00:00:00:01', inbound: { average: 1000, peak: 0, burst: 0 } }])
+  })
+
+  it('finds where the fields with a problem are', () => {
+    const range = { min: 1, max: 2 }
+    expect(problemPlaces({})).toEqual({ cpu: false, ram: false, macs: new Set() })
+    expect(problemPlaces({ vcpuCapPercent: range })).toMatchObject({ cpu: true, ram: false })
+    for (const key of ['memoryLimits.hardLimitKib', 'memoryStatsPeriod', 'numaNodes']) {
+      expect(problemPlaces({ [key]: range })).toMatchObject({ cpu: false, ram: true })
+    }
+    expect(problemPlaces({ [rateKey('52:54:00:00:00:0A', 'inbound', 'peak')]: range })).toEqual({
+      cpu: false,
+      ram: false,
+      macs: new Set(['52:54:00:00:00:0a'])
+    })
   })
 
   it('writes compact CPU lists', () => {

@@ -63,6 +63,10 @@ export type HardwareRowLabels = {
 
 const hasErrorsFor = (errors: DraftErrors, id: string) => Object.keys(errors).some(key => key.startsWith(`${id}/`))
 
+/** The MAC address of a saved interface in lower case; null for any other device. */
+export const interfaceMac = ({ kind, fields }: VirtualMachineDefinition['devices'][number]) =>
+  kind === 'interface' && typeof fields.mac === 'string' ? fields.mac.toLowerCase() : null
+
 /** The bus address the domain XML gives a disk (by target) or an interface (by MAC). */
 const factsAddress = (kind: DeviceKind, name: string, facts: DomainFacts | null) => {
   if (!facts) return null
@@ -112,7 +116,13 @@ export const editorDevices = (
   definition: VirtualMachineDefinition,
   draft: Draft,
   errors: DraftErrors,
-  context: { links: MachineHardwareLinks; facts: DomainFacts | null; labels: HardwareRowLabels }
+  context: {
+    links: MachineHardwareLinks
+    facts: DomainFacts | null
+    labels: HardwareRowLabels
+    /** Interfaces with a rate limit that cannot be applied, by MAC address in lower case. */
+    invalidMacs?: ReadonlySet<string>
+  }
 ): EditorDevice[] => {
   const devices: EditorDevice[] = definition.devices.map(device => {
     const removed = draft.removed.includes(device.id)
@@ -128,7 +138,7 @@ export const editorDevices = (
         ...described,
         removed,
         modified: isDeviceModified(draft, device.id),
-        invalid: hasErrorsFor(errors, device.id),
+        invalid: hasErrorsFor(errors, device.id) || (context.invalidMacs?.has(interfaceMac(device) ?? '') ?? false),
         editable: true
       }
     }

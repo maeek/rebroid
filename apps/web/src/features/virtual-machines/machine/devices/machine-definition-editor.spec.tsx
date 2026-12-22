@@ -46,7 +46,9 @@ vi.mock('../tuning/use-machine-tuning', () => {
     balloon: pair(null),
     memoryStatsPeriod: pair(5),
     numa: pair(null),
-    interfaces: [],
+    interfaces: [
+      { mac: '52:54:00:00:00:0A', target: 'vnet0', bandwidth: pair({ inbound: { average: 10, peak: 0, burst: 0 } }) }
+    ],
     disks: [],
     lifecycle: pair(null)
   }
@@ -65,6 +67,13 @@ let definition = {
       summary: 'vda',
       fields: { device: 'disk', target: 'vda', bus: 'virtio', format: 'qcow2', sourceType: 'file', file: '/a.qcow2' },
       xml: '<disk/>'
+    },
+    {
+      id: 'interface:52:54:00:00:00:0a',
+      kind: 'interface',
+      summary: 'default',
+      fields: { mac: '52:54:00:00:00:0a', model: 'virtio', sourceType: 'network', network: 'default' },
+      xml: '<interface/>'
     }
   ]
 }
@@ -115,6 +124,52 @@ describe('the save bar', () => {
     type(screen.getByRole('spinbutton', { name: 'Memory statistics' }), '7')
     expect(review()).toBeEnabled()
     type(screen.getByRole('spinbutton', { name: 'Memory statistics' }), '-1')
+    expect(review()).toBeDisabled()
+  })
+})
+
+describe('a tuning value out of its range', () => {
+  const attention = (name: string) => within(screen.getByRole('button', { name })).queryByText('Needs attention')
+  const nic = '52:54:00:00:00:0a'
+  const elsewhere = 'Invalid values in: '
+
+  it('is shown on its panel and named on every other page', async () => {
+    await open()
+    press(/^Memory/)
+    type(screen.getByRole('spinbutton', { name: 'Memory statistics' }), '-1')
+    expect(within(screen.getByRole('button', { name: /^Memory/ })).getByText('Needs attention')).toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: /^Processor/ })).queryByText('Needs attention')).toBeNull()
+    expect(screen.queryByText(new RegExp(elsewhere))).not.toBeInTheDocument()
+    press(/vda/)
+    expect(screen.getByRole('alert')).toHaveTextContent(`${elsewhere}Memory`)
+    press(/^Memory/)
+    type(screen.getByRole('spinbutton', { name: 'Memory statistics' }), '7')
+    expect(screen.queryByText('Needs attention')).not.toBeInTheDocument()
+    press(/vda/)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('is shown on the network card it belongs to', async () => {
+    await open()
+    press(nic)
+    type(screen.getByRole('spinbutton', { name: 'Inbound: Average' }), '0')
+    expect(attention(nic)).toBeInTheDocument()
+    expect(attention('vda')).not.toBeInTheDocument()
+    expect(screen.queryByText(new RegExp(elsewhere))).not.toBeInTheDocument()
+    press('vda')
+    expect(screen.getByRole('alert')).toHaveTextContent(`${elsewhere}${nic}`)
+    press(nic)
+    press('Remove')
+    expect(screen.getByRole('alert')).toHaveTextContent(`${elsewhere}${nic}`)
+  })
+
+  it('is named in the XML of the domain', async () => {
+    await open()
+    press(/^Memory/)
+    type(screen.getByRole('spinbutton', { name: 'Memory statistics' }), '-1')
+    press('Domain XML')
+    await screen.findByRole('textbox', { name: 'Domain XML' })
+    expect(screen.getByRole('alert')).toHaveTextContent(`${elsewhere}Memory`)
     expect(review()).toBeDisabled()
   })
 })

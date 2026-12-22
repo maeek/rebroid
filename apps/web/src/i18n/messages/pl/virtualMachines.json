@@ -2131,7 +2131,8 @@
         "bootOrder": "Pierwsze urządzenie rozruchowe",
         "remove": "Usuń",
         "add": "Dodaj",
-        "tuningApplied": "Zastosowano dostrojenie"
+        "tuningApplied": "Zastosowano dostrojenie",
+        "invalidElsewhere": "Niepoprawne wartości: {places}"
       },
       "pending": {
         "title": "{count, plural, one {# zmiana czeka na następne uruchomienie} few {# zmiany czekają na następne uruchomienie} many {# zmian czeka na następne uruchomienie} other {# zmiany czeka na następne uruchomienie}}",

@@ -2131,7 +2131,8 @@
         "bootOrder": "First boot device",
         "remove": "Remove",
         "add": "Add",
-        "tuningApplied": "Tuning applied"
+        "tuningApplied": "Tuning applied",
+        "invalidElsewhere": "Invalid values in: {places}"
       },
       "pending": {
         "title": "{count, plural, one {# change waits for the next start} other {# changes wait for the next start}}",
