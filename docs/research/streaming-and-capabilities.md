@@ -50,7 +50,7 @@ How to read the claims:
 
 ### In the UI
 
-The base is strong. `machine-kinds.ts` already reserves `container` with `built: false`. The work is to let each kind bring its own parts:
+The base is strong. A new kind is added to `MachineKindId` in `machine-kinds.ts`, and the compiler then lists the records that need it. The work is to let each kind bring its own parts:
 
 - Setup shows three tiles. The New chooser, the Machines list, search, navigation and health show only enabled kinds.
 - The Machines list moves out of `features/applications`, and each kind supplies its row, chooser card and detail page.
