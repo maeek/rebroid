@@ -23,7 +23,7 @@ export type ConsoleAutomationListener = (
 /**
  * Which machines have an automation holding their console, and whether
  * viewers' input is blocked. The automation console writes it; the viewer
- * pipe and the VM event stream read it.
+ * pipe and the live stream read it.
  */
 @Injectable()
 export class ConsoleAutomationState {

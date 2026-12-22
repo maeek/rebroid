@@ -7,6 +7,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 ### Upgrade notes
 
 - `compose.yaml` publishes a second TCP port, `3444`, for agents of virtual machine hosts. Nothing answers on it until you add a host with an agent. If the port is taken, set `REBROID_AGENT_PORT`. If you replace the `ports` of `rebroid` in `deploy/compose.override.yaml`, add `"3444:3444"` there before you add such a host.
+- The console receives its live updates over one WebSocket, `/api/v1/events/ws`. It replaces `/api/v1/automations/runs/events/ws`, which no longer exists. If your own reverse proxy allows only listed paths, replace the old path with the new one. A proxy set up as in [Reverse proxy](docs/deployment.md#reverse-proxy) needs no change.
 
 ### Added
 
@@ -33,6 +34,10 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - The security audit lists the Android checks only while Android is on, and the container engine checks only where there is an engine.
 - Rebroid starts the display sidecar when Android is on or gets turned on, and no longer at every start. Turning Android off leaves it running.
 - An action on several selected items is sent as one request and works on several items at once where their order does not matter. It ends with one message that counts the items that succeeded and failed and gives the first reason. Items that failed stay selected. The dialog for several Android devices no longer counts accepted and pending requests.
+- Lists of managed devices, their pages, **Overview** and run histories update when a device or workflow run changes instead of asking every few seconds. If the browser cannot keep the live connection open, they ask at the earlier intervals. **List refresh interval** under **Administration → Android → Viewer** now applies only then.
+- Turning a feature on or off updates the pages and sidebar in every open tab, and the notice about a running restore appears at once.
+- A session ended from another device or by an administrator shows the sign-in page at once instead of after up to 15 seconds.
+- The health status in the sidebar is checked every 30 seconds instead of every 10, and at once when the live connection drops or returns.
 - The audit log records display sessions ended by an administrator, and changes to the networks, storage pools and volumes of virtual machine hosts.
 
 ### Fixed

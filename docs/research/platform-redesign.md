@@ -96,7 +96,7 @@ Old paths are not redirected. The page for active runs stays separate, because p
 1. **Fixes and round trips** (done): everything the review confirmed that doesn't depend on the rest.
 2. **Routes** (done): typed routes, then the move, with titles and breadcrumbs from one registry.
 3. **Agent, first part:** connection, enrolment and versions; the existing `libvirt` module behind it; snapshot and changes; consoles. SSH stays as a second way, not recommended.
-4. **Bulk actions and one event stream** per browser tab, replacing about 20 timers.
+4. **Bulk actions and one event stream** (done): most bulk actions are one request instead of one per item, and a browser tab has one WebSocket for its live data. The stream replaced 15 timers, not the 20 first estimated. Of those, 12 still read once a minute in case a change was missed, and 3 are gone while the stream is live. Health checks have no change to announce and went from every 10 s to every 30 s. Computed from the intervals, not measured: an idle administrator's tab sends 5 to 6 background requests a minute instead of 26, plus what its page reads. Following a workflow run costs more than before, about one small read per event, because the stream says only that something changed. Without a stream the earlier intervals apply. Timers that measure something, follow one job or must run on a clock stay.
 5. **Contracts,** one capability at a time, starting with virtual machines.
 6. **Capability kernel,** first in web navigation and search, then in the orchestrator.
 7. **Agent, second part:** Docker, firewall and ADB on other hosts. Docker URLs get their host then.

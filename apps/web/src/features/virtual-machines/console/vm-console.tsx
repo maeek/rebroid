@@ -55,7 +55,7 @@ type VmConsoleProps = {
 
 /**
  * The console of one virtual machine: the shared player with this machine's session mint, console setup, live state
- * and automation. It needs the machine event stream above it, so the state and the automation banner stay current.
+ * and automation. It needs the live stream above it, so the state and the automation banner stay current.
  */
 export const VmConsole = ({ runner, ...props }: VmConsoleProps) =>
   runner ? (
