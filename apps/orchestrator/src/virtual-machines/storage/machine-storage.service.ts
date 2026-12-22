@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import {
   LibvirtAdapterError,
   type MachineRef,
@@ -14,6 +15,7 @@ import {
   type MachineJobStats,
   type MachineStorageDisk,
 } from '@rebroid/libvirt-adapter/contracts';
+import { errorBody } from '../../common/errors/error-body';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type {
   MachineActionContext,
@@ -23,13 +25,23 @@ import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lif
 import type { Caller } from '../scope/caller';
 
 /**
+ * Identifies the images a disk reads through. libvirt numbers them again at
+ * each start, so an index alone can come to mean another image, and a
+ * snapshot puts a new one on top.
+ */
+const chainRevisionOf = ({ source, backingChain }: MachineStorageDisk) =>
+  createHash('sha256')
+    .update(JSON.stringify([source, backingChain]))
+    .digest('hex');
+
+/**
  * A machine's disks as the storage page shows them, read at once. Parts the
  * host cannot report for the machine's state (a stopped machine has no domain
  * job; a host without checkpoint support has none) are null instead of
  * failing the read.
  */
 export interface MachineStorageView {
-  disks: MachineStorageDisk[];
+  disks: (MachineStorageDisk & { chainRevision: string })[];
   checkpoints: MachineCheckpoint[] | null;
   /** The running domain job; null when none runs or the host cannot say. */
   job: MachineJobStats | null;
@@ -72,7 +84,15 @@ export class MachineStorageService {
       orNull(this.storage.jobStats(ref, {}, signal).then(runningJob)),
       orNull(this.storage.backup(ref, signal)),
     ]);
-    return { disks, checkpoints, job, backup };
+    return {
+      disks: disks.map((disk) => ({
+        ...disk,
+        chainRevision: chainRevisionOf(disk),
+      })),
+      checkpoints,
+      job,
+      backup,
+    };
   }
 
   resizeDisk(
@@ -86,15 +106,33 @@ export class MachineStorageService {
     );
   }
 
+  /**
+   * 409 `disk_chain_changed` when `expectedChainRevision` names another chain
+   * than the disk has now, so the images the caller chose may be others.
+   */
   startBlockJob(
     context: MachineActionContext,
     ref: MachineRef,
     target: string,
     request: BlockJobRequest,
+    expectedChainRevision?: string,
   ): Promise<BlockJob | null> {
-    return this.change(context, ref, 'block-job', (machine, signal) =>
-      this.storage.startBlockJob(machine, target, request, signal),
-    );
+    return this.change(context, ref, 'block-job', async (machine, signal) => {
+      if (expectedChainRevision !== undefined) {
+        const disks = await this.storage.listDisks(machine, signal);
+        const disk = disks.find((candidate) => candidate.target === target);
+        if (!disk) throw new LibvirtAdapterError('NotFound');
+        if (chainRevisionOf(disk) !== expectedChainRevision) {
+          throw new ConflictException(
+            errorBody(
+              'disk_chain_changed',
+              'The images of the disk changed since they were read.',
+            ),
+          );
+        }
+      }
+      return this.storage.startBlockJob(machine, target, request, signal);
+    });
   }
 
   /** `pivot` switches a ready copy or active commit over to its new image. */

@@ -26,6 +26,8 @@ const headers = {
   'x-rebroid-vm-user': 'admin',
   'x-rebroid-vm-scope': 'all',
 };
+const expectedChainRevision = 'a'.repeat(64);
+const commit = { kind: 'commit', active: true, base: 1, expectedChainRevision };
 const destination = { path: '/images/copy.raw', format: 'raw' };
 
 describe('machine storage routes', () => {
@@ -72,8 +74,12 @@ describe('machine storage routes', () => {
       { kind: 'rebase', base: null, bandwidthMiBs: 5 },
     ],
     [
-      { kind: 'commit', base: null, top: 1 },
-      { kind: 'commit', active: false, top: 1 },
+      { kind: 'commit', base: 1, top: 3, expectedChainRevision },
+      { kind: 'commit', active: false, base: 1, top: 3 },
+    ],
+    [
+      { kind: 'commit', active: true, base: 1, expectedChainRevision },
+      { kind: 'commit', active: true, base: 1 },
     ],
     [
       { kind: 'copy', destination },
@@ -90,6 +96,7 @@ describe('machine storage routes', () => {
     expect(storage.startBlockJob.mock.lastCall?.slice(2)).toEqual([
       'vda',
       request,
+      'expectedChainRevision' in body ? expectedChainRevision : undefined,
     ]);
   });
 
@@ -138,6 +145,16 @@ describe('machine storage routes', () => {
       'destination',
     ],
     ['disks/vda/job', { kind: 'pull', active: null }, 'active'],
+    ['disks/vda/job', { kind: 'copy' }, 'destination'],
+    ['disks/vda/job', { ...commit, base: undefined }, 'base'],
+    ['disks/vda/job', { ...commit, base: null }, 'base'],
+    ['disks/vda/job', { ...commit, active: false }, 'top'],
+    ['disks/vda/job', { ...commit, top: 2 }, 'top'],
+    [
+      'disks/vda/job',
+      { ...commit, expectedChainRevision: undefined },
+      'expectedChainRevision',
+    ],
     ['disks/vda/resize', { bytes: 0 }, 'bytes'],
     ['checkpoints', { name: 'cp-1', disks: [[]] }, 'disks'],
     ['backup', { disks: [], destinationDir: '/var/backups' }, 'disks'],

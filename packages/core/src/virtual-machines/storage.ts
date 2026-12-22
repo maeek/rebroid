@@ -66,22 +66,32 @@ export const resizeDiskSchema = request("ResizeDiskDto", {
 });
 export type ResizeDisk = z.output<typeof resizeDiskSchema>;
 
-/** The caller refuses a copy without a destination. */
+/** The orchestrator refuses a job without what its kind needs. */
 export const startBlockJobSchema = request("StartBlockJobDto", {
   kind: z.enum(["pull", "rebase", "commit", "copy"]),
   bandwidthMiBs: bandwidthMiBs.optional().meta({
     description: "Speed limit in MiB/s; 0 or absent runs unthrottled.",
   }),
   base: imageIndex.nullish().meta({
-    description: "Rebase and commit: the backing image index the job stops at.",
+    description:
+      "Rebase and commit: the backing image index the job stops at. A commit needs one.",
   }),
   top: imageIndex.optional().meta({
-    description: "Commit: the backing image index the commit starts from.",
+    description:
+      "Commit: the backing image index the commit starts from; absent with `active`.",
   }),
   active: z.boolean().optional().meta({
     description:
       "Commit: commit the top image itself; the job then waits for a pivot.",
   }),
+  expectedChainRevision: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional()
+    .meta({
+      description:
+        "Rebase and commit: the `chainRevision` of the disk the images were chosen from. A commit needs one.",
+    }),
   destination: request("CopyDestinationDto", {
     path: hostWritePath.meta({
       description: "An absolute path on the machine’s host for the new image.",

@@ -13020,7 +13020,7 @@
             }
           }
         },
-        "summary": "Starts a block job on a running machine’s disk: pull, rebase, commit or copy. Answers with its first progress.",
+        "summary": "Starts a block job on a running machine’s disk: pull, rebase, commit or copy. Answers with its first progress. 409 `disk_chain_changed` when `expectedChainRevision` is stale.",
         "tags": [
           "virtual-machines"
         ]
@@ -30798,6 +30798,10 @@
               "$ref": "#/components/schemas/BackingImageDto"
             }
           },
+          "chainRevision": {
+            "type": "string",
+            "description": "Identifies the disk’s images and their order, for a job that names some of them."
+          },
           "job": {
             "nullable": true,
             "type": "object",
@@ -30819,6 +30823,7 @@
           "allocationBytes",
           "physicalBytes",
           "backingChain",
+          "chainRevision",
           "job"
         ]
       },
@@ -31090,19 +31095,24 @@
             "maximum": 1000000
           },
           "base": {
-            "description": "Rebase and commit: the backing image index the job stops at.",
+            "description": "Rebase and commit: the backing image index the job stops at. A commit needs one.",
             "nullable": true,
             "type": "integer",
             "minimum": 0
           },
           "top": {
-            "description": "Commit: the backing image index the commit starts from.",
+            "description": "Commit: the backing image index the commit starts from; absent with `active`.",
             "type": "integer",
             "minimum": 0
           },
           "active": {
             "description": "Commit: commit the top image itself; the job then waits for a pivot.",
             "type": "boolean"
+          },
+          "expectedChainRevision": {
+            "description": "Rebase and commit: the `chainRevision` of the disk the images were chosen from. A commit needs one.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
           },
           "destination": {
             "description": "Copy: where the new image goes.",
@@ -35472,6 +35482,7 @@
               "definition_invalid",
               "definition_conflict",
               "pending_reserved_hardware",
+              "disk_chain_changed",
               "snapshot_exists",
               "snapshot_reserved_hardware",
               "machine_exists",

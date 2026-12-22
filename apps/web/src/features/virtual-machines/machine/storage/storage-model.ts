@@ -35,11 +35,24 @@ export const chainOf = (disk: VirtualMachineStorageDisk): ChainImage[] => [
   }))
 ]
 
+type BackingImages = VirtualMachineStorageDisk['backingChain']
+
+const addressable = (images: BackingImages) =>
+  images.flatMap(image => (image.index === null ? [] : [{ index: image.index, text: sourceText(image.source) }]))
+
 /** The backing images a job can name: those libvirt gave an index. */
-export const addressableBackings = (disk: VirtualMachineStorageDisk) =>
-  disk.backingChain.flatMap(image =>
-    image.index === null ? [] : [{ index: image.index, text: sourceText(image.source) }]
-  )
+export const addressableBackings = (disk: VirtualMachineStorageDisk) => addressable(disk.backingChain)
+
+/**
+ * The images a commit can merge into: those below `top`, or below the active image when it is null. `next` is the one
+ * directly below, null when there is none or libvirt gave it no index. Only the position in the chain says what is
+ * below: the indexes can be in any order.
+ */
+export const commitBases = ({ backingChain }: VirtualMachineStorageDisk, top: number | null) => {
+  const start = top === null ? -1 : backingChain.findIndex(image => image.index === top)
+  const below = top !== null && start < 0 ? [] : backingChain.slice(start + 1)
+  return { next: below.at(0)?.index ?? null, images: addressable(below) }
+}
 
 /** The disks block jobs, resizes, checkpoints and backups work on: writable hard disks. */
 export const workableDisks = (storage: VirtualMachineStorage) =>

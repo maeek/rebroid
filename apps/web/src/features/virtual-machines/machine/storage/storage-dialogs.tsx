@@ -24,6 +24,7 @@ import {
   addressableBackings,
   bytesFromGiB,
   checkpointNameProblem,
+  commitBases,
   gibText,
   resizeProblem,
   suggestedCheckpointName
@@ -104,7 +105,7 @@ export const ResizeDiskDialog = ({
 
 type JobKind = 'flatten' | 'commit' | 'copy'
 const jobKinds: JobKind[] = ['flatten', 'commit', 'copy']
-/** The select value for "the whole chain" or "the active image", which have no index. */
+/** The select value for "the whole chain", "the active image" and "the image directly below". */
 const NONE = 'none'
 
 /**
@@ -119,6 +120,7 @@ export const BlockJobDialog = ({
   disk
 }: DialogProps & { disk: VirtualMachineStorageDisk | null }) => {
   const t = useTranslations('virtualMachines.machine.storage.job')
+  const errors = useTranslations('errors.orchestrator')
   const failureText = useFailureText()
   const backings = disk ? addressableBackings(disk) : []
   const [kind, setKind] = useState<JobKind>(backings.length ? 'flatten' : 'copy')
@@ -130,23 +132,34 @@ export const BlockJobDialog = ({
   const [reuse, setReuse] = useState(false)
   const [speed, setSpeed] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  /** The chain the images were chosen from: libvirt can give their numbers to others later. */
+  const [chosenFrom, setChosenFrom] = useState<string | null>(null)
+  const [chainChanged, setChainChanged] = useState(false)
   const topIndex = top === NONE ? null : Number(top)
-  // Commit merges into an image below where it starts.
-  const commitBases = backings.filter(image => topIndex === null || image.index > topIndex)
+  const bases = disk ? commitBases(disk, topIndex) : null
+  const into = base === NONE ? bases?.next : bases?.images.find(image => `${image.index}` === base)?.index
+  const chooseImages = (chosen: { top?: string; base?: string }) => {
+    setTop(chosen.top ?? NONE)
+    setBase(chosen.base ?? NONE)
+    setChosenFrom(disk?.chainRevision ?? null)
+    setChainChanged(false)
+  }
   const pathProblem = kind === 'copy' && !isHostWritePath(path.trim())
-  const commitProblem = kind === 'commit' && commitBases.length === 0
-  const request = (): VirtualMachineBlockJobRequest => {
+  const commitProblem = kind === 'commit' && typeof into !== 'number'
+  const request = ({ chainRevision }: VirtualMachineStorageDisk): VirtualMachineBlockJobRequest => {
     const bandwidthMiBs = wholeOrZero(speed) || undefined
     if (kind === 'flatten') {
-      return base === NONE ? { kind: 'pull', bandwidthMiBs } : { kind: 'rebase', base: Number(base), bandwidthMiBs }
+      return base === NONE
+        ? { kind: 'pull', bandwidthMiBs }
+        : { kind: 'rebase', base: Number(base), expectedChainRevision: chainRevision, bandwidthMiBs }
     }
     if (kind === 'commit') {
-      const into = commitBases.some(image => `${image.index}` === base) ? Number(base) : undefined
       return {
         kind: 'commit',
         active: topIndex === null,
         ...(topIndex === null ? {} : { top: topIndex }),
-        ...(into === undefined ? {} : { base: into }),
+        base: into,
+        expectedChainRevision: chainRevision,
         bandwidthMiBs
       }
     }
@@ -160,15 +173,25 @@ export const BlockJobDialog = ({
   }
   const submit = async () => {
     setSubmitted(true)
-    if (!disk || pathProblem || commitProblem) return
+    if (!disk) return
+    if (kind !== 'copy' && chosenFrom !== null && chosenFrom !== disk.chainRevision) {
+      chooseImages({})
+      setChainChanged(true)
+      return
+    }
+    setChainChanged(false)
+    if (pathProblem || commitProblem) return
     const ok = await mutation.run(
-      () => startVirtualMachineBlockJobAction(machine.hostId, machine.uuid, disk.target, request()),
+      () => startVirtualMachineBlockJobAction(machine.hostId, machine.uuid, disk.target, request(disk)),
       () => t('done', { disk: disk.target })
     )
     if (ok) onOpenChange(false)
   }
   const imageLabel = (image: { index: number; text: string | null }) =>
     image.text ?? t('backing', { index: image.index })
+  const failed = mutation.failure ? failureText.message(mutation.failure, t('failed')) : undefined
+  let intoError: string | undefined
+  if (commitProblem) intoError = bases?.images.length ? t('chooseBase') : t('noBase')
   return (
     <StorageDialog
       wide
@@ -178,6 +201,8 @@ export const BlockJobDialog = ({
         setKind(backings.length ? 'flatten' : 'copy')
         setBase(NONE)
         setTop(NONE)
+        setChosenFrom(null)
+        setChainChanged(false)
         setPath('')
         setShallow(false)
         setReuse(false)
@@ -190,7 +215,7 @@ export const BlockJobDialog = ({
       submitLabel={t('submit')}
       pendingLabel={t('pending')}
       pending={mutation.pending}
-      error={mutation.failure ? failureText.message(mutation.failure, t('failed')) : undefined}
+      error={chainChanged ? errors('disk_chain_changed') : failed}
       onSubmit={() => void submit()}
     >
       <SegmentedControl
@@ -203,8 +228,7 @@ export const BlockJobDialog = ({
         }))}
         onValueChange={value => {
           setKind(value)
-          setBase(NONE)
-          setTop(NONE)
+          chooseImages({})
         }}
       />
       {kind === 'flatten' ? (
@@ -215,7 +239,7 @@ export const BlockJobDialog = ({
         >
           <Select
             value={base}
-            onValueChange={setBase}
+            onValueChange={value => chooseImages({ base: value })}
           >
             <SelectTrigger className='w-full'>
               <SelectValue />
@@ -243,10 +267,7 @@ export const BlockJobDialog = ({
           >
             <Select
               value={top}
-              onValueChange={value => {
-                setTop(value)
-                setBase(NONE)
-              }}
+              onValueChange={value => chooseImages({ top: value })}
             >
               <SelectTrigger className='w-full'>
                 <SelectValue />
@@ -267,23 +288,22 @@ export const BlockJobDialog = ({
           <FormField
             layout='vertical'
             label={t('into')}
-            error={commitProblem ? t('noBase') : undefined}
+            error={intoError}
           >
             <Select
-              value={base}
-              onValueChange={setBase}
+              value={commitProblem ? '' : base}
+              onValueChange={value => chooseImages({ top, base: value })}
             >
               <SelectTrigger className='w-full'>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>{t('nextBelow')}</SelectItem>
-                {commitBases.map(image => (
+                {bases?.images.map(image => (
                   <SelectItem
                     key={image.index}
-                    value={`${image.index}`}
+                    value={image.index === bases.next ? NONE : `${image.index}`}
                   >
-                    {imageLabel(image)}
+                    {image.index === bases.next ? t('nextBelow', { image: imageLabel(image) }) : imageLabel(image)}
                   </SelectItem>
                 ))}
               </SelectContent>

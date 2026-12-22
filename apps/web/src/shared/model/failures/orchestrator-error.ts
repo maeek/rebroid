@@ -108,6 +108,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   definition_invalid: fallback,
   pending_reserved_hardware: 'Only an administrator can discard these waiting changes.',
   definition_conflict: 'The machine changed since you loaded it. Reload its hardware and apply your changes again.',
+  disk_chain_changed: 'The images of the disk changed since you loaded them. Choose them again.',
   snapshot_exists: 'The machine already has a snapshot with this name. Choose another name.',
   snapshot_reserved_hardware: 'The snapshot has hardware settings that only an administrator can bring back.',
   console_session_limit: 'The machine has reached its limit of open consoles.',

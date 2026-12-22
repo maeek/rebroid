@@ -3272,7 +3272,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Starts a block job on a running machine’s disk: pull, rebase, commit or copy. Answers with its first progress. */
+        /** Starts a block job on a running machine’s disk: pull, rebase, commit or copy. Answers with its first progress. 409 `disk_chain_changed` when `expectedChainRevision` is stale. */
         post: operations["MachineStorageController_startJob"];
         /** Ends a disk’s block job. `pivot=true` switches a ready copy or active commit over to its new image; otherwise the disk stays on its original image. */
         delete: operations["MachineStorageController_endJob"];
@@ -8360,6 +8360,8 @@ export interface components {
             allocationBytes: number | null;
             physicalBytes: number | null;
             backingChain: components["schemas"]["BackingImageDto"][];
+            /** @description Identifies the disk’s images and their order, for a job that names some of them. */
+            chainRevision: string;
             job: components["schemas"]["BlockJobDto"] | null;
         };
         CheckpointDiskDto: {
@@ -8417,12 +8419,14 @@ export interface components {
             kind: "pull" | "rebase" | "commit" | "copy";
             /** @description Speed limit in MiB/s; 0 or absent runs unthrottled. */
             bandwidthMiBs?: number;
-            /** @description Rebase and commit: the backing image index the job stops at. */
+            /** @description Rebase and commit: the backing image index the job stops at. A commit needs one. */
             base?: number | null;
-            /** @description Commit: the backing image index the commit starts from. */
+            /** @description Commit: the backing image index the commit starts from; absent with `active`. */
             top?: number;
             /** @description Commit: commit the top image itself; the job then waits for a pivot. */
             active?: boolean;
+            /** @description Rebase and commit: the `chainRevision` of the disk the images were chosen from. A commit needs one. */
+            expectedChainRevision?: string;
             /** @description Copy: where the new image goes. */
             destination?: components["schemas"]["CopyDestinationDto"];
             /** @description Copy: copy only the top image and keep the backing chain. */
@@ -9612,7 +9616,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "usage_selection_empty" | "usage_setup_completed" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "pending_reserved_hardware" | "disk_chain_changed" | "snapshot_exists" | "snapshot_reserved_hardware" | "machine_exists" | "volume_exists" | "machine_running" | "invalid_recipe" | "invalid_template" | "template_limit_reached" | "clone_source_in_use" | "volume_not_deletable" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "host_busy" | "denied" | "failed" | "host_key_unavailable";
             /** @example Wait for the current start to finish. */
             message: string;
             /**

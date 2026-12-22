@@ -265,6 +265,90 @@ describe('LibvirtMachineStorageService', () => {
     expect(job?.kind).toBe('active-commit');
   });
 
+  describe('a commit', () => {
+    /** Below the active image: 3, 1 and 2, as snapshots and earlier jobs can leave libvirt's numbers. */
+    const deepXml = domainXml.replace("index='2'", "index='4'").replace(
+      /<backingStore type[^]*<backingStore\/>\s*<\/backingStore>/,
+      `<backingStore type='file' index='3'><source file='/images/c.qcow2'/>
+          <backingStore type='file' index='1'><source file='/images/a.qcow2'/>
+            <backingStore type='file' index='2'><source file='/images/b.qcow2'/><backingStore/></backingStore>
+          </backingStore>
+        </backingStore>`,
+    );
+    const commit = (request: object) =>
+      service.startBlockJob(ref, 'vda', {
+        kind: 'commit',
+        ...request,
+      } as never);
+
+    beforeEach(() => {
+      client.domainGetXmlDesc.mockResolvedValue({ xml: deepXml });
+    });
+    afterEach(() => {
+      client.domainGetXmlDesc.mockResolvedValue({ xml: domainXml });
+    });
+
+    it.each([
+      [{ active: true, base: 3 }, null, 'vda[3]', true],
+      [{ active: true, base: 2 }, null, 'vda[2]', true],
+      [{ active: false, top: 3, base: 1 }, 'vda[3]', 'vda[1]', false],
+      [{ active: false, top: 1, base: 2 }, 'vda[1]', 'vda[2]', false],
+      [{ active: false, top: 3, base: 2 }, 'vda[3]', 'vda[2]', false],
+    ])('tells libvirt exactly %j', async (request, top, base, active) => {
+      await commit(request);
+      expect(client.domainBlockCommit).toHaveBeenCalledWith(
+        {
+          dom,
+          disk: 'vda',
+          base,
+          top,
+          bandwidth: 0n,
+          flags: active ? DomainBlockCommitFlags.ACTIVE : 0,
+        },
+        expect.anything(),
+      );
+    });
+
+    it.each([
+      ['no image to merge into', { active: true }, 'Unsupported'],
+      [
+        'a null image to merge into',
+        { active: true, base: null },
+        'Unsupported',
+      ],
+      ['no image to start from', { active: false, base: 2 }, 'Unsupported'],
+      ['two starts', { active: true, top: 3, base: 2 }, 'Unsupported'],
+      [
+        'a base above the start',
+        { active: false, top: 1, base: 3 },
+        'Unsupported',
+      ],
+      [
+        'the start as its base',
+        { active: false, top: 1, base: 1 },
+        'Unsupported',
+      ],
+      ['a base that is gone', { active: true, base: 7 }, 'InvalidState'],
+      [
+        'a start that is gone',
+        { active: false, top: 7, base: 2 },
+        'InvalidState',
+      ],
+      ['the active image as a base', { active: true, base: 4 }, 'InvalidState'],
+    ] as const)('is refused with %s', async (_label, request, kind) => {
+      await rejects(commit(request), kind);
+      expect(client.domainBlockCommit).not.toHaveBeenCalled();
+    });
+
+    it('checks the image a rebase keeps as well', async () => {
+      await rejects(
+        service.startBlockJob(ref, 'vda', { kind: 'rebase', base: 7 }),
+        'InvalidState',
+      );
+      expect(client.domainBlockRebase).not.toHaveBeenCalled();
+    });
+  });
+
   it('starts pull, rebase and copy jobs with libvirt’s arguments', async () => {
     await service.startBlockJob(ref, 'vda', { kind: 'pull' });
     await service.startBlockJob(ref, 'vda', { kind: 'rebase', base: 1 });

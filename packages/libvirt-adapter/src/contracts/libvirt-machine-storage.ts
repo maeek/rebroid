@@ -84,11 +84,13 @@ export interface MachineStorageDisk {
  *   longer needs a backing file.
  * - `rebase` copies the images above `base` (a `BackingImage.index`) into
  *   the top image and makes `base` its backing file; a null `base` is `pull`.
- * - `commit` writes the images from `top` (default: the top image's backing
- *   file) down to `base` (default: the bottom of the chain) into `base`.
- *   `active` commits the top image itself; that job then waits, `ready`, to
- *   be ended with `abortBlockJob(..., true)`. `base` and `top` are
- *   `BackingImage.index` values.
+ * - `commit` merges the images from `top` down to `base` into `base`, which
+ *   makes the images between them invalid. `base` and `top` are
+ *   `BackingImage.index` values, and `base` is always named: libvirt would
+ *   take a missing one as the bottom of the chain. `active` commits the top
+ *   image itself, without a `top`; that job then waits, `ready`, to be ended
+ *   with `abortBlockJob(..., true)`. An image the chain does not have is
+ *   `InvalidState`, a `base` that is not below the start `Unsupported`.
  * - `copy` mirrors the disk to a new image file at an absolute host path,
  *   then waits, `ready`, to be ended with `abortBlockJob`. `shallow` copies
  *   only the top image and keeps the backing chain; `reuseExternal` writes
@@ -99,7 +101,7 @@ export type BlockJobRequest =
   | { kind: 'rebase'; base: number | null; bandwidthMiBs?: number }
   | {
       kind: 'commit';
-      base?: number;
+      base: number;
       top?: number;
       active: boolean;
       bandwidthMiBs?: number;

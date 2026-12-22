@@ -76,6 +76,11 @@ class MachineStorageDiskDto {
     number | null;
   @ApiProperty({ type: Number, nullable: true }) physicalBytes!: number | null;
   @ApiProperty({ type: [BackingImageDto] }) backingChain!: BackingImageDto[];
+  @ApiProperty({
+    description:
+      'Identifies the disk’s images and their order, for a job that names some of them.',
+  })
+  chainRevision!: string;
   @ApiProperty({ type: BlockJobDto, nullable: true }) job!: BlockJobDto | null;
 }
 
@@ -162,24 +167,28 @@ export class FilesystemCountDto {
   count!: number;
 }
 
-/** The job request; null when the kind lacks what it needs (a copy without a destination). */
+/** The job request, or the field without which its kind cannot start as the caller meant it. */
 export const blockJobRequestOf = (
   dto: StartBlockJob,
-): BlockJobRequest | null => {
+): BlockJobRequest | { missing: keyof StartBlockJob } => {
   const speed = dto.bandwidthMiBs ? { bandwidthMiBs: dto.bandwidthMiBs } : {};
   if (dto.kind === 'pull') return { kind: 'pull', ...speed };
   if (dto.kind === 'rebase')
     return { kind: 'rebase', base: dto.base ?? null, ...speed };
   if (dto.kind === 'commit') {
+    const { active = false, base, top } = dto;
+    if (typeof base !== 'number') return { missing: 'base' };
+    if (active !== (top === undefined)) return { missing: 'top' };
+    if (!dto.expectedChainRevision) return { missing: 'expectedChainRevision' };
     return {
       kind: 'commit',
-      active: dto.active ?? false,
-      ...(typeof dto.base === 'number' ? { base: dto.base } : {}),
-      ...(dto.top === undefined ? {} : { top: dto.top }),
+      active,
+      base,
+      ...(top === undefined ? {} : { top }),
       ...speed,
     };
   }
-  if (!dto.destination) return null;
+  if (!dto.destination) return { missing: 'destination' };
   return {
     kind: 'copy',
     destination: { type: 'file', ...dto.destination },

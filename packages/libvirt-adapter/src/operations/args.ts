@@ -173,7 +173,7 @@ export const blockJobRequest = schemaOf<BlockJobRequest>()(
     }),
     z.strictObject({
       kind: z.literal('commit'),
-      base: z.number().optional(),
+      base: z.number(),
       top: z.number().optional(),
       active: z.boolean(),
       bandwidthMiBs,

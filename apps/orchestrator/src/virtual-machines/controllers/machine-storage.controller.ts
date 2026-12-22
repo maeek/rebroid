@@ -116,7 +116,7 @@ export class MachineStorageController {
   @HttpCode(200)
   @ApiOperation({
     summary:
-      'Starts a block job on a running machine’s disk: pull, rebase, commit or copy. Answers with its first progress.',
+      'Starts a block job on a running machine’s disk: pull, rebase, commit or copy. Answers with its first progress. 409 `disk_chain_changed` when `expectedChainRevision` is stale.',
   })
   @ApiOkResponse({ type: BlockJobResponseDto })
   async startJob(
@@ -126,11 +126,13 @@ export class MachineStorageController {
     @Body({ schema: startBlockJobSchema }) dto: StartBlockJob,
   ): Promise<BlockJobResponseDto> {
     const request = blockJobRequestOf(dto);
-    if (!request) {
+    if ('missing' in request) {
       throw new BadRequestException(
-        errorBody('validation', 'A copy needs a destination.', {
-          fields: ['destination'],
-        }),
+        errorBody(
+          'validation',
+          'A copy needs a destination. A commit needs a base, the revision of the chain, and either `active` or a top.',
+          { fields: [request.missing] },
+        ),
       );
     }
     const job = await this.storage.startBlockJob(
@@ -138,6 +140,7 @@ export class MachineStorageController {
       ref,
       matching(DISK_TARGET_PATTERN, target),
       request,
+      dto.expectedChainRevision,
     );
     return { job };
   }

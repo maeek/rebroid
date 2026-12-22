@@ -2,6 +2,7 @@ import {
   LibvirtAdapterError,
   type LibvirtMachineStoragePort,
   type MachineJobStats,
+  type MachineStorageDisk,
 } from '@rebroid/libvirt-adapter/contracts';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { userContext } from '../lifecycle/machine-actions';
@@ -29,7 +30,7 @@ const idle: MachineJobStats = {
 
 const world = () => {
   const port = {
-    listDisks: jest.fn(async () => []),
+    listDisks: jest.fn(async (): Promise<MachineStorageDisk[]> => []),
     resizeDisk: jest.fn(async () => undefined),
     startBlockJob: jest.fn(async () => null),
     abortBlockJob: jest.fn(async () => undefined),
@@ -122,6 +123,78 @@ describe('MachineStorageService', () => {
     );
     await expect(service.read(admin, ref)).rejects.toMatchObject({
       kind: 'ConnectionLost',
+    });
+  });
+
+  describe('a job on a chain the caller read', () => {
+    const image = (index: number, name: string) => ({
+      index,
+      source: { kind: 'file' as const, path: `/images/${name}.qcow2` },
+      format: 'qcow2',
+    });
+    const disk: MachineStorageDisk = {
+      target: 'vda',
+      device: 'disk',
+      bus: 'virtio',
+      source: { kind: 'file', path: '/images/top.qcow2' },
+      format: 'qcow2',
+      readonly: false,
+      capacityBytes: 1,
+      allocationBytes: 1,
+      physicalBytes: 1,
+      backingChain: [image(2, 'mid'), image(1, 'base')],
+      job: null,
+    };
+    const commit = { kind: 'commit', active: true, base: 1 } as const;
+    const started = async (now: MachineStorageDisk) => {
+      const { service, port } = world();
+      port.listDisks.mockResolvedValueOnce([disk]);
+      const [{ chainRevision }] = (await service.read(admin, ref)).disks;
+      port.listDisks.mockResolvedValueOnce([now]);
+      const result = service.startBlockJob(
+        userContext(admin),
+        ref,
+        'vda',
+        commit,
+        chainRevision,
+      );
+      return { result, port };
+    };
+
+    it('starts while the disk has the same images', async () => {
+      const { result, port } = await started({
+        ...disk,
+        allocationBytes: 2,
+        physicalBytes: 2,
+      });
+      await expect(result).resolves.toBeNull();
+      expect(port.startBlockJob).toHaveBeenCalledWith(
+        expect.anything(),
+        'vda',
+        commit,
+        undefined,
+      );
+    });
+
+    it.each([
+      [
+        'a snapshot added an image',
+        {
+          source: { kind: 'file' as const, path: '/images/new.qcow2' },
+          backingChain: [image(3, 'top'), ...disk.backingChain],
+        },
+      ],
+      [
+        'a start gave the images other numbers',
+        { backingChain: [image(1, 'mid'), image(2, 'base')] },
+      ],
+    ])('is refused once %s', async (_label, change) => {
+      const { result, port } = await started({ ...disk, ...change });
+      await expect(result).rejects.toMatchObject({
+        status: 409,
+        response: { code: 'disk_chain_changed' },
+      });
+      expect(port.startBlockJob).not.toHaveBeenCalled();
     });
   });
 

@@ -56,6 +56,7 @@ const machineErrorCodes = [
   'definition_invalid',
   'definition_conflict',
   'pending_reserved_hardware',
+  'disk_chain_changed',
   'snapshot_exists',
   'snapshot_reserved_hardware',
   'machine_exists',

@@ -78,12 +78,8 @@ export const blockCopyFlags = (request: {
 export const blockCommitFlags = (active: boolean): number =>
   active ? DomainBlockCommitFlags.ACTIVE : 0;
 
-/** A backing image of `target` in libvirt's `vda[3]` notation; null for none. */
-export const chainImageArg = (
-  target: string,
-  index: number | undefined | null,
-): string | null => {
-  if (index === undefined || index === null) return null;
+/** A backing image of `target` in libvirt's `vda[3]` notation. */
+export const chainImageArg = (target: string, index: number): string => {
   if (!Number.isSafeInteger(index) || index < 1) {
     throw new LibvirtAdapterError(
       'Unsupported',

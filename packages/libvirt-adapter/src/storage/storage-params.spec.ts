@@ -38,10 +38,11 @@ describe('storage parameters', () => {
   });
 
   it('names backing images in libvirt’s index notation', () => {
-    expect(chainImageArg('vda', undefined)).toBeNull();
-    expect(chainImageArg('vda', null)).toBeNull();
     expect(chainImageArg('vda', 2)).toBe('vda[2]');
-    expect(() => chainImageArg('vda', 0)).toThrow(LibvirtAdapterError);
+    for (const index of [0, 1.5, undefined, null])
+      expect(() => chainImageArg('vda', index as number)).toThrow(
+        LibvirtAdapterError,
+      );
   });
 
   it('maps requests to libvirt flags', () => {

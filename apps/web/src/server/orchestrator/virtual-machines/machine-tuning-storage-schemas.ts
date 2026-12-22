@@ -129,6 +129,7 @@ export const machineStorageSchema = contractObject<Schemas['MachineStorageDto']>
       allocationBytes: nullableNumber,
       physicalBytes: nullableNumber,
       backingChain: z.array(z.object({ index: nullableNumber, source: diskSource, format: z.string().nullable() })),
+      chainRevision: z.string(),
       job: blockJob.nullable()
     })
   ),

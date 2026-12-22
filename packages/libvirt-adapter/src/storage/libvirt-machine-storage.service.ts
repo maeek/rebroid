@@ -174,7 +174,7 @@ type BlockJobCall =
     }
   | {
       procedure: 'domainBlockCommit';
-      base: string | null;
+      base: string;
       top: string | null;
       bandwidth: bigint;
       flags: number;
@@ -185,6 +185,19 @@ type BlockJobCall =
       params: TypedParam[];
       flags: number;
     };
+
+/** Where a commit starts: null, libvirt's word for the active image, or one backing image. */
+const commitTopArg = (
+  target: string,
+  { active, top }: Extract<BlockJobRequest, { kind: 'commit' }>,
+): string | null => {
+  if (active && top === undefined) return null;
+  if (!active && top !== undefined) return chainImageArg(target, top);
+  throw new LibvirtAdapterError(
+    'Unsupported',
+    'A commit starts from the active image or from one backing image.',
+  );
+};
 
 const blockJobCallOf = (
   target: string,
@@ -199,14 +212,15 @@ const blockJobCallOf = (
     case 'rebase':
       return {
         procedure: 'domainBlockRebase',
-        base: chainImageArg(target, request.base),
+        base:
+          request.base === null ? null : chainImageArg(target, request.base),
         bandwidth: bandwidthArg(request.bandwidthMiBs),
       };
     case 'commit':
       return {
         procedure: 'domainBlockCommit',
         base: chainImageArg(target, request.base),
-        top: chainImageArg(target, request.top),
+        top: commitTopArg(target, request),
         bandwidth: bandwidthArg(request.bandwidthMiBs),
         flags: blockCommitFlags(request.active),
       };
@@ -245,6 +259,34 @@ const assertDisksExist = (
   disks: readonly { target: string }[] | undefined,
 ): void => {
   for (const { target } of disks ?? []) diskOf(loaded, target);
+};
+
+/** How far below the active image the disk has the image `index`, from 0; `InvalidState` when it has none. */
+const chainPosition = ({ backingChain }: DomainDisk, index: number): number => {
+  const position = backingChain.findIndex((image) => image.index === index);
+  if (position >= 0) return position;
+  throw new LibvirtAdapterError(
+    'InvalidState',
+    'The disk does not have that backing image.',
+  );
+};
+
+/**
+ * Refuses a job whose images are not where the request needs them in the
+ * chain the machine runs with. Only the position says which image is below
+ * another: libvirt's numbers can be in any order.
+ */
+const assertChainImages = (disk: DomainDisk, request: BlockJobRequest) => {
+  if (request.kind === 'rebase' && request.base !== null)
+    chainPosition(disk, request.base);
+  if (request.kind !== 'commit') return;
+  const top = request.top === undefined ? -1 : chainPosition(disk, request.top);
+  if (chainPosition(disk, request.base) <= top) {
+    throw new LibvirtAdapterError(
+      'Unsupported',
+      'An image can only be merged into one below it.',
+    );
+  }
 };
 
 const assertRunning = (loaded: Loaded): void => {
@@ -363,8 +405,9 @@ export class LibvirtMachineStorageService implements LibvirtMachineStoragePort {
       async (client, callSignal) => {
         const options = { signal: callSignal };
         const loaded = await this.load(client, ref, callSignal);
-        diskOf(loaded, target);
+        const disk = diskOf(loaded, target);
         assertRunning(loaded);
+        assertChainImages(disk, request);
         const { dom } = loaded;
         const path = target;
         switch (call.procedure) {
