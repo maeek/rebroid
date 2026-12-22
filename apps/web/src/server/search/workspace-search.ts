@@ -158,6 +158,7 @@ export async function searchWorkspace(params: URLSearchParams): Promise<Workspac
   const searchDevices = exclude !== 'Devices'
   const searchWorkflows = exclude !== 'Workflows' && hasPermission(user.permissions, 'automations:manage')
   const needsFlags = searchDevices || searchWorkflows
+  // The sources share this read. A later one could succeed after they left devices out, and hide that.
   const flags = needsFlags ? loadFeatureFlags() : Promise.resolve(null)
   const sources: Candidates[] = []
   if (searchDevices) sources.push(...Object.values(machineCandidates).flatMap(read => read?.(text, user) ?? []))

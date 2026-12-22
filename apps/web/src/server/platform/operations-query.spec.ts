@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireAdmin } from '@/server/auth/authorization'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
-import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { getPlatformOperations } from './operations-query'
 
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
-vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: vi.fn() }))
+vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
   orchestratorAppCatalogClient: { listApplicationGallery: vi.fn() }
 }))
@@ -17,7 +17,7 @@ const admin = { id: 'owner', effectivePermissions: {} } as Awaited<ReturnType<ty
 const runFields = { targetDeviceId: 'app', createdAt: '2026-01-01T00:00:00.000Z' }
 beforeEach(() => {
   vi.mocked(requireAdmin).mockResolvedValue(admin)
-  vi.mocked(loadFeatureFlags).mockResolvedValue(null)
+  vi.mocked(readFeatureManifest).mockRejectedValue(new Error('unreadable'))
 })
 describe('getPlatformOperations', () => {
   it('rejects access before reading any platform resources', async () => {
