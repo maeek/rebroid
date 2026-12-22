@@ -5,7 +5,7 @@ import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/c
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
-import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { dockerOperationLimitFields } from './docker-operation-limit-fields'
 import type { DockerOperationLimits } from '@/shared/contracts/docker-operation-limits'
 
@@ -55,10 +55,8 @@ export const DockerOperationLimitsDialog = ({
               field={field.key}
               description={t(`fields.${field.key}.description`)}
             >
-              <NumericUnitInput
-                type='number'
+              <NumberInput
                 unit={t(`fields.${field.key}.unit`)}
-                className='w-[calc(100%-6rem)]'
                 min={field.min}
                 max={field.max}
                 step={1}

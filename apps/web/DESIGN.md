@@ -52,6 +52,7 @@ typography:
 rounded:
   control: '0.875rem'
   panel: '1.125rem'
+  frame: '1.375rem'
   overlay: '1.25rem'
   feature: '1.5rem'
   pill: '9999px'
@@ -198,7 +199,7 @@ Flat by default. Depth comes from tonal steps (paper, panel, editor, band, eleva
 
 ## Shapes
 
-Every rounded surface uses a superellipse (`corner-shape: superellipse(1.35)`) through the `rounded-control`, `rounded-menu`, `rounded-panel`, `rounded-overlay` and `rounded-feature` utilities. Radii step up with the size of the surface: controls, menu items, and dropdown and context menus 0.875rem, panels 1.125rem, dialogs and popovers 1.25rem, feature surfaces 1.5rem. Buttons are full pills. Borders are thin and low-contrast, usually at 30–60% opacity.
+Every rounded surface uses a superellipse (`corner-shape: superellipse(1.35)`) through the `rounded-control`, `rounded-menu`, `rounded-panel`, `rounded-frame`, `rounded-overlay` and `rounded-feature` utilities. Radii step up with the size of the surface: controls, menu items, and dropdown and context menus 0.875rem, panels 1.125rem, section frames 1.375rem, dialogs and popovers 1.25rem, feature surfaces 1.5rem. Buttons are full pills. Borders are thin and low-contrast, usually at 30–60% opacity.
 
 ## Components
 
@@ -242,6 +243,23 @@ Soft pills that only shout when they are the primary action.
 - **Focus:** the same accent ring as buttons.
 - **Error:** danger border and a faint danger ring; feedback text fades in over 120ms.
 - **Disabled:** 50% opacity, not-allowed cursor.
+
+### Number fields
+
+- **Style:** `NumberInput` is one box: a minus button, the value with its unit, a plus button. The unit is never in the label or outside the box. A box under 9rem drops the buttons.
+- **For:** amounts. A number that names something (a port, a VLAN tag, a prefix length) is a plain `Input`.
+- **With a range worth seeing:** `NumberSliderField` adds a slider under or beside the same box.
+
+### Radio cards
+
+- **Style:** `ChoiceCard`: control fill, quiet edge, and a round mark at the end that fills with a check. The chosen card has an accent edge and a 10% tint.
+- **Text:** the name on one line, up to two lines about it. Nothing that tells two cards apart may be cut off.
+
+### Settings sections
+
+- **Style:** `SettingsSection` is a band-grey frame (`rounded-frame`) with 4px of padding. It carries the icon, heading, description and actions; the panel inside carries the rows. The two corners share a center.
+- **Icon:** every section of a page has one. Groups inside an item that already shows an icon have none.
+- **Danger:** the frame, heading and icon take the danger tone; the panel stays grey.
 
 ### Panels / Sections
 

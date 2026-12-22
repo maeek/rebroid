@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { IconDeviceMobileCheck } from '@tabler/icons-react'
 import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -51,6 +52,7 @@ export const AccountMfaSettings = ({
 
   return (
     <SettingsSection
+      icon={<IconDeviceMobileCheck />}
       title={t('title')}
       description={t('description')}
     >

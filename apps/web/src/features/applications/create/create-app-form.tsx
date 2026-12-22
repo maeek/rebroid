@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { getRedroidDisplayProfile, imageIncludesGooglePlayServices } from '@rebroid/core/android/redroid-runtime'
+import { IconDeviceMobile, IconPackage } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useTopLoader } from 'nextjs-toploader'
@@ -519,7 +520,10 @@ const CreateAppFormContent = ({
                   </Notice>
                 )}
 
-                <SettingsSection title={t('deviceSection')}>
+                <SettingsSection
+                  icon={<IconDeviceMobile />}
+                  title={t('deviceSection')}
+                >
                   <DeviceNameRow
                     name={formValues.name}
                     onNameChange={name => updateFormValues({ name })}
@@ -530,7 +534,10 @@ const CreateAppFormContent = ({
                   />
                 </SettingsSection>
 
-                <SettingsSection title={t('appSection')}>
+                <SettingsSection
+                  icon={<IconPackage />}
+                  title={t('appSection')}
+                >
                   <DeviceApkRow
                     {...apk}
                     onClearApk={apk.onClearApk}

@@ -1918,7 +1918,7 @@
         "newDiskHint": "Creates a volume immediately in this pool. Save changes to attach it to the machine.",
         "diskNameExample": "disk.qcow2",
         "diskName": "Disk name",
-        "diskSize": "Disk size (GiB)",
+        "diskSize": "Disk size",
         "createDisk": "Create disk",
         "cancelCreate": "Cancel",
         "createFailed": "Could not create the disk.",

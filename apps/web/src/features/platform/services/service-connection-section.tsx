@@ -1,6 +1,7 @@
+import { IconPlugConnected } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { serviceMeta, type ServiceId } from './service-definitions'
@@ -25,6 +26,7 @@ export const ServiceConnectionSection = ({
   const meta = serviceMeta[serviceId]
   return (
     <SettingsSection
+      icon={<IconPlugConnected />}
       title={t('title')}
       description={t('description')}
     >
@@ -61,7 +63,7 @@ export const ServiceConnectionSection = ({
         {loading ? (
           <Skeleton className='touch-control h-9 w-44' />
         ) : (
-          <InlineUnitInput
+          <NumberInput
             id={`${serviceId}-timeout`}
             unit='ms'
             min={100}

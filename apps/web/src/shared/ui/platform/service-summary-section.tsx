@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { IconServer2 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { CopyButton } from '@/components/ui/copy-button'
 import { RowActions } from '@/components/ui/row-actions'
@@ -64,6 +65,7 @@ const ServiceFactRow = ({ fact, loading }: { fact: ServiceFact; loading: boolean
  * copy button sits before the value so values stay flush with the row's right edge.
  */
 export const ServiceSummarySection = ({
+  icon = <IconServer2 />,
   title,
   description,
   facts,
@@ -72,6 +74,7 @@ export const ServiceSummarySection = ({
   notice,
   children
 }: {
+  icon?: ReactNode
   title: ReactNode
   description?: ReactNode
   facts: ServiceFact[]
@@ -83,6 +86,7 @@ export const ServiceSummarySection = ({
   children?: ReactNode
 }) => (
   <SettingsSection
+    icon={icon}
     title={title}
     description={description}
     actions={headerActions}

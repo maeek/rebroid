@@ -1,3 +1,4 @@
+import { IconShieldLock } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
@@ -41,6 +42,7 @@ export const AndroidContainerSecuritySection = ({
   }
   return (
     <SettingsSection
+      icon={<IconShieldLock />}
       title={t('title')}
       description={t('description')}
     >

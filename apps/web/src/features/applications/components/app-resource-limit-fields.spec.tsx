@@ -27,8 +27,10 @@ describe('AppResourceLimitFields', () => {
 
     const ram = screen.getByRole('spinbutton', { name: 'RAM limit' })
     const cpu = screen.getByRole('spinbutton', { name: 'CPU limit' })
-    expect(ram).toHaveAccessibleDescription('In MB. Blank uses the default. Host total 32 GiB')
-    expect(cpu).toHaveAccessibleDescription('Cores can be fractional. Blank for default. Host total 16 logical CPUs')
+    expect(ram).toHaveAccessibleDescription('In MB. Blank uses the default. Host total 32 GiB MB')
+    expect(cpu).toHaveAccessibleDescription(
+      'Cores can be fractional. Blank for default. Host total 16 logical CPUs cores'
+    )
     expect(ram).toHaveAttribute('max', '4096')
     expect(cpu).toHaveAttribute('max', '8')
     expect(screen.getByRole('slider', { name: 'Adjust RAM limit' })).toHaveAttribute('max', '4096')
@@ -107,6 +109,6 @@ describe('AppResourceLimitFields', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset CPU limit to default' }))
     expect(cpu).toHaveValue(null)
     expect(cpu).toHaveFocus()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Reset/ })).not.toBeInTheDocument()
   })
 })

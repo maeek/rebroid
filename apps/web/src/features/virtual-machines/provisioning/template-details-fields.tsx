@@ -4,7 +4,7 @@ import { useId } from 'react'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
@@ -74,7 +74,7 @@ export const TemplateDetailsFields = ({
             ]}
           />
           {limited ? (
-            <InlineUnitInput
+            <NumberInput
               aria-label={t('limit')}
               unit='VM'
               min={1}

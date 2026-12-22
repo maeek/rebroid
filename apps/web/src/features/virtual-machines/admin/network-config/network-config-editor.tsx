@@ -2,15 +2,20 @@
 
 import { useRef, useState } from 'react'
 import {
+  IconAffiliate,
   IconArrowsSplit2,
   IconBuildingBridge2,
+  IconCode,
+  IconListNumbers,
   IconLockOpen,
+  IconNetwork,
   IconPlugConnected,
   IconPlus,
-  IconCode,
   IconRoute,
   IconShieldLock,
+  IconTags,
   IconTrash,
+  IconWorld,
   IconWorldShare
 } from '@tabler/icons-react'
 import Link from 'next/link'
@@ -20,7 +25,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -131,7 +136,7 @@ const RateFields = ({
             className='grid min-w-0 gap-1'
           >
             <span className='px-1 text-xs text-foreground-muted'>{t(key)}</span>
-            <InlineUnitInput
+            <NumberInput
               aria-label={`${label}: ${t(key)}`}
               placeholder={key === 'average' ? t('unlimited') : '—'}
               unit={key === 'burst' ? 'KiB' : 'KiB/s'}
@@ -177,6 +182,7 @@ const ConnectionSection = ({
   const routed = kind === 'nat' || kind === 'route' || kind === 'open'
   return (
     <SettingsSection
+      icon={<IconNetwork />}
       title={t('sections.connection')}
       description={t('sections.connectionHint')}
     >
@@ -291,7 +297,10 @@ const BridgeSection = ({
   const t = useTranslations('virtualMachines.admin.networks.config')
   const hostBridge = kind === 'bridge'
   return (
-    <SettingsSection title={t(hostBridge ? 'sections.hostBridge' : 'sections.bridge')}>
+    <SettingsSection
+      icon={<IconAffiliate />}
+      title={t(hostBridge ? 'sections.hostBridge' : 'sections.bridge')}
+    >
       <SettingsField
         label={t(hostBridge ? 'fields.hostBridge' : 'fields.bridgeName')}
         description={t(hostBridge ? 'fields.hostBridgeHint' : 'fields.bridgeNameHint')}
@@ -325,7 +334,7 @@ const BridgeSection = ({
             description={t('fields.delayHint')}
             error={errorText('bridge.delay')}
           >
-            <InlineUnitInput
+            <NumberInput
               aria-label={t('fields.delay')}
               unit='s'
               min={0}
@@ -346,7 +355,7 @@ const BridgeSection = ({
         description={t('fields.mtuHint')}
         error={errorText('mtu')}
       >
-        <InlineUnitInput
+        <NumberInput
           aria-label={t('fields.mtu')}
           unit={t('fields.bytes')}
           min={68}
@@ -387,6 +396,7 @@ const IpRange = ({
   const isIpv4 = ip.family === 'ipv4'
   return (
     <SettingsSection
+      icon={<IconListNumbers />}
       title={
         <span className='flex items-center gap-2'>
           {t('range', { number: index + 1 })}
@@ -644,6 +654,7 @@ const DnsSection = ({
     update(next => ({ ...next, dns: { ...next.dns, ...change } }))
   return (
     <SettingsSection
+      icon={<IconWorld />}
       title={t('title')}
       description={t('hint')}
     >
@@ -791,6 +802,7 @@ const LimitsSection = ({
     }))
   return (
     <SettingsSection
+      icon={<IconTags />}
       title={t('title')}
       description={t('hint')}
     >
@@ -882,12 +894,13 @@ const LimitsSection = ({
                     key={direction}
                     error={errorText(`${path}.bandwidth.${direction}`, true)}
                   >
-                    <InlineUnitInput
+                    <NumberInput
                       aria-label={`${t(direction === 'inbound' ? 'groupInbound' : 'groupOutbound')} ${index + 1}`}
                       unit='KiB/s'
                       placeholder={t('unlimited')}
                       min={1}
                       className='w-full'
+                      steppers={false}
                       disabled={disabled}
                       value={group.bandwidth?.[direction]?.average ?? ''}
                       onChange={event => setAverage(direction, event.target.value)}

@@ -5,7 +5,7 @@ import {
 } from '@rebroid/core/android/redroid-runtime'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
-import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/ui/number-input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SettingsBlock, SettingsField } from '@/shared/ui/settings/settings-layout'
@@ -129,8 +129,8 @@ export const DeviceDisplayRows = ({
                 error={fieldErrors?.[key]?.join(' ')}
                 layout='vertical'
               >
-                <Input
-                  type='number'
+                <NumberInput
+                  className='w-full'
                   min={1}
                   disabled={disabled}
                   value={values[key]}

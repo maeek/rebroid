@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
@@ -91,7 +91,7 @@ export const ResizeDiskDialog = ({
         description={capacity === null ? undefined : t('current', { size: formatBytes(capacity) })}
         error={problem && submitted ? t(`problems.${problem}`) : undefined}
       >
-        <InlineUnitInput
+        <NumberInput
           unit='GiB'
           inputMode='decimal'
           value={shown}
@@ -349,7 +349,7 @@ export const BlockJobDialog = ({
         label={t('speed')}
         description={t('speedHint')}
       >
-        <InlineUnitInput
+        <NumberInput
           unit='MiB/s'
           min={0}
           placeholder={t('unlimited')}

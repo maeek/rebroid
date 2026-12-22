@@ -44,6 +44,10 @@
     "retry": "Try again",
     "retrying": "Retrying…"
   },
+  "number": {
+    "decrease": "Decrease",
+    "increase": "Increase"
+  },
   "slider": {
     "default": "Default"
   },

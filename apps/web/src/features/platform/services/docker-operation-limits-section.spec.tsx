@@ -88,7 +88,7 @@ describe('Docker operation limits', () => {
     render(<DockerOperationLimitsSection onSaved={vi.fn()} />)
     openEditor()
     const reads = screen.getByLabelText('Concurrent reads')
-    expect(reads).toHaveAccessibleDescription('Maximum Docker read operations in flight.')
+    expect(reads).toHaveAccessibleDescription('Maximum Docker read operations in flight. reads')
     fireEvent.change(reads, { target: { value: '65' } })
     expect(screen.getByRole('button', { name: 'Save limits' })).toBeDisabled()
     expect(mocks.send).not.toHaveBeenCalled()

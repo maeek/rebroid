@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { IconLock } from '@tabler/icons-react'
 import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
@@ -46,6 +47,7 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
 
   return (
     <SettingsSection
+      icon={<IconLock />}
       title={t('title')}
       description={t('description')}
     >

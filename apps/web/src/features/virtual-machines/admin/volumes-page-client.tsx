@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
+import { IconAlertTriangle, IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -153,6 +153,7 @@ const PoolDangerZone = ({ pool, hostName }: { pool: Pool; hostName: string }) =>
   const active = pool.state !== 'inactive'
   return (
     <SettingsSection
+      icon={<IconAlertTriangle />}
       title={t('title')}
       tone='danger'
     >

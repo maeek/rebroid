@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { formatBytes } from '@/lib/format-bytes'
@@ -197,27 +198,20 @@ export const DeviceFieldsForm = ({
                 <SettingsField
                   key={limit}
                   {...common}
-                  contentClassName='w-full max-w-48 shrink'
                 >
-                  <div className='flex items-center gap-2'>
-                    <Input
-                      name={limit}
-                      id={common.controlId}
-                      aria-invalid={Boolean(common.error)}
-                      type='number'
-                      inputMode='decimal'
-                      min={0}
-                      step={isByteLimit(limit) ? 'any' : 1}
-                      autoComplete='off'
-                      disabled={disabled || pending || reserved}
-                      placeholder={t('detail.noLimit')}
-                      value={limitText(limit, value)}
-                      onChange={event => onChange(limit, limitValue(limit, event.target.value))}
-                    />
-                    <span className='shrink-0 text-xs text-foreground-muted'>
-                      {isByteLimit(limit) ? t('detail.unitMebibytes') : t('detail.unitOperations')}
-                    </span>
-                  </div>
+                  <NumberInput
+                    name={limit}
+                    id={common.controlId}
+                    aria-invalid={Boolean(common.error)}
+                    min={0}
+                    step={isByteLimit(limit) ? 'any' : 1}
+                    unit={isByteLimit(limit) ? t('detail.unitMebibytes') : t('detail.unitOperations')}
+                    autoComplete='off'
+                    disabled={disabled || pending || reserved}
+                    placeholder={t('detail.noLimit')}
+                    value={limitText(limit, value)}
+                    onChange={event => onChange(limit, limitValue(limit, event.target.value))}
+                  />
                 </SettingsField>
               )
             }
@@ -467,9 +461,9 @@ export const DeviceFieldsForm = ({
                   </label>
                   <label className='grid gap-1 text-xs text-foreground-muted'>
                     {t('detail.diskSize')}
-                    <Input
+                    <NumberInput
                       aria-label={t('detail.diskSize')}
-                      type='number'
+                      unit='GiB'
                       min={1}
                       max={512}
                       value={size}

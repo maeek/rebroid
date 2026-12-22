@@ -2,6 +2,7 @@ import {
   getRedroidDisplayDimensionsFromArgs,
   imageIncludesGooglePlayServices
 } from '@rebroid/core/android/redroid-runtime'
+import { IconBrandAndroid } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -118,6 +119,7 @@ export const AppManageEnvironmentSection = ({
 
   return (
     <SettingsSection
+      icon={<IconBrandAndroid />}
       title={t('title')}
       description={t('description')}
     >

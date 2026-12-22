@@ -1918,7 +1918,7 @@
         "newDiskHint": "Tworzy wolumin w puli. Zapisz zmiany, aby podłączyć go do maszyny.",
         "diskNameExample": "disk.qcow2",
         "diskName": "Nazwa dysku",
-        "diskSize": "Rozmiar dysku (GiB)",
+        "diskSize": "Rozmiar dysku",
         "createDisk": "Utwórz dysk",
         "cancelCreate": "Anuluj",
         "createFailed": "Nie udało się utworzyć dysku.",

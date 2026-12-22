@@ -7,7 +7,7 @@ import { DialogActions } from '@/components/ui/dialog-actions'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
@@ -168,9 +168,8 @@ export const ScheduledTaskFormDialog = () => {
                 layout='vertical'
                 controlId='scheduled-task-retention-days'
               >
-                <NumericUnitInput
+                <NumberInput
                   unit={t('days')}
-                  type='number'
                   min={1}
                   max={3650}
                   value={form.payload?.retentionDays ?? defaultRetentionDaysFor(form.actionType)}

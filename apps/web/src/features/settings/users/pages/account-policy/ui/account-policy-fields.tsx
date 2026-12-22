@@ -1,8 +1,17 @@
 'use client'
 
+import {
+  IconClock,
+  IconDeviceMobileCheck,
+  IconKey,
+  IconLock,
+  IconLogin2,
+  IconRestore,
+  IconUsers
+} from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -65,7 +74,7 @@ export const AccountPolicyFields = ({
     if (loading) return <Skeleton className={controlSkeletonClassName} />
     const value = policy[key]
     return (
-      <InlineUnitInput
+      <NumberInput
         inputMode='numeric'
         unit={p(`units.${unit}`, { count: value })}
         min={zeroLabel ? 1 : limits.min}
@@ -132,6 +141,7 @@ export const AccountPolicyFields = ({
   return (
     <SettingsSections>
       <SettingsSection
+        icon={<IconLock />}
         title={p('passwords.title')}
         description={p('passwords.description')}
       >
@@ -144,6 +154,7 @@ export const AccountPolicyFields = ({
       </SettingsSection>
 
       <SettingsSection
+        icon={<IconLogin2 />}
         title={p('signIn.title')}
         description={p('signIn.description')}
       >
@@ -171,6 +182,7 @@ export const AccountPolicyFields = ({
       </SettingsSection>
 
       <SettingsSection
+        icon={<IconDeviceMobileCheck />}
         title={p('mfa.title')}
         description={p('mfa.description')}
       >
@@ -202,6 +214,7 @@ export const AccountPolicyFields = ({
       </SettingsSection>
 
       <SettingsSection
+        icon={<IconClock />}
         title={p('sessions.title')}
         description={p.rich('sessions.description', {
           link: chunks => <ResourceLink href={pagePath('/account/security')}>{chunks}</ResourceLink>
@@ -250,6 +263,7 @@ export const AccountPolicyFields = ({
       </SettingsSection>
 
       <SettingsSection
+        icon={<IconKey />}
         title={p('apiTokens.title')}
         description={p('apiTokens.description')}
       >
@@ -268,6 +282,7 @@ export const AccountPolicyFields = ({
       </SettingsSection>
 
       <SettingsSection
+        icon={<IconUsers />}
         title={p('usersGroups.title')}
         description={p('usersGroups.description')}
       >
@@ -330,6 +345,7 @@ export const AccountPolicyFields = ({
       </SettingsSection>
 
       <SettingsSection
+        icon={<IconRestore />}
         title={p('reset.title')}
         description={p('reset.description')}
       >

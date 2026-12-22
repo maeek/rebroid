@@ -1,6 +1,7 @@
+import { IconTextScan2 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import type { OcrServiceUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -26,6 +27,7 @@ export const OcrServiceFields = ({
   const t = useTranslations('platformServices.ocr')
   return (
     <SettingsSection
+      icon={<IconTextScan2 />}
       title={t('title')}
       description={t('description')}
     >
@@ -39,7 +41,7 @@ export const OcrServiceFields = ({
         {loading ? (
           <FieldSkeleton />
         ) : (
-          <InlineUnitInput
+          <NumberInput
             id='ocr-max-image-dimension'
             unit='px'
             min={320}
@@ -60,12 +62,13 @@ export const OcrServiceFields = ({
         {loading ? (
           <FieldSkeleton />
         ) : (
-          <InlineUnitInput
+          <NumberInput
             id='ocr-min-confidence'
             unit='/ 1'
             min={0}
             max={1}
             step='any'
+            buttonStep={0.05}
             disabled={disabled}
             value={Number.isNaN(settings.minConfidence) ? '' : settings.minConfidence}
             onChange={event => onChange({ minConfidence: event.target.valueAsNumber })}

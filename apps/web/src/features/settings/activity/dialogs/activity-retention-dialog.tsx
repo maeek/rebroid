@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
-import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { useActivityController, useActivityData } from '../activity-context'
 
 export const ActivityRetentionDialog = () => {
@@ -49,9 +49,8 @@ function RetentionForm() {
         description={t('hint', { min: 1, max: 3650, default: 30 })}
         layout='vertical'
       >
-        <NumericUnitInput
+        <NumberInput
           unit={t('unit')}
-          type='number'
           required
           min={1}
           max={3650}

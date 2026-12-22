@@ -1,5 +1,6 @@
 'use client'
 
+import { IconInfoCircle } from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatBytes } from '@/lib/format-bytes'
 import { DetailFieldRow, DetailFields, type DetailField } from '@/shared/ui/detail-fields'
@@ -61,6 +62,7 @@ export const MachinePlatformSection = ({
     .join(' · ')
   return (
     <SettingsSection
+      icon={<IconInfoCircle />}
       title={overview('technicalDetails')}
       summary={summary || overview('technicalHint')}
     >

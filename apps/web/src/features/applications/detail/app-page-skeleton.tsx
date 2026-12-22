@@ -1,7 +1,7 @@
 'use client'
 
 import { Suspense, use, useContext, type ReactNode } from 'react'
-import { IconPlayerPlay } from '@tabler/icons-react'
+import { IconBrandAndroid, IconDeviceMobile, IconPackage, IconPlayerPlay, IconPower } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
@@ -153,7 +153,10 @@ export const AppManagePageSkeleton = () => {
         <EditorPage className='gap-6 pb-16'>
           <EditorFormContext.Provider value={false}>
             <SettingsSections>
-              <SettingsSection title={t('form.sectionDevice')}>
+              <SettingsSection
+                icon={<IconDeviceMobile />}
+                title={t('form.sectionDevice')}
+              >
                 <DeviceNameRow
                   name={values.name}
                   onNameChange={noop}
@@ -161,7 +164,10 @@ export const AppManagePageSkeleton = () => {
                   icon={{ iconPreview: null, autoExtractIcon: false, pending: false, onIconChange: noop }}
                 />
               </SettingsSection>
-              <SettingsSection title={t('form.sectionApp')}>
+              <SettingsSection
+                icon={<IconPackage />}
+                title={t('form.sectionApp')}
+              >
                 <DeviceApkRow
                   uploadedApk={null}
                   label={t('form.apkLabel')}
@@ -176,6 +182,7 @@ export const AppManagePageSkeleton = () => {
                 />
               </SettingsSection>
               <SettingsSection
+                icon={<IconBrandAndroid />}
                 title={t('environment.title')}
                 description={t('environment.description')}
               >
@@ -199,7 +206,10 @@ export const AppManagePageSkeleton = () => {
                   <Skeleton className='touch-control h-8 w-20' />
                 </SettingsItem>
               </SettingsSection>
-              <SettingsSection title={t('form.sectionLifecycle')}>
+              <SettingsSection
+                icon={<IconPower />}
+                title={t('form.sectionLifecycle')}
+              >
                 <SettingsBlock>
                   <AppLifecycleFields
                     disabled

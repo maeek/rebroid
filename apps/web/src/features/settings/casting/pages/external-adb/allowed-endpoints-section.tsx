@@ -6,7 +6,7 @@ import {
   isExternalAdbTcpNetwork,
   maxExternalAdbTcpEndpoints
 } from '@rebroid/core/android/android-device'
-import { IconEdit, IconPlus } from '@tabler/icons-react'
+import { IconEdit, IconPlus, IconShieldCheck } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -109,6 +109,7 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
   return (
     <>
       <SettingsSection
+        icon={<IconShieldCheck />}
         title={
           <span
             id='allowed-endpoints'

@@ -119,6 +119,7 @@
     "console_unreachable": "Nie udało się połączyć z konsolą na hoście.",
     "definition_conflict": "Maszyna zmieniła się od czasu wczytania. Wczytaj jej sprzęt ponownie i zastosuj zmiany jeszcze raz.",
     "snapshot_exists": "Maszyna ma już migawkę o tej nazwie. Wybierz inną nazwę.",
+    "snapshot_reserved_hardware": "Migawka zawiera ustawienia sprzętu, które może przywrócić tylko administrator.",
     "console_session_limit": "Maszyna osiągnęła limit otwartych konsol.",
     "console_forwarding_refused": "Host odmówił przekazania połączenia z konsolą.",
     "host_unavailable": "Host jest niedostępny.",

@@ -2,8 +2,7 @@
 
 import { useState, type KeyboardEvent } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
+import { NumberInput } from '@/components/ui/number-input'
 import { maxServiceLogTail, readServiceLogTail } from '@/shared/model/platform/service-log-tail'
 
 /** How many lines to read, typed. The count applies on Enter or when the field loses focus. */
@@ -42,27 +41,20 @@ export const LineLimitField = ({
   }
 
   return (
-    <div className={cn('relative shrink-0', className)}>
-      <Input
-        type='number'
-        inputMode='numeric'
-        min={1}
-        max={maxServiceLogTail}
-        step={1}
-        value={shown}
-        disabled={disabled}
-        aria-label={t('tailFilter', { max: format.number(maxServiceLogTail) })}
-        onChange={event => setDraft(event.target.value)}
-        onBlur={commit}
-        onKeyDown={onKeyDown}
-        className='h-full pr-16 pl-3 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
-      />
-      <span
-        aria-hidden
-        className='pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-foreground-muted'
-      >
-        {t('linesUnit', { count: readServiceLogTail(shown) ?? value })}
-      </span>
-    </div>
+    <NumberInput
+      min={1}
+      max={maxServiceLogTail}
+      step={1}
+      // The count applies when typing ends, so a button would change what is shown and nothing else.
+      steppers={false}
+      unit={t('linesUnit', { count: readServiceLogTail(shown) ?? value })}
+      value={shown}
+      disabled={disabled}
+      aria-label={t('tailFilter', { max: format.number(maxServiceLogTail) })}
+      onChange={event => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={onKeyDown}
+      className={className}
+    />
   )
 }

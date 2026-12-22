@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { AutomationActionField, useAutomationField } from '../../steps/value-ref/automation-input-bindings'
@@ -56,13 +57,13 @@ export function NumberField({
   return (
     <AutomationActionField
       field={field}
-      label={suffix ? t('labelWithUnit', { label, unit: suffix }) : label}
+      label={label}
       description={description}
       error={error}
     >
-      <Input
-        type='number'
-        className='w-full tabular-nums'
+      <NumberInput
+        className='w-full'
+        unit={suffix}
         inputMode={increment === 1 ? 'numeric' : 'decimal'}
         min={minimum}
         max={maximum}

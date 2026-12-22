@@ -1,6 +1,5 @@
 {
   "fields": {
-    "labelWithUnit": "{label} ({unit})",
     "outOfRangeBoth": "Enter a value that is at least {min, number} and at most {max, number}.",
     "outOfRangeMin": "Enter a value that is at least {min, number}.",
     "outOfRangeMax": "Enter a value that is at most {max, number}.",

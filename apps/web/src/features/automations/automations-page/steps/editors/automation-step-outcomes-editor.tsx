@@ -8,7 +8,7 @@ import {
 } from '@rebroid/core/automation/definition'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
-import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { withOutcome } from '../canvas/workflow-canvas-branches'
 import type { AutomationActionStepForm, AutomationStepOutcomeForm } from '../../editor/builder-utils'
@@ -97,7 +97,7 @@ export function AutomationStepOutcomesEditor({
         hint={t('timeLimitHint')}
         error={timeoutError}
       >
-        <NumericUnitInput
+        <NumberInput
           id={`${id}-timeout`}
           unit={t('seconds')}
           inputMode='decimal'

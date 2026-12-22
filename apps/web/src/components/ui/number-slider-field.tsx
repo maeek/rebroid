@@ -2,8 +2,7 @@
 
 import { useContext } from 'react'
 import { useTranslations } from 'next-intl'
-import { Input } from '@/components/ui/input'
-import { Visible } from '@/components/ui/visible'
+import { NumberInput } from '@/components/ui/number-input'
 import { formatDisplayNumber } from '@/lib/format'
 import { safeVibrate } from '@/lib/safe-vibrate'
 import { cn } from '@/lib/utils'
@@ -103,34 +102,25 @@ export const NumberSliderField = ({
     onValueChange(String(inputMax === undefined ? Math.max(nextValue, min) : clamp(nextValue, min, inputMax)))
   }
 
-  const number = (
-    <div className='flex min-w-0 items-center gap-2'>
-      <div className={cn('min-w-0', sideBySide ? 'w-28 shrink-0' : 'max-w-48 flex-1')}>
-        {loading ? (
-          <Skeleton className='touch-control h-9 w-full' />
-        ) : (
-          <Input
-            id={id}
-            name={name}
-            disabled={disabled}
-            aria-describedby={ariaDescribedBy}
-            aria-invalid={ariaInvalid}
-            value={value}
-            min={min}
-            max={inputMax}
-            step={step}
-            required={required}
-            type='number'
-            placeholder={placeholder}
-            onBlur={clampOnBlur ? normalizeOnBlur : undefined}
-            onChange={event => onValueChange(event.target.value)}
-          />
-        )}
-      </div>
-      <Visible when={inputSuffix}>
-        <span className='shrink-0 whitespace-nowrap text-sm text-foreground-muted'>{inputSuffix}</span>
-      </Visible>
-    </div>
+  const number = loading ? (
+    <Skeleton className='touch-control h-9 w-52 max-w-full touch:w-60' />
+  ) : (
+    <NumberInput
+      id={id}
+      name={name}
+      disabled={disabled}
+      aria-describedby={ariaDescribedBy}
+      aria-invalid={ariaInvalid}
+      value={value}
+      min={min}
+      max={inputMax}
+      step={step}
+      required={required}
+      placeholder={placeholder}
+      unit={inputSuffix}
+      onBlur={clampOnBlur ? normalizeOnBlur : undefined}
+      onChange={event => onValueChange(event.target.value)}
+    />
   )
 
   const range =
@@ -186,7 +176,7 @@ export const NumberSliderField = ({
       <div
         className={cn(
           'grid items-start gap-2',
-          sideBySide && '@min-[25rem]/number-field:grid-cols-[9.5rem_minmax(0,1fr)] @min-[25rem]/number-field:gap-x-4'
+          sideBySide && '@min-[27rem]/number-field:grid-cols-[auto_minmax(0,1fr)] @min-[27rem]/number-field:gap-x-5'
         )}
       >
         {number}

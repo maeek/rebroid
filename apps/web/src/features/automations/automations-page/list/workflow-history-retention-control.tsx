@@ -9,7 +9,7 @@ import { DialogActions } from '@/components/ui/dialog-actions'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
-import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { saveWorkflowHistoryRetentionAction } from '@/server/orchestrator/scheduled-tasks/actions'
@@ -104,9 +104,8 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
               })}
               layout='vertical'
             >
-              <NumericUnitInput
+              <NumberInput
                 unit={t('daysUnit')}
-                type='number'
                 required
                 min={1}
                 max={3650}

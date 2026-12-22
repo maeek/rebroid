@@ -1,4 +1,5 @@
 import { useState, type ComponentProps, type ReactNode } from 'react'
+import { IconPlugConnected } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
@@ -268,6 +269,7 @@ export const ProviderConnectionFields = ({
         : t('protocols.openaiChatCompletions')
     return (
       <SettingsSection
+        icon={<IconPlugConnected />}
         title={t('title')}
         description={settingsSection?.description}
         actions={settingsSection?.actions}

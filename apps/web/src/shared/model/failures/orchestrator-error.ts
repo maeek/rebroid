@@ -108,6 +108,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   definition_invalid: fallback,
   definition_conflict: 'The machine changed since you loaded it. Reload its hardware and apply your changes again.',
   snapshot_exists: 'The machine already has a snapshot with this name. Choose another name.',
+  snapshot_reserved_hardware: 'The snapshot has hardware settings that only an administrator can bring back.',
   console_session_limit: 'The machine has reached its limit of open consoles.',
   machine_exists: 'The host already has a machine with this name. Choose another name.',
   volume_exists: 'The storage pool already has a disk with this name. Choose another machine name.',

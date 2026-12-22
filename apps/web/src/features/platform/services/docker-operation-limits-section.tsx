@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { IconPencil } from '@tabler/icons-react'
+import { IconGauge, IconPencil } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
@@ -85,6 +85,7 @@ export const DockerOperationLimitsSection = ({
         onOpenChange={setDialogOpen}
       >
         <ServiceSummarySection
+          icon={<IconGauge />}
           title={t('title')}
           description={t('description')}
           headerActions={

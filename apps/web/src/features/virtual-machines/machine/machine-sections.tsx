@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { IconEdit, IconUserCheck, IconUserMinus } from '@tabler/icons-react'
+import { IconEdit, IconFileCode, IconKeyboard, IconUserCheck, IconUserMinus } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -273,6 +273,7 @@ export const MachineConsoleSection = ({
       />
       {abilities.configureConsole ? (
         <SettingsSection
+          icon={<IconKeyboard />}
           title={t('keyboardLayoutTitle')}
           description={t('keyboardLayoutDescription')}
         >
@@ -353,6 +354,7 @@ export const MachineRecoverySection = ({
   return (
     <div className='grid gap-6'>
       <SettingsSection
+        icon={<IconFileCode />}
         title={t('definition')}
         description={t('definitionHint')}
       >

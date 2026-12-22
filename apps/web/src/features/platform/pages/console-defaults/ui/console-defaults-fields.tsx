@@ -1,10 +1,11 @@
 'use client'
 
 import type { ComponentProps, ReactNode } from 'react'
+import { IconAdjustmentsHorizontal, IconList, IconPlayerPlay, IconRestore } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
@@ -32,13 +33,10 @@ const roundToHalf = (value: number) => Math.round(value * 2) / 2
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 /** Keeps the field's injected id and descriptions on the input while the preset action sits beside it. */
-const BitrateInput = ({
-  presetAction,
-  ...props
-}: ComponentProps<typeof InlineUnitInput> & { presetAction: ReactNode }) => (
+const BitrateInput = ({ presetAction, ...props }: ComponentProps<typeof NumberInput> & { presetAction: ReactNode }) => (
   <div className='flex items-center gap-3'>
     {presetAction}
-    <InlineUnitInput {...props} />
+    <NumberInput {...props} />
   </div>
 )
 
@@ -61,6 +59,7 @@ export const ConsoleDefaultsFields = ({
   return (
     <SettingsSections>
       <SettingsSection
+        icon={<IconAdjustmentsHorizontal />}
         title={t('streamQuality.title')}
         description={t('streamQuality.description')}
       >
@@ -145,6 +144,7 @@ export const ConsoleDefaultsFields = ({
       </SettingsSection>
 
       <SettingsSection
+        icon={<IconPlayerPlay />}
         title={t('viewerStart.title')}
         description={t('viewerStart.description')}
       >
@@ -179,6 +179,7 @@ export const ConsoleDefaultsFields = ({
       </SettingsSection>
 
       <SettingsSection
+        icon={<IconList />}
         title={t('lists.title')}
         description={t('lists.description')}
       >
@@ -190,7 +191,7 @@ export const ConsoleDefaultsFields = ({
           {loading ? (
             <Skeleton className='touch-control h-9 w-44' />
           ) : (
-            <InlineUnitInput
+            <NumberInput
               unit={t('lists.refreshInterval.unit')}
               min={2}
               max={120}
@@ -210,6 +211,7 @@ export const ConsoleDefaultsFields = ({
       </SettingsSection>
 
       <SettingsSection
+        icon={<IconRestore />}
         title={t('reset.title')}
         description={t('reset.description')}
       >

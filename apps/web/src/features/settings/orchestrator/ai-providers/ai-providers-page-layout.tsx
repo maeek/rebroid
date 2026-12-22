@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { IconSparkles } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -28,7 +29,12 @@ export const AiProvidersPageLayout = ({
       />
       <PageContent>
         <SettingsSections>
-          <SettingsSection title={t('ai.suggestions.sectionTitle')}>{suggestions}</SettingsSection>
+          <SettingsSection
+            icon={<IconSparkles />}
+            title={t('ai.suggestions.sectionTitle')}
+          >
+            {suggestions}
+          </SettingsSection>
           {providers}
         </SettingsSections>
       </PageContent>

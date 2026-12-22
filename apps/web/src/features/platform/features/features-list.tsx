@@ -1,7 +1,7 @@
 'use client'
 
-import { createElement } from 'react'
-import { IconArrowRight } from '@tabler/icons-react'
+import { createElement, type ReactNode } from 'react'
+import { IconApps, IconArrowRight, IconDevices, IconDots, IconRobot, IconServer2 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -120,6 +120,14 @@ const FeatureRow = ({
   )
 }
 
+const groupIcons: Record<string, ReactNode> = {
+  usage: <IconApps />,
+  automation: <IconRobot />,
+  devices: <IconDevices />,
+  platform: <IconServer2 />,
+  other: <IconDots />
+}
+
 export const FeaturesList = ({
   features,
   pendingKey,
@@ -141,6 +149,7 @@ export const FeaturesList = ({
       {groupFeaturesForDisplay(features, t).map(group => (
         <SettingsSection
           key={group.id}
+          icon={groupIcons[group.id]}
           title={group.title}
           description={group.description}
         >

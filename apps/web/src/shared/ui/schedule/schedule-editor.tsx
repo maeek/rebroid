@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Visible } from '@/components/ui/visible'
 import { clampScheduleInteger, defaultSchedule, scheduleToCron, weekdays } from '@/shared/model/automation-schedule'
@@ -83,9 +84,7 @@ export const ScheduleEditor = ({
             field={['schedule', 'intervalHours']}
             layout='vertical'
           >
-            <Input
-              type='number'
-              className='max-w-48'
+            <NumberInput
               min={1}
               max={24}
               value={schedule.intervalHours}
@@ -141,9 +140,7 @@ export const ScheduleEditor = ({
             description={t('monthDayHint')}
             layout='vertical'
           >
-            <Input
-              type='number'
-              className='max-w-48'
+            <NumberInput
               min={1}
               max={28}
               value={schedule.monthDay}

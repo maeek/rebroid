@@ -101,7 +101,7 @@ test('edits step YAML in Monaco once it loads', async ({ page, isMobile }) => {
     await page.keyboard.insertText('durationMs: 2000')
     await expect(lines).toHaveText('durationMs: 2000')
     await inspector.getByRole('button', { name: 'Edit visually', exact: true }).click()
-    await expect(inspector.getByRole('spinbutton', { name: 'Duration (s)' })).toHaveValue('2')
+    await expect(inspector.getByRole('spinbutton', { name: 'Duration' })).toHaveValue('2')
   } finally {
     release('complete')
   }

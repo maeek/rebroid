@@ -5,6 +5,7 @@ import { IconArrowDown, IconArrowUp } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/ui/number-input'
 import { NumberSliderField } from '@/components/ui/number-slider-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
@@ -243,10 +244,7 @@ const CountSetting = ({
   const e = useTranslations('virtualMachines.machine.devices.editor')
   return (
     <SettingsField label={e(name)}>
-      <Input
-        className='w-28'
-        type='number'
-        inputMode='numeric'
+      <NumberInput
         min={1}
         step={1}
         disabled={disabled}
@@ -283,9 +281,7 @@ const ProcessorPanel = ({ definition, state, disabled, capacity, cpuModes, updat
           label={t('resources.vcpus')}
           description={t('resources.vcpusHint')}
         >
-          <Input
-            className='w-28'
-            type='number'
+          <NumberInput
             disabled={disabled}
             {...resourceLimits.vcpus}
             value={Number.isNaN(values.vcpus) ? '' : (values.vcpus ?? '')}

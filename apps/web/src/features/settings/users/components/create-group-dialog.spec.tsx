@@ -62,7 +62,7 @@ describe('CreateGroupDialog', () => {
     expect(screen.getByRole('spinbutton', { name: 'Max RAM' })).toHaveAccessibleDescription(/Host total 16 GiB/)
     expect(screen.getByRole('spinbutton', { name: 'Max CPU' })).toHaveAccessibleDescription(/Host total 8 logical CPUs/)
     expect(screen.getByRole('spinbutton', { name: 'Max Open Apps' })).toHaveAccessibleDescription(
-      'Maximum running or provisioning apps for the user.'
+      'Maximum running or provisioning apps for the user. apps'
     )
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(screen.getByDisplayValue('Support')).toBeTruthy()

@@ -101,6 +101,7 @@ export const AppNetworkPolicyEditorSection = (props: AppNetworkPolicyEditorSecti
   const t = useTranslations('applications.components.networkPolicy')
   return (
     <SettingsSection
+      icon={<IconShieldLock />}
       title={t('title')}
       description={t('description')}
     >

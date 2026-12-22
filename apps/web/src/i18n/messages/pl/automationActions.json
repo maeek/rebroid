@@ -1,6 +1,5 @@
 {
   "fields": {
-    "labelWithUnit": "{label} ({unit})",
     "outOfRangeBoth": "Wpisz wartość od {min, number} do {max, number}.",
     "outOfRangeMin": "Wpisz wartość co najmniej {min, number}.",
     "outOfRangeMax": "Wpisz wartość co najwyżej {max, number}.",

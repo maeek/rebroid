@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Slider } from '@/components/ui/slider'
@@ -279,7 +279,7 @@ export const ProcessorTuning = ({ editor, disabled }: { editor: TuningEditor; di
               label={t('fields.cpuShares')}
               description={t('fields.cpuSharesHint')}
             >
-              <InlineUnitInput
+              <NumberInput
                 aria-label={t('fields.cpuShares')}
                 unit={t('fields.weightUnit')}
                 className='w-36'
@@ -295,7 +295,7 @@ export const ProcessorTuning = ({ editor, disabled }: { editor: TuningEditor; di
               label={t('fields.cpuCap')}
               description={t('fields.cpuCapHint')}
             >
-              <InlineUnitInput
+              <NumberInput
                 aria-label={t('fields.cpuCap')}
                 unit='%'
                 min={1}
@@ -361,7 +361,7 @@ export const MemoryTuning = ({ editor, disabled }: { editor: TuningEditor; disab
                 label={t(`fields.limits.${key}`)}
                 description={t(`fields.limits.${key}Hint`)}
               >
-                <InlineUnitInput
+                <NumberInput
                   aria-label={t(`fields.limits.${key}`)}
                   unit='MiB'
                   min={1}
@@ -383,7 +383,7 @@ export const MemoryTuning = ({ editor, disabled }: { editor: TuningEditor; disab
               label={t('fields.statsPeriod')}
               description={t('fields.statsPeriodHint')}
             >
-              <InlineUnitInput
+              <NumberInput
                 aria-label={t('fields.statsPeriod')}
                 unit='s'
                 min={0}
@@ -501,7 +501,7 @@ const RateInputs = ({
             className='grid min-w-0 gap-1'
           >
             <span className='px-1 text-xs text-foreground-muted'>{t(key)}</span>
-            <InlineUnitInput
+            <NumberInput
               aria-label={`${label}: ${t(key)}`}
               unit={key === 'burst' ? 'KiB' : 'KiB/s'}
               placeholder={key === 'average' ? t('unlimited') : '—'}

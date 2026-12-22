@@ -44,6 +44,10 @@
     "retry": "Spróbuj ponownie",
     "retrying": "Ponawianie…"
   },
+  "number": {
+    "decrease": "Zmniejsz",
+    "increase": "Zwiększ"
+  },
   "slider": {
     "default": "Domyślnie"
   },

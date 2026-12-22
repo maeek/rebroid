@@ -1,5 +1,5 @@
 import { FormField } from '@/components/ui/form-field'
-import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/ui/number-input'
 import type { FieldPath } from '@/components/ui/field-changes'
 
 export const ProviderNumberField = ({
@@ -32,8 +32,7 @@ export const ProviderNumberField = ({
     description={description}
     layout='vertical'
   >
-    <Input
-      type='number'
+    <NumberInput
       value={value ?? ''}
       min={min}
       max={max}

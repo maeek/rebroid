@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
-import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { AiModelPicker } from '@/shared/ui/ai/ai-model-picker'
 import { MAX_AD_HOC_AI_TIMEOUT_MINUTES } from './ai-agent-chat-utils'
 import type { useAiAgentModelSettings } from './use-ai-agent-model-settings'
@@ -31,8 +31,7 @@ export const AiAgentSettingsPopover = ({ settings }: { settings: ModelSettings }
           layout='vertical'
           controlId={timeoutId}
         >
-          <NumericUnitInput
-            type='number'
+          <NumberInput
             id={timeoutId}
             unit='min'
             min={1}

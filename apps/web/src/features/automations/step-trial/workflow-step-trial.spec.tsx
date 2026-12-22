@@ -104,7 +104,7 @@ describe('WorkflowStepTrial', () => {
     await act(async () => completeViewerPointPick('device-1', { x: 0.05, y: 0.05 }))
 
     await waitFor(() => expect(getViewerPointHint()).toMatchObject({ point: { x: 0.05, y: 0.05 }, picking: false }))
-    expect(screen.getByLabelText('Across (%)')).toHaveValue(5)
+    expect(screen.getByLabelText('Across')).toHaveValue(5)
   })
 
   it('asks to start a stopped device before trying steps', async () => {

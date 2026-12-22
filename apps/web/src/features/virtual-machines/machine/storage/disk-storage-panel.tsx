@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Notice } from '@/components/ui/notice'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { ProgressRing } from '@/components/ui/progress-ring'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Timeline, TimelineItem } from '@/components/ui/timeline'
@@ -142,7 +142,7 @@ const JobCard = ({
             void applySpeed()
           }}
         >
-          <InlineUnitInput
+          <NumberInput
             aria-label={t('speed')}
             unit='MiB/s'
             min={0}

@@ -1,9 +1,16 @@
 import type { FormEventHandler } from 'react'
-import { IconArrowRight } from '@tabler/icons-react'
+import {
+  IconAlertTriangle,
+  IconArrowRight,
+  IconBrandAndroid,
+  IconPower,
+  IconTrash,
+  IconUpload
+} from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { runtimeSettingsLimits } from '@/shared/contracts/ui-settings'
@@ -65,6 +72,7 @@ export const PlatformRuntimeFieldsSection = ({
     >
       <SettingsSections>
         <SettingsSection
+          icon={<IconBrandAndroid />}
           title={t('image.title')}
           description={t('image.description')}
         >
@@ -127,6 +135,7 @@ export const PlatformRuntimeFieldsSection = ({
         />
 
         <SettingsSection
+          icon={<IconPower />}
           title={t('lifecycle.title')}
           description={t('lifecycle.description')}
         >
@@ -167,7 +176,7 @@ export const PlatformRuntimeFieldsSection = ({
             {loading ? (
               <Skeleton className='touch-control h-9 w-44' />
             ) : (
-              <InlineUnitInput
+              <NumberInput
                 unit={t('lifecycle.minutes')}
                 value={
                   keepRunning(settings)
@@ -209,6 +218,7 @@ export const PlatformRuntimeFieldsSection = ({
         </SettingsSection>
 
         <SettingsSection
+          icon={<IconUpload />}
           title={t('uploads.title')}
           description={t('uploads.description')}
         >
@@ -221,7 +231,7 @@ export const PlatformRuntimeFieldsSection = ({
             {loading ? (
               <Skeleton className='touch-control h-9 w-44' />
             ) : (
-              <InlineUnitInput
+              <NumberInput
                 unit='MB'
                 value={settings.maxApkUploadSizeMb}
                 disabled={disabled}
@@ -238,6 +248,7 @@ export const PlatformRuntimeFieldsSection = ({
         </SettingsSection>
 
         <SettingsSection
+          icon={<IconTrash />}
           title={t('dockerCleanup.title')}
           description={t('dockerCleanup.description')}
         >
@@ -259,6 +270,7 @@ export const PlatformRuntimeFieldsSection = ({
         </SettingsSection>
 
         <SettingsSection
+          icon={<IconAlertTriangle />}
           tone='danger'
           title={t('danger.title')}
           description={t('danger.description')}

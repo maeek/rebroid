@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { IconPlugConnected } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -190,6 +191,7 @@ export const DockerMetricsContent = ({
       />
       <SettingsSections className='mt-4'>
         <ServiceSummarySection
+          icon={<IconPlugConnected />}
           title={t('connection.title')}
           description={t('connection.description')}
           loading={loading}

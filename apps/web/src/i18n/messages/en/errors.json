@@ -119,6 +119,7 @@
     "console_unreachable": "The console could not be reached on the host.",
     "definition_conflict": "The machine changed since you loaded it. Reload its hardware and apply your changes again.",
     "snapshot_exists": "The machine already has a snapshot with this name. Choose another name.",
+    "snapshot_reserved_hardware": "The snapshot has hardware settings that only an administrator can bring back.",
     "console_session_limit": "The machine has reached its limit of open consoles.",
     "console_forwarding_refused": "The host refused to forward the console connection.",
     "host_unavailable": "The host is unavailable.",

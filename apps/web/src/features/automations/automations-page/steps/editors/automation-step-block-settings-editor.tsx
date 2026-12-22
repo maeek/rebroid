@@ -4,8 +4,8 @@ import { IconPlus, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
-import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
+import { NumberInput } from '@/components/ui/number-input'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
@@ -314,12 +314,10 @@ function NumberField({
       description={description}
       error={value > 1000 || !Number.isInteger(value) ? t('wholeNumber', { min: 1, max: 1000 }) : undefined}
     >
-      <Input
+      <NumberInput
         id={id}
-        type='number'
         min={1}
         max={1000}
-        className='w-full'
         value={value}
         onChange={event => onChange(Math.max(1, Number(event.target.value) || 1))}
       />

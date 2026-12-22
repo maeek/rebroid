@@ -1,4 +1,5 @@
 import { isDrmRenderDevice, type AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime'
+import { IconCube } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -54,6 +55,7 @@ export const AndroidRenderingSection = ({
   ] as const
   return (
     <SettingsSection
+      icon={<IconCube />}
       title={t('title')}
       description={t('description')}
     >
