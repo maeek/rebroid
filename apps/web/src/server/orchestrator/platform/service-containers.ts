@@ -2,6 +2,7 @@ import { hostname } from 'node:os'
 import 'server-only'
 import { requireAdmin } from '@/server/auth/authorization'
 import { getOrchestratorBaseUrl } from '@/server/orchestrator/config'
+import { readWhileOn } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { orchestratorPlatformClient } from './client'
 import type {
@@ -103,7 +104,12 @@ const loadConnectionContainers = async (health: OrchestratorHealth | null) => {
 
   // These links are optional, so Docker inventory should not delay service diagnostics for long.
   const result = await readOrchestratorPage(
-    () => orchestratorPlatformClient.listPlatformContainers(AbortSignal.timeout(2_000)),
+    () =>
+      readWhileOn(
+        'feature.docker',
+        () => orchestratorPlatformClient.listPlatformContainers(AbortSignal.timeout(2_000)),
+        []
+      ),
     { allowMissing: true }
   )
   return result.ok && Array.isArray(result.data) ? result.data : null

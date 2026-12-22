@@ -5,6 +5,7 @@ import { loadActiveWorkflowRuns } from '@/features/automations/pages/active-work
 import { loadAutomationTracesPageData } from '@/features/automations/pages/automation-traces/page-data.server'
 import { loadAutomationTriggersPageData } from '@/features/automations/pages/automation-triggers/page-data.server'
 import { loadAutomationsListPageData } from '@/features/automations/pages/automations-list/page-data.server'
+import { loadFirewallPageData } from '@/features/platform/pages/firewall/page-data.server'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { listApplicationGallery } from '@/server/orchestrator/applications/application-gallery-query'
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
@@ -14,14 +15,22 @@ import {
   listExternalWorkflowDevices,
   listWorkflowDeviceNames
 } from '@/server/orchestrator/automations/workflow-device-options'
+import { getRequiredServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { getOrchestratorPageHealth } from '@/server/orchestrator/orchestrator-page-read'
 import { readApplicationNames } from '@/server/orchestrator/platform/container-application-names'
+import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { listShortcuts } from '@/server/persistence/workflow-shortcuts-repository'
 import { readDeviceShortcutOptions, readShortcutOptions, readShortcuts } from '@/server/shortcuts/queries'
+import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 
 vi.mock('next/server', () => ({ connection: vi.fn() }))
 vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn(), requireAdmin: vi.fn() }))
+vi.mock('@/server/auth/user-queries', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/server/auth/user-queries')>()),
+  listUsernamesById: () => Promise.resolve(new Map())
+}))
 vi.mock('@/server/observability/request-id', () => ({
   getRequestId: () => Promise.resolve('request'),
   normalizeRequestId: (id: string) => id
@@ -40,6 +49,7 @@ vi.mock('@/server/orchestrator/automations/client', () => ({
 vi.mock('@/server/orchestrator/automations/webhook-client', () => ({
   webhookClient: { workflowDeliveries: () => Promise.resolve([]) }
 }))
+vi.mock('@/server/orchestrator/get-server-ui-settings', () => ({ getRequiredServerOrchestratorUiSettings: vi.fn() }))
 vi.mock('@/server/orchestrator/orchestrator-page-read', async importOriginal => ({
   ...(await importOriginal<typeof import('@/server/orchestrator/orchestrator-page-read')>()),
   getOrchestratorPageHealth: vi.fn()
@@ -47,6 +57,7 @@ vi.mock('@/server/orchestrator/orchestrator-page-read', async importOriginal => 
 vi.mock('@/server/orchestrator/scheduled-tasks/workflow-history-retention', () => ({
   loadWorkflowHistoryRetention: () => Promise.resolve(null)
 }))
+vi.mock('@/server/orchestrator/settings/client', () => ({ orchestratorSettingsClient: { getFeatures: vi.fn() } }))
 vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFeatureManifest: vi.fn() }))
 vi.mock('@/server/persistence/workflow-shortcuts-repository', () => ({ listShortcuts: vi.fn() }))
 
@@ -63,13 +74,13 @@ const user = {
 } as Parameters<typeof listWorkflowDeviceNames>[0]
 const run = { id: 'run', automationId: 'workflow', targetDeviceId: 'device', targetKind: 'external', status: 'running' }
 
-/** The orchestrator with only virtual machines and workflows on: it refuses every device route. */
-const deviceRequests = vi.fn()
+/** The orchestrator with Android and Docker off, although the engine runs: it refuses the routes of both. */
+const refusedRequests = vi.fn()
 
 beforeEach(() => {
   vi.stubEnv('EXTERNAL_ADB_BROKER_SECRET', 'test')
-  vi.stubGlobal('fetch', deviceRequests)
-  deviceRequests.mockImplementation(() =>
+  vi.stubGlobal('fetch', refusedRequests)
+  refusedRequests.mockImplementation(() =>
     Promise.resolve(Response.json({ code: 'feature_disabled', message: 'Android is off.' }, { status: 409 }))
   )
   vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
@@ -81,6 +92,10 @@ beforeEach(() => {
       { key: 'feature.external-devices', effective: false }
     ]
   })
+  vi.mocked(orchestratorSettingsClient.getFeatures, { partial: true, deep: true }).mockResolvedValue({
+    features: [{ key: 'feature.firewall', effective: true }]
+  })
+  vi.mocked(getRequiredServerOrchestratorUiSettings).mockResolvedValue(defaultOrchestratorUiSettings)
   vi.mocked(getCurrentUser, { partial: true }).mockResolvedValue({
     id: user.ownerUserId,
     isPlatformAdmin: true,
@@ -125,13 +140,18 @@ it.each<[string, () => Promise<unknown>, unknown]>([
   ['workflow runs page', () => loadAutomationTracesPageData('workflow'), expect.objectContaining({ runs: [run] })],
   ['workflows page', () => loadAutomationsListPageData({}), expect.objectContaining({ ok: true })],
   [
+    'firewall page',
+    () => loadFirewallPageData({ services: { docker: { ok: true } } } as OrchestratorHealth),
+    expect.objectContaining({ initialApplications: [], container: undefined, policyFailure: undefined })
+  ],
+  [
     'schedules page',
     () => loadAutomationTriggersPageData({}),
     expect.objectContaining({ ok: true, data: expect.objectContaining({ canCreateApp: false }) })
   ]
-])('reads %s without asking for devices while Android is off', async (_name, read, expected) => {
+])('reads %s without a refused request while Android and Docker are off', async (_name, read, expected) => {
   expect(await read()).toEqual(expected)
-  expect(deviceRequests).not.toHaveBeenCalled()
+  expect(refusedRequests).not.toHaveBeenCalled()
 })
 
 it.each([
@@ -145,6 +165,6 @@ it('still fails when Android is on and the device list cannot be read', async ()
   vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
     features: [{ key: 'feature.android', effective: true }]
   })
-  deviceRequests.mockImplementation(() => Promise.resolve(Response.json({}, { status: 503 })))
+  refusedRequests.mockImplementation(() => Promise.resolve(Response.json({}, { status: 503 })))
   await expect(listWorkflowDeviceNames(user)).rejects.toMatchObject({ status: 503 })
 })
