@@ -93,6 +93,10 @@
         "offline": "{service} offline",
         "unhealthy": "{service} unhealthy"
       },
+      "engineMissing": {
+        "title": "No container engine",
+        "detail": "Docker is turned on, but this deployment has no container engine."
+      },
       "host": {
         "cpu": {
           "title": "Host CPU at {percent, number}%",

@@ -19,6 +19,8 @@ export interface OverviewAlertInputs {
   host: OverviewHostLoad | null
   dockerFreeBytes: number | null
   health: OrchestratorHealth['services'] | null
+  /** Docker is turned on, but the deployment has no container engine, which health then does not check. */
+  engineMissing: boolean
   /** Running backups and the newest backup, newest first. */
   backupJobs: BackupJob[] | null
   aiBillingIssues: AiProviderBillingIssueEntry[] | null

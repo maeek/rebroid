@@ -30,6 +30,7 @@ const inputs = (overrides: Partial<OverviewAlertInputs> = {}): OverviewAlertInpu
     firewall: { ok: false, status: 'disabled', message: 'Firewall is turned off.' },
     ocr: healthy
   },
+  engineMissing: false,
   backupJobs: [],
   aiBillingIssues: [],
   egressGateways: [],
@@ -65,6 +66,15 @@ describe('overview alerts', () => {
   it('does not warn about Docker while Android is off and the runtime is not checked', () => {
     const off = { ok: false, status: 'disabled', message: 'Not checked while Android is off.' } as const
     expect(titles(inputs({ health: { ...inputs().health!, runtime: off, display: off } }))).toEqual([])
+  })
+
+  it('names a missing container engine while Docker is on, although health does not check it', () => {
+    const unchecked = { ok: false, status: 'disabled', message: 'Not checked.' } as const
+    const health = { ...inputs().health!, docker: unchecked, runtime: unchecked, display: unchecked }
+    expect(buildOverviewAlerts(inputs({ health, engineMissing: true }), now)).toMatchObject([
+      { tone: 'danger', title: 'No container engine', href: '/admin/system/health' }
+    ])
+    expect(titles(inputs({ health }))).toEqual([])
   })
 
   it('warns at 90% host CPU or memory and when Docker storage runs low', () => {

@@ -74,6 +74,20 @@ const serviceAlerts = (health: OverviewAlertInputs['health'], text: OverviewAler
   return services.map(service => serviceAlert(service, byKey[service.key], text))
 }
 
+/** Health does not check an engine the deployment does not have, but Docker being on says that one is expected. */
+const engineAlerts = (missing: boolean, { t }: OverviewAlertText): OverviewAlert[] =>
+  missing
+    ? [
+        {
+          id: 'engine:missing',
+          tone: 'danger',
+          title: t('engineMissing.title'),
+          detail: t('engineMissing.detail'),
+          href: systemHealthHref
+        }
+      ]
+    : []
+
 const hostAlerts = (
   { host, dockerFreeBytes }: OverviewAlertInputs,
   { t, locale }: OverviewAlertText
@@ -192,6 +206,7 @@ export const buildOverviewAlerts = (
   text: OverviewAlertText
 ): OverviewAlert[] =>
   [
+    ...engineAlerts(inputs.engineMissing, text),
     ...serviceAlerts(inputs.health, text),
     ...hostAlerts(inputs, text),
     ...backupAlerts(inputs.backupJobs, now, text),

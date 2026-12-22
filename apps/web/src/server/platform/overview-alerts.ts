@@ -53,12 +53,18 @@ const relevantBackupJobs = (jobs: readonly BackupJob[]) => {
   return newest ? [newest, ...rest.filter(isActiveBackupJob)] : []
 }
 
+const isEngineMissing = async () => {
+  const docker = (await loadFeatureFlags())?.features.find(({ key }) => key === 'feature.docker')
+  return docker?.enabled === true && !docker.supported
+}
+
 /** Reads every alert source at once, each with its own deadline, for an administrator's Overview. */
 export const loadOverviewAlertInputs = async (): Promise<OverviewAlertInputs> => {
   await requireAdmin('api')
-  const [resources, health, backupJobs, aiBillingIssues, egressGateways] = await Promise.all([
+  const [resources, health, engineMissing, backupJobs, aiBillingIssues, egressGateways] = await Promise.all([
     settle('resources', signal => orchestratorDiagnosticsClient.getSystemResources(signal)),
     settle('health', signal => orchestratorDiagnosticsClient.healthSummary(signal)),
+    isEngineMissing(),
     settle('backups', signal => orchestratorBackupsClient.listJobs(signal)),
     settle('ai_billing', signal => readAiProviderBillingIssues(signal)),
     settle('egress_gateways', async signal => {
@@ -72,6 +78,7 @@ export const loadOverviewAlertInputs = async (): Promise<OverviewAlertInputs> =>
     host: hostLoad(),
     dockerFreeBytes: resources?.dockerRootAvailableBytes ?? null,
     health: health?.services ?? null,
+    engineMissing,
     backupJobs: backupJobs && relevantBackupJobs(backupJobs),
     aiBillingIssues,
     egressGateways

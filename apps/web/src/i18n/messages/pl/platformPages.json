@@ -93,6 +93,10 @@
         "offline": "{service}: brak połączenia",
         "unhealthy": "{service}: nieprawidłowe działanie"
       },
+      "engineMissing": {
+        "title": "Brak silnika kontenerów",
+        "detail": "Docker jest włączony, ale to wdrożenie nie ma silnika kontenerów."
+      },
       "host": {
         "cpu": {
           "title": "Procesor hosta wykorzystany w {percent, number}%",
