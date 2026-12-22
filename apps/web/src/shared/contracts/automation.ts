@@ -166,6 +166,8 @@ export type WorkflowRunMachine = WorkflowMachine & {
 export interface WorkflowRunTargets {
   workflows: RunnableAutomationOption[]
   targets: WorkflowRunMachine[]
+  /** The virtual machines could not be read, so the targets leave them out. */
+  virtualMachinesUnavailable?: true
 }
 
 /** One workflow step tried on a running device from its Workflows tab. */

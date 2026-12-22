@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useQuery, type QueryKey, type UseQueryResult } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
-import { Notice } from '@/components/ui/notice'
+import { Notice, type NoticeRetry } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
@@ -33,7 +33,7 @@ export const canRunOnMachine = (machine: WorkflowRunMachine, runsOn: readonly Wo
 /**
  * The machine field of a run dialog: the load failure with a retry, a loading line, `unavailable` when set, `empty`
  * when there are no machines, and otherwise the machines grouped by kind. One that cannot run the workflow stays in
- * the list, disabled, with the reason.
+ * the list, disabled, with the reason. When only the virtual machines could not be read, it says so beside the rest.
  */
 export function WorkflowTargetField({
   options,
@@ -53,23 +53,32 @@ export function WorkflowTargetField({
   const t = useTranslations('automationWorkflows')
   const failureText = useFailureText()
   const targets = options.data?.targets ?? []
+  const retry: NoticeRetry = {
+    onRetry: () => void options.refetch(),
+    label: t('targetField.retry'),
+    variant: 'outline',
+    placement: 'body'
+  }
   if (options.error)
     return (
       <Notice
         tone='warning'
         title={t('targetField.loadFailed')}
         description={failureText.message(options.error)}
-        retry={{
-          onRetry: () => void options.refetch(),
-          label: t('targetField.retry'),
-          variant: 'outline',
-          placement: 'body'
-        }}
+        retry={retry}
       />
     )
   if (options.isPending) return <p role='status'>{t('targetField.loading')}</p>
   if (unavailable) return unavailable
-  if (!targets.length) return empty
+  const virtualMachinesFailed =
+    options.data.virtualMachinesUnavailable && runsOn.includes('virtual-machine') ? (
+      <Notice
+        tone='warning'
+        title={t('targetField.virtualMachinesFailed')}
+        retry={retry}
+      />
+    ) : null
+  if (!targets.length) return virtualMachinesFailed ?? empty
 
   const groups: Record<MachineKindId, string> = {
     android: t('inventory.managed'),
@@ -108,6 +117,7 @@ export function WorkflowTargetField({
           )}
         />
       </FormField>
+      {virtualMachinesFailed}
       {unowned > 0 ? (
         <p className='text-sm text-foreground-muted'>
           {t.rich('targetField.unowned', {

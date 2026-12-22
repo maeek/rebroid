@@ -8,8 +8,10 @@ import type { WorkflowRunMachine, WorkflowRunTargets } from '@/shared/contracts/
 type RunUser = Awaited<ReturnType<typeof shortcutUser>>
 
 /** The virtual machines of the account and, for an administrator, those that nobody owns yet, last. */
-const listRunVirtualMachines = async (user: RunUser): Promise<WorkflowRunMachine[]> => {
-  const { hosts, machines } = await readVisibleVirtualMachines(user)
+const runVirtualMachines = (
+  user: RunUser,
+  { hosts, machines }: NonNullable<Awaited<ReturnType<typeof readVisibleVirtualMachines>>>
+): WorkflowRunMachine[] => {
   const hostNames = new Map(hosts.map(host => [host.hostId, host.name]))
   const offer = (unowned: boolean) =>
     machines
@@ -31,7 +33,8 @@ export const readWorkflowRunTargets = async (): Promise<WorkflowRunTargets> => {
   const user = await shortcutUser()
   const [{ workflows, targets }, virtualMachines] = await Promise.all([
     shortcutOptionsFor(user, 'all'),
-    listRunVirtualMachines(user)
+    readVisibleVirtualMachines(user)
   ])
-  return { workflows, targets: [...targets, ...virtualMachines] }
+  if (!virtualMachines) return { workflows, targets, virtualMachinesUnavailable: true }
+  return { workflows, targets: [...targets, ...runVirtualMachines(user, virtualMachines)] }
 }

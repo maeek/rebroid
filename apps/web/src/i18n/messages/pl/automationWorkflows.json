@@ -48,6 +48,7 @@
   },
   "targetField": {
     "loadFailed": "Nie udało się wczytać maszyn",
+    "virtualMachinesFailed": "Nie udało się wczytać maszyn wirtualnych",
     "retry": "Spróbuj ponownie",
     "loading": "Wczytywanie maszyn…",
     "label": "Maszyna",

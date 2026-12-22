@@ -60,8 +60,8 @@ const requestRun = (ownerUserId: string, id: string, input: Parameters<typeof or
 
 /** The machine's name for the activity log. The run has started, so a failed read leaves the name out. */
 const virtualMachineLabel = async (user: AutomationUser, { hostId, uuid }: RunOnVirtualMachineInput['target']) => {
-  const { machines } = await readVisibleVirtualMachines(user).catch(() => ({ machines: [] }))
-  const machine = machines.find(item => item.hostId === hostId && item.uuid === uuid)
+  const visible = await readVisibleVirtualMachines(user)
+  const machine = visible?.machines.find(item => item.hostId === hostId && item.uuid === uuid)
   return machine && virtualMachineName(machine)
 }
 

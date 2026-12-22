@@ -1,3 +1,4 @@
+import { unstable_rethrow } from 'next/navigation'
 import 'server-only'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
@@ -25,18 +26,26 @@ export const listExternalWorkflowDevices = async (user: WorkflowUser, includeDis
 
 const noMachines: VirtualMachineList = { hosts: [], machines: [] }
 
-/** The virtual machines the account can see: its own, or every one for an administrator, also without an owner. */
-export const readVisibleVirtualMachines = async (user: WorkflowUser) => {
+/**
+ * The virtual machines the account can see: its own, or every one for an administrator, also without an owner.
+ * Null when they cannot be read, so that what lists them beside devices still answers with the devices.
+ */
+export const readVisibleVirtualMachines = async (user: WorkflowUser): Promise<VirtualMachineList | null> => {
   if (!virtualMachineAbilities(user.permissions, user.isPlatformAdmin).view) return noMachines
-  return readWhileOn(
-    'feature.virtual-machines',
-    () =>
-      orchestratorVirtualMachinesClient.listMachines({
-        userId: user.ownerUserId,
-        scope: user.isPlatformAdmin ? 'all' : 'owner'
-      }),
-    noMachines
-  )
+  try {
+    return await readWhileOn(
+      'feature.virtual-machines',
+      () =>
+        orchestratorVirtualMachinesClient.listMachines({
+          userId: user.ownerUserId,
+          scope: user.isPlatformAdmin ? 'all' : 'owner'
+        }),
+      noMachines
+    )
+  } catch (error) {
+    unstable_rethrow(error)
+    return null
+  }
 }
 
 const readMachines: Record<MachineKindId, (user: WorkflowUser) => Promise<WorkflowMachine[]>> = {
@@ -44,7 +53,7 @@ const readMachines: Record<MachineKindId, (user: WorkflowUser) => Promise<Workfl
   external: async user =>
     (await listExternalWorkflowDevices(user)).map(({ id, name }) => ({ id, name, kind: 'external' })),
   'virtual-machine': async user =>
-    (await readVisibleVirtualMachines(user)).machines
+    ((await readVisibleVirtualMachines(user)) ?? noMachines).machines
       .filter(machine => machine.ownerUserId !== null)
       .map(machine => ({
         kind: 'virtual-machine',
@@ -59,6 +68,6 @@ const readMachines: Record<MachineKindId, (user: WorkflowUser) => Promise<Workfl
 export const listWorkflowDevices = async (user: WorkflowUser) =>
   (await Promise.all([readMachines.android(user), readMachines.external(user)])).flat()
 
-/** Every machine that a run of the account can name, by kind. */
+/** Every machine that a run of the account can name, by kind. Virtual machines that cannot be read are left out. */
 export const listWorkflowMachines = async (user: WorkflowUser) =>
   (await Promise.all(Object.values(readMachines).map(read => read(user)))).flat()

@@ -66,3 +66,9 @@ it('offers devices alone while virtual machines are off', async () => {
   offFeatures.add('feature.virtual-machines')
   expect(await names()).toEqual([['Shop phone', false]])
 })
+
+it('offers devices and says so when the virtual machines cannot be read', async () => {
+  signIn(true)
+  vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockRejectedValue(new Error('vm read failed'))
+  expect(await readWorkflowRunTargets()).toEqual({ workflows: [], targets: [device], virtualMachinesUnavailable: true })
+})

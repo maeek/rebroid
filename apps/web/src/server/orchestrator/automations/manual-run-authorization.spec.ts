@@ -55,7 +55,7 @@ beforeEach(() => {
     definition: { spec: { steps: [] } }
   } as never)
   vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
-  vi.mocked(readVisibleVirtualMachines).mockRejectedValue(new Error('The host list is away'))
+  vi.mocked(readVisibleVirtualMachines).mockResolvedValue(null)
   vi.mocked(orchestratorAutomationsClient.run).mockResolvedValue({ id: 'accepted' } as never)
 })
 

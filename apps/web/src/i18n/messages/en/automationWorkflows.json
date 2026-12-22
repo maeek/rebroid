@@ -48,6 +48,7 @@
   },
   "targetField": {
     "loadFailed": "Could not load machines",
+    "virtualMachinesFailed": "Could not load virtual machines",
     "retry": "Retry",
     "loading": "Loading machines…",
     "label": "Machine",

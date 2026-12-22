@@ -63,3 +63,9 @@ it('does not ask for virtual machines while they are off or the account may not 
   await listWorkflowMachines(account(true))
   expect(orchestratorVirtualMachinesClient.listMachines).not.toHaveBeenCalled()
 })
+
+it('still names the devices when the virtual machines cannot be read', async () => {
+  vi.mocked(listApplicationNames).mockResolvedValue([{ id: 'managed', name: 'Lab device' }])
+  vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockRejectedValue(new Error('The host list is away'))
+  expect(await listWorkflowMachines(account(true))).toEqual([{ id: 'managed', name: 'Lab device', kind: 'managed' }])
+})

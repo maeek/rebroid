@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { useWorkflowRunTargets, WorkflowTargetField } from './workflow-target-field'
 import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
@@ -92,4 +92,34 @@ it('shows a machine without an owner disabled, with a way to set one', async () 
   const unowned = await screen.findByRole('option', { name: /^Old server/ })
   expect(unowned).toHaveAttribute('aria-disabled', 'true')
   expect(unowned).toHaveTextContent('This machine has no owner')
+})
+
+describe('when the virtual machines cannot be read', () => {
+  const failed = 'Could not load virtual machines'
+  const answer = (targets: object[]) => ({ workflows: [], targets, virtualMachinesUnavailable: true })
+
+  it('offers the devices beside a retry', async () => {
+    vi.mocked(getBff)
+      .mockResolvedValueOnce(answer([machines[0]]))
+      .mockResolvedValue({ workflows: [], targets: machines })
+    renderField(undefined, ['device', 'virtual-machine'])
+    expect(await screen.findByText(failed)).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: /Machine/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(screen.queryByText(failed)).not.toBeInTheDocument())
+  })
+
+  it('does not claim that there are no machines', async () => {
+    vi.mocked(getBff).mockResolvedValue(answer([]))
+    renderField(undefined, ['virtual-machine'])
+    expect(await screen.findByText(failed)).toBeInTheDocument()
+    expect(screen.queryByText('No machines')).not.toBeInTheDocument()
+  })
+
+  it('says nothing for a workflow that no virtual machine can run', async () => {
+    vi.mocked(getBff).mockResolvedValue(answer([machines[0]]))
+    renderField()
+    expect(await screen.findByRole('combobox', { name: /Machine/ })).toBeInTheDocument()
+    expect(screen.queryByText(failed)).not.toBeInTheDocument()
+  })
 })
