@@ -36,6 +36,10 @@ The operating system inside a **Virtual machine** or a **Runtime**.
 **Machine record**:
 Rebroid's own data about a **Virtual machine**, keyed by host and libvirt UUID: owner, display name, icon, tags, note and console settings. A VM appears on the Machines page once its record has an **Owner**. Removing a host keeps its records for the grace period and makes those machines administrator-only. A host added again is a new host.
 
+**Container workspace**:
+A Docker container with a desktop or an app that Rebroid streams to the browser. Planned as another kind of **Machine** (ADR-0009); nothing is built yet.
+_Avoid_: Workspace (alone), Kasm workspace, container device
+
 ### Infrastructure
 
 **Backend**:
@@ -66,6 +70,14 @@ The user a **Device** or **Virtual machine** belongs to. Users act on what they 
 **Open machine**:
 A running or paused **Virtual machine**, a running **Managed device**, or an attached **External device**. One per-owner limit counts all of them together.
 _Avoid_: Open app, open device (when VMs count too)
+
+**Console**:
+The screen, keyboard and pointer of a **Virtual machine**, shown in the browser over QEMU's VNC. It works without anything in the **Guest OS**, also while the machine installs or boots.
+_Avoid_: Remote desktop (that is RDP, which is planned), viewer (for a **Device**)
+
+**Console session**:
+One user's permission to open the **Console** of one **Virtual machine** in its current run. It is used once and ends when the user's access or the machine's run ends.
+_Avoid_: Connection, terminal session
 
 **Outside change**:
 A change to a **Virtual machine** that Rebroid didn't make, such as one made in virt-manager or virsh. Recorded in the activity log with the actor "Outside Rebroid".

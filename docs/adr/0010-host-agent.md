@@ -1,6 +1,6 @@
 # Hosts are driven by a Rebroid agent
 
-Status: accepted. It changes how ADR-0005 reaches remote hosts: an agent is the recommended way, and SSH stays as a second one that is not recommended. It adds the agent that ADR-0005 left as a possible later addition. It is built in parts. Part one covers libvirt only and is specified in [host-agent-spec.md](../research/host-agent-spec.md); Docker, the firewall and ADB follow.
+Status: accepted. It changes how ADR-0005 reaches remote hosts: an agent is the recommended way, and SSH stays as a second one that is not recommended. It adds the agent that ADR-0005 left as a possible later addition. It is built in parts. Part one covers libvirt only and is built; its design is in [host-agent-spec.md](../research/host-agent-spec.md). Docker, the firewall, ADB and media are planned. What is still to be measured is at the end. (Amended 2026-12-22.)
 
 A remote **Host** runs one **Agent**. It talks to libvirt and Docker over their local sockets, keeps the host's inventory in memory, and is the only thing the orchestrator talks to on that host. libvirt over SSH stays for hosts where no agent can run. The web says it is not recommended.
 
@@ -34,13 +34,13 @@ Sending calls together brings each read down to one or two round trips. Only sta
 
 **libvirt's limits.** libvirtd runs five calls per client, then stops reading that connection, and can't cancel a call. The agent therefore keeps calls that can wait for QEMU, a guest or storage on connections of their own, with at most one per machine in each group, and forces machines off on a connection used for nothing else. A machine that hangs doesn't hold up the others.
 
-**Streams.** Consoles, terminals and relayed video use a second connection of the same agent, and volume uploads a third, so a large transfer can't hold up calls or live screens. Android video goes directly to the host over WebRTC when the browser can reach its UDP port and is relayed otherwise. VNC, SPICE and RDP are always relayed. Session grants are still issued and revoked by the orchestrator.
+**Streams.** Consoles use a second connection of the same agent, and volume uploads a third, so a large transfer can't hold up calls or live screens. The rest is planned: terminals share the connection for consoles, and each video session gets its own. Android video goes directly to the host over WebRTC when the browser can reach its UDP port and is relayed otherwise. VNC, RDP and the streams of container workspaces are always relayed. Session grants are still issued and revoked by the orchestrator.
 
 **Policy stays central.** Ownership, permissions, limits, audit, schedules, workflow runs and secrets stay in the orchestrator. The agent reports facts and does what it is told. While it is disconnected, unknown means blocked: a restricted device doesn't start.
 
-**Privileges stay split.** Part one is a single process with the libvirt sockets. Once the agent does more, its image has separate processes: one with the engine and libvirt sockets, one with `NET_ADMIN` for the firewall, and one without privileges for ADB and media, which parses untrusted device output. They talk over local sockets. This keeps the separation the firewall agent and display sidecar have today.
+**Privileges stay split.** Part one is a single process with the libvirt sockets. Once the agent does more, its image has separate processes: one with the engine and libvirt sockets, one with `NET_ADMIN` for the firewall, and one without privileges for ADB, media and the streams of container workspaces (ADR-0009), which handles untrusted output. They talk over local sockets. This keeps the separation the firewall agent and display sidecar have today.
 
-**Language.** The agent is TypeScript and runs the existing `libvirt` module, which already sits behind ports that take and return plain data. About 15,000 lines of adapter and their tests move into a package that the orchestrator and the agent share, instead of being written again. The WebRTC bridge stays in Go.
+**Language.** The agent is TypeScript and runs the same libvirt adapter as the orchestrator. The adapter sits behind ports that take and return plain data, and is the shared package `@rebroid/libvirt-adapter`, so it was not written again. The WebRTC bridge stays in Go.
 
 **The local host** uses the same code, embedded in the orchestrator at first. Moving it to its own container later takes the engine socket away from the orchestrator.
 
@@ -69,4 +69,4 @@ A local test of the connection (Node 26, 60 ms simulated round trip): mutual TLS
 - The agent must take the socket with `http2.performServerHandshake`. Emitting `connection` on an HTTP/2 server fails with a protocol error on a TLS socket.
 - With default window sizes a transfer reached only about 0.6 MB/s at 60 ms and added a round trip to calls beside it. Transfers need larger windows and their own connection.
 
-Not measured yet: the same reads made locally on a host, the agent's memory use, and transfer speed with tuned windows.
+Still open on a real host: the same reads through an agent, the agent's memory use, and transfer speed with the larger windows. Until then, the gain in speed is expected, not proven.

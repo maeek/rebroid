@@ -11,4 +11,5 @@ Android can still move behind a VM boundary without merging the domains. A Linux
 ## Consequences
 
 - Shared concepts are extracted only when both domains need them (for example a screen source for the viewer, or a shared state badge), never in advance.
+- Planned: workflows for any kind of machine. The workflow engine and what a step needs from its target, such as a screen or input, become shared. The machine models stay separate. (Added 2026-12-22.)
 - Navigation, health and settings show both **Backends**. Device pages change only where a shared component changes.

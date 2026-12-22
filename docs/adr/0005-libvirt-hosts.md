@@ -10,7 +10,7 @@ There are two kinds of host:
 
 libvirt's own TLS connections are not offered: SSH covers remote hosts, and certificates would add a second credential system.
 
-Each host has one connection that receives events and a small pool of connections for calls. Bulk streams and the serial console use short-lived dedicated connections. libvirtd limits concurrent calls per client, which defaults to five, so slow lifecycle and guest-agent calls must never queue behind events.
+Each host has one connection for events and separate groups of connections for calls, sorted by how long a call can take. Volume uploads use connections of their own. libvirtd limits concurrent calls per client, which defaults to five, so events and quick reads must never wait behind slow lifecycle and guest-agent calls. [CONTRIBUTING.md](../../CONTRIBUTING.md#virtual-machines) lists the groups. (Amended 2026-12-22.)
 
 Rebroid supports libvirt 8.0 and QEMU 6.2 or newer, the floor set by Ubuntu 22.04 LTS. A host below that shows as unsupported and isn't used.
 
@@ -25,5 +25,5 @@ Rebroid supports libvirt 8.0 and QEMU 6.2 or newer, the floor set by Ubuntu 22.0
 - Replaced by ADR-0010: a remote host's private key is sealed with the orchestrator keyring (ADR-0006). That protects it in a database copy or a passphrase-protected backup, but not against a compromised orchestrator. Rebroid suggests a restricted `authorized_keys` line so a leaked key only works from the Rebroid host. Losing the keyring means generating a new key for each remote host.
 - A remote host gets no Rebroid firewall or egress control for its VMs.
 - Console traffic for an SSH host uses Unix-socket channels on one SSH session per host, separate from the libvirt connections and opened on demand. Bulk disk traffic for a remote host goes through its SSH connection.
-- Disk traffic for the local host goes through a mounted directory, not through libvirt. The local host's console sockets are reached through a second, read-only mount of `/var/lib/libvirt/qemu`, where libvirt generates them.
+- Volume uploads go through libvirt on every kind of host, not through a mounted directory. The local host's console sockets are reached through a second, read-only mount of `/var/lib/libvirt/qemu`, where libvirt generates them.
 - Rebroid runs on Linux hosts only. Development and verification need a Linux machine with KVM.

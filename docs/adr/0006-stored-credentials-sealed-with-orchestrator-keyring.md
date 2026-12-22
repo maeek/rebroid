@@ -18,4 +18,12 @@ A missing keyring disables only what needs it; the rest keeps running. The keyri
 
 - Backups without a passphrase carry the keyring in the clear, so sealed values are only as safe as the backup file. With the authority's key and control of the address agents use, whoever has such a file can act as Rebroid on every agent host. A passphrase isn't required: the backup dialog says what the keyring opens once SSH or agent hosts exist.
 - Rotating an SSH key means generating a new one for that host. An agent makes its own key and Rebroid stores only its hash, so replacing it means a new enrolment command. Rotating the keyring stays manual.
-- AI provider API keys move into the keyring in a later change. The web console's MFA key stays separate, because the web process never holds the orchestrator keyring.
+- The web console's MFA key stays separate, because the web process must never hold the orchestrator keyring.
+- Planned: the password of the guest account Rebroid creates for RDP is sealed the same way (ADR-0007).
+
+## Still open
+
+Both are planned in [secrets at rest](../research/issues/secrets-at-rest/spec.md). (Added 2026-12-22.)
+
+- **AI provider API keys** are not sealed yet. They are plain text in the orchestrator's settings file, and so in backups.
+- **A keyring set in the environment** reaches the web process. When an operator sets `WORKFLOW_INPUT_ENCRYPTION_KEYS`, every process in the container gets it. The keyring file that Rebroid creates itself is not affected.
