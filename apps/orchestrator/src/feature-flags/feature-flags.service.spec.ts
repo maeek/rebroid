@@ -238,7 +238,7 @@ describe('FeatureFlagsService', () => {
     });
   });
 
-  it('announces a synchronization only when it changes whether a feature works', async () => {
+  it('announces a synchronization once, whether or not the feature works', async () => {
     const service = await createService(new SettingsStoreStub(settings()));
     const heard = jest.fn(() => service.isEnabled('feature.display-webrtc'));
     service.subscribe(heard);
@@ -246,14 +246,13 @@ describe('FeatureFlagsService', () => {
       service.markSynchronization(['feature.display-webrtc'], 0, status);
 
     report('failed');
-    expect(heard).not.toHaveBeenCalled();
-    report('applied');
-    report('applied');
-    expect(heard).toHaveBeenCalledTimes(1);
-    expect(heard).toHaveLastReturnedWith(true);
     report('failed');
-    expect(heard).toHaveBeenCalledTimes(2);
+    expect(heard).toHaveBeenCalledTimes(1);
     expect(heard).toHaveLastReturnedWith(false);
+    report('applied');
+    report('applied');
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(heard).toHaveLastReturnedWith(true);
   });
 
   it('reports no failed display synchronization while there is no engine to retry for', async () => {

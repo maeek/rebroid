@@ -285,7 +285,7 @@ export class FeatureFlagsService
     };
   }
 
-  /** Records what the owning service reported. Subscribers hear of it only when a feature starts or stops working. */
+  /** Records what the owning service reported. Repeating a report tells subscribers nothing. */
   markSynchronization(
     keys: readonly FeatureFlagKey[],
     revision: number,
@@ -299,14 +299,7 @@ export class FeatureFlagsService
     if (!changed.length) return;
     for (const key of changed)
       this.reportedSync.set(key, { revision, status: syncStatus });
-    this.rebuild(false);
-    if (
-      featureFlagDefinitions.some(
-        ({ key }) =>
-          before.states[key].effective !== this.snapshot.states[key].effective,
-      )
-    )
-      this.subscribers.notify();
+    this.rebuild(true);
   }
 
   /** Checks what the deployment provides again and returns the manifest. */
