@@ -22,6 +22,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import {
   AutomationTriggersGridPageDto,
   CreateAutomationTriggerDto,
@@ -358,7 +359,7 @@ export class AutomationTriggersService implements OnModuleInit {
       ...textInputOverrides(overrides ?? {}, definition),
       ...readBoundWorkflowSecrets(binding, definition),
     });
-    if (definition.spec.inputs?.length)
+    if (valueInputs(definition.spec.inputs).length)
       this.runner.validateBoundFields(definition, inputs);
     return binding.inputSecretsJson;
   }

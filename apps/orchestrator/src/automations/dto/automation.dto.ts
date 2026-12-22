@@ -24,7 +24,7 @@ import { AutomationLastStatus } from '../entities/automation.entity';
 import {
   AutomationDefinitionDto,
   AutomationTagDto,
-  WorkflowInputDeclarationDto,
+  WorkflowValueInputDto,
 } from './automation-definition.dto';
 
 import { AutomationOwnerDto } from './automation-request-target.dto';
@@ -243,8 +243,8 @@ export class RunnableAutomationOptionDto {
   @ApiPropertyOptional({ type: 'integer', minimum: 0 })
   inputRevision?: number;
 
-  @ApiPropertyOptional({ type: WorkflowInputDeclarationDto, isArray: true })
-  inputs?: WorkflowInputDeclarationDto[];
+  @ApiPropertyOptional({ type: WorkflowValueInputDto, isArray: true })
+  inputs?: WorkflowValueInputDto[];
 
   @ApiPropertyOptional({ type: String, isArray: true })
   configuredSecrets?: string[];

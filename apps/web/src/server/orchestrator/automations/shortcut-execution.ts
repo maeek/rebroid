@@ -1,3 +1,4 @@
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
@@ -90,7 +91,9 @@ export async function validateShortcutExecution(user: ShortcutUser, shortcut: Wo
         status: 409
       })
     const textKeys = new Set(
-      workflow.definition.spec.inputs?.filter(input => input.type === 'text').map(input => input.key)
+      valueInputs(workflow.definition.spec.inputs)
+        .filter(input => input.type === 'text')
+        .map(input => input.key)
     )
     if (Object.keys(settings.textValues).some(key => !textKeys.has(key))) {
       throw new PublicActionError('Only declared text inputs can be saved in a shortcut.', { code: 'validation' })
@@ -110,7 +113,7 @@ export async function executeShortcut(
     id: workflow.id,
     name: workflow.name,
     runsOn: workflow.runsOn,
-    inputs: workflow.definition.spec.inputs,
+    inputs: valueInputs(workflow.definition.spec.inputs),
     inputRevision: workflow.inputRevision ?? 0,
     configuredSecrets: workflow.configuredSecrets
   }

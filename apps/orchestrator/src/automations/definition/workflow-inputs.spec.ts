@@ -78,6 +78,20 @@ describe('workflow input binding', () => {
     );
   });
 
+  it('never asks for a value of the machine, and accepts none', () => {
+    const inputs = [
+      { key: 'machine', type: 'android', required: true } as const,
+      { key: 'title', type: 'text', default: 'Default' } as const,
+    ];
+    const withMachine = { ...definition, spec: { inputs, steps: [] } };
+    expect(resolveWorkflowInputs(workflow, withMachine)).toEqual({
+      title: 'Default',
+    });
+    expect(() =>
+      resolveWorkflowInputs(workflow, withMachine, { machine: 'device-1' }),
+    ).toThrow();
+  });
+
   it('validates required and supplied values before admission', () => {
     expect(() => resolveWorkflowInputs(workflow, definition)).toThrow('marker');
     expect(() =>

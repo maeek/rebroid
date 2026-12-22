@@ -7,6 +7,7 @@ import type {
   AutomationTag,
 } from '@rebroid/core/automation/definition';
 import { kindsThatRun } from '@rebroid/core/automation/target-capabilities';
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDto, AutomationSummaryDto } from '../dto/automation.dto';
 import {
@@ -50,7 +51,7 @@ export class AutomationsDtoMapper {
       ),
       runsOn: this.runsOn(definition),
       inputRevision: automation.inputRevision ?? 0,
-      ...(definition.spec.inputs?.length && {
+      ...(valueInputs(definition.spec.inputs).length > 0 && {
         configuredSecrets: Object.keys(
           JSON.parse(automation.inputSecretsJson ?? '{}') as object,
         ),

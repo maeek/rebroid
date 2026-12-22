@@ -40,6 +40,9 @@ afterEach(() => {
 
 const fixture = async ({
   steps = [] as unknown[],
+  inputs = [
+    { key: 'tag', type: 'text', required: true, default: 'approved-default' },
+  ] as unknown[],
   features = { assertEnabled: (() => {}) as (feature: string) => void },
   admission = new InstanceAdmissionService(),
 } = {}) => {
@@ -62,14 +65,7 @@ const fixture = async ({
         metadata: { name: 'Release' },
         spec: {
           steps,
-          inputs: [
-            {
-              key: 'tag',
-              type: 'text',
-              required: true,
-              default: 'approved-default',
-            },
-          ],
+          inputs,
         },
       }),
     }),
@@ -906,6 +902,35 @@ it('refuses a new delivery with the restore conflict once admission closes, and 
     );
     expect(runner.dispatchCommittedRun).toHaveBeenCalledTimes(1);
     expect(await repo.deliveries('owner', endpoint.id)).toHaveLength(1);
+  } finally {
+    await db.destroy();
+  }
+});
+
+it('never binds the machine of a workflow in a listener', async () => {
+  const machine = { key: 'machine', type: 'android', required: true };
+  const { db, service, workflow, endpoint, capability, runner } = await fixture(
+    { inputs: [machine] },
+  );
+  const add = (bindings: object) =>
+    service.addListener('owner', endpoint.id, {
+      workflowRevision: workflow.inputRevision!,
+      workflowId: workflow.id,
+      targetDeviceId: 'first',
+      startPolicy: 'require-running',
+      mappings: {},
+      ...bindings,
+    });
+  try {
+    await expect(add({ mappings: { machine: '/device' } })).rejects.toThrow();
+    await expect(add({ values: { machine: 'first' } })).rejects.toThrow();
+    await add({});
+    await service.deliver(capability, '');
+    expect(runner.dispatchCommittedRun).toHaveBeenCalledTimes(1);
+    expect(runner.dispatchCommittedRun.mock.calls[0][2]).toMatchObject({
+      inputs: {},
+      targetDeviceId: 'first',
+    });
   } finally {
     await db.destroy();
   }

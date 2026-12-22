@@ -4,6 +4,7 @@ import {
   visitAutomationSteps,
   type AutomationDefinitionStep,
 } from '@rebroid/core/automation/definition';
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import {
   AutomationOptionDto,
   AutomationsGridPageDto,
@@ -34,14 +35,15 @@ export class AutomationsQueryService {
         inputRevision,
       }) => {
         const definition = readStoredAutomationDefinition(definitionJson);
+        const inputs = valueInputs(definition.spec.inputs);
         return {
           id,
           name,
           description,
           runsOn: this.mapper.runsOn(definition),
           inputRevision,
-          ...(definition.spec.inputs?.length && {
-            inputs: definition.spec.inputs,
+          ...(inputs.length > 0 && {
+            inputs,
             configuredSecrets: Object.keys(
               JSON.parse(inputSecretsJson ?? '{}') as object,
             ),
@@ -60,13 +62,14 @@ export class AutomationsQueryService {
     return automations.map(
       ({ id, name, definitionJson, configuredKeysJson, inputRevision }) => {
         const definition = readStoredAutomationDefinition(definitionJson);
+        const inputs = valueInputs(definition.spec.inputs);
         return {
           id,
           name,
           runsOn: this.mapper.runsOn(definition),
           inputRevision,
-          ...(definition.spec.inputs && {
-            inputs: definition.spec.inputs,
+          ...(inputs.length > 0 && {
+            inputs,
             configuredSecrets: JSON.parse(configuredKeysJson) as string[],
           }),
         };

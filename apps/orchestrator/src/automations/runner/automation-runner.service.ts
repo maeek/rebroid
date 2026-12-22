@@ -41,6 +41,7 @@ import {
   visitAutomationSteps,
 } from '@rebroid/core/automation/definition';
 import { hasActionInputBinding } from '@rebroid/core/automation/command-registry';
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import { workflowInputReference } from '../definition/workflow-inputs';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationsRepository } from '../persistence/automations.repository';
@@ -169,14 +170,15 @@ export class AutomationRunnerService
     if (workflowUsesAi(definition)) this.features.assertEnabled('feature.ai');
     if (trigger !== AutomationRunTrigger.Manual)
       assertUnattendedWorkflow(definition);
-    if (definition.spec.inputs?.length || options.inputs !== undefined) {
+    const declared = valueInputs(definition.spec.inputs);
+    if (declared.length || options.inputs !== undefined) {
       const inputs = resolveWorkflowInputs(
         automation,
         definition,
         options.inputs,
       );
       this.validateBoundFields(definition, inputs);
-      const usesSavedSecret = definition.spec.inputs?.some(
+      const usesSavedSecret = declared.some(
         (i) =>
           i.type === 'secret' &&
           !Object.hasOwn(options.inputs ?? {}, i.key) &&

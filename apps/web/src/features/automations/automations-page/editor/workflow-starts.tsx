@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useState } from 'react'
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { IconClock, IconDotsVertical, IconPlus, IconWebhook } from '@tabler/icons-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -59,7 +60,7 @@ export function WorkflowStartSection({
     tags: workflow.tags,
     inputRevision: workflow.inputRevision,
     configuredSecrets: workflow.configuredSecrets,
-    inputs: workflow.definition.spec.inputs,
+    inputs: valueInputs(workflow.definition.spec.inputs),
     topLevelStepCount: workflow.definition.spec.steps.length
   }
   return (

@@ -1,3 +1,4 @@
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -282,8 +283,8 @@ export class AutomationRunExecutionService {
           await input.targetOptions.assertWebhookGrant?.();
         },
         secretInputs: new Set(
-          runnable.definition.spec.inputs
-            ?.filter((i) => i.type === 'secret')
+          valueInputs(runnable.definition.spec.inputs)
+            .filter((i) => i.type === 'secret')
             .map((i) => i.key),
         ),
       }),

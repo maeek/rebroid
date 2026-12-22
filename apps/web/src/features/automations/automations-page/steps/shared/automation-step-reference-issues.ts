@@ -13,7 +13,7 @@ import type {
   AutomationConditionExpression,
   AutomationValueRef,
   AutomationValueType,
-  WorkflowInputDeclaration
+  WorkflowValueInput
 } from '@rebroid/core/automation/definition'
 
 /** Which field holds a broken reference; the UI words it. */
@@ -41,7 +41,7 @@ export type StepReferenceIssues = {
 export const collectStepReferenceIssues = (
   steps: AutomationStepForm[],
   commands?: readonly AutomationCommand[],
-  inputs: readonly WorkflowInputDeclaration[] = []
+  inputs: readonly WorkflowValueInput[] = []
 ) => {
   const commandByUses = new Map(commands?.map(command => [command.uses, command]))
   const declarations = new Map(inputs.map(input => [input.key, input.type]))

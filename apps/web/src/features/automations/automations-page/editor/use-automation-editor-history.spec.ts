@@ -31,6 +31,20 @@ describe('workflow editor history', () => {
     expect(result.current.form.inputs ?? []).toEqual([])
   })
 
+  it('keeps the machine in front of the inputs while others are added, edited and removed', () => {
+    const machine = { key: 'machine', type: 'virtual-machine', required: true } as const
+    const title = { key: 'title', type: 'text' } as const
+    const { result } = renderHook(() =>
+      useAutomationEditorHistory({ ...defaultForm(), inputs: [{ key: 'old', type: 'text' }, machine] })
+    )
+    for (const values of [[title], [{ ...title, default: 'beta' }, { key: 'pin', type: 'secret' } as const], []]) {
+      act(() => result.current.editInputs(values))
+      expect(result.current.form.inputs).toEqual([machine, ...values])
+    }
+    act(() => result.current.undo())
+    expect(result.current.form.inputs?.[0]).toEqual(machine)
+  })
+
   it('undoes and redoes a committed change as one entry under Strict Mode', () => {
     const { result } = renderHook(() => useAutomationEditorHistory(defaultForm()), {
       wrapper: ({ children }) => createElement(StrictMode, null, children)

@@ -578,6 +578,32 @@ describe('AutomationRunnerService', () => {
     },
   );
 
+  it.each([
+    { inputs: [], captured: false },
+    { inputs: [{ key: 'title', type: 'text' }], captured: true },
+  ])(
+    'runs a workflow from a captured copy only when it has values: $captured',
+    async ({ inputs, captured }) => {
+      const machine = { key: 'machine', type: 'android', required: true };
+      const { service, execution } = createService();
+      await service.enqueue(
+        {
+          ...run,
+          definitionJson: storedDefinitionJson({
+            spec: { inputs: [machine, ...inputs] },
+          }),
+        } as never,
+        AutomationRunTrigger.Manual,
+        { targetDeviceId: 'app-1' },
+      );
+      const [[{ capturedWorkflow, targetOptions }]] = jest.mocked(
+        execution.execute,
+      ).mock.calls;
+      expect(Boolean(capturedWorkflow)).toBe(captured);
+      expect(targetOptions.inputs).toEqual(captured ? {} : undefined);
+    },
+  );
+
   it('enqueues persisted definitions and propagates unrelated storage errors', async () => {
     const automation = {
       ...run,

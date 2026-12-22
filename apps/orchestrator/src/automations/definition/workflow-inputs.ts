@@ -6,12 +6,13 @@ import {
 } from '../../database/secret-envelope';
 import type {
   AutomationDefinition,
-  WorkflowInputDeclaration,
+  WorkflowValueInput,
 } from '@rebroid/core/automation/definition';
 import {
   isWorkflowInputKey,
   maxWorkflowInputs,
   maxWorkflowInputValueLength,
+  valueInputs,
 } from '@rebroid/core/automation/workflow-inputs';
 import { isRecord } from '../../common/object-record';
 import type { Automation } from '../entities/automation.entity';
@@ -19,9 +20,7 @@ import type { Automation } from '../entities/automation.entity';
 const validValue = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= maxWorkflowInputValueLength;
 
-export function workflowInputDeclarations(
-  raw: unknown,
-): WorkflowInputDeclaration[] {
+export function workflowInputDeclarations(raw: unknown): WorkflowValueInput[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw) || raw.length > maxWorkflowInputs)
     throw new BadRequestException('Declare at most 32 workflow inputs.');
@@ -161,7 +160,7 @@ export function resolveWorkflowInputs(
   supplied?: Record<string, string>,
   withoutDefaults?: ReadonlySet<string>,
 ) {
-  const declared = definition.spec.inputs ?? [];
+  const declared = valueInputs(definition.spec.inputs);
   if (
     supplied !== undefined &&
     (!isRecord(supplied) ||

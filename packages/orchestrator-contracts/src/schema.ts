@@ -6120,8 +6120,11 @@ export interface components {
         };
         WorkflowInputDeclarationDto: {
             key: string;
-            /** @enum {string} */
-            type: "text" | "secret";
+            /**
+             * @description A value, or the type of machine the workflow runs on, which is always required and has no default.
+             * @enum {string}
+             */
+            type: "text" | "secret" | "android" | "docker" | "virtual-machine";
             required?: boolean;
             /** @description Saved default for text inputs only. */
             default?: string;
@@ -6374,11 +6377,19 @@ export interface components {
             pageSize: number;
             facets: components["schemas"]["AutomationsGridFacetsDto"];
         };
+        WorkflowValueInputDto: {
+            key: string;
+            /** @enum {string} */
+            type: "text" | "secret";
+            required?: boolean;
+            /** @description Saved default for text inputs only. */
+            default?: string;
+        };
         AutomationOptionDto: {
             /** @description The kinds of machine that can run every step. */
             runsOn: ("device" | "virtual-machine")[];
             inputRevision?: number;
-            inputs?: components["schemas"]["WorkflowInputDeclarationDto"][];
+            inputs?: components["schemas"]["WorkflowValueInputDto"][];
             configuredSecrets?: string[];
             id: string;
             name: string;
@@ -6390,7 +6401,7 @@ export interface components {
             /** @description The kinds of machine that can run every step. */
             runsOn: ("device" | "virtual-machine")[];
             inputRevision?: number;
-            inputs?: components["schemas"]["WorkflowInputDeclarationDto"][];
+            inputs?: components["schemas"]["WorkflowValueInputDto"][];
             configuredSecrets?: string[];
             id: string;
             name: string;

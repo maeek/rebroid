@@ -1,4 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  workflowMachineTypes,
+  type WorkflowMachineType,
+} from '@rebroid/core/automation/machine-types';
 
 export class AutomationTagDto {
   @ApiProperty({ example: 'smoke' })
@@ -26,12 +30,30 @@ class AutomationDefinitionMetadataDto {
   tags?: AutomationTagDto[];
 }
 
-export class WorkflowInputDeclarationDto {
+export class WorkflowValueInputDto {
   @ApiProperty()
   key!: string;
 
   @ApiProperty({ enum: ['text', 'secret'] })
   type!: 'text' | 'secret';
+
+  @ApiPropertyOptional()
+  required?: boolean;
+
+  @ApiPropertyOptional({ description: 'Saved default for text inputs only.' })
+  default?: string;
+}
+
+class WorkflowInputDeclarationDto {
+  @ApiProperty()
+  key!: string;
+
+  @ApiProperty({
+    enum: ['text', 'secret', ...workflowMachineTypes],
+    description:
+      'A value, or the type of machine the workflow runs on, which is always required and has no default.',
+  })
+  type!: 'text' | 'secret' | WorkflowMachineType;
 
   @ApiPropertyOptional()
   required?: boolean;

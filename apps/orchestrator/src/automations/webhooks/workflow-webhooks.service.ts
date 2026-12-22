@@ -18,6 +18,7 @@ import {
   workflowUsesAi,
 } from '../runner/automation-runner-policy';
 import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import type { AndroidAutomationApplication } from '../../android-apps/contracts/android-apps-automation.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
@@ -142,7 +143,7 @@ export class WorkflowWebhooksService {
     const definition = readStoredAutomationDefinition(workflow.definitionJson);
     await this.authorize(owner, definition, input);
     const declared = new Map(
-      definition.spec.inputs?.map((field) => [field.key, field.type]),
+      valueInputs(definition.spec.inputs).map(({ key, type }) => [key, type]),
     );
     if (
       Object.keys(input.mappings).some((key) => !declared.has(key)) ||

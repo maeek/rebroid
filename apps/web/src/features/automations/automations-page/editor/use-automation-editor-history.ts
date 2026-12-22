@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useReducer, useRef } from 'react'
+import { machineInputs } from '@rebroid/core/automation/workflow-inputs'
 import { buildDefinition, definitionToYaml, type AutomationFormState } from './builder-utils'
-import type { AutomationDefinition, WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
+import type { AutomationDefinition, WorkflowValueInput } from '@rebroid/core/automation/definition'
 
 // Undo and redo need pending writes in memory. A symbol keeps them out of serialized snapshots.
 const pendingSecrets = Symbol('pending workflow secrets')
 type SecretChanges = Record<string, string | null>
+/** Replaces the text and secret inputs. The machine stays, in front of them. */
 export type WorkflowInputEdit = (
-  inputs: WorkflowInputDeclaration[],
+  values: WorkflowValueInput[],
   change?: {
     key: string
     value: string | null | undefined
@@ -152,21 +154,22 @@ export const useAutomationEditorHistory = (initialForm: AutomationFormState) => 
     }
     dispatch({ type: 'commit', update: snapshot => updates.reduce((draft, update) => update(draft), snapshot) })
   }
-  const editInputs: WorkflowInputEdit = (inputs, change) => {
+  const editInputs: WorkflowInputEdit = (values, change) => {
     commitEditorChange(snapshot => {
+      const inputs = [...machineInputs(snapshot.form.inputs), ...values]
       const next = { ...snapshot, form: { ...snapshot.form, inputs } }
       const removed = Object.keys(snapshot[pendingSecrets] ?? {}).filter(
-        key => !inputs.some(input => input.key === key && input.type === 'secret')
+        key => !values.some(input => input.key === key && input.type === 'secret')
       )
       if (!change && !removed.length) return next
 
-      const values = { ...snapshot[pendingSecrets] }
-      for (const key of removed) delete values[key]
+      const secrets = { ...snapshot[pendingSecrets] }
+      for (const key of removed) delete secrets[key]
       if (change) {
-        if (change.value === undefined) delete values[change.key]
-        else values[change.key] = change.value
+        if (change.value === undefined) delete secrets[change.key]
+        else secrets[change.key] = change.value
       }
-      return { ...next, [pendingSecrets]: Object.keys(values).length ? values : undefined }
+      return { ...next, [pendingSecrets]: Object.keys(secrets).length ? secrets : undefined }
     })
   }
   const changeEditorView = useCallback((update: EditorUpdate) => dispatch({ type: 'view', update }), [])

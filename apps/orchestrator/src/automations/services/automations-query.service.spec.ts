@@ -92,6 +92,37 @@ describe('workflow run summaries', () => {
     ]);
   });
 
+  it('lists text and secret inputs without the machine', async () => {
+    const machine = { key: 'machine', type: 'android', required: true };
+    const save = (inputs: object[]) =>
+      db.getRepository(Automation).update(
+        { id: 'workflow' },
+        {
+          definitionJson: storedDefinitionJson({
+            metadata: {},
+            spec: { inputs },
+          }),
+        },
+      );
+    await save([machine]);
+    for (const row of [
+      ...(await queries.listOptions('owner')),
+      ...(await queries.listRunnableOptions('owner')),
+      await queries.get('owner', 'workflow'),
+    ]) {
+      expect(row).not.toHaveProperty('inputs');
+      expect(row).not.toHaveProperty('configuredSecrets');
+    }
+
+    const title = { key: 'title', type: 'text' };
+    await save([machine, title]);
+    for (const [row] of [
+      await queries.listOptions('owner'),
+      await queries.listRunnableOptions('owner'),
+    ])
+      expect(row).toMatchObject({ inputs: [title], configuredSecrets: [] });
+  });
+
   it('says which kinds of machine can run every step, wherever a workflow is offered', async () => {
     const save = (id: string, uses: string[]) =>
       db.getRepository(Automation).insert({

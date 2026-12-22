@@ -153,6 +153,19 @@ describe('trigger configuration', () => {
     );
   });
 
+  it('schedules a workflow whose only input is its machine without a value for it', async () => {
+    getEntity.mockResolvedValue({
+      id: input.automationId,
+      definitionJson: storedDefinitionJson({
+        spec: { inputs: [{ key: 'machine', type: 'android', required: true }] },
+      }),
+    });
+    enqueue.mockResolvedValueOnce({ id: 'run', createdAt: new Date() });
+    const { id } = await service.create(input);
+    await service.run('owner', id);
+    expect(enqueue.mock.calls[0][2]).not.toHaveProperty('inputs');
+  });
+
   it('returns the accepted run when next-run bookkeeping fails', async () => {
     const trigger = await service.create(input);
     enqueue.mockResolvedValueOnce({

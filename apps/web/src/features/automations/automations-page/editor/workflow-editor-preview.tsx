@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { summaryOutput } from '@rebroid/core/automation/command-registry'
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
@@ -76,7 +77,7 @@ export const WorkflowEditorPreview = ({
   const history = useAutomationEditorHistory(initialForm)
   const { form, yamlOpen, yamlDraft, visualDefinition, visualYaml, commitEditorChange, changeEditorView } = history
   const referenceIssues = useMemo(
-    () => collectStepReferenceIssues(form.steps, previewCommands, form.inputs),
+    () => collectStepReferenceIssues(form.steps, previewCommands, valueInputs(form.inputs)),
     [form.steps, form.inputs]
   )
   const hasBrokenReferences = !yamlOpen && referenceIssues.size > 0

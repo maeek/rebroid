@@ -28,7 +28,7 @@ import { workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { canRunOnMachine, useWorkflowRunTargets, WorkflowTargetField } from './workflow-target-field'
 import type { AutomationRun, WorkflowRunMachine } from '@/shared/contracts/automation'
-import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
+import type { WorkflowValueInput } from '@rebroid/core/automation/definition'
 import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
 const lastTargetKey = 'rebroid.workflow.test-target'
@@ -68,7 +68,7 @@ export function TestWorkflowOnDevice({
   onRunStarted
 }: {
   workflow: { id: string; name: string; inputRevision?: number; configuredSecrets?: string[] }
-  inputs?: WorkflowInputDeclaration[]
+  inputs?: WorkflowValueInput[]
   /** The kinds of machine that can run every step as edited. */
   runsOn: readonly WorkflowTargetKind[]
   unsaved: boolean
@@ -129,7 +129,7 @@ function TestRunDialog({
   onRunStarted
 }: {
   workflow: { id: string; name: string; inputRevision?: number; configuredSecrets?: string[] }
-  inputs?: WorkflowInputDeclaration[]
+  inputs?: WorkflowValueInput[]
   /** The kinds of machine that can run every step as edited. */
   runsOn: readonly WorkflowTargetKind[]
   unsaved: boolean

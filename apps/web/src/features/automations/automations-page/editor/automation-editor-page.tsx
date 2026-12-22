@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -89,7 +90,7 @@ export function AutomationEditorPage({
     markEditorSaved
   } = history
   const referenceIssues = useMemo(
-    () => collectStepReferenceIssues(form.steps, initialCommands, form.inputs),
+    () => collectStepReferenceIssues(form.steps, initialCommands, valueInputs(form.inputs)),
     [form.steps, initialCommands, form.inputs]
   )
   const visualFit = useMemo(() => workflowFit(visualDefinition, initialCommands), [visualDefinition, initialCommands])
@@ -367,7 +368,7 @@ export function AutomationEditorPage({
     runAction = (
       <TestWorkflowOnDevice
         workflow={automation}
-        inputs={form.inputs}
+        inputs={valueInputs(form.inputs)}
         runsOn={runsOn}
         unsaved={hasUnsavedChanges}
         draftYaml={currentYaml}

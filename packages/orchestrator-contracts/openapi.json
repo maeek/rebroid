@@ -22251,8 +22251,12 @@
             "type": "string",
             "enum": [
               "text",
-              "secret"
-            ]
+              "secret",
+              "android",
+              "docker",
+              "virtual-machine"
+            ],
+            "description": "A value, or the type of machine the workflow runs on, which is always required and has no default."
           },
           "required": {
             "type": "boolean"
@@ -23088,6 +23092,32 @@
           "facets"
         ]
       },
+      "WorkflowValueInputDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "secret"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "default": {
+            "type": "string",
+            "description": "Saved default for text inputs only."
+          }
+        },
+        "required": [
+          "key",
+          "type"
+        ]
+      },
       "AutomationOptionDto": {
         "type": "object",
         "properties": {
@@ -23109,7 +23139,7 @@
           "inputs": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/WorkflowInputDeclarationDto"
+              "$ref": "#/components/schemas/WorkflowValueInputDto"
             }
           },
           "configuredSecrets": {
@@ -23169,7 +23199,7 @@
           "inputs": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/WorkflowInputDeclarationDto"
+              "$ref": "#/components/schemas/WorkflowValueInputDto"
             }
           },
           "configuredSecrets": {

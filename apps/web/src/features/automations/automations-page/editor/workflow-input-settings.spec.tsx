@@ -49,6 +49,22 @@ it('validates new keys before adding them to the workflow draft', () => {
   ])
 })
 
+it('edits the other inputs without the machine, whose key stays taken', () => {
+  const full = Array.from({ length: 31 }, (_, index) => ({ key: `k${index}`, type: 'text' }) as const)
+  const { onInputs } = setup([{ key: 'machine', type: 'android', required: true }, ...full])
+  expect(screen.queryByText('machine')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Add input' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Add workflow input' }))
+  const key = dialog.getByRole('textbox', { name: 'Input key' })
+  const add = dialog.getByRole('button', { name: 'Add input' })
+  fireEvent.change(key, { target: { value: 'machine' } })
+  fireEvent.click(add)
+  expect(key).toHaveAttribute('aria-invalid', 'true')
+  fireEvent.change(key, { target: { value: 'last' } })
+  fireEvent.click(add)
+  expect(onInputs).toHaveBeenCalledWith([...full, { key: 'last', type: 'text' }])
+})
+
 it('protects declarations used in nested steps while allowing a required flag change', () => {
   const { onInputs } = setup([{ key: 'message', type: 'text' }])
   fireEvent.click(screen.getByRole('button', { name: 'Edit input message' }))

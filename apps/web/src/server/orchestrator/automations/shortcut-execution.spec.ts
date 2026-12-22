@@ -108,6 +108,27 @@ it('sends the current profile through managed startup and returns a silent resul
   })
 })
 
+it('runs a shortcut of a workflow whose only input is its machine without a review', async () => {
+  const machine = { key: 'machine', type: 'android', required: true }
+  const workflow = (inputs: object[]) => ({ ...inputWorkflow, definition: { spec: { steps: [], inputs } } })
+  vi.mocked(workflows.get).mockResolvedValue(workflow([machine]) as never)
+  await expect(executeShortcut(user, managed, invocation)).resolves.toMatchObject({ runId: 'run' })
+  expect(vi.mocked(workflows.run).mock.calls[0][2]).not.toHaveProperty('inputs')
+
+  vi.mocked(workflows.get).mockResolvedValue(
+    workflow([machine, { key: 'pin', type: 'secret', required: true }]) as never
+  )
+  await expect(executeShortcut(user, managed, invocation)).resolves.toMatchObject({
+    review: { workflow: { inputs: [{ key: 'pin' }] } }
+  })
+  await expect(
+    validateShortcutExecution(user, {
+      ...managed,
+      inputSettings: { revision: 2, textValues: { machine: 'target' }, askBeforeRun: false }
+    })
+  ).rejects.toMatchObject({ code: 'validation' })
+})
+
 it('opens a managed viewer through the successful run', async () => {
   await expect(
     executeShortcut(user, { ...managed, presentation: 'open-viewer-on-success' }, invocation)

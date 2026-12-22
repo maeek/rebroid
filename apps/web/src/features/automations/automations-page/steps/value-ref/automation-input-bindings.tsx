@@ -17,9 +17,9 @@ import { workflowInputKey } from './workflow-input-key'
 import { WorkflowVariableChip } from './workflow-variable-chip'
 import type { AutomationStepReferenceOption } from './automation-value-ref-constants'
 import type { AutomationCommand } from '@/shared/contracts/automation'
-import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
+import type { WorkflowValueInput } from '@rebroid/core/automation/definition'
 
-export const WorkflowInputDeclarationsContext = createContext<WorkflowInputDeclaration[]>([])
+export const WorkflowInputDeclarationsContext = createContext<WorkflowValueInput[]>([])
 
 export const WorkflowVariableCreationContext = createContext<
   | ((options: {

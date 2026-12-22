@@ -1,9 +1,10 @@
 'use client'
 
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   maxWorkflowInputs,
   maxWorkflowInputValueLength,
+  valueInputs,
   workflowInputKeyPattern
 } from '@rebroid/core/automation/workflow-inputs'
 import { IconPlus } from '@tabler/icons-react'
@@ -29,9 +30,10 @@ import { WorkflowVariableChip } from '../steps/value-ref/workflow-variable-chip'
 import { SavedSecretField } from './saved-secret-field'
 import type { AutomationStepForm } from './builder-utils'
 import type { WorkflowInputEdit } from './use-automation-editor-history'
-import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
+import type { WorkflowInputDeclaration, WorkflowValueInput } from '@rebroid/core/automation/definition'
 
 type InputsState = {
+  /** All of them, with the machine. This dialog edits the values; the machine's key stays taken. */
   inputs: WorkflowInputDeclaration[]
   configured: string[]
   changes: Record<string, string | null>
@@ -45,9 +47,11 @@ export function WorkflowInputsProvider({
   groupEditorChanges,
   ...state
 }: InputsState & { children: ReactNode; groupEditorChanges: (edit: () => void) => void }) {
+  const { inputs } = state
+  const values = useMemo(() => valueInputs(inputs), [inputs])
   return (
     <InputsContext.Provider value={state}>
-      <WorkflowInputDeclarationsContext.Provider value={state.inputs}>
+      <WorkflowInputDeclarationsContext.Provider value={values}>
         <WorkflowVariableCreationContext.Provider
           value={options => (
             <InputDialog
@@ -68,11 +72,11 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
   const t = useTranslations('automationEditor.inputs')
   const state = useContext(InputsContext)
   const loading = useContext(FormLoadingContext)
-  const [editing, setEditing] = useState<{ input?: WorkflowInputDeclaration; stepId?: string } | null>(null)
+  const [editing, setEditing] = useState<{ input?: WorkflowValueInput; stepId?: string } | null>(null)
   const addButton = useRef<HTMLButtonElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
 
-  function edit(input: WorkflowInputDeclaration, button: HTMLButtonElement) {
+  function edit(input: WorkflowValueInput, button: HTMLButtonElement) {
     let stepId: string | undefined
     visitStepScopes(steps, (step, id) => {
       if (
@@ -88,6 +92,7 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
   }
 
   if (!state && !loading) return null
+  const values = valueInputs(state?.inputs)
   return (
     <Section
       surface='plain'
@@ -101,7 +106,7 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
           type='button'
           size='sm'
           variant='secondary'
-          disabled={!state || state.inputs.length >= maxWorkflowInputs}
+          disabled={!state || values.length >= maxWorkflowInputs}
           onClick={() => {
             opener.current = addButton.current
             setEditing({})
@@ -112,14 +117,14 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
         </Button>
       }
     >
-      {!state?.inputs.length ? (
+      {!values.length ? (
         <div className='relative'>
           <p className={loading ? 'invisible text-sm' : 'text-sm text-foreground-muted'}>{t('empty')}</p>
           {loading && <Skeleton className='absolute inset-y-0 w-3/4' />}
         </div>
       ) : (
         <ul className='flex min-w-0 flex-wrap gap-1.5'>
-          {state.inputs.map(input => {
+          {values.map(input => {
             return (
               <li
                 key={input.key}
@@ -165,7 +170,7 @@ function InputDialog({
   groupEditorChanges,
   returnFocus
 }: InputsState & {
-  original?: WorkflowInputDeclaration
+  original?: WorkflowValueInput
   stepId?: string
   allowSecret: boolean
   onClose: () => void
@@ -174,11 +179,12 @@ function InputDialog({
   returnFocus: () => HTMLElement | null
 }) {
   const t = useTranslations('automationEditor.inputs')
-  const [draft, setDraft] = useState<WorkflowInputDeclaration>(original ?? { key: '', type: 'text' })
+  const [draft, setDraft] = useState<WorkflowValueInput>(original ?? { key: '', type: 'text' })
   const [secretChange, setSecretChange] = useState(original ? changes[original.key] : undefined)
   const [submitted, setSubmitted] = useState(false)
   const [open, setOpen] = useState(true)
   const keyField = useRef<HTMLInputElement>(null)
+  const values = valueInputs(inputs)
   const saved = Boolean(original && configured.includes(original.key))
   const locked = Boolean(stepId || saved)
   const key = draft.key.trim()
@@ -187,7 +193,7 @@ function InputDialog({
     keyError = t('keyPattern')
   } else if (Object.hasOwn(Object.prototype, key)) {
     keyError = t('keyReserved')
-  } else if (!original && inputs.length >= maxWorkflowInputs) {
+  } else if (!original && values.length >= maxWorkflowInputs) {
     keyError = t('keyLimit', { count: maxWorkflowInputs })
   } else if (inputs.some(input => input.key === key && input.key !== original?.key)) {
     keyError = t('keyTaken')
@@ -202,7 +208,7 @@ function InputDialog({
     }
     if (emptySecret) return
     const input = { ...draft, key }
-    const declarations = original ? inputs.map(item => (item.key === original.key ? input : item)) : [...inputs, input]
+    const declarations = original ? values.map(item => (item.key === original.key ? input : item)) : [...values, input]
     const nextSecret = draft.type === 'secret' ? secretChange : undefined
     const applyChanges = () => {
       if (changes[key] !== nextSecret) onInputs(declarations, { key, value: nextSecret })
@@ -215,7 +221,7 @@ function InputDialog({
   }
   const remove = () => {
     if (!original) return
-    onInputs(inputs.filter(input => input.key !== original.key))
+    onInputs(values.filter(input => input.key !== original.key))
     close()
   }
   const keyHint =

@@ -2,7 +2,7 @@ import { maxWorkflowInputValueLength } from '@rebroid/core/automation/workflow-i
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
+import type { WorkflowValueInput } from '@rebroid/core/automation/definition'
 
 export function WorkflowRunInputs({
   inputs = [],
@@ -10,7 +10,7 @@ export function WorkflowRunInputs({
   values,
   onChange
 }: {
-  inputs?: WorkflowInputDeclaration[]
+  inputs?: WorkflowValueInput[]
   configuredSecrets?: string[]
   values: Record<string, string>
   onChange: (values: Record<string, string>) => void
