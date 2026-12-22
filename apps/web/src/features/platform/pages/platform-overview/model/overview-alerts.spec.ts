@@ -62,6 +62,11 @@ describe('overview alerts', () => {
     expect(buildOverviewAlerts(inputs(), now)).toEqual([])
   })
 
+  it('does not warn about Docker while Android is off and the runtime is not checked', () => {
+    const off = { ok: false, status: 'disabled', message: 'Not checked while Android is off.' } as const
+    expect(titles(inputs({ health: { ...inputs().health!, runtime: off, display: off } }))).toEqual([])
+  })
+
   it('warns at 90% host CPU or memory and when Docker storage runs low', () => {
     const alerts = buildOverviewAlerts(
       inputs({

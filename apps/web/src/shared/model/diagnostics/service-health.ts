@@ -34,6 +34,8 @@ export const serviceHealthState = (health?: DisplayServiceHealth) => {
 export const dockerRuntimeHealth = (health: Pick<OrchestratorHealth, 'services'>): DisplayServiceHealth => {
   const { docker, runtime } = health.services
   if (!docker.ok) return docker
+  // Not checked while Android is off, which says nothing about Docker.
+  if (runtime.status === 'disabled') return docker
   if (!runtime.ok) return { ...runtime, status: 'degraded' }
   return {
     ...docker,

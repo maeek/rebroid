@@ -121,6 +121,18 @@ describe('platform health navigation', () => {
     rerender(sidebar())
     expect(firewall).not.toHaveAccessibleDescription()
   })
+  it('marks neither Docker nor the system while Android is off and its checks did not run', () => {
+    navigation.pathname = '/admin/docker'
+    const off = { ok: false, status: 'disabled', message: 'Not checked while Android is off.' } satisfies ServiceHealth
+    mockPoll({
+      ...summary,
+      ok: true,
+      services: { ...summary.services, runtime: off, display: off, firewall: healthy }
+    })
+    render(sidebar())
+    expect(screen.getByRole('link', { name: 'Docker' })).not.toHaveAccessibleDescription()
+    expect(screen.getByRole('button', { name: 'Expand System menu' })).not.toHaveAccessibleDescription()
+  })
   it('distinguishes an unavailable check and hides disabled service links', () => {
     navigation.pathname = '/admin/system/health'
     mockPoll(summary, new Error('Unavailable'))
