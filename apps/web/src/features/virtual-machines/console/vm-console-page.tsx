@@ -5,7 +5,6 @@ import { getCurrentUser } from '@/server/auth/authorization'
 import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
-import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { pagePath } from '@/shared/navigation/path'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { MachineDocumentIdentity } from '@/shared/ui/machine-icon/machine-document-identity'
@@ -48,17 +47,15 @@ export const VmConsolePage = async ({ params }: { params: Promise<{ hostId: stri
         icon={machine.icon}
       />
       <TooltipProvider>
-        <VirtualMachineEventsProvider>
-          <VmConsole
-            fill
-            hostId={hostId}
-            uuid={uuid}
-            initial={read.data}
-            abilities={abilities}
-            hostHref={user.isPlatformAdmin ? pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId }) : undefined}
-            className='min-h-0 flex-1 rounded-none border-0'
-          />
-        </VirtualMachineEventsProvider>
+        <VmConsole
+          fill
+          hostId={hostId}
+          uuid={uuid}
+          initial={read.data}
+          abilities={abilities}
+          hostHref={user.isPlatformAdmin ? pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId }) : undefined}
+          className='min-h-0 flex-1 rounded-none border-0'
+        />
       </TooltipProvider>
     </main>
   )

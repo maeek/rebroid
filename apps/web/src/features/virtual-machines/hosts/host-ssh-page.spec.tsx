@@ -30,9 +30,6 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({
   removeHostAction: vi.fn(),
   updateHostAction: vi.fn()
 }))
-vi.mock('@/shared/model/virtual-machines/use-virtual-machine-events', () => ({
-  VirtualMachineEventsProvider: ({ children }: { children: React.ReactNode }) => children
-}))
 
 let served: VirtualMachineHost[] = []
 let servedConsoles: HostConsoleStates = {}

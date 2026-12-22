@@ -23,9 +23,6 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({
   rekeyHostAction: vi.fn(),
   updateHostAction: vi.fn()
 }))
-vi.mock('@/shared/model/virtual-machines/use-virtual-machine-events', () => ({
-  VirtualMachineEventsProvider: ({ children }: { children: React.ReactNode }) => children
-}))
 
 const hosts = [localHost]
 let serverHosts: VirtualMachineHost[] = hosts

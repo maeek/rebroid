@@ -61,7 +61,6 @@ const renderPage = () =>
     <RawMachinesPageClient
       initialList={previewList}
       accounts={previewAccounts}
-      live={false}
     />,
     { wrapper: QueryClientWrapper }
   )
@@ -367,7 +366,6 @@ describe('lifecycle from the list', () => {
       <RawMachinesPageClient
         initialList={list}
         accounts={previewAccounts}
-        live={false}
       />,
       { wrapper: QueryClientWrapper }
     )
@@ -436,7 +434,6 @@ describe('raw machines page states', () => {
       <RawMachinesPageClient
         initialList={previewList}
         accounts={previewAccounts}
-        live={false}
       />,
       'pl',
       { wrapper: QueryClientWrapper }

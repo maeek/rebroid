@@ -3,21 +3,6 @@ import { ConsoleAutomationDto } from './vm-console.dto';
 import { HostReadStatusDto } from './host-read-status.dto';
 import { MachineSummaryDto } from './machine.dto';
 
-export class VirtualMachineStreamTokenDto {
-  @ApiProperty({
-    description:
-      'Single-use token for the WebSocket at /api/v1/virtual-machines/events/ws?token=...',
-  })
-  token!: string;
-
-  @ApiProperty({
-    format: 'date-time',
-    description:
-      'When the token stops working. A stream it opened or renewed ends then too, unless it was sent `{"type":"renew","token":"..."}` with a new token before.',
-  })
-  expiresAt!: string;
-}
-
 export const streamEventKinds = [
   'snapshot',
   'host',
@@ -35,7 +20,8 @@ export class VirtualMachineConsoleStateDto {
 }
 
 /**
- * One change of the caller's inventory. Only the fields of its `kind` are set:
+ * One change of the caller's inventory, the `event` of the live stream's frames
+ * (`browser-events`). Only the fields of its `kind` are set:
  * `snapshot` (hosts, machines: everything the caller sees, sent first),
  * `host` (host: its state or freshness changed), `host-machines` (host,
  * machines: the host was read again, replace its machines), `machine`
@@ -72,15 +58,4 @@ export class VirtualMachineStreamEventDto {
 
   @ApiPropertyOptional() hostId?: string;
   @ApiPropertyOptional() uuid?: string;
-}
-
-/** What the WebSocket sends: events, and a heartbeat every 15 seconds. */
-export class VirtualMachineStreamMessageDto {
-  @ApiProperty({ enum: ['event', 'heartbeat'] })
-  type!: 'event' | 'heartbeat';
-
-  @ApiPropertyOptional({ type: VirtualMachineStreamEventDto })
-  event?: VirtualMachineStreamEventDto;
-
-  @ApiPropertyOptional({ format: 'date-time' }) at?: string;
 }

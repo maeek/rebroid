@@ -29,6 +29,11 @@ describe('applyEventToMachines', () => {
     expect(applyEventToMachines(undefined, { kind: 'snapshot' })).toEqual({ hosts: [], machines: [] })
   })
 
+  it('leaves an unknown list unknown for one machine or host', () => {
+    expect(applyEventToMachines(undefined, { kind: 'machine', machine: machine('a', '1') })).toBeUndefined()
+    expect(applyEventToMachines(undefined, { kind: 'host-machines', host: host('a'), machines: [] })).toBeUndefined()
+  })
+
   it('updates one host read state and keeps the machines', () => {
     const next = applyEventToMachines(list, { kind: 'host', host: host('a', { stale: true }) })
     expect(next?.hosts[0]?.stale).toBe(true)

@@ -21,15 +21,15 @@ const upsertHost = (hosts: HostReadStatus[], host: HostReadStatus) =>
     ? hosts.map(candidate => (candidate.hostId === host.hostId ? host : candidate))
     : [...hosts, host]
 
-/** The machine list after one stream event. Events other than a snapshot patch what a snapshot set. */
+/** The machine list after one stream event. Events other than a snapshot patch the list, so without one they do nothing. */
 export const applyEventToMachines = (
   current: VirtualMachineList | undefined,
   event: VirtualMachineStreamEvent
 ): VirtualMachineList | undefined => {
-  const { hosts, machines } = current ?? { hosts: [], machines: [] }
+  if (event.kind === 'snapshot') return { hosts: event.hosts ?? [], machines: event.machines ?? [] }
+  if (!current) return current
+  const { hosts, machines } = current
   switch (event.kind) {
-    case 'snapshot':
-      return { hosts: event.hosts ?? [], machines: event.machines ?? [] }
     case 'host':
       return event.host ? { hosts: upsertHost(hosts, event.host), machines } : current
     case 'host-machines': {

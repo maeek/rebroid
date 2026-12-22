@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
@@ -5,7 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProtectedLayout from '@/app/(protected)/layout'
 import { getAuthenticatedUser } from '@/server/auth/authorization'
-import { requiredPasswordChangePath } from '@/shared/model/auth-return-path'
+import { requiredPasswordChangePath, usageSetupPath } from '@/shared/model/auth-return-path'
+import { LiveEventsProvider } from '@/shared/model/live/live-events-provider'
 import { withIntl } from '@/test/intl-provider'
 import { loadFeatureFlags } from './features'
 import type { PublicUser } from '@/shared/contracts/auth-user'
@@ -72,7 +75,12 @@ describe('protected layout feature reads', () => {
     vi.mocked(loadFeatureFlags).mockReturnValue(manifest.promise)
     const result = await ProtectedLayout({ children: <h1>Preferences</h1> })
     const EnglishIntl = withIntl('en')
-    expect(renderToStaticMarkup(<EnglishIntl>{result}</EnglishIntl>)).toContain('<h1>Preferences</h1>')
+    const markup = renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <EnglishIntl>{result}</EnglishIntl>
+      </QueryClientProvider>
+    )
+    expect(markup).toContain('<h1>Preferences</h1>')
     manifest.resolve(null)
   })
 
@@ -81,5 +89,17 @@ describe('protected layout feature reads', () => {
     vi.mocked(loadFeatureFlags).mockResolvedValue(manifest)
     const result = await ProtectedLayout({ children: null })
     expect(result.props).toMatchObject({ manifest, pendingManifest: undefined })
+  })
+
+  it.each([
+    ['a page of the console', '/machines', account, true],
+    ['the required password change', requiredPasswordChangePath, { ...account, passwordChangeRequired: true }, false],
+    ['the usage setup', usageSetupPath, account, false]
+  ])('opens the live stream for %s: %#', async (_, pathname, user, enabled) => {
+    vi.mocked(headers).mockResolvedValue(new Headers({ 'x-pathname': pathname }))
+    vi.mocked(getAuthenticatedUser).mockResolvedValue(user)
+    vi.mocked(redirect).mockImplementation(() => undefined as never)
+    const { children } = (await ProtectedLayout({ children: null })).props as { children: ReactElement }
+    expect(children).toMatchObject({ type: LiveEventsProvider, props: { enabled } })
   })
 })

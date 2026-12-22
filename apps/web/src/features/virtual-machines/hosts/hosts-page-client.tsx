@@ -1,9 +1,8 @@
 'use client'
 
-import { useMemo, useState, type ComponentProps } from 'react'
+import { useMemo, useState } from 'react'
 import { IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
 import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
 import { AddHostDialog } from './add-host-dialog'
@@ -14,7 +13,8 @@ import type { VirtualMachineAgentCommand, VirtualMachineHost } from '@/shared/co
 
 const refreshedQueries = [virtualMachineHostsQueryKey]
 
-const HostsPage = ({
+/** The hosts list. It is reachable while the feature is off, which only drops the stream and the machine counts. */
+export const HostsPageClient = ({
   initialHosts,
   agentCommand,
   featureEnabled
@@ -68,10 +68,3 @@ const HostsPage = ({
     </VmInventoryPage>
   )
 }
-
-/** The hosts list. It is reachable while the feature is off, which only drops the stream and the machine counts. */
-export const HostsPageClient = (props: ComponentProps<typeof HostsPage>) => (
-  <VirtualMachineEventsProvider enabled={props.featureEnabled}>
-    <HostsPage {...props} />
-  </VirtualMachineEventsProvider>
-)

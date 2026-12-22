@@ -1,17 +1,13 @@
 import { backoffMs } from '@/lib/reconnect'
 import { ActionResultError } from '@/shared/actions/action-result'
-import type {
-  VirtualMachineEventStream,
-  VirtualMachineStreamEvent,
-  VirtualMachineStreamMessage
-} from '@/shared/contracts/virtual-machines'
+import type { LiveEvent, LiveEventStream } from '@/shared/contracts/live-events'
 
-export type VirtualMachineStreamStatus = 'connecting' | 'live' | 'reconnecting' | 'paused' | 'stopped'
+export type LiveStreamStatus = 'connecting' | 'live' | 'reconnecting' | 'paused' | 'stopped'
 
 const firstBackoffMs = 1_500
 const maxBackoffMs = 30_000
 const hiddenPauseMs = 5 * 60_000
-/** A socket that closes sooner than this after its snapshot counts as a failed attempt, not a clean close. */
+/** A socket that closes sooner than this after it is ready counts as a failed attempt, not a clean close. */
 const stableAfterMs = 2_000
 /** The orchestrator sends a heartbeat every 15 s; a socket silent for three intervals is half-open. */
 const silenceLimitMs = 45_000
@@ -27,42 +23,41 @@ const isDenied = (error: unknown) =>
   error instanceof ActionResultError &&
   (deniedCodes.has(error.failure.code) || deniedStatuses.has(error.failure.status ?? 0))
 
-const readMessage = (data: unknown): VirtualMachineStreamMessage | null => {
+type Frame = { type: 'ready' } | { type: 'event'; event: LiveEvent }
+
+/** The frames this page acts on. A heartbeat or a type it does not know only shows the socket is alive. */
+const readFrame = (data: unknown): Frame | null => {
   try {
-    const message = JSON.parse(String(data)) as Partial<VirtualMachineStreamMessage> | null
-    if (message?.type === 'heartbeat') return { type: 'heartbeat' }
-    if (message?.type === 'event' && typeof message.event?.kind === 'string')
-      return message as VirtualMachineStreamMessage
+    const frame = JSON.parse(String(data)) as { type?: unknown; event?: Partial<LiveEvent> | null } | null
+    if (frame?.type === 'ready') return { type: 'ready' }
+    if (frame?.type === 'event' && typeof frame.event?.kind === 'string') return frame as Frame
   } catch {
-    // An unreadable frame is dropped; the next snapshot after a reconnect repairs any gap.
+    // An unreadable frame is dropped; the snapshot after the next reconnect repairs any gap.
   }
   return null
 }
 
-export type VirtualMachineStreamOptions = {
+export type LiveEventStreamOptions = {
   /** Asks the BFF for a token and the URL it opens. */
-  mint: (signal: AbortSignal) => Promise<VirtualMachineEventStream>
-  onEvent: (event: VirtualMachineStreamEvent) => void
-  /** Called after a reconnect's snapshot. */
-  onReconnected?: () => void
-  onStatus: (status: VirtualMachineStreamStatus) => void
+  mint: (signal: AbortSignal) => Promise<LiveEventStream>
+  onEvent: (event: LiveEvent) => void
+  onStatus: (status: LiveStreamStatus) => void
   createSocket?: (url: string) => WebSocket
 }
 
 /**
- * One live subscription: mints a token, opens the socket and keeps it open by sending it a new token every 45 s. A
- * clean close of a socket that stayed up for two seconds after its snapshot mints again at once; an error, a silent
- * socket (no message for 45 s, heartbeats included), a close that asks to try again later, one before the snapshot
- * and one right after it back off from 1.5 s to 30 s. It stops when the BFF answers 401, 403 or 404, to a renewal
- * too, and pauses after five minutes in a hidden tab until the tab is visible again.
+ * One live subscription: mints a token, opens the socket and keeps it open by sending it a new token every 45 s. It
+ * is live from the orchestrator's `ready`. A clean close of a socket that was live for two seconds mints again at
+ * once; an error, a silent socket (no message for 45 s, heartbeats included), a close that asks to try again later,
+ * one before `ready` and one right after it back off from 1.5 s to 30 s. It stops when the BFF answers 401, 403 or
+ * 404, to a renewal too, and pauses after five minutes in a hidden tab until the tab is visible again.
  */
-export const startVirtualMachineStream = ({
+export const startLiveEventStream = ({
   mint,
   onEvent,
-  onReconnected,
   onStatus,
   createSocket = url => new WebSocket(url)
-}: VirtualMachineStreamOptions) => {
+}: LiveEventStreamOptions) => {
   /** Aborted when its connection is over, with whatever it still waits for. */
   let run = new AbortController()
   let socket: WebSocket | null = null
@@ -74,9 +69,9 @@ export const startVirtualMachineStream = ({
   let hasConnected = false
   let paused = false
   let stopped = false
-  let status: VirtualMachineStreamStatus = 'connecting'
+  let status: LiveStreamStatus = 'connecting'
 
-  const setStatus = (next: VirtualMachineStreamStatus) => {
+  const setStatus = (next: LiveStreamStatus) => {
     if (status === next) return
     status = next
     onStatus(next)
@@ -111,7 +106,7 @@ export const startVirtualMachineStream = ({
     // Counted from before the request and on this clock alone, so neither a slow answer nor a server whose clock
     // differs makes the renewal late.
     const mintedAt = performance.now()
-    let grant: VirtualMachineEventStream
+    let grant: LiveEventStream
     try {
       grant = await mint(signal)
     } catch (error) {
@@ -121,7 +116,7 @@ export const startVirtualMachineStream = ({
       return
     }
     if (signal.aborted) return
-    let received = false
+    let ready = false
     let failed = false
     let liveAt = 0
     let connection: WebSocket
@@ -156,7 +151,7 @@ export const startVirtualMachineStream = ({
       clearTimeout(silence)
       clearTimeout(renewal)
       socket = null
-      const stable = received && Date.now() - liveAt >= stableAfterMs
+      const stable = ready && performance.now() - liveAt >= stableAfterMs
       if (stable) failures = 0
       if (stable && !failed) void connect()
       else {
@@ -177,22 +172,18 @@ export const startVirtualMachineStream = ({
     connection.onmessage = message => {
       if (socket !== connection) return
       watchSilence()
-      const parsed = readMessage(message.data)
-      const event = parsed?.type === 'event' ? parsed.event : undefined
-      if (!event) return
-      if (!received && event.kind !== 'snapshot') return
-      if (event.kind === 'snapshot') {
-        received = true
-        liveAt = Date.now()
-        const reconnected = hasConnected
-        hasConnected = true
-        setStatus('live')
-        renewIn(mintedAt + renewAfterMs - performance.now())
-        onEvent(event)
-        if (reconnected) onReconnected?.()
+      const frame = readFrame(message.data)
+      if (!frame) return
+      if (frame.type === 'event') {
+        if (ready) onEvent(frame.event)
         return
       }
-      onEvent(event)
+      if (ready) return
+      ready = true
+      liveAt = performance.now()
+      hasConnected = true
+      setStatus('live')
+      renewIn(mintedAt + renewAfterMs - performance.now())
     }
     connection.onerror = () => {
       failed = true

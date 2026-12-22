@@ -84,7 +84,6 @@ export const VmMachinePreview = ({
   const current: VirtualMachineView = requested && views.includes(requested) ? requested : 'overview'
   return (
     <MachinePageClient
-      live={false}
       detail={unowned ? withoutOwner(detailFor(undefined, host)) : detailFor(state, host)}
       abilities={granted}
       views={views}

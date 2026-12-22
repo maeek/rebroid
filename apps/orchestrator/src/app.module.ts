@@ -3,6 +3,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AndroidAppsModule } from './android-apps/android-apps.module';
 import { ApkModule } from './apk/apk.module';
 import { BackupsModule } from './backups/backups.module';
+import { BrowserEventsModule } from './browser-events/browser-events.module';
 import { AutomationsModule } from './automations/automations.module';
 import { ContainerImagesModule } from './container-images/container-images.module';
 import { AppConfigModule } from './config/app-config.module';
@@ -38,6 +39,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     AndroidAppsModule,
     AutomationsModule,
     BackupsModule,
+    BrowserEventsModule,
     ContainerImagesModule,
     DockerMaintenanceModule,
     ScheduledTasksModule,

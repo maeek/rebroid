@@ -27,9 +27,6 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({
   reconnectHostsAction: vi.fn(),
   setHostsEnabledAction: vi.fn()
 }))
-vi.mock('@/shared/model/virtual-machines/use-virtual-machine-events', () => ({
-  VirtualMachineEventsProvider: ({ children }: { children: React.ReactNode }) => children
-}))
 
 const lab1 = agentHost('lab-1', connectedState, { name: 'Lab 1' })
 const lab2 = agentHost(

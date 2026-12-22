@@ -34,7 +34,6 @@ export const InventoryPreview = ({
   snapshots?: boolean
 }) => (
   <DeviceInventory
-    live={false}
     virtualMachines={resolveVirtualMachines(virtualMachines, admin)}
     addable={[
       ...(enrollOnly ? [] : (['android'] as const)),

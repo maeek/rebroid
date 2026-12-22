@@ -25,7 +25,6 @@ import {
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
 import { useShellUser } from '@/shared/model/shell-user-context'
-import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { usePinnedConsole } from '@/shared/ui/console-player/pinned-console-context'
@@ -114,15 +113,17 @@ export type MachineFrameProps = {
   viewerUserId?: string
   /** Where an administrator goes when the host refuses the console channel. */
   hostHref?: Route
-  /** Whether the page subscribes to the live stream. Previews turn it off. */
-  live?: boolean
   /** Replaces the console, for previews that cannot reach a host. */
   viewer?: ReactNode
   /** The open section's content. */
   children: ReactNode
 }
 
-const FrameContent = ({
+/**
+ * A virtual machine's frame: the console on top, the heading, tabs and dialogs. The machine's layout keeps it mounted
+ * while its sections change, so the console stays connected between tabs.
+ */
+export const MachineFrame = ({
   detail,
   abilities,
   views,
@@ -133,7 +134,7 @@ const FrameContent = ({
   hostHref,
   viewer,
   children
-}: Omit<MachineFrameProps, 'live'>) => {
+}: MachineFrameProps) => {
   const t = useTranslations('virtualMachines.machine')
   const tAdmin = useTranslations('virtualMachines.admin')
   const tConsole = useTranslations('virtualMachines.console')
@@ -346,16 +347,6 @@ const FrameContent = ({
     </MachineFrameContext>
   )
 }
-
-/**
- * A virtual machine's frame: the console on top, the heading, tabs, live stream and dialogs. The machine's layout
- * keeps it mounted while its sections change, so the console and the stream stay connected between tabs.
- */
-export const MachineFrame = ({ live = true, ...props }: MachineFrameProps) => (
-  <VirtualMachineEventsProvider enabled={live}>
-    <FrameContent {...props} />
-  </VirtualMachineEventsProvider>
-)
 
 /** The identifiers and platform facts administrators see on the overview. The facts follow once the XML is read. */
 export const MachineTechnicalDetails = ({ xml }: { xml?: RawMachineXml }) => {

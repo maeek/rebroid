@@ -1,5 +1,5 @@
 import { Body, Get, HttpCode, Post, Put } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
+import { ApiExtraModels, ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import {
   AssignMachineOwnerDto,
@@ -14,6 +14,7 @@ import {
 import { PulsesRequestDto, PulsesResponseDto } from '../dto/pulses.dto';
 import { PulseHistoryService } from '../pulses/pulse-history.service';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
+import { VirtualMachineStreamEventDto } from '../dto/inventory-stream.dto';
 import {
   MachineDetailResponseDto,
   machineDetailDto,
@@ -28,8 +29,12 @@ import { CallerParam } from '../scope/caller.decorator';
 import { MachineRefParam } from '../scope/host-object-ref.decorator';
 import { VirtualMachinesController } from './virtual-machines-controller.decorator';
 
-/** Reads of machines, scoped to the caller the BFF names in its headers. */
+/**
+ * Reads of machines, scoped to the caller the BFF names in its headers. The live
+ * stream is a raw route, so the event that carries their changes is documented here.
+ */
 @VirtualMachinesController('virtual-machines')
+@ApiExtraModels(VirtualMachineStreamEventDto)
 export class MachinesController {
   constructor(
     private readonly model: InventoryReadModel,

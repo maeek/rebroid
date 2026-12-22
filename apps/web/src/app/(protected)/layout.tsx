@@ -15,6 +15,7 @@ import { findSetupAdministrator } from '@/server/backups/setup-administrator'
 import { loadFeatureFlags, loadUsageSetupPending } from '@/server/orchestrator/features'
 import { mfaSetupPath, usageSetupPath } from '@/shared/model/auth-return-path'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { LiveEventsProvider } from '@/shared/model/live/live-events-provider'
 import { ShellUserProvider } from '@/shared/model/shell-user-context'
 
 export default async function ProtectedLayout({ children }: { children: ReactNode }) {
@@ -58,19 +59,21 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
       manifest={settled?.value ?? null}
       pendingManifest={settled ? undefined : pendingManifest}
     >
-      <SessionStatusMonitor />
-      {setupScreen ? (
-        children
-      ) : (
-        <WorkspaceSearchProvider
-          key={user.id + '-' + user.sessionVersion}
-          user={toShellUser(user)}
-        >
-          <ShellUserProvider user={toShellUser(user)}>
-            <ConnectDeviceProvider>{children}</ConnectDeviceProvider>
-          </ShellUserProvider>
-        </WorkspaceSearchProvider>
-      )}
+      <LiveEventsProvider enabled={!setupScreen}>
+        <SessionStatusMonitor />
+        {setupScreen ? (
+          children
+        ) : (
+          <WorkspaceSearchProvider
+            key={user.id + '-' + user.sessionVersion}
+            user={toShellUser(user)}
+          >
+            <ShellUserProvider user={toShellUser(user)}>
+              <ConnectDeviceProvider>{children}</ConnectDeviceProvider>
+            </ShellUserProvider>
+          </WorkspaceSearchProvider>
+        )}
+      </LiveEventsProvider>
     </FeatureFlagsProvider>
   )
 }

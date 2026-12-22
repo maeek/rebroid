@@ -4,7 +4,6 @@ import { useCallback, useLayoutEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
-import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { usePinnedConsole } from '@/shared/ui/console-player/pinned-console-context'
 import { StateView } from '@/shared/ui/state-view'
 import { VmConsole } from './vm-console'
@@ -49,21 +48,19 @@ const Dock = ({
 
   const render = useCallback<DockedConsole['render']>(
     ({ floating, onPin, onClosure }) => (
-      <VirtualMachineEventsProvider enabled={floating}>
-        <VmConsole
-          hostId={hostId}
-          uuid={uuid}
-          initial={initial}
-          abilities={abilities}
-          hostHref={hostHref}
-          fullPageHref={fullPageHref}
-          variant={floating ? 'mini' : 'inline'}
-          onPin={onPin}
-          className={floating ? undefined : 'w-full'}
-          onClosure={onClosure}
-          runner={floating ? undefined : runner}
-        />
-      </VirtualMachineEventsProvider>
+      <VmConsole
+        hostId={hostId}
+        uuid={uuid}
+        initial={initial}
+        abilities={abilities}
+        hostHref={hostHref}
+        fullPageHref={fullPageHref}
+        variant={floating ? 'mini' : 'inline'}
+        onPin={onPin}
+        className={floating ? undefined : 'w-full'}
+        onClosure={onClosure}
+        runner={floating ? undefined : runner}
+      />
     ),
     [hostId, uuid, initial, abilities, hostHref, fullPageHref, runner]
   )

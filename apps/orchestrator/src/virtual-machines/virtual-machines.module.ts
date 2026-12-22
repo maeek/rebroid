@@ -1,5 +1,10 @@
 import { Inject, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import {
+  BROWSER_FEEDS,
+  type BrowserFeed,
+} from '../browser-events/contracts/browser-feed.port';
+import { BrowserEventsModule } from '../browser-events/browser-events.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { HealthContributionsModule } from '../health/health-contributions.module';
@@ -46,7 +51,6 @@ import { MachineTuningService } from './tuning/machine-tuning.service';
 import { NetworkActionsService } from './lifecycle/network-actions.service';
 import { HostsController } from './controllers/hosts.controller';
 import { VmConsoleController } from './controllers/vm-console.controller';
-import { VirtualMachineEventsController } from './controllers/events.controller';
 import { VmConsoleRevocationController } from './controllers/vm-console-revocation.controller';
 import { VmConsoleSessionsController } from './controllers/vm-console-sessions.controller';
 import { MachinesController } from './controllers/machines.controller';
@@ -72,7 +76,7 @@ import { MachineMetadata } from './persistence/machine-metadata.entity';
 import { MachineMetadataRepository } from './persistence/machine-metadata.repository';
 import { VolumeUploadAuthorizationService } from './transfer/volume-upload-authorization.service';
 import { registerVolumeUploadRoutes } from './transfer/volume-upload-routes';
-import { VirtualMachineEventStreamService } from './stream/virtual-machine-event-stream.service';
+import { VirtualMachineFeed } from './stream/virtual-machine-feed';
 
 import { MachineTemplate } from './persistence/machine-template.entity';
 import { MachineTemplateRepository } from './persistence/machine-template.repository';
@@ -85,6 +89,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
 @Module({
   imports: [
     LibvirtModule,
+    BrowserEventsModule,
     HealthContributionsModule,
     FeatureFlagsModule,
     MetricsModule,
@@ -113,7 +118,6 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     NetworkConfigController,
     MachineTuningController,
     MachineStorageController,
-    VirtualMachineEventsController,
     VmConsoleSessionsController,
     VmConsoleRevocationController,
     StoragePoolActionsController,
@@ -154,7 +158,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     MachineTemplatesService,
     MachineProvisioningService,
     VirtualMachinePowerScheduledTaskActions,
-    VirtualMachineEventStreamService,
+    VirtualMachineFeed,
     ConsoleAuthorizationClient,
     ConsoleMetrics,
     ConsoleSessionService,
@@ -172,14 +176,15 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
 export class VirtualMachinesModule {
   constructor(
     @Inject(RAW_ROUTES) routes: RawRoutes[],
-    stream: VirtualMachineEventStreamService,
+    @Inject(BROWSER_FEEDS) feeds: BrowserFeed[],
+    feed: VirtualMachineFeed,
     consoles: ConsoleSessionService,
     authorization: VolumeUploadAuthorizationService,
     pools: StoragePoolLifecycleService,
     features: FeatureFlagsService,
   ) {
+    feeds.push(feed);
     routes.push(
-      (fastify) => stream.register(fastify),
       (fastify) => registerConsoleSessionWebSocket(fastify, consoles),
       (fastify) =>
         registerVolumeUploadRoutes(fastify, { features, authorization, pools }),

@@ -180,6 +180,82 @@ describe('AppModule', () => {
     expect(revoked.json()).toEqual({ revoked: 0 });
   });
 
+  it('keeps one live stream open while virtual machines are switched, until its account is revoked', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication<NestFastifyApplication>(
+      createFastifyAdapter(),
+    );
+    await configureFastifyPlatform(app);
+    await registerRawRoutes(app);
+    await app.init();
+    const post = (url: string, payload: object, secret = 'test-secret') =>
+      app!.inject({
+        method: 'POST',
+        url: `/api/v1/events/${url}`,
+        payload,
+        headers: { 'x-orchestrator-secret': secret },
+      });
+    const grant = {
+      userId: 'alice',
+      scope: 'owner',
+      feeds: ['feature.virtual-machines'],
+    };
+    const owners = { ownerUserIds: ['alice'] };
+    expect((await post('token', grant, 'wrong')).statusCode).toBe(401);
+    expect((await post('revoke', owners, 'wrong')).statusCode).toBe(401);
+    expect((await post('token', { ...grant, feeds: ['x'] })).statusCode).toBe(
+      400,
+    );
+    const minted = await post('token', grant);
+    expect(minted.statusCode).toBe(201);
+
+    const frames: { type: string; event?: { kind: string } }[] = [];
+    const closed: [number, string][] = [];
+    await app
+      .getHttpAdapter()
+      .getInstance()
+      .injectWS(
+        `/api/v1/events/ws?token=${minted.json<{ token: string }>().token}`,
+        {},
+        {
+          onInit: (socket) => {
+            socket.on('message', (data: Buffer) =>
+              frames.push(JSON.parse(data.toString()) as (typeof frames)[0]),
+            );
+            socket.once('close', (code, reason) =>
+              closed.push([code, reason.toString()]),
+            );
+          },
+        },
+      );
+    const until = async (done: () => boolean) => {
+      while (!done()) await new Promise((resolve) => setTimeout(resolve, 5));
+    };
+    const heard = async (count: number) => {
+      await until(() => frames.length >= count);
+      return frames.map(({ type, event }) => event?.kind ?? type);
+    };
+    expect(await heard(1)).toEqual(['ready']);
+
+    const enabled = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/features',
+      headers: { 'x-orchestrator-secret': 'test-secret' },
+      payload: {
+        revision: 0,
+        changes: [{ key: 'feature.virtual-machines', enabled: true }],
+      },
+    });
+    expect(enabled.statusCode).toBe(200);
+    expect(await heard(2)).toEqual(['ready', 'snapshot']);
+
+    expect((await post('revoke', owners)).statusCode).toBe(204);
+    await until(() => closed.length > 0);
+    expect(closed).toEqual([[1008, 'Live events were revoked.']]);
+  });
+
   it('serves the pages that are not about Docker, and account revocation, without a container engine', async () => {
     engine?.close();
     engine = null;
@@ -278,7 +354,7 @@ describe('AppModule', () => {
     await app.init();
     expect(rawRoutes).toEqual([
       'GET /api/v1/automations/runs/events/ws',
-      'GET /api/v1/virtual-machines/events/ws',
+      'GET /api/v1/events/ws',
       'GET /backups/transfer/files/:fileName',
       'GET /console/vm/sessions/:id',
       'GET /terminal/docker/containers/:id',
@@ -331,10 +407,11 @@ describe('AppModule', () => {
           .catch(reject);
       });
     try {
-      // Automations and backups are always on; they ask for a token or a session.
-      await expect(
-        closed('/api/v1/virtual-machines/events/ws?token=unknown'),
-      ).resolves.toEqual([1008, 'Virtual machine stream is not authorized.']);
+      // Automations, live events and backups are always on; they ask for a token or a session.
+      await expect(closed('/api/v1/events/ws?token=unknown')).resolves.toEqual([
+        1008,
+        'Live events are not authorized.',
+      ]);
       await expect(
         closed(`/console/vm/sessions/${randomUUID()}`),
       ).resolves.toEqual([1008, 'denied']);

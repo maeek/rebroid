@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
-import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -70,16 +69,16 @@ type HostPageProps = {
   inventory?: Omit<HostInventory, 'machines'>
 }
 
-const HostPage = ({
+export const HostPageClient = ({
   hostId,
   initialHosts,
   initialConsoles,
   featureEnabled,
   initialRekeyed,
   initialSwitch,
-  view,
+  view = 'overview',
   inventory
-}: Omit<HostPageProps, 'view'> & { view: HostView }) => {
+}: HostPageProps) => {
   const t = useTranslations('virtualMachines.hosts')
   // A new key lives only in this page: leaving it drops the key for good.
   const [rekeyed, setRekeyed] = useState<RekeyedKey | null>(initialRekeyed ?? null)
@@ -193,12 +192,3 @@ const HostPage = ({
     </StandardPage>
   )
 }
-
-export const HostPageClient = (props: HostPageProps) => (
-  <VirtualMachineEventsProvider enabled={props.featureEnabled}>
-    <HostPage
-      {...props}
-      view={props.view ?? 'overview'}
-    />
-  </VirtualMachineEventsProvider>
-)

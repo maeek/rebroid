@@ -7,7 +7,7 @@
 // compares the browser's Origin with the Host header, which the edge preserves and Next's proxy replaces.
 const orchestratorSocketPaths = [
   '/api/v1/automations/runs/events/ws',
-  '/api/v1/virtual-machines/events/ws',
+  '/api/v1/events/ws',
   '/console/vm/sessions/:path*',
   '/terminal/docker/containers/:path*'
 ]

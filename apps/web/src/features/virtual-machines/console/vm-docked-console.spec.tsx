@@ -5,11 +5,6 @@ import { VmDockedConsole } from './vm-docked-console'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 
-vi.mock('@/shared/model/virtual-machines/use-virtual-machine-events', () => ({
-  VirtualMachineEventsProvider: ({ children, enabled }: { children: React.ReactNode; enabled?: boolean }) => (
-    <div data-events={String(enabled)}>{children}</div>
-  )
-}))
 vi.mock('./vm-console', () => ({
   VmConsole: ({ variant, onPin }: { variant?: string; onPin?: () => void }) => (
     <div data-testid='console'>

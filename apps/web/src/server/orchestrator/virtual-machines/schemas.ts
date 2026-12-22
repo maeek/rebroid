@@ -39,7 +39,6 @@ import type {
   VirtualMachineStatsSample,
   VirtualMachineStoragePoolActionResponse,
   VirtualMachineStoragePoolList,
-  VirtualMachineStreamToken,
   VirtualMachineSummary,
   VirtualMachineVolumeList,
   VirtualMachineXml
@@ -676,11 +675,6 @@ export const volumeListSchema = contractObject<VirtualMachineVolumeList>()({
   poolUuid: z.string(),
   volumes: z.array(volumeSchema),
   refreshedAt: z.string().nullable()
-})
-
-export const virtualMachineStreamTokenSchema = contractObject<VirtualMachineStreamToken>()({
-  token: z.string(),
-  expiresAt: z.string()
 })
 
 export const consoleSessionMintSchema = contractObject<VirtualMachineConsoleSessionMint>()({

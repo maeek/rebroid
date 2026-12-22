@@ -20,8 +20,8 @@ describe('dev edge rewrites', () => {
 
   it('sends each path to the same path on the orchestrator', () => {
     expect(devEdgeRewrites('http://orchestrator.test:4100/')).toContainEqual({
-      source: '/api/v1/virtual-machines/events/ws',
-      destination: 'http://orchestrator.test:4100/api/v1/virtual-machines/events/ws'
+      source: '/api/v1/events/ws',
+      destination: 'http://orchestrator.test:4100/api/v1/events/ws'
     })
     expect(devEdgeRewrites()).toContainEqual({
       source: '/console/vm/sessions/:path*',
@@ -31,6 +31,6 @@ describe('dev edge rewrites', () => {
 
   it('exposes none of the orchestrator API beyond the two event streams', () => {
     const apiSources = orchestratorSocketPaths.filter((source: string) => source.startsWith('/api/'))
-    expect(apiSources).toEqual(['/api/v1/automations/runs/events/ws', '/api/v1/virtual-machines/events/ws'])
+    expect(apiSources).toEqual(['/api/v1/automations/runs/events/ws', '/api/v1/events/ws'])
   })
 })

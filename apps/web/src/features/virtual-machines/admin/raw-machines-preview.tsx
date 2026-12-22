@@ -145,7 +145,6 @@ export const RawMachinesPreview = () => (
   <RawMachinesPageClient
     initialList={previewList}
     accounts={previewAccounts}
-    live={false}
   />
 )
 

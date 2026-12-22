@@ -89,7 +89,6 @@ const renderPage = (props: Partial<MachinePageProps> & { abilities?: VirtualMach
       isAdmin={abilities === admin}
       viewerUserId='ada'
       accounts={previewAccounts}
-      live={false}
       {...props}
     />,
     { wrapper: QueryClientWrapper }
@@ -176,7 +175,6 @@ describe('machine page frame', () => {
         views={machineViewsFor(admin, true)}
         isAdmin
         viewerUserId='ada'
-        live={false}
       >
         section
       </MachineFrame>

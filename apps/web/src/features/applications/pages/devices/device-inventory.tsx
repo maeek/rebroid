@@ -12,7 +12,6 @@ import { AppsListProvider } from '@/features/applications/list/components/apps-l
 import { AppsSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
 import { useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import { machineKinds, newMachineDestination, type MachineKindId } from '@/shared/model/machines/machine-kinds'
-import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DeviceGallery } from '@/shared/ui/app-icon/device-gallery'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
@@ -48,21 +47,12 @@ type Props = {
   virtualMachines: VirtualMachineInventory
   /** The kinds of machine the account may add. */
   addable: MachineKindId[]
-  /** Whether the live stream keeps virtual machine states current. Previews and tests turn it off. */
-  live?: boolean
-}
-export function DeviceInventory({ live = true, ...props }: Props) {
-  return (
-    <VirtualMachineEventsProvider enabled={live && props.virtualMachines.status !== 'hidden'}>
-      <DeviceInventoryContent {...props} />
-    </VirtualMachineEventsProvider>
-  )
 }
 const kindOrder = ['managed', 'external', 'vm'] as const
 /** The search parameter that holds each kind's page in list view. */
 const pageParams = { managed: 'page', external: 'externalPage', vm: 'vmPage' } as const
 const pageKeys = new Set<string>(Object.values(pageParams))
-function DeviceInventoryContent({ managed, external, externalError, virtualMachines, addable, openedAt }: Props) {
+export function DeviceInventory({ managed, external, externalError, virtualMachines, addable, openedAt }: Props) {
   const t = useTranslations('machines')
   const labels = useInventoryChoices()
   const router = useRouter()

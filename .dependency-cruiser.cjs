@@ -88,6 +88,7 @@ const vmDomainOrder = [
 ];
 const vmPlatformModules = [
   "browser-access",
+  "browser-events",
   "common",
   "config",
   "database",
@@ -123,7 +124,7 @@ const vmImportsOnlyPlatform = [
       pathNot: "(?:\\.spec\\.ts$|/testing/)",
     },
     to: {
-      path: "^apps/orchestrator/src/(?:health|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
+      path: "^apps/orchestrator/src/(?:browser-events|health|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
     },
   },
 ];
@@ -151,6 +152,7 @@ const kindsRegisterThemselves = [
     severity: "error",
     from: {
       path: orchestratorDomainPath([
+        "browser-events",
         "health",
         "logging",
         "metrics",

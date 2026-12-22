@@ -44,7 +44,6 @@ import {
   networkDhcpLeaseListSchema,
   storagePoolActionResponseSchema,
   storagePoolListSchema,
-  virtualMachineStreamTokenSchema,
   volumeListSchema
 } from './schemas'
 import type {
@@ -245,15 +244,6 @@ export const orchestratorVirtualMachinesClient = {
         fieldErrors: groupDefinitionErrors(refused)
       })
     }
-  },
-
-  /** A single-use token for the live stream, valid for the caller's scope. */
-  createEventStreamToken(caller: VirtualMachineCaller, signal?: AbortSignal) {
-    return request(
-      '/virtual-machines/events/token',
-      { method: 'POST', ...scoped(caller, signal) },
-      virtualMachineStreamTokenSchema
-    )
   },
 
   /** Host routes do not read the caller: the web app limits them to administrators. */

@@ -5,9 +5,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
+import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
-import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
@@ -81,7 +81,6 @@ export const RawMachinesPageClient = ({
   initialList,
   accounts = [],
   loading = false,
-  live = true,
   host,
   requestId
 }: {
@@ -90,20 +89,19 @@ export const RawMachinesPageClient = ({
   initialList?: VirtualMachineList
   accounts?: readonly VirtualMachineAccount[]
   loading?: boolean
-  /** Whether the page subscribes to the live stream. Previews turn it off. */
-  live?: boolean
   /** Set when the first read failed; the page shows the failure instead of an empty list. */
   requestId?: string
 }) => {
   const t = useTranslations('virtualMachines.admin.machines.page')
   const failed = !loading && !initialList
+  const live = useStreamLive()
   // The stream keeps this current; the server's read is what shows before its first snapshot.
   const { data: list = emptyList } = useQuery({
     queryKey: virtualMachineListQueryKey,
     queryFn: ({ signal }) => readVirtualMachines(signal),
     initialData: initialList,
     enabled: !loading,
-    staleTime: 60_000,
+    staleTime: live ? Infinity : 60_000,
     refetchOnWindowFocus: false
   })
   const refresh = useQueriesRefresh(refreshedQueries, list)
@@ -120,14 +118,12 @@ export const RawMachinesPageClient = ({
           description={t('loadFailureDescription')}
         />
       ) : (
-        <VirtualMachineEventsProvider enabled={live && !loading}>
-          <Content
-            list={list}
-            accounts={accounts}
-            loading={loading}
-            host={host}
-          />
-        </VirtualMachineEventsProvider>
+        <Content
+          list={list}
+          accounts={accounts}
+          loading={loading}
+          host={host}
+        />
       )}
     </VmInventoryPage>
   )

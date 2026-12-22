@@ -8,7 +8,8 @@ import { userService } from '@/server/auth/user'
 import { listActiveAccountSessions } from '@/server/persistence/account-sessions-repository'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { createTestSessionIdentity } from '@/test/test-administrator'
-import { revokeSelectedAccountSessionsAction } from './revoke-account-sessions-action'
+import { revokeViewerSessionsForUsers } from '../revoke-viewer-sessions'
+import { revokeAccountSessionsAction, revokeSelectedAccountSessionsAction } from './revoke-account-sessions-action'
 
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
@@ -23,6 +24,20 @@ vi.mock('@/server/users/revoke-viewer-sessions', () => ({
 
 let directory: string
 
+const signIn = async (sessions: number) => {
+  const user = await userService.completeRequiredPasswordChange(
+    'admin',
+    'initial-admin-password',
+    'replacement-admin-password'
+  )
+  const [current, ...others] = Array.from({ length: sessions }, () => createTestSessionIdentity(user))
+  vi.mocked(getCurrentUser).mockResolvedValue(user as never)
+  vi.mocked(getCurrentSessionIdentity).mockResolvedValue(current)
+  vi.mocked(revokeViewerSessionsForUsers).mockReset().mockResolvedValue(undefined)
+  vi.mocked(recordAuditEvent).mockClear()
+  return { user, current, others }
+}
+
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'rebroid-revoke-sessions-'))
   vi.stubEnv('WEB_DATABASE_PATH', join(directory, 'web.sqlite'))
@@ -36,14 +51,11 @@ afterEach(async () => {
 })
 
 it('ends the chosen sessions and never the current one', async () => {
-  const user = await userService.completeRequiredPasswordChange(
-    'admin',
-    'initial-admin-password',
-    'replacement-admin-password'
-  )
-  const [current, second, third, kept] = Array.from({ length: 4 }, () => createTestSessionIdentity(user))
-  vi.mocked(getCurrentUser).mockResolvedValue(user as never)
-  vi.mocked(getCurrentSessionIdentity).mockResolvedValue(current)
+  const {
+    user,
+    current,
+    others: [second, third, kept]
+  } = await signIn(4)
 
   await expect(
     revokeSelectedAccountSessionsAction([second.sessionId, current.sessionId, third.sessionId])
@@ -61,4 +73,43 @@ it('ends the chosen sessions and never the current one', async () => {
       .toSorted()
   ).toEqual([current.sessionId, kept.sessionId].toSorted())
   expect(recordAuditEvent).toHaveBeenCalledTimes(2)
+  // Once for all of them, after the last one ended.
+  expect(revokeViewerSessionsForUsers).toHaveBeenCalledExactlyOnceWith([user.id], expect.any(AbortSignal), 'events')
+})
+
+it.each([['one session', (id: string) => id] as const, ['all other sessions', () => null] as const])(
+  'closes the live streams of the account after ending %s',
+  async (_, choose) => {
+    const { user, current, others } = await signIn(2)
+    vi.mocked(revokeViewerSessionsForUsers).mockImplementation(() => {
+      expect(listActiveAccountSessions(user.id).map(session => session.id)).toEqual([current.sessionId])
+      return Promise.resolve()
+    })
+
+    await expect(revokeAccountSessionsAction({ sessionId: choose(others[0].sessionId) })).resolves.toMatchObject({
+      ok: true,
+      data: 1
+    })
+    expect(revokeViewerSessionsForUsers).toHaveBeenCalledExactlyOnceWith([user.id], expect.any(AbortSignal), 'events')
+  }
+)
+
+it('leaves the live streams alone when no session ended', async () => {
+  const { current } = await signIn(1)
+  await expect(revokeAccountSessionsAction({ sessionId: current.sessionId })).resolves.toMatchObject({
+    ok: true,
+    data: 0
+  })
+  await revokeSelectedAccountSessionsAction([current.sessionId])
+  expect(revokeViewerSessionsForUsers).not.toHaveBeenCalled()
+})
+
+it('ends the session even when its live streams could not be closed', async () => {
+  const { user, current, others } = await signIn(2)
+  vi.mocked(revokeViewerSessionsForUsers).mockRejectedValue(new Error('unavailable'))
+  await expect(revokeAccountSessionsAction({ sessionId: others[0].sessionId })).resolves.toMatchObject({
+    ok: true,
+    data: 1
+  })
+  expect(listActiveAccountSessions(user.id).map(session => session.id)).toEqual([current.sessionId])
 })

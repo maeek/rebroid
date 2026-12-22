@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getBff } from '@/lib/http/bff'
+import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { hostConsolesQueryKey, virtualMachineHostsQueryKey } from './host-model'
@@ -22,12 +23,12 @@ const waitingForConnection = (host: VirtualMachineHost) =>
   (host.state.state === 'unreachable' && host.state.reason?.code === 'authentication-failed')
 
 /**
- * The hosts, from the server render first. While the feature is on, the live stream tells when a host's state moved
- * and the list is read again, so it polls only while a host waits to connect; the feature being off leaves the stream
- * unavailable, so the list polls instead.
+ * The hosts, from the server render first. The live stream tells when a host's state moved and the list is read
+ * again, so it polls only while a host waits to connect. While the feature is off or the stream is down, it polls.
  */
-export const useLiveHosts = (initialHosts: VirtualMachineHost[], streamed: boolean) => {
+export const useLiveHosts = (initialHosts: VirtualMachineHost[], featureEnabled: boolean) => {
   const queryClient = useQueryClient()
+  const streamed = useStreamLive() && featureEnabled
   const hosts = useQuery({
     queryKey: virtualMachineHostsQueryKey,
     queryFn: ({ signal }) => getBff<VirtualMachineHost[]>('/api/bff/virtual-machines/hosts', signal),
@@ -41,7 +42,7 @@ export const useLiveHosts = (initialHosts: VirtualMachineHost[], streamed: boole
   const stream = useQuery({
     queryKey: virtualMachineListQueryKey,
     queryFn: ({ signal }) => readVirtualMachines(signal),
-    enabled: streamed,
+    enabled: featureEnabled,
     staleTime: Infinity,
     refetchOnWindowFocus: false
   })
@@ -62,9 +63,10 @@ export const useLiveHosts = (initialHosts: VirtualMachineHost[], streamed: boole
 /** The console channel of one host. Only SSH hosts have one that can fail apart from the host, so only they read it. */
 export const useHostConsole = (
   host: VirtualMachineHost | undefined,
-  streamed: boolean,
+  featureEnabled: boolean,
   initialConsoles?: HostConsoleStates
 ) => {
+  const streamed = useStreamLive() && featureEnabled
   const consoles = useQuery({
     queryKey: hostConsolesQueryKey,
     queryFn: ({ signal }) => getBff<HostConsoleStates>('/api/bff/virtual-machines/host-consoles', signal),

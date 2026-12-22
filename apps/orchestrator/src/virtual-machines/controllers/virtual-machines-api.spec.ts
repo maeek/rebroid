@@ -1,6 +1,5 @@
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import { PulseHistoryService } from '../pulses/pulse-history.service';
-import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
@@ -28,12 +27,10 @@ import { newRecord } from '../metadata/machine-metadata.rules';
 import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import { MachineMetadataStore } from '../metadata/machine-metadata.store';
 import { openMetadataDatabase } from '../testing/metadata-database';
-import { VirtualMachineEventStreamService } from '../stream/virtual-machine-event-stream.service';
 import { HostInventoryController } from './host-inventory.controller';
 import { HostsController } from './hosts.controller';
 import { MachineOwnersController } from './machine-owners.controller';
 import { MachinesController } from './machines.controller';
-import { VirtualMachineEventsController } from './events.controller';
 import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
@@ -45,11 +42,7 @@ const admin = { 'x-rebroid-vm-user': 'admin', 'x-rebroid-vm-scope': 'all' };
 const alice = { 'x-rebroid-vm-user': 'alice' };
 const bob = { 'x-rebroid-vm-user': 'bob', 'x-rebroid-vm-scope': 'owner' };
 
-const gatedControllers = [
-  MachinesController,
-  HostInventoryController,
-  VirtualMachineEventsController,
-];
+const gatedControllers = [MachinesController, HostInventoryController];
 
 /** A valid body for the routes that take one. */
 const bodyOf = (url: string) => {
@@ -124,8 +117,6 @@ describe('virtual machines read API', () => {
       ],
       providers: [
         InventoryReadModel,
-        VirtualMachineEventStreamService,
-        ConsoleAutomationState,
         { provide: LIBVIRT_HOSTS, useValue: inMemoryHostsPort(fake) },
         { provide: LIBVIRT_INVENTORY, useValue: fake.inventoryPort },
         { provide: LIBVIRT_INVENTORY_EVENTS, useValue: fake.eventsPort },
@@ -717,7 +708,7 @@ describe('virtual machines read API', () => {
   });
 
   describe('feature guard', () => {
-    it('covers every route of the read API and the stream token', () => {
+    it('covers every route of the read API', () => {
       const routes = gatedControllers.flatMap(routesOf);
 
       expect(
@@ -735,7 +726,6 @@ describe('virtual machines read API', () => {
           `GET /virtual-machines/hosts/a/storage-pools/${images.uuid}/volumes`,
           `PUT /virtual-machines/hosts/a/machines/${web.uuid}/metadata`,
           `PUT /virtual-machines/hosts/a/machines/${web.uuid}/owner`,
-          `POST /virtual-machines/events/token`,
         ].sort(),
       );
     });

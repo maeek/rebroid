@@ -43,6 +43,7 @@ async function bootstrap() {
     .addTag('platform-security-audit')
     .addTag('settings')
     .addTag('features')
+    .addTag('events')
     .addTag('health')
     .addApiKey(
       {

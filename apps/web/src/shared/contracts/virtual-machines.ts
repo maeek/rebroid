@@ -132,16 +132,8 @@ export type VirtualMachineMetadataInput = OrchestratorApiSchemas['UpdateMachineM
 /** The lifecycle actions the orchestrator's action route takes. */
 export type VirtualMachineLifecycleAction = 'start' | 'shutdown' | 'force-off' | 'reboot' | 'reset' | 'pause' | 'resume'
 
-export type VirtualMachineStreamToken = OrchestratorApiSchemas['VirtualMachineStreamTokenDto']
 export type VirtualMachineStreamEvent = OrchestratorApiSchemas['VirtualMachineStreamEventDto']
-export type VirtualMachineStreamMessage = OrchestratorApiSchemas['VirtualMachineStreamMessageDto']
 export type ConsoleAutomation = OrchestratorApiSchemas['ConsoleAutomationDto']
-
-/**
- * What the BFF hands the browser for the live stream: an absolute `wss://` URL that opens it, and the token in that
- * URL, which renews an open one instead. Either use spends the token.
- */
-export type VirtualMachineEventStream = { streamUrl: string; token: string }
 
 /** What the orchestrator mints for a console: the session's path on the public host, with what it allows. */
 export type VirtualMachineConsoleSessionMint = OrchestratorApiSchemas['ConsoleSessionDto']

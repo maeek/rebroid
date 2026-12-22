@@ -40,7 +40,7 @@ describe('user MFA service', () => {
     vi.setSystemTime(59_000)
 
     const { recoveryCodes } = await userService.confirmMfaSetup(user.id, '287082')
-    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([user.id], expect.any(AbortSignal), 'vm-console')
+    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([user.id], expect.any(AbortSignal), 'events')
 
     await expect(userService.verifyPrimaryCredentials('user', 'replacement-password')).resolves.toMatchObject({
       mfaRequired: true

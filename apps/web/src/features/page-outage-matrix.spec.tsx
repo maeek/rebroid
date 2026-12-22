@@ -66,9 +66,6 @@ vi.mock('@/server/orchestrator/features', async importOriginal => ({
   ...(await importOriginal<typeof import('@/server/orchestrator/features')>()),
   loadFeatureFlags: machines.flags
 }))
-vi.mock('@/shared/model/virtual-machines/virtual-machine-event-stream', () => ({
-  startVirtualMachineStream: () => () => undefined
-}))
 vi.mock('@/server/recent-apps/store', () => ({ listStoredRecentApps: () => [] }))
 vi.mock('@/server/orchestrator/current-user', () => ({
   getCurrentUserContext: () => Promise.resolve({ permissions: { 'applications:create': true } })

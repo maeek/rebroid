@@ -13537,51 +13537,6 @@
         ]
       }
     },
-    "/api/v1/virtual-machines/events/token": {
-      "post": {
-        "operationId": "VirtualMachineEventsController_createToken",
-        "parameters": [
-          {
-            "name": "x-rebroid-vm-user",
-            "in": "header",
-            "description": "The calling user, set by the trusted web service.",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "x-rebroid-vm-scope",
-            "in": "header",
-            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "all",
-                "owner"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VirtualMachineStreamTokenDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "A single-use token for the WebSocket at /api/v1/virtual-machines/events/ws, valid for the caller’s scope. The stream ends when the token’s lifetime does, unless a new token renews it.",
-        "tags": [
-          "virtual-machines"
-        ]
-      }
-    },
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/sessions": {
       "post": {
         "operationId": "VmConsoleSessionsController_create",
@@ -14592,6 +14547,63 @@
         "summary": "Deletes a template. Machines made from it stay. Forbidden outside the `all` scope.",
         "tags": [
           "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/events/token": {
+      "post": {
+        "operationId": "BrowserEventsController_createToken",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBrowserEventsTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserEventsTokenDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A single-use token that opens or renews the live stream of one browser tab for 60 seconds.",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/revoke": {
+      "post": {
+        "operationId": "BrowserEventsController_revoke",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeBrowserEventsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Close the live streams of the supplied accounts and drop their unused tokens.",
+        "tags": [
+          "events"
         ]
       }
     },
@@ -16389,6 +16401,10 @@
     },
     {
       "name": "features",
+      "description": ""
+    },
+    {
+      "name": "events",
       "description": ""
     },
     {
@@ -25437,6 +25453,103 @@
           "osIcon"
         ]
       },
+      "ConsoleAutomationDto": {
+        "type": "object",
+        "properties": {
+          "automation": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "active"
+            ],
+            "description": "`active` while an automation holds the console and its resolution: viewers cannot resize it."
+          },
+          "viewerInput": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "block"
+            ],
+            "description": "`block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle."
+          }
+        },
+        "required": [
+          "automation",
+          "viewerInput"
+        ]
+      },
+      "VirtualMachineConsoleStateDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          },
+          "console": {
+            "$ref": "#/components/schemas/ConsoleAutomationDto"
+          }
+        },
+        "required": [
+          "hostId",
+          "uuid",
+          "console"
+        ]
+      },
+      "VirtualMachineStreamEventDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "snapshot",
+              "host",
+              "host-machines",
+              "machine",
+              "machine-removed",
+              "console"
+            ]
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostReadStatusDto"
+            }
+          },
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "machines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineSummaryDto"
+            }
+          },
+          "machine": {
+            "$ref": "#/components/schemas/MachineSummaryDto"
+          },
+          "consoles": {
+            "description": "In a snapshot: the machines whose console an automation holds. Absent when none does.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VirtualMachineConsoleStateDto"
+            }
+          },
+          "console": {
+            "$ref": "#/components/schemas/ConsoleAutomationDto"
+          },
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
       "MachineListDto": {
         "type": "object",
         "properties": {
@@ -27553,31 +27666,6 @@
         "required": [
           "state",
           "reason"
-        ]
-      },
-      "ConsoleAutomationDto": {
-        "type": "object",
-        "properties": {
-          "automation": {
-            "type": "string",
-            "enum": [
-              "idle",
-              "active"
-            ],
-            "description": "`active` while an automation holds the console and its resolution: viewers cannot resize it."
-          },
-          "viewerInput": {
-            "type": "string",
-            "enum": [
-              "allow",
-              "block"
-            ],
-            "description": "`block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle."
-          }
-        },
-        "required": [
-          "automation",
-          "viewerInput"
         ]
       },
       "MachineConsoleInfoDto": {
@@ -30506,118 +30594,6 @@
           "count"
         ]
       },
-      "VirtualMachineConsoleStateDto": {
-        "type": "object",
-        "properties": {
-          "hostId": {
-            "type": "string"
-          },
-          "uuid": {
-            "type": "string"
-          },
-          "console": {
-            "$ref": "#/components/schemas/ConsoleAutomationDto"
-          }
-        },
-        "required": [
-          "hostId",
-          "uuid",
-          "console"
-        ]
-      },
-      "VirtualMachineStreamEventDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "snapshot",
-              "host",
-              "host-machines",
-              "machine",
-              "machine-removed",
-              "console"
-            ]
-          },
-          "hosts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/HostReadStatusDto"
-            }
-          },
-          "host": {
-            "$ref": "#/components/schemas/HostReadStatusDto"
-          },
-          "machines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MachineSummaryDto"
-            }
-          },
-          "machine": {
-            "$ref": "#/components/schemas/MachineSummaryDto"
-          },
-          "consoles": {
-            "description": "In a snapshot: the machines whose console an automation holds. Absent when none does.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VirtualMachineConsoleStateDto"
-            }
-          },
-          "console": {
-            "$ref": "#/components/schemas/ConsoleAutomationDto"
-          },
-          "hostId": {
-            "type": "string"
-          },
-          "uuid": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "VirtualMachineStreamMessageDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "event",
-              "heartbeat"
-            ]
-          },
-          "event": {
-            "$ref": "#/components/schemas/VirtualMachineStreamEventDto"
-          },
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "type"
-        ]
-      },
-      "VirtualMachineStreamTokenDto": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "description": "Single-use token for the WebSocket at /api/v1/virtual-machines/events/ws?token=..."
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When the token stops working. A stream it opened or renewed ends then too, unless it was sent `{\"type\":\"renew\",\"token\":\"...\"}` with a new token before."
-          }
-        },
-        "required": [
-          "token",
-          "expiresAt"
-        ]
-      },
       "ConsoleCapabilitiesDto": {
         "type": "object",
         "properties": {
@@ -31790,6 +31766,112 @@
           "hostId",
           "recipe",
           "enabled"
+        ]
+      },
+      "BrowserEventFrameDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "event",
+              "heartbeat"
+            ]
+          },
+          "event": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "CreateBrowserEventsTokenDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "owner"
+            ],
+            "description": "`all` for administrators; `owner` limits the stream to what the account owns."
+          },
+          "feeds": {
+            "type": "array",
+            "description": "The features whose feeds the account may receive, whether or not they are on.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "feature.docker",
+                "feature.android",
+                "feature.ocr",
+                "feature.firewall",
+                "feature.egress-gateways",
+                "feature.image-builder",
+                "feature.display-virtual",
+                "feature.ai",
+                "feature.workflows",
+                "feature.resource-quota",
+                "feature.external-devices",
+                "feature.display-webrtc",
+                "feature.virtual-machines"
+              ]
+            }
+          }
+        },
+        "required": [
+          "userId",
+          "scope",
+          "feeds"
+        ]
+      },
+      "BrowserEventsTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Single-use token: it opens the WebSocket at /api/v1/events/ws?token=..., or renews an open one that is sent `{\"type\":\"renew\",\"token\":\"...\"}`."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the token stops working. The stream it opened or renewed ends then too, unless it was renewed again."
+          }
+        },
+        "required": [
+          "token",
+          "expiresAt"
+        ]
+      },
+      "RevokeBrowserEventsDto": {
+        "type": "object",
+        "properties": {
+          "ownerUserIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 256,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "Accounts whose streams close and whose unused tokens stop."
+          }
+        },
+        "required": [
+          "ownerUserIds"
         ]
       },
       "StartRestorePreflightDto": {

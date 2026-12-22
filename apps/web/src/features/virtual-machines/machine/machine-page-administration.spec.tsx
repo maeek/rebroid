@@ -156,7 +156,6 @@ const AdministratorPage = (props: Partial<MachinePageProps>) => (
     isAdmin
     viewerUserId='root'
     accounts={previewAccounts}
-    live={false}
     {...props}
   />
 )

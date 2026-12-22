@@ -3366,23 +3366,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/virtual-machines/events/token": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** A single-use token for the WebSocket at /api/v1/virtual-machines/events/ws, valid for the caller’s scope. The stream ends when the token’s lifetime does, unless a new token renews it. */
-        post: operations["VirtualMachineEventsController_createToken"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/sessions": {
         parameters: {
             query?: never;
@@ -3619,6 +3602,40 @@ export interface paths {
         post?: never;
         /** Deletes a template. Machines made from it stay. Forbidden outside the `all` scope. */
         delete: operations["MachineTemplatesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A single-use token that opens or renews the live stream of one browser tab for 60 seconds. */
+        post: operations["BrowserEventsController_createToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the live streams of the supplied accounts and drop their unused tokens. */
+        post: operations["BrowserEventsController_revoke"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7066,6 +7083,36 @@ export interface components {
             osIcon: "linux" | "ubuntu" | "debian" | "fedora" | "redhat" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
             warning?: components["schemas"]["InventoryWarningDto"];
         };
+        ConsoleAutomationDto: {
+            /**
+             * @description `active` while an automation holds the console and its resolution: viewers cannot resize it.
+             * @enum {string}
+             */
+            automation: "idle" | "active";
+            /**
+             * @description `block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.
+             * @enum {string}
+             */
+            viewerInput: "allow" | "block";
+        };
+        VirtualMachineConsoleStateDto: {
+            hostId: string;
+            uuid: string;
+            console: components["schemas"]["ConsoleAutomationDto"];
+        };
+        VirtualMachineStreamEventDto: {
+            /** @enum {string} */
+            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed" | "console";
+            hosts?: components["schemas"]["HostReadStatusDto"][];
+            host?: components["schemas"]["HostReadStatusDto"];
+            machines?: components["schemas"]["MachineSummaryDto"][];
+            machine?: components["schemas"]["MachineSummaryDto"];
+            /** @description In a snapshot: the machines whose console an automation holds. Absent when none does. */
+            consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
+            console?: components["schemas"]["ConsoleAutomationDto"];
+            hostId?: string;
+            uuid?: string;
+        };
         MachineListDto: {
             hosts: components["schemas"]["HostReadStatusDto"][];
             /** @description The machines the caller may see, on every host. */
@@ -7592,18 +7639,6 @@ export interface components {
              * @enum {string|null}
              */
             reason: "no-channel" | "spice-agent-channel" | "host-too-old" | "copypaste-off" | null;
-        };
-        ConsoleAutomationDto: {
-            /**
-             * @description `active` while an automation holds the console and its resolution: viewers cannot resize it.
-             * @enum {string}
-             */
-            automation: "idle" | "active";
-            /**
-             * @description `block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.
-             * @enum {string}
-             */
-            viewerInput: "allow" | "block";
         };
         MachineConsoleInfoDto: {
             vnc: components["schemas"]["ConsoleVncDto"];
@@ -8329,40 +8364,6 @@ export interface components {
             /** @description How many filesystems the guest agent froze or thawed. */
             count: number;
         };
-        VirtualMachineConsoleStateDto: {
-            hostId: string;
-            uuid: string;
-            console: components["schemas"]["ConsoleAutomationDto"];
-        };
-        VirtualMachineStreamEventDto: {
-            /** @enum {string} */
-            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed" | "console";
-            hosts?: components["schemas"]["HostReadStatusDto"][];
-            host?: components["schemas"]["HostReadStatusDto"];
-            machines?: components["schemas"]["MachineSummaryDto"][];
-            machine?: components["schemas"]["MachineSummaryDto"];
-            /** @description In a snapshot: the machines whose console an automation holds. Absent when none does. */
-            consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
-            console?: components["schemas"]["ConsoleAutomationDto"];
-            hostId?: string;
-            uuid?: string;
-        };
-        VirtualMachineStreamMessageDto: {
-            /** @enum {string} */
-            type: "event" | "heartbeat";
-            event?: components["schemas"]["VirtualMachineStreamEventDto"];
-            /** Format: date-time */
-            at?: string;
-        };
-        VirtualMachineStreamTokenDto: {
-            /** @description Single-use token for the WebSocket at /api/v1/virtual-machines/events/ws?token=... */
-            token: string;
-            /**
-             * Format: date-time
-             * @description When the token stops working. A stream it opened or renewed ends then too, unless it was sent `{"type":"renew","token":"..."}` with a new token before.
-             */
-            expiresAt: string;
-        };
         ConsoleCapabilitiesDto: {
             /** @description Send keyboard and pointer input. */
             control: boolean;
@@ -8683,6 +8684,38 @@ export interface components {
             recipe: components["schemas"]["MachineRecipeDto"];
             maxPerUser?: number | null;
             enabled: boolean;
+        };
+        BrowserEventFrameDto: {
+            /** @enum {string} */
+            type: "ready" | "event" | "heartbeat";
+            event?: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            at?: string;
+        };
+        CreateBrowserEventsTokenDto: {
+            userId: string;
+            /**
+             * @description `all` for administrators; `owner` limits the stream to what the account owns.
+             * @enum {string}
+             */
+            scope: "all" | "owner";
+            /** @description The features whose feeds the account may receive, whether or not they are on. */
+            feeds: ("feature.docker" | "feature.android" | "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
+        };
+        BrowserEventsTokenDto: {
+            /** @description Single-use token: it opens the WebSocket at /api/v1/events/ws?token=..., or renews an open one that is sent `{"type":"renew","token":"..."}`. */
+            token: string;
+            /**
+             * Format: date-time
+             * @description When the token stops working. The stream it opened or renewed ends then too, unless it was renewed again.
+             */
+            expiresAt: string;
+        };
+        RevokeBrowserEventsDto: {
+            /** @description Accounts whose streams close and whose unused tokens stop. */
+            ownerUserIds: string[];
         };
         StartRestorePreflightDto: {
             /** @example rebroid-backup-20261213T100000Z.zip */
@@ -16302,30 +16335,6 @@ export interface operations {
             };
         };
     };
-    VirtualMachineEventsController_createToken: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VirtualMachineStreamTokenDto"];
-                };
-            };
-        };
-    };
     VmConsoleSessionsController_create: {
         parameters: {
             query?: never;
@@ -16791,6 +16800,50 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BrowserEventsController_createToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBrowserEventsTokenDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrowserEventsTokenDto"];
+                };
+            };
+        };
+    };
+    BrowserEventsController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeBrowserEventsDto"];
+            };
+        };
         responses: {
             204: {
                 headers: {

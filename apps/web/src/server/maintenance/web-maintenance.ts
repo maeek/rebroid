@@ -8,6 +8,7 @@ import {
   listDueWebMaintenance,
   markViewerRevocationComplete,
   retryWebMaintenance,
+  type ViewerRevocationKind,
   type WebMaintenanceJob
 } from '@/server/persistence/web-maintenance-repository'
 import { clearVirtualMachineOwners } from '@/server/users/clear-virtual-machine-owners'
@@ -26,13 +27,10 @@ const state: MaintenanceState = (runtime.rebroidWebMaintenance ??= { active: new
 const finishJob = async (job: WebMaintenanceJob) => {
   const signal = AbortSignal.timeout(20_000)
   if (job.kind !== 'viewer-revocation') return cleanDeletedApplicationMetadata(job, signal)
-  const revoke = async (kind: 'managed' | 'external' | 'vm-console') => {
+  const revoke = async (kind: ViewerRevocationKind) => {
     if (job.completed.includes(kind)) return
-    if (kind === 'managed') await revokeViewerSessionsForUsers(job.userIds, signal)
-    if (kind === 'external' && externalDevicesConfigured()) {
+    if (kind !== 'external' || externalDevicesConfigured())
       await revokeViewerSessionsForUsers(job.userIds, signal, kind)
-    }
-    if (kind === 'vm-console') await revokeViewerSessionsForUsers(job.userIds, signal, kind)
     markViewerRevocationComplete(job.id, kind)
   }
   const clearVirtualMachines = async () => {
@@ -44,6 +42,7 @@ const finishJob = async (job: WebMaintenanceJob) => {
     revoke('managed'),
     revoke('external'),
     revoke('vm-console'),
+    revoke('events'),
     clearVirtualMachines()
   ])
   const failure = results.find(result => result.status === 'rejected')

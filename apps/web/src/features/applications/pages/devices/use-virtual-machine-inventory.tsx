@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
+import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import {
   isVirtualMachineHostCurrent,
   toVirtualMachineListItems,
@@ -61,12 +62,16 @@ export function useVirtualMachineInventory({
     initialData: ready?.list,
     initialDataUpdatedAt: ready?.loadedAt
   })
-  useEffect(() => {
+  const live = useStreamLive()
+  const seed = useEffectEvent(() => {
     if (!ready) return
     const cached = queryClient.getQueryState(virtualMachineListQueryKey)
+    // Nothing is newer than the live list. Its time is this clock's and the read's is the server's, which may be ahead.
+    if (cached?.data && live) return
     if (!cached?.dataUpdatedAt || cached.dataUpdatedAt < ready.loadedAt)
       queryClient.setQueryData(virtualMachineListQueryKey, ready.list, { updatedAt: ready.loadedAt })
-  }, [ready, queryClient])
+  })
+  useEffect(() => seed(), [ready])
   const shown = inventory.status !== 'hidden'
   const abilities = shown ? inventory.abilities : null
   const list = shown ? data : undefined
