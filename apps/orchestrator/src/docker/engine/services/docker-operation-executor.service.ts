@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import Dockerode from 'dockerode';
 import { setTimeout as delay } from 'node:timers/promises';
+import { connectionNeverMade } from '../../../common/errors/connection-never-made';
+import { markEngineUnavailable } from '../../../common/errors/engine-unavailable';
 import { DockerMutationQueue } from '../utils/docker-mutation-queue';
 import { DockerOperationQueue } from '../utils/docker-operation-queue';
 import { dockerOperationScope } from '../utils/docker-operation-scope';
@@ -91,17 +93,25 @@ export class DockerOperationExecutor {
           deadline: timeout,
         });
         const signal = execution.signal;
-        return this.observe('read', operationName, description, () =>
-          settleOnAbort(
-            this.retryTransient(
-              () => operation(signal),
-              description,
-              operationName,
+        try {
+          return await this.observe('read', operationName, description, () =>
+            settleOnAbort(
+              this.retryTransient(
+                () => operation(signal),
+                description,
+                operationName,
+                signal,
+              ),
               signal,
             ),
-            signal,
-          ),
-        );
+          );
+        } catch (error) {
+          // A caller that gave up says nothing about the engine.
+          const timedOut = error === signal.reason && !scope.signal.aborted;
+          if (timedOut || this.errors.isTransientDockerTransportError(error))
+            markEngineUnavailable(error);
+          throw error;
+        }
       }, options);
     } finally {
       execution?.dispose();
@@ -286,15 +296,20 @@ export class DockerOperationExecutor {
       error instanceof DockerLongOperationTimeoutError ||
       error instanceof OperationDeadlineExceededError,
   ) {
-    return this.metrics.observe(
-      className,
-      operationName,
-      description,
-      this.transport,
-      this.slowRequestWarningMs,
-      isTimeout,
-      operation,
-    );
+    try {
+      return await this.metrics.observe(
+        className,
+        operationName,
+        description,
+        this.transport,
+        this.slowRequestWarningMs,
+        isTimeout,
+        operation,
+      );
+    } catch (error) {
+      if (connectionNeverMade(error)) markEngineUnavailable(error);
+      throw error;
+    }
   }
 
   private async retryTransient<T>(

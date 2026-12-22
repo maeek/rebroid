@@ -4,6 +4,7 @@ import {
   OperationDeadline,
   OperationDeadlineExceededError,
 } from '../../../common/operation-deadline';
+import { isEngineUnavailable } from '../../../common/errors/engine-unavailable';
 import { dockerResource } from '../utils/docker-mutation-queue';
 import { DockerErrorClassifier } from './docker-error-classifier.service';
 import type { DockerMetricsObserver } from './docker-metrics-observer.service';
@@ -183,6 +184,89 @@ describe(DockerOperationExecutor.name, () => {
       expect(forwarded?.aborted).toBe(true);
       await expect(next).resolves.toBe('next');
       expect(queued()).toBe(0);
+    });
+  });
+
+  describe('engine availability', () => {
+    const rejected = (operation: Promise<unknown>) =>
+      operation.then(
+        () => {
+          throw new Error('Expected a rejection.');
+        },
+        (error: unknown) => error,
+      );
+    const notConnected = (code: string, syscall = 'connect') =>
+      Object.assign(new Error(`${syscall} ${code}`), { code, syscall });
+
+    it.each([
+      ['a missing socket', notConnected('ENOENT')],
+      ['a refused connection', notConnected('ECONNREFUSED')],
+      ['an unknown host', notConnected('ENOTFOUND', 'getaddrinfo')],
+      [
+        'every address of a name refusing',
+        new AggregateError([
+          notConnected('ECONNREFUSED'),
+          notConnected('ECONNREFUSED'),
+        ]),
+      ],
+    ])('marks %s on every kind of operation', async (_name, error) => {
+      const { executor } = setup();
+      const fail = () => Promise.reject(error);
+      for (const operation of [
+        () => executor.read(fail),
+        () => executor.readStats(fail),
+        () => executor.mutate(fail),
+        () => executor.longOperation('pull', 'Pull', docker, fail),
+      ]) {
+        // The same object: callers read its class, code and message.
+        expect(await rejected(operation())).toBe(error);
+      }
+      expect(isEngineUnavailable(error)).toBe(true);
+    });
+
+    it('marks a reset only on a read, because a reset change may have been made', async () => {
+      jest.useFakeTimers();
+      const { executor } = setup();
+      const changed = transient();
+      expect(
+        await rejected(executor.mutate(() => Promise.reject(changed))),
+      ).toBe(changed);
+      expect(isEngineUnavailable(changed)).toBe(false);
+
+      const read = rejected(executor.read(() => Promise.reject(transient())));
+      await jest.advanceTimersByTimeAsync(1_000);
+      expect(isEngineUnavailable(await read)).toBe(true);
+    });
+
+    it('marks its own read timeout, not a deadline or cancellation of the caller', async () => {
+      jest.useFakeTimers();
+      const { executor } = setup();
+      const silent = () => new Promise<never>(() => undefined);
+      const controller = new AbortController();
+      const own = rejected(executor.read(silent));
+      const deadline = rejected(
+        executor.read(silent, 'Docker read', {
+          deadline: new OperationDeadline(1_000),
+        }),
+      );
+      const cancelled = rejected(
+        executor.read(silent, 'Docker read', { signal: controller.signal }),
+      );
+      controller.abort(new Error('cancelled'));
+
+      await jest.advanceTimersByTimeAsync(30_000);
+      expect(isEngineUnavailable(await own)).toBe(true);
+      expect(isEngineUnavailable(await deadline)).toBe(false);
+      expect(isEngineUnavailable(await cancelled)).toBe(false);
+    });
+
+    it('does not mark an answer from the engine', async () => {
+      const { executor } = setup();
+      const missing = Object.assign(new Error('gone'), { statusCode: 404 });
+      expect(await rejected(executor.read(() => Promise.reject(missing)))).toBe(
+        missing,
+      );
+      expect(isEngineUnavailable(missing)).toBe(false);
     });
   });
 

@@ -34,7 +34,9 @@ describe('Docker resource inventory and stats', () => {
       engine,
       new DockerInventoryService(engine),
     );
-    const service = new SystemResourcesService(resources);
+    const service = new SystemResourcesService(resources, {
+      isInstalled: () => true,
+    } as never);
 
     await Promise.all([
       service.getUsage(),
@@ -220,6 +222,7 @@ describe('Docker resource inventory and stats', () => {
         engine,
         new DockerInventoryService(engine),
       ),
+      { isInstalled: () => true } as never,
     );
 
     const overview = service.getUsage();

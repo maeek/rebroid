@@ -5,6 +5,14 @@ import {
   DOCKER_RESOURCE_RUNTIME,
   type DockerResourceRuntimePort,
 } from '../docker/contracts/docker-resource-runtime.port';
+import { readEngine } from '../docker/contracts/engine-read';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+
+const unknownCapacity = {
+  memoryBytes: null,
+  cpuCores: null,
+  dockerRootDir: null,
+};
 
 @Injectable()
 export class SystemResourcesService {
@@ -18,6 +26,7 @@ export class SystemResourcesService {
   constructor(
     @Inject(DOCKER_RESOURCE_RUNTIME)
     private readonly docker: DockerResourceRuntimePort,
+    private readonly features: FeatureFlagsService,
   ) {}
 
   /**
@@ -40,10 +49,13 @@ export class SystemResourcesService {
   }
 
   private async collectUsage() {
-    const [hostCapacity, containers] = await Promise.all([
-      this.docker.hostCapacity(),
-      this.docker.listManagedContainers(),
-    ]);
+    const { data, unavailable } = await readEngine(this.features, () =>
+      Promise.all([
+        this.docker.hostCapacity(),
+        this.docker.listManagedContainers(),
+      ]),
+    );
+    const [hostCapacity, containers] = data ?? [unknownCapacity, []];
     const running = containers.filter(
       (container) => container.state === 'running',
     ).length;
@@ -67,15 +79,20 @@ export class SystemResourcesService {
       containerStatsCollectedAt: managedContainerResourceUsage.collectedAt,
       containerStatsSampled: managedContainerResourceUsage.sampledContainers,
       containers,
+      ...(unavailable && { unavailable }),
     };
   }
 
   async getCapacity() {
-    const hostCapacity = await this.docker.hostCapacity();
+    const { data = unknownCapacity, unavailable } = await readEngine(
+      this.features,
+      () => this.docker.hostCapacity(),
+    );
 
     return {
-      hostMemoryBytes: hostCapacity.memoryBytes,
-      hostCpuCores: hostCapacity.cpuCores,
+      hostMemoryBytes: data.memoryBytes,
+      hostCpuCores: data.cpuCores,
+      ...(unavailable && { unavailable }),
     };
   }
 

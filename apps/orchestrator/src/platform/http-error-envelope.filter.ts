@@ -7,6 +7,8 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
+import { getErrorMessage } from '../common/error-message';
+import { isEngineUnavailable } from '../common/errors/engine-unavailable';
 import { statusErrorCode } from '../common/errors/error-codes';
 import {
   RequestRejectedError,
@@ -91,6 +93,15 @@ export class HttpErrorEnvelopeFilter implements ExceptionFilter {
           exception.stack,
         );
       }
+    } else if (isEngineUnavailable(exception)) {
+      this.logger.warn(
+        `container_engine_unavailable: ${getErrorMessage(exception)}`,
+      );
+      envelope = {
+        statusCode: HttpStatus.SERVICE_UNAVAILABLE,
+        code: 'container_engine_unavailable',
+        message: 'The container engine is unavailable.',
+      };
     } else {
       this.logger.error(
         exception instanceof Error ? exception.message : 'Unhandled error',

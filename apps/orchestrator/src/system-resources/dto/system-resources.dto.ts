@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { EngineReadDto } from '../../docker/contracts/engine-read.dto';
 
 class ManagedContainerUsageDto {
   @ApiProperty()
@@ -14,7 +15,7 @@ class ManagedContainerUsageDto {
   status!: string;
 }
 
-export class SystemResourcesDto {
+export class SystemResourcesDto extends EngineReadDto {
   @ApiProperty({ type: Number, nullable: true })
   hostMemoryBytes!: number | null;
 
@@ -52,7 +53,7 @@ export class SystemResourcesDto {
   containers!: ManagedContainerUsageDto[];
 }
 
-export class SystemResourceCapacityDto {
+export class SystemResourceCapacityDto extends EngineReadDto {
   @ApiProperty({ type: Number, nullable: true })
   hostMemoryBytes!: number | null;
 

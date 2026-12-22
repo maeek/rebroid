@@ -1,10 +1,17 @@
 import type { DockerResourceRuntimePort } from '../docker/contracts/docker-resource-runtime.port';
+import { markEngineUnavailable } from '../common/errors/engine-unavailable';
 import { SystemResourcesService } from './system-resources.service';
 
 const createService = (
   docker: Partial<DockerResourceRuntimePort>,
+  installed = true,
 ): SystemResourcesService =>
-  new SystemResourcesService(docker as DockerResourceRuntimePort);
+  new SystemResourcesService(
+    docker as DockerResourceRuntimePort,
+    {
+      isInstalled: () => installed,
+    } as never,
+  );
 
 const baseDocker = {
   hostCapacity: jest.fn().mockResolvedValue({
@@ -77,6 +84,80 @@ describe('SystemResourcesService', () => {
         },
       ],
     });
+  });
+
+  const noUsage = {
+    hostMemoryBytes: null,
+    hostCpuCores: null,
+    dockerRootAvailableBytes: null,
+    containersTotal: 0,
+    containersRunning: 0,
+    containersStopped: 0,
+    managedContainersCpuUsagePercent: 0,
+    managedContainersMemoryUsageBytes: 0,
+    containerStatsCollectedAt: null,
+    containerStatsSampled: 0,
+    containers: [],
+  };
+  const noCapacity = { hostMemoryBytes: null, hostCpuCores: null };
+
+  it('says there is no engine without asking for one', async () => {
+    const hostCapacity = jest.fn();
+    const listManagedContainers = jest.fn();
+    const service = createService(
+      { ...baseDocker, hostCapacity, listManagedContainers },
+      false,
+    );
+
+    const unavailable = 'feature_unsupported';
+    await expect(service.getUsage()).resolves.toEqual({
+      ...noUsage,
+      unavailable,
+    });
+    await expect(service.getCapacity()).resolves.toEqual({
+      ...noCapacity,
+      unavailable,
+    });
+    expect(hostCapacity).not.toHaveBeenCalled();
+    expect(listManagedContainers).not.toHaveBeenCalled();
+  });
+
+  it('names an engine that cannot be reached or does not answer in time', async () => {
+    const unavailable = 'container_engine_unavailable';
+    const refused = new Error('connect ECONNREFUSED');
+    markEngineUnavailable(refused);
+    const unreachable = createService({
+      ...baseDocker,
+      hostCapacity: jest.fn().mockRejectedValue(refused),
+    });
+    await expect(unreachable.getUsage()).resolves.toEqual({
+      ...noUsage,
+      unavailable,
+    });
+    await expect(unreachable.getCapacity()).resolves.toEqual({
+      ...noCapacity,
+      unavailable,
+    });
+
+    jest.useFakeTimers();
+    const silent = createService({
+      ...baseDocker,
+      hostCapacity: () => new Promise<never>(() => undefined),
+    });
+    const usage = silent.getUsage();
+    const capacity = silent.getCapacity();
+    await jest.advanceTimersByTimeAsync(5_000);
+    await expect(usage).resolves.toEqual({ ...noUsage, unavailable });
+    await expect(capacity).resolves.toEqual({ ...noCapacity, unavailable });
+  });
+
+  it('still fails when the engine answers with an error', async () => {
+    const service = createService({
+      ...baseDocker,
+      hostCapacity: jest.fn().mockRejectedValue(new Error('engine failed')),
+    });
+    await expect(service.getUsage()).rejects.toThrow('engine failed');
+    await expect(service.getCapacity()).rejects.toThrow('engine failed');
   });
 
   it('coalesces concurrent resource snapshots', async () => {

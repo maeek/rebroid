@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { EngineReadDto } from '../../docker/contracts/engine-read.dto';
 import {
   serviceLogComponents,
   type ServiceLogComponent,
@@ -40,7 +41,7 @@ export class ServiceLogEntryDto {
   text!: string;
 }
 
-export class ServiceLogsDto {
+export class ServiceLogsDto extends EngineReadDto {
   @ApiProperty()
   collectedAt!: string;
 

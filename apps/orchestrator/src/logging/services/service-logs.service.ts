@@ -8,7 +8,9 @@ import {
   DOCKER_PLATFORM_CONTAINERS,
   type DockerPlatformContainersPort,
 } from '../../docker/contracts/docker-platform-containers.port';
+import { readEngine } from '../../docker/contracts/engine-read';
 import type { ContainerLogEntry } from '../../docker/docker.types';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   maxServiceLogTail,
   type ServiceLogEntryDto,
@@ -75,6 +77,7 @@ export class ServiceLogsService {
     private readonly containers: DockerPlatformContainersPort,
     @Inject(DOCKER_EGRESS_ADAPTER)
     private readonly egressAdapters: DockerEgressAdapterPort,
+    private readonly features: FeatureFlagsService,
     @Optional() @Inject(SERVICE_LOG_HOSTNAME) ownHostname?: string,
   ) {
     this.ownHostname = ownHostname ?? hostname();
@@ -85,10 +88,13 @@ export class ServiceLogsService {
     sinceSeconds?: number,
   ): Promise<ServiceLogsDto> {
     const lines = Math.min(tail, maxServiceLogTail);
-    const [containers, egressAdapterNames] = await Promise.all([
-      this.containers.listPlatformContainers(),
-      this.egressAdapterNames(),
-    ]);
+    const { data, unavailable } = await readEngine(this.features, () =>
+      Promise.all([
+        this.containers.listPlatformContainers(),
+        this.egressAdapterNames(),
+      ]),
+    );
+    const [containers, egressAdapterNames] = data ?? [[], []];
     const sources = resolveServiceLogSources(containers, {
       ownHostname: this.ownHostname,
       egressAdapterNames,
@@ -118,6 +124,7 @@ export class ServiceLogsService {
         available,
       })),
       entries: mergeNewest(reads, lines),
+      ...(unavailable && { unavailable }),
     };
   }
 

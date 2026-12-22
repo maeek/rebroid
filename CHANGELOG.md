@@ -36,6 +36,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - A WebRTC screen keeps reconnecting after an interruption instead of giving up after three attempts.
 - Over WebSocket, a viewer on a slow connection skips to the newest picture instead of falling further behind.
 - The `rebroid` and `display-sidecar` containers no longer forward packets, so a device cannot reach another device's network through them.
+- The overview, system health and service logs no longer fail when there is no container engine or it does not answer. Docker pages then say that the engine is unavailable.
 
 ## v0.8.0 - 2026-12-16
 
