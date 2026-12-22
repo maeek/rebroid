@@ -268,6 +268,17 @@ export const visitAutomationSteps = (
   }
 };
 
+/**
+ * True for a step that uses the platform's AI providers: the AI step, or a
+ * vision step that names a provider or model. The names can also be bindings
+ * whose value is known only while the workflow runs.
+ */
+export const stepUsesAi = (step: AutomationDefinitionStep): boolean =>
+  "uses" in step &&
+  (step.uses === "ai.run" ||
+    Boolean(step.with.visionProviderId) ||
+    Boolean(step.with.visionModelId));
+
 export interface WorkflowInputDeclaration {
   key: string;
   type: "text" | "secret";

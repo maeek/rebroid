@@ -145,6 +145,38 @@ describe('execution authorization', () => {
       'defaultAiCapabilities'
     )
   })
+  it.each([{ visionProviderId: 'openai' }, { visionModelId: 'gpt' }, { visionModelId: { $input: 'model' } }])(
+    'requires the AI permission for a vision step with %j',
+    async overrides => {
+      vi.mocked(workflows.listCommands).mockResolvedValue([
+        { uses: 'vision.locate', requiredPermissions: ['automations:run'] }
+      ] as never)
+      const locate = (options: Record<string, unknown>) => ({
+        ...input,
+        definition: {
+          ...input.definition,
+          spec: {
+            steps: [
+              {
+                id: 'repeat',
+                type: 'repeat',
+                steps: [{ id: 'find', uses: 'vision.locate', with: { query: 'OK', ...options } }]
+              }
+            ]
+          }
+        } as never
+      })
+      const withPermissions = (effectivePermissions: Record<string, boolean>) =>
+        vi.mocked(userService.getUserById).mockResolvedValue({ ...account, effectivePermissions } as never)
+
+      withPermissions({ ...account.effectivePermissions, 'automations:run-ai': false })
+      await expect(authorizeAutomationExecution(locate(overrides))).rejects.toMatchObject({ code: 'forbidden' })
+      await expect(authorizeAutomationExecution(locate({}))).resolves.toBeDefined()
+
+      withPermissions({ ...account.effectivePermissions, 'automations:run-ai': true })
+      await expect(authorizeAutomationExecution(locate(overrides))).resolves.toBeDefined()
+    }
+  )
   it('limits administrator-only shell commands and raw AI shell to administrators', async () => {
     const shellAccount = {
       ...account,

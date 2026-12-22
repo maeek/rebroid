@@ -1,5 +1,5 @@
 import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/core/automation/ai-run'
-import { visitAutomationSteps, type AutomationDefinition } from '@rebroid/core/automation/definition'
+import { stepUsesAi, visitAutomationSteps, type AutomationDefinition } from '@rebroid/core/automation/definition'
 import { externalAutomationCapability, externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities'
 import { recordAuditEvent } from '@/server/audit/events'
 import { assertPermission } from '@/server/auth/permission-errors'
@@ -117,6 +117,8 @@ export const assertDefinitionPermissions = async (
   visitAutomationSteps(definition.spec.steps, step => {
     if (!('uses' in step)) return
     assertCommandPermissions(step.uses)
+    // A command's own permissions do not tell that one of its steps names an AI model.
+    if (stepUsesAi(step)) assertAutomationPermission(user, 'automations:run-ai')
     if (step.uses === 'ai.run') {
       if (step.with.rawShellPolicy === 'allowlisted') assertRawShellPermission(user, commands)
       const { capabilities } = step.with
