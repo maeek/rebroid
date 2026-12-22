@@ -523,7 +523,9 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Reads a pool's volumes from libvirt now and puts them in the host's
-   * snapshot, so a change Rebroid just made shows at once. For `all` only.
+   * snapshot, so a change Rebroid just made shows at once. When the read
+   * fails, the list from before the change is dropped and the next reader
+   * asks libvirt. For `all` only.
    */
   async readFreshVolumes(
     caller: Caller,
@@ -534,9 +536,20 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     this.assertAll(caller);
     const entry = this.entries.get(hostId);
     const generation = entry?.generation;
-    const volumes = await this.inventory.listVolumes(hostId, poolUuid, signal);
-    if (entry?.live && entry.generation === generation) {
-      entry.volumes.set(poolUuid, { volumes, refreshedAt: new Date() });
+    const isCurrent = () => entry?.live && entry.generation === generation;
+    try {
+      const volumes = await this.inventory.listVolumes(
+        hostId,
+        poolUuid,
+        signal,
+      );
+      if (isCurrent()) {
+        entry?.volumes.set(poolUuid, { volumes, refreshedAt: new Date() });
+      }
+    } catch (error) {
+      // The list of a host that went down stays: reconnecting reads it again.
+      if (isCurrent()) entry?.volumes.delete(poolUuid);
+      throw error;
     }
     return { host: this.statusOfHost(hostId) };
   }

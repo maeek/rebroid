@@ -104,13 +104,15 @@ describe('volume deletes', () => {
     expect(reads).toHaveBeenCalledTimes(2);
   });
 
-  it('does not fail a delete whose read fails', async () => {
-    reads.mockRejectedValueOnce(new LibvirtAdapterError('HostUnavailable'));
+  it('does not fail a delete whose read fails, and does not keep the old list', async () => {
+    await remaining();
+    fake.failNext('listVolumes', new LibvirtAdapterError('Timeout'));
 
     await expect(
       pools.deleteVolume(admin, poolA, names[0]),
     ).resolves.toBeUndefined();
     expect(reads).toHaveBeenCalledTimes(1);
+    await expect(remaining()).resolves.toEqual(names.slice(1));
   });
 
   it('does not wait for the deletes of another pool', async () => {
