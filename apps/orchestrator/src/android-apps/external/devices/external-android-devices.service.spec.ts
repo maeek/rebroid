@@ -199,6 +199,8 @@ describe('external device enrollment', () => {
     await sweeper.synchronize();
     expect(announced()).toBe(1);
     const before = await service.get(device.id, owner);
+    // Observation times are in milliseconds: the next one must not fall into the same one.
+    await new Promise((resolve) => setTimeout(resolve, 5));
     await sweeper.synchronize();
     await service.recordAttachmentActivity(device.id, attachmentId);
     const after = await service.get(device.id, owner);
