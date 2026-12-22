@@ -13,6 +13,7 @@ import { AutomationRunEventsRepository } from './automations/persistence/automat
 import { AutomationRunsRepository } from './automations/persistence/automation-runs.repository';
 import { orchestratorMigrations } from './database/migrations';
 import { knownOrchestratorMigrationNames } from './database/migrations';
+import { FeatureFlagsService } from './feature-flags/feature-flags.service';
 import {
   configureFastifyPlatform,
   createFastifyAdapter,
@@ -79,6 +80,8 @@ describe('AppModule', () => {
 
   afterEach(async () => {
     if (app) {
+      // Turning a feature off saves its status in the background.
+      await app.get(FeatureFlagsService).settleTeardowns();
       await app.close();
       app = null;
     }
