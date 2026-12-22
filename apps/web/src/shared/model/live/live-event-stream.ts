@@ -56,7 +56,8 @@ export type LiveEventStreamOptions = {
  * is live from the orchestrator's `ready`. A clean close of a socket that was live for two seconds mints again at
  * once; an error, a silent socket (no message for 45 s, heartbeats included), a close that asks to try again later,
  * one before `ready` and one right after it back off from 1.5 s to 30 s. It stops when the BFF answers 401, 403 or
- * 404, to a renewal too, and pauses after five minutes in a hidden tab until the tab is visible again.
+ * 404, to a renewal too, and pauses after five minutes in a hidden tab until the tab is visible again. When the user
+ * or the network comes back and the last message is older than 45 s, the computer slept, and it reconnects at once.
  */
 export const startLiveEventStream = ({
   mint,
@@ -72,6 +73,8 @@ export const startLiveEventStream = ({
   let hiddenTimer: ReturnType<typeof setTimeout> | undefined
   let silence: ReturnType<typeof setTimeout> | undefined
   let renewal: ReturnType<typeof setTimeout> | undefined
+  /** On the computer's clock, which goes on while it sleeps. Timers may not. */
+  let heardAt = 0
   let failures = 0
   let hasConnected = false
   let paused = false
@@ -167,6 +170,7 @@ export const startLiveEventStream = ({
       }
     }
     const watchSilence = () => {
+      heardAt = Date.now()
       clearTimeout(silence)
       silence = setTimeout(() => {
         if (socket !== connection) return
@@ -203,6 +207,12 @@ export const startLiveEventStream = ({
     }
   }
 
+  const reconnectAfterSleep = () => {
+    if (!socket || Date.now() - heardAt < silenceLimitMs) return
+    teardown()
+    void connect()
+  }
+
   const onVisibility = () => {
     if (document.visibilityState === 'hidden') {
       hiddenTimer ??= setTimeout(() => {
@@ -216,19 +226,27 @@ export const startLiveEventStream = ({
     }
     clearTimeout(hiddenTimer)
     hiddenTimer = undefined
-    if (!paused || stopped) return
+    if (!paused) {
+      reconnectAfterSleep()
+      return
+    }
+    if (stopped) return
     paused = false
     failures = 0
     void connect()
   }
 
   document.addEventListener('visibilitychange', onVisibility)
+  window.addEventListener('focus', reconnectAfterSleep)
+  window.addEventListener('online', reconnectAfterSleep)
   if (document.visibilityState === 'hidden') onVisibility()
   void connect()
 
   return () => {
     stopped = true
     document.removeEventListener('visibilitychange', onVisibility)
+    window.removeEventListener('focus', reconnectAfterSleep)
+    window.removeEventListener('online', reconnectAfterSleep)
     clearTimeout(hiddenTimer)
     teardown()
   }

@@ -285,6 +285,34 @@ describe('live event stream', () => {
     expect(statuses.at(-1)).toBe('live')
   })
 
+  it.each([
+    ['the tab is shown', () => setVisibility('visible')],
+    ['the window gets the focus', () => window.dispatchEvent(new Event('focus'))],
+    ['the network is back', () => window.dispatchEvent(new Event('online'))]
+  ])('reconnects at once after the computer slept, when %s', async (_, wake) => {
+    start()
+    await flush()
+    sockets[0]?.ready()
+    await idle(15_000)
+    wake()
+    vi.setSystemTime(Date.now() + 44_000)
+    wake()
+    expect(sockets[0]?.closed).toBe(false)
+
+    // The clock went on, the timers did not.
+    vi.setSystemTime(Date.now() + 1_000)
+    wake()
+    expect(sockets[0]?.closed).toBe(true)
+    expect(statuses.at(-1)).toBe('reconnecting')
+    await flush()
+    expect(sockets).toHaveLength(2)
+    sockets[1]?.ready()
+    wake()
+    await idle(60_000)
+    expect(sockets).toHaveLength(2)
+    expect(statuses).toEqual(['live', 'reconnecting', 'live'])
+  })
+
   it('does not reconnect after it is stopped', async () => {
     start()
     await flush()
