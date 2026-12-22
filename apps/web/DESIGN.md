@@ -302,6 +302,39 @@ The screen of a virtual machine (`shared/ui/console-player`). It uses theme toke
 
 The machine page can pin its console into the mini-player that Android viewers use. The live session moves with the pin and returns when restored, so the page leaves a restore state in its place. One viewer or console is pinned at a time, and a closed console shows its reason in the mini-player's header.
 
+## Settings
+
+The same setting looks and works the same wherever it appears: on its defaults page, on one machine, and in a create form.
+
+### Which control
+
+| What is set                                    | Control                                                                                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| On or off                                      | `Switch` in a row: label and help on the left, switch on the right. In a dialog too. A menu item only acts on several records at once |
+| One of up to 4 short options                   | `SegmentedControl`                                                                                                                    |
+| One of more, or of long ones                   | `Select`; a combobox once people need to search                                                                                       |
+| One of a few that need explaining or a picture | `ChoiceTiles` or `ChoiceCard`                                                                                                         |
+| Several of many                                | `MultiSelectCombobox`, or checkboxes in a list                                                                                        |
+| An amount                                      | `NumberInput`                                                                                                                         |
+| An amount with a range worth seeing            | `NumberSliderField`                                                                                                                   |
+| A number that names something, such as a port  | `Input` with `type='number'`                                                                                                          |
+
+A value that means "off" or "never" gets its own switch. Never ask for `-1` or `0`.
+
+### Units
+
+- The unit sits inside the field, never in the label.
+- Memory and disk sizes that count in 1024s are GiB, in half steps where they help. MiB only for what is usually below 1 GiB.
+- Idle and session times are minutes, retention is days, service timeouts are the unit the service documents.
+- Convert at the edge of the form. The API keeps its own units.
+
+### Layout and saving
+
+- Pages use `SettingsSection` and `SettingsField` in one full-width column. Dialogs use `FormField`, stacked, except switches, which stay on one line.
+- A page that edits something saved uses `UnsavedChangesBar`: it appears with the first change and holds Discard and Save.
+- A page that creates something keeps the same bar in view with its summary and Create.
+- A dialog has its own Cancel and Save. A switch that applies at once uses `MutationSwitch`.
+
 ## Do's and Don'ts
 
 ### Do:
