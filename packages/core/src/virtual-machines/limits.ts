@@ -27,6 +27,8 @@ export const diskVolumeMaxGiB = 512;
 export const machineXmlMaxLength = 1_000_000;
 
 export const hostPathMaxLength = 4096;
+/** The longest text a field of a device may have; the adapter allows some fields less. */
+export const deviceFieldMaxLength = 4096;
 /** An absolute path on a host, without `..` segments or control characters. */
 export const isHostPath = (path: string) =>
   path.startsWith("/") &&

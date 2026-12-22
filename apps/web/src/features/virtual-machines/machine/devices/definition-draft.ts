@@ -1,3 +1,4 @@
+import { deviceFieldMaxLength } from '@rebroid/core/virtual-machines/limits'
 import { diskLimitFields, diskLimitGroups } from '@/shared/model/virtual-machines/disk-limits'
 import { definitionErrorKey } from '@/shared/model/virtual-machines/machine-definition-errors'
 import { kindOf, templates, usesFields, type DeviceChoice } from './device-catalog'
@@ -37,6 +38,8 @@ export type Draft = {
 export const emptyDraft = (): Draft => ({ resources: {}, edits: {}, xml: {}, removed: [], added: [], nextAdded: 0 })
 
 const maxDeviceXmlBytes = 16384
+/** A little below what the orchestrator reads as one request, in bytes; the rest is for what is sent around it. */
+const maxChangeBytes = 1024 * 1024 - 1024
 export const resourceLimits = { vcpus: { min: 1, max: 512 }, memoryMiB: { min: 16, max: 4194304 } } as const
 const maxOperations = 64
 
@@ -279,6 +282,9 @@ export const validateDraft = (
       else if (options.xmlWellFormed && !options.xmlWellFormed(xml)) addError(errors, id, null, 'xml_invalid')
       continue
     }
+    for (const [field, value] of Object.entries(fields)) {
+      if (typeof value === 'string' && value.length > deviceFieldMaxLength) addError(errors, id, field, 'too_long')
+    }
     if (kind === 'disk') validateDisk(errors, id, fields, added)
     if (kind === 'interface') validateInterface(errors, id, fields)
     if (kind === 'graphics') validateGraphics(errors, id, fields)
@@ -298,6 +304,10 @@ const countOperations = (draft: Draft) =>
   new Set([...Object.keys(draft.edits), ...Object.keys(draft.xml).filter(id => !isAddedId(id))]).size +
   draft.removed.length +
   draft.added.length
+
+/** Whether the change is more than one request can carry. Only the XML of the whole domain gets that large. */
+export const isChangeTooLarge = (change: VirtualMachineDefinitionChange) =>
+  change.domainXml !== undefined && new TextEncoder().encode(JSON.stringify(change)).length > maxChangeBytes
 
 /** The fields an added device sends: those the user filled in. The server fills the rest from its defaults. */
 const filledFields = (fields: DeviceFields): DeviceFields =>

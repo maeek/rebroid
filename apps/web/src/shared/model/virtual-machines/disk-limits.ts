@@ -23,3 +23,7 @@ export const isDiskLimitField = (key: string): key is DiskLimitField =>
 export const bytesPerMebibyte = 1024 * 1024
 
 export const isByteLimit = (field: DiskLimitField) => field.endsWith('BytesSec')
+
+/** A limit as it is entered: MiB/s with up to two decimals, or a count. */
+export const diskLimitText = (field: DiskLimitField, value: number) =>
+  isByteLimit(field) ? String(Number((value / bytesPerMebibyte).toFixed(2))) : String(value)

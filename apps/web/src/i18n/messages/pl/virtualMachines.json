@@ -2028,6 +2028,8 @@
         "unsupported": "Nieobsługiwane.",
         "not_found": "Urządzenie już nie istnieje.",
         "limit": "Za duże lub za dużo zmian.",
+        "too_long": "Za długie.",
+        "xml_too_large": "XML jest za duży.",
         "xml_invalid": "XML jest niepoprawny.",
         "kind_changed": "Rodzaj urządzenia nie może się zmienić.",
         "id_changed": "Tożsamość urządzenia nie może się zmienić.",
@@ -2040,7 +2042,7 @@
       },
       "conflict": {
         "title": "Definicja się zmieniła",
-        "description": "Zmieniła się od otwarcia. Wczytaj ją ponownie, aby zastosować wersję roboczą na bieżącej definicji.",
+        "description": "Zmieniła się od otwarcia. Ponowne wczytanie pokazuje bieżącą definicję i odrzuca jej niezapisane zmiany.",
         "reload": "Wczytaj ponownie"
       },
       "appliedNextStart": {

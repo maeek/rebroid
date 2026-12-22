@@ -35,6 +35,7 @@ import {
   countChanges,
   effectiveFields,
   emptyDraft,
+  isChangeTooLarge,
   removeDevice,
   resourcesRowId,
   restoreDevice,
@@ -165,7 +166,6 @@ const DefinitionEditor = ({
   const [previewing, setPreviewing] = useState(false)
   const definition = domainBase?.definition ?? savedDefinition
   const domainEdited = domainView && domainText !== domainBaseline
-  const domainInvalid = domainEdited && !xmlWellFormed(domainText)
   const outline = useMemo(() => (domainView ? domainXmlOutline(domainText) : null), [domainView, domainText])
   const [lastOutline, setLastOutline] = useState<ReturnType<typeof domainXmlOutline>>(null)
   if (outline && outline !== lastOutline) setLastOutline(outline)
@@ -173,6 +173,10 @@ const DefinitionEditor = ({
     domainEdited
       ? { expectedRevision: savedDefinition.revision, devices: [], domainXml: domainText }
       : { ...buildChange(definition, draft), ...(domainBase ? { domainXml: domainBase.xml } : {}) }
+  let domainProblem: 'xml_too_large' | 'xml_invalid' | null = null
+  if (domainEdited && isChangeTooLarge(pendingChange())) domainProblem = 'xml_too_large'
+  else if (domainEdited && !xmlWellFormed(domainText)) domainProblem = 'xml_invalid'
+  const domainInvalid = domainProblem !== null
 
   const [serverErrors, setServerErrors] = useState<DraftErrors>({})
   const [conflict, setConflict] = useState(false)
@@ -725,12 +729,12 @@ const DefinitionEditor = ({
                   onCursorOffsetChange={selectAtCursor}
                   className='@min-[640px]:lg:h-auto @min-[640px]:lg:min-h-0 @min-[640px]:lg:flex-1'
                 />
-                {domainInvalid ? (
+                {domainProblem ? (
                   <p
                     role='alert'
                     className='text-danger text-sm'
                   >
-                    {t('errors.xml_invalid')}
+                    {t(`errors.${domainProblem}`)}
                   </p>
                 ) : null}
               </div>
@@ -777,7 +781,7 @@ const DefinitionEditor = ({
             disabled={!hostCurrent}
             saveLabel={e('review')}
             saveDisabled={localInvalid || (!domainEdited && invalid) || tuningInvalid}
-            note={definition.running ? t('note') : undefined}
+            note={definition.running && definitionChanges > 0 ? t('note') : undefined}
             onSave={() => setReview(true)}
             onDiscard={discardAll}
           />

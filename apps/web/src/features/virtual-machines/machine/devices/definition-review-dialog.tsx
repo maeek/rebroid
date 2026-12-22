@@ -16,6 +16,7 @@ import {
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { formatMemorySize } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
+import { diskLimitText, isByteLimit, isDiskLimitField } from '@/shared/model/virtual-machines/disk-limits'
 import { ChangeList, ChangeTally, type ChangeListItem, type ChangeListLabels } from './change-list'
 import {
   domainReview,
@@ -83,11 +84,13 @@ const fieldLabel = (field: ReviewField, group: ReviewGroup, t: DevicesT) => {
   return label
 }
 
-const fieldValue = (raw: FieldValue | undefined, field: ReviewField, r: ReviewT): string | null => {
+const fieldValue = (raw: FieldValue | undefined, field: ReviewField, t: DevicesT, r: ReviewT): string | null => {
   const path = field.path.replace(/\[\d+\]/g, '')
   if (raw === undefined || raw === null || raw === '') return null
   if (typeof raw === 'boolean') return raw ? r('yes') : r('no')
   if (field.source === 'resource' && path === 'memoryMiB') return formatMemorySize(Number(raw) * 1024 ** 2)
+  if (field.source === 'typed' && typeof raw === 'number' && isDiskLimitField(path))
+    return `${diskLimitText(path, raw)} ${isByteLimit(path) ? t('detail.unitMebibytes') : t('detail.unitOperations')}`
   if (
     typeof raw === 'string' &&
     (field.source === 'typed' || field.source === 'tuning' || deviceFieldOptions(path, raw).length)
@@ -107,8 +110,8 @@ const reviewItem = (group: ReviewGroup, t: DevicesT, r: ReviewT, tag?: string): 
   fields: group.fields.map(field => ({
     id: `${field.source}:${field.path}`,
     label: fieldLabel(field, group, t),
-    before: fieldValue(field.before, field, r),
-    after: fieldValue(field.after, field, r)
+    before: fieldValue(field.before, field, t, r),
+    after: fieldValue(field.after, field, t, r)
   }))
 })
 

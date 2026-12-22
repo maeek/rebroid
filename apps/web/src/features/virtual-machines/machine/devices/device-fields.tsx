@@ -22,6 +22,7 @@ import { ActionResultError } from '@/shared/actions/action-result'
 import {
   bytesPerMebibyte,
   diskLimitFields,
+  diskLimitText,
   isByteLimit,
   isDiskLimitField,
   type DiskLimitField
@@ -88,7 +89,7 @@ const asText = (value: FieldValue | undefined) => (value === null || value === u
 /** A limit as entered: MiB/s for bytes, a plain count for operations. */
 const limitText = (key: DiskLimitField, value: FieldValue | undefined) => {
   if (typeof value !== 'number') return ''
-  return isByteLimit(key) ? String(Number((value / bytesPerMebibyte).toFixed(2))) : String(value)
+  return diskLimitText(key, value)
 }
 
 const limitValue = (key: DiskLimitField, text: string): FieldValue => {

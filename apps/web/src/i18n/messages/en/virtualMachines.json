@@ -2028,6 +2028,8 @@
         "unsupported": "Not supported.",
         "not_found": "The device no longer exists.",
         "limit": "Too large or too many changes.",
+        "too_long": "Too long.",
+        "xml_too_large": "The XML is too large.",
         "xml_invalid": "The XML is not valid.",
         "kind_changed": "The kind of the device cannot change.",
         "id_changed": "The identity of the device cannot change.",
@@ -2040,7 +2042,7 @@
       },
       "conflict": {
         "title": "The definition changed",
-        "description": "It was changed since you opened it. Reload it to apply your draft on top of the current one.",
+        "description": "It was changed since you opened it. Reloading shows the current one and discards your unsaved changes to it.",
         "reload": "Reload"
       },
       "appliedNextStart": {

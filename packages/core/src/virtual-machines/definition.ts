@@ -1,13 +1,15 @@
 import { z } from "zod";
 import { request } from "../contracts/schema";
-import { deviceKinds } from "./limits";
+import { deviceFieldMaxLength, deviceKinds } from "./limits";
 
 const revision = z.string().regex(/^[0-9a-f]{64}$/);
 
 /** The adapter says which fields a kind of device has and which values they take. */
 const deviceFields = z.record(
   z.string().max(40),
-  z.union([z.string().max(4096), z.number(), z.boolean()]).nullable(),
+  z
+    .union([z.string().max(deviceFieldMaxLength), z.number(), z.boolean()])
+    .nullable(),
 );
 
 export const updateMachineDefinitionSchema = request(
