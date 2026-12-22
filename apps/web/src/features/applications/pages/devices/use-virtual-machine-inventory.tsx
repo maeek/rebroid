@@ -56,7 +56,7 @@ export function useVirtualMachineInventory({
   const ready = inventory.status === 'ready' ? inventory : null
   const { data } = useQuery<VirtualMachineList>({
     queryKey: virtualMachineListQueryKey,
-    queryFn: ({ signal }) => readVirtualMachines(signal),
+    queryFn: readVirtualMachines,
     // The live stream and the actions keep the cache current; the server's read seeds it.
     enabled: false,
     initialData: ready?.list,

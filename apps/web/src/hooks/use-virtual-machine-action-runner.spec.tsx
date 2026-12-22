@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
+import { applyStreamEvent } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { shutdownInFlightTimeoutMs, useVirtualMachineActionRunner } from './use-virtual-machine-action-runner'
 import type { VirtualMachineList } from '@/shared/contracts/virtual-machines'
 
@@ -323,6 +324,31 @@ describe('several machines at once', () => {
       await pending
     })
     expect(machines()?.[0]?.state).toBe('crashed')
+  })
+
+  it('keeps what the stream reported while the request ran, and applies the other answers', async () => {
+    const request = hold(mocks.shutdownMany)
+    const { result } = renderHook(() => useVirtualMachineActionRunner(), { wrapper })
+    client.setQueryData<VirtualMachineList>(virtualMachineListQueryKey, {
+      hosts: [host],
+      machines: [summary('running'), summary('paused', other)]
+    })
+    let pending: Promise<unknown> = Promise.resolve()
+    act(() => {
+      pending = result.current.runMany([target, second], 'shutdown')
+    })
+    act(() => {
+      applyStreamEvent(client, { kind: 'host', host: { ...host, stale: true } })
+      applyStreamEvent(client, { kind: 'machine', machine: summary('shutoff') })
+    })
+    await act(async () => {
+      request.resolve(actionOk([accepted(), accepted(other)]))
+      await pending
+    })
+    expect(machines()?.map(machine => machine.state)).toEqual(['shutoff', 'running'])
+    expect(client.getQueryData<VirtualMachineList>(virtualMachineListQueryKey)?.hosts[0]?.stale).toBe(true)
+    expect(result.current.shutdownInFlight(target)).toBe(false)
+    expect(result.current.shutdownInFlight(second)).toBe(true)
   })
 
   it('counts every machine as failed when the request is lost', async () => {

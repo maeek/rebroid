@@ -98,7 +98,7 @@ export const RawMachinesPageClient = ({
   // The stream keeps this current; the server's read is what shows before its first snapshot.
   const { data: list = emptyList } = useQuery({
     queryKey: virtualMachineListQueryKey,
-    queryFn: ({ signal }) => readVirtualMachines(signal),
+    queryFn: readVirtualMachines,
     initialData: initialList,
     enabled: !loading,
     staleTime: live ? Infinity : 60_000,

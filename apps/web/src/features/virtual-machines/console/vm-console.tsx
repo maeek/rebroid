@@ -95,7 +95,7 @@ const VmConsoleBody = ({
 
   const list = useQuery({
     queryKey: virtualMachineListQueryKey,
-    queryFn: ({ signal }) => readVirtualMachines(signal),
+    queryFn: readVirtualMachines,
     enabled: false
   })
   const automations = useQuery<ConsoleAutomationStates>({

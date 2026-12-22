@@ -41,7 +41,7 @@ export const useLiveHosts = (initialHosts: VirtualMachineHost[], featureEnabled:
   })
   const stream = useQuery({
     queryKey: virtualMachineListQueryKey,
-    queryFn: ({ signal }) => readVirtualMachines(signal),
+    queryFn: readVirtualMachines,
     enabled: featureEnabled,
     staleTime: Infinity,
     refetchOnWindowFocus: false

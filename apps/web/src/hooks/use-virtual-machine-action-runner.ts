@@ -24,6 +24,11 @@ import { actionError, ActionResultError, type ActionResult } from '@/shared/acti
 import { bulkFailure, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
+import {
+  applyActionResponse,
+  patchMachineSince,
+  streamPosition
+} from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 import type {
   VirtualMachineActionResponse,
@@ -69,22 +74,12 @@ const keyOf = ({ hostId, uuid }: VirtualMachineTarget) => `${hostId}/${uuid}`
 const isTarget = (target: VirtualMachineTarget) => (machine: VirtualMachineTarget) =>
   machine.hostId === target.hostId && machine.uuid === target.uuid
 
-const patchMachine = (
-  list: VirtualMachineList | undefined,
-  target: VirtualMachineTarget,
-  patch: (machine: VirtualMachineList['machines'][number]) => VirtualMachineList['machines'][number]
-) => {
-  if (!list) return list
-  const matches = isTarget(target)
-  return { ...list, machines: list.machines.map(machine => (matches(machine) ? patch(machine) : machine)) }
-}
-
 /**
  * Runs the machine actions and keeps the cached machine list current: the summary an action returns replaces
- * the cached one, and the live stream corrects it afterwards. A shutdown stays "in flight" until the stream reports
- * the machine stopped or `shutdownInFlightTimeoutMs` pass, because libvirt accepts the request long before the guest
- * stops. A machine takes one request at a time, except Force off, which may join another one. A failure shows a toast,
- * and the result is returned either way.
+ * the cached one, unless the live stream has reported the machine since the action was sent. A shutdown stays "in
+ * flight" until the stream reports the machine stopped or `shutdownInFlightTimeoutMs` pass, because libvirt accepts
+ * the request long before the guest stops. A machine takes one request at a time, except Force off, which may join
+ * another one. A failure shows a toast, and the result is returned either way.
  */
 export const useVirtualMachineActionRunner = () => {
   const queryClient = useQueryClient()
@@ -165,7 +160,8 @@ export const useVirtualMachineActionRunner = () => {
       target: VirtualMachineTarget,
       request: VirtualMachineRequest,
       operation: () => Promise<ActionResult<T>>,
-      onSuccess: (data: T) => void,
+      /** Gets where the stream was when the request was sent. */
+      onSuccess: (data: T, since: number) => void,
       { quiet = false }: { quiet?: boolean } = {}
     ) => {
       const key = keyOf(target)
@@ -181,6 +177,7 @@ export const useVirtualMachineActionRunner = () => {
       clearExpired(key)
       if (slot === 'force-off') setForcingOff(current => new Set(current).add(key))
       else setBusy(current => new Map(current).set(key, request))
+      const since = streamPosition(queryClient)
       try {
         const result = await operation()
         if (!result.ok) {
@@ -188,7 +185,7 @@ export const useVirtualMachineActionRunner = () => {
         } else if (slot === 'request' && overtaken.current.has(key))
           void queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
         else {
-          onSuccess(result.data)
+          onSuccess(result.data, since)
           if (slot === 'force-off' && requests.current.request.has(key)) overtaken.current.add(key)
         }
         return result
@@ -214,18 +211,7 @@ export const useVirtualMachineActionRunner = () => {
   )
 
   const applyResponse = useCallback(
-    ({ host, machine }: VirtualMachineActionResponse) => {
-      queryClient.setQueryData<VirtualMachineList>(virtualMachineListQueryKey, list =>
-        list
-          ? {
-              hosts: list.hosts.map(status => (status.hostId === host.hostId ? host : status)),
-              machines: list.machines.map(candidate =>
-                candidate.hostId === machine.hostId && candidate.uuid === machine.uuid ? machine : candidate
-              )
-            }
-          : list
-      )
-    },
+    (response: VirtualMachineActionResponse, since: number) => applyActionResponse(queryClient, since, response),
     [queryClient]
   )
 
@@ -234,9 +220,9 @@ export const useVirtualMachineActionRunner = () => {
       forcingOff.has(keyOf(target)) ? 'force-off' : busy.get(keyOf(target))
     const applyLifecycle =
       (target: VirtualMachineTarget, action: VirtualMachineLifecycleAction) =>
-      (response: VirtualMachineActionResponse) => {
-        applyResponse(response)
-        if (action === 'shutdown' && !isVirtualMachineOff(response.machine.state)) beginShutdown(target)
+      (response: VirtualMachineActionResponse, since: number) => {
+        const machine = applyResponse(response, since) ?? response.machine
+        if (action === 'shutdown' && !isVirtualMachineOff(machine.state)) beginShutdown(target)
         else endShutdown(keyOf(target))
       }
     return {
@@ -314,10 +300,8 @@ export const useVirtualMachineActionRunner = () => {
           target,
           'details',
           () => updateVirtualMachineDetailsAction(target.hostId, target.uuid, details),
-          ({ displayName, icon, tags, note }: VirtualMachineAnnotation) =>
-            queryClient.setQueryData<VirtualMachineList>(virtualMachineListQueryKey, list =>
-              patchMachine(list, target, machine => ({ ...machine, displayName, icon, tags, note }))
-            )
+          ({ displayName, icon, tags, note }: VirtualMachineAnnotation, since) =>
+            patchMachineSince(queryClient, since, target, machine => ({ ...machine, displayName, icon, tags, note }))
         ),
       setUpConsole: (target: VirtualMachineTarget) =>
         track(

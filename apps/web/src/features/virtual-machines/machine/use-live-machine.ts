@@ -12,7 +12,7 @@ import type { VirtualMachineDetailRead, VirtualMachineList } from '@/shared/cont
 export const useLiveMachine = (detail: VirtualMachineDetailRead) => {
   const { data: list } = useQuery<VirtualMachineList>({
     queryKey: virtualMachineListQueryKey,
-    queryFn: ({ signal }) => readVirtualMachines(signal),
+    queryFn: readVirtualMachines,
     enabled: false
   })
   const { hostId, uuid } = detail.machine

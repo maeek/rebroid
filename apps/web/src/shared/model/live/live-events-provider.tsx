@@ -4,16 +4,10 @@ import { createContext, useContext, useEffect, useEffectEvent, useState, type Re
 import { QueryObserver, useQueryClient } from '@tanstack/react-query'
 import { sendBff } from '@/lib/http/bff'
 import { virtualMachineListQueryKey } from '../virtual-machines/query-keys'
-import {
-  applyEventToConsoles,
-  applyEventToMachines,
-  consoleAutomationQueryKey,
-  type ConsoleAutomationStates
-} from '../virtual-machines/virtual-machine-cache'
+import { applyStreamEvent, consoleAutomationQueryKey } from '../virtual-machines/virtual-machine-cache'
 import { startLiveEventStream, type LiveStreamStatus } from './live-event-stream'
 import { createLiveTopics, type LiveTopics } from './live-topics'
 import type { LiveEvent, LiveEventStream, LiveTopic } from '@/shared/contracts/live-events'
-import type { VirtualMachineList } from '@/shared/contracts/virtual-machines'
 
 /** Short enough that a renewal without an answer is tried again before the stream's token runs out. */
 const mintTimeoutMs = 7_000
@@ -38,12 +32,7 @@ export const LiveEventsProvider = ({ children, enabled = true }: { children: Rea
   const live = status === 'live'
 
   const patch = useEffectEvent((event: LiveEvent) => {
-    queryClient.setQueryData<VirtualMachineList | undefined>(virtualMachineListQueryKey, current =>
-      applyEventToMachines(current, event)
-    )
-    queryClient.setQueryData<ConsoleAutomationStates | undefined>(consoleAutomationQueryKey, current =>
-      applyEventToConsoles(current, event)
-    )
+    applyStreamEvent(queryClient, event)
     if (event.kind !== 'console') topics.changed('virtual-machines')
   })
 

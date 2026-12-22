@@ -1,6 +1,18 @@
-import { describe, expect, it } from 'vitest'
-import { applyEventToConsoles, applyEventToMachines } from './virtual-machine-cache'
+import { QueryClient } from '@tanstack/react-query'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getBff } from '@/lib/http/bff'
+import { virtualMachineListQueryKey } from './query-keys'
+import {
+  applyActionResponse,
+  applyEventToConsoles,
+  applyEventToMachines,
+  applyStreamEvent,
+  readVirtualMachines,
+  streamPosition
+} from './virtual-machine-cache'
 import type { HostReadStatus, VirtualMachineList, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
+
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 
 const host = (hostId: string, overrides: Partial<HostReadStatus> = {}): HostReadStatus => ({
   hostId,
@@ -95,5 +107,76 @@ describe('applyEventToConsoles', () => {
   it('ignores events that carry no console state', () => {
     const current = { 'a/1': held }
     expect(applyEventToConsoles(current, { kind: 'host', host: host('a') })).toBe(current)
+  })
+})
+
+describe('reads and answers that events overtook', () => {
+  let client: QueryClient
+  const cached = () => client.getQueryData<VirtualMachineList>(virtualMachineListQueryKey)
+  const names = (read: VirtualMachineList | undefined) => read?.machines.map(({ name }) => name).sort()
+  /** Starts a read of the list through the query and returns what answers it. */
+  const startRead = () => {
+    const answer = Promise.withResolvers<VirtualMachineList>()
+    vi.mocked(getBff).mockReturnValueOnce(answer.promise)
+    const read = client.fetchQuery({ queryKey: virtualMachineListQueryKey, queryFn: readVirtualMachines })
+    return (data: VirtualMachineList) => {
+      answer.resolve(data)
+      return read
+    }
+  }
+
+  beforeEach(() => {
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(virtualMachineListQueryKey, list)
+  })
+
+  it('takes a read as it is when nothing was reported meanwhile', async () => {
+    applyStreamEvent(client, { kind: 'machine', machine: machine('a', '1', 'before') })
+    const read = { hosts: [host('a')], machines: [machine('a', '1', 'read')] }
+    await startRead()(read)
+    expect(cached()).toEqual(read)
+  })
+
+  it('keeps what was reported during a read, and takes the rest from it', async () => {
+    const answer = startRead()
+    applyStreamEvent(client, { kind: 'machine', machine: machine('a', '1', 'event') })
+    applyStreamEvent(client, { kind: 'machine', machine: machine('a', '4', 'new') })
+    applyStreamEvent(client, { kind: 'machine-removed', hostId: 'a', uuid: '2' })
+    applyStreamEvent(client, { kind: 'host', host: host('a', { stale: true }) })
+    await answer({
+      hosts: [host('a'), host('b', { stale: true })],
+      machines: [machine('a', '1', 'old'), machine('a', '2', 'gone'), machine('b', '3', 'read')]
+    })
+    expect(names(cached())).toEqual(['event', 'new', 'read'])
+    expect(
+      cached()
+        ?.hosts.map(({ hostId, stale }) => [hostId, stale])
+        .sort()
+    ).toEqual([
+      ['a', true],
+      ['b', true]
+    ])
+  })
+
+  it('counts a new list of a host for each of its machines, and a snapshot for everything', async () => {
+    const answerHost = startRead()
+    applyStreamEvent(client, { kind: 'host-machines', host: host('a'), machines: [machine('a', '1', 'event')] })
+    await answerHost({ hosts: list.hosts, machines: [machine('a', '2', 'gone'), machine('b', '3', 'read')] })
+    expect(names(cached())).toEqual(['event', 'read'])
+
+    const answerAll = startRead()
+    applyStreamEvent(client, { kind: 'snapshot', hosts: [host('b')], machines: [machine('b', '3', 'snapshot')] })
+    await answerAll(list)
+    expect(cached()).toEqual({ hosts: [host('b')], machines: [machine('b', '3', 'snapshot')] })
+  })
+
+  it('applies an answer only while the stream has said nothing newer of the machine', () => {
+    const since = streamPosition(client)
+    const answer = { host: host('a'), machine: machine('a', '1', 'answer') }
+    applyStreamEvent(client, { kind: 'machine', machine: machine('a', '2', 'other') })
+    expect(applyActionResponse(client, since, answer)?.name).toBe('answer')
+    applyStreamEvent(client, { kind: 'machine', machine: machine('a', '1', 'event') })
+    expect(applyActionResponse(client, since, answer)?.name).toBe('event')
+    expect(names(cached())).toEqual(['3', 'event', 'other'])
   })
 })
