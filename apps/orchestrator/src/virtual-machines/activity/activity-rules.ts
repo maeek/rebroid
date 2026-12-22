@@ -98,6 +98,9 @@ export const activityActorOf = (actor: MachineActor): ActivityActor =>
     ? { kind: 'user', userId: actor.userId }
     : { kind: 'scheduled_task', name: actor.taskName };
 
+export const workflowOf = (actor: MachineActor) =>
+  actor.kind === 'user' ? actor.workflow : undefined;
+
 /** One entry of the audit log, as the outbox holds it and the web endpoint takes it. */
 export interface ActivityReport {
   /** Stable per entry, so the web app can recognize a retried delivery. */
@@ -122,6 +125,8 @@ export interface ActivityReport {
   enabled?: boolean;
   /** For `console-setup` and `edit-definition`: when the change takes effect. */
   appliesAt?: ConsoleSetupAppliesAt;
+  /** The workflow run that did it for the user. */
+  workflow?: { name: string; runId: string };
   /** For `console-opened`: what the console allows the viewer to do. */
   console?: { control: boolean; clipboard: boolean };
 }

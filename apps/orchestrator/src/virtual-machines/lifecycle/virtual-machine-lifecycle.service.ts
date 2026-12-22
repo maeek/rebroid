@@ -146,6 +146,7 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
       throw new LibvirtAdapterError('NotFound');
     }
     const change = async () => {
+      context.assertStillAllowed?.();
       const handle = this.journal.begin({
         ref,
         actor: context.actor,

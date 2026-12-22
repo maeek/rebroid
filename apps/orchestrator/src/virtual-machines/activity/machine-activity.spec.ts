@@ -144,6 +144,28 @@ describe('virtual machine activity reporting', () => {
       expect(await outbox.count()).toBe(0);
     });
 
+    it.each([
+      ['done', machines.db, 'success'],
+      ['refused by the host', machines.web, 'failure'],
+    ])(
+      'names the workflow run behind an action that was %s',
+      async (_, ref, outcome) => {
+        const workflow = { name: 'Nightly', runId: 'run-1' };
+        const context: MachineActionContext = {
+          caller: { userId: 'alice', scope: 'owner' },
+          actor: { kind: 'user', userId: 'alice', workflow },
+        };
+        await act('start', ref, context).catch(() => undefined);
+        await settle();
+
+        expect(web.received[0].report).toMatchObject({
+          actor: { kind: 'user', userId: 'alice' },
+          outcome,
+          workflow,
+        });
+      },
+    );
+
     it('carries the machine record’s display name and icon', async () => {
       await world.metadata.updateMetadata(admin, machines.db, {
         displayName: 'Database',

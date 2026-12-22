@@ -33,6 +33,7 @@ import {
   activityActorOf,
   isReportedTransition,
   outsideActionOf,
+  workflowOf,
   type ActivityAction,
   type ActivityActor,
   type ActivityReport,
@@ -138,7 +139,11 @@ export class MachineActivityRecorder
             record.action,
             activityActorOf(record.actor),
             now,
-            { enabled: record.enabled, appliesAt: outcome.appliesAt },
+            {
+              enabled: record.enabled,
+              appliesAt: outcome.appliesAt,
+              workflow: workflowOf(record.actor),
+            },
           );
           return;
         }
@@ -154,7 +159,11 @@ export class MachineActivityRecorder
           record.action,
           activityActorOf(record.actor),
           now,
-          { enabled: record.enabled, failure: failureOf(outcome.error) },
+          {
+            enabled: record.enabled,
+            failure: failureOf(outcome.error),
+            workflow: workflowOf(record.actor),
+          },
         );
       },
     };
@@ -241,6 +250,7 @@ export class MachineActivityRecorder
       failure?: string;
       appliesAt?: ConsoleSetupAppliesAt;
       console?: { control: boolean; clipboard: boolean };
+      workflow?: ActivityReport['workflow'];
     },
   ): Promise<void> {
     const occurredAt = new Date(now).toISOString();
@@ -265,6 +275,7 @@ export class MachineActivityRecorder
             ? {}
             : { appliesAt: extra.appliesAt }),
           ...(extra.console === undefined ? {} : { console: extra.console }),
+          ...(extra.workflow === undefined ? {} : { workflow: extra.workflow }),
         };
         await this.outbox.add(occurredAt, JSON.stringify(report));
         this.sender.wake();

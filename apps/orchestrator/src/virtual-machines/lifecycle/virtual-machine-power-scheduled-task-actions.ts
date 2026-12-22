@@ -20,6 +20,7 @@ import type {
   MachineActionContext,
   MachinePowerAction,
 } from './machine-actions';
+import { startLimitOf } from './start-limit';
 import { VirtualMachineLifecycleService } from './virtual-machine-lifecycle.service';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
@@ -125,22 +126,18 @@ export class VirtualMachinePowerScheduledTaskActions {
       caller: schedulerCaller,
       actor: { kind: 'scheduled-task', taskName },
       maxOpenMachines:
-        task.action === 'start' ? await this.limitOf(ref) : undefined,
+        task.action === 'start'
+          ? await startLimitOf(
+              this.features,
+              this.limits,
+              this.model.ownerOf(ref),
+            )
+          : undefined,
     };
     try {
       await this.lifecycle.perform(context, ref, task.action);
     } catch (error) {
       throw failure(task.verb, error);
     }
-  }
-
-  /**
-   * The limit of the machine's owner. An unowned machine does not count, and
-   * with `feature.resource-quota` off the ledger counts nothing, so the web
-   * app is not asked.
-   */
-  private async limitOf(ref: MachineRef): Promise<number | undefined> {
-    if (!this.features.isEnabled('feature.resource-quota')) return undefined;
-    return this.limits.openDeviceLimit(this.model.ownerOf(ref));
   }
 }

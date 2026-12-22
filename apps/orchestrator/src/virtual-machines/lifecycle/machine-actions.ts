@@ -54,7 +54,12 @@ type MachineSnapshotAction =
  * @public
  */
 export type MachineActor =
-  | { kind: 'user'; userId: string }
+  | {
+      kind: 'user';
+      userId: string;
+      /** The user's workflow run that did it. */
+      workflow?: { name: string; runId: string };
+    }
   | { kind: 'scheduled-task'; taskName: string };
 
 /**
@@ -73,6 +78,11 @@ export interface MachineActionContext {
   maxOpenMachines?: number;
   /** Stops waiting for the action; libvirt still finishes a call it has accepted. */
   signal?: AbortSignal;
+  /**
+   * Asked when the action's turn comes, right before it runs. It throws when
+   * the action may no longer run, and then nothing was changed or recorded.
+   */
+  assertStillAllowed?: () => void;
 }
 
 /** A user acting for themselves: the caller is the actor. */
