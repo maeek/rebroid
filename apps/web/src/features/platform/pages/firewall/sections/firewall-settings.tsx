@@ -45,12 +45,15 @@ const matchesAccess = (application: FirewallPolicyApplication, filter: string) =
   filter === 'all' || outboundAccessMode(application.network.policy) === filter
 
 /** Applying a policy can succeed without the firewall confirming it, which counts as a failure here. */
-const confirmedEnforcement = (result: BulkItemResult<FirewallPolicyApplication>): typeof result => {
+const confirmedEnforcement = (
+  result: BulkItemResult<FirewallPolicyApplication>,
+  reasons: Record<'danger' | 'warning', string>
+): typeof result => {
   if (!('ok' in result) || !result.ok) return result
-  const { tone, description } = firewallPolicyEnforcement(result.data)
+  const { tone } = firewallPolicyEnforcement(result.data)
   if (tone !== 'danger' && tone !== 'warning') return result
   const reported = tone === 'danger' ? result.data.network.policy.result?.message : undefined
-  return { status: 'rejected', reason: new Error(reported ?? description) }
+  return { status: 'rejected', reason: new Error(reported ?? reasons[tone]) }
 }
 
 export const FirewallSettings = ({
@@ -134,10 +137,13 @@ export const FirewallSettings = ({
       const { ownerUserId, ownerUsername } = targets[index]
       return [{ ...result.data, ownerUsername: result.data.ownerUserId === ownerUserId ? ownerUsername : undefined }]
     })
-    const syncedIds = reportBulkResults(failureText, targets, results.map(confirmedEnforcement), {
-      successTitle: t('sync.selectedSynced'),
-      failureTitle: t('sync.partialTitle')
-    })
+    const reasons = { danger: t('sync.notEnforced'), warning: t('sync.unconfirmed') }
+    const syncedIds = reportBulkResults(
+      failureText,
+      targets,
+      results.map(result => confirmedEnforcement(result, reasons)),
+      { successTitle: t('sync.selectedSynced'), failureTitle: t('sync.partialTitle') }
+    )
     const failedUpdates = updated.filter(application => !syncedIds.has(application.id))
     if (failedUpdates.some(application => !matchesAccess(application, accessFilter))) setAccessFilter('all')
     if (

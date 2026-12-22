@@ -90,6 +90,26 @@ describe('Network policies workflow', () => {
     expect(screen.getByRole('button', { name: 'Sync 2 selected' })).toBeVisible()
   })
 
+  it('says that the firewall has not confirmed a policy it gave no result for', async () => {
+    const { status, network } = applicationPreview
+    const unverified = {
+      ...applicationPreview,
+      status: { ...status, currentStatus: 'running' as const },
+      network: { ...network, policy: { ...network.policy, result: null } }
+    }
+    vi.mocked(applyNetworkPoliciesAction).mockResolvedValue(actionOk([actionOk(unverified)]))
+    render(<FirewallSettings initialApplications={[unverified]} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all matching rows' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sync 1 selected' }))
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledExactlyOnceWith({
+        variant: 'danger',
+        title: 'Some firewall rules could not be confirmed',
+        description: 'The firewall has not confirmed the saved policy.'
+      })
+    )
+  })
+
   it('keeps a failed policy selected when its new enforcement state falls outside the filter', async () => {
     const running = {
       ...applicationPreview,

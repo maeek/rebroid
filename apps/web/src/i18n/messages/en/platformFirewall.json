@@ -45,6 +45,8 @@
     "allSynced": "Firewall rules synced",
     "allSyncedDescription": "The firewall refreshed rules from saved policies and removed stale rules.",
     "partialTitle": "Some firewall rules could not be confirmed",
+    "notEnforced": "The firewall could not enforce the saved policy.",
+    "unconfirmed": "The firewall has not confirmed the saved policy.",
     "selectedSynced": "Selected firewall rules synced",
     "failed": "Could not sync firewall rules",
     "failedFallback": "Check the firewall service and try again."
