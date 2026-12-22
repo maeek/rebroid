@@ -68,14 +68,12 @@ const Heading = ({ identity, actions }: { identity?: MachineIdentity; actions?: 
             )}
           </h1>
           {identity ? (
-            <div className='flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1'>
+            <div className='flex min-h-5 min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-muted'>
               {identity.badge}
-              <span className='min-w-0 truncate text-sm text-foreground-muted'>
-                {t('host', { name: identity.host })}
-              </span>
+              <span className='min-w-0 truncate'>{t('host', { name: identity.host })}</span>
             </div>
           ) : (
-            <Skeleton className='h-5.5 w-16 max-sm:h-4 max-sm:w-14' />
+            <Skeleton className='h-5 w-32' />
           )}
         </div>
       </div>
