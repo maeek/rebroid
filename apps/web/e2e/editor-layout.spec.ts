@@ -84,7 +84,9 @@ test('console defaults use settings rows and preserve loading geometry', async (
     const ready = await settingsSectionBoxes(page)
     expect(ready.map(withoutHeight)).toEqual(loading.map(withoutHeight))
     const refresh = page.getByRole('spinbutton', { name: 'List refresh interval' })
-    await expect(refresh).toHaveAccessibleDescription('Shorter intervals add load on the orchestrator. seconds')
+    await expect(refresh).toHaveAccessibleDescription(
+      'How often the Android device list is read while live updates are unavailable. seconds'
+    )
     await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0)
     const bitrate = page.getByRole('spinbutton', { name: 'Bitrate' })
     const savedBitrate = await bitrate.inputValue()
