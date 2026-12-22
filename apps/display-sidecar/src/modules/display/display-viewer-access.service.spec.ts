@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { SidecarFeatureService } from "../shared/sidecar-feature.service";
 import { DisplaySessionService } from "./display-session.service";
 import { DisplayViewerAccessService } from "./display-viewer-access.service";
 
-const setup = () => {
+const setup = (sessionMaxLifetimeSeconds?: number) => {
   const sessions = new DisplaySessionService(
     {
       sessionTtlSeconds: 900,
-      sessionMaxLifetimeSeconds: 3600,
+      sessionMaxLifetimeSeconds,
       sessionMaxActive: 10,
     } as never,
     new SidecarFeatureService(),
@@ -262,4 +262,71 @@ test("paired consumers admit independently, share rechecks, and detach independe
   assert.equal(controlClosed.mock.callCount(), 1);
   t.mock.timers.tick(10_000);
   assert.equal(authorize.mock.callCount(), 4);
+});
+
+/** Streams for `seconds`: activity throughout, and a recheck every ten seconds. */
+const streamFor = async (
+  t: TestContext,
+  { grant, sessions }: ReturnType<typeof setup>,
+  seconds: number,
+) => {
+  for (let elapsed = 0; elapsed < seconds; elapsed += 10) {
+    t.mock.timers.tick(10_000);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    sessions.touch(grant.id);
+  }
+};
+
+test("a session in use outlives one hour while its access is confirmed", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  const viewer = setup();
+  let revoked = false;
+  t.mock.method(globalThis, "fetch", async () =>
+    revoked
+      ? new Response(null, { status: 403 })
+      : Response.json({
+          ownerUserId: "alice",
+          capabilities: { control: false, clipboard: true, screenshot: false },
+        }),
+  );
+  const admission = await viewer.access.admit(
+    viewer.grant.id,
+    headersFor("alice"),
+  );
+  const closed = t.mock.fn();
+  t.after(admission.watch(closed));
+
+  await streamFor(t, viewer, 2 * 3600);
+  assert.equal(closed.mock.callCount(), 0);
+  assert.equal(viewer.sessions.get(viewer.grant.id).status, "active");
+
+  // A refused account closes at the next recheck and no longer moves the cap.
+  const { maxExpiresAt } = viewer.sessions.get(viewer.grant.id);
+  revoked = true;
+  await streamFor(t, viewer, 10);
+  assert.equal(closed.mock.callCount(), 1);
+  assert.equal(viewer.sessions.get(viewer.grant.id).maxExpiresAt, maxExpiresAt);
+  await streamFor(t, viewer, 3600);
+  assert.throws(() => viewer.sessions.get(viewer.grant.id), /not found/);
+});
+
+test("a configured lifetime ends a session in use", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  const viewer = setup(600);
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      ownerUserId: "alice",
+      capabilities: { control: false, clipboard: true, screenshot: false },
+    }),
+  );
+  const admission = await viewer.access.admit(
+    viewer.grant.id,
+    headersFor("alice"),
+  );
+  const closed = t.mock.fn();
+  t.after(admission.watch(closed));
+  await streamFor(t, viewer, 590);
+  assert.equal(closed.mock.callCount(), 0);
+  await streamFor(t, viewer, 10);
+  assert.equal(closed.mock.callCount(), 1);
 });

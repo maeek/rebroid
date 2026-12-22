@@ -152,7 +152,7 @@ How Rebroid calls `ocr-sidecar`. `OCR_LANGUAGE` and `OCR_MAX_IMAGE_DIMENSION` ar
 | `DISPLAY_WEBRTC_STUN_URLS`             | empty                            | STUN URLs, comma-separated                     | STUN servers offered to browsers.                                                                                                     |
 | `DISPLAY_SESSION_MAX_ACTIVE`           | `64`                             | `1` to `10000`                                 | Viewer sessions open at once.                                                                                                         |
 | `DISPLAY_SESSION_TTL_SECONDS`          | `900`                            | `1` to `86400`                                 | Viewer session lifetime between renewals.                                                                                             |
-| `DISPLAY_SESSION_MAX_LIFETIME_SECONDS` | `3600`                           | `1` to `604800`                                | Longest lifetime of a viewer session.                                                                                                 |
+| `DISPLAY_SESSION_MAX_LIFETIME_SECONDS` | empty                            | `1` to `604800`                                | Ends every viewer session after this time, also while it is in use. Empty keeps a session for as long as it is in use and its access is confirmed. |
 | `SCRCPY_VIDEO_ENCODER`                 | Android's default                | Encoder name, such as `c2.android.avc.encoder` | Video encoder to request, for devices whose default encoder is broken.                                                                |
 
 `external-adb` only:

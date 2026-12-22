@@ -111,8 +111,9 @@ export class SidecarConfigService {
   readonly webInternalUrl =
     environment.WEB_INTERNAL_URL ?? "http://rebroid:3102";
   readonly sessionTtlSeconds = environment.DISPLAY_SESSION_TTL_SECONDS ?? 900;
+  /** The operator's hard limit. Unset: sessions in use renew. */
   readonly sessionMaxLifetimeSeconds =
-    environment.DISPLAY_SESSION_MAX_LIFETIME_SECONDS ?? 3600;
+    environment.DISPLAY_SESSION_MAX_LIFETIME_SECONDS;
   readonly sessionMaxActive = environment.DISPLAY_SESSION_MAX_ACTIVE ?? 64;
   readonly scrcpyVersion = environment.SCRCPY_VERSION || "5.1";
   readonly scrcpyServerPath =

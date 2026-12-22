@@ -32,6 +32,8 @@ import {
 } from "./display.types";
 
 const VIRTUAL_SURFACE_LIMIT = 1;
+/** How long a session may outlive the last time its access was confirmed. */
+const CONFIRMED_ACCESS_SECONDS = 3600;
 
 @Injectable()
 export class DisplaySessionService {
@@ -107,7 +109,10 @@ export class DisplaySessionService {
       createdAt: new Date(now).toISOString(),
       lastActivityAt: now,
       expiresAt: deadlineMs(now, ttlSeconds),
-      maxExpiresAt: deadlineMs(now, this.config.sessionMaxLifetimeSeconds),
+      maxExpiresAt: deadlineMs(
+        now,
+        this.config.sessionMaxLifetimeSeconds ?? CONFIRMED_ACCESS_SECONDS,
+      ),
       capabilities: normalizeCapabilities(body.capabilities),
     };
   }
@@ -222,6 +227,15 @@ export class DisplaySessionService {
     this.sessions.purgeIfDue(Date.now());
     const session = this.sessions.get(id);
     if (session) this.extend(session);
+  }
+
+  /**
+   * Call only after the account's access was confirmed for this session. Moves
+   * the lifetime cap; the idle expiry still needs activity.
+   */
+  renewLifetime(session: DisplaySession) {
+    if (this.config.sessionMaxLifetimeSeconds !== undefined) return;
+    session.maxExpiresAt = deadlineMs(Date.now(), CONFIRMED_ACCESS_SECONDS);
   }
 
   onClosed(listener: (sessionId: string) => void): () => void {

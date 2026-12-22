@@ -93,6 +93,7 @@ export class DisplayViewerAccessService {
       }
       if (this.config.externalAdbEnabled)
         this.sessions.assertCapability(session, "video");
+      this.sessions.renewLifetime(session);
       return { session, accountSessionId: account.accountSessionId };
     };
 
