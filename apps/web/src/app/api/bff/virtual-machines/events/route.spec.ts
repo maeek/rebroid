@@ -34,14 +34,14 @@ beforeEach(() => {
   })
 })
 
-it('returns the stream URL on the browser origin and when the token expires', async () => {
+it('returns the stream URL on the browser origin and the token that renews it', async () => {
   const response = await mint()
   expect(response.status).toBe(200)
   expect(await response.json()).toMatchObject({
     ok: true,
     data: {
       streamUrl: 'wss://rebroid.example/api/v1/virtual-machines/events/ws?token=single-use',
-      expiresAt: '2026-12-17T20:00:00.000Z'
+      token: 'single-use'
     }
   })
 })

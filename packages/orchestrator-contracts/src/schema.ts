@@ -3375,7 +3375,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** A single-use token for the WebSocket at /api/v1/virtual-machines/events/ws, valid for the caller’s scope. The stream ends when the token’s lifetime does. */
+        /** A single-use token for the WebSocket at /api/v1/virtual-machines/events/ws, valid for the caller’s scope. The stream ends when the token’s lifetime does, unless a new token renews it. */
         post: operations["VirtualMachineEventsController_createToken"];
         delete?: never;
         options?: never;
@@ -8359,7 +8359,7 @@ export interface components {
             token: string;
             /**
              * Format: date-time
-             * @description When the token stops working. A stream that is open then ends too: ask for a new token and reconnect.
+             * @description When the token stops working. A stream it opened or renewed ends then too, unless it was sent `{"type":"renew","token":"..."}` with a new token before.
              */
             expiresAt: string;
         };

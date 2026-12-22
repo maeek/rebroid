@@ -23,7 +23,7 @@ export class VirtualMachineEventsController {
   @HttpCode(201)
   @ApiOperation({
     summary:
-      'A single-use token for the WebSocket at /api/v1/virtual-machines/events/ws, valid for the caller’s scope. The stream ends when the token’s lifetime does.',
+      'A single-use token for the WebSocket at /api/v1/virtual-machines/events/ws, valid for the caller’s scope. The stream ends when the token’s lifetime does, unless a new token renews it.',
   })
   @ApiCreatedResponse({ type: VirtualMachineStreamTokenDto })
   createToken(@CallerParam() caller: Caller): VirtualMachineStreamTokenDto {

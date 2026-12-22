@@ -13,7 +13,7 @@ export class VirtualMachineStreamTokenDto {
   @ApiProperty({
     format: 'date-time',
     description:
-      'When the token stops working. A stream that is open then ends too: ask for a new token and reconnect.',
+      'When the token stops working. A stream it opened or renewed ends then too, unless it was sent `{"type":"renew","token":"..."}` with a new token before.',
   })
   expiresAt!: string;
 }

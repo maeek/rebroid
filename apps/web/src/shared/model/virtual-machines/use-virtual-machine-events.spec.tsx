@@ -13,7 +13,7 @@ class FakeSocket {
   static instances: FakeSocket[] = []
   onmessage: ((message: { data: string }) => void) | null = null
   onerror: (() => void) | null = null
-  onclose: (() => void) | null = null
+  onclose: ((event: { code: number }) => void) | null = null
   closed = false
   constructor(readonly url: string) {
     FakeSocket.instances.push(this)
@@ -53,7 +53,7 @@ beforeEach(() => {
   FakeSocket.instances = []
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   vi.stubGlobal('WebSocket', FakeSocket)
-  vi.mocked(sendBff).mockResolvedValue({ streamUrl: 'wss://rebroid.test/ws?token=t', expiresAt: 'later' })
+  vi.mocked(sendBff).mockResolvedValue({ streamUrl: 'wss://rebroid.test/ws?token=t', token: 't' })
   vi.mocked(getBff).mockResolvedValue({ hosts: [host], machines: [machine] })
 })
 
@@ -101,7 +101,7 @@ it('takes the list from a reconnect’s snapshot without reading it again', asyn
   expect(getBff).not.toHaveBeenCalled()
 
   await act(() => vi.advanceTimersByTimeAsync(3_000))
-  act(() => FakeSocket.instances[0]!.onclose?.())
+  act(() => FakeSocket.instances[0]!.onclose?.({ code: 1006 }))
   await flush()
   act(() => FakeSocket.instances[1]!.send({ kind: 'snapshot', hosts: [], machines: [machine] }))
   await flush()

@@ -154,6 +154,90 @@ describe('VirtualMachineEventStreamService', () => {
     });
   });
 
+  describe('renewal', () => {
+    const renew = (socket: Socket, token: string) =>
+      socket.emit(
+        'message',
+        Buffer.from(JSON.stringify({ type: 'renew', token })),
+        false,
+      );
+
+    it('keeps one stream and one snapshot for as long as new tokens arrive', async () => {
+      const { service, connect, events } = await setup();
+      const socket = connect(alice);
+
+      for (let elapsed = 0; elapsed < 180_000; elapsed += 45_000) {
+        await wait(45_000);
+        renew(socket, service.createSubscribeToken(alice).token);
+      }
+
+      expect(socket.close).not.toHaveBeenCalled();
+      expect(events(socket)).toHaveLength(1);
+
+      // The last token carries it 60 seconds further, and no more.
+      await wait(59_999);
+      expect(socket.close).not.toHaveBeenCalled();
+      await wait(1);
+      expect(socket.close).toHaveBeenCalledWith(
+        1008,
+        'Virtual machine stream authorization expired.',
+      );
+    });
+
+    it.each([
+      ['another account', bob],
+      ['another scope', { userId: 'alice', scope: 'all' } as Caller],
+    ])(
+      'ends the stream for %s, which has to start over',
+      async (_, changed) => {
+        const { service, connect } = await setup();
+        const socket = connect(alice);
+
+        renew(socket, service.createSubscribeToken(changed).token);
+
+        expect(socket.close).toHaveBeenCalledWith(
+          1012,
+          'Virtual machine access changed.',
+        );
+      },
+    );
+
+    it('refuses a token that was used before', async () => {
+      const { service, connect, handler } = await setup();
+      const socket = connect(alice);
+      const { token } = service.createSubscribeToken(alice);
+      handler()(createSocket(), { url: `/?token=${token}` });
+
+      renew(socket, token);
+
+      expect(socket.close).toHaveBeenCalledWith(
+        1008,
+        'Virtual machine stream is not authorized.',
+      );
+    });
+
+    it('ignores frames that are not a renewal', async () => {
+      const { connect } = await setup();
+      const socket = connect(alice);
+
+      for (const frame of ['not json', 'null', '{"type":"renew"}', '{}'])
+        socket.emit('message', Buffer.from(frame), false);
+
+      expect(socket.close).not.toHaveBeenCalled();
+    });
+
+    it('does nothing for a stream that has ended', async () => {
+      const { service, connect } = await setup();
+      const socket = connect(alice);
+      socket.emit('close');
+
+      renew(socket, service.createSubscribeToken(bob).token);
+      await wait(120_000);
+
+      expect(socket.close).not.toHaveBeenCalled();
+    });
+  });
+
   describe('tokens', () => {
     it('expire, work once, and are bounded in number', async () => {
       const { service, handler } = await setup();

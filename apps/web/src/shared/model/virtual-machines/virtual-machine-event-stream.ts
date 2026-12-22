@@ -15,6 +15,11 @@ const hiddenPauseMs = 5 * 60_000
 const stableAfterMs = 2_000
 /** The orchestrator sends a heartbeat every 15 s; a socket silent for three intervals is half-open. */
 const silenceLimitMs = 45_000
+/** A token authorizes the stream for 60 s, counted by the orchestrator from the moment it makes the token. */
+const renewAfterMs = 45_000
+const renewRetryMs = 5_000
+/** The orchestrator's "try again later": the stream was too slow or there are too many. */
+const tryAgainLater = 1013
 const deniedCodes = new Set(['unauthenticated', 'forbidden', 'not_found'])
 const deniedStatuses = new Set([401, 403, 404])
 
@@ -35,7 +40,7 @@ const readMessage = (data: unknown): VirtualMachineStreamMessage | null => {
 }
 
 export type VirtualMachineStreamOptions = {
-  /** Asks the BFF for a token and the URL to open. */
+  /** Asks the BFF for a token and the URL it opens. */
   mint: (signal: AbortSignal) => Promise<VirtualMachineEventStream>
   onEvent: (event: VirtualMachineStreamEvent) => void
   /** Called after a reconnect's snapshot. */
@@ -45,11 +50,11 @@ export type VirtualMachineStreamOptions = {
 }
 
 /**
- * One live subscription: mints a token, opens the socket and keeps it open. A clean close of a socket that stayed
- * up for two seconds after its snapshot mints again at once; an error, a silent socket (no message for 45 s,
- * heartbeats included), a close before the snapshot and a close right after it back off from 1.5 s to 30 s. It
- * stops when the BFF answers 401, 403 or 404, and pauses after five minutes in a hidden tab until the tab is
- * visible again.
+ * One live subscription: mints a token, opens the socket and keeps it open by sending it a new token every 45 s. A
+ * clean close of a socket that stayed up for two seconds after its snapshot mints again at once; an error, a silent
+ * socket (no message for 45 s, heartbeats included), a close that asks to try again later, one before the snapshot
+ * and one right after it back off from 1.5 s to 30 s. It stops when the BFF answers 401, 403 or 404, to a renewal
+ * too, and pauses after five minutes in a hidden tab until the tab is visible again.
  */
 export const startVirtualMachineStream = ({
   mint,
@@ -58,11 +63,13 @@ export const startVirtualMachineStream = ({
   onStatus,
   createSocket = url => new WebSocket(url)
 }: VirtualMachineStreamOptions) => {
+  /** Aborted when its connection is over, with whatever it still waits for. */
   let run = new AbortController()
   let socket: WebSocket | null = null
   let retry: ReturnType<typeof setTimeout> | undefined
   let hiddenTimer: ReturnType<typeof setTimeout> | undefined
   let silence: ReturnType<typeof setTimeout> | undefined
+  let renewal: ReturnType<typeof setTimeout> | undefined
   let failures = 0
   let hasConnected = false
   let paused = false
@@ -79,6 +86,7 @@ export const startVirtualMachineStream = ({
     run.abort()
     clearTimeout(retry)
     clearTimeout(silence)
+    clearTimeout(renewal)
     const connection = socket
     socket = null
     connection?.close()
@@ -97,8 +105,12 @@ export const startVirtualMachineStream = ({
 
   const connect = async () => {
     if (stopped || paused) return
-    const signal = run.signal
+    run = new AbortController()
+    const { signal } = run
     setStatus(hasConnected ? 'reconnecting' : 'connecting')
+    // Counted from before the request and on this clock alone, so neither a slow answer nor a server whose clock
+    // differs makes the renewal late.
+    const mintedAt = performance.now()
     let grant: VirtualMachineEventStream
     try {
       grant = await mint(signal)
@@ -120,9 +132,29 @@ export const startVirtualMachineStream = ({
       return
     }
     socket = connection
+    const renewIn = (delayMs: number) => {
+      clearTimeout(renewal)
+      renewal = setTimeout(() => void renew(), Math.max(0, delayMs))
+    }
+    const renew = async () => {
+      const renewedAt = performance.now()
+      try {
+        const { token } = await mint(signal)
+        if (signal.aborted) return
+        connection.send(JSON.stringify({ type: 'renew', token }))
+        renewIn(renewedAt + renewAfterMs - performance.now())
+      } catch (error) {
+        if (signal.aborted) return
+        if (isDenied(error)) stop()
+        // The orchestrator ends the stream when no renewal arrives in time, and then it reconnects.
+        else renewIn(renewRetryMs)
+      }
+    }
     const closed = () => {
       if (socket !== connection) return
+      run.abort()
       clearTimeout(silence)
+      clearTimeout(renewal)
       socket = null
       const stable = received && Date.now() - liveAt >= stableAfterMs
       if (stable) failures = 0
@@ -155,6 +187,7 @@ export const startVirtualMachineStream = ({
         const reconnected = hasConnected
         hasConnected = true
         setStatus('live')
+        renewIn(mintedAt + renewAfterMs - performance.now())
         onEvent(event)
         if (reconnected) onReconnected?.()
         return
@@ -164,7 +197,10 @@ export const startVirtualMachineStream = ({
     connection.onerror = () => {
       failed = true
     }
-    connection.onclose = closed
+    connection.onclose = ({ code }) => {
+      if (code === tryAgainLater) failed = true
+      closed()
+    }
   }
 
   const onVisibility = () => {
@@ -182,7 +218,6 @@ export const startVirtualMachineStream = ({
     hiddenTimer = undefined
     if (!paused || stopped) return
     paused = false
-    run = new AbortController()
     failures = 0
     void connect()
   }

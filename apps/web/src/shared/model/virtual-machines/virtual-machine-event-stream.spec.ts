@@ -6,14 +6,21 @@ import type { VirtualMachineEventStream, VirtualMachineStreamEvent } from '@/sha
 class FakeSocket {
   onmessage: ((message: { data: string }) => void) | null = null
   onerror: (() => void) | null = null
-  onclose: (() => void) | null = null
+  onclose: ((event: { code: number }) => void) | null = null
   closed = false
+  readonly sent: unknown[] = []
   constructor(readonly url: string) {}
   close() {
     this.closed = true
   }
-  send(event: VirtualMachineStreamEvent) {
+  send(data: string) {
+    this.sent.push(JSON.parse(data))
+  }
+  receive(event: VirtualMachineStreamEvent) {
     this.onmessage?.({ data: JSON.stringify({ type: 'event', event }) })
+  }
+  end(code = 1005) {
+    this.onclose?.({ code })
   }
 }
 
@@ -63,7 +70,7 @@ beforeEach(() => {
   events = []
   onReconnected = vi.fn()
   mint = vi.fn(() =>
-    Promise.resolve({ streamUrl: `wss://rebroid.test/ws?token=${sockets.length}`, expiresAt: 'later' })
+    Promise.resolve({ streamUrl: `wss://rebroid.test/ws?token=${sockets.length}`, token: `t${mint.mock.calls.length}` })
   )
 })
 
@@ -79,7 +86,7 @@ describe('virtual machine stream', () => {
     await flush()
     expect(sockets.map(socket => socket.url)).toEqual(['wss://rebroid.test/ws?token=0'])
     expect(statuses).toEqual([])
-    sockets[0]?.send(snapshot)
+    sockets[0]?.receive(snapshot)
     expect(statuses).toEqual(['live'])
     expect(events).toEqual([snapshot])
     expect(onReconnected).not.toHaveBeenCalled()
@@ -88,27 +95,27 @@ describe('virtual machine stream', () => {
   it('ignores events before the snapshot and heartbeats at any time', async () => {
     start()
     await flush()
-    sockets[0]?.send({ kind: 'machine-removed', hostId: 'a', uuid: '1' })
+    sockets[0]?.receive({ kind: 'machine-removed', hostId: 'a', uuid: '1' })
     sockets[0]?.onmessage?.({ data: JSON.stringify({ type: 'heartbeat', at: 'now' }) })
     sockets[0]?.onmessage?.({ data: 'not json' })
     expect(events).toEqual([])
-    sockets[0]?.send(snapshot)
-    sockets[0]?.send({ kind: 'machine-removed', hostId: 'a', uuid: '1' })
+    sockets[0]?.receive(snapshot)
+    sockets[0]?.receive({ kind: 'machine-removed', hostId: 'a', uuid: '1' })
     expect(events).toHaveLength(2)
   })
 
   it('mints again at once on a normal close and refetches after the new snapshot', async () => {
     start()
     await flush()
-    sockets[0]?.send(snapshot)
+    sockets[0]?.receive(snapshot)
     await vi.advanceTimersByTimeAsync(3_000)
-    sockets[0]?.onclose?.()
+    sockets[0]?.end()
     await flush()
     expect(mint).toHaveBeenCalledTimes(2)
     expect(sockets).toHaveLength(2)
     expect(statuses.at(-1)).toBe('reconnecting')
     expect(onReconnected).not.toHaveBeenCalled()
-    sockets[1]?.send(snapshot)
+    sockets[1]?.receive(snapshot)
     expect(statuses.at(-1)).toBe('live')
     expect(onReconnected).toHaveBeenCalledTimes(1)
   })
@@ -121,7 +128,7 @@ describe('virtual machine stream', () => {
       const socket = sockets.at(-1)
       const before = sockets.length
       socket?.onerror?.()
-      socket?.onclose?.()
+      socket?.end()
       let waited = 0
       while (sockets.length === before && waited < 40_000) {
         await vi.advanceTimersByTimeAsync(500)
@@ -135,7 +142,7 @@ describe('virtual machine stream', () => {
   it('treats a close before the snapshot as an error', async () => {
     start()
     await flush()
-    sockets[0]?.onclose?.()
+    sockets[0]?.end()
     await vi.advanceTimersByTimeAsync(1_000)
     expect(sockets).toHaveLength(1)
     await vi.advanceTimersByTimeAsync(500)
@@ -145,14 +152,14 @@ describe('virtual machine stream', () => {
   it('backs off when the socket closes right after its snapshot', async () => {
     start()
     await flush()
-    sockets[0]?.send(snapshot)
-    sockets[0]?.onclose?.()
+    sockets[0]?.receive(snapshot)
+    sockets[0]?.end()
     await flush()
     expect(sockets).toHaveLength(1)
     await vi.advanceTimersByTimeAsync(1_500)
     expect(sockets).toHaveLength(2)
-    sockets[1]?.send(snapshot)
-    sockets[1]?.onclose?.()
+    sockets[1]?.receive(snapshot)
+    sockets[1]?.end()
     await vi.advanceTimersByTimeAsync(1_500)
     expect(sockets).toHaveLength(2)
     await vi.advanceTimersByTimeAsync(1_500)
@@ -162,7 +169,7 @@ describe('virtual machine stream', () => {
   it('closes a socket that stays silent and reconnects', async () => {
     start()
     await flush()
-    sockets[0]?.send(snapshot)
+    sockets[0]?.receive(snapshot)
     await vi.advanceTimersByTimeAsync(44_000)
     sockets[0]?.onmessage?.({ data: JSON.stringify({ type: 'heartbeat', at: 'now' }) })
     await vi.advanceTimersByTimeAsync(44_000)
@@ -177,14 +184,14 @@ describe('virtual machine stream', () => {
   it('resets the backoff after a socket stayed up', async () => {
     start()
     await flush()
-    sockets[0]?.onclose?.()
+    sockets[0]?.end()
     await vi.advanceTimersByTimeAsync(1_500)
-    sockets[1]?.onclose?.()
+    sockets[1]?.end()
     await vi.advanceTimersByTimeAsync(3_000)
-    sockets[2]?.send(snapshot)
+    sockets[2]?.receive(snapshot)
     await vi.advanceTimersByTimeAsync(5_000)
     sockets[2]?.onerror?.()
-    sockets[2]?.onclose?.()
+    sockets[2]?.end()
     await vi.advanceTimersByTimeAsync(1_500)
     expect(sockets).toHaveLength(4)
   })
@@ -214,10 +221,10 @@ describe('virtual machine stream', () => {
   it('stops when a reconnect is refused', async () => {
     start()
     await flush()
-    sockets[0]?.send(snapshot)
+    sockets[0]?.receive(snapshot)
     mint.mockRejectedValue(failure('forbidden', 403))
     await vi.advanceTimersByTimeAsync(3_000)
-    sockets[0]?.onclose?.()
+    sockets[0]?.end()
     await flush()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(mint).toHaveBeenCalledTimes(2)
@@ -227,7 +234,7 @@ describe('virtual machine stream', () => {
   it('keeps streaming when the tab is hidden for less than five minutes', async () => {
     start()
     await flush()
-    sockets[0]?.send(snapshot)
+    sockets[0]?.receive(snapshot)
     setVisibility('hidden')
     await idle(4 * 60_000)
     setVisibility('visible')
@@ -239,18 +246,19 @@ describe('virtual machine stream', () => {
   it('pauses after five minutes hidden and resumes with a refetch on visibility', async () => {
     start()
     await flush()
-    sockets[0]?.send(snapshot)
+    sockets[0]?.receive(snapshot)
     setVisibility('hidden')
     await idle(5 * 60_000)
     expect(sockets[0]?.closed).toBe(true)
     expect(statuses.at(-1)).toBe('paused')
+    mint.mockClear()
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(mint).toHaveBeenCalledTimes(1)
+    expect(mint).not.toHaveBeenCalled()
 
     setVisibility('visible')
     await flush()
-    expect(mint).toHaveBeenCalledTimes(2)
-    sockets[1]?.send(snapshot)
+    expect(mint).toHaveBeenCalledTimes(1)
+    sockets[1]?.receive(snapshot)
     expect(statuses.at(-1)).toBe('live')
     expect(onReconnected).toHaveBeenCalledTimes(1)
   })
@@ -258,11 +266,122 @@ describe('virtual machine stream', () => {
   it('does not reconnect after it is stopped', async () => {
     start()
     await flush()
-    sockets[0]?.send(snapshot)
+    sockets[0]?.receive(snapshot)
     stop()
     expect(sockets[0]?.closed).toBe(true)
-    sockets[0]?.onclose?.()
+    sockets[0]?.end()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(mint).toHaveBeenCalledTimes(1)
+  })
+
+  it('renews the open socket every 45 seconds', async () => {
+    start()
+    await flush()
+    sockets[0]?.receive(snapshot)
+    await idle(180_000)
+    expect(sockets).toHaveLength(1)
+    expect(sockets[0]?.sent).toEqual(['t2', 't3', 't4', 't5'].map(token => ({ type: 'renew', token })))
+    expect(statuses).toEqual(['live'])
+    expect(events).toEqual([snapshot])
+  })
+
+  it('counts the 45 seconds from before the token was asked for, whatever time the server says it is', async () => {
+    vi.setSystemTime(new Date('2001-01-01T00:00:00Z'))
+    const answer = mint.getMockImplementation()!
+    mint.mockImplementation(async signal => {
+      await new Promise(resolve => setTimeout(resolve, 8_000))
+      return answer(signal)
+    })
+    start()
+    await vi.advanceTimersByTimeAsync(8_000)
+    await vi.advanceTimersByTimeAsync(4_000)
+    sockets[0]?.receive(snapshot)
+    await vi.advanceTimersByTimeAsync(32_999)
+    expect(mint).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(mint).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(8_000)
+    sockets[0]?.onmessage?.({ data: JSON.stringify({ type: 'heartbeat', at: '2099-01-01T00:00:00Z' }) })
+    expect(sockets[0]?.sent).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(36_999)
+    expect(mint).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(mint).toHaveBeenCalledTimes(3)
+  })
+
+  it('tries a failed renewal again while the socket is open', async () => {
+    start()
+    await flush()
+    sockets[0]?.receive(snapshot)
+    mint.mockRejectedValueOnce(failure('upstream_unavailable', 503))
+    await idle(45_000)
+    expect(sockets[0]?.sent).toEqual([])
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(sockets[0]?.sent).toEqual([{ type: 'renew', token: 't3' }])
+    expect(statuses).toEqual(['live'])
+  })
+
+  it('stops when a renewal is refused', async () => {
+    start()
+    await flush()
+    sockets[0]?.receive(snapshot)
+    mint.mockRejectedValue(failure('unauthenticated', 401))
+    await idle(45_000)
+    expect(sockets[0]?.closed).toBe(true)
+    expect(statuses).toEqual(['live', 'stopped'])
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(mint).toHaveBeenCalledTimes(2)
+  })
+
+  it('drops a renewal that was under way when its socket closed', async () => {
+    start()
+    await flush()
+    sockets[0]?.receive(snapshot)
+    const late = Promise.withResolvers<VirtualMachineEventStream>()
+    let renewing: AbortSignal | undefined
+    mint.mockImplementationOnce(signal => {
+      renewing = signal
+      return late.promise
+    })
+    await idle(45_000)
+    expect(renewing?.aborted).toBe(false)
+
+    sockets[0]?.end(1008)
+    await flush()
+    expect(renewing?.aborted).toBe(true)
+    expect(sockets).toHaveLength(2)
+    sockets[1]?.receive(snapshot)
+    late.resolve({ streamUrl: 'wss://rebroid.test/late', token: 'late' })
+    await idle(45_000)
+    expect(sockets).toHaveLength(2)
+    expect(sockets[0]?.sent).toEqual([])
+    expect(sockets[1]?.sent).toEqual([{ type: 'renew', token: 't4' }])
+  })
+
+  it('does not stop the stream for a renewal that failed after its socket closed', async () => {
+    start()
+    await flush()
+    sockets[0]?.receive(snapshot)
+    const late = Promise.withResolvers<VirtualMachineEventStream>()
+    mint.mockImplementationOnce(() => late.promise)
+    await idle(45_000)
+    sockets[0]?.end(1012)
+    await flush()
+    late.reject(failure('forbidden', 403))
+    await flush()
+    sockets[1]?.receive(snapshot)
+    expect(statuses.at(-1)).toBe('live')
+  })
+
+  it('backs off when the orchestrator asks to try again later', async () => {
+    start()
+    await flush()
+    sockets[0]?.receive(snapshot)
+    await vi.advanceTimersByTimeAsync(3_000)
+    sockets[0]?.end(1013)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(mint).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(mint).toHaveBeenCalledTimes(2)
   })
 })

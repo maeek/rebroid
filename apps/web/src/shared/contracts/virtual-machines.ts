@@ -137,8 +137,11 @@ export type VirtualMachineStreamEvent = OrchestratorApiSchemas['VirtualMachineSt
 export type VirtualMachineStreamMessage = OrchestratorApiSchemas['VirtualMachineStreamMessageDto']
 export type ConsoleAutomation = OrchestratorApiSchemas['ConsoleAutomationDto']
 
-/** What the BFF hands the browser to open the live stream: an absolute `wss://` URL and when its token stops working. */
-export type VirtualMachineEventStream = { streamUrl: string; expiresAt: string }
+/**
+ * What the BFF hands the browser for the live stream: an absolute `wss://` URL that opens it, and the token in that
+ * URL, which renews an open one instead. Either use spends the token.
+ */
+export type VirtualMachineEventStream = { streamUrl: string; token: string }
 
 /** What the orchestrator mints for a console: the session's path on the public host, with what it allows. */
 export type VirtualMachineConsoleSessionMint = OrchestratorApiSchemas['ConsoleSessionDto']

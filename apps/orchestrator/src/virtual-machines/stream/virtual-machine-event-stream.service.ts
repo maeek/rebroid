@@ -31,13 +31,33 @@ const heartbeatMs = 15_000;
 
 export const virtualMachineStreamPath = '/api/v1/virtual-machines/events/ws';
 
+const refused = 'Virtual machine stream is not authorized.';
+
+const sameCaller = (left: Caller, right: Caller) =>
+  left.userId === right.userId && left.scope === right.scope;
+
+/** The token of a `renew` message, or null for anything else a client sends. */
+const renewalToken = (data: unknown): string | null => {
+  try {
+    const message = JSON.parse(String(data)) as {
+      type?: unknown;
+      token?: unknown;
+    } | null;
+    return message?.type === 'renew' && typeof message.token === 'string'
+      ? message.token
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * The live stream of the caller's machines and host states. Like the
  * automation run stream: the BFF asks for a short-lived single-use token for
- * its authorized caller, the browser opens the WebSocket with it, and the
- * stream ends when that authorization expires, so a user who lost access (or
- * signed out) is cut off at the latest then and has to ask again. It also
- * ends when `feature.virtual-machines` is turned off.
+ * its authorized caller, the browser opens the WebSocket with it, and sends a
+ * new one (`renew`) before that authorization expires. Without one the stream
+ * ends, so a user who lost access (or signed out) is cut off at the latest
+ * then. It also ends when `feature.virtual-machines` is turned off.
  */
 @Injectable()
 export class VirtualMachineEventStreamService implements OnModuleDestroy {
@@ -93,7 +113,7 @@ export class VirtualMachineEventStreamService implements OnModuleDestroy {
           subscription = this.consumeToken(url.searchParams.get('token') ?? '');
           this.features.assertEnabled(VIRTUAL_MACHINES_FEATURE);
         } catch (error) {
-          socket.close(1008, 'Virtual machine stream is not authorized.');
+          socket.close(1008, refused);
           throw error;
         }
         this.serve(socket, subscription);
@@ -125,14 +145,34 @@ export class VirtualMachineEventStreamService implements OnModuleDestroy {
       }
       socket.send(JSON.stringify(payload));
     };
-    const expiry = setTimeout(
-      () => end(1008, 'Virtual machine stream authorization expired.'),
-      Math.max(0, subscription.expiresAt - Date.now()),
-    );
+    const endAt = (expiresAt: number) =>
+      setTimeout(
+        () => end(1008, 'Virtual machine stream authorization expired.'),
+        Math.max(0, expiresAt - Date.now()),
+      );
+    let expiry = endAt(subscription.expiresAt);
+    const renew = (token: string) => {
+      const renewal = this.takeToken(token);
+      if (!renewal) {
+        end(1008, refused);
+        return;
+      }
+      if (!sameCaller(renewal.caller, subscription.caller)) {
+        // What it was shown depends on the caller, so it starts over.
+        end(1012, 'Virtual machine access changed.');
+        return;
+      }
+      clearTimeout(expiry);
+      expiry = endAt(renewal.expiresAt);
+    };
     this.closers.add(end);
     socket.once('close', cleanup);
     socket.once('error', cleanup);
     refuseOversizedFrames(socket, serverPushFrameLimit, cleanup);
+    socket.on('message', (data) => {
+      const token = cleanedUp ? null : renewalToken(data);
+      if (token !== null) renew(token);
+    });
 
     // Subscribe and take the snapshot in one turn, so no change falls between them.
     const feed = new ScopedFeed(subscription.caller, this.model);
@@ -162,14 +202,22 @@ export class VirtualMachineEventStreamService implements OnModuleDestroy {
   }
 
   private consumeToken(token: string): SubscribeToken {
-    const subscription = this.tokens.get(token);
-    this.tokens.delete(token);
-    if (!subscription || subscription.expiresAt <= Date.now()) {
+    const subscription = this.takeToken(token);
+    if (!subscription) {
       throw new UnauthorizedException(
         'Virtual machine stream token is invalid or expired.',
       );
     }
     return subscription;
+  }
+
+  /** Every token works once, to open a stream or to renew one. */
+  private takeToken(token: string): SubscribeToken | null {
+    const subscription = this.tokens.get(token);
+    this.tokens.delete(token);
+    return subscription && subscription.expiresAt > Date.now()
+      ? subscription
+      : null;
   }
 
   private purgeExpiredTokens(now: number) {
