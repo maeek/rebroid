@@ -185,6 +185,24 @@ describe('storage pool actions', () => {
     )
   })
 
+  it('keeps one volume delete waiting behind the running one, with time for both', async () => {
+    const deadline = vi.spyOn(AbortSignal, 'timeout')
+    let running = 0
+    let most = 0
+    fetchMock.mockImplementation(async () => {
+      most = Math.max(most, ++running)
+      await new Promise(resolve => setTimeout(resolve))
+      running--
+      return new Response(null, { status: 204 })
+    })
+    const names = ['a.img', 'b.img', 'c.img', 'd.img', 'e.img']
+    expect(await removeVolumesAction('lab-1', poolUuid, names)).toMatchObject({ data: names.map(() => ({ ok: true })) })
+    expect(most).toBe(2)
+    // The host ends each delete after 30 s.
+    expect(Math.min(...deadline.mock.calls.map(([ms]) => ms))).toBeGreaterThan(60_000)
+    deadline.mockRestore()
+  })
+
   it('refuses a volume delete without a name or for a non-administrator', async () => {
     expect(await only(removeVolumesAction('lab-1', poolUuid, ['']))).toMatchObject({
       ok: false,

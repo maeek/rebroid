@@ -126,9 +126,15 @@ const removeVolume = (hostId: string, poolUuid: string, volumeName: string) =>
     { fallbackMessage: 'Could not delete the volume.' }
   )
 
+/**
+ * The orchestrator deletes one volume of a pool at a time, and a request's deadline includes its wait. One waiting
+ * delete is enough for the pool to be read again only after the last one.
+ */
+const oneVolumeWaiting = { concurrency: 2 }
+
 /** Deletes volumes of a pool and the data they hold on the host. */
 export const removeVolumesAction = async (hostId: string, poolUuid: string, volumeNames: string[]) =>
-  runBulk(volumeNames, name => removeVolume(hostId, poolUuid, name))
+  runBulk(volumeNames, name => removeVolume(hostId, poolUuid, name), oneVolumeWaiting)
 
 export const createDiskVolumeAction = async (hostId: string, poolUuid: string, name: string, sizeGiB: number) =>
   runSafeAction<void>(

@@ -71,6 +71,9 @@ const poolPath = (hostId: string, poolUuid: string) =>
   `${hostPath(hostId)}/storage-pools/${encodePathSegment(poolUuid)}`
 const networkPath = (hostId: string, uuid: string) => `${hostPath(hostId)}/networks/${encodePathSegment(uuid)}`
 
+/** A delete may take 30 s, wait as long for another one of the same pool, and then read the pool again. */
+const volumeDeleteTimeoutMs = 75_000
+
 const scoped = (caller: VirtualMachineCaller, signal?: AbortSignal) => ({
   headers: virtualMachineCallerHeaders(caller),
   signal
@@ -419,6 +422,7 @@ export const orchestratorVirtualMachinesClient = {
   removeVolume(caller: VirtualMachineCaller, hostId: string, poolUuid: string, volumeName: string) {
     return requestVoid(`${poolPath(hostId, poolUuid)}/volumes/${encodePathSegment(volumeName)}`, {
       method: 'DELETE',
+      timeoutMs: volumeDeleteTimeoutMs,
       headers: virtualMachineCallerHeaders(caller)
     })
   },
