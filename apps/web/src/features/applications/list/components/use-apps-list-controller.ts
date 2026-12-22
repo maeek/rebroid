@@ -110,6 +110,11 @@ export const useAppsListController = ({
     refetchInterval: refreshIntervalMs
   })
 
+  // A conflict means Android was turned off after this page loaded, so read the page again and let it stop the poll.
+  useEffect(() => {
+    if (queryError instanceof ActionResultError && queryError.failure.code === 'conflict') router.refresh()
+  }, [queryError, router])
+
   const applyRefresh = useCallback((refreshed: AppGalleryItem[], useRefreshedPresentation = false) => {
     setApps(current => {
       const { apps: nextApps, expiredOverrideIds } = mergeAppsListRefresh({
