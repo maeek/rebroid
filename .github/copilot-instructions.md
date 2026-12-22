@@ -5,7 +5,7 @@
 
 ## Rule
 
-Prefix external programs with `rtk`:
+When `rtk` is installed, prefix external programs with it. Otherwise run them directly.
 
 ```bash
 # Instead of:              Use:

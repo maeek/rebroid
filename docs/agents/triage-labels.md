@@ -12,4 +12,6 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
-Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+Two more statuses follow triage: `claimed` while someone works on the issue and `resolved` when it is done.
+
+Write the line as plain `Status: <name>`, without bold, so a search for `^Status:` finds every issue.
