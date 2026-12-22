@@ -353,8 +353,8 @@ describe('AppModule', () => {
         },
         payload: Buffer.from('image'),
       });
-      // No host is connected while virtual machines are off.
-      expect(upload.statusCode).toBe(404);
+      expect(upload.statusCode).toBe(409);
+      expect(upload.json()).toMatchObject({ code: 'feature_disabled' });
     } finally {
       web.mockRestore();
     }

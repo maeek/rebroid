@@ -1,6 +1,7 @@
 import { Inject, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
+import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { HealthContributionsModule } from '../health/health-contributions.module';
 import { LibvirtModule } from '../libvirt/libvirt.module';
 import { MetricsModule } from '../metrics/metrics.module';
@@ -175,12 +176,13 @@ export class VirtualMachinesModule {
     consoles: ConsoleSessionService,
     authorization: VolumeUploadAuthorizationService,
     pools: StoragePoolLifecycleService,
+    features: FeatureFlagsService,
   ) {
     routes.push(
       (fastify) => stream.register(fastify),
       (fastify) => registerConsoleSessionWebSocket(fastify, consoles),
       (fastify) =>
-        registerVolumeUploadRoutes(fastify, { authorization, pools }),
+        registerVolumeUploadRoutes(fastify, { features, authorization, pools }),
     );
   }
 }

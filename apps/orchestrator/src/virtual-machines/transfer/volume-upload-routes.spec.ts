@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { Readable } from 'node:stream';
 import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
+import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import { registerVolumeUploadRoutes } from './volume-upload-routes';
 
 const host = 'rebroid.example.com';
@@ -17,17 +18,20 @@ const url = (name = 'disk.qcow2') =>
 
 let fastify: FastifyInstance;
 let allowed: boolean;
+let assertEnabled: jest.Mock;
 let upload: jest.Mock;
 let recorded: Array<Record<string, unknown>>;
 
 beforeEach(async () => {
   allowed = true;
+  assertEnabled = jest.fn();
   recorded = [];
   upload = jest.fn(async (_caller, _ref, _spec, body: Readable) => {
     for await (const chunk of body) void chunk;
   });
   fastify = Fastify();
   await registerVolumeUploadRoutes(fastify, {
+    features: { assertEnabled },
     authorization: {
       authorize: async () =>
         allowed ? { userId: 'admin', label: 'Admin' } : null,
@@ -73,6 +77,17 @@ describe('volume upload route', () => {
   it('refuses a request web does not authorize, before the service', async () => {
     allowed = false;
     expect((await post(url())).statusCode).toBe(403);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('refuses an upload while virtual machines are off', async () => {
+    assertEnabled.mockImplementation((feature) => {
+      throw new FeatureDisabledException(feature);
+    });
+    const response = await post(url());
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toMatchObject({ code: 'feature_disabled' });
+    expect(assertEnabled).toHaveBeenCalledWith('feature.virtual-machines');
     expect(upload).not.toHaveBeenCalled();
   });
 

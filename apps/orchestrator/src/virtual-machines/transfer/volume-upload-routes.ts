@@ -8,6 +8,8 @@ import {
   MAX_VOLUME_UPLOAD_BYTES,
   volumeUploadFormat,
 } from '@rebroid/libvirt-adapter/contracts';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { codeOf, statusOf } from '../controllers/libvirt-error.interceptor';
 import type { StoragePoolLifecycleService } from '../lifecycle/storage-pool-lifecycle.service';
 import {
@@ -16,6 +18,7 @@ import {
 } from './volume-upload-authorization.service';
 
 interface VolumeUploadDependencies {
+  features: Pick<FeatureFlagsService, 'assertEnabled'>;
   authorization: Pick<VolumeUploadAuthorizationService, 'authorize' | 'record'>;
   pools: Pick<StoragePoolLifecycleService, 'uploadVolume'>;
 }
@@ -81,7 +84,7 @@ const failure = (error: unknown) => {
  */
 export const registerVolumeUploadRoutes = async (
   fastify: FastifyInstance,
-  { authorization, pools }: VolumeUploadDependencies,
+  { features, authorization, pools }: VolumeUploadDependencies,
 ) => {
   await fastify.register(async (scope) => {
     scope.addContentTypeParser(
@@ -149,6 +152,7 @@ export const registerVolumeUploadRoutes = async (
         sizeBytes,
       };
       try {
+        features.assertEnabled(VIRTUAL_MACHINES_FEATURE);
         await pools.uploadVolume(
           { userId: identity.userId, scope: 'all' },
           { hostId: host, uuid: pool },
