@@ -119,7 +119,13 @@ Each subscription keeps the daemon's order, but separate subscriptions are read 
 - The tests, the fixture recorder and the integration suite compile to `test-dist/` (`tsconfig.json`). `pnpm test`, `record` and `test:integration` compile them first.
 - The `@rebroid/source` export condition points the workspace at `src/` for type checks and Jest. `publishConfig.exports` drops it, so a packed or published copy resolves only `dist/`.
 - `pnpm pack:check` builds, packs the package as `pnpm publish` would, and fails if the tarball ships specs, test helpers, sources, fixtures or scripts, misses an export target, or keeps a `workspace:` or `catalog:` version. The root `pnpm libvirt-rpc:check` runs it.
-- The package stays `private` until a publishing policy is approved (`pnpm packages:check` enforces it). [The publishing review](../../docs/research/libvirt-rpc-publishing-review.md) lists what is still open before a first release.
+- The package stays `private` until a publishing policy is approved (`pnpm packages:check` enforces it). Open before a first release:
+  - A public name, a changelog and a release process with npm provenance, including how a libvirt update maps to a version.
+  - Optional `flags` (default 0) and `needResults` (default 1) in call arguments. Changing them later breaks callers.
+  - Narrower exports: only argument, result and handle types from `generated/protocol`, and `LibvirtClient` as a type, because its constructor takes an internal connection.
+  - A limit on concurrent calls inside the client. Today each caller keeps its own.
+  - A published fake daemon for consumers' tests. Today it is in `packages/libvirt-adapter/src/testing`.
+  - SASL authentication, which libvirt's plain TCP listener uses by default.
 
 ## Fixtures
 

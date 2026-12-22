@@ -167,9 +167,52 @@ For `pnpm dev` on Linux, set `LIBVIRT_LOCAL_HOST_ENABLED=true` in `apps/orchestr
 
 **Console integration tests.** `pnpm test:console-integration` runs the `*.console-integration.ts` suites of `packages/libvirt-adapter` (a separate jest config, outside `pnpm test` and the adapter run) against libvirtd with the QEMU driver, QEMU with TCG (no KVM), sshd and a tiny x86_64 guest (a Debian kernel and a busybox initramfs), all built from `packages/libvirt-adapter/integration/console`. Two containers run: the daemon, and a runner with the adapter's workspace that shares the daemon's network and its `/var/run/libvirt` and `/var/lib/libvirt/qemu` volumes, as the deployment mounts them. The suites use the real adapter with the console contract suite, a real RFB handshake, VNC authentication, `SetDesktopSize` and the clipboard, and the console over the daemon's own sshd with each `authorized_keys` and `sshd_config` variant (`console-ssh.console-integration.ts`). `--no-build` requires the daemon image, `--capture-fixtures` rewrites `packages/rfb/fixtures/qemu`, and `CONSOLE_HARNESS_DAEMON_IMAGE` and `CONSOLE_HARNESS_RUNNER_IMAGE` replace the image tags. CI runs it in the `console-integration` job.
 
+### Automations
+
+Workflow runs live in `apps/orchestrator/src/automations`. Today every target is an Android device, managed or external. Other kinds of machine are planned, and each new kind must keep these guarantees:
+
+- **One active run per target.** The run row is the reservation: a partial unique index allows one `queued` or `running` run per target. The row and its `run.queued` event commit in one transaction, together with the read of an external device's attachment, and only the caller that wrote the row dispatches it. A second run is refused with 409. A shortcut, API or webhook request that repeats its key starts nothing new and gets the first result.
+- **Authorize before preparing.** Admission checks the features and inputs. Before any device work, `AutomationRunnerTargetService` asks web (`POST /api/internal/automations/authorize`) whether the owner may run this definition on this target, and whether it may start or connect it. It asks again after a start. An external device is authorized again before each command that touches it.
+- **Bind to the target that was prepared.** The run captures the target's identity (container and start time, or the verified attachment), and each command runs against exactly that identity. A replaced or restarted target fails the run.
+- **Order events.** A state change and its event commit together, as do a step result and its event. Each event takes the next sequence number of its run. A run moves from `queued` to `running` and then to one final state, or straight to a final state when it never starts. A final state is never overwritten. Browsers get a change notice and read the stored events after a sequence number, so live view and replay show the same order.
+- **Cancel completely.** Cancelling aborts the run, waits for target work already sent, puts changed egress routes back and only then writes `canceled`. The target stays reserved until that is stored.
+- **Never resume after a restart.** On start the orchestrator puts egress routes back and marks every queued or running run as failed. A backup restore does the same.
+- **AI acts on fresh evidence** (`ai/`). An action names the observation it was decided on and is refused when that is out of date. The screen is observed again after each action that can change it, and without a new observation the run ends as blocked. Success must cite evidence seen after the last action. Raw ADB shell access is limited to a read-only list and refused in every run a person didn't start by hand.
+
+Writes to runs and their events go through one queue, `AUTOMATION_WRITE_QUEUE`. Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
+
+### Backup and restore
+
+[Operations](docs/operations.md#backups) describes backups for operators. The orchestrator's `backups` module owns the jobs, the archive and the restore. `web` sends a snapshot of its own database, device icons and MFA key, and prepares its own database during a restore (`apps/web/src/server/persistence/restore/cli.ts`). Neither app opens the other's database.
+
+- **Backup.** One job runs at a time. Databases are copied online, never as files. Devices that must stop are started again however the job ends. The archive is a zip with a SHA-256 for each entry and `manifest.json` written last; it names device volumes by application and profile, not by Docker volume.
+- **Checks before a restore.** The stager checks the manifest, compatibility and free space, extracts and verifies the files, and prepares copies of both databases: it migrates them, clears what belonged to the old host, such as sessions and external device connections, and marks active runs as failed. Nothing live changes yet.
+- **Restore.** The console closes `INSTANCE_ADMISSION`, waits for admitted work, stops the devices, writes `restore-pending.json` and signals the supervisor, which runs `rebroid-app restore --pending` before it starts any role. The coordinator moves the current state to `pre-restore-<timestamp>` and puts the prepared state in place. Each change is written to `restore-journal.json` before it is made, so a failed or interrupted restore is undone in reverse order.
+
+When you change something a backup holds:
+
+- Keep a reader in `archive/manifest.ts` for every released `formatVersion`. A new shape needs a new version.
+- Add a new state file to `archive/state-items.ts`. The names there are archive paths, so never rename one.
+- Clear a new table that holds host-local or running state in `staged-preparer.ts` (web) or `orchestrator-staged-preparer.ts`.
+- Count newly sealed data in `provisionFile` (`database/workflow-keyring.ts`), so that a missing keyring is never replaced while sealed values exist.
+- Admit long work through `INSTANCE_ADMISSION`, or a restore can start in the middle of it.
+- Write a new restore step to the journal before it changes anything, and make its undo work when the step never happened.
+
 ### Console design
 
 UI work in `apps/web` follows [`apps/web/DESIGN.md`](apps/web/DESIGN.md) for tokens, components and visual rules, and [`apps/web/PRODUCT.md`](apps/web/PRODUCT.md) for who the console serves and the scenes it must work in. Tokens live in `apps/web/src/app/globals.css` and shared primitives in `apps/web/src/components/ui`. Update `DESIGN.md` when you change a token or a shared component's look. Check UI changes in light, dark and OLED themes, with a non-default accent, and on a phone-width viewport.
+
+### Translations
+
+Messages are JSON files in `apps/web/src/i18n/messages/<locale>/<namespace>.json`. English (`en`) is the typed source; Polish (`pl`) must have the same keys, and `pnpm --filter rebroid-web i18n:check` (part of `lint`) fails when one is missing or extra.
+
+- **New namespace.** Use one per feature area, in camelCase. Add the file in both locales and export it from both `index.ts` files. Shared text goes in `common` and `errors`.
+- **Keys** say what the text is for, not what it says: `settingsActivity.table.emptyTitle`. Error messages use the error code: `errors.<code>`.
+- **Plurals** use ICU. Polish needs `one`, `few`, `many` and `other`: `{count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}`.
+- **Whole sentences only.** Don't join fragments; use `t.rich` for a link or emphasis inside a sentence.
+- **Dates and numbers** use the named formats in `i18n/formats.ts` through `useFormatter` or `getFormatter`. CSV exports and file names stay the same in every language.
+- **Not translated:** logs, messages from the orchestrator and text that users wrote.
+- **Checking.** Tests render in English; use `renderWithLocale(ui, 'pl')` from `@/test/i18n` for Polish. In development, set the cookie `rebroid-locale=en-XA` to see stretched text, in which hard-coded copy stands out.
 
 ## Local development
 

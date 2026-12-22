@@ -42,6 +42,8 @@ Each capture attempt uploads a temporary scrcpy JAR to `/data/local/tmp` with a 
 
 Changes to this ordering require a manual run against real ReDroid and external devices. Record the before and after results in the pull request.
 
+A person verifies an external device by typing a six-digit code that Rebroid posts as a notification on it. `cmd notification post` can't offer a button or return a signed answer, so a notification that was posted or dismissed would prove nothing.
+
 ## Manual verification
 
 Use a native Linux host with a rootful engine and binder support. Record the host, engine, Android image, scrcpy version, requested and effective stream profiles, relevant logs and results.
@@ -59,7 +61,7 @@ Use a native Linux host with a rootful engine and binder support. Record the hos
 | DeX       | A Samsung phone on One UI 8 or later offers DeX; other phones open the phone screen without asking. DeX takes mouse hover, right and middle clicks, and the wheel.                     |
 | Second display | A non-Samsung phone on Android 10 or later opens the phone screen without asking and offers **Second display** under Display; it streams a 1920x1080 virtual display that takes touch, keys, Home and Back. |
 
-To exercise the ADB transport fixture with the built image:
+The ADB transport fixture shows that a retired relay refuses reconnection and that a new ADB server gives an old transport number to a different device. This is why operations are bound to a verified attachment and not to a transport number. To run it with the built image:
 
 ```bash
 docker run --rm --pull=never --platform linux/amd64 --network none -i \
