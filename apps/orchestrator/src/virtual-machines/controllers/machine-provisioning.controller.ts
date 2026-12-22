@@ -4,6 +4,16 @@ import {
   ApiOkResponse,
   ApiOperation,
 } from '@nestjs/swagger';
+import {
+  type CreateMachine,
+  type CreateMachineFromTemplate,
+  createMachineFromTemplateSchema,
+  createMachineSchema,
+  type DeleteMachine,
+  deleteMachineSchema,
+  type PreviewMachineXml,
+  previewMachineXmlSchema,
+} from '@rebroid/core/virtual-machines/provisioning';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import {
@@ -12,14 +22,10 @@ import {
   volumeDto,
 } from '../dto/host-inventory.dto';
 import {
-  CreateMachineDto,
-  CreateMachineFromTemplateDto,
   CreateMachineResponseDto,
   CreationOptionsDto,
-  DeleteMachineDto,
   DeleteMachineResponseDto,
   MachineXmlPreviewDto,
-  PreviewMachineXmlDto,
   RemovalPlanDto,
 } from '../dto/machine-provisioning.dto';
 import { machineSummaryDto } from '../dto/machine.dto';
@@ -77,7 +83,7 @@ export class MachineProvisioningController {
   async preview(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
-    @Body() dto: PreviewMachineXmlDto,
+    @Body({ schema: previewMachineXmlSchema }) dto: PreviewMachineXml,
   ): Promise<MachineXmlPreviewDto> {
     return {
       xml: await this.provisioning.previewXml(caller, hostId, dto),
@@ -96,7 +102,7 @@ export class MachineProvisioningController {
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
     @Param('hostId') hostId: string,
-    @Body() dto: CreateMachineDto,
+    @Body({ schema: createMachineSchema }) dto: CreateMachine,
   ): Promise<CreateMachineResponseDto> {
     return this.respond(
       await this.provisioning.createFromRecipe(
@@ -126,7 +132,8 @@ export class MachineProvisioningController {
     @CallerParam() caller: Caller,
     @OpenMachineQuota() maxOpenMachines: number | undefined,
     @Param('templateId') templateId: string,
-    @Body() dto: CreateMachineFromTemplateDto,
+    @Body({ schema: createMachineFromTemplateSchema })
+    dto: CreateMachineFromTemplate,
   ): Promise<CreateMachineResponseDto> {
     return this.respond(
       await this.provisioning.createFromTemplate(
@@ -164,7 +171,7 @@ export class MachineProvisioningController {
   async remove(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-    @Body() dto: DeleteMachineDto,
+    @Body({ schema: deleteMachineSchema }) dto: DeleteMachine,
   ): Promise<DeleteMachineResponseDto> {
     const { host, report } = await this.provisioning.remove(
       userContext(caller),

@@ -8616,10 +8616,87 @@ export interface components {
             volumes: components["schemas"]["VolumeDto"][];
             networks: components["schemas"]["NetworkDto"][];
         };
+        PreviewMachineXmlDto: {
+            /** @example web-01 */
+            name: string;
+            recipe: components["schemas"]["MachineRecipeDto"];
+        };
+        MachineXmlPreviewDto: {
+            xml: string;
+        };
+        CreateMachineDto: {
+            /** @example web-01 */
+            name: string;
+            recipe: components["schemas"]["MachineRecipeDto"];
+            /** @description What Rebroid calls the machine. */
+            displayName?: string | null;
+            /** @description The user who owns the machine; none leaves it to administrators. */
+            ownerUserId?: string | null;
+            /** @description The domain XML to define instead of the recipe’s, as `preview` made it and an administrator edited it. It must keep the name; the UUID is replaced. */
+            xml?: string | null;
+            /** @description Whether to start the machine once it is created. */
+            start: boolean;
+        };
+        CreateMachineResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description The machine read again after the action. After a shutdown request it usually still runs: the stop arrives through the inventory. */
+            machine: components["schemas"]["MachineSummaryDto"];
+            /** @description The steps after creating the machine that failed. The machine exists either way. */
+            incomplete: "autostart"[];
+        };
+        CreateMachineFromTemplateDto: {
+            /** @description What to call the machine; the template’s name when left out. */
+            displayName?: string | null;
+            /** @description Whether to start the machine once it is created. */
+            start: boolean;
+        };
+        RemovalVolumeDto: {
+            /** Format: uuid */
+            poolUuid: string;
+            poolName: string;
+            name: string;
+            capacityBytes: number;
+            path: string;
+        };
+        RemovalPlanDiskDto: {
+            target: string;
+            /** @enum {string} */
+            device: "disk" | "cdrom" | "floppy" | "lun";
+            volume: components["schemas"]["RemovalVolumeDto"] | null;
+            source: string | null;
+            sharedWith: string[];
+            deletable: boolean;
+            suggested: boolean;
+        };
+        RemovalPlanDto: {
+            disks: components["schemas"]["RemovalPlanDiskDto"][];
+        };
+        DeleteMachineDto: {
+            /** @description Volumes to delete once the machine is gone. */
+            volumes: components["schemas"]["VolumeRefInputDto"][];
+            /** @description Turn a running machine off first instead of refusing. */
+            forceOff: boolean;
+        };
+        VolumeRefInputDto: {
+            /** Format: uuid */
+            poolUuid: string;
+            volume: string;
+        };
         VolumeRefDto: {
             /** Format: uuid */
             poolUuid: string;
             volume: string;
+        };
+        FailedVolumeDto: {
+            /** Format: uuid */
+            poolUuid: string;
+            volume: string;
+            reason: string;
+        };
+        DeleteMachineResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            deleted: components["schemas"]["VolumeRefDto"][];
+            failed: components["schemas"]["FailedVolumeDto"][];
         };
         RecipeDiskDto: {
             /**
@@ -8683,78 +8760,6 @@ export interface components {
             cdrom: components["schemas"]["VolumeRefDto"] | null;
             network: components["schemas"]["RecipeNetworkDto"] | null;
             autostart: boolean;
-        };
-        PreviewMachineXmlDto: {
-            /** @example web-01 */
-            name: string;
-            recipe: components["schemas"]["MachineRecipeDto"];
-        };
-        MachineXmlPreviewDto: {
-            xml: string;
-        };
-        CreateMachineDto: {
-            /** @example web-01 */
-            name: string;
-            recipe: components["schemas"]["MachineRecipeDto"];
-            /** @description What Rebroid calls the machine. */
-            displayName?: string | null;
-            /** @description The user who owns the machine; none leaves it to administrators. */
-            ownerUserId?: string | null;
-            /** @description The domain XML to define instead of the recipe’s, as `preview` made it and an administrator edited it. It must keep the name; the UUID is replaced. */
-            xml?: string | null;
-            /** @description Whether to start the machine once it is created. */
-            start: boolean;
-        };
-        CreateMachineResponseDto: {
-            host: components["schemas"]["HostReadStatusDto"];
-            /** @description The machine read again after the action. After a shutdown request it usually still runs: the stop arrives through the inventory. */
-            machine: components["schemas"]["MachineSummaryDto"];
-            /** @description The steps after creating the machine that failed. The machine exists either way. */
-            incomplete: "autostart"[];
-        };
-        CreateMachineFromTemplateDto: {
-            /** @description What to call the machine; the template’s name when left out. */
-            displayName?: string | null;
-            /** @description Whether to start the machine once it is created. */
-            start: boolean;
-        };
-        RemovalVolumeDto: {
-            /** Format: uuid */
-            poolUuid: string;
-            poolName: string;
-            name: string;
-            capacityBytes: number;
-            path: string;
-        };
-        RemovalPlanDiskDto: {
-            target: string;
-            /** @enum {string} */
-            device: "disk" | "cdrom" | "floppy" | "lun";
-            volume: components["schemas"]["RemovalVolumeDto"] | null;
-            source: string | null;
-            sharedWith: string[];
-            deletable: boolean;
-            suggested: boolean;
-        };
-        RemovalPlanDto: {
-            disks: components["schemas"]["RemovalPlanDiskDto"][];
-        };
-        DeleteMachineDto: {
-            /** @description Volumes to delete once the machine is gone. */
-            volumes: components["schemas"]["VolumeRefDto"][];
-            /** @description Turn a running machine off first instead of refusing. */
-            forceOff: boolean;
-        };
-        FailedVolumeDto: {
-            /** Format: uuid */
-            poolUuid: string;
-            volume: string;
-            reason: string;
-        };
-        DeleteMachineResponseDto: {
-            host: components["schemas"]["HostReadStatusDto"];
-            deleted: components["schemas"]["VolumeRefDto"][];
-            failed: components["schemas"]["FailedVolumeDto"][];
         };
         TemplateSummaryDto: {
             /** @enum {string} */

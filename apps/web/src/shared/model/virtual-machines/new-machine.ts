@@ -1,6 +1,3 @@
-/** A libvirt machine name: what the host calls it, and what its disk is named after. */
-export const virtualMachineNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
-
 /** Turns what a person calls a machine into a name the host accepts, such as `Web server` → `web-server`. */
 export const machineNameFrom = (displayName: string) =>
   displayName

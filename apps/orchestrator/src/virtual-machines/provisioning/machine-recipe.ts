@@ -1,5 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import {
+  cpuModes,
+  diskBuses,
+  diskFormats,
+  firmwares,
+  machineClocks,
+  nicModels,
+  type OsPresetId,
+  videoModels,
+} from '@rebroid/core/virtual-machines/provisioning';
+import {
   type BlueprintCpuMode,
   type BlueprintDiskBus,
   type BlueprintDiskFormat,
@@ -12,34 +22,7 @@ import {
   isExistingObjectName,
   MACHINE_NAME_PATTERN,
 } from '@rebroid/libvirt-adapter/contracts';
-import { isOsPresetId, osPresets, type OsPresetId } from './os-presets';
-
-export const firmwares: readonly BlueprintFirmware[] = [
-  'bios',
-  'uefi',
-  'uefi-secure',
-];
-export const diskBuses: readonly BlueprintDiskBus[] = [
-  'virtio',
-  'sata',
-  'scsi',
-];
-export const nicModels: readonly BlueprintNicModel[] = [
-  'virtio',
-  'e1000e',
-  'rtl8139',
-];
-export const videoModels: readonly BlueprintVideo[] = [
-  'virtio',
-  'qxl',
-  'vga',
-  'bochs',
-];
-export const cpuModes: readonly BlueprintCpuMode[] = [
-  'host-passthrough',
-  'host-model',
-];
-export const diskFormats: readonly BlueprintDiskFormat[] = ['qcow2', 'raw'];
+import { isOsPresetId, osPresets } from './os-presets';
 
 /** Where the system disk of a new machine comes from. The volume name follows the machine's. */
 type RecipeDisk =
@@ -317,7 +300,7 @@ export const parseRecipe = (
     video: oneOf(read('video'), videoModels, 'video'),
     sound: boolean(read('sound'), 'sound'),
     guestAgent: boolean(read('guestAgent'), 'guestAgent'),
-    clock: oneOf(read('clock'), ['utc', 'localtime'] as const, 'clock'),
+    clock: oneOf(read('clock'), machineClocks, 'clock'),
     hyperv: boolean(read('hyperv'), 'hyperv'),
     disk: parseDisk(read('disk')),
     cdrom: read('cdrom') ? volumeRef(read('cdrom'), 'cdrom') : null,

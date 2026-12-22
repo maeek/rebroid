@@ -31784,6 +31784,266 @@
           "networks"
         ]
       },
+      "PreviewMachineXmlDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "example": "web-01"
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/MachineRecipeDto"
+          }
+        },
+        "required": [
+          "name",
+          "recipe"
+        ],
+        "additionalProperties": false
+      },
+      "MachineXmlPreviewDto": {
+        "type": "object",
+        "properties": {
+          "xml": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "xml"
+        ]
+      },
+      "CreateMachineDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "example": "web-01"
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/MachineRecipeDto"
+          },
+          "displayName": {
+            "description": "What Rebroid calls the machine.",
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "ownerUserId": {
+            "description": "The user who owns the machine; none leaves it to administrators.",
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^\\S(?:.*\\S)?$"
+          },
+          "xml": {
+            "description": "The domain XML to define instead of the recipe’s, as `preview` made it and an administrator edited it. It must keep the name; the UUID is replaced.",
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000000
+          },
+          "start": {
+            "type": "boolean",
+            "description": "Whether to start the machine once it is created."
+          }
+        },
+        "required": [
+          "name",
+          "recipe",
+          "start"
+        ],
+        "additionalProperties": false
+      },
+      "CreateMachineResponseDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "machine": {
+            "description": "The machine read again after the action. After a shutdown request it usually still runs: the stop arrives through the inventory.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineSummaryDto"
+              }
+            ]
+          },
+          "incomplete": {
+            "type": "array",
+            "description": "The steps after creating the machine that failed. The machine exists either way.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "autostart"
+              ]
+            }
+          }
+        },
+        "required": [
+          "host",
+          "machine",
+          "incomplete"
+        ]
+      },
+      "CreateMachineFromTemplateDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "description": "What to call the machine; the template’s name when left out.",
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "start": {
+            "type": "boolean",
+            "description": "Whether to start the machine once it is created."
+          }
+        },
+        "required": [
+          "start"
+        ],
+        "additionalProperties": false
+      },
+      "RemovalVolumeDto": {
+        "type": "object",
+        "properties": {
+          "poolUuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "poolName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "capacityBytes": {
+            "type": "number"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "poolUuid",
+          "poolName",
+          "name",
+          "capacityBytes",
+          "path"
+        ]
+      },
+      "RemovalPlanDiskDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string",
+            "enum": [
+              "disk",
+              "cdrom",
+              "floppy",
+              "lun"
+            ]
+          },
+          "volume": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RemovalVolumeDto"
+              }
+            ]
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "sharedWith": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deletable": {
+            "type": "boolean"
+          },
+          "suggested": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "target",
+          "device",
+          "volume",
+          "source",
+          "sharedWith",
+          "deletable",
+          "suggested"
+        ]
+      },
+      "RemovalPlanDto": {
+        "type": "object",
+        "properties": {
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemovalPlanDiskDto"
+            }
+          }
+        },
+        "required": [
+          "disks"
+        ]
+      },
+      "DeleteMachineDto": {
+        "type": "object",
+        "properties": {
+          "volumes": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeRefInputDto"
+            },
+            "description": "Volumes to delete once the machine is gone."
+          },
+          "forceOff": {
+            "type": "boolean",
+            "description": "Turn a running machine off first instead of refusing."
+          }
+        },
+        "required": [
+          "volumes",
+          "forceOff"
+        ],
+        "additionalProperties": false
+      },
+      "VolumeRefInputDto": {
+        "type": "object",
+        "properties": {
+          "poolUuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          },
+          "volume": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "poolUuid",
+          "volume"
+        ],
+        "additionalProperties": false
+      },
       "VolumeRefDto": {
         "type": "object",
         "properties": {
@@ -31798,6 +32058,51 @@
         "required": [
           "poolUuid",
           "volume"
+        ]
+      },
+      "FailedVolumeDto": {
+        "type": "object",
+        "properties": {
+          "poolUuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "volume": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "poolUuid",
+          "volume",
+          "reason"
+        ]
+      },
+      "DeleteMachineResponseDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeRefDto"
+            }
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FailedVolumeDto"
+            }
+          }
+        },
+        "required": [
+          "host",
+          "deleted",
+          "failed"
         ]
       },
       "RecipeDiskDto": {
@@ -32021,275 +32326,6 @@
           "autostart"
         ]
       },
-      "PreviewMachineXmlDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "web-01"
-          },
-          "recipe": {
-            "$ref": "#/components/schemas/MachineRecipeDto"
-          }
-        },
-        "required": [
-          "name",
-          "recipe"
-        ]
-      },
-      "MachineXmlPreviewDto": {
-        "type": "object",
-        "properties": {
-          "xml": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "xml"
-        ]
-      },
-      "CreateMachineDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "web-01"
-          },
-          "recipe": {
-            "$ref": "#/components/schemas/MachineRecipeDto"
-          },
-          "displayName": {
-            "type": "string",
-            "nullable": true,
-            "description": "What Rebroid calls the machine."
-          },
-          "ownerUserId": {
-            "type": "string",
-            "nullable": true,
-            "description": "The user who owns the machine; none leaves it to administrators."
-          },
-          "xml": {
-            "type": "string",
-            "nullable": true,
-            "description": "The domain XML to define instead of the recipe’s, as `preview` made it and an administrator edited it. It must keep the name; the UUID is replaced."
-          },
-          "start": {
-            "type": "boolean",
-            "description": "Whether to start the machine once it is created."
-          }
-        },
-        "required": [
-          "name",
-          "recipe",
-          "start"
-        ]
-      },
-      "CreateMachineResponseDto": {
-        "type": "object",
-        "properties": {
-          "host": {
-            "$ref": "#/components/schemas/HostReadStatusDto"
-          },
-          "machine": {
-            "description": "The machine read again after the action. After a shutdown request it usually still runs: the stop arrives through the inventory.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineSummaryDto"
-              }
-            ]
-          },
-          "incomplete": {
-            "type": "array",
-            "description": "The steps after creating the machine that failed. The machine exists either way.",
-            "items": {
-              "type": "string",
-              "enum": [
-                "autostart"
-              ]
-            }
-          }
-        },
-        "required": [
-          "host",
-          "machine",
-          "incomplete"
-        ]
-      },
-      "CreateMachineFromTemplateDto": {
-        "type": "object",
-        "properties": {
-          "displayName": {
-            "type": "string",
-            "nullable": true,
-            "description": "What to call the machine; the template’s name when left out."
-          },
-          "start": {
-            "type": "boolean",
-            "description": "Whether to start the machine once it is created."
-          }
-        },
-        "required": [
-          "start"
-        ]
-      },
-      "RemovalVolumeDto": {
-        "type": "object",
-        "properties": {
-          "poolUuid": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "poolName": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "capacityBytes": {
-            "type": "number"
-          },
-          "path": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "poolUuid",
-          "poolName",
-          "name",
-          "capacityBytes",
-          "path"
-        ]
-      },
-      "RemovalPlanDiskDto": {
-        "type": "object",
-        "properties": {
-          "target": {
-            "type": "string"
-          },
-          "device": {
-            "type": "string",
-            "enum": [
-              "disk",
-              "cdrom",
-              "floppy",
-              "lun"
-            ]
-          },
-          "volume": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RemovalVolumeDto"
-              }
-            ]
-          },
-          "source": {
-            "type": "string",
-            "nullable": true
-          },
-          "sharedWith": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "deletable": {
-            "type": "boolean"
-          },
-          "suggested": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "target",
-          "device",
-          "volume",
-          "source",
-          "sharedWith",
-          "deletable",
-          "suggested"
-        ]
-      },
-      "RemovalPlanDto": {
-        "type": "object",
-        "properties": {
-          "disks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RemovalPlanDiskDto"
-            }
-          }
-        },
-        "required": [
-          "disks"
-        ]
-      },
-      "DeleteMachineDto": {
-        "type": "object",
-        "properties": {
-          "volumes": {
-            "description": "Volumes to delete once the machine is gone.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VolumeRefDto"
-            }
-          },
-          "forceOff": {
-            "type": "boolean",
-            "description": "Turn a running machine off first instead of refusing."
-          }
-        },
-        "required": [
-          "volumes",
-          "forceOff"
-        ]
-      },
-      "FailedVolumeDto": {
-        "type": "object",
-        "properties": {
-          "poolUuid": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "volume": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "poolUuid",
-          "volume",
-          "reason"
-        ]
-      },
-      "DeleteMachineResponseDto": {
-        "type": "object",
-        "properties": {
-          "host": {
-            "$ref": "#/components/schemas/HostReadStatusDto"
-          },
-          "deleted": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VolumeRefDto"
-            }
-          },
-          "failed": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FailedVolumeDto"
-            }
-          }
-        },
-        "required": [
-          "host",
-          "deleted",
-          "failed"
-        ]
-      },
       "TemplateSummaryDto": {
         "type": "object",
         "properties": {
@@ -32428,20 +32464,27 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
           },
           "description": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 500
           },
           "hostId": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
           },
           "recipe": {
             "$ref": "#/components/schemas/MachineRecipeDto"
           },
           "maxPerUser": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
           },
           "enabled": {
             "type": "boolean"
@@ -32452,7 +32495,8 @@
           "hostId",
           "recipe",
           "enabled"
-        ]
+        ],
+        "additionalProperties": false
       },
       "StartRestorePreflightDto": {
         "type": "object",

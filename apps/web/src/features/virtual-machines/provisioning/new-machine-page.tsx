@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { libvirtNamePattern } from '@rebroid/core/virtual-machines/limits'
 import { IconCode, IconTemplate } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
@@ -18,7 +19,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { createVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import { virtualMachineViewHref } from '@/shared/model/machines/virtual-machine-links'
-import { machineNameFrom, virtualMachineNamePattern } from '@/shared/model/virtual-machines/new-machine'
+import { machineNameFrom } from '@/shared/model/virtual-machines/new-machine'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -176,7 +177,7 @@ const CreateForm = ({
   const failureNotice = useRef<HTMLDivElement>(null)
 
   const hostName = hostNameOverride ?? (machineNameFrom(displayName) || machineNameFrom(t(`presets.${draft.osPreset}`)))
-  const hostNameInvalid = !virtualMachineNamePattern.test(hostName)
+  const hostNameInvalid = !libvirtNamePattern.test(hostName)
   const problems = draftProblems(draft, options, false)
   const blocked = hostNameInvalid || Object.keys(problems).length > 0 || options.pools.length === 0
   const blockedText = options.pools.length === 0 ? t('noPools') : t('summary.fixFields')

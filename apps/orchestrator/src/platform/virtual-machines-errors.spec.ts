@@ -97,6 +97,18 @@ describe('virtual machine error bodies', () => {
       { scope: 'live', vcpus: '2' },
       ['vcpus'],
     ],
+    [
+      'a template name that is too long',
+      'POST templates',
+      { ...template, name: 'x'.repeat(81) },
+      ['name'],
+    ],
+    [
+      'a recipe that is no object',
+      `POST hosts/${hostId}/machines/preview`,
+      { name: 'lab', recipe: [] },
+      ['recipe'],
+    ],
   ])('names the fields of %s', async (_, route, payload, fields) => {
     const { status, body } = await send(route, payload);
     const answer = JSON.parse(body) as Record<string, unknown>;

@@ -6,9 +6,12 @@ import {
   ApiOperation,
 } from '@nestjs/swagger';
 import {
+  type SaveMachineTemplate,
+  saveMachineTemplateSchema,
+} from '@rebroid/core/virtual-machines/provisioning';
+import {
   MachineTemplateDto,
   MachineTemplateListDto,
-  SaveMachineTemplateDto,
 } from '../dto/machine-provisioning.dto';
 import {
   MachineTemplatesService,
@@ -58,7 +61,7 @@ export class MachineTemplatesController {
   @ApiCreatedResponse({ type: MachineTemplateDto })
   async create(
     @CallerParam() caller: Caller,
-    @Body() dto: SaveMachineTemplateDto,
+    @Body({ schema: saveMachineTemplateSchema }) dto: SaveMachineTemplate,
   ): Promise<MachineTemplateDto> {
     return templateDto(await this.templates.create(caller, dto));
   }
@@ -72,7 +75,7 @@ export class MachineTemplatesController {
   async update(
     @CallerParam() caller: Caller,
     @Param('id') id: string,
-    @Body() dto: SaveMachineTemplateDto,
+    @Body({ schema: saveMachineTemplateSchema }) dto: SaveMachineTemplate,
   ): Promise<MachineTemplateDto> {
     return templateDto(await this.templates.update(caller, id, dto));
   }

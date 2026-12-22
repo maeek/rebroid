@@ -12,6 +12,7 @@ import {
   CHECKPOINT_NAME_PATTERN,
   DISK_TARGET_PATTERN,
   isStoragePoolTargetPath,
+  MACHINE_NAME_PATTERN,
   STORAGE_POOL_NAME_PATTERN,
 } from '@rebroid/libvirt-adapter/contracts';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -149,6 +150,7 @@ describe('machine storage routes', () => {
 });
 
 it('checks names and paths in requests as the adapter does', () => {
+  expect(libvirtNamePattern).toEqual(MACHINE_NAME_PATTERN);
   expect(libvirtNamePattern).toEqual(CHECKPOINT_NAME_PATTERN);
   expect(libvirtNamePattern).toEqual(STORAGE_POOL_NAME_PATTERN);
   expect(diskTargetPattern).toEqual(DISK_TARGET_PATTERN);

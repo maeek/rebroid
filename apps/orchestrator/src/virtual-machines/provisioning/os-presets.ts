@@ -1,27 +1,14 @@
 import type { MachineIconKey } from '@rebroid/core/machines/icons';
+import {
+  type OsPresetId,
+  osPresetIds,
+} from '@rebroid/core/virtual-machines/provisioning';
 import type {
   BlueprintDiskBus,
   BlueprintFirmware,
   BlueprintNicModel,
   BlueprintVideo,
 } from '@rebroid/libvirt-adapter/contracts';
-
-export const osPresetIds = [
-  'ubuntu',
-  'debian',
-  'fedora',
-  'rhel',
-  'arch',
-  'opensuse',
-  'linux',
-  'windows-11',
-  'windows-10',
-  'windows-server',
-  'freebsd',
-  'other',
-] as const;
-
-export type OsPresetId = (typeof osPresetIds)[number];
 
 export const isOsPresetId = (value: unknown): value is OsPresetId =>
   typeof value === 'string' &&

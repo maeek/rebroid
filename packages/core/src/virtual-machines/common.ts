@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { named } from "./schema";
 
+/** A host in a body. Rebroid makes the ids. */
+export const hostIdSchema = z.string().trim().min(1).max(128);
+
 export const hostKinds = ["local", "agent", "ssh"] as const;
 
 export const hostStates = [

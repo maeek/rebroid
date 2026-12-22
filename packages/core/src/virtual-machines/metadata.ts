@@ -19,6 +19,12 @@ export const ownerUserIdSchema = z
   // No spaces around it.
   .regex(/^\S(?:.*\S)?$/);
 
+export const displayNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(maxDisplayNameLength);
+
 /** The service refuses control characters in a tag and a name. */
 export const updateMachineMetadataSchema = request("UpdateMachineMetadataDto", {
   tags: z
@@ -36,15 +42,9 @@ export const updateMachineMetadataSchema = request("UpdateMachineMetadataDto", {
     .meta({
       description: `Replaces the note; left out, it stays. At most ${maxNoteLength} characters; an empty string clears it.`,
     }),
-  displayName: z
-    .string()
-    .trim()
-    .min(1)
-    .max(maxDisplayNameLength)
-    .nullish()
-    .meta({
-      description: `Sets the name Rebroid shows for the machine; left out, it stays; null shows the libvirt name again. 1 to ${maxDisplayNameLength} characters after trimming.`,
-    }),
+  displayName: displayNameSchema.nullish().meta({
+    description: `Sets the name Rebroid shows for the machine; left out, it stays; null shows the libvirt name again. 1 to ${maxDisplayNameLength} characters after trimming.`,
+  }),
   icon: z.enum(machineIconKeys).nullish().meta({
     description:
       "Sets the machine icon; left out, it stays; null shows the generic desktop icon.",

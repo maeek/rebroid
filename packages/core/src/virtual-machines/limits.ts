@@ -3,7 +3,7 @@
  * file has no zod, so browser code can import it.
  */
 
-/** A snapshot, checkpoint or storage pool made in Rebroid: letters, digits, dot, dash and underscore, starting with a letter or digit. */
+/** A machine, snapshot, checkpoint or storage pool made in Rebroid: letters, digits, dot, dash and underscore, starting with a letter or digit. */
 export const libvirtNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 export const snapshotNameMaxLength = 64;
 export const snapshotDescriptionMaxLength = 500;
@@ -34,6 +34,13 @@ export const machineMetadataLimits = {
   maxNoteLength: 2_000,
   maxDisplayNameLength: 64,
   maxUserIdLength: 200,
+} as const;
+
+/** What an administrator may set on a template for new machines. */
+export const machineTemplateLimits = {
+  maxNameLength: 80,
+  maxDescriptionLength: 500,
+  maxMachinesPerUser: 1_000,
 } as const;
 
 /** The devices of a definition. */

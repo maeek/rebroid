@@ -1,5 +1,14 @@
 import { hostReadStatusSchema } from '@rebroid/core/virtual-machines/common'
 import { networkSchema } from '@rebroid/core/virtual-machines/networks'
+import {
+  cpuModes,
+  diskBuses,
+  firmwares,
+  machineClocks,
+  nicModels,
+  osPresetIds,
+  videoModels
+} from '@rebroid/core/virtual-machines/provisioning'
 import { z } from 'zod'
 import { contractObject } from '../response-schema'
 import { storagePoolSchema, volumeSchema } from './schemas'
@@ -16,27 +25,6 @@ import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 type Schemas = OrchestratorApiSchemas
 
-const osPresetIds = [
-  'ubuntu',
-  'debian',
-  'fedora',
-  'rhel',
-  'arch',
-  'opensuse',
-  'linux',
-  'windows-11',
-  'windows-10',
-  'windows-server',
-  'freebsd',
-  'other'
-] as const satisfies readonly VirtualMachineRecipe['osPreset'][]
-const firmwares = ['bios', 'uefi', 'uefi-secure'] as const satisfies readonly VirtualMachineRecipe['firmware'][]
-const diskBuses = ['virtio', 'sata', 'scsi'] as const satisfies readonly VirtualMachineRecipe['diskBus'][]
-const nicModels = ['virtio', 'e1000e', 'rtl8139'] as const satisfies readonly VirtualMachineRecipe['nicModel'][]
-const videoModels = ['virtio', 'qxl', 'vga', 'bochs'] as const satisfies readonly VirtualMachineRecipe['video'][]
-const cpuModes = ['host-passthrough', 'host-model'] as const satisfies readonly VirtualMachineRecipe['cpuMode'][]
-const clocks = ['utc', 'localtime'] as const satisfies readonly VirtualMachineRecipe['clock'][]
-
 const volumeRefSchema = contractObject<Schemas['VolumeRefDto']>()({ poolUuid: z.string(), volume: z.string() })
 
 const recipeSchema = contractObject<VirtualMachineRecipe>()({
@@ -51,7 +39,7 @@ const recipeSchema = contractObject<VirtualMachineRecipe>()({
   video: z.enum(videoModels),
   sound: z.boolean(),
   guestAgent: z.boolean(),
-  clock: z.enum(clocks),
+  clock: z.enum(machineClocks),
   hyperv: z.boolean(),
   disk: contractObject<Schemas['RecipeDiskDto']>()({
     kind: z.enum(['new', 'clone', 'existing']),
@@ -81,7 +69,7 @@ const presetHardwareSchema = contractObject<Schemas['OsPresetHardwareDto']>()({
   diskBus: z.enum(diskBuses),
   nicModel: z.enum(nicModels),
   video: z.enum(videoModels),
-  clock: z.enum(clocks),
+  clock: z.enum(machineClocks),
   hyperv: z.boolean(),
   guestAgent: z.boolean(),
   sound: z.boolean()

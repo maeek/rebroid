@@ -1,6 +1,7 @@
 'use client'
 
 import { useId } from 'react'
+import { machineTemplateLimits } from '@rebroid/core/virtual-machines/limits'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -52,7 +53,7 @@ export const TemplateDetailsFields = ({
       >
         <Input
           value={details.name}
-          maxLength={80}
+          maxLength={machineTemplateLimits.maxNameLength}
           required
           placeholder={t('namePlaceholder')}
           onChange={event => onChange({ ...details, name: event.target.value })}
@@ -78,13 +79,16 @@ export const TemplateDetailsFields = ({
               aria-label={t('limit')}
               unit='VM'
               min={1}
-              max={1000}
+              max={machineTemplateLimits.maxMachinesPerUser}
               className='w-28'
               value={details.maxPerUser ?? 1}
               onChange={event =>
                 onChange({
                   ...details,
-                  maxPerUser: Math.min(1000, Math.max(1, Math.round(event.target.valueAsNumber || 1)))
+                  maxPerUser: Math.min(
+                    machineTemplateLimits.maxMachinesPerUser,
+                    Math.max(1, Math.round(event.target.valueAsNumber || 1))
+                  )
                 })
               }
             />
@@ -98,7 +102,7 @@ export const TemplateDetailsFields = ({
       >
         <Textarea
           value={details.description}
-          maxLength={500}
+          maxLength={machineTemplateLimits.maxDescriptionLength}
           rows={2}
           placeholder={t('descriptionPlaceholder')}
           onChange={event => onChange({ ...details, description: event.target.value })}

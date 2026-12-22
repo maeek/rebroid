@@ -1,13 +1,14 @@
+import { previewMachineXmlSchema } from '@rebroid/core/virtual-machines/provisioning'
 import 'server-only'
 import { z } from 'zod'
 import { parseRouteInput, routeResourceId } from '@/server/http/route-input'
 import { authorizeVirtualMachines } from './caller'
 import { machineProvisioningClient as client } from './provisioning-client'
-import { machineNameInput, recipeInput } from './recipe-input'
+import { recipeInput } from './recipe-input'
 
 const hostId = (value: string) => parseRouteInput(routeResourceId, value, 'Invalid host.')
 const machineUuid = (value: string) => parseRouteInput(z.uuid(), value, 'Invalid machine.')
-const previewInput = z.strictObject({ name: machineNameInput, recipe: recipeInput })
+const previewInput = previewMachineXmlSchema.extend({ recipe: recipeInput })
 
 /** What a host offers a new machine. Administrators only. */
 export const readCreationOptions = async (hostIdParam: string, signal?: AbortSignal) => {

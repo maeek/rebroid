@@ -6,6 +6,7 @@ import {
   NotFoundException,
   type OnModuleInit,
 } from '@nestjs/common';
+import type { SaveMachineTemplate } from '@rebroid/core/virtual-machines/provisioning';
 import type { BlueprintVolumeRef } from '@rebroid/libvirt-adapter/contracts';
 import { MachineMetadataStore } from '../metadata/machine-metadata.store';
 import { MachineTemplate } from '../persistence/machine-template.entity';
@@ -13,21 +14,6 @@ import { MachineTemplateRepository } from '../persistence/machine-template.repos
 import { errorBody } from '../../common/errors/error-body';
 import type { Caller } from '../scope/caller';
 import { parseRecipe, RecipeError, type MachineRecipe } from './machine-recipe';
-
-const templateLimits = {
-  nameLength: 80,
-  descriptionLength: 500,
-  maxPerUser: 1000,
-} as const;
-
-export interface TemplateInput {
-  name: unknown;
-  description?: unknown;
-  hostId: unknown;
-  recipe: unknown;
-  maxPerUser?: unknown;
-  enabled: unknown;
-}
 
 /** A template as callers see it. Only administrators get its recipe; everyone gets what it makes. */
 export interface TemplateView {
@@ -57,41 +43,6 @@ const invalid = (field: string, message: string) =>
   new BadRequestException(
     errorBody('invalid_template', message, { fields: [field] }),
   );
-
-const text = (
-  value: unknown,
-  field: string,
-  max: number,
-  required: boolean,
-) => {
-  if (value === undefined || value === null) {
-    if (required) throw invalid(field, 'This field is required.');
-    return '';
-  }
-  if (typeof value !== 'string') throw invalid(field, 'Expected text.');
-  const trimmed = value.trim();
-  if (required && trimmed.length === 0)
-    throw invalid(field, 'This field is required.');
-  if (trimmed.length > max)
-    throw invalid(field, `Use at most ${max} characters.`);
-  return trimmed;
-};
-
-const limit = (value: unknown): number | null => {
-  if (value === null || value === undefined) return null;
-  if (
-    typeof value !== 'number' ||
-    !Number.isSafeInteger(value) ||
-    value < 1 ||
-    value > templateLimits.maxPerUser
-  ) {
-    throw invalid(
-      'maxPerUser',
-      `Expected a whole number from 1 to ${templateLimits.maxPerUser}.`,
-    );
-  }
-  return value;
-};
 
 const recipeOf = (value: unknown): MachineRecipe => {
   try {
@@ -189,7 +140,10 @@ export class MachineTemplatesService implements OnModuleInit {
     );
   }
 
-  async create(caller: Caller, input: TemplateInput): Promise<TemplateView> {
+  async create(
+    caller: Caller,
+    input: SaveMachineTemplate,
+  ): Promise<TemplateView> {
     this.assertAll(caller);
     const now = new Date();
     const template = await this.repository.save({
@@ -205,7 +159,7 @@ export class MachineTemplatesService implements OnModuleInit {
   async update(
     caller: Caller,
     id: string,
-    input: TemplateInput,
+    input: SaveMachineTemplate,
   ): Promise<TemplateView> {
     this.assertAll(caller);
     const current = this.templates.get(id);
@@ -232,21 +186,13 @@ export class MachineTemplatesService implements OnModuleInit {
     this.templates.delete(id);
   }
 
-  private fieldsOf(input: TemplateInput) {
-    if (typeof input.enabled !== 'boolean')
-      throw invalid('enabled', 'Expected true or false.');
-    const hostId = text(input.hostId, 'hostId', 200, true);
+  private fieldsOf(input: SaveMachineTemplate) {
     return {
-      name: text(input.name, 'name', templateLimits.nameLength, true),
-      description: text(
-        input.description,
-        'description',
-        templateLimits.descriptionLength,
-        false,
-      ),
-      hostId,
+      name: input.name,
+      description: input.description ?? '',
+      hostId: input.hostId,
       recipe: JSON.stringify(recipeOf(input.recipe)),
-      maxPerUser: limit(input.maxPerUser),
+      maxPerUser: input.maxPerUser ?? null,
       enabled: input.enabled,
     };
   }

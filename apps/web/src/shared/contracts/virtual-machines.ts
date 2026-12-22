@@ -15,6 +15,7 @@ import type {
   NetworkXmlResponse,
   UpdateNetworkConfig
 } from '@rebroid/core/virtual-machines/networks'
+import type { CreateMachineFromTemplate, DeleteMachine } from '@rebroid/core/virtual-machines/provisioning'
 import type {
   BeginBackup,
   CreateCheckpoint,
@@ -186,7 +187,7 @@ export type VirtualMachineOsPreset = OrchestratorApiSchemas['OsPresetDto']
 /** What a host offers a new machine: its limits, the presets, running pools with their volumes, and networks. */
 export type VirtualMachineCreationOptions = OrchestratorApiSchemas['CreationOptionsDto']
 export type VirtualMachineCreateInput = OrchestratorApiSchemas['CreateMachineDto']
-export type VirtualMachineCreateFromTemplateInput = OrchestratorApiSchemas['CreateMachineFromTemplateDto']
+export type VirtualMachineCreateFromTemplateInput = CreateMachineFromTemplate
 export type VirtualMachineXmlPreview = OrchestratorApiSchemas['MachineXmlPreviewDto']
 export type VirtualMachineTemplate = OrchestratorApiSchemas['MachineTemplateDto']
 export type VirtualMachineTemplateList = OrchestratorApiSchemas['MachineTemplateListDto']
@@ -194,5 +195,5 @@ export type VirtualMachineTemplateInput = OrchestratorApiSchemas['SaveMachineTem
 /** A machine's disks, the volumes behind them, and which of those the caller may delete with it. */
 export type VirtualMachineRemovalPlan = OrchestratorApiSchemas['RemovalPlanDto']
 export type VirtualMachineRemovalDisk = VirtualMachineRemovalPlan['disks'][number]
-export type VirtualMachineDeleteInput = OrchestratorApiSchemas['DeleteMachineDto']
+export type VirtualMachineDeleteInput = DeleteMachine
 export type VirtualMachineDeleteResult = OrchestratorApiSchemas['DeleteMachineResponseDto']
