@@ -160,11 +160,6 @@ export class DisplaySessionService {
     });
   }
 
-  list(): PublicDisplaySession[] {
-    this.sessions.purge();
-    return this.sessions.values().map((session) => this.toPublic(session));
-  }
-
   listInventory() {
     this.sessions.purge();
     return this.sessions.values().map((session) => ({
@@ -257,20 +252,6 @@ export class DisplaySessionService {
       this.sessions.notifyClosed(session.id);
     }
     return released;
-  }
-
-  releaseSurface(
-    parentSessionId: string,
-    surfaceId: string,
-  ): PublicDisplaySession {
-    const parent = this.get(parentSessionId);
-    const surface = this.findActiveSurfaces(parent).find(
-      (session) => session.surfaceId === surfaceId,
-    );
-    if (!surface) {
-      throw new NotFoundException("Display surface not found.");
-    }
-    return this.closeVirtualSurface(surface);
   }
 
   releaseRuntimeSurface(

@@ -1,6 +1,5 @@
 import { viewerCommands } from "@rebroid/core/android/viewer-control";
 import { ApiProperty, ApiPropertyOptional, PickType } from "@nestjs/swagger";
-import { DisplayFeatureStateDto } from "../shared/sidecar-feature.dto";
 
 import {
   displaySessionStatuses,
@@ -253,11 +252,6 @@ export class DisplaySessionResponseDto {
   session!: DisplaySessionDto;
 }
 
-export class DisplaySurfaceListResponseDto {
-  @ApiProperty({ type: DisplaySurfaceDto, isArray: true })
-  items!: DisplaySurfaceDto[];
-}
-
 export class DisplaySessionListResponseDto {
   @ApiProperty({ type: DisplaySessionDto, isArray: true })
   items!: DisplaySessionDto[];
@@ -429,48 +423,6 @@ export class DisplayActionAcknowledgmentDto {
 
   @ApiProperty({ enum: ["stream-control", "adb"] })
   transport!: "stream-control" | "adb";
-}
-
-export class DisplayCapabilitiesDto {
-  @ApiProperty({
-    example: {
-      protocols: ["websocket", "webrtc"],
-      adapters: ["scrcpy-server-v4-rbd1"],
-      codecs: ["h264"],
-      audioCodecs: ["opus"],
-      defaultCodec: "h264",
-      players: ["webcodecs", "webrtc"],
-    },
-  })
-  stream!: Record<string, string | string[]>;
-
-  @ApiProperty({
-    example: {
-      scrcpyVersion: "5.0.1",
-      supportedAndroidVersions: ["13", "14", "15", "16"],
-      unsupportedAndroidVersions: [],
-      fallbackModes: ["audio-disabled", "stream-control-disabled"],
-    },
-  })
-  compatibility!: Record<string, string | string[]>;
-
-  @ApiProperty({
-    example: {
-      defaultSurface: "main",
-      virtualDisplayLimit: 1,
-      virtualDisplayDefault: "1280x720/160",
-    },
-  })
-  surfaces!: Record<string, string | number>;
-
-  @ApiProperty({ enum: viewerCommands, isArray: true })
-  actions!: string[];
-
-  @ApiProperty({ example: true })
-  adbOwnedBySidecar!: boolean;
-
-  @ApiProperty({ type: DisplayFeatureStateDto, isArray: true })
-  features!: DisplayFeatureStateDto[];
 }
 
 export class DisplayHealthDto {

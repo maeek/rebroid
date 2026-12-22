@@ -35,7 +35,7 @@ test("display sessions reuse a matching live session", () => {
   const second = service.create({ udid: "127.0.0.1:5555", appId: "app-1" });
 
   assert.equal(second.id, first.id);
-  assert.equal(service.list().length, 1);
+  assert.equal(service.listInventory().length, 1);
 });
 
 test("runtime-scoped virtual surface release works with multiple main sessions", () => {
@@ -70,10 +70,6 @@ test("runtime-scoped virtual surface release works with multiple main sessions",
   const closed: string[] = [];
   sessions.onClosed((sessionId) => closed.push(sessionId));
   assert.throws(
-    () => sessions.releaseSurface(viewOnly.id, surface.surfaceId),
-    /not found/,
-  );
-  assert.throws(
     () => sessions.releaseRuntimeSurface("app", "old", surface.id, "owner"),
     /not found/,
   );
@@ -97,7 +93,7 @@ test("runtime-scoped virtual surface release works with multiple main sessions",
     "released",
   );
   assert.deepEqual(
-    sessions.list().map((session) => session.id),
+    sessions.listInventory().map((session) => session.id),
     [viewOnly.id, control.id],
   );
   assert.deepEqual(closed, [surface.id]);
@@ -111,11 +107,11 @@ test("released and expired sessions are purged", (t) => {
     appId: "released",
   });
   service.release(released.id);
-  assert.equal(service.list().length, 0);
+  assert.equal(service.listInventory().length, 0);
 
   service.create({ udid: "127.0.0.1:5555", appId: "expired", ttlSeconds: 1 });
   t.mock.timers.tick(1000);
-  assert.equal(service.list().length, 0);
+  assert.equal(service.listInventory().length, 0);
 });
 
 test("activity can observe expiry without throwing out of the stream heartbeat", (t) => {

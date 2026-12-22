@@ -3,7 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { logLevels } from "@rebroid/core/logging/log-level";
 import { displayFeatureKeys } from "./sidecar-feature.service";
 
-export class DisplayFeatureStateDto {
+class DisplayFeatureStateDto {
   @ApiProperty({ enum: displayFeatureKeys })
   key!: (typeof displayFeatureKeys)[number];
 

@@ -17,11 +17,11 @@ test("development bootstrap serves Swagger assets and keeps internal APIs authen
   );
   app.useWebSocketAdapter(new WsAdapter(app));
   try {
-    SwaggerModule.setup(
-      "docs",
+    const document = SwaggerModule.createDocument(
       app,
-      SwaggerModule.createDocument(app, new DocumentBuilder().build()),
+      new DocumentBuilder().build(),
     );
+    SwaggerModule.setup("docs", app, document);
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
     for (const url of [
@@ -36,25 +36,38 @@ test("development bootstrap serves Swagger assets and keeps internal APIs authen
         url,
       );
     }
-    for (const url of [
-      "/rebroid/display/sessions",
-      "/rebroid/adb/test/clipboard",
-    ]) {
+    // The edge forwards /rebroid/display, so every API route except health and
+    // the viewer's own must ask for the service secret.
+    const internal = Object.entries(document.paths)
+      .filter(
+        ([path]) =>
+          path.startsWith("/rebroid/") &&
+          path !== "/rebroid/display/health" &&
+          !path.startsWith("/rebroid/display/public/"),
+      )
+      .flatMap(([path, operations]) =>
+        (["get", "post", "put", "patch", "delete"] as const)
+          .filter((method) => operations[method])
+          .map((method) => ({
+            method: method.toUpperCase() as Uppercase<typeof method>,
+            url: path.replace(/\{[^}]+\}/g, "test"),
+          })),
+      );
+    assert.ok(
+      internal.some(
+        ({ method, url }) =>
+          method === "DELETE" &&
+          url ===
+            "/rebroid/display/sessions/apps/test/runtimes/test/surfaces/test",
+      ),
+    );
+    for (const route of internal) {
       assert.equal(
-        (await app.inject({ method: "GET", url })).statusCode,
+        (await app.inject(route)).statusCode,
         401,
-        url,
+        `${route.method} ${route.url}`,
       );
     }
-    assert.equal(
-      (
-        await app.inject({
-          method: "DELETE",
-          url: "/rebroid/display/sessions/apps/test/runtimes/runtime/surfaces/virtual",
-        })
-      ).statusCode,
-      401,
-    );
     assert.equal(
       (await app.inject({ method: "GET", url: "/docs/../../package.json" }))
         .statusCode,

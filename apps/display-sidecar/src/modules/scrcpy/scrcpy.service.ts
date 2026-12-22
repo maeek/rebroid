@@ -314,10 +314,6 @@ export class ScrcpyService implements OnModuleDestroy {
     }
   }
 
-  serverVersion() {
-    return this.config.scrcpyVersion;
-  }
-
   private rawAudioAvailable(): boolean {
     this.audioEncoderInstalled ??= isAudioEncoderInstalled(
       this.config.audioEncoderPath,

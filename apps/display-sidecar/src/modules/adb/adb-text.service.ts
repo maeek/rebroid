@@ -30,18 +30,11 @@ export class AdbTextService {
 
   constructor(private readonly adb: AdbService) {}
 
-  async tapOnce(udid: string, text: string) {
-    const { target } = await this.find(udid, text, "exact");
-    if (!target) return { found: false, x: null, y: null };
-    await this.adb.tap(udid, target.x, target.y);
-    return { found: true, ...target };
-  }
-
   private async find(
     udid: string,
     text: string,
     match: UiTextMatch,
-    signal?: AbortSignal,
+    signal: AbortSignal,
   ) {
     const dump = await this.adb.dumpUi(udid, signal);
     return dump.status === "available" &&

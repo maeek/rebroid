@@ -151,22 +151,6 @@ export class AdbUiDumpDto {
   dumpedAt!: string;
 }
 
-export class AdbTapTextDto {
-  @ApiProperty({ example: "Install" })
-  text!: string;
-}
-
-export class AdbTapTextResultDto {
-  @ApiProperty({ example: true })
-  found!: boolean;
-
-  @ApiProperty({ type: Number, nullable: true })
-  x!: number | null;
-
-  @ApiProperty({ type: Number, nullable: true })
-  y!: number | null;
-}
-
 export class AdbUiTextDto {
   @ApiPropertyOptional({ type: String, format: "uuid" })
   operationId?: string;

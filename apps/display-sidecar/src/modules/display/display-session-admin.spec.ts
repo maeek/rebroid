@@ -110,7 +110,7 @@ test("owner revocation closes matching main and virtual sessions and keeps inven
     assert.deepEqual(first.json(), { released: 2 });
     assert.deepEqual(new Set(closed), new Set([main.id, virtual.id]));
     assert.deepEqual(
-      sessions.list().map((session) => session.id),
+      sessions.listInventory().map((session) => session.id),
       [foreign.id, ownerless.id],
     );
     assert.deepEqual((await revoke(["selected"])).json(), { released: 0 });

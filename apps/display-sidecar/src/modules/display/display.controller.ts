@@ -30,21 +30,17 @@ import {
   CreateDisplaySurfaceDto,
   DisplayActionAcknowledgmentDto,
   DisplayActionDto,
-  DisplayCapabilitiesDto,
   DisplayClipboardDto,
   DisplayClipboardResultDto,
   DisplayHealthDto,
-  DisplayLogcatDto,
   DisplaySessionDto,
   DisplaySessionInventoryDto,
   DisplaySessionRevocationDto,
   DisplaySessionListResponseDto,
   DisplaySessionResponseDto,
-  DisplaySurfaceListResponseDto,
   RevokeDisplaySessionsDto,
 } from "./display.dto";
 import { z } from "zod";
-import { viewerCommands } from "@rebroid/core/android/viewer-control";
 import { DisplaySessionService } from "./display-session.service";
 import { DisplayWebrtcService } from "./display-webrtc.service";
 import { DisplayControlService } from "./display-control.service";
@@ -81,37 +77,6 @@ export class DisplayController {
   @ApiOkResponse({ type: DisplayHealthDto })
   health() {
     return { ok: true, service: "rebroid-display" };
-  }
-
-  @Get("rebroid/display/capabilities")
-  @ApiOperation({ summary: "Read display stream and control capabilities." })
-  @ApiOkResponse({ type: DisplayCapabilitiesDto })
-  capabilities() {
-    const webrtc = this.features.isWebrtcEnabled() ? ["webrtc"] : [];
-    return {
-      stream: {
-        protocols: ["websocket", ...webrtc],
-        adapters: ["scrcpy-server-v4-rbd1"],
-        codecs: ["h264"],
-        audioCodecs: ["opus"],
-        defaultCodec: "h264",
-        players: ["webcodecs", ...webrtc],
-      },
-      compatibility: {
-        scrcpyVersion: this.scrcpy.serverVersion(),
-        supportedAndroidVersions: ["13", "14", "15", "16"],
-        unsupportedAndroidVersions: [],
-        fallbackModes: ["audio-disabled", "stream-control-disabled"],
-      },
-      surfaces: {
-        defaultSurface: "main",
-        virtualDisplayLimit: 1,
-        virtualDisplayDefault: "1280x720/160",
-      },
-      actions: viewerCommands,
-      adbOwnedBySidecar: true,
-      features: this.features.state().features,
-    };
   }
 
   @UseGuards(SidecarAuthGuard)
@@ -155,17 +120,6 @@ export class DisplayController {
   }
 
   @UseGuards(SidecarAuthGuard)
-  @Get("rebroid/display/sessions")
-  @ApiOperation({
-    summary: "List display sessions known to this sidecar instance.",
-  })
-  @ApiHeader({ name: sidecarSecretHeader, required: false })
-  @ApiOkResponse({ type: DisplaySessionListResponseDto })
-  listSessions() {
-    return { items: this.sessions.list() };
-  }
-
-  @UseGuards(SidecarAuthGuard)
   @Get("rebroid/display/sessions/inventory")
   @ApiOperation({
     summary: "List display session metadata for administration.",
@@ -198,26 +152,6 @@ export class DisplayController {
   }
 
   @UseGuards(SidecarAuthGuard)
-  @Get("rebroid/display/sessions/:id")
-  @ApiOperation({ summary: "Read one display session." })
-  @ApiHeader({ name: sidecarSecretHeader, required: false })
-  @ApiParam({ name: "id", description: "Display session id." })
-  @ApiOkResponse({ type: DisplaySessionDto })
-  getSession(@Param("id") id: string) {
-    return this.sessions.getPublic(id);
-  }
-
-  @UseGuards(SidecarAuthGuard)
-  @Get("rebroid/display/sessions/:id/surfaces")
-  @ApiOperation({ summary: "List display surfaces for one display session." })
-  @ApiHeader({ name: sidecarSecretHeader, required: false })
-  @ApiParam({ name: "id", description: "Display session id." })
-  @ApiOkResponse({ type: DisplaySurfaceListResponseDto })
-  listSessionSurfaces(@Param("id") id: string) {
-    return { items: this.sessions.getPublic(id).surfaces };
-  }
-
-  @UseGuards(SidecarAuthGuard)
   @Post("rebroid/display/sessions/:id/surfaces")
   @ApiOperation({
     summary: "Create or reuse one virtual display surface.",
@@ -231,22 +165,6 @@ export class DisplayController {
     @Body() body: CreateDisplaySurfaceDto,
   ) {
     return { session: this.sessions.createVirtualSurface(id, body) };
-  }
-
-  @UseGuards(SidecarAuthGuard)
-  @Delete("rebroid/display/sessions/:id/surfaces/:surfaceId")
-  @ApiOperation({ summary: "Release one virtual display surface." })
-  @ApiHeader({ name: sidecarSecretHeader, required: false })
-  @ApiParam({ name: "id", description: "Parent display session id." })
-  @ApiParam({ name: "surfaceId", description: "Display surface id." })
-  @ApiOkResponse({ type: DisplaySessionDto })
-  releaseSessionSurface(
-    @Param("id") id: string,
-    @Param("surfaceId") surfaceId: string,
-  ) {
-    return this.cleanupReleasedSurface(
-      this.sessions.releaseSurface(id, surfaceId),
-    );
   }
 
   @UseGuards(SidecarAuthGuard)
@@ -271,19 +189,12 @@ export class DisplayController {
     @Param("surfaceId") surfaceId: string,
     @Query("ownerUserId") ownerUserId?: string,
   ) {
-    return this.cleanupReleasedSurface(
-      this.sessions.releaseRuntimeSurface(
-        appId,
-        runtimeId,
-        surfaceId,
-        ownerUserId,
-      ),
+    const session = this.sessions.releaseRuntimeSurface(
+      appId,
+      runtimeId,
+      surfaceId,
+      ownerUserId,
     );
-  }
-
-  private cleanupReleasedSurface(
-    session: ReturnType<DisplaySessionService["releaseSurface"]>,
-  ) {
     try {
       this.webrtc.stopSession(session.id);
     } catch {
@@ -360,23 +271,5 @@ export class DisplayController {
   @ApiOkResponse({ type: DisplayActionAcknowledgmentDto })
   action(@Param("id") id: string, @Body() body: DisplayActionDto) {
     return this.controls.executeAction(id, body?.command);
-  }
-
-  @UseGuards(SidecarAuthGuard)
-  @Get("rebroid/display/sessions/:id/logcat")
-  @ApiOperation({
-    summary: "Read recent Android logcat output for a display session.",
-  })
-  @ApiHeader({ name: sidecarSecretHeader, required: false })
-  @ApiParam({ name: "id", description: "Display session id." })
-  @ApiQuery({ name: "tail", required: false, example: 300 })
-  @ApiOkResponse({ type: DisplayLogcatDto })
-  async logcat(@Param("id") id: string, @Query("tail") tail?: string) {
-    const session = this.sessions.get(id);
-    const result = await this.adb.logcat(session.udid, Number(tail ?? 300));
-    return {
-      collectedAt: new Date().toISOString(),
-      output: result.stdout,
-    };
   }
 }

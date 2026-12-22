@@ -46,8 +46,6 @@ import {
   AdbShellResultDto,
   AdbSwipeDto,
   AdbTapDto,
-  AdbTapTextDto,
-  AdbTapTextResultDto,
   AdbUiDumpDto,
   AdbUiTextDto,
   AdbUiTextResultDto,
@@ -241,13 +239,6 @@ export class AdbController {
       ...(await this.adb.dumpUi(udid)),
       dumpedAt: new Date().toISOString(),
     };
-  }
-
-  @Post("tap-text")
-  @ApiBody({ type: AdbTapTextDto })
-  @ApiOkResponse({ type: AdbTapTextResultDto })
-  tapText(@Param("udid") udid: string, @Body() body: AdbTapTextDto) {
-    return this.text.tapOnce(udid, body.text ?? "");
   }
 
   @Post("ui-text")
