@@ -15,6 +15,7 @@ import { shortcutRuntimeKey } from './shortcut-runtime-key';
 
 export const deviceConditionValues = (app: AndroidAutomationApplication) => ({
   targetDeviceId: app.id,
+  target: { id: app.id, name: app.name, kind: 'device' },
   device:
     app.kind === 'external'
       ? { id: app.id, status: undefined, kind: 'external' }

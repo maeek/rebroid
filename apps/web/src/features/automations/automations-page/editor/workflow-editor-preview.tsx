@@ -31,6 +31,7 @@ const previewCommands: AutomationCommand[] = getAutomationActionDefinitions().ma
   description: action.description ?? '',
   requiredPermissions: [],
   administratorOnly: false,
+  needs: ['android'],
   inputSchema:
     action.uses === 'debug.log' ? { type: 'object', properties: { message: { type: 'string' } } } : { type: 'object' },
   outputs: [summaryOutput],

@@ -227,6 +227,7 @@ export class WorkflowWebhooksService {
   ) {
     assertUnattendedWorkflow(definition);
     if (workflowUsesAi(definition)) this.features.assertEnabled('feature.ai');
+    this.runner.assertRunsOn('device', definition);
     const target = await this.targets.assertOwnerAccess(
       owner,
       listener.targetDeviceId,

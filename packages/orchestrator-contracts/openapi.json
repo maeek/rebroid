@@ -22148,6 +22148,13 @@
             "type": "boolean",
             "description": "Whether only platform administrators may use this command, because it runs as root in a device that can reach the host."
           },
+          "needs": {
+            "description": "What the command uses of its target. A target that lacks one of these cannot run it.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "inputSchema": {
             "type": "object"
           },
@@ -22167,6 +22174,7 @@
           "description",
           "requiredPermissions",
           "administratorOnly",
+          "needs",
           "inputSchema",
           "outputs",
           "editor"
@@ -22600,8 +22608,14 @@
             "type": "string",
             "enum": [
               "managed",
-              "external"
-            ]
+              "external",
+              "virtual-machine"
+            ],
+            "description": "Left out for a managed device."
+          },
+          "targetHostId": {
+            "type": "string",
+            "description": "The libvirt host of a virtual machine, whose UUID is in targetDeviceId."
           },
           "targetAttachmentId": {
             "type": "string",
@@ -23281,8 +23295,14 @@
             "type": "string",
             "enum": [
               "managed",
-              "external"
-            ]
+              "external",
+              "virtual-machine"
+            ],
+            "description": "Left out for a managed device."
+          },
+          "targetHostId": {
+            "type": "string",
+            "description": "The libvirt host of a virtual machine, whose UUID is in targetDeviceId."
           },
           "status": {
             "type": "string",
@@ -23415,8 +23435,14 @@
             "type": "string",
             "enum": [
               "managed",
-              "external"
-            ]
+              "external",
+              "virtual-machine"
+            ],
+            "description": "Left out for a managed device."
+          },
+          "targetHostId": {
+            "type": "string",
+            "description": "The libvirt host of a virtual machine, whose UUID is in targetDeviceId."
           },
           "targetAttachmentId": {
             "type": "string",
@@ -23558,6 +23584,10 @@
             "type": "string",
             "example": "updatedAt:desc,name:asc"
           },
+          "targetHostId": {
+            "type": "string",
+            "description": "The libvirt host of the virtual machine whose UUID is in targetDeviceId."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -23609,8 +23639,14 @@
             "type": "string",
             "enum": [
               "managed",
-              "external"
-            ]
+              "external",
+              "virtual-machine"
+            ],
+            "description": "Left out for a managed device."
+          },
+          "targetHostId": {
+            "type": "string",
+            "description": "The libvirt host of a virtual machine, whose UUID is in targetDeviceId."
           },
           "targetProfileMode": {
             "type": "string",
@@ -24147,6 +24183,59 @@
             "example": "98a530d6-a45d-466a-9cb4-c023067c4971",
             "nullable": true
           },
+          "target": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "device"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "virtual-machine"
+                    ]
+                  },
+                  "hostId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "uuid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "hostId",
+                  "uuid"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "The machine to run on, instead of targetDeviceId. The attachment, profile and startup fields are for devices only."
+          },
           "attachmentId": {
             "type": "string",
             "format": "uuid"
@@ -24238,6 +24327,59 @@
             "type": "string",
             "example": "98a530d6-a45d-466a-9cb4-c023067c4971",
             "nullable": true
+          },
+          "target": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "device"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "virtual-machine"
+                    ]
+                  },
+                  "hostId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "uuid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "hostId",
+                  "uuid"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "The machine to run on, instead of targetDeviceId. The attachment, profile and startup fields are for devices only."
           },
           "attachmentId": {
             "type": "string",

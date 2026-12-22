@@ -77,6 +77,30 @@ const saveStepResult = (runId: string, sequence: number, status: string) =>
   );
 
 describe('AutomationRunsRepository', () => {
+  it('lists the runs of one machine by its host, and of a device without one', async () => {
+    const onHost = (targetHostId: string) =>
+      saveRun({
+        targetKind: 'virtual-machine',
+        targetHostId,
+        targetDeviceId: 'same-id',
+      });
+    const onA = await onHost('a');
+    await onHost('b');
+    const device = await saveRun({ targetDeviceId: 'same-id' });
+
+    const listed = async (targetHostId?: string) =>
+      (
+        await runs.searchHistory('workflow', {
+          ownerUserId: 'owner',
+          targetDeviceId: 'same-id',
+          targetHostId,
+        })
+      ).items.map(({ run }) => run.id);
+
+    expect(await listed('a')).toEqual([onA.id]);
+    expect(await listed()).toEqual([device.id]);
+  });
+
   it('returns the latest run per owned workflow, breaking timestamp ties by insertion order', async () => {
     await saveWorkflow('first');
     await saveWorkflow('second');

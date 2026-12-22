@@ -69,7 +69,11 @@ async function resolveShortcut(user: ShortcutUser, shortcut: WorkflowShortcutInp
     orchestratorAutomationsClient.get(user.ownerUserId, shortcut.automationId),
     resolveTarget(user, shortcut.target, forRun)
   ])
-  await assertDefinitionPermissions(user, workflow.definition, shortcut.target.kind === 'external')
+  await assertDefinitionPermissions(
+    user,
+    workflow.definition,
+    shortcut.target.kind === 'external' ? 'external' : undefined
+  )
   return { workflow, ...target }
 }
 

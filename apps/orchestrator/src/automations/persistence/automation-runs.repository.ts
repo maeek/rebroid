@@ -33,6 +33,8 @@ const adHocAiPattern = `${adHocAiAutomationIdPrefix}%`;
 // The run-kind expression is also a key in SQLite's per-device history indexes.
 const adHocRunKind = `(run.automationId LIKE '${adHocAutomationIdPrefix}%')`;
 const historyBatchSize = 250;
+/** The host stored for a device. Only a virtual machine has one. */
+const deviceHostId = '';
 // This expression and predicate match the retention index in the initial schema.
 // Retention covers workflow runs and ad hoc AI conversation runs alike.
 const finishTime =
@@ -102,6 +104,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
         'run.id',
         'run.automationId',
         'run.targetDeviceId',
+        'run.targetHostId',
         'run.targetKind',
         'run.targetAttachmentId',
         'run.targetProfileMode',
@@ -154,15 +157,20 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
     if (input.trigger)
       query.andWhere('run.trigger = :trigger', { trigger: input.trigger });
     if (input.targetDeviceId)
-      query.andWhere('run.targetDeviceId = :target', {
-        target: input.targetDeviceId,
+      query.andWhere({
+        targetDeviceId: input.targetDeviceId,
+        targetHostId: input.targetHostId ?? deviceHostId,
       });
     const search = input.q?.trim().toLowerCase();
     if (search)
       query.andWhere(
         `(instr(rebroid_lower(concat_ws(' ', run.id, run.targetDeviceId, run.error)), :q) > 0
-        OR run.targetDeviceId IN (SELECT value FROM json_each(:matches)))`,
-        { q: search, matches: JSON.stringify(input.matchingTargetIds ?? []) },
+        OR (run.targetHostId = :deviceHostId AND run.targetDeviceId IN (SELECT value FROM json_each(:matches))))`,
+        {
+          deviceHostId,
+          q: search,
+          matches: JSON.stringify(input.matchingTargetIds ?? []),
+        },
       );
     const total = await query.getCount();
     const pageSize = input.pageSize ?? 50;
@@ -268,6 +276,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
         'run.id',
         'run.automationId',
         'run.targetDeviceId',
+        'run.targetHostId',
         'run.targetKind',
         'run.targetAttachmentId',
         'run.status',
@@ -352,7 +361,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
 
   private applicationWorkflows(ownerUserId: string, targetDeviceId: string) {
     return this.runsWithWorkflow()
-      .where({ ownerUserId, targetDeviceId })
+      .where({ ownerUserId, targetDeviceId, targetHostId: deviceHostId })
       .andWhere(`${adHocRunKind} = 0`);
   }
 
@@ -399,6 +408,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
         .where({
           ownerUserId,
           targetDeviceId,
+          targetHostId: deviceHostId,
           ...(attachmentId && { targetAttachmentId: attachmentId }),
         })
         .andWhere(`${adHocRunKind} = 1`)

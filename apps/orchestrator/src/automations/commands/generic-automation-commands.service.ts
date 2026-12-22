@@ -108,6 +108,7 @@ export class GenericAutomationCommandsService {
         label: 'Stop',
         description: 'Stops the automation successfully at this step.',
         requiredPermissions: ['automations:run'],
+        needs: [],
         schema: z.object({ reason: z.string().max(500).optional() }),
         outputs: [
           {
@@ -129,6 +130,7 @@ export class GenericAutomationCommandsService {
         label: 'Fail',
         description: 'Fails the automation intentionally.',
         requiredPermissions: ['automations:run'],
+        needs: [],
         schema: z.object({ reason: z.string().min(1).max(500) }),
         execute: async ({ reason }: { reason: string }) => {
           throw new Error(reason);
@@ -139,6 +141,7 @@ export class GenericAutomationCommandsService {
         label: 'Debug log',
         description: 'Records a message in the run step results.',
         requiredPermissions: ['automations:run'],
+        needs: [],
         schema: z.object({ message: z.string().max(2_000) }),
         execute: async ({ message }: { message: string }) => ({
           summary: message,

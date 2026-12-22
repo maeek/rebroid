@@ -21,6 +21,7 @@ const commands: AutomationCommand[] = [
     description: 'Write a message.',
     requiredPermissions: [],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: {},
     outputs: [],
     editor: { inputDefaults: {}, inputFieldOrder: [], yamlSnippetFields: [] }

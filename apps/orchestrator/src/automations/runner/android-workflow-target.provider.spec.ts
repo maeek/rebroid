@@ -11,6 +11,7 @@ const definition = { spec: { steps: [] } } as unknown as AutomationDefinition;
 
 const managed = {
   id: 'device-1',
+  name: 'Pixel',
   ownerUserId: 'owner',
   status: AndroidApplicationStatus.Running,
   profileMode: ApplicationProfileMode.Persistent,
@@ -34,6 +35,7 @@ const createWorld = (apps: object) => {
   }).providerOf('device');
   const prepare = (target: Omit<DeviceTarget, 'kind'>) =>
     provider.prepare({
+      workflowName: 'Workflow',
       runId: 'run-1',
       ownerUserId: 'owner',
       target: { kind: 'device', ...target },
@@ -114,6 +116,7 @@ describe('AndroidWorkflowTargetProvider', () => {
     const seen = expect.objectContaining({ networkPolicyEnabled: true });
     expect(target.conditionValues()).toEqual({
       targetDeviceId: 'device-1',
+      target: { id: 'device-1', name: 'Pixel', kind: 'device' },
       device: seen,
     });
     expect(target.adapters(target.grant).android?.app).toEqual(seen);

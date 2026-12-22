@@ -24,6 +24,8 @@ import { AutomationExecutionState } from './automation-runner-execution.types';
 import { AutomationStepExecutorService } from './automation-step-executor.service';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
 import { MetricsService } from '../../metrics/metrics.service';
+import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
+import { assertTargetRuns } from './assert-target-runs';
 import { AutomationTargetRelease } from './automation-target-release';
 import {
   AutomationAuthorizationError,
@@ -65,6 +67,7 @@ export class AutomationRunExecutionService {
     private readonly features: FeatureFlagsService,
     private readonly egressRoutes: AutomationEgressRoutesService,
     private readonly authorization: AutomationRunAuthorizationService,
+    private readonly commands: AutomationCommandRegistryService,
   ) {}
 
   async execute(input: AutomationRunExecutionInput) {
@@ -186,28 +189,36 @@ export class AutomationRunExecutionService {
     );
   }
 
-  private prepareTarget(
+  private async prepareTarget(
     input: AutomationRunExecutionInput,
     queuedRun: AutomationRun,
     runnable: RunnableAutomation,
   ) {
-    const { ownerUserId, targetDeviceId } = queuedRun;
+    const { ownerUserId } = queuedRun;
     const { definition } = runnable;
-    const target = workflowTargetOf(targetDeviceId, {
+    const target = workflowTargetOf(queuedRun.targetDeviceId, {
       ...input.targetOptions,
+      ...(queuedRun.targetKind === 'virtual-machine' && {
+        targetKind: queuedRun.targetKind,
+        targetHostId: queuedRun.targetHostId,
+      }),
       ...(queuedRun.targetKind === 'external' && {
         targetKind: queuedRun.targetKind,
         targetAttachmentId: queuedRun.targetAttachmentId,
       }),
     });
-    return this.targets.providerOf(target.kind).prepare({
+    const provider = this.targets.providerOf(target.kind);
+    // The workflow may have been edited since the run was queued.
+    assertTargetRuns(provider, definition, this.commands);
+    return provider.prepare({
       runId: queuedRun.id,
+      workflowName: runnable.entity.name,
       ownerUserId,
       target,
       definition,
       authorization: targetAuthorizationOf(
         this.authorization,
-        { ownerUserId, targetDeviceId, definition },
+        { ownerUserId, target, definition },
         input.targetOptions,
       ),
       signal: input.abortSignal,

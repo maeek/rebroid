@@ -18,7 +18,10 @@ import { AutomationRunsRepository } from '../persistence/automation-runs.reposit
 import { decodeRunHistoryCursor } from '../persistence/run-history-cursor';
 import { AutomationRunDetailsService } from './automation-run-details.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
-import { AutomationsDtoMapper } from './automations-dto-mapper.service';
+import {
+  AutomationsDtoMapper,
+  virtualMachineOf,
+} from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 
 /** Read models over stored runs: per-workflow history, active runs and per-application history. */
@@ -92,6 +95,7 @@ export class AutomationRunHistoryService {
           automationId,
           targetDeviceId,
           ...(targetKind === 'external' && { targetKind }),
+          ...virtualMachineOf(run),
           status,
           createdAt: createdAt.toISOString(),
           workflowName: showNames ? workflowName : null,

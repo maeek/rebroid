@@ -17,14 +17,27 @@ import {
 } from 'class-validator';
 import { ListAutomationsGridQueryDto } from './automation.dto';
 import { ShortcutInvocationDto } from './shortcut-invocation.dto';
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import {
   AutomationRunStatus,
   AutomationRunTrigger,
+  type AutomationRunTargetKind,
 } from '../entities/automation-run.entity';
+import { IsWorkflowTarget, workflowTargetOpenApi } from './workflow-target';
 import {
   AutomationOwnerDto,
   AutomationRunTargetDto,
 } from './automation-request-target.dto';
+
+const targetKindProperty = {
+  enum: ['managed', 'external', 'virtual-machine'],
+  description: 'Left out for a managed device.',
+};
+const targetHostIdProperty = {
+  type: String,
+  description:
+    'The libvirt host of a virtual machine, whose UUID is in targetDeviceId.',
+};
 
 export class RunAutomationDto extends AutomationRunTargetDto {
   @ApiPropertyOptional({ type: 'integer', minimum: 0 })
@@ -68,6 +81,15 @@ export class RunAutomationDto extends AutomationRunTargetDto {
   @MaxLength(120)
   targetDeviceId?: string | null;
 
+  @ApiPropertyOptional({
+    ...workflowTargetOpenApi,
+    description:
+      'The machine to run on, instead of targetDeviceId. The attachment, profile and startup fields are for devices only.',
+  })
+  @IsOptional()
+  @IsWorkflowTarget()
+  target?: WorkflowTargetRef;
+
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsString()
@@ -106,8 +128,11 @@ export class ActiveAutomationRunDto {
   @ApiProperty()
   targetDeviceId!: string;
 
-  @ApiPropertyOptional({ enum: ['managed', 'external'] })
-  targetKind?: 'managed' | 'external';
+  @ApiPropertyOptional(targetKindProperty)
+  targetKind?: AutomationRunTargetKind;
+
+  @ApiPropertyOptional(targetHostIdProperty)
+  targetHostId?: string;
 
   @ApiProperty({
     enum: [AutomationRunStatus.Queued, AutomationRunStatus.Running],
@@ -169,8 +194,11 @@ export class AutomationRunDto {
   @ApiProperty()
   targetDeviceId!: string;
 
-  @ApiPropertyOptional({ enum: ['managed', 'external'] })
-  targetKind?: 'managed' | 'external';
+  @ApiPropertyOptional(targetKindProperty)
+  targetKind?: AutomationRunTargetKind;
+
+  @ApiPropertyOptional(targetHostIdProperty)
+  targetHostId?: string;
 
   @ApiPropertyOptional({ type: String, nullable: true })
   targetAttachmentId?: string | null;
@@ -225,6 +253,7 @@ export class AutomationRunHistoryRowDto extends PickType(AutomationRunDto, [
   'automationId',
   'targetDeviceId',
   'targetKind',
+  'targetHostId',
   'targetProfileMode',
   'targetProfileName',
   'trigger',
@@ -249,6 +278,15 @@ export class WorkflowRunHistoryQueryDto extends PickType(
   ListAutomationsGridQueryDto,
   ['ownerUserId', 'page', 'pageSize', 'q', 'targetDeviceId', 'sort'] as const,
 ) {
+  @ApiPropertyOptional({
+    description:
+      'The libvirt host of the virtual machine whose UUID is in targetDeviceId.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  targetHostId?: string;
+
   @ApiPropertyOptional({ enum: AutomationRunStatus })
   @IsOptional()
   @IsEnum(AutomationRunStatus)

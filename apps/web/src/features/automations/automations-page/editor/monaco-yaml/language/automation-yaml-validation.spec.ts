@@ -56,6 +56,7 @@ const commands: AutomationCommand[] = [
     description: 'Swipes between normalized coordinates.',
     requiredPermissions: ['automations:run'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: {
       type: 'object',
       properties: {
@@ -95,6 +96,7 @@ const commands: AutomationCommand[] = [
     description: 'Finds visible UI elements.',
     requiredPermissions: ['automations:run'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: {
       type: 'object',
       properties: {
@@ -127,6 +129,7 @@ const commands: AutomationCommand[] = [
     description: 'Runs an AI harness.',
     requiredPermissions: ['automations:run-ai'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: {
       type: 'object',
       properties: {

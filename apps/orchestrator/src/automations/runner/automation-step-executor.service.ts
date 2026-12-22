@@ -11,6 +11,7 @@ import {
 } from '@rebroid/core/automation/definition';
 import { AutomationAiHarnessService } from '../ai/automation-ai-harness.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
+import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import { AutomationCommandFailure } from '../commands/automation-command-failure';
 import type {
   AutomationCommandExecutor,
@@ -195,7 +196,12 @@ export class AutomationStepExecutorService {
     const occurrence = stepOccurrence(step.id, step.uses, options);
     const started = await this.recorder.recordActionStarted(run, occurrence);
     if (!started || options.abortSignal.aborted) return stoppedExecution;
-    const commands = createStepCommandDispatch(state, options, step.uses);
+    const commands = createStepCommandDispatch(
+      state,
+      options,
+      step.uses,
+      (uses) => this.registry.needsOf(uses),
+    );
     const ocrExchanges =
       run.automationId && !run.automationId.startsWith(adHocAutomationIdPrefix)
         ? this.recorder.ocrExchangeRecorder(
@@ -314,7 +320,11 @@ export class AutomationStepExecutorService {
         if (usesSecret) await state.assertSecretAccess?.();
         return this.registry.execute(step.uses, commandInput, {
           ...commandContext,
-          ...commandAdapters(adapters, step.uses),
+          ...commandAdapters(
+            adapters,
+            step.uses,
+            this.registry.needsOf(step.uses),
+          ),
           aiHarness: this.aiHarness,
           runId: state.runId,
           ownerUserId: run.ownerUserId,
@@ -373,7 +383,7 @@ export class AutomationStepExecutorService {
       const execute = async (adapters: TargetAdapters) =>
         this.registry.execute(uses, input, {
           ...commandContext,
-          ...commandAdapters(adapters, uses),
+          ...commandAdapters(adapters, uses, this.registry.needsOf(uses)),
           aiDriven: true,
           abortSignal: signal,
           deadline,
@@ -423,7 +433,7 @@ export class AutomationStepExecutorService {
         state,
         occurrence,
         failure.message,
-        error instanceof AutomationCommandFailure ? error.outcome : undefined,
+        error instanceof TargetOperationError ? error.outcome : undefined,
       );
       if (!saved) return undefined;
       return { ending: outcome.timedOut ? 'timeout' : 'failure', stop: false };

@@ -7,6 +7,7 @@ export const ANDROID_APPS_AUTOMATION = Symbol('ANDROID_APPS_AUTOMATION');
 
 export interface ManagedAutomationApplication {
   id: string;
+  name?: string;
   kind?: 'managed';
   ownerUserId: string | null;
   status: AndroidApplicationStatus;
@@ -27,6 +28,7 @@ export interface ManagedAutomationApplication {
 
 export interface ExternalAutomationApplication {
   id: string;
+  name?: string;
   kind: 'external';
   ownerUserId: string;
   attachmentId: string | null;

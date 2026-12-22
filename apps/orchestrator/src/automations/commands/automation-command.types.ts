@@ -13,8 +13,11 @@ import type {
   AutomationCommandOutputMetadata,
 } from '@rebroid/core/automation/command-registry';
 import type { PermissionId } from '@rebroid/core/access/permissions';
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
+import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 
-export interface AutomationCommandContext extends AndroidWorkflowAdapters {
+export interface AutomationCommandContext
+  extends AndroidWorkflowAdapters, Pick<TargetAdapters, 'power' | 'state'> {
   aiHarness?: AutomationAiHarnessService;
   runId?: string;
   ownerUserId?: string;
@@ -69,6 +72,8 @@ export interface AutomationCommandDefinition<
   label: string;
   description: string;
   requiredPermissions: PermissionId[];
+  /** What the command uses of its target. Without it the command is Android's. */
+  needs?: readonly TargetCapability[];
   schema: Input;
   outputs?: AutomationCommandOutputMetadata[];
   editor?: AutomationCommandEditorMetadataOverride;

@@ -16,6 +16,7 @@ const service = new AutomationConditionService();
 
 const managedApp: ManagedAutomationApplication = {
   id: 'device-1',
+  name: 'Pixel',
   ownerUserId: 'user-1',
   status: AndroidApplicationStatus.Running,
   statusMessage: null,

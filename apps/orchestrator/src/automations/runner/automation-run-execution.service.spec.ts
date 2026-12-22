@@ -13,6 +13,7 @@ import { AutomationAuthorizationError } from './automation-run-authorization.ser
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnerService } from './automation-runner.service';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
+import { needsOf } from '../testing/command-registry';
 import { androidWorkflowTargets } from '../testing/android-workflow-targets';
 import { AutomationRunStartPolicy } from './automation-runner-options';
 
@@ -104,6 +105,7 @@ const createExecution = ({
     { assertEnabled } as never,
     egressRoutes as never,
     { assertAllowed } as never,
+    { needsOf } as never,
   );
   return {
     service,
@@ -592,7 +594,7 @@ describe('AutomationRunExecutionService', () => {
       service,
       metrics,
       { assertEnabled: jest.fn() } as never,
-      {} as never,
+      { needsOf } as never,
       {} as never,
       new InstanceAdmissionService(),
       egressRoutesFake() as never,
@@ -894,6 +896,7 @@ describe('AutomationRunExecutionService with an offline remembered device', () =
       { assertEnabled: jest.fn() } as never,
       egressRoutesFake() as never,
       { assertAllowed } as never,
+      { needsOf } as never,
     );
 
     await service.execute(runInput());
@@ -963,6 +966,7 @@ describe('AutomationRunExecutionService with an offline remembered device', () =
       { assertEnabled: jest.fn() } as never,
       egressRoutesFake() as never,
       { assertAllowed: jest.fn() } as never,
+      { needsOf } as never,
     );
 
     await service.execute(runInput());

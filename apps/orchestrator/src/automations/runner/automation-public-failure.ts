@@ -3,12 +3,12 @@ import {
   type PublicErrorClass,
 } from '../../common/errors/public-failure-message';
 import { AiProviderConfigurationError } from '../../ai-provider/contracts/ai-provider';
-import { AutomationCommandFailure } from '../commands/automation-command-failure';
+import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import { AutomationAuthorizationError } from './automation-run-authorization.service';
 
 /** Automation errors whose messages are written for workflow authors. */
 const automationPublicErrors: readonly PublicErrorClass[] = [
-  AutomationCommandFailure,
+  TargetOperationError,
   AutomationAuthorizationError,
   AiProviderConfigurationError,
 ];

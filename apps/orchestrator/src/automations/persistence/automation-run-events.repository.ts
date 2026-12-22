@@ -64,7 +64,7 @@ function isActiveTargetConflict(error: unknown) {
   return (
     driverError.code === 'SQLITE_CONSTRAINT_UNIQUE' &&
     (driverError.message ===
-      'UNIQUE constraint failed: automation_runs.targetDeviceId' ||
+      'UNIQUE constraint failed: automation_runs.targetHostId, automation_runs.targetDeviceId' ||
       driverError.message ===
         "UNIQUE constraint failed: index 'automation_runs_active_target_unique'")
   );
@@ -102,6 +102,7 @@ type QueuedRun = Pick<
   | 'automationTriggerId'
   | 'ownerUserId'
   | 'targetDeviceId'
+  | 'targetHostId'
   | 'targetKind'
   | 'targetAttachmentId'
   | 'targetProfileMode'
@@ -121,9 +122,19 @@ function transitionSources(status: RunTransition['status']) {
   }
 }
 
+/** Where a virtual machine is, so that a reader of the events can link it. */
+const targetData = (run: AutomationRun) =>
+  run.targetKind === 'virtual-machine'
+    ? {
+        targetKind: run.targetKind,
+        targetHostId: run.targetHostId,
+        targetDeviceId: run.targetDeviceId,
+      }
+    : {};
+
 function transitionEvent(
   patch: RunTransition,
-  automationId: string,
+  run: AutomationRun,
   data?: Record<string, unknown>,
 ): Omit<AutomationRunEventInput, 'runId' | 'ownerUserId'> {
   switch (patch.status) {
@@ -131,7 +142,7 @@ function transitionEvent(
       return {
         type: 'run.started',
         message: 'Automation started.',
-        data: { automationId },
+        data: { automationId: run.automationId, ...targetData(run) },
       };
     case AutomationRunStatus.Canceled:
       return { type: 'run.canceled', message: 'Automation canceled.' };
@@ -239,7 +250,11 @@ export class AutomationRunEventsRepository {
       ...identity,
       type: 'run.queued',
       message: 'Automation queued.',
-      data: { automationId: run.automationId, trigger: run.trigger },
+      data: {
+        automationId: run.automationId,
+        trigger: run.trigger,
+        ...targetData(run),
+      },
     });
     const events = [toRecord(queued)];
     if (userMessage) {
@@ -312,7 +327,7 @@ export class AutomationRunEventsRepository {
       if (!updated.affected) return null;
       const run = await runs.findOneByOrFail({ id });
       const record = await this.appendInTransaction(manager, {
-        ...transitionEvent(patch, run.automationId, data),
+        ...transitionEvent(patch, run, data),
         runId: id,
         ownerUserId: run.ownerUserId,
       });

@@ -22,6 +22,9 @@ export enum AutomationRunTrigger {
   Webhook = 'webhook',
 }
 
+export type AutomationRunTargetKind =
+  'managed' | 'external' | 'virtual-machine';
+
 @Entity({ name: 'automation_runs' })
 export class AutomationRun {
   @PrimaryGeneratedColumn('uuid')
@@ -57,11 +60,16 @@ export class AutomationRun {
   @Column({ type: 'text' })
   ownerUserId!: string;
 
+  /** The id of a device, or the UUID of a virtual machine on `targetHostId`. */
   @Column()
   targetDeviceId!: string;
 
+  /** The libvirt host of a virtual machine. Empty for a device. */
+  @Column({ type: 'varchar', default: '' })
+  targetHostId?: string;
+
   @Column({ type: 'varchar', default: 'managed' })
-  targetKind?: 'managed' | 'external';
+  targetKind?: AutomationRunTargetKind;
 
   @Column({ type: 'varchar', nullable: true })
   targetAttachmentId?: string | null;
@@ -116,6 +124,7 @@ export type AutomationRunSummaryFields = Pick<
   | 'id'
   | 'automationId'
   | 'targetDeviceId'
+  | 'targetHostId'
   | 'targetKind'
   | 'targetAttachmentId'
   | 'targetProfileMode'

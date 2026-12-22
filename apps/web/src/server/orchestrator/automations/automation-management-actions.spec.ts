@@ -21,7 +21,7 @@ describe('workflow update input', () => {
       definition: { spec: { steps: [{ uses: 'android.wait', with: {} }] } }
     } as never)
     vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([
-      { uses: 'android.wait', requiredPermissions: ['automations:run'] }
+      { uses: 'android.wait', requiredPermissions: ['automations:run'], needs: ['android'] }
     ] as never)
     const input = { yaml: 'example' }
     const preview = await validateWorkflow(

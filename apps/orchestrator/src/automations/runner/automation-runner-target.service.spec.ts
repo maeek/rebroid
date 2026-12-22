@@ -1,4 +1,5 @@
 import { ConflictException, Logger } from '@nestjs/common';
+import type { DeviceTarget } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AndroidApplicationStatus } from '../../android-apps/contracts/android-application-status';
 import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
@@ -79,10 +80,10 @@ const prepare = (
   return service.prepareTarget({
     ...run,
     runId: 'run-1',
-    target: workflowTargetOf('device-1', options),
+    target: workflowTargetOf('device-1', options) as DeviceTarget,
     authorization: targetAuthorizationOf(
       authorization,
-      { ...run, targetDeviceId: 'device-1' },
+      { ...run, target: workflowTargetOf('device-1', options) },
       options,
     ),
     signal: new AbortController().signal,

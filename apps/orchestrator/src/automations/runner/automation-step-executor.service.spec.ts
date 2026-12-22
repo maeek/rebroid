@@ -1,4 +1,5 @@
 import type { AutomationCommandContext } from '../commands/automation-command.types';
+import { needsOf } from '../testing/command-registry';
 import { AutomationConditionService } from '../condition/automation-condition.service';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
 import type { AutomationScreenObservation } from '../vision/automation-vision.types';
@@ -31,7 +32,7 @@ const createService = ({
   resolveValueRef = jest.fn(),
 } = {}) => {
   const service = new AutomationStepExecutorService(
-    { execute: registryExecute } as never,
+    { execute: registryExecute, needsOf } as never,
     {} as never,
     {
       recordActionStarted,

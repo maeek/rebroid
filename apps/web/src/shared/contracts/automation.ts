@@ -71,6 +71,8 @@ export interface AutomationCommand {
   description: string
   requiredPermissions: string[]
   administratorOnly: boolean
+  /** What the command uses of its target. See `@rebroid/core/automation/target-capabilities`. */
+  needs: string[]
   inputSchema: Record<string, unknown>
   outputs: AutomationCommandOutput[]
   editor: AutomationCommandEditorMetadata
@@ -103,7 +105,9 @@ export interface AutomationRun {
   automationTriggerId: string | null
   ownerUserId: string
   targetDeviceId: string
-  targetKind?: 'managed' | 'external'
+  targetKind?: 'managed' | 'external' | 'virtual-machine'
+  /** The host of a virtual machine, whose UUID is in `targetDeviceId`. */
+  targetHostId?: string
   targetAttachmentId?: string | null
   targetProfileMode: string | null
   targetProfileName: string | null

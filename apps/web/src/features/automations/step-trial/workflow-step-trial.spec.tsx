@@ -21,6 +21,7 @@ const tapCommand: AutomationCommand = {
   description: 'Taps a point given as fractions of the screen.',
   requiredPermissions: [],
   administratorOnly: false,
+  needs: ['android'],
   inputSchema: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' } } },
   outputs: [],
   editor: { inputFieldOrder: ['x', 'y'], inputDefaults: {} }

@@ -1,11 +1,3 @@
-import type { AutomationCommandOutcome } from '@rebroid/core/automation/command-registry';
+import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 
-export class AutomationCommandFailure extends Error {
-  constructor(
-    message: string,
-    readonly outcome: Exclude<AutomationCommandOutcome, 'succeeded'>,
-    options?: ErrorOptions,
-  ) {
-    super(message, options);
-  }
-}
+export class AutomationCommandFailure extends TargetOperationError {}

@@ -38,6 +38,41 @@ describe('private execution authorization endpoint', () => {
     expect(response.status).toBe(status)
     expect(authorizeAutomationExecution).toHaveBeenCalledWith(expect.objectContaining({ operation: 'start' }))
   })
+  describe('on a virtual machine', () => {
+    const machine = { kind: 'virtual-machine', hostId: 'local', uuid: 'a0000000-0000-4000-8000-000000000001' }
+    const send = (fields: object) => {
+      vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', 'secret')
+      vi.mocked(authorizeAutomationExecution).mockResolvedValue({ maxOpenApps: null, canUseInternet: false })
+      return POST(
+        new Request('http://web/api/internal/automations/authorize', {
+          method: 'POST',
+          headers: { 'x-orchestrator-secret': 'secret' },
+          body: JSON.stringify({
+            ownerUserId: 'u',
+            definition: { spec: { steps: [] } },
+            operation: 'attach',
+            ...fields
+          })
+        })
+      )
+    }
+
+    it('passes the machine on', async () => {
+      const response = await send({ target: machine, command: 'machine.start' })
+      expect(response.status).toBe(204)
+      expect(authorizeAutomationExecution).toHaveBeenCalledWith(
+        expect.objectContaining({ target: machine, command: 'machine.start' })
+      )
+    })
+    it.each([
+      ['no target', {}],
+      ['a device beside it', { target: machine, targetDeviceId: 'a' }],
+      ['a device in its place', { target: { kind: 'device', id: 'a' } }]
+    ])('rejects %s', async (_, fields) => {
+      expect((await send(fields)).status).toBe(400)
+      expect(authorizeAutomationExecution).not.toHaveBeenCalled()
+    })
+  })
   it('rejects legacy requests that specify a policy without an operation', async () => {
     vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', 'secret')
     const response = await POST(

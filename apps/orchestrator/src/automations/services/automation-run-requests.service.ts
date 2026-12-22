@@ -3,6 +3,8 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common';
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
+import type { AutomationRunTargetOptions } from '../runner/automation-runner-options';
 import type { ApiRunRequestDto } from '../dto/api-run.dto';
 import type { RunAutomationDto } from '../dto/automation-run.dto';
 import { AutomationRunTrigger } from '../entities/automation-run.entity';
@@ -86,9 +88,48 @@ export class AutomationRunRequestsService {
         ),
       );
     }
+    const run = await this.runner.enqueue(
+      automation,
+      apiGrant ? AutomationRunTrigger.Api : AutomationRunTrigger.Manual,
+      {
+        ...(apiGrant && { apiGrant }),
+        ...(dto.inputs !== undefined && { inputs: dto.inputs }),
+        ...(draftDefinition && { draftDefinition }),
+        ...(await this.targetOptions(ownerUserId, dto, apiGrant)),
+      },
+    );
+    return this.mapper.run(run);
+  }
+
+  private targetOptions(
+    ownerUserId: string,
+    dto: RunAutomationDto,
+    apiGrant: ApiRunGrant | undefined,
+  ) {
+    const { target } = dto;
+    if (target && dto.targetDeviceId)
+      throw new BadRequestException(
+        'Choose either target or targetDeviceId, not both.',
+      );
+    if (target?.kind === 'virtual-machine')
+      return virtualMachineOptions(target, dto, apiGrant);
+    return this.deviceOptions(
+      ownerUserId,
+      target?.id ?? dto.targetDeviceId,
+      dto,
+      apiGrant,
+    );
+  }
+
+  private async deviceOptions(
+    ownerUserId: string,
+    targetDeviceId: string | null | undefined,
+    dto: RunAutomationDto,
+    apiGrant: ApiRunGrant | undefined,
+  ): Promise<AutomationRunTargetOptions> {
     const device = await this.targetApplications.assertOwnerAccess(
       ownerUserId,
-      dto.targetDeviceId,
+      targetDeviceId,
     );
     if (dto.useCurrentProfile && device?.kind === 'external') {
       throw new BadRequestException(
@@ -111,26 +152,49 @@ export class AutomationRunRequestsService {
         'The verified device attachment has changed.',
       );
     }
-    const run = await this.runner.enqueue(
-      automation,
-      apiGrant ? AutomationRunTrigger.Api : AutomationRunTrigger.Manual,
-      {
-        ...(apiGrant && { apiGrant }),
-        targetDeviceId: dto.targetDeviceId,
-        ...(dto.inputs !== undefined && { inputs: dto.inputs }),
-        targetAttachmentId: dto.attachmentId,
-        targetProfileMode: dto.profileMode,
-        targetProfileName: dto.profileName?.trim() || null,
-        ...(dto.useCurrentProfile && { currentProfileOnly: true }),
-        ...(draftDefinition && { draftDefinition }),
-        ...(dto.shortcutInvocation && {
-          shortcutInvocation: dto.shortcutInvocation,
-        }),
-        startPolicy: toAutomationRunStartPolicy(
-          dto.startPolicy ?? AutomationStartPolicy.RequireRunning,
-        ),
-      },
-    );
-    return this.mapper.run(run);
+    return {
+      targetDeviceId,
+      targetAttachmentId: dto.attachmentId,
+      targetProfileMode: dto.profileMode,
+      targetProfileName: dto.profileName?.trim() || null,
+      ...(dto.useCurrentProfile && { currentProfileOnly: true }),
+      ...(dto.shortcutInvocation && {
+        shortcutInvocation: dto.shortcutInvocation,
+      }),
+      startPolicy: toAutomationRunStartPolicy(
+        dto.startPolicy ?? AutomationStartPolicy.RequireRunning,
+      ),
+    };
   }
 }
+
+/** A virtual machine is found and checked by its provider when the run is queued. */
+const virtualMachineOptions = (
+  {
+    kind,
+    hostId,
+    uuid,
+  }: Extract<WorkflowTargetRef, { kind: 'virtual-machine' }>,
+  dto: RunAutomationDto,
+  apiGrant: ApiRunGrant | undefined,
+): AutomationRunTargetOptions => {
+  if (apiGrant)
+    throw new BadRequestException(
+      'API runs cannot use a virtual machine. Choose a device.',
+    );
+  if (dto.shortcutInvocation)
+    throw new BadRequestException(
+      'Shortcuts cannot use a virtual machine. Choose a device.',
+    );
+  if (
+    dto.attachmentId !== undefined ||
+    dto.profileMode ||
+    dto.profileName ||
+    dto.useCurrentProfile ||
+    dto.startPolicy === AutomationStartPolicy.StartIfNeeded
+  )
+    throw new BadRequestException(
+      'A virtual machine takes no attachment, profile or startup options.',
+    );
+  return { targetKind: kind, targetHostId: hostId, targetDeviceId: uuid };
+};

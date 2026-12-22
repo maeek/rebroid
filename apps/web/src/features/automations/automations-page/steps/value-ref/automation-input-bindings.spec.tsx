@@ -30,6 +30,7 @@ function Field({
     description: '',
     requiredPermissions: [],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: { properties: { [field]: { type: 'string' } } },
     outputs: [],
     editor: { inputDefaults: {}, inputFieldOrder: [field], yamlSnippetFields: [] }

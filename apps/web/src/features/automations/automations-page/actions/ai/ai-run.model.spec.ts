@@ -14,6 +14,7 @@ const command = (uses: string): AutomationCommand => ({
   description: '',
   requiredPermissions: [],
   administratorOnly: false,
+  needs: ['android'],
   inputSchema: {},
   outputs: [],
   editor: {

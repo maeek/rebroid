@@ -1,4 +1,5 @@
 import type { ShortcutInvocationDto } from '../dto/shortcut-invocation.dto';
+import type { AutomationRunTargetKind } from '../entities/automation-run.entity';
 
 export enum AutomationRunStartPolicy {
   RequireRunning = 'require-running',
@@ -10,7 +11,9 @@ export interface AutomationRunTargetOptions {
   inputs?: Record<string, string>;
   shortcutInvocation?: ShortcutInvocationDto;
   targetDeviceId?: string | null;
-  targetKind?: 'managed' | 'external';
+  targetKind?: AutomationRunTargetKind;
+  /** The libvirt host of a virtual machine, whose UUID is in `targetDeviceId`. */
+  targetHostId?: string;
   targetAttachmentId?: string | null;
   targetProfileMode?: string | null;
   targetProfileName?: string | null;

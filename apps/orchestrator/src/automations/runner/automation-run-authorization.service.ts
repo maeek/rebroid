@@ -14,7 +14,10 @@ import {
   allowBroadEgressHeader,
   orchestratorSecretHeader,
 } from '@rebroid/core/access/headers';
-import type { TargetAuthorizationRequest } from '../../workflow-targets/contracts/workflow-targets.port';
+import type {
+  TargetAuthorizationRequest,
+  VirtualMachineTarget,
+} from '../../workflow-targets/contracts/workflow-targets.port';
 
 export class AutomationAuthorizationError extends Error {
   constructor(
@@ -35,19 +38,27 @@ export class AutomationRunAuthorizationService {
   async assertAllowed(
     ownerUserId: string,
     definition: AutomationDefinition,
-    targetDeviceId: string,
-    target: AutomationAuthorizationTarget,
+    /** A device by its id. */
+    target: string | VirtualMachineTarget,
+    request: AutomationAuthorizationRequest,
     abortSignal?: AbortSignal,
   ) {
     const requestId = randomUUID();
     const response = await this.requestAuthorization(
-      { ownerUserId, definition, targetDeviceId, ...target },
+      {
+        ownerUserId,
+        definition,
+        ...(typeof target === 'string'
+          ? { targetDeviceId: target }
+          : { target }),
+        ...request,
+      },
       requestId,
       abortSignal,
     );
     this.assertAuthorized(response, requestId);
     const permissions = readPermissions(response, requestId);
-    if (target.operation === 'attach')
+    if (request.operation === 'attach')
       return {
         ...permissions,
         maxOpenApps: undefined,
@@ -55,7 +66,7 @@ export class AutomationRunAuthorizationService {
       };
     return {
       ...permissions,
-      ...this.readQuota(response, target.operation, requestId),
+      ...this.readQuota(response, request.operation, requestId),
     };
   }
 
@@ -145,7 +156,7 @@ export class AutomationRunAuthorizationService {
   }
 }
 
-export interface AutomationAuthorizationTarget extends TargetAuthorizationRequest {
+interface AutomationAuthorizationRequest extends TargetAuthorizationRequest {
   webhook?: true;
   apiTokenId?: string;
 }

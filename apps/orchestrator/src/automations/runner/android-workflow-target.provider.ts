@@ -37,6 +37,7 @@ const preparationMessages: Record<AutomationTargetPreparationPhase, string> = {
 @Injectable()
 export class AndroidWorkflowTargetProvider implements WorkflowTargetProvider<DeviceTarget> {
   readonly kind = 'device';
+  readonly noun = 'a device';
   readonly feature = 'feature.android';
   readonly featureOffMessage =
     'Android is turned off, so its devices cannot run workflows.';

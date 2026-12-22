@@ -9,6 +9,7 @@ const commands: AutomationCommand[] = [
     description: 'Sends a supported viewer control command.',
     requiredPermissions: ['automations:run'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: {
       type: 'object',
       properties: {

@@ -49,8 +49,10 @@ import { AutomationEgressRoutesService } from '../egress/automation-egress-route
 import { getErrorMessage } from '../../common/error-message';
 import {
   WORKFLOW_TARGETS,
+  type WorkflowTarget,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
+import { assertTargetRuns } from './assert-target-runs';
 import { workflowTargetOf } from './automation-target-request';
 import {
   INSTANCE_ADMISSION,
@@ -120,6 +122,11 @@ export class AutomationRunnerService
 
   onModuleDestroy() {
     this.shutdown.abort();
+  }
+
+  /** Refuses a workflow with steps that a kind of target cannot run. */
+  assertRunsOn(kind: WorkflowTarget['kind'], definition: AutomationDefinition) {
+    assertTargetRuns(this.targets.providerOf(kind), definition, this.commands);
   }
 
   validateBoundFields(
@@ -273,6 +280,7 @@ export class AutomationRunnerService
         ownerUserId: runnable.entity.ownerUserId,
         definition: runnable.definition,
       });
+      assertTargetRuns(provider, runnable.definition, this.commands);
       run = await this.events.enqueueRun(
         {
           automationId: runnable.entity.id,
@@ -322,7 +330,9 @@ export class AutomationRunnerService
       }
       if (error instanceof AutomationRunTargetConflictError) {
         throw new ConflictException(
-          `An automation run is already active for target device "${targetDeviceId}".`,
+          options.targetKind === 'virtual-machine'
+            ? 'An automation run is already active for this virtual machine.'
+            : `An automation run is already active for target device "${targetDeviceId}".`,
         );
       }
       throw error;
@@ -354,7 +364,7 @@ export class AutomationRunnerService
     const active = this.getOrCreateActiveRun(runId);
     const cancellation = Promise.resolve().then(async () => {
       active.abortController.abort();
-      // Keep the run's reservation while admitted Android operations settle.
+      // Keep the run's reservation while admitted operations settle.
       await Promise.allSettled(active.pendingTargetWork);
       await this.egressRoutes.restoreRun(runId);
       return this.persistCancellation(runId);

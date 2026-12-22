@@ -186,6 +186,93 @@ it('commits exactly one event per legal transition and preserves terminal runs u
   }
 });
 
+it('gives a virtual machine one active run, also when another host has its UUID', async () => {
+  const { db, events, run } = await createRunPersistence();
+  const machine = (targetHostId: string) => ({
+    ownerUserId: run.ownerUserId,
+    automationId: run.automationId,
+    automationTriggerId: null,
+    targetKind: 'virtual-machine' as const,
+    targetHostId,
+    targetDeviceId: 'same-uuid',
+    targetProfileName: null,
+    targetProfileMode: null,
+    trigger: run.trigger,
+  });
+  try {
+    const first = await events.enqueueRun(machine('a'));
+    await expect(events.enqueueRun(machine('a'))).rejects.toBeInstanceOf(
+      AutomationRunTargetConflictError,
+    );
+    await expect(events.enqueueRun(machine('b'))).resolves.toMatchObject({
+      run: { targetHostId: 'b' },
+    });
+    // A device has no host, so its id conflicts with no machine.
+    await expect(
+      events.enqueueRun({
+        ...machine(''),
+        targetKind: undefined,
+        targetHostId: undefined,
+      }),
+    ).resolves.toMatchObject({ run: { targetDeviceId: 'same-uuid' } });
+
+    await events.transitionRun(first.run.id, {
+      status: AutomationRunStatus.Failed,
+      completedAt: new Date(),
+      error: 'Failed.',
+    });
+    await expect(events.enqueueRun(machine('a'))).resolves.toBeDefined();
+  } finally {
+    await db.destroy();
+  }
+});
+
+it('names the kind and the host of a virtual machine in the events of its run', async () => {
+  const { db, events, run } = await createRunPersistence();
+  const queued = {
+    ownerUserId: run.ownerUserId,
+    automationId: run.automationId,
+    automationTriggerId: null,
+    targetProfileName: null,
+    targetProfileMode: null,
+    trigger: run.trigger,
+  };
+  const start = async (target: object) => {
+    const { run: created } = await events.enqueueRun({
+      ...queued,
+      targetDeviceId: 'free',
+      ...target,
+    });
+    await events.transitionRun(created.id, {
+      status: AutomationRunStatus.Running,
+      startedAt: new Date(),
+      targetProfileName: null,
+      targetProfileMode: null,
+      error: null,
+    });
+    const log = await events.listReplayPage(run.ownerUserId, created.id, 0, 10);
+    return log.map(({ type, data }) => [type, data]);
+  };
+  const machine = {
+    targetKind: 'virtual-machine',
+    targetHostId: 'a',
+    targetDeviceId: 'uuid',
+  };
+  try {
+    expect(await start(machine)).toEqual([
+      ['run.queued', expect.objectContaining(machine)],
+      ['run.started', expect.objectContaining(machine)],
+    ]);
+    // The events of a device's run stay as they were.
+    expect(await start({})).toEqual([
+      ['run.queued', { automationId: 'workflow', trigger: run.trigger }],
+      ['run.started', { automationId: 'workflow' }],
+    ]);
+  } finally {
+    await db.destroy();
+  }
+});
+
 it('preserves the invocation reservation after the target is released', async () => {
   const { db, events, run } = await createRunPersistence();
   try {

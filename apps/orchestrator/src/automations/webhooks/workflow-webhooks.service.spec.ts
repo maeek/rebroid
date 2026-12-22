@@ -1,4 +1,7 @@
 import { storedDefinitionJson } from '../testing/stored-definition-json';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
+import { assertTargetRuns } from '../runner/assert-target-runs';
+import { needsOf } from '../testing/command-registry';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import {
   mkdir,
@@ -81,6 +84,8 @@ const fixture = async ({
   const runner = {
     dispatchCommittedRun: jest.fn(),
     validateBoundFields: jest.fn(),
+    assertRunsOn: (kind: 'device', definition: AutomationDefinition) =>
+      assertTargetRuns({ kind, noun: 'a device' }, definition, { needsOf }),
   };
   const auth = { assertAllowed: jest.fn(async () => ({})) };
   const service = new WorkflowWebhooksService(
@@ -831,6 +836,19 @@ it('requires the reviewed workflow revision on listener creation and update, inc
     await expect(update(revision + 2)).resolves.toMatchObject({
       listeners: [{ revision: listener.revision + 1 }],
     });
+  } finally {
+    await db.destroy();
+  }
+});
+
+it('refuses a listener on a device for a workflow that switches a virtual machine', async () => {
+  const { db, listen } = await fixture({
+    steps: [{ id: 'boot', uses: 'machine.start', with: {} }],
+  });
+  try {
+    await expect(listen('first')).rejects.toThrow(
+      'cannot run on a device because of its steps "boot" (machine.start)',
+    );
   } finally {
     await db.destroy();
   }

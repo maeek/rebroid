@@ -150,7 +150,7 @@ export const runAutomationStepAction = async (request: RunAutomationStepInput) =
       if (input.uses === 'ai.run') {
         throw new PublicActionError('Try AI steps from the device agent instead.', { code: 'validation' })
       }
-      await assertDefinitionPermissions(user, definition, Boolean(external))
+      await assertDefinitionPermissions(user, definition, external ? 'external' : undefined)
       const run = await orchestratorAutomationsClient.runStep(user.ownerUserId, input)
       recordAutomationAudit(user.ownerUserId, 'automation.step.run', run.automationId, 'Step trial', {
         runId: run.id,

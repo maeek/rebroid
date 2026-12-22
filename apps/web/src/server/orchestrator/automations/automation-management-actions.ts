@@ -143,8 +143,7 @@ export const draftWorkflowFromAdHocRunAction = async (request: {
     visionModelId,
     allowedTools: external ? await listPermittedDraftCommands(user, true) : await listPermittedDraftCommands(user)
   })
-  if (external) await assertDefinitionPermissions(user, draft.definition, true)
-  else await assertDefinitionPermissions(user, draft.definition)
+  await assertDefinitionPermissions(user, draft.definition, external ? 'external' : undefined)
   recordAutomationAudit(user.ownerUserId, 'automation.ai.draft-from-run', run.automationId, 'Ad-hoc AI automation', {
     runId
   })

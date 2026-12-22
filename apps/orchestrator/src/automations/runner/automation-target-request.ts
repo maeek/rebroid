@@ -13,23 +13,32 @@ import {
 export const workflowTargetOf = (
   targetDeviceId: string,
   options: AutomationRunTargetOptions,
-): WorkflowTarget => ({
-  kind: 'device',
-  id: targetDeviceId,
-  external: options.targetKind === 'external',
-  attachmentId: options.targetAttachmentId,
-  profileMode: options.targetProfileMode,
-  profileName: options.targetProfileName,
-  currentProfileOnly: options.currentProfileOnly,
-  startIfNeeded: options.startPolicy === AutomationRunStartPolicy.StartIfNeeded,
-});
+): WorkflowTarget => {
+  if (options.targetKind === 'virtual-machine')
+    return {
+      kind: 'virtual-machine',
+      hostId: options.targetHostId ?? '',
+      uuid: targetDeviceId,
+    };
+  return {
+    kind: 'device',
+    id: targetDeviceId,
+    external: options.targetKind === 'external',
+    attachmentId: options.targetAttachmentId,
+    profileMode: options.targetProfileMode,
+    profileName: options.targetProfileName,
+    currentProfileOnly: options.currentProfileOnly,
+    startIfNeeded:
+      options.startPolicy === AutomationRunStartPolicy.StartIfNeeded,
+  };
+};
 
 /** Authorizes a run for its account, definition and target, and for the API token or webhook behind it. */
 export const targetAuthorizationOf = (
   authorization: Pick<AutomationRunAuthorizationService, 'assertAllowed'>,
   run: {
     ownerUserId: string;
-    targetDeviceId: string;
+    target: WorkflowTarget;
     definition: AutomationDefinition;
   },
   {
@@ -41,7 +50,7 @@ export const targetAuthorizationOf = (
     authorization.assertAllowed(
       run.ownerUserId,
       run.definition,
-      run.targetDeviceId,
+      run.target.kind === 'device' ? run.target.id : run.target,
       {
         ...request,
         ...(assertWebhookGrant && { webhook: true as const }),

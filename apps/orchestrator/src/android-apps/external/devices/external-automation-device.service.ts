@@ -74,6 +74,7 @@ export class ExternalAutomationDeviceService {
     if (!device) return null;
     return {
       id,
+      name: device.name,
       kind: 'external',
       ownerUserId: device.ownerUserId,
       attachmentId: device.connection.attachmentId,

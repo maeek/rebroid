@@ -23,6 +23,14 @@ export class AutomationCommandDto {
   })
   administratorOnly!: boolean;
 
+  @ApiProperty({
+    type: String,
+    isArray: true,
+    description:
+      'What the command uses of its target. A target that lacks one of these cannot run it.',
+  })
+  needs!: string[];
+
   @ApiProperty({ type: Object })
   inputSchema!: Record<string, unknown>;
 

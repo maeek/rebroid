@@ -12,6 +12,7 @@ import { externalDeviceClient } from '../external-devices/client'
 import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { orchestratorAutomationsClient } from './client'
+import { assertMayRunOnVirtualMachine, mayRunOnSomeKind, runsOnKind } from './target-permissions'
 import type { AutomationCommand, RunAutomationInput } from '@/shared/contracts/automation'
 
 type CurrentAutomationUser = Pick<Awaited<ReturnType<typeof getCurrentUserContext>>, 'permissions' | 'isPlatformAdmin'>
@@ -36,8 +37,9 @@ const commandPermissionIsKnown = (permission: string): permission is PermissionI
 
 const canUseAutomationCommand = (
   user: CurrentAutomationUser,
-  command: Pick<AutomationCommand, 'requiredPermissions' | 'administratorOnly'>
+  command: Pick<AutomationCommand, 'requiredPermissions' | 'administratorOnly' | 'needs'>
 ) =>
+  mayRunOnSomeKind(user.permissions, command) &&
   (!command.administratorOnly || user.isPlatformAdmin) &&
   command.requiredPermissions.every(
     permission => commandPermissionIsKnown(permission) && hasPermission(user.permissions, permission)
@@ -85,11 +87,13 @@ export const assertExternalCommandPermission = (user: CurrentAutomationUser, use
   }
 }
 
+/** Checks every step of a workflow, on the kind of target when it is known. */
 export const assertDefinitionPermissions = async (
   user: CurrentAutomationUser,
   definition: AutomationDefinition,
-  external = false
+  target?: 'external' | 'virtual-machine'
 ) => {
+  const external = target === 'external'
   if (external) {
     assertAutomationPermission(user, 'devices:use-external')
     const issue = externalDefinitionIssue(definition)
@@ -111,6 +115,13 @@ export const assertDefinitionPermissions = async (
         })
       }
       assertAutomationPermission(user, permission)
+    }
+    if (target === 'virtual-machine') assertMayRunOnVirtualMachine(user.permissions, command)
+    else if (!mayRunOnSomeKind(user.permissions, command)) {
+      throw new PublicActionError(`You do not have permission to use "${uses}" in a workflow.`, {
+        code: 'forbidden',
+        status: 403
+      })
     }
     if (command.administratorOnly && !user.isPlatformAdmin) throw administratorOnlyError()
   }
@@ -154,7 +165,10 @@ export const listPermittedAutomationCommands = async (user: CurrentAutomationUse
 /** The steps an account may try on one device: what it may run there, without the device agent's AI step. */
 export const listStepTrialCommands = async (user: CurrentAutomationUser, external: boolean) =>
   (await listPermittedAutomationCommands(user)).filter(
-    command => command.uses !== 'ai.run' && (!external || allowsExternalCommand(user, command.uses))
+    command =>
+      command.uses !== 'ai.run' &&
+      runsOnKind('device', command) &&
+      (!external || allowsExternalCommand(user, command.uses))
   )
 
 export const validatePermittedWorkflowYaml = async (user: CurrentAutomationUser, yaml: string) => {
@@ -163,9 +177,15 @@ export const validatePermittedWorkflowYaml = async (user: CurrentAutomationUser,
   return validation
 }
 
+/** The steps AI may draft with. Its drafts are for devices, so it is not offered what only another kind can run. */
 export const listPermittedDraftCommands = async (user: CurrentAutomationUser, external = false) =>
   (await listPermittedAutomationCommands(user))
-    .filter(command => command.uses !== 'ai.run' && (!external || allowsExternalCommand(user, command.uses)))
+    .filter(
+      command =>
+        command.uses !== 'ai.run' &&
+        runsOnKind('device', command) &&
+        (!external || allowsExternalCommand(user, command.uses))
+    )
     .map(command => command.uses)
 
 export const listPermittedDefaultAiCapabilities = async (user: CurrentAutomationUser, external = false) =>
@@ -230,7 +250,7 @@ export const requireRunnableWorkflow = async (
   }
   const workflow = await orchestratorAutomationsClient.get(user.ownerUserId, automationId)
   // A draft run checks the steps it will actually run.
-  await assertDefinitionPermissions(user, options?.definition ?? workflow.definition, Boolean(external))
+  await assertDefinitionPermissions(user, options?.definition ?? workflow.definition, external && 'external')
   return workflow
 }
 

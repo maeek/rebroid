@@ -1,5 +1,6 @@
 import type { AndroidWorkflowAdapters } from '../../android-apps/contracts/android-apps-automation.port';
 import { ConflictException } from '@nestjs/common';
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
 import { waitForOperation } from '../../common/wait-for-operation';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationTargetExecutor } from '../commands/automation-command.types';
@@ -8,16 +9,16 @@ import type {
   AutomationStepExecutionOptions,
 } from './automation-runner-execution.types';
 
-/** Commands that run on every target, because they use none of its ports. */
-const commandsForEveryTarget = new Set([
-  'android.wait',
-  'debug.log',
-  'flow.stop',
-  'flow.fail',
-]);
+type NeedsOf = (uses: string) => readonly TargetCapability[];
 
-const worksWithoutTarget = (uses: string) =>
-  uses === 'ai.run' || commandsForEveryTarget.has(uses);
+/** The port that brings a capability. Android's are one port until every command declares its needs. */
+const portOf = {
+  state: 'state',
+  start: 'power',
+  stop: 'power',
+  restart: 'power',
+  android: 'android',
+} as const satisfies Record<TargetCapability, keyof TargetAdapters>;
 
 export const capturesScreen = (uses: string) =>
   uses === 'vision.observe' || uses === 'vision.locate';
@@ -30,21 +31,31 @@ const androidAdapters = (adapters: TargetAdapters, uses: string) => {
   return adapters.android;
 };
 
-/** The ports a command gets. A command that needs Android's is refused on a target without them. */
+/** The ports a command gets. It is refused on a target without the ones it needs. */
 export const commandAdapters = (
   adapters: TargetAdapters,
   uses: string,
-): Partial<AndroidWorkflowAdapters> =>
-  commandsForEveryTarget.has(uses)
-    ? { ...adapters.android }
-    : androidAdapters(adapters, uses);
+  needs: readonly TargetCapability[],
+): Partial<AndroidWorkflowAdapters> &
+  Pick<TargetAdapters, 'power' | 'state'> => {
+  if (needs.includes('android')) return androidAdapters(adapters, uses);
+  if (needs.some((need) => !adapters[portOf[need]]))
+    throw new ConflictException(
+      `Command "${uses}" is not available on this machine.`,
+    );
+  const { android, power, state } = adapters;
+  return { ...android, power, state };
+};
 
 export function createStepCommandDispatch(
   state: AutomationExecutionState,
   options: AutomationStepExecutionOptions,
   stepUses: string,
+  needsOf: NeedsOf,
 ) {
   const { target } = state;
+  const worksWithoutTarget = (uses: string) =>
+    uses === 'ai.run' || needsOf(uses).length === 0;
   const pendingAiWork = new Set<Promise<unknown>>();
   const runWithTarget = async <T>(
     signal: AbortSignal | undefined,

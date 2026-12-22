@@ -6080,6 +6080,8 @@ export interface components {
             requiredPermissions: string[];
             /** @description Whether only platform administrators may use this command, because it runs as root in a device that can reach the host. */
             administratorOnly: boolean;
+            /** @description What the command uses of its target. A target that lacks one of these cannot run it. */
+            needs: string[];
             inputSchema: Record<string, never>;
             outputs: Record<string, never>[];
             editor: Record<string, never>;
@@ -6242,8 +6244,13 @@ export interface components {
             automationTriggerId: string | null;
             ownerUserId: string;
             targetDeviceId: string;
-            /** @enum {string} */
-            targetKind?: "managed" | "external";
+            /**
+             * @description Left out for a managed device.
+             * @enum {string}
+             */
+            targetKind?: "managed" | "external" | "virtual-machine";
+            /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. */
+            targetHostId?: string;
             targetAttachmentId?: string | null;
             targetProfileMode: string | null;
             targetProfileName: string | null;
@@ -6421,8 +6428,13 @@ export interface components {
             id: string;
             automationId: string;
             targetDeviceId: string;
-            /** @enum {string} */
-            targetKind?: "managed" | "external";
+            /**
+             * @description Left out for a managed device.
+             * @enum {string}
+             */
+            targetKind?: "managed" | "external" | "virtual-machine";
+            /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. */
+            targetHostId?: string;
             /** @enum {string} */
             status: "queued" | "running";
             createdAt: string;
@@ -6454,8 +6466,13 @@ export interface components {
             automationTriggerId: string | null;
             ownerUserId: string;
             targetDeviceId: string;
-            /** @enum {string} */
-            targetKind?: "managed" | "external";
+            /**
+             * @description Left out for a managed device.
+             * @enum {string}
+             */
+            targetKind?: "managed" | "external" | "virtual-machine";
+            /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. */
+            targetHostId?: string;
             targetAttachmentId?: string | null;
             targetProfileMode: string | null;
             targetProfileName: string | null;
@@ -6494,6 +6511,8 @@ export interface components {
             targetDeviceId?: string;
             /** @example updatedAt:desc,name:asc */
             sort?: string;
+            /** @description The libvirt host of the virtual machine whose UUID is in targetDeviceId. */
+            targetHostId?: string;
             /** @enum {string} */
             status?: "queued" | "running" | "success" | "failed" | "canceled";
             /** @enum {string} */
@@ -6507,8 +6526,13 @@ export interface components {
             id: string;
             automationId: string;
             targetDeviceId: string;
-            /** @enum {string} */
-            targetKind?: "managed" | "external";
+            /**
+             * @description Left out for a managed device.
+             * @enum {string}
+             */
+            targetKind?: "managed" | "external" | "virtual-machine";
+            /** @description The libvirt host of a virtual machine, whose UUID is in targetDeviceId. */
+            targetHostId?: string;
             targetProfileMode: string | null;
             targetProfileName: string | null;
             /** @enum {string} */
@@ -6665,6 +6689,18 @@ export interface components {
             shortcutInvocation?: components["schemas"]["ShortcutInvocationDto"];
             /** @example 98a530d6-a45d-466a-9cb4-c023067c4971 */
             targetDeviceId?: string | null;
+            /** @description The machine to run on, instead of targetDeviceId. The attachment, profile and startup fields are for devices only. */
+            target?: {
+                /** @enum {string} */
+                kind: "device";
+                id: string;
+            } | {
+                /** @enum {string} */
+                kind: "virtual-machine";
+                hostId: string;
+                /** Format: uuid */
+                uuid: string;
+            };
             /** Format: uuid */
             attachmentId?: string;
             /** @description Runs this unsaved YAML definition once in place of the stored one. The stored workflow does not change. */
@@ -6703,6 +6739,18 @@ export interface components {
             shortcutInvocation?: components["schemas"]["ShortcutInvocationDto"];
             /** @example 98a530d6-a45d-466a-9cb4-c023067c4971 */
             targetDeviceId?: string | null;
+            /** @description The machine to run on, instead of targetDeviceId. The attachment, profile and startup fields are for devices only. */
+            target?: {
+                /** @enum {string} */
+                kind: "device";
+                id: string;
+            } | {
+                /** @enum {string} */
+                kind: "virtual-machine";
+                hostId: string;
+                /** Format: uuid */
+                uuid: string;
+            };
             /** Format: uuid */
             attachmentId?: string;
             /** @description Runs this unsaved YAML definition once in place of the stored one. The stored workflow does not change. */

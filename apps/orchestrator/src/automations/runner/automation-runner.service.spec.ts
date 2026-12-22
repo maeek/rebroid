@@ -11,6 +11,7 @@ import { AutomationRunsRepository } from '../persistence/automation-runs.reposit
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnerService } from './automation-runner.service';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
+import { needsOf } from '../testing/command-registry';
 import { androidWorkflowTargets } from '../testing/android-workflow-targets';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 
@@ -85,7 +86,7 @@ const createService = (
       execution,
       new MetricsService(),
       (overrides.features ?? { assertEnabled: jest.fn() }) as never,
-      (overrides.commands ?? {}) as never,
+      { needsOf, ...overrides.commands } as never,
       (overrides.workflows ?? {}) as never,
       overrides.admission ?? new InstanceAdmissionService(),
       egressRoutes as never,

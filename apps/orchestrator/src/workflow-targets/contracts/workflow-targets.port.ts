@@ -1,5 +1,6 @@
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
+import type { MachinePowerPort, MachineStatePort } from './machine-ports';
 
 export const WORKFLOW_TARGETS = Symbol('WORKFLOW_TARGETS');
 
@@ -18,15 +19,25 @@ export interface DeviceTarget {
   startIfNeeded?: boolean;
 }
 
+/** A virtual machine on a libvirt host. A run never starts it by itself: a step does. */
+export interface VirtualMachineTarget {
+  kind: 'virtual-machine';
+  hostId: string;
+  /** In lower case. */
+  uuid: string;
+}
+
 /** What one run works on. Each kind keeps its own options in its branch. */
-export type WorkflowTarget = DeviceTarget;
+export type WorkflowTarget = DeviceTarget | VirtualMachineTarget;
 
 /**
- * What commands can use on a target. A kind adds its ports in its own contract
- * file by declaration merging, so this module knows none of them.
+ * What commands can use on a target. A port that only one kind has is added in
+ * the contract file of that kind, by declaration merging.
  */
-// oxlint-disable-next-line typescript/no-empty-object-type
-export interface TargetAdapters {}
+export interface TargetAdapters {
+  power?: MachinePowerPort;
+  state?: MachineStatePort;
+}
 
 /** What the account may do on the target, from the last authorization. */
 export interface TargetGrant {
@@ -73,15 +84,17 @@ export interface AdmitTarget<Target extends WorkflowTarget = WorkflowTarget> {
 
 /** What a queued run stores about its target, besides the id. */
 export interface AdmittedTarget {
-  targetKind?: 'external';
+  targetKind?: 'external' | 'virtual-machine';
   targetAttachmentId?: string;
+  targetHostId?: string;
 }
 
 export interface PrepareTarget<
   Target extends WorkflowTarget = WorkflowTarget,
 > extends AdmitTarget<Target> {
-  /** The run being prepared, for logs. */
+  /** The run being prepared, for logs and for what the target records about the work. */
   runId: string;
+  workflowName: string;
   authorization: TargetAuthorization;
   signal: AbortSignal;
   /** Runs work that a cancellation has to wait for. */
@@ -133,6 +146,8 @@ export interface WorkflowTargetProvider<
   Target extends WorkflowTarget = WorkflowTarget,
 > {
   readonly kind: Target['kind'];
+  /** What the kind is called in a message: "a device" or "a virtual machine". */
+  readonly noun: string;
   /** Checked before a run is queued. The provider checks it again before it works on a target. */
   readonly feature: FeatureFlagKey;
   /** Why a schedule was skipped while the feature is off. */

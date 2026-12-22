@@ -51,6 +51,7 @@ const commands: AutomationCommand[] = [
     description: 'Sends a supported viewer control command.',
     requiredPermissions: ['automations:run'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: {
       type: 'object',
       properties: {
@@ -72,6 +73,7 @@ const commands: AutomationCommand[] = [
     description: 'Resets network policy.',
     requiredPermissions: ['automations:run'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     outputs: [{ key: 'summary', label: 'Summary', type: 'string', description: 'Step summary.' }],
     editor: {
@@ -86,6 +88,7 @@ const commands: AutomationCommand[] = [
     description: 'Swipes between two coordinates.',
     requiredPermissions: ['automations:run'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: {
       type: 'object',
       properties: {
@@ -111,6 +114,7 @@ const commands: AutomationCommand[] = [
     description: 'Runs an AI harness.',
     requiredPermissions: ['automations:run-ai'],
     administratorOnly: false,
+    needs: ['android'],
     inputSchema: {
       type: 'object',
       properties: {

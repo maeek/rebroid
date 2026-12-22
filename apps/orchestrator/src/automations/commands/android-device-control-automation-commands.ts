@@ -18,6 +18,7 @@ export const createAndroidDeviceControlAutomationCommands =
       label: 'Wait',
       description: 'Pauses the automation for a fixed duration.',
       requiredPermissions: ['automations:run'],
+      needs: [],
       schema: waitSchema,
       execute: async ({ durationMs }, { abortSignal }) => {
         await delay(durationMs, undefined, { signal: abortSignal });

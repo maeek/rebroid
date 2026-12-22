@@ -155,7 +155,7 @@ it('runs an editor draft only with edit permission and checks the draft steps, n
     errors: []
   } as never)
   vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([
-    { uses: 'android.adbShell', requiredPermissions: ['automations:run-adb-shell'] }
+    { uses: 'android.adbShell', requiredPermissions: ['automations:run-adb-shell'], needs: ['android'] }
   ] as never)
   const input = { targetDeviceId: 'target', useCurrentProfile: true } as const
   await expect(runAutomationFromEditorAction('workflow', input, draft)).resolves.toMatchObject({

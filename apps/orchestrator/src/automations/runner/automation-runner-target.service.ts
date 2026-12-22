@@ -46,7 +46,10 @@ export type PreparedAutomationTarget = {
   release?: () => Promise<void>;
 };
 
-type PrepareTargetInput = Omit<PrepareTarget<DeviceTarget>, 'onPhase'> & {
+type PrepareTargetInput = Omit<
+  PrepareTarget<DeviceTarget>,
+  'onPhase' | 'workflowName'
+> & {
   onPreparationPhase?: (
     phase: AutomationTargetPreparationPhase,
     profile?: TargetProfile,

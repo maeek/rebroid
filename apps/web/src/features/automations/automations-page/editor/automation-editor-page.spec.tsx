@@ -183,6 +183,7 @@ it('blocks Visual Save and Export until the input referenced by a step is declar
       description: '',
       requiredPermissions: [],
       administratorOnly: false,
+      needs: ['android'],
       inputSchema: { properties: { message: { type: 'string' } } },
       outputs: [],
       editor: { inputDefaults: {}, inputFieldOrder: ['message'], yamlSnippetFields: [] }
@@ -392,6 +393,7 @@ it.each([false, true])(
         description: '',
         requiredPermissions: [],
         administratorOnly: false,
+        needs: ['android'],
         inputSchema: { properties: { text: { type: 'string' } } },
         outputs: [],
         editor: { inputDefaults: {}, inputFieldOrder: ['text'], yamlSnippetFields: [] }

@@ -98,6 +98,7 @@ export class AutomationsDtoMapper {
         targetKind: run.targetKind,
         targetAttachmentId: run.targetAttachmentId,
       }),
+      ...virtualMachineOf(run),
       targetProfileMode: run.targetProfileMode,
       targetProfileName: run.targetProfileName,
       trigger: run.trigger,
@@ -144,6 +145,13 @@ export class AutomationsDtoMapper {
     return readStoredTriggerConfig(trigger.triggerConfigJson);
   }
 }
+
+/** Names the kind and the host of a run on a virtual machine. */
+export const virtualMachineOf = ({
+  targetKind,
+  targetHostId,
+}: Pick<AutomationRunSummaryFields, 'targetKind' | 'targetHostId'>) =>
+  targetKind === 'virtual-machine' ? { targetKind, targetHostId } : {};
 
 const toIso = (value: Date | string | null | undefined) =>
   value ? new Date(value).toISOString() : null;

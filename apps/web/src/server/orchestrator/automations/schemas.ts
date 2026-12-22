@@ -28,7 +28,7 @@ import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 const lastStatusSchema = z.enum(['never_run', 'success', 'failed', 'running'])
 const runStatusSchema = z.enum(['queued', 'running', 'success', 'failed', 'canceled'])
 const runTriggerSchema = z.enum(['manual', 'api', 'schedule', 'webhook'])
-const targetKindSchema = z.enum(['managed', 'external'])
+const targetKindSchema = z.enum(['managed', 'external', 'virtual-machine'])
 const runEventTypeSchema = z.enum([
   'run.queued',
   'run.preparing',
@@ -64,6 +64,7 @@ export const automationCommandSchema = contractObject<AutomationCommand>()({
   description: z.string(),
   requiredPermissions: z.array(z.string()),
   administratorOnly: z.boolean(),
+  needs: z.array(z.string()),
   inputSchema: jsonObject,
   outputs: z.array(jsonObject),
   editor: jsonObject
@@ -162,6 +163,7 @@ export const automationRunSchema = contractObject<AutomationRun>()({
   ownerUserId: z.string(),
   targetDeviceId: z.string(),
   targetKind: targetKindSchema.optional(),
+  targetHostId: z.string().optional(),
   targetAttachmentId: z.string().nullable().optional(),
   targetProfileMode: z.string().nullable(),
   targetProfileName: z.string().nullable(),
@@ -183,6 +185,7 @@ export const automationRunHistoryRowSchema = contractObject<AutomationRunHistory
   automationId: z.string(),
   targetDeviceId: z.string(),
   targetKind: targetKindSchema.optional(),
+  targetHostId: z.string().optional(),
   targetProfileMode: z.string().nullable(),
   targetProfileName: z.string().nullable(),
   trigger: runTriggerSchema,
@@ -237,6 +240,7 @@ export const activeAutomationRunSchema = contractObject<OrchestratorApiSchemas['
   automationId: z.string(),
   targetDeviceId: z.string(),
   targetKind: targetKindSchema.optional(),
+  targetHostId: z.string().optional(),
   status: z.enum(['queued', 'running']),
   createdAt: z.string(),
   workflowName: z.string().nullable()
@@ -300,6 +304,7 @@ export const applicationWorkflowRunSchema = contractObject<ApplicationWorkflowRu
   ownerUserId: z.string(),
   targetDeviceId: z.string(),
   targetKind: targetKindSchema.optional(),
+  targetHostId: z.string().optional(),
   targetAttachmentId: z.string().nullable().optional(),
   targetProfileMode: z.string().nullable(),
   targetProfileName: z.string().nullable(),

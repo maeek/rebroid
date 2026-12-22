@@ -21,6 +21,11 @@ import { ContainerNetworkAutomationCommandsService } from './container-network-a
 import { GenericAutomationCommandsService } from './generic-automation-commands.service';
 import { RedroidRuntimeConfigService } from '../../config/redroid-runtime-config.service';
 import type { PermissionId } from '@rebroid/core/access/permissions';
+import {
+  undeclaredNeeds,
+  type TargetCapability,
+} from '@rebroid/core/automation/target-capabilities';
+import { createMachineAutomationCommands } from './machine-automation-commands';
 
 // Free-form Android shell runs as root in the device. In a privileged container that reaches the host.
 const deviceRootPermission: PermissionId = 'automations:run-adb-shell';
@@ -43,6 +48,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
       ...createAndroidDeviceShellAutomationCommands(),
       ...createAndroidInputAutomationCommands(),
       ...createAndroidFileAutomationCommands(),
+      ...createMachineAutomationCommands(),
       ...this.networkCommands.list(),
       ...this.genericCommands.list(),
       ...this.aiCommands.list(),
@@ -67,6 +73,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
           label,
           description,
           requiredPermissions,
+          needs = undeclaredNeeds,
           outputs,
           editor,
         }) => {
@@ -79,6 +86,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
             requiredPermissions,
             administratorOnly:
               privileged && requiredPermissions.includes(deviceRootPermission),
+            needs: [...needs],
             inputSchema,
             outputs: normalizeCommandOutputs(outputs),
             editor: buildCommandEditorMetadata(inputSchema, editor),
@@ -124,6 +132,11 @@ export class AutomationCommandRegistryService implements OnModuleInit {
     }
   }
 
+  /** What a command uses of its target. A command that is no longer known was Android's. */
+  needsOf(uses: string): readonly TargetCapability[] {
+    return this.commands.get(uses)?.needs ?? undeclaredNeeds;
+  }
+
   outputsFor(uses: string) {
     return normalizeCommandOutputs(this.get(uses).outputs);
   }
@@ -134,7 +147,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
     context: AutomationCommandRunContext,
   ) {
     const command = this.get(uses);
-    // The step executor refuses a command that uses Android's ports on a target without them.
+    // The step executor refuses a command on a target without the ports it needs.
     return command.execute(
       command.schema.parse(input),
       context as AutomationCommandContext,

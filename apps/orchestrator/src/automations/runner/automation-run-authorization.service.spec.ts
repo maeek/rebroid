@@ -29,6 +29,50 @@ describe('automation authorization transport', () => {
     );
   });
 
+  it('names a device by its id and a virtual machine by its kind and host', async () => {
+    const fetch = jest
+      .fn()
+      .mockImplementation(async () => new Response(null, { status: 204 }));
+    global.fetch = fetch;
+    const service = new AutomationRunAuthorizationService(
+      new ConfigService({
+        app: { webInternalUrl: 'http://web:3101', sharedSecret: 'secret' },
+      }),
+    );
+    const definition = { spec: { steps: [] } } as never;
+    const machine = {
+      kind: 'virtual-machine',
+      hostId: 'local',
+      uuid: 'uuid',
+    } as const;
+    await service.assertAllowed('owner', definition, 'app', {
+      operation: 'attach',
+    });
+    await service.assertAllowed('owner', definition, machine, {
+      operation: 'attach',
+      command: 'machine.start',
+    });
+
+    const bodies = (fetch.mock.calls as [URL, { body: string }][]).map(
+      ([, { body }]) => JSON.parse(body) as object,
+    );
+    expect(bodies).toEqual([
+      {
+        ownerUserId: 'owner',
+        definition,
+        targetDeviceId: 'app',
+        operation: 'attach',
+      },
+      {
+        ownerUserId: 'owner',
+        definition,
+        target: machine,
+        operation: 'attach',
+        command: 'machine.start',
+      },
+    ]);
+  });
+
   it.each([
     ['true', true],
     ['false', false],
