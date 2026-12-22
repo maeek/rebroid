@@ -4,7 +4,7 @@
 
 **Blocked by:** 11
 
-**Status:** ready-for-agent
+Status: ready-for-agent
 **Type:** prototype
 
 Spec: [spec.md](../spec.md)

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 to 23, 25
 
-**Status:** ready-for-agent
+Status: ready-for-agent
 
 Spec: [spec.md](../spec.md)
 

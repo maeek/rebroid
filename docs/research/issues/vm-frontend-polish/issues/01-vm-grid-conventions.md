@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** resolved
+Status: resolved
 
 Spec: [spec.md](../spec.md)
 

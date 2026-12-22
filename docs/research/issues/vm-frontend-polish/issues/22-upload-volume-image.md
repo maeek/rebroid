@@ -4,7 +4,7 @@
 
 **Blocked by:** 21
 
-**Status:** resolved
+Status: resolved
 
 Spec: [spec.md](../spec.md)
 
