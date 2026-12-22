@@ -82,6 +82,7 @@ export const WorkflowEditorPreview = ({
   const hasBrokenReferences = !yamlOpen && referenceIssues.size > 0
   const updateForm = (patch: Partial<AutomationFormState>) =>
     commitEditorChange(snapshot => ({ ...snapshot, form: { ...snapshot.form, ...patch } }))
+  const fit = workflowFit(visualDefinition, previewCommands)
   const workflowId = form.id
   const selection = useAutomationEditorSelection(form.steps)
   const toggleYaml = () =>
@@ -89,7 +90,7 @@ export const WorkflowEditorPreview = ({
   return (
     <WorkflowEditorWorkspace
       title={form.name.trim() || t('newWorkflow')}
-      runsOn={workflowFit(visualDefinition, previewCommands)?.runsOn}
+      runsOn={fit?.runsOn}
       onRename={name => updateForm({ name })}
       runAction={workflowId ? <RunWorkflowOnDevice workflow={{ id: workflowId, name: form.name }} /> : undefined}
       actions={
@@ -101,7 +102,7 @@ export const WorkflowEditorPreview = ({
             />
           }
           busy={false}
-          canSaveOrExport={!hasBrokenReferences && (yamlOpen || visualYaml !== null)}
+          canSaveOrExport={yamlOpen || (!hasBrokenReferences && !fit?.conflict && visualYaml !== null)}
           canDraftFromPrompt={canDraftFromPrompt}
           canDelete={!creating}
           yamlOpen={yamlOpen}
@@ -136,6 +137,7 @@ export const WorkflowEditorPreview = ({
             history={history}
             steps={form.steps}
             referenceIssues={referenceIssues}
+            conflict={fit?.conflict}
             commands={previewCommands}
             selectedStepKey={selection.selectedStepKey}
             yamlStepKey={selection.yamlStepKey}

@@ -91,6 +91,57 @@ test('chooses a device for a saved workflow before visiting its run form', async
   await request
 })
 
+test('offers virtual machines beside devices and says why one cannot run the workflow', async ({ page, isMobile }) => {
+  const width = isMobile ? 390 : 1440
+  await page.setViewportSize({ width, height: 844 })
+  const machine = { kind: 'virtual-machine', hostId: 'lab', icon: null }
+  await page.route('**/api/bff/automations/run-targets', route =>
+    route.fulfill({
+      json: {
+        ok: true,
+        requestId: 'preview',
+        data: {
+          workflows: [{ id: 'preview-workflow', name: 'Daily inventory check', runsOn: ['virtual-machine'] }],
+          targets: [
+            { kind: 'managed', id: 'phone', name: 'Shop phone' },
+            { ...machine, id: 'build', name: 'Build server' },
+            { ...machine, id: 'import', name: 'Old import', unowned: true }
+          ]
+        }
+      }
+    })
+  )
+  await page.goto('/skeleton-contract-test?editor=workflow')
+  await page.getByRole('button', { name: 'Run…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Run workflow' })
+  await dialog.getByRole('combobox', { name: /Machine/ }).click()
+  await expect(page.getByRole('option', { name: /Shop phone.*steps a device cannot run/ })).toBeDisabled()
+  await expect(page.getByRole('option', { name: /Old import.*This machine has no owner/ })).toBeDisabled()
+  await page.getByRole('option', { name: /Build server/ }).click()
+  await expect(dialog.getByRole('button', { name: 'Run', exact: true })).toBeEnabled()
+  await expect(dialog.getByRole('link', { name: 'Set an owner' })).toHaveAttribute(
+    'href',
+    '/admin/virtual-machines/machines'
+  )
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+})
+
+test('names the steps no single machine can run, beside the open panels', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The panels float beside the canvas on desktop only.')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/skeleton-contract-test?editor=workflow-shell')
+  await page.getByRole('searchbox', { name: 'Search steps' }).fill('start machine')
+  await page.getByRole('button', { name: 'Add Start machine' }).click()
+  const notice = page.getByRole('alert').filter({ hasText: 'No machine can run all steps' })
+  await expect(notice).toContainText('“Device control” needs a device and “Start machine” needs a virtual machine.')
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+  const box = (await notice.boundingBox())!
+  const library = (await page.getByRole('region', { name: 'Step library' }).boundingBox())!
+  const inspector = (await page.getByRole('region', { name: 'Step configuration' }).boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(library.x + library.width)
+  expect(box.x + box.width).toBeLessThanOrEqual(inspector.x)
+})
+
 test('workflow workspace remains readable across widths and themes', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))

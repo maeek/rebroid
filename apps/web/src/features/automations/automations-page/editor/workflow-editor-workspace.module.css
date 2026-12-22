@@ -5,6 +5,7 @@
   --workflow-toolbar-height: 0px;
   --workflow-toolbar-bottom: calc(var(--workflow-toolbar-top) + var(--workflow-toolbar-height));
   --workflow-workspace-gap: 0.5rem;
+  --workflow-inspector-width: clamp(22rem, calc(100vw - var(--shell-sidebar-offset) - 40rem), 26rem);
   --workflow-editor-height: calc(
     var(--workflow-workspace-height) - var(--workflow-toolbar-height) - var(--workflow-workspace-gap) * 2
   );
@@ -35,6 +36,9 @@
 
   .toolbar [data-workflow-save] {
     grid-area: 1 / 2;
+    /* Beside the title, not halfway down to the line under it. */
+    align-self: start;
+    margin-block-start: calc((var(--page-header-control-size) - var(--page-header-control-visual-size)) / 2);
   }
 
   .toolbar:has([data-workflow-run-on-device]) {

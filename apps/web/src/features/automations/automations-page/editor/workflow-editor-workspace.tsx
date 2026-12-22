@@ -5,6 +5,7 @@ import { IconArrowBackUp, IconArrowForwardUp } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
 import { PageContent } from '@/shared/ui/page/page-layout'
@@ -35,8 +36,8 @@ export const WorkflowEditorWorkspace = ({
   actions: ReactNode
   /** Runs the workflow; sits beside undo and redo. */
   runAction?: ReactNode
-  /** The kinds of machine that can run the workflow. */
-  runsOn?: readonly WorkflowTargetKind[]
+  /** The kinds of machine that can run the workflow, or null while it loads. */
+  runsOn?: readonly WorkflowTargetKind[] | null
   children: ReactNode
   yamlOpen: boolean
   disabled?: boolean
@@ -123,7 +124,9 @@ export const WorkflowEditorWorkspace = ({
               </span>
             }
           />
-          {runsOn.length ? (
+          {/* Holds the line's place while the workflow loads. */}
+          {runsOn === null ? <Skeleton className='my-0.5 h-4 w-36 max-w-full xl:ml-3' /> : null}
+          {runsOn?.length ? (
             <p
               data-workflow-runs-on=''
               className='text-sm text-foreground-muted xl:ml-3 xl:shrink-0 xl:border-l xl:border-border xl:pl-3'

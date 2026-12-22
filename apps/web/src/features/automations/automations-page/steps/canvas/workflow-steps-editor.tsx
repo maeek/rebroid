@@ -36,6 +36,7 @@ import {
   stepListById,
   updateStepList
 } from '../tree/automation-step-tree'
+import { useWorkflowLibraryOpen } from './use-workflow-library-open'
 import { WorkflowCanvas, type CanvasInsets, type WorkflowCanvasHandle } from './workflow-canvas'
 import { WorkflowMobileEditorBar, type EditorHistoryControls } from './workflow-mobile-editor-bar'
 import { WorkflowStepLibrary } from './workflow-step-library'
@@ -96,6 +97,7 @@ export function WorkflowStepsEditor({
 }) {
   const workspaceRef = useRef<HTMLDivElement | null>(null)
   const libraryRef = useRef<HTMLElement | null>(null)
+  const noticeRef = useRef<HTMLDivElement | null>(null)
   const inspectorRef = useRef<HTMLElement | null>(null)
   // Unknown until mounted: the library waits for it, so a phone never flashes the desktop panel on load.
   const desktopQuery = useMediaQuery('(min-width: 1280px)')
@@ -128,6 +130,7 @@ export function WorkflowStepsEditor({
   const commandByUses = useMemo(() => new Map(commands.map(command => [command.uses, command])), [commands])
   const selectedStep = selectedStepKey ? findStepById(safeSteps, selectedStepKey) : null
   const startSelected = selectedStepKey === WORKFLOW_START_KEY
+  const libraryOpen = useWorkflowLibraryOpen()
   const selectedLocation = selectedStepKey ? findStepLocation(safeSteps, selectedStepKey) : null
 
   const reportStepMove = useCallback(
@@ -315,8 +318,17 @@ export function WorkflowStepsEditor({
     const gap = 24
     // On phones the editor bar floats over the bottom of the canvas.
     const mobileBar = document.querySelector('[data-workflow-mobile-bar]')?.getBoundingClientRect()
+    // The notice that no machine can run the workflow covers the top of the canvas.
+    const notice = noticeRef.current?.getBoundingClientRect()
     if (mobileBar) {
-      return { top: gap, right: gap, bottom: window.innerHeight - mobileBar.top + gap, left: gap, controlsLeft: 8 }
+      const canvasTop = document.querySelector('[data-workflow-toolbar]')?.getBoundingClientRect().bottom ?? 0
+      return {
+        top: notice ? notice.bottom - canvasTop + gap : gap,
+        right: gap,
+        bottom: window.innerHeight - mobileBar.top + gap,
+        left: gap,
+        controlsLeft: 8
+      }
     }
     if (!window.matchMedia('(min-width: 1280px)').matches) return null
     const main = document.getElementById('main-content')
@@ -325,7 +337,7 @@ export function WorkflowStepsEditor({
     const inspector = inspectorRef.current?.getBoundingClientRect()
     const toolbar = document.querySelector('[data-workflow-toolbar]')?.getBoundingClientRect()
     return {
-      top: (toolbar?.bottom ?? 0) + gap,
+      top: (notice?.bottom ?? toolbar?.bottom ?? 0) + gap,
       left: Math.max(sidebarRight, panel?.width ? panel.right : 0) + gap,
       right: inspector?.width ? window.innerWidth - inspector.left + gap : gap,
       bottom: gap,
@@ -358,10 +370,23 @@ export function WorkflowStepsEditor({
     },
     [scheduleRelayout]
   )
+  const trackNotice = useCallback(
+    (element: HTMLDivElement | null) => {
+      noticeRef.current = element
+      if (element) panelObserver.current?.observe(element)
+      scheduleRelayout()
+    },
+    [scheduleRelayout]
+  )
   useEffect(() => {
     const resize = new ResizeObserver(scheduleRelayout)
     panelObserver.current = resize
-    for (const element of [libraryRef.current, inspectorRef.current, document.querySelector('[data-workflow-toolbar]')])
+    for (const element of [
+      libraryRef.current,
+      inspectorRef.current,
+      noticeRef.current,
+      document.querySelector('[data-workflow-toolbar]')
+    ])
       if (element) resize.observe(element)
     const shell = document.querySelector('[data-slot="protected-shell"]')
     const sidebar = new MutationObserver(scheduleRelayout)
@@ -470,20 +495,30 @@ export function WorkflowStepsEditor({
           <div
             className={cn(
               'pointer-events-none absolute inset-x-0 top-14 z-20 grid justify-items-center gap-2 px-2 xl:fixed',
-              'xl:top-[calc(var(--workflow-toolbar-height)+0.5rem)]'
+              'xl:top-[calc(var(--workflow-toolbar-height)+0.5rem)]',
+              // Between the side panels that are open.
+              libraryOpen
+                ? 'xl:left-[calc(var(--shell-sidebar-offset)+18.5rem)]'
+                : 'xl:left-[calc(var(--shell-sidebar-offset)+3.5rem)]',
+              (startSelected || selectedStep) && 'xl:right-[calc(var(--workflow-inspector-width)+0.5rem)]'
             )}
           >
             {conflict ? (
-              <Notice
-                tone='danger'
-                className='pointer-events-auto max-w-xl bg-background'
-                title={t('editor.noMachineTitle')}
+              // The notice's own background is translucent, and the canvas runs under it.
+              <div
+                ref={trackNotice}
+                className='pointer-events-auto w-full max-w-xl rounded-control bg-background'
               >
-                {t('editor.noMachine', {
-                  deviceStep: stepLabel(conflict['virtual-machine'].uses),
-                  machineStep: stepLabel(conflict.device.uses)
-                })}
-              </Notice>
+                <Notice
+                  tone='danger'
+                  title={t('editor.noMachineTitle')}
+                >
+                  {t('editor.noMachine', {
+                    deviceStep: stepLabel(conflict['virtual-machine'].uses),
+                    machineStep: stepLabel(conflict.device.uses)
+                  })}
+                </Notice>
+              </div>
             ) : null}
             {issueCount || hasInvalidSteps ? (
               <button
@@ -525,7 +560,7 @@ export function WorkflowStepsEditor({
         <div
           id={inspectorId}
           className={cn(
-            'contents xl:fixed xl:right-2 xl:z-30 xl:block xl:w-[clamp(22rem,calc(100vw-var(--shell-sidebar-offset)-40rem),26rem)]',
+            'contents xl:fixed xl:right-2 xl:z-30 xl:block xl:w-(--workflow-inspector-width)',
             'xl:top-[calc(var(--workflow-toolbar-height)+0.5rem)]'
           )}
         >

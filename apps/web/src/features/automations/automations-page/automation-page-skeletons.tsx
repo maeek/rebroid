@@ -78,6 +78,7 @@ export const AutomationEditorPageSkeleton = ({ creating = false }: { creating?: 
           onToggleYaml={noop}
         />
       }
+      runsOn={null}
       yamlOpen={false}
       disabled
       onToggleYaml={noop}
