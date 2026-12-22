@@ -107,6 +107,7 @@ After a restore:
 - Every device is stopped. Devices whose Android image is not on this host, such as a Google Play image built on the old host, must have the image built again before they start. Phones and VMs must be connected and verified again.
 - Devices keep their egress gateway. Rebroid looks for each gateway's VPN container by name on this host. Until a container with that name runs, the gateway shows **Container stopped** and its devices have no internet. Start the VPN container under the same name, or set the devices to **Direct**. A route that an interrupted automation changed goes back to what it was before the run.
 - API tokens revoked after the backup was made work again. Revoke them again.
+- Virtual machine hosts come back as they were at the time of the backup. Hosts whose agent was enrolled before it reconnect by themselves, as long as the address they use leads to this instance. A host that got a new agent since needs a [new command](#replace-an-agent), a host added since must be added again, and a host removed since is let in again until you remove it.
 - If the backup included the external ADB key and you restored from the console or the setup screen, restart the broker so it uses the restored key: `docker compose restart external-adb`.
 - The replaced state is kept in a `pre-restore-<time>` folder in the backups volume, and replaced device data in volumes labelled `com.rebroid.component=pre-restore`. Delete them once you no longer need them.
 
@@ -135,7 +136,7 @@ Without the backup feature, stop the stack and every device, and copy these volu
 | ------------------------ | ------------------------------------------------------------ |
 | `web-data`               | Accounts, sessions, MFA key, device icons, TLS certificate.  |
 | `orchestrator-data`      | Devices, workflows, run history, settings.                   |
-| `orchestrator-keys`      | Keyring for workflow secrets and webhook URLs.               |
+| `orchestrator-keys`      | Keyring for workflow secrets, webhook URLs and VM hosts.     |
 | `orchestrator-uploads`   | Uploaded APKs.                                               |
 | `shared-secrets`         | Internal service secrets.                                    |
 | `firewall-agent-secrets` | The firewall agent's copy of its service secret.             |
@@ -189,7 +190,7 @@ With Docker off, Docker pages, container image pulls, image builds and Docker op
 
 ## Workflow secret keys
 
-Secret workflow inputs and webhook URLs are encrypted with a keyring stored in the `orchestrator-keys` volume at `/app/workflow-secrets/input-keys`. It is created automatically. If you lose it, encrypted values cannot be recovered, so back it up with the orchestrator database.
+Secret workflow inputs, webhook URLs and the keys for virtual machine hosts are encrypted with a keyring stored in the `orchestrator-keys` volume at `/app/workflow-secrets/input-keys`. It is created automatically. If you lose it, encrypted values cannot be recovered, so back it up with the orchestrator database.
 
 To rotate, add a new random 32-byte key (64 hex digits) at the start of the comma-separated keyring, keep the old keys, and restart the orchestrator. New values use the first key. Remove an old key only after every value encrypted with it has been replaced and backups that need it have expired.
 
@@ -203,6 +204,75 @@ To rotate, add a new random 32-byte key (64 hex digits) at the start of the comm
 4. Turn **External devices** back on and verify each device. Remembered devices verify automatically again once they accept the new key.
 
 **Broker service secret:** stop `external-adb` and `rebroid`, delete `external-adb/broker-secret` from the `shared-secrets` volume, then start them again. The orchestrator generates a new one.
+
+## Virtual machine hosts
+
+These sections are about hosts connected through an [agent](deployment.md#add-a-host-with-an-agent). Run the commands on the libvirt host.
+
+### Update an agent
+
+A host's page shows the version of its agent. Update Rebroid first. It works with agents up to two minor versions older, so the hosts can follow one by one. Then run this with the tag of your release:
+
+```bash
+IMAGE=ghcr.io/maeek/rebroid/host-agent:v1.0.0
+docker pull $IMAGE && {
+  docker stop rebroid-host-agent; docker rm rebroid-host-agent
+  docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 30 \
+    --read-only --tmpfs /tmp --security-opt no-new-privileges \
+    -v rebroid-host-agent:/var/lib/rebroid-agent \
+    -v /var/run/libvirt:/var/run/libvirt \
+    -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \
+    $IMAGE
+}
+```
+
+The agent keeps its key in the `rebroid-host-agent` volume, so it needs no new command. Virtual machines keep running. Open consoles close. A stopping agent waits up to 25 seconds for running changes and then cuts them off, so update while no disk is being copied and no image is uploading.
+
+### Replace an agent
+
+Choose **New enrolment command** on the host's **Settings** page and run the command on the host. Do this when the volume with the agent's key is lost, when the host's address for Rebroid changes, or when someone else may have the key. The old agent works until the new one takes over and is refused from then on. The host keeps its machines' owners, tags and notes.
+
+### A host stays unreachable
+
+Look at the reason on the host's page and at the agent's log:
+
+```bash
+docker logs --tail 50 rebroid-host-agent
+```
+
+| In the log                                                              | What to do                                                                                                                         |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `Could not connect to Rebroid`                                          | Check that the `address` in the entry leads to Rebroid's agent port from this host, and that no proxy ends TLS on the way.          |
+| `This host is not enrolled` or `A new enrolment command is needed`      | [Create a new command](#replace-an-agent). Each works once, within an hour.                                                        |
+| `Rebroid refused the connection` with `unknown-host`                    | The host was removed, or has a newer agent. Create a new command, or stop this agent.                                              |
+| `Rebroid refused the connection` with `not-accepted`                    | Turn the host on, on its **Settings** page, and virtual machines under **Feature management**.                                     |
+| `Rebroid refused the connection` with `duplicate`                       | Another agent uses the same key, for example on a copy of this host. Stop the one that does not belong, or create a new command.   |
+| `Rebroid refused the connection` with `incompatible`                    | [Update the agent](#update-an-agent).                                                                                              |
+| `Rebroid refused the connection` with `not-ready`                       | The new agent does not reach libvirt. Check that libvirt runs on the host, which stays on SSH until then.                          |
+| `Rebroid refused the connection` with `other-host`                      | The command ran on another machine than the SSH host it was made for. Run it on that host.                                         |
+
+If the page says that Rebroid cannot accept agent connections, check the `rebroid` logs: its agent port is in use, or its [keyring](#workflow-secret-keys) is missing.
+
+### Move Rebroid to another address
+
+Agents keep using the address in their command. If it was a host name, point that name at the new instance after restoring the backup, and they reconnect. Otherwise, [create a new command](#replace-an-agent) for every host.
+
+### Remove a host
+
+Choose **Remove host** on its page, then remove the agent and its key:
+
+```bash
+docker rm -f rebroid-host-agent
+docker volume rm rebroid-host-agent
+```
+
+### If the keyring is lost or a backup leaks
+
+The keys Rebroid uses to prove itself to agents are sealed with the [keyring](#workflow-secret-keys). Someone who has both the database and the keyring, for example from a backup without a passphrase, can pose as Rebroid to your hosts if they also control the address the agents use. In both cases:
+
+1. Set a new keyring without the old key and restart Rebroid. Workflow secrets sealed with the old key are lost and must be entered again.
+2. Create a new command for every host with an agent, and run it there. Until then an agent still trusts the old keys, so stop it if you cannot do this at once.
+3. Generate a new key for every SSH host on its page.
 
 ## Google Play images
 

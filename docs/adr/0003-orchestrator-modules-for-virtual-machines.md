@@ -4,6 +4,8 @@ The orchestrator handles **Virtual machines** with two modules:
 - **The `libvirt` module** is the adapter. It alone uses the libvirt RPC client package and libvirt XML, and its contracts speak Rebroid's language: hosts, machines, networks, storage pools and volumes, never domains or XML.
 - **The `virtual-machines` module** is the domain, and depends only on those contracts.
 
+Since ADR-0010 the adapter itself is the package `@rebroid/libvirt-adapter`, because the orchestrator and the host **Agent** both run it. The `libvirt` module keeps the host records, picks how each **Host** is reached and routes every call to its host. The rule stays the same: the package's contracts are all the domain sees, and only the package uses the RPC client and XML.
+
 Neither module imports device code (`android-apps`, `docker`, `device-runtime` and their helpers), and device code never imports them. Shared platform modules such as scheduled tasks and health don't import domain modules at all. Each domain registers its actions and health checks through a small contribution port owned by the platform module. `pnpm boundaries` enforces these rules, so a change that breaks them fails a check instead of relying on review.
 
 One concept is shared on purpose: the owner's open-machine limit. A running VM and a running device count against the same per-owner limit. That count must be taken inside the transaction that admits a machine, so it lives in a small platform module, the open-machine ledger. Each domain registers a counter there that runs in that transaction. Neither domain reads the other's tables.

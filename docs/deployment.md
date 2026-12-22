@@ -32,7 +32,7 @@ Run every `docker compose` command in these guides from the `deploy` directory. 
 
 ### Run a tagged release
 
-Prebuilt, signed `linux/amd64` images are published to `ghcr.io/maeek/rebroid`: `app`, `display-sidecar`, `ocr-sidecar` and `egress-adapter`. Rebroid pulls `egress-adapter` itself when the first [egress gateway](egress-gateways.md) starts. Check out the [latest release](https://github.com/maeek/rebroid/releases/latest) and set `REBROID_IMAGE_TAG` in `deploy/.env` to the same tag, so the Compose file and the images match. For example, for v1.0.0:
+Prebuilt, signed `linux/amd64` images are published to `ghcr.io/maeek/rebroid`: `app`, `display-sidecar`, `ocr-sidecar`, `egress-adapter` and `host-agent`. Rebroid pulls `egress-adapter` itself when the first [egress gateway](egress-gateways.md) starts, and `host-agent` runs on other [libvirt hosts](#virtual-machine-hosts). Check out the [latest release](https://github.com/maeek/rebroid/releases/latest) and set `REBROID_IMAGE_TAG` in `deploy/.env` to the same tag, so the Compose file and the images match. For example, for v1.0.0:
 
 ```bash
 git checkout v1.0.0
@@ -67,7 +67,7 @@ Without an optional service:
 
 `display-sidecar` is limited to 4 GB of memory, 4 CPUs and 4096 processes. Other limits go in `deploy/compose.override.yaml`. `rebroid` and `display-sidecar` join every device network and run with IP forwarding off, so devices cannot reach each other through them.
 
-Only `rebroid` publishes a TCP port on the host. The other services listen only on Compose's private networks, over plain HTTP: `ocr-sidecar` on port 8100, without authentication, and `display-sidecar` and `external-adb` on port 8000, which require a generated secret. Do not publish these ports, and do not attach other containers to the `platform` or `external-adb` networks in `deploy/compose.override.yaml`: anything on them can send images to the OCR service.
+Only `rebroid` publishes TCP ports on the host: `3443` for the console and `3444` for [agents of other hosts](#virtual-machine-hosts). Nothing answers on `3444` until you add such a host. The other services listen only on Compose's private networks, over plain HTTP: `ocr-sidecar` on port 8100, without authentication, and `display-sidecar` and `external-adb` on port 8000, which require a generated secret. Do not publish these ports, and do not attach other containers to the `platform` or `external-adb` networks in `deploy/compose.override.yaml`: anything on them can send images to the OCR service.
 
 To remove one, delete its service from `deploy/compose.yaml` and the `rebroid` environment line named in its comment, then apply the change:
 
@@ -161,8 +161,8 @@ Apply it with `docker compose up -d` and forward to `https://127.0.0.1:3443`. Fo
 services:
   rebroid:
     networks: [proxy]
-    # Optional: stop publishing port 3443 on the host.
-    ports: !reset []
+    # Optional: publish only the port for host agents, not 3443.
+    ports: !override ["${REBROID_AGENT_PORT:-3444}:3444"]
 
 networks:
   proxy:
@@ -182,6 +182,8 @@ Your proxy must:
 - Disable buffering, caching and compression for proxied responses.
 - Accept request bodies up to 513 MiB for APK uploads. If the proxy is nginx with HTTP/2 on, also set `client_body_buffer_size 4m;`: nginx sizes each upload's HTTP/2 window from it, and the 16 KB default caps uploads near 1 MB/s on high-latency links such as a VPN.
 - Keep the site out of CDN caches and keep query strings out of access logs (event streams carry short-lived tokens in the query).
+
+Agents of [other hosts](#virtual-machine-hosts) do not go through the proxy: they connect to port `3444`, which both setups above leave published. If they must pass a proxy, forward the port as plain TCP. The agent and Rebroid check each other's certificates, so a proxy that ends TLS breaks the connection.
 
 ### Client addresses
 
@@ -243,6 +245,61 @@ EXTERNAL_ADB_USB_GID=1002
 Apply it with `docker compose up -d`. Only administrators can enroll USB devices.
 
 The broker's ADB keys live in the `external-adb-keys` volume. Deleting the volume means every device must approve the new key.
+
+## Virtual machine hosts
+
+Rebroid runs virtual machines on libvirt hosts. A host needs libvirt 8.0 and QEMU 6.2 or later. Turn on virtual machines under **Administration → Features & integrations → Feature management**, then add each host in one of two ways:
+
+| Connection | How it works                                                                    |                                         |
+| ---------- | ------------------------------------------------------------------------------- | --------------------------------------- |
+| Agent      | A Rebroid container on the host connects to Rebroid. The host opens no port.    | Recommended                             |
+| SSH        | Rebroid connects to the host's SSH server and runs `virt-ssh-helper` or `nc`.   | For hosts where the agent cannot run    |
+
+Either way, Rebroid gets full control of the host's libvirt, which is the same as root access to the host.
+
+### Add a host with an agent
+
+The host needs Docker and must reach Rebroid on TCP port `3444`. It can be behind NAT.
+
+1. Allow port `3444` in the firewall of the Rebroid host, only from the addresses of your hosts: many connections from elsewhere can keep agents from connecting. `REBROID_AGENT_PORT` in `deploy/.env` publishes another port.
+2. Open **Administration → Virtual machines → Hosts**, choose **Add host** and keep **Agent** selected.
+3. Enter a name and the **Rebroid address**: the host name or IP address at which the libvirt host reaches Rebroid. Add a port only if it is not `REBROID_AGENT_PORT`, for example when a router forwards another one. It does not have to be in `REBROID_TLS_HOSTS`.
+4. Run the command Rebroid shows on the host as root. It works once, within an hour, and holds a secret, so do not share it.
+5. The dialog shows the host's name and address when its agent connects. Check that it is the host you meant.
+
+The command starts a container named `rebroid-host-agent`, which mounts `/var/run/libvirt` and `/var/lib/libvirt/qemu` and keeps its key in the volume of the same name.
+
+- **SELinux.** If the agent's log reports that the libvirt socket refused access, add `--security-opt label=disable` to the `docker run` part of the command.
+- **Podman.** Replace `docker` with `podman` in the command. This is not tested yet.
+- **No internet on the host.** Load the `host-agent` image from the [archives](#offline-hosts), then run the command without its first line, `docker pull … && {`, and its last one, `}`.
+
+[Operations](operations.md#virtual-machine-hosts) covers updating agents, moving Rebroid and what to do when a host stays unreachable.
+
+### Add a host over SSH
+
+Not recommended: it is slower, and some features need an agent. The host needs an SSH server and a user who may use libvirt's system socket, usually `root` or a member of the `libvirt` group.
+
+1. Choose **Add host**, then **SSH**, and enter the host's address, port and user. If you know the fingerprint of its host key, enter it under **Advanced**.
+2. Run the command Rebroid shows on the host as that user. It adds Rebroid's key to `authorized_keys`, limited to libvirt and port forwarding.
+3. Confirm that you added the key. Rebroid connects by itself.
+
+To move the host to an agent later, choose **Switch to an agent** on its page. Its machines keep their owners, tags and notes.
+
+### Use the libvirt of the Rebroid host
+
+Mount its directories into `rebroid` in `deploy/compose.override.yaml` and apply it with `docker compose up -d`:
+
+```yaml
+services:
+  rebroid:
+    environment:
+      LIBVIRT_LOCAL_HOST_ENABLED: "true"
+    volumes:
+      - /var/run/libvirt:/var/run/libvirt
+      - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
+```
+
+The host appears in the list by itself.
 
 ## Podman
 
@@ -359,7 +416,7 @@ git pull
 docker compose up -d --build
 ```
 
-After updating, check **Administration → Server → System health**: every service should be healthy and **This host** should show the new version.
+After updating, check **Administration → Server → System health**: every service should be healthy and **This host** should show the new version. Then [update the agents](operations.md#update-an-agent) of your virtual machine hosts.
 
 Releases with [egress gateways](egress-gateways.md) create new device networks with IPv6 off. Existing device networks keep their settings.
 

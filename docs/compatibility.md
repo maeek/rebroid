@@ -11,6 +11,7 @@ What Rebroid runs on, and what stays the same between versions.
 | Container engine | Rootful Docker Engine 26.0 or later, or rootful Podman 5.4 or later with Netavark. Rootless engines do not work.                                           |
 | Docker Compose   | 2.30 or later.                                                                                                                                             |
 | Host firewall    | For the firewall agent: Docker's `DOCKER-USER` chain (iptables), nftables, or Podman with Netavark.                                                        |
+| libvirt hosts    | For virtual machines: `linux/amd64` with libvirt 8.0 or later and QEMU 6.2 or later. Hosts with the Rebroid agent also need Docker.                        |
 | Browsers         | Current Chrome, Edge, Firefox and Safari.                                                                                                                  |
 
 Rebroid is tested on Ubuntu 24.04 with Docker Engine. Other distributions that meet these versions are expected to work; report problems with your distribution, kernel and engine versions in the [bug report](https://github.com/maeek/rebroid/issues/new?template=bug-report.yml).
@@ -22,6 +23,7 @@ Rebroid follows [semantic versioning](https://semver.org/). Patch releases (1.0.
 - Upgrade from v0.7.0 or later. Earlier versions cannot be upgraded: install fresh and set up your devices and workflows again.
 - You can skip releases: v1.0.0 can upgrade straight to any later 1.x release.
 - Downgrades are not supported. A newer release migrates the databases, and older releases refuse to start on them. To go back, restore a [backup](operations.md#backups) taken with the older release.
+- Update Rebroid before the agents of your [virtual machine hosts](operations.md#update-an-agent). A release works with agents up to two minor versions older. An agent newer than Rebroid is not supported.
 - Security fixes go into the latest release only. See the [security policy](../SECURITY.md).
 
 ### Image tags

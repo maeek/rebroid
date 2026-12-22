@@ -34,7 +34,7 @@ _Avoid_: Domain (libvirt's own term, fine inside libvirt code), instance, guest
 The operating system inside a **Virtual machine** or a **Runtime**.
 
 **Machine record**:
-Rebroid's own data about a **Virtual machine**, keyed by host and libvirt UUID: owner, display name, icon, tags, note and console settings. A VM appears on the Machines page once its record has an **Owner**. Removing a host keeps its records for the grace period and makes those machines administrator-only until the host is added again.
+Rebroid's own data about a **Virtual machine**, keyed by host and libvirt UUID: owner, display name, icon, tags, note and console settings. A VM appears on the Machines page once its record has an **Owner**. Removing a host keeps its records for the grace period and makes those machines administrator-only. A host added again is a new host.
 
 ### Infrastructure
 
@@ -43,8 +43,16 @@ A virtualization service Rebroid drives to run machines: the Docker engine for *
 _Avoid_: Provider, driver, hypervisor, engine (when the kind does not matter)
 
 **Host**:
-A machine whose **Backend** Rebroid drives. For **Virtual machines**, the local host is the machine Rebroid runs on and remote hosts are reached over SSH.
+A machine whose **Backend** Rebroid drives. For **Virtual machines** there are three kinds: the local host is the machine Rebroid runs on, an agent host runs an **Agent**, and an SSH host is reached over SSH, which is not recommended.
 _Avoid_: Node, server, hypervisor
+
+**Agent**:
+The Rebroid program that runs on another **Host**, connects to Rebroid and drives that host's libvirt. In code and docs that also mention AI, say host agent.
+_Avoid_: Daemon, worker, connector
+
+**Enrolment**:
+Giving an **Agent** its identity: the command an admin runs on the host holds a one-time token, which the agent exchanges for its certificate.
+_Avoid_: Registration, pairing
 
 **Registry**:
 The catalogue of what machines are made from or run: APKs today, later VM OS images and templates.

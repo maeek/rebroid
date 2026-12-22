@@ -32,10 +32,12 @@ Read by Compose, not by the containers.
 | `REBROID_IMAGE_TAG`                | `latest`                                                  | Release tag, such as `v1.0.0` | Release whose images Compose pulls and runs. Set it to the release you checked out. |
 | `REBROID_LOG_LEVEL`                | `warn`                                                    | `error`, `warn`, `info`, `debug` | Log level services start with. **UI** under **Service logs** overrides it for the orchestrator, web console, display service and external devices broker, each on its own. nginx logs every request only at `debug`. |
 | `REBROID_HTTPS_PORT`               | `3443`                                                    | Port                        | Host port of the HTTPS console.                                                      |
+| `REBROID_AGENT_PORT`               | `3444`                                                    | Port                        | Host port [host agents](deployment.md#virtual-machine-hosts) connect to. Also added to an agent address entered without a port. |
 | `CONTAINER_ENGINE_SOCKET`          | `/var/run/docker.sock`                                    | Host path                   | Socket of the rootful container engine, such as `/run/podman/podman.sock`.           |
 | `DISPLAY_WEBRTC_UDP_PORT`          | `40000`                                                   | Port                        | UDP port for virtual device video, on the host and in `display-sidecar`.             |
 | `EXTERNAL_DISPLAY_WEBRTC_UDP_PORT` | `40002`                                                   | Port                        | UDP port for external device video, on the host and in `external-adb`.               |
 | `REBROID_PROXY_BIND_ADDRESS`       | `127.0.0.1`                                               | Host IP                     | With `compose.proxy.yaml`: interface the HTTPS port is published on.                 |
+| `REBROID_AGENT_BIND_ADDRESS`       | `0.0.0.0`                                                 | Host IP                     | With `compose.proxy.yaml`: interface the agent port is published on.                 |
 | `REBROID_WEBRTC_BIND_ADDRESS`      | `127.0.0.1`                                               | Host IP                     | With `compose.proxy.yaml`: interface the WebRTC UDP ports are published on.          |
 | `EXTERNAL_ADB_USB_GID`             | `1000`                                                    | Numeric group ID            | With `compose.usb.yaml`: group that can read and write the Android USB device nodes. |
 | `EXTERNAL_ADB_USB_SOURCE`          | `/dev/bus/usb`                                            | Host path                   | With `compose.usb.yaml`: host USB device directory.                                  |
@@ -81,6 +83,16 @@ The orchestrator, the web console and nginx.
 | `REDROID_OPTIONAL_DEVICES`                   | `/dev/ashmem:/dev/ashmem:rwm` | Same as `REDROID_DEVICES`                       | Host devices mapped only when present. Setting it replaces the default.                                                                                                           |
 | `CONTAINER_SECURITY_OPTS`                    | empty                         | Security options, comma-separated               | Security options for Android containers, such as `label=disable` on SELinux hosts.                                                                                                |
 | `REDROID_CGROUPNS_MODE`                      | `private`                     | `private`, `host`                               | Cgroup namespace of Android containers until an administrator saves **Container security** in Android defaults. Keep `private` when using CPU or memory limits.                   |
+
+### Virtual machines
+
+| Variable                      | Default                                                             | Values                                                   | Description                                                                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LIBVIRT_LOCAL_HOST_ENABLED`  | `false`                                                             | `true`, `false`                                          | Manage the libvirt of the machine Rebroid runs on, through its socket directory.                                                            |
+| `LIBVIRT_SOCKET_DIR`          | `/var/run/libvirt`                                                  | Absolute path in the container                           | Directory of the libvirt socket of the local host.                                                                                          |
+| `LIBVIRT_CONSOLE_SOCKET_DIRS` | `/var/lib/libvirt/qemu` while `LIBVIRT_LOCAL_HOST_ENABLED` is `true` | Absolute paths in the container, comma-separated         | Directories in which the VNC sockets of the local host's machines are.                                                                      |
+| `HOST_AGENT_BIND_HOST`        | `0.0.0.0`                                                           | IP address                                               | Address in the container on which agents of other hosts are accepted.                                                                       |
+| `HOST_AGENT_PORT`             | `3444`                                                              | `1` to `65535`                                           | Port in the container on which agents are accepted. `compose.yaml` publishes port `3444` of the container. Without an agent host, nothing listens on it. |
 
 ### Container engine
 
@@ -141,6 +153,18 @@ How Rebroid calls `ocr-sidecar`. `OCR_LANGUAGE` and `OCR_MAX_IMAGE_DIMENSION` ar
 | Variable           | Default | Values                                                   | Description                                                                         |
 | ------------------ | ------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `FIREWALL_ADAPTER` | `auto`  | `auto`, `docker-iptables`, `podman-iptables`, `nftables` | Host firewall backend. `auto` picks one from what the host has; set it to force one. |
+
+## `host-agent`
+
+The agent runs on another libvirt host. It does not read `deploy/.env`: its variables are `-e` options of the command that starts it.
+
+| Variable                      | Default                  | Values                                            | Description                                                                                                     |
+| ----------------------------- | ------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `REBROID_AGENT_TOKEN`         | none                     | Token from the enrolment command                  | Enrols the agent. Used once, then the agent keeps its own key in the state directory.                           |
+| `REBROID_AGENT_STATE_DIR`     | `/var/lib/rebroid-agent` | Absolute path in the container                    | Where the agent keeps its key and certificate.                                                                  |
+| `LIBVIRT_SOCKET_DIR`          | `/var/run/libvirt`       | Absolute path in the container                    | Directory of the host's libvirt socket.                                                                         |
+| `LIBVIRT_CONSOLE_SOCKET_DIRS` | `/var/lib/libvirt/qemu`  | Absolute paths in the container, comma-separated  | Directories in which the VNC sockets of the host's machines are.                                                |
+| `REBROID_LOG_LEVEL`           | `info`                   | `error`, `warn`, `info`, `debug`                  | Log level of the agent.                                                                                         |
 
 ## `display-sidecar` and `external-adb`
 

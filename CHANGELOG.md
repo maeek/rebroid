@@ -4,6 +4,15 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 ## Unreleased
 
+### Upgrade notes
+
+- `compose.yaml` publishes a second TCP port, `3444`, for agents of virtual machine hosts. Nothing answers on it until you add a host with an agent. If the port is taken, set `REBROID_AGENT_PORT`. If you replace the `ports` of `rebroid` in `deploy/compose.override.yaml`, add `"3444:3444"` there before you add such a host.
+
+### Added
+
+- Virtual machines on libvirt hosts. A host connects through a Rebroid agent, whose start command **Add host** shows. The agent connects to Rebroid, so the host opens no port and can be behind NAT. SSH works for hosts where the agent cannot run, but is not recommended. See [Virtual machine hosts](docs/deployment.md#virtual-machine-hosts).
+- The `host-agent` image, which runs on those hosts.
+
 ### Changed
 
 - Live screens now bundle scrcpy 5.1 and its adb 37.0.4.

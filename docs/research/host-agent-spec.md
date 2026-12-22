@@ -1,83 +1,82 @@
-# Host agent, part one: build spec
+# Host agent, part one: design
 
-A Rebroid **agent** runs on every libvirt host, makes the libvirt calls there and replaces libvirt over SSH completely. This spec builds step 3 of [platform-redesign.md](platform-redesign.md). [ADR-0010](../adr/0010-host-agent.md) records the decision and its reasons.
+A Rebroid **agent** runs on a libvirt host and makes the libvirt calls there. This is step 3 of [platform-redesign.md](platform-redesign.md). [ADR-0010](../adr/0010-host-agent.md) records the decision and its reasons.
+
+A host has one of three kinds:
+
+| Kind | Reached through | |
+| --- | --- | --- |
+| `local` | The socket of the machine Rebroid runs on | |
+| `agent` | An agent that connects to the orchestrator | The default and the recommended way |
+| `ssh` | libvirt over SSH | Not recommended, and the web says so. For hosts where no agent can run |
+
+There is one adapter. Local and SSH hosts run it in the orchestrator, with another transport; an agent runs it next to its libvirtd. No operation is implemented twice.
 
 Shorthand: `O/` = `apps/orchestrator/src/`, `VM/` = `O/virtual-machines/`, `W/` = `apps/web/src/`, `H/` = `W/features/virtual-machines/hosts/`, `AD/` = `packages/libvirt-adapter/src/`, `AP/` = `packages/agent-protocol/src/`, `AG/` = `apps/host-agent/src/`, `RPC/` = `packages/libvirt-rpc/src/`.
 
-Items marked **[test first]** were not run while designing. Their owner proves them with a small test before building on them. Items marked **[libvirt source]** come from knowledge of libvirt, not from a test: package 1 checks them in the source of libvirt 8.0 and of the newest supported release.
+Items marked **[libvirt source]** were checked in the source of libvirt 8.0.0 and 12.10.0, not with a test.
 
 ```text
  orchestrator                                                 libvirt host
  VM/ ── ports ── O/libvirt (routes by hostId)
                    ├─ local host ─ createLocalLibvirt ─ libvirtd (embedded, same code)
+                   ├─ SSH host ─── createSshLibvirt ─── ssh2 ─────────────────────────► sshd ─ libvirtd
                    └─ agent host ─ createRemoteLibvirt
                                      │ AgentAccess
-                      O/host-agents ─ createAgentLink ◄═ TLS 1.3 ═ runAgent ─ AG/ ─ createLocalLibvirt ─ libvirtd
-                                          HTTP/2 client ───────► HTTP/2 server
+                      O/host-agents ─ createAgentLink ◄═ TLS 1.3 ═══════ runAgent ─ AG/ ─ createLocalLibvirt ─ libvirtd
+                                          HTTP/2 client ──────────────► HTTP/2 server
 ```
 
 ## A. Packages and apps
 
 | Unit | Name | Holds | Tests |
 | --- | --- | --- | --- |
-| `packages/libvirt-adapter` | `@rebroid/libvirt-adapter` | The adapter, its contracts, the operation table, the remote implementation | jest + ts-jest (the specs move unchanged) |
+| `packages/libvirt-adapter` | `@rebroid/libvirt-adapter` | The adapter, its contracts, the operation table, the remote implementation | jest + ts-jest |
 | `packages/agent-protocol` | `@rebroid/agent-protocol` | TLS, enrolment, HTTP/2 glue, X.509 writer, limits. Nothing about libvirt | `node --test` |
 | `apps/host-agent` | `rebroid-host-agent` | Process life, configuration, identity file | `node --test` |
-| `O/libvirt` | (stays) | Host records, persistence, Prometheus metrics, Nest module, port routing | jest |
-| `O/host-agents` | (new Nest module) | Authority and agent identity storage, listener life | jest |
+| `O/libvirt` | (Nest module) | Host records, SSH keys and pins, persistence, Prometheus metrics, port routing | jest |
+| `O/host-agents` | (Nest module) | Authority and agent identity storage, listener life | jest |
 
-All three new units are private, `AGPL-3.0-or-later`, CommonJS, and use the `@rebroid/source` export condition as `packages/rfb` does. **There is no new third-party dependency.** `agent-protocol` needs `zod`. `libvirt-adapter` needs `@rebroid/libvirt-rpc`, `@rebroid/rfb`, `@rebroid/agent-protocol`, `@xmldom/xmldom`, `p-limit`, `saxes` and `zod`. `host-agent` needs both new packages, `@rebroid/core` and `zod`. Neither package nor the agent uses NestJS.
+The first three are private, `AGPL-3.0-or-later`, CommonJS, and use the `@rebroid/source` export condition as `packages/rfb` does. They added no third-party dependency. `agent-protocol` needs `zod`. `libvirt-adapter` needs `@rebroid/libvirt-rpc`, `@rebroid/rfb`, `@rebroid/agent-protocol`, `@xmldom/xmldom`, `p-limit`, `saxes` and `zod`, and `ssh2` as an optional peer dependency that only the orchestrator installs. `host-agent` needs both packages, `@rebroid/core` and `zod`. Neither package nor the agent uses NestJS.
 
 ### Exports
 
-- `@rebroid/libvirt-adapter/contracts`: every file of today's `O/libvirt/contracts` except `libvirt-hosts.port.ts` (stays in the orchestrator) and `remote-host.ts` (deleted), and the three functions of `console-socket-dirs.ts`. This entry loads no adapter code. It is all that `VM/` and `O/config` may import.
+- `@rebroid/libvirt-adapter/contracts`: the ports, their types and errors, and the three functions of `console-socket-dirs.ts`. This entry loads no adapter code. It is all that `VM/` and `O/config` may import.
 - `@rebroid/libvirt-adapter`: `createLocalLibvirt`, `createRemoteLibvirt`, `libvirtAgentService`, `libvirtOperations`, `routedLibvirtPorts`, `NetworkConfigXmlCodec`, `useAdapterLog`, and the types `LibvirtHost`, `LibvirtPorts`, `HostMetricsSink`.
-- `@rebroid/libvirt-adapter/testing`: everything in today's `O/libvirt/testing`. Specs only.
+- `@rebroid/libvirt-adapter/ssh`: `createSshLibvirt` with the SSH transport and the console sockets over SSH, the authorized key line and the suggested `sshd_config`. Those two are here because the adapter's integration suite checks them against a real sshd.
+- `@rebroid/libvirt-adapter/testing`: `InMemoryLibvirt`, the contract suites and the harnesses of the integration suites. Specs only.
 - `@rebroid/agent-protocol`: one entry point.
 
-### What moves
+The adapter's root, its `/contracts` and the agent never load `ssh2` or anything from an `/ssh` entry. An import rule keeps it so.
 
-Move from `O/libvirt/` to `AD/` (plain `mv`: some files are not tracked yet, and nothing is staged here): `connection`, `console`, `contracts`, `definition`, `events`, `insights`, `integration`, `inventory`, `lifecycle`, `networks`, `provisioning`, `snapshots`, `storage`, `testing`, `tuning`, `xml`. Also `apps/orchestrator/integration/console` to `packages/libvirt-adapter/integration/console`, and `O/config/console-socket-dirs.ts` to `AD/contracts/`.
+### What is where
 
-Stays in `O/libvirt/`: `hosts`, `persistence`, `libvirt.module.ts`, `contracts/libvirt-hosts.port.ts`, and `metrics/libvirt-metrics.ts` (the Prometheus class of `connection/libvirt-metrics.ts`; the `HostMetricsSink` interface and `noHostMetrics` move).
+- The adapter holds everything that calls libvirt or reads its XML. It uses no NestJS: `createLocalLibvirt` and `createSshLibvirt` build every service, both through `direct-libvirt.ts`, and one instance serves exactly one host.
+- `O/libvirt` keeps the host records, `contracts/libvirt-hosts.port.ts`, `contracts/ssh-host.ts`, the Nest module, the keys and pins of SSH hosts (`hosts/{ssh-host-keys,host-private-keys,host-key-pins}.ts`) and `metrics/libvirt-metrics.ts`, the Prometheus class behind the adapter's `HostMetricsSink`.
+- `AD/log.ts`: `adapterLogger(name)` writes to the one sink set with `useAdapterLog(log: AgentLog)`. The orchestrator passes a sink over Nest's `Logger`, the agent its own.
+- The adapter always runs next to its daemon, except over SSH. So on local and agent hosts it opens only VNC sockets inside its `consoleSocketDirs`. On an SSH host the path in the live XML is used as is, and the SSH user's permissions are the boundary (ADR-0007).
+- Port results hold no `Date`: `HostResources.collectedAtMs` is a number. So results are plain JSON and need no value codec.
+- `InMemoryLibvirt` is a fake of several hosts. `hostView(hostId): LibvirtHost` gives one of them in the shape of "Adapter surface", and `inMemoryHostsPort(fake)` in `O/libvirt/testing/in-memory-hosts.ts` serves them as `LibvirtHostsPort`.
+- `FakeDaemon` answers libvirt's RPC protocol for tests: over a transport, or on a Unix socket with `listen(socketPath)`, which is what the built agent connects to in `O/libvirt/agent-process.spec.ts`.
 
-While moving:
-
-- Remove `@Injectable`, `@Inject` and `OnModuleInit` from the adapter. `createLocalLibvirt` builds every service.
-- Replace Nest's `Logger` by `AD/log.ts`: `adapterLogger(name)` has the methods the adapter uses today, and all of them write to the one sink set with `useAdapterLog(log: AgentLog)`. The orchestrator passes a sink over Nest's `Logger`, the agent its own.
-- Replace the injected `LibvirtHostRegistry` by the interface `HostCalls` (section E). The adapter always serves exactly one host.
-- The console service gets `consoleSocketDirs` as a constructor value. The `outside-mounts` check of `console-info.ts:72` always applies, because the adapter always runs next to its daemon.
-- `common/map-with-concurrency.ts` stays for its other users. The adapter calls `pLimit(n).map(values, fn)`, which p-limit 7 has.
-- `HostResources.collectedAt: Date` becomes `collectedAtMs: number`. It is the only `Date` in a port result, so results are plain JSON and no value codec is needed.
-- Delete port methods without a production caller: `listMachines`, `blockJobInfo`, `setBlockThreshold`. The contract suite uses `readHostSnapshot` instead of `listMachines`.
-
-Test support that cannot move as it is, rewritten in step 0:
-
-- `InMemoryLibvirt` stays a fake of several hosts. It loses `hostsPort`, which implements an orchestrator port, and gets `hostView(hostId): LibvirtHost`, one host of the fake in the shape of section "Adapter surface".
-- `O/libvirt/testing/in-memory-hosts.ts` has `inMemoryHostsPort(fake: InMemoryLibvirt): LibvirtHostsPort`. `VM/testing/{lifecycle-world,console-world}.ts` and the VM specs that use `fake.hostsPort` call it.
-- `console-harness.ts` and the integration files `events`, `hosts`, `inventory` and `lifecycle` build one `createLocalLibvirt` per daemon with that daemon's `transport`, joined by `routedLibvirtPorts`. They no longer name the registry, its key classes or the host entity.
-
-### SSH deletions (all in step 0)
-
-`ssh-host-transport.ts`, `ssh-console-sessions.ts`, `hosts/{authorized-key,host-key-pins,host-private-keys}.ts`, their specs, `hosts/remote-hosts.spec.ts`, `integration/console-ssh.console-integration.ts`, `contracts/remote-host.ts`, `VM/console/console-ssh-hosts.spec.ts`, `RPC/ssh.ts` and its spec, the `Ssh*` errors (`RPC/errors.ts:125-165`) with their exports, the `./ssh` export and `ssh2` peer and dev dependency of `libvirt-rpc`, the SSH lines of its README and `pack-check.spec.mts`, the orchestrator's `ssh2` and `@types/ssh2`, the catalog's `@types/ssh2`, and `sshd_config` with the sshd parts of the console harness. In code: `openSession`, `openConsoleSession`, `retryNow`, `reconnectNow`, `hostConsoleStatus`, `HostConsoleStatus`, `console_forwarding_refused` (`error-codes.ts`, `console-session.service.ts`, `console-metrics.ts`, `vm-console-sessions.controller.ts`), the state `host-key-changed`, the reasons `host-key-changed` and `key_unavailable`, and the security audit checks `vm_host_key_pinning`, `vm_host_key_storage`, `vm_ssh_access`.
-
-Keep the catalog entry `ssh2`, the override `docker-modem>ssh2` and `allowBuilds.ssh2`: dockerode needs them.
+The catalog entry `ssh2`, the override `docker-modem>ssh2` and `allowBuilds.ssh2` serve dockerode as well.
 
 ### Import rules (`.dependency-cruiser.cjs`)
 
 | Rule | Allows |
 | --- | --- |
-| `libvirt-rpc-only-through-libvirt-adapter` (replaces `…-orchestrator-libvirt`) | only `packages/libvirt-adapter` |
-| `rfb-only-through-orchestrator-virtual-machines` | replace the `libvirt/(console\|testing\|integration)` exception by `packages/libvirt-adapter/src/(console\|testing\|integration)` |
-| `libvirt-adapter-root-only-through-its-hosts` (new) | the package root only from `O/libvirt` and `AG/` |
-| `libvirt-adapter-contracts` (new) | `/contracts` from `O/libvirt`, `VM/`, `O/config` and `AG/` (the agent parses `consoleSocketDirs` with the same functions) |
-| `libvirt-adapter-testing-only-from-specs` (new) | `/testing` from `*.spec.ts`, `testing/` and `integration/` |
-| `agent-protocol-consumers` (new) | `packages/libvirt-adapter`, `O/host-agents`, `O/libvirt`, `AG/` |
-| `agent-protocol-is-standalone` (new) | `agent-protocol` imports no workspace package |
-| `orchestrator-libvirt-only-through-public-surface` | keep |
-| `orchestrator-libvirt-testing-only-from-specs` | also from `testing/`, because the test worlds of `VM/` call `inMemoryHostsPort` |
+| `libvirt-rpc-only-through-libvirt-adapter` | only `packages/libvirt-adapter` |
+| `rfb-only-through-orchestrator-virtual-machines` | `VM/`, `packages/libvirt-adapter/src/(console\|testing\|integration)` and the web console player's test support |
+| `libvirt-adapter-root-only-through-its-hosts` | the package root only from `O/libvirt` and `AG/` |
+| `libvirt-over-ssh-only-through-orchestrator-libvirt` | `@rebroid/libvirt-adapter/ssh` only from `O/libvirt`, never from the root, `/contracts` or `AG/` |
+| `libvirt-adapter-contracts` | `/contracts` from `O/libvirt`, `VM/`, `O/config` and `AG/` (the agent parses `consoleSocketDirs` with the same functions) |
+| `libvirt-adapter-testing-only-from-specs` | `/testing` from `*.spec.ts`, `testing/` and `integration/` |
+| `agent-protocol-consumers` | `packages/libvirt-adapter`, `O/host-agents`, `O/libvirt`, `AG/` |
+| `agent-protocol-is-standalone` | `agent-protocol` imports no workspace package |
+| `orchestrator-libvirt-only-through-public-surface` | `O/libvirt/contracts` and `libvirt.module.ts` from other modules |
+| `orchestrator-libvirt-testing-only-from-specs` | specs and `testing/`, because the test worlds of `VM/` call `inMemoryHostsPort` |
 
-Add `host-agents` to `orchestratorDomains` and `vmDomains`. Three new rules keep the direction `VM/` → `O/libvirt` → `O/host-agents`.
+`host-agents` is one of `orchestratorDomains` and `vmDomains`. Three rules keep the direction `VM/` → `O/libvirt` → `O/host-agents`.
 
 `scripts/check-package-boundaries.mjs`: `standaloneProtocolPackages` maps a name to a **set** of allowed consumers and also scans `packages/*/src`: `libvirt-rpc` → {`@rebroid/libvirt-adapter`}, `rfb` → {`@rebroid/libvirt-adapter`, `rebroid-orchestrator`}, `libvirt-adapter` → {`rebroid-orchestrator`, `rebroid-host-agent`}, `agent-protocol` → {`@rebroid/libvirt-adapter`, `rebroid-orchestrator`, `rebroid-host-agent`}.
 
@@ -104,7 +103,7 @@ export type LibvirtHostEvent =
   | { type: 'state'; state: HostState }
   | { type: 'change'; change: InventoryChange };
 
-/** One libvirt host, local or behind an agent. Both factories return it, so the contract suites run on either. */
+/** One libvirt host. Every factory returns it, so the contract suites run on each kind. */
 export interface LibvirtHost {
   readonly hostId: HostId;
   readonly ports: LibvirtPorts;
@@ -129,6 +128,15 @@ export const createRemoteLibvirt: (options: {
   agents: AgentAccess;                 // from @rebroid/agent-protocol
 }) => LibvirtHost;
 
+/** From `@rebroid/libvirt-adapter/ssh`. The orchestrator hands over the stored keys and pins as `SshHostKeys`, so the adapter knows neither the database nor the keyring. */
+export const createSshLibvirt: (options: {
+  hostId: HostId;
+  address: SshHostAddress;             // address, port, username
+  keys: SshHostKeys;
+  metrics?: SshLibvirtMetrics;
+  openers?: SshOpeners;                // tests only
+}) => LibvirtHost & { reconnect(): Promise<void>; consoleStatus(): HostConsoleStatus };
+
 /** What the agent serves for this host. */
 export const libvirtAgentService: (host: LibvirtHost) => AgentService;
 
@@ -136,19 +144,20 @@ export const libvirtAgentService: (host: LibvirtHost) => AgentService;
 export const routedLibvirtPorts: (resolve: (hostId: HostId) => LibvirtPorts) => LibvirtPorts;
 ```
 
-`resolve` throwing becomes a rejected promise. The event order of today's connection stays a contract of `LibvirtHost`: on connect `state: connected`, then `resynced`; on loss `disconnected`, then the new state; on stop `disconnected`, then `state: disabled`.
+`resolve` throwing becomes a rejected promise. The order of events is a contract of `LibvirtHost`: on connect `state: connected`, then `resynced`; on loss `disconnected`, then the new state; on stop `disconnected`, then `state: disabled`.
 
-Contract changes in `/contracts`:
+The host in `/contracts`:
 
 ```ts
-export type HostKind = 'local' | 'agent';
+export type HostKind = 'local' | 'agent' | 'ssh';
 export type HostReasonCode =
   | 'socket-missing' | 'permission-denied' | 'connection-refused' | 'connect-timeout'
   | 'connection-lost' | 'authentication-failed' | 'version-unsupported' | 'protocol-error'
-  | 'agent-disconnected' | 'agent-incompatible' | 'agent-link-unavailable' | 'unknown';
+  | 'agent-disconnected' | 'agent-incompatible' | 'agent-link-unavailable'
+  | 'host-key-changed' | 'key_unavailable' | 'unknown';
 export type HostState =
   | { state: 'disabled' }
-  | { state: 'not-enrolled' | 'connecting' | 'unreachable' | 'unsupported'; since: Date; reason?: SafeReason }
+  | { state: 'not-enrolled' | 'connecting' | 'unreachable' | 'unsupported' | 'host-key-changed'; since: Date; reason?: SafeReason }
   | { state: 'connected'; since: Date; info: HostInfo };
 export interface HostAgentSummary {
   version: string;
@@ -157,22 +166,32 @@ export interface HostAgentSummary {
   /** The last other agent refused because this one is connected. */
   duplicate: { at: Date; address: string } | null;
 }
+/** Never the private key. */
+export interface HostSshSummary {
+  address: string; port: number; username: string;
+  pinnedFingerprint: string | null;
+  /** The key the host presented while its state is `host-key-changed`. */
+  presentedFingerprint: string | null;
+  /** True once the host has connected with its key; the key is then never returned again. */
+  keyAuthorized: boolean;
+}
 export interface HostSummary {
   id: HostId; name: string; kind: HostKind; enabled: boolean;
-  /** Null while no agent is linked, and always for the local host. */
+  /** Null while no agent is linked, and always for a host of another kind. */
   agent: HostAgentSummary | null;
+  ssh: HostSshSummary | null;
   state: HostState;
 }
-export interface OpenedVnc { stream: Duplex; transport: 'local' | 'agent' }
+export interface OpenedVnc { stream: Duplex; transport: 'local' | 'agent' | 'ssh' }
 
-// libvirt-error.ts: new reason `host_busy` (kind `Timeout`), "The request waited for other work on the host and was not run."
+// libvirt-error.ts: the reason `host_busy` (kind `Timeout`), "The request waited for other work on the host and was not run."
 /** Whether a failed change may have run: `ConnectionLost`, `Timeout` without `host_busy`, or no adapter error, such as an abort. */
 export const mayHaveRun: (error: unknown) => boolean;
 // libvirt-machine-provisioning.ts: 2 min, or 2 h when a disk is copied. The adapter's deadline for `create`
 export const createDeadlineMs: (blueprint: MachineBlueprint) => number;
 ```
 
-`mayHaveRun` replaces both copies of `isUncertain` (lifecycle service, activity recorder). The recorder also excludes `HttpException`: Rebroid's own refusals, such as the machine limit, never reached a host. `pixelEncodingsOf` treats `'agent'` as it treated `'ssh'` (ZRLE first).
+The lifecycle service and the activity recorder use `mayHaveRun`. The recorder also excludes `HttpException`: Rebroid's own refusals, such as the machine limit, never reached a host. It writes in one queue per host, and changes made outside Rebroid in another, so one host cannot hold up the records of the others. Of those outside changes it keeps at most 1,000 per host and minute. `pixelEncodingsOf` prefers ZRLE for `'agent'` and `'ssh'`.
 
 ## B. Protocol
 
@@ -219,17 +238,21 @@ The agent opens `streams` and `uploads` once its `hello` on `calls` was answered
 | `MAX_SESSION_MEMORY` | 128 (MB) | Node's default of 10 rejects new streams once windows this large fill |
 | `enablePush` | `false` | an agent must not open streams nobody asked for |
 | `MAX_MESSAGE_BYTES` | 4 MiB | one input, one result, or all lines of one snapshot: about 1,000 machines |
+| `MAX_HELLO_BYTES` | 1 KiB | the reply to `agent.hello` |
+| `MAX_JOINING_BYTES` | 64 KiB | what a connection may send before it is let in, besides replies |
+| `MAX_JOINS_PER_MINUTE` | 120 | connections for one host from one network. An agent that connects again every second makes fewer |
+| `MAX_OVERHEAD_BYTES_PER_MINUTE` | 80 MiB | what belongs to no reply, line or stream, such as GOAWAY, WINDOW_UPDATE and ALTSVC frames. What paused consoles have not read yet counts as well, hence `CONNECTION_WINDOW` + 16 MiB |
 | `MAX_JSON_VALUES` | 100,000 | what one message may hold, counted before parsing. 200,000 blocked the event loop for about 550 ms in zod |
 | `MIN_LINE_COST_BYTES` | 256 | what a feed line counts for at least, so a flood of tiny lines meets the feed limit too |
 | `MAX_ENROLMENT_LINE_BYTES` | 4 KiB | one line, either way |
 | `MAX_UNREAD_BYTES` | 32 MiB | unfinished replies of one session together |
 | `MAX_LINE_BYTES` | 256 KiB | one feed line: a machine, network or pool |
-| `MAX_FEED_BYTES_PER_MINUTE` | 16 MiB | snapshots and changes together |
+| `MAX_FEED_BYTES_PER_MINUTE` | 16 MiB | snapshots and changes together, of all connections of a host |
 | `MAX_FEED_BACKLOG_BYTES` | 8 MiB | the agent ends a feed whose reader is further behind |
 | `MAX_STREAM_INPUT_BYTES` | 8 KiB | travels in a header |
 | `PING_EVERY_MS` / `PING_TIMEOUT_MS` | 10,000 / 15,000 | a dead peer is gone within 25 s |
 
-**A hostile agent must not stop the orchestrator**, which also runs devices, automations and the other hosts. So a message is counted before it is parsed: `parseMessage(bytes)` adds up the commas and opening brackets in the raw bytes, refuses more than `MAX_JSON_VALUES`, and then runs plain `JSON.parse` without a reviver. A reply with too many values is `unusable`. A session that exceeds a byte limit is ended with the refusal `misbehaved`, and its host is let in again after 60 s, so an admin can always disable the host. The agent checks a result against the same limits before it sends it and answers 422 instead, so an honest agent is never cut off for a large pool. **[test first]** the largest allowed hostile message, parsed and validated, blocks the event loop for less than 500 ms; lower `MAX_JSON_VALUES` if not.
+**A hostile agent must not stop the orchestrator**, which also runs devices, automations and the other hosts. So a message is counted before it is parsed: `parseMessage(bytes)` adds up the commas and opening brackets in the raw bytes, refuses more than `MAX_JSON_VALUES`, and then runs plain `JSON.parse` without a reviver. A reply with too many values is `unusable`. A session that exceeds a byte limit is ended with the refusal `misbehaved`, and its host is let in again after 60 s, so an admin can always disable the host. The limits per minute belong to the host, so connecting again does not reset them. A connection that goes over a limit before it was let in uses up the attempts of its network for that minute instead: whoever holds a copied key must not block the host's own agent. A network is an IPv4 address or an IPv6 /64. The agent checks a result against the same limits before it sends it and answers 422 instead, so an honest agent is never cut off for a large pool. The largest allowed hostile message, parsed and validated, blocks the event loop for less than 500 ms (`hostile-agent.spec.ts`).
 
 Two more rules keep a hostile agent cheap. A session parses one message per turn of the event loop, however many arrive together. Result schemas use `listOf(item)` instead of `z.array(item)`: it stops at the first bad item, where zod collects the issues of all of them (up to 1.8 GB for 64 replies). A chunk below 4 KiB on a byte stream is copied, because it would otherwise keep alive the whole 16 KiB record it came in.
 
@@ -289,7 +312,7 @@ An agent is root on its host and can still lie about that host in a valid shape.
 
 - Every operation has `deadlineMs` in the table. It runs on the orchestrator, includes queue time and is a backstop: the adapter's own shorter deadlines (10 s, 30 s and so on) run in the agent.
 - Abort or deadline resets the HTTP/2 stream. The agent aborts a **read** or a stream then. A **change** always runs to its end, because stopping between two libvirt calls leaves half a change.
-- An aborted caller gets its own `signal.reason`, as today.
+- An aborted caller gets its own `signal.reason`.
 - **Nothing is ever retried automatically**, on either side. So there is no duplicate detection. A lost change is reported as `ConnectionLost`, and the refreshed inventory shows what happened.
 
 ### Versions
@@ -300,7 +323,9 @@ An agent is root on its host and can still lie about that host in a valid shape.
 - Changing or removing one, or adding a value to an enum in a result, raises the number. The orchestrator then keeps the older form until the agents of the two previous minor releases are out of support.
 - Outside the range the orchestrator closes with the refusal `incompatible`; the host is `unsupported` with `agent-incompatible`.
 
-**Refusals.** The orchestrator ends an unwanted HTTP/2 session with `goaway(NO_ERROR, 0, Buffer.from(reason))`: `unknown-host` (no record, or another key), `not-accepted` (disabled, or the feature is off), `duplicate`, `incompatible`, `no-calls` (`streams` without its `calls` session), `misbehaved`. The agent logs the reason and tries again after 30 s (`no-calls`: 1 s, `misbehaved`: 60 s).
+**Refusals.** The orchestrator ends an unwanted HTTP/2 session with `goaway(NO_ERROR, 0, Buffer.from(reason))`: `unknown-host` (no record, or another key), `not-accepted` (disabled, or the feature is off), `duplicate`, `incompatible`, `no-calls` (`streams` without its `calls` session), `misbehaved`, and for a new agent that may not take its host over (section C, step 5) `not-ready` and `other-host`. The agent logs the reason and tries again after 30 s (`no-calls`: 1 s, `misbehaved`: 60 s).
+
+A connection that ends **without** a refusal, such as one that broke, tries again within 5 s (section E). So an orchestrator that shuts down closes the link without a reason, and closes it before it stops its hosts: stopping a host ends its `accept`, and the agent would be told `not-accepted` and stay away for 30 s after a restart.
 
 ### Inventory feed
 
@@ -323,19 +348,19 @@ Agent: send the current `host` frame. When libvirt is connected, and again on ev
 Orchestrator (`createRemoteLibvirt`):
 
 - `host` connected → `state: connected`. Any other `host` frame, or the end of the feed or link, after a `resynced` → `change: disconnected`, then the state.
-- `resynced` → `change: resynced`. `readHostSnapshot` called while the listeners of that event run returns a promise for the parts that follow, without a call. It rejects with the error of the end line, or with `ConnectionLost` when the feed ends or a new `resynced` arrives. Every other `readHostSnapshot` uses the operation.
+- `resynced` → `change: resynced`. `readHostSnapshot` called while the listeners of that event run returns a promise for the parts that follow, without a call. It rejects with the error of the end line, with `ConnectionLost` when the feed ends or a new `resynced` arrives, or with `Timeout` when the end takes longer than the 30 s the operation has, so that an agent cannot pile up parts. Every other `readHostSnapshot` uses the operation.
 - `change` → passed on.
 - A line that is not a JSON object or has too many values reaches `watch` as `undefined`, and counts as a line that fails its schema.
-- An unknown `type` is skipped. A line of a known type that fails its schema ends the feed, and the host is `unreachable` with `protocol-error`.
-- A feed that ended while the link is up is opened again after 1, 2, 4 … 30 s.
+- An unknown `type` is skipped. A line of a known type that fails its schema ends the feed, and the host is `unreachable` with `protocol-error`. A feed that ends while the link is up makes it `unreachable` with `connection-lost`.
+- A feed that ended while the link is up is opened again after 1, 2, 4 … 30 s, and after 1 s once it lasted 30 s.
 
-This needs no code for ordering or retries on either end: `VM/inventory/inventory-read-model.service.ts` asks for the snapshot as soon as it hears `resynced`, holds back changes until it has it, and builds again with a backoff when that fails, all as today. A change names the object but not its new state, so the read model reads it back, which costs one round trip.
+This needs no code for ordering or retries on either end: `VM/inventory/inventory-read-model.service.ts` asks for the snapshot as soon as it hears `resynced`, holds back changes until it has it, and builds again with a backoff when that fails. A change names the object but not its new state, so the read model reads it back, which costs one round trip.
 
 ### Streams
 
 - **duplex**: the agent sends 200 only after `openVnc` fully succeeded, so a failure is an ordinary 422. Request body = browser to VM, reply body = VM to browser. A reset in either direction destroys both.
 - **upload**: the request body is the file; the agent replies 200 or 422 after libvirt confirmed. `writeVolume` counts bytes: a body that is shorter or longer than `sizeBytes`, or is reset, deletes the partial volume and fails. The agent does this alone, so it also works when the link is gone. The adapter runs 2 uploads per host at once (section E); a third waits, and flow control holds its body back.
-- Node reports a cut-off as a clean end: `stream.close(code)` sends END_STREAM first, and the reader gets `end` for a reset and for a lost connection too. So both ends reset with `stream.destroy(error)`, and both wrappers treat an `end` on a destroyed, aborted or reset stream as `AgentLinkError('lost')`. **[test first]**
+- Node reports a cut-off as a clean end: `stream.close(code)` sends END_STREAM first, and the reader gets `end` for a reset and for a lost connection too. So both ends reset with `stream.destroy(error)`, and both wrappers treat an `end` on a destroyed, aborted or reset stream as `AgentLinkError('lost')`.
 - A reset right after a reply drops the part of the reply that was not sent yet. So the agent never resets a stream after replying; the caller does, once it has the reply.
 
 ### Types of `@rebroid/agent-protocol`
@@ -377,6 +402,10 @@ export type AgentStatus =
   | { status: 'incompatible' }
   | { status: 'link-unavailable' }
   | { status: 'connected'; session: AgentSession; duplicate: { at: Date; address: string } | null };
+export type NewAgentProblem = 'not-ready' | 'other-host';
+export interface NewAgentRefusal { reason: NewAgentProblem | 'incompatible'; at: Date; address: string }
+/** Asked before a new agent takes its host over. Until then the host stays as it is. */
+export type NewAgentCheck = (session: AgentSession) => Promise<NewAgentProblem | null>;
 export interface AgentAccess {
   /**
    * Lets this host's agent in until the returned function is called. The listener gets the current status at once,
@@ -384,7 +413,7 @@ export interface AgentAccess {
    * or `link-unavailable` after a failed attempt to listen; `not-enrolled` follows once the record was read.
    * Throws when the host is already accepted.
    */
-  accept(hostId: string, listener: (status: AgentStatus) => void): () => void;
+  accept(hostId: string, listener: (status: AgentStatus) => void, checkNewAgent?: NewAgentCheck): () => void;
 }
 export interface AgentSession {
   readonly version: string;
@@ -400,6 +429,7 @@ export interface AgentLink extends AgentAccess {
   listen(options: { host: string; port: number }): Promise<{ port: number }>;
   /** Reads the host's record again and closes sessions it no longer allows: after a new token or a removal. */
   refresh(hostId: string): void;
+  /** Ends every connection without a refusal, so that agents try again at once. */
   close(): Promise<void>;
 }
 /** `secretHash` is what the directory stores and `claimToken` gets. */
@@ -412,12 +442,14 @@ export interface AgentDirectory {
   find(hostId: string): Promise<{ keyHash: string | null; enrolmentKeyHash: string | null } | null>;
   /** Atomic. Records `keyHash` as the key that used the token. Null when the token cannot be used by this key. */
   claimToken(secretHash: string, keyHash: string): Promise<{ hostId: string } | null>;
-  /** Makes the enrolment key the host's key and clears the token. */
-  promote(hostId: string, keyHash: string): Promise<void>;
+  /** Makes the enrolment key the host's key and clears the token. False when it is no longer the enrolment key. */
+  promote(hostId: string, keyHash: string): Promise<boolean>;
 }
 export interface AgentLinkObserver {
   call(hostId: string, operation: string, outcome: string, seconds: number): void;
   refused(reason: string): void;
+  /** An agent with a valid claim did not get its host. The claim stays open. */
+  newAgentRefused?(hostId: string, refusal: NewAgentRefusal): void;
 }
 export type AgentLog = Record<'debug' | 'info' | 'warn' | 'error', (message: string, fields?: Record<string, unknown>) => void>;
 export const createAgentLink: (options: {
@@ -432,26 +464,27 @@ export const createAgentLink: (options: {
 ```ts
 type OperationSpec<Args extends unknown[], Result> = {
   kind: 'read' | 'change' | 'duplex' | 'upload';
-  /** One schema per argument before `signal`; its length says where the signal goes. */
+  /** One schema per argument before `signal` and an upload's body; its length says where they go. */
   args: { [Index in keyof Args]: z.ZodType<Args[Index]> };
   result: z.ZodType<Result>;          // not for duplex and upload
   agentTime?: keyof Result;
-  deadlineMs: number;
+  deadlineMs: number;                 // not for upload
 };
-read(args, result, deadlineMs = 30_000); change(args, result, deadlineMs = 90_000);
+read(args, result, { deadlineMs: 30_000 }); change(args, result, { deadlineMs: 90_000 });
 ```
 
-The schemas are handwritten in `AD/operations/{args,results}.ts`. `ref` below means the port's `{hostId, uuid}`.
+The schemas are handwritten in `AD/operations/{args,results}.ts`, each with `schemaOf<T>()`, which compiles only when the schema's output is the contract type `T` exactly. `ref` below means the port's `{hostId, uuid}`.
 
 **Lane** and its subject are what the adapter uses (section E); the subject is the object of `ref` unless the table says otherwise. **Repeat** says what a person may do after an uncertain result. S: repeating gives the same state. G: a repeat is refused or reports an error, and does no harm. U: a repeat acts again. The code uses it nowhere; it is a column here and a comment in the table. **Secret**: input or output may hold one; it is never logged.
 
 | Operation | Kind | Arguments after ref or host | Lane | Repeat | Deadline | Secret |
 | --- | --- | --- | --- | --- | --- | --- |
-| `inventory.readHostSnapshot` | read | (hostId) | events; pools on slow | S | 30 s | |
+| `inventory.readHostSnapshot` | read | (hostId) | events; pools on pools | S | 30 s | |
 | `inventory.readHostResources`, `listNetworks` | read | (hostId) | read | S | 30 s | |
-| `inventory.listStoragePools` | read | (hostId) | slow, subject `pools` | S | 30 s | |
+| `inventory.listStoragePools` | read | (hostId) | pools | S | 30 s | |
 | `inventory.listVolumes` | read | poolUuid | slow, the pool | S | 30 s | |
-| `inventory.getMachine`, `getMachineXml`, `getMachineStats`, `getNetworkXml` | read | | read | S | 30 s | |
+| `inventory.getMachine`, `getMachineXml`, `getNetworkXml` | read | | read | S | 30 s | |
+| `inventory.getMachineStats` | read | | slow | S | 30 s | |
 | `console.getConsoleInfo`, `getRun` | read | | read | S | 30 s | |
 | `console.setUpConsole` | change | | change | S | 90 s | |
 | `console.openVnc` | duplex | runId | read | S | 15 s to open | bytes |
@@ -504,14 +537,14 @@ The schemas are handwritten in `AD/operations/{args,results}.ts`. `ref` below me
 
 Outside the table: `libvirt.inventory.watch` (feed), and `agent.hello` (read) in `agent-protocol` itself.
 
-### Callers that change (package 3)
+### Callers in the domain
 
-- `VM/controllers/libvirt-error.interceptor.ts`: `retryable: true` for `HostUnavailable` and `host_busy`, and for other `ConnectionLost` and `Timeout` only when the HTTP method is GET. `host_busy` becomes a response code.
-- `VM/lifecycle/host-change-runner.ts` gets `runAtOnce(work)`: admitted as `vm_change`, but not behind any object's queue. `VirtualMachineLifecycleService.perform` uses it for `force-off` only. Every other change of a machine waits in one queue per machine, so a force-off would otherwise wait up to 10 min for the hung change it is meant to end.
-- `VM/inventory/inventory-read-model.service.ts`, `readFresh`: two changes of one machine can now overlap, so a read that a later one overtook returns the later one's machine. Otherwise the slow last read of a start would claim an open-machine slot for a machine that a force-off has turned off.
-- `VM/provisioning/machine-provisioning.service.ts`, `remove` with `forceOff`: check the volumes, run `perform(…, 'force-off')`, ignoring `InvalidState` for a machine that is off, and only then queue the removal, which checks again.
+- `VM/controllers/libvirt-error.interceptor.ts` answers `retryable: true` for `HostUnavailable` and `host_busy`, and for other `ConnectionLost` and `Timeout` only when the HTTP method is GET. `host_busy` is a response code.
+- `VM/lifecycle/host-change-runner.ts` has `runAtOnce(work)`: admitted as `vm_change`, but not behind any object's queue. `VirtualMachineLifecycleService.perform` uses it for `force-off` only. Every other change of a machine waits in one queue per machine, so a force-off would otherwise wait up to 10 min for the hung change it is meant to end.
+- `VM/inventory/inventory-read-model.service.ts`, `readFresh`: two changes of one machine can overlap, so a read that a later one overtook returns the later one's machine. Otherwise the slow last read of a start would claim an open-machine slot for a machine that a force-off has turned off.
+- `VM/provisioning/machine-provisioning.service.ts`, `remove` with `forceOff`: check the volumes and read the machine. When a change that hangs keeps both from being read (`host_busy`), the last snapshot says whether the machine is persistent, and the volumes are checked in the queued step. A persistent one is turned off first with `perform(…, 'force-off')`, ignoring `InvalidState` for a machine that is off; only then the removal is queued, which checks again. A transient machine is gone once it is off, and its disks with it, so it is turned off by its own deletion.
 - The same file, `create`: a create may have run although it failed, so the owner record is written **before** `provisioning.create`. After an error without `mayHaveRun`, delete the record and release the address. Otherwise keep both and settle it once `createDeadlineMs(blueprint)` + 1 min have passed since the start, when no create can still be running: as soon as the host's snapshot is live, a missing machine means the record is deleted and the address released with `runAtOnce`. If the record cannot be stored, nothing is created and the address is released. A failed create thus stops counting against the owner's template limit after minutes. The pending cases are kept in memory; after a restart the orphan cleanup (`VM_ORPHAN_GRACE_DAYS`) is the backstop.
-- The same file, `assertCloneSource`: filter `snapshotAll().machines` by `hostId` before the map by UUID. Today a machine with the same UUID on another host can hide that the source is running.
+- The same file, `assertCloneSource`, filters `snapshotAll().machines` by `hostId` before it maps them by UUID, or a machine with the same UUID on another host could hide that the source is running.
 
 ## C. Identity
 
@@ -545,10 +578,10 @@ The serial is 16 random bytes with a clear top bit. Only an `EC` `prime256v1` ag
 `agent_authority` holds at most one row: the certificate, and the private key sealed with `sealSecret(['agent-authority', 'private-key'], pem)`. `host_agents` holds one row per host that was given a token, with **hashes only** (section D).
 
 - **The authority lives as long as `host_agents` has a row.** `issueToken` makes it, in the transaction that stores the token. When the last row goes with its host, the authority goes too and the listener closes. The next token makes a new one.
-- **A new authority without removing hosts.** When `issueToken` finds an authority the current keyring cannot open, it deletes every `host_agents` row and the authority in one transaction and starts over: no agent can connect in that state anyway. Every agent host is then `not-enrolled` until it runs a new command. Host ids stay, so owners, tags and notes survive.
-- So a **lost keyring** or a **leaked authority key** (a leaked backup without a passphrase) has one remedy: set a new keyring without the old key, restart, and run a new command on every agent host. `operations.md` says so, and that an old agent trusts the old authority until then.
-- Without a keyring, creating a host answers 503 as `sealSecret` does today, and nothing is replaced. With an authority that cannot be opened, the link stays off, agent hosts are `unreachable` with `agent-link-unavailable`, and the orchestrator keeps running.
-- The keyring guard in `workflow-keyring.ts:41` checks `EXISTS(SELECT 1 FROM agent_authority)` instead of `libvirt_hosts.sealedPrivateKey`. It clears when the last agent host is removed.
+- **A new authority without removing hosts.** When `issueToken` finds an authority the current keyring cannot open, it tries once more, because the keyring may have been repaired since the start. If that fails too, it deletes every `host_agents` row and the authority in one transaction and starts over: no agent can connect in that state anyway. Every agent host is then `not-enrolled` until it runs a new command. Host ids stay, so owners, tags and notes survive.
+- So a **lost keyring** or a **leaked authority key** (a leaked backup without a passphrase) has one remedy: set a new keyring without the old key, restart, and run a new command on every agent host, and make a new key for every SSH host. `operations.md` says so, and that an old agent trusts the old authority until then.
+- Without a keyring, creating a host answers 503, and nothing is replaced. With an authority that cannot be opened, the link stays off, agent hosts are `unreachable` with `agent-link-unavailable`, and the orchestrator keeps running.
+- The keyring guard in `workflow-keyring.ts` counts the authority and the sealed keys of SSH hosts, so a missing keyring is never made anew while either exists.
 
 **Backup and restore.** Both tables are in the SQLite part, the keyring in `secrets.sealed`. A restore brings `keyHash` back as it was: agents enrolled before the backup reconnect as soon as their address leads to the restored instance, and a key replaced or a host removed since the backup is accepted again. So the restore summary lists the agent hosts, as it lists external devices and egress routes, with a text that says so (sections D and F). `clearHostLocalState` clears the three enrolment columns, so no open token survives.
 
@@ -560,7 +593,7 @@ Token: `rbh1_` + base64url of `{"a":"<host:port>","f":"<authority fingerprint>",
 2. It connects again with `ca` set to that certificate and `servername: 'orchestrator.rebroid.internal'`, so Node does the full verification. That name is checked whatever address is dialled.
 3. It sends `{"secret","publicKey"}` (SPKI, base64) in one line of at most 4 KiB.
 4. `directory.claimToken(secretHash, keyHash)` accepts an unexpired token that was unused, or used with the **same key** (the reply was lost). The reply is `{"certificate"}` or `{"error":"invalid-token"|"unavailable"}`. An unknown, expired and used token look the same from outside; the orchestrator's log says which.
-5. The agent saves its identity and connects. On the first `calls` connection of that key, before its `hello`, `directory.promote` makes it the host's key and clears the token, then the sessions of the old key are closed. This connection skips the duplicate check, or the running old agent would keep the new one out.
+5. The agent saves its identity and connects. A `calls` connection of that key first has to answer `hello` with a protocol this version speaks, and to pass the host's `checkNewAgent`, if it has one (section D, "From SSH to an agent"). Only then `directory.promote` makes it the host's key and clears the token, and the sessions of the old key are closed. What the host had before is lost at that moment, so an agent that cannot serve the host must not get there. One that fails is refused with `incompatible`, `not-ready` or `other-host`, the host page says so, and the claim stays open for the next attempt. This connection skips the duplicate check, or the running old agent would keep the new one out.
 
 A claimed key is accepted until 10 minutes after the token expires. A claim that is not used by then is void, so nobody can claim a token now and take the host over months later.
 
@@ -580,7 +613,7 @@ A connection without an ALPN value, or with `calls` or `streams` and a certifica
 
 Certificate dates are not checked: the record decides, and a wrong clock must not lock a host out.
 
-**Anonymous connections** cannot push agents out. A TCP connection counts as anonymous from its start until it passed all four checks. There are at most 32; one more closes the oldest. The enrolment line must arrive within 5 s, and the connection closes after the reply. Accepted connections need no overall limit, because each host has at most one of each kind, and at most 6 more that have not said `hello` or wait for the duplicate check. The listener takes the raw socket from the server's `connection` event and matches it to its TLS socket by remote address and port. **[test first]**
+**Anonymous connections.** A TCP connection counts as anonymous from its start until it passed all four checks. There are at most 256; one more closes the oldest of the network that has the most, so one network cannot keep an agent out. Many networks together can, which only a firewall prevents: `deployment.md` says to let only the hosts reach the port. An agent that is connected stays connected. The enrolment line must arrive within 5 s, and the connection closes after the reply. Accepted connections need no overall limit, because each host has at most one of each kind, and at most 6 more that have not said `hello` or wait for the duplicate check. The listener takes the raw socket from the server's `connection` event and matches it to its TLS socket by remote address and port.
 
 **Revocation** is the row: removing the host (cascade) or enrolling again changes the only accepted key. `AgentLink.refresh(hostId)` closes sessions that no longer match.
 
@@ -598,7 +631,7 @@ Certificate dates are not checked: the record decides, and a wrong clock must no
 | Root on an agent's host | Lie about that host; make the orchestrator read up to the limits of section B, once a minute | Name another host; stop the orchestrator | Disable or remove the host |
 | The database | Read hashes, the public certificate, host names | Sign, enrol or connect: the key is sealed | |
 | Database and keyring, and control of the address | Act as the orchestrator, which is root on every agent host | | New keyring, new command for every host |
-| The listener's port | Handshakes and one 4 KiB line | Guess a 256-bit secret; keep agents out | |
+| The listener's port | Handshakes, which take CPU time (about 1,500 a second took 0.7 of a core), and one 4 KiB line; from many networks at once, keep agents from connecting | Guess a 256-bit secret; cut off an agent that is connected | Let only the hosts reach the port |
 
 Replay has no room: TLS 1.3 without tickets or early data, and a token bound to its first key.
 
@@ -611,12 +644,18 @@ export const HOST_AGENTS = Symbol('HOST_AGENTS');
 export interface HostAgentsPort extends AgentAccess {
   /** The agent of an accepted host while it is linked: `HostDto.agent` and what the metrics need. */
   connectedAgent(hostId: string): { version: string; address: string; duplicate: { at: Date; address: string } | null } | null;
+  /** Null while no command waits for its agent. `refusal` is the last agent that used it and did not get the host. */
+  openEnrolment(hostId: string): { refusal: NewAgentRefusal | null } | null;
   /** Stores a new token and overwrites an open one. Makes the authority when there is none, or none that can be opened. */
   issueToken(hostId: string, address: string): Promise<{ token: string; expiresAt: Date }>;
   /** Call after a host was removed: closes its sessions, and drops the authority and the listener when no agent host is left. */
   hostRemoved(hostId: string): Promise<void>;
+  /** Ends every connection as a shutdown does. Agents then try again at once. */
+  close(): Promise<void>;
 }
 ```
+
+`accept` differs from the link's in one way: accepting an accepted host hands it over. The new listener hears its status at once, a linked agent stays, and the function the older call returned does nothing any more. The switch from SSH needs it.
 
 | File | Role |
 | --- | --- |
@@ -626,11 +665,13 @@ export interface HostAgentsPort extends AgentAccess {
 | `persistence/{agent-authority,host-agent}.entity.ts`, `host-agents.repository.ts` | `AgentDirectory` over the two tables |
 | `host-agent-metrics.ts` | Metrics below |
 
-The service creates the link and starts listening, without waiting for it, at the first `accept` with an authority in place. So an installation without agent hosts opens no port, `app.module.spec.ts` is unaffected and a port in use cannot stop the boot. Until there is a link, the service answers `accept` itself: `not-enrolled` when there is no authority yet (hosts migrated from SSH), `link-unavailable` when the authority cannot be opened. The first `issueToken` makes the authority and hands the waiting hosts to the link; one that replaces the authority makes a new link. An authority without a `host_agents` row (a crash during a removal) is dropped at the start. `onModuleDestroy` closes the link.
+The service creates the link and starts listening, without waiting for it, at the first `accept` with an authority in place. So an installation without agent hosts opens no port, `app.module.spec.ts` is unaffected and a port in use cannot stop the boot. Until there is a link, the service answers `accept` itself: `not-enrolled` when there is no authority yet, `link-unavailable` when the authority cannot be opened. The first `issueToken` makes the authority and hands the waiting hosts to the link; one that replaces the authority makes a new link. An authority without a `host_agents` row (a crash during a removal) is dropped at the start.
+
+On shutdown Nest destroys `LibvirtHostsService` first, which calls `close()` before it stops its hosts (section B, "Refusals"). `onModuleDestroy` of this service closes the link again, which does nothing then.
 
 ### `O/libvirt`
 
-`hosts/libvirt-hosts.service.ts` replaces the registry. It keeps the records and one `LibvirtHost` per record, made by the injected `LIBVIRT_HOST_FACTORY`. It implements `LibvirtHostsPort`; the merged events of all hosts are its member `inventoryEvents: LibvirtInventoryEventsPort`, because both ports have a `subscribe`.
+`hosts/libvirt-hosts.service.ts` keeps the records and one `LibvirtHost` per record, made by the injected `LIBVIRT_HOST_FACTORY`. It implements `LibvirtHostsPort`; the merged events of all hosts are its member `inventoryEvents: LibvirtInventoryEventsPort`, because both ports have a `subscribe`.
 
 - A host runs when `record.enabled`, the feature is on and, for the local host, `app.libvirt.localHostEnabled`. Otherwise it is stopped and `disabled`.
 - The `SerialQueue` around `refresh()` stays, and a removed host is forgotten before it is stopped.
@@ -643,21 +684,46 @@ The service creates the link and starts listening, without waiting for it, at th
 ```ts
 // O/libvirt/contracts/libvirt-hosts.port.ts
 export interface HostEnrolment { command: string; expiresAt: Date }
+/** Everything but the name and `enabled` belongs to an SSH host. */
+export type HostUpdate = Partial<SshHostInput> & { enabled?: boolean };
 export interface LibvirtHostsPort {
   list(): HostSummary[];
   subscribe(listener: (hostId: HostId, state: HostState) => void): () => void;
-  create(input: { name: string; address: string }): Promise<{ host: HostSummary; enrolment: HostEnrolment }>;
+  consoleStatus(hostId: HostId): HostConsoleStatus;      // for health; `n/a` for a host without an SSH console session
+  createAgentHost(input: { name: string; address: string }): Promise<{ host: HostSummary; enrolment: HostEnrolment }>;
+  createSshHost(input: SshHostInput): Promise<{ host: HostSummary; publicKey: SshHostPublicKey }>;
   enrol(hostId: HostId, address: string): Promise<HostEnrolment>;
-  update(hostId: HostId, input: { name?: string; enabled?: boolean }): Promise<HostSummary>;
+  update(hostId: HostId, input: HostUpdate): Promise<HostSummary>;
   remove(hostId: HostId): Promise<void>;
+  // SSH hosts only
+  acceptHostKey(hostId: HostId, fingerprint: string): Promise<void>;
+  reconnect(hostId: HostId): Promise<HostSummary>;
+  getPublicKey(hostId: HostId, from?: string[]): Promise<SshHostPublicKey>;
+  rekey(hostId: HostId, from?: string[]): Promise<SshHostPublicKey>;
 }
 ```
 
-`create` makes agent hosts only. `enrol`, `update` and `remove` on the local host fail with `Unsupported`, as today: `syncLocalHost` sets its record from the deployment setting on every refresh, so a change would be undone silently. Unknown ids fail with `NotFound`. If the token cannot be stored, `create` deletes the new host again.
+`enrol`, `update` and `remove` on the local host fail with `Unsupported`: `syncLocalHost` sets its record from the deployment setting on every refresh, so a change would be undone silently. An operation of SSH hosts fails with `Unsupported` on another kind, and an unknown id with `NotFound`. If the token cannot be stored, `createAgentHost` deletes the new host again.
 
-### Migration `1800000021000-replace-ssh-hosts-with-agents.ts`
+### SSH hosts
 
-`up` rebuilds `libvirt_hosts` to `id, kind CHECK (kind IN ('local','agent')), name, enabled, createdAt, updatedAt`, copying every row with `ssh` → `agent`. Ids stay, so owners, tags and notes survive. Then:
+An SSH host keeps what it had before the agent existed and gets fixes. New host features may need an agent; such a feature answers `Unsupported` for an SSH host.
+
+- **Key.** `createSshHost` makes an ed25519 key pair and seals the private half (`sealSecret`, context `['libvirt-host', <hostId>, 'ssh-private-key']`). The admin puts the public half on the host. `getPublicKey` returns it until the host has connected with it once, then never again.
+- **Pin.** The first connection pins the host's key, unless the admin gave a fingerprint. Another key later makes the state `host-key-changed` until an admin accepts the key that was presented.
+- **New key.** `rekey` stores a pending pair, which replaces the current one after the first connection with it.
+- **Connections.** At most 12: 9 for the lanes, 2 for uploads and one for all consoles (section E). Each lane and upload connection has one session channel, and the console connection has none (`direct-streamlocal` does not count), so a default sshd's `MaxSessions` 10 is kept. At most 3 connections of a host log in at the same time, so `MaxStartups` 10:30:100 is kept too. The transport remembers the type of a pinned host key, so only the first connection has to try several.
+- **Consoles** use `direct-streamlocal` channels. A channel the host's sshd refuses is `Denied` with the reason `console_forwarding_refused`, and `consoleStatus` tells health.
+
+### From SSH to an agent
+
+`enrol` works for an SSH host too. The host stays on SSH until an agent with the new key has proved that it can replace it. The check reads the host information from the agent's inventory feed: without it after 15 s the agent is refused with `not-ready`, and with another host name than SSH reported last with `other-host`. The host name is the only thing both ways report of the machine itself; a host SSH has not reached since the start is not compared. Then the promotion makes it an `agent` host and clears its SSH columns, in one transaction. The host accepts its agent beside the running SSH connection, which ends when the agent takes over; a token nobody uses changes nothing. A disabled host lets no agent in. If the link breaks between the promotion and the switch, the host is an `agent` host already and its agent's next connection serves it. Its id stays, and with it owners, tags and notes.
+
+Nothing converts a host by itself, and an `agent` host does not become an SSH host.
+
+### Migration `1800000021000-add-host-agents.ts`
+
+`up` rebuilds `libvirt_hosts` without `poolSize` and with `kind CHECK (kind IN ('local','agent','ssh'))`. Every row and every other column stays as it is, so SSH hosts keep working. Then:
 
 ```sql
 CREATE TABLE agent_authority (
@@ -670,7 +736,7 @@ CREATE TABLE host_agents (
 );
 ```
 
-`down` drops both tables, deletes `agent` rows (they have no address) and restores the exact table of migrations 11000, 12000 and 19000. Append it to `database/migrations/index.ts`. `find` returns `enrolmentKeyHash` until 10 minutes after `enrolmentExpiresAt`.
+`down` drops both tables, deletes `agent` rows (they have no address) and restores the exact table of migrations 11000, 12000 and 19000. `find` returns `enrolmentKeyHash` until 10 minutes after `enrolmentExpiresAt`.
 
 ### Configuration
 
@@ -680,38 +746,46 @@ CREATE TABLE host_agents (
 | `HOST_AGENT_PORT` | `3444` | Listener port |
 | `REBROID_AGENT_PORT` | `HOST_AGENT_PORT` | The published port, added to an address without one |
 
-Section `app.hostAgents = { bindHost, port, publicPort, image }`. `image` is `ghcr.io/maeek/rebroid/host-agent:<tag>` by the tag rule of `egressAdapterSection`; share that rule as one function. `LIBVIRT_*` variables stay for the local host.
+Section `app.hostAgents = { bindHost, port, publicPort, image }`. `image` is `ghcr.io/maeek/rebroid/host-agent:<tag>` by the same tag rule as the egress adapter's image. The `LIBVIRT_*` variables are for the local host.
 
 ### REST (`VM/controllers/hosts.controller.ts`, base `/virtual-machines/hosts`)
 
 | Route | Request | Reply |
 | --- | --- | --- |
 | `GET /` | | `HostDto[]` |
-| `POST /` | `{ name, address }` | 201 `{ host: HostDto, enrolment: HostEnrolmentDto }` |
-| `PATCH /:hostId` | `{ name?, enabled? }`, at least one | 200 `HostDto`; 422 for the local host |
+| `POST /` | `{ kind: 'agent', name, address }` or `{ kind: 'ssh', name, address, port?, username, hostKeyFingerprint? }` | 201 `{ host: HostDto, enrolment: HostEnrolmentDto \| null, publicKey: HostPublicKeyDto \| null }`, exactly one of the two set |
+| `PATCH /:hostId` | `{ name?, enabled? }`, for an SSH host also `{ address?, port?, username?, hostKeyFingerprint? }`; at least one | 200 `HostDto`; 422 for the local host, and for the SSH fields of another kind |
 | `DELETE /:hostId` | | 204 |
 | `POST /:hostId/enrolment` | `{ address }` | 200 `HostEnrolmentDto` |
-| `GET /:hostId/resources` | | unchanged on the wire (`collectedAt` stays an ISO string) |
+| `GET /:hostId/resources` | | `collectedAt` is an ISO string |
+| `GET /:hostId/public-key` | `from` | 200 `HostPublicKeyDto`; SSH only |
+| `POST /:hostId/rekey` | `{ from? }` | 200 `HostPublicKeyDto`; SSH only |
+| `POST /:hostId/reconnect` | | 200 `HostDto`; SSH only |
+| `POST /:hostId/accept-host-key` | `{ fingerprint }` | 204; SSH only |
+
+The routes marked "SSH only" answer 422 for other kinds.
 
 ```ts
-HostDto { id: string; name: string; kind: 'local' | 'agent'; enabled: boolean; agent: HostAgentDto | null; state: HostStateDto }
+HostDto { id: string; name: string; kind: 'local' | 'agent' | 'ssh'; enabled: boolean; agent: HostAgentDto | null; openEnrolment: HostOpenEnrolmentDto | null; ssh: HostSshDto | null; state: HostStateDto }
 HostAgentDto { version: string; address: string; duplicate: { at: string /* ISO */; address: string } | null }
-HostStateDto.state: 'disabled' | 'not-enrolled' | 'connecting' | 'connected' | 'unreachable' | 'unsupported'
+HostOpenEnrolmentDto { refusal: { reason: 'incompatible' | 'not-ready' | 'other-host'; at: string /* ISO */; address: string } | null }   // set until an agent took the host over
+HostSshDto { address: string; port: number; username: string; pinnedFingerprint: string | null; presentedFingerprint: string | null; keyAuthorized: boolean }
+HostStateDto.state: 'disabled' | 'not-enrolled' | 'connecting' | 'connected' | 'unreachable' | 'unsupported' | 'host-key-changed'
 HostEnrolmentDto { command: string; expiresAt: string /* ISO */ }
 ```
 
-`name` keeps its rule. `address`: a host name, IPv4 or bracketed IPv6 address with an optional port, 1–255 characters, parsed with `new URL('tcp://' + address)` and without user, path or query. Gone: `public-key`, `reconnect`, `rekey`, `accept-host-key`.
+The `address` of an agent host, which is where the agent reaches Rebroid: a host name, IPv4 or bracketed IPv6 address with an optional port, 1–255 characters, parsed with `new URL('tcp://' + address)` and without user, path or query. The web checks the same rules as the DTOs, for SSH fields too, so a mistake shows at its field.
 
-`RestorePreflightWarningsDto` gets `agentHosts?: RestoreNamedDeviceDto[]`, read from the `agent` rows of the staged database by `orchestrator-staged-preparer.ts` beside `egressRoutes`.
+`RestorePreflightWarningsDto` has `agentHosts?: RestoreNamedDeviceDto[]`, read from the `agent` rows of the staged database by `orchestrator-staged-preparer.ts` beside `egressRoutes`.
 
 `command` is the text of section G with the token filled in. The orchestrator builds it because it knows its image tag.
 
 ### Metrics, health, audit
 
-- `rebroid_libvirt_host_state{host,state}` for every host; `libvirt-hosts.service.ts` reports it for agent hosts, the adapter for the local one. `rebroid_libvirt_call_duration_seconds` and `_call_errors_total` stay for the local host. `_pool_in_flight` and `_pool_queued` get a `lane` label. The two SSH console metrics go.
-- New: `rebroid_agent_call_duration_seconds{host,operation,outcome}` and `rebroid_agent_refused_total{reason}`. `operation` comes from the table, so its values are bounded.
-- Health and setup state keep their shape. `not-enrolled` counts as configured but not ready. The console channel status goes with SSH.
-- The security audit loses its three SSH checks, and `VirtualMachinesAuditInput` its `remoteHosts`.
+- `rebroid_libvirt_host_state{host,state}` for every host; `libvirt-hosts.service.ts` reports it for agent hosts, the adapter for the others. `rebroid_libvirt_call_duration_seconds`, `_call_errors_total`, and `_pool_in_flight` and `_pool_queued` with a `lane` label, are for local and SSH hosts. The consoles of SSH hosts have two metrics of their own, for sessions and channels.
+- For agents: `rebroid_agent_call_duration_seconds{host,operation,outcome}` and `rebroid_agent_refused_total{reason}`. `operation` comes from the table, so its values are bounded.
+- In health and setup, `not-enrolled` counts as configured but not ready. Health shows the console channel status of SSH hosts.
+- The security audit has three checks about SSH hosts: key pinning, key storage and access. They read `VirtualMachinesAuditInput.sshHosts`.
 - Audit records are written by the web actions (section F). The orchestrator logs enrolment, connection and refusal with host id, address and reason.
 
 ## E. Agent and connection lanes
@@ -731,49 +805,53 @@ HostEnrolmentDto { command: string; expiresAt: string /* ISO */ }
 There is no configuration file and no local policy file: one container and five variables cover part one.
 
 1. Read `<state dir>/identity.json` (`AgentIdentity`, mode 0600, directory 0700, written to a temporary file, fsynced, renamed).
-2. If a token is set and its hash is not the identity's `tokenHash`, enrol. On success replace the identity. On failure keep using the old one; without one, try again after 1 … 30 s, and after `invalid-token` every 60 s with the same message. A restart with a spent token is therefore harmless.
+2. If a token is set and its hash is not the identity's `tokenHash`, enrol with the key in `enrolment.json`, which is written before the first attempt and removed with the new identity. The orchestrator binds the token to that key, so a process that starts after a lost reply gets the same certificate. On success replace the identity. Otherwise try again after 1 … 30 s, and after `invalid-token` every 60 s with the same message. An agent that has an identity uses it again when the token is refused, or after 2 minutes of other failures. A restart with a spent token is therefore harmless.
 3. With neither, log that a token is needed and exit with code 78.
 4. `createLocalLibvirt({ hostId, … }).start()`, then `runAgent({ service: libvirtAgentService(host), … })`. libvirt and the link are independent: losing one does not restart the other.
 
-**Reconnect** after 1, 2, 4 … 30 s with full jitter; back to 1 s once a session lasted 60 s.
+**Reconnect** after 1, 2, 4, then at most 5 s, with full jitter; back to 1 s once a session lasted 60 s. The cap is low because an orchestrator restart makes several attempts fail in a row, and its hosts should be back seconds after it. A refusal has its own wait (section B). The same problem in a row is a warning once, then a debug line.
 
 **Stop** (SIGTERM, SIGINT): refuse new operations with 503, close the feed and the consoles, wait up to 25 s for running changes, close libvirt, exit 0. A second signal exits at once. `docker run` gets `--stop-timeout 30`.
 
-**Logs** name the operation, call id, outcome and duration. They never hold arguments, results, XML, tokens, keys or `instance`; libvirt's raw error text goes to this local log only, as today.
+**Logs** name the operation, call id, outcome and duration. They never hold arguments, results, XML, tokens, keys or `instance`; libvirt's raw error text goes to this local log only.
 
 ### Lanes (`AD/connection/host-lanes.ts`)
 
-libvirtd runs 5 calls per client and then stops reading that connection, keepalive included. It cannot cancel a call. It has 20 workers by default for all clients. So calls that can wait get connections of their own.
+These are the lanes of one host, of any kind. An agent has them in its process, a local or SSH host in the orchestrator. libvirtd runs 5 calls per client and then stops reading that connection, keepalive included. It cannot cancel a call. It has 20 workers by default for all clients. So calls that can wait get connections of their own.
 
 | Lane | Connections × calls | For |
 | --- | --- | --- |
 | `events` | 1 × 32 | Event subscriptions, keepalive, the machines and networks of a snapshot |
 | `read` | 2 × 32 | Calls libvirtd answers from its own state |
-| `slow` | 2 × 2 | Reads that wait for QEMU, a guest agent or storage |
+| `slow` | 1 × 3 | Reads that wait for QEMU, a guest agent or storage |
+| `pools` | 1 × 1 | Listing the storage pools, so that hung machines cannot stop a host snapshot |
 | `change` | 2 × 3 | Everything that changes something and is not named below |
 | `long` | 1 × 3 | Snapshot create, revert and delete, `abortBlockJob`, creates that copy a disk, and creating, refreshing and deleting volumes for `createVolume`, `uploadVolume` and `remove` |
 | `power` | 1 × 2 | Turning a machine off by force |
 | uploads | 2 × 1 | The `storageVolUpload` stream, each on its own connection without keepalive (`openDedicatedClient`, which lets a third caller wait) |
 
-That is at most 4 + 6 + 3 + 2 + 2 = **17 waiting calls**, which leaves 3 workers for fast reads and other clients such as `virsh`. An upload makes and refreshes its volume on `long`, so its own connection only carries the stream. Lanes open on first use, except `events` and `read`, and close with the host.
+That is at most 3 + 1 + 6 + 3 + 2 + 2 = **17 waiting calls**, which leaves 3 workers for fast reads and other clients such as `virsh`. An upload makes and refreshes its volume on `long`, so its own connection only carries the stream. Lanes open on first use, except `events` and `read`, and close with the host.
 
-**One waiting call per subject and lane.** `slow`, `change`, `long` and `power` run at most one call per subject: the machine, network or pool uuid, or a fixed key for an object without one (operation table). A hung machine therefore holds at most one slot in each lane.
+**One waiting call per subject and lane.** Every lane but `events` and `read` runs at most one call per subject: the machine, network or pool uuid, or a fixed key for an object without one (operation table). A hung machine therefore holds at most one slot in each lane.
 
-**A read is `read` only if it takes no job of the machine and touches no storage.** The rest goes to `slow`. Today that is the users of `slowCalls()` (insights health, tuning, storage, `storageVolGetInfo` in provisioning). These join them: `domainGetGuestInfo` and `domainInterfaceAddresses` with the agent source, `domainGetJobStats`, `storageVolGetXmlDesc` (it refreshes the volume), `storageVolLookupByPath`, and every read of storage pools, because a pool stays locked while it is refreshed **[libvirt source]**. Package 1 goes through every other call that runs as a read today by the same rule and lists the result in `host-lanes.ts`. `connectGetAllDomainStats` keeps `NOWAIT` and stays on `read`.
+**A read is `read` only if it takes no job of the machine and touches no storage.** The rest goes to `slow`: `domainGetBlockInfo`, `domainGetBlockJobInfo`, `domainGetBlockIoTune`, `domainGetDiskErrors`, `domainMemoryStats`, `domainGetIothreadInfo`, `domainGetJobStats`, `connectGetAllDomainStats`, `domainGetGuestInfo`, `domainInterfaceAddresses` with the agent source, and every read of a volume or a pool, because a pool stays locked while it is refreshed **[libvirt source]**. `host-lanes.ts` lists every call by this rule. Two of them are special:
+
+- `domainGetXmlDesc` takes a job since libvirt 11.0 and waits up to 30 s for one that hangs **[libvirt source]**. Reads go through `readDomainXml`: it asks `domainGetControlInfo`, which takes no job, until the job is free, and gives up with `host_busy` after 1 s. A list or `getMachine` then shows the machine with the `xml-unreadable` warning; every other read of its XML fails with `host_busy`.
+- `connectGetAllDomainStats` with `NOWAIT` skips a machine whose job is taken, but still takes one on a machine that has hung since the last call, and then one call waits for all machines of its batch **[libvirt source]**. So `getMachineStats` asks for one machine per call, on `slow` with the machine as subject, and nothing is batched.
 
 **`remove`** is split, because its force-off must not wait behind the call it is meant to end: look up and check on `read`, destroy on `power` when `forceOff` is set and the machine runs, undefine on `change`, then delete each volume on `long` with its pool as subject, 10 min for all of them.
 
 ```ts
-export type HostLane = 'events' | 'read' | 'slow' | 'change' | 'long' | 'power';
+export type HostLane = 'events' | 'read' | 'slow' | 'pools' | 'change' | 'long' | 'power';
 export interface HostCallOptions {
   /** The libvirt procedure; a constant, since it is a metrics label. */
   procedure: string;
-  lane: HostLane;                       // replaces `kind`. Deadline: 10 s for events, read and slow, 30 s otherwise
+  lane: HostLane;                       // Deadline: 10 s for events, read, slow and pools, 30 s otherwise
   subject?: string;                     // required for every lane but events and read, and to use `slow` below
   signal?: AbortSignal;
   deadlineMs?: number;                  // includes queue time
 }
-/** Runs one call of a read on the slow lane, for the read's subject and within its deadline. Replaces slowCalls(). */
+/** Runs one call of a read on the slow lane, for the read's subject and within its deadline. */
 export type SlowCall = <R>(call: (client: LibvirtClient, signal: AbortSignal) => Promise<R>) => Promise<R>;
 export interface HostCalls {
   call<T>(options: HostCallOptions, fn: (client: LibvirtClient, signal: AbortSignal, slow: SlowCall) => Promise<T>): Promise<T>;
@@ -781,9 +859,9 @@ export interface HostCalls {
 }
 ```
 
-`CallPool` becomes one class with `{ connections, perConnection, perSubject }` and a FIFO queue that skips entries whose subject is busy. `PoolTaskKind`, `poolSize`, `ABORTED_CALL_HOLD_MS` and the `#hold` timer go.
+`CallPool` takes `{ connections, perConnection, onePerSubject }` and has a FIFO queue that skips entries whose subject is busy.
 
-**A slot is free when the daemon answered**, not when the caller gave up. `libvirt-rpc` today forgets an aborted call (`connection.ts:275-280`). Change: an aborted call stays in `#pending`, marked abandoned, until its reply or the connection's end, and does not count in `#inUse()`. New export:
+**A slot is free when the daemon answered**, not when the caller gave up. In `libvirt-rpc` an aborted call stays in `#pending`, marked abandoned, until its reply or the connection's end, and does not count in `#inUse()`. Its export says when that is:
 
 ```ts
 /** Resolves once every call started with this signal was answered or its connection closed. */
@@ -792,28 +870,29 @@ export const callsAnswered: (signal: AbortSignal) => Promise<void>;
 
 The pool gives every task a signal of its own, also a slow call inside a read, and awaits `callsAnswered` of it before it releases the slot.
 
-**The limit of this.** A slot whose call QEMU never answers stays taken until the machine is forced off or the connection closes, because the daemon's worker is taken too. So four hung machines fill `slow` and six fill `change`, for example when shared storage is gone. Then fast reads, events, lists and force-off still work, and other slow reads and changes of that host end with `Timeout` and the reason `host_busy` instead of adding to the pile. The pool logs the subjects that hold a full lane, once a minute, and `_pool_in_flight{lane}` shows it. Forcing one of the machines off frees its slots, unless the kernel cannot end its QEMU process, which only the storage coming back can solve.
+**The limit of this.** A slot whose call QEMU never answers stays taken until the machine is forced off or the connection closes, because the daemon's worker is taken too. So three hung machines fill `slow` and six fill `change`. Then fast reads, events, lists and force-off still work, and other slow reads and changes of that host end with `Timeout` and the reason `host_busy` instead of adding to the pile. The pool logs the subjects that hold a full lane, once a minute, and `_pool_in_flight{lane}` shows it. Forcing one of the machines off frees its slots, unless the kernel cannot end its QEMU process.
 
-`createVolume` gets a deadline of 10 min. `uploadVolume` keeps none.
+Hung **storage** is worse, and lanes cannot help: libvirt opens a machine's files while it holds that machine's lock, and `connectListAllDomains` takes the lock of every machine **[libvirt source]**. Then even the lists of that host can wait until the storage is back. Other hosts are not affected.
+
+`createVolume` has a deadline of 10 min, `uploadVolume` none.
 
 ## F. Web
 
 ### Pages and components
 
-| File | Change |
+| File | Role |
 | --- | --- |
-| `H/add-host-dialog.tsx` | Two steps in one `ResponsiveDialog`: **Details** (name, address) and **Agent** (command, live state) |
-| `H/host-enrolment.tsx` (new) | `CopyBlock` with the command, expiry as `DateTimeValue`, and the host's state. Used by the dialog and the host page |
-| `H/host-access-key.tsx`, `H/host-connect-status.tsx`, BFF `hosts/[hostId]/public-key`, BFF `host-consoles`, `W/shared/contracts/virtual-machine-host-console.ts` | Delete |
-| `H/host-sections.tsx` | Overview gets **Agent version** and **Agent address** and loses the console fields. Connection keeps name and enabled. New section **Agent** with the field **Rebroid address**, which a new command needs, the secondary button **New enrolment command** and a `Notice` while `agent.duplicate` is set. Key notices go |
-| `H/hosts-grid.tsx`, `H/host-model.ts` | Kind `agent`, state `not-enrolled`. Console column and filter, reconnect and try-now actions go |
-| `H/use-live-hosts.ts` | Poll every 3 s while a host is `connecting` or `not-enrolled`. No console query |
-| `W/server/orchestrator/virtual-machines/{client,schemas,reads}.ts`, `actions/host-actions.ts` | `createHostAction({name, address})`, `enrolHostAction(hostId, address)`, `updateHostAction(hostId, {name?, enabled?})`, `removeHostAction(hostId)`. Accept, rekey and reconnect go |
-| `W/shared/**` | `kind`, states and reasons in the contracts, `vm-host-health`, `host-read-status-notices`, `console-session`, `orchestrator-error` and the preview data |
-| `W/hooks/use-virtual-machine-action-runner.ts`, `machine-page-client.tsx`, `raw-machines-grid.tsx`, `virtual-machine-actions.tsx` | **Force off** stays enabled while another action of the machine is pending, and the confirmation of an action closes when it is confirmed, so a hanging one does not cover the page. Everything else stays disabled as today |
-| BFF `machines/[hostId]/[uuid]/force-off` (new), `W/lib/http/force-off-virtual-machine.ts` (new) | **Force off** is a POST to this route instead of a Server Action: the browser runs Server Actions one after another, so it would wait behind the one that hangs |
-| Backups | `page-data.server.ts:11` tests `kind === 'agent'`; the warning about remote host keys becomes the text below. The restore dialog lists `warnings.agentHosts` beside the egress routes |
-| Security audit | Remove the three checks from the client enum, presentation and messages |
+| `H/add-host-dialog.tsx`, `add-host-stepper.tsx`, `add-ssh-host-steps.tsx` | One `ResponsiveDialog`. **Details**: the connection (**Agent**, selected, or **SSH**, "Not recommended. Slower, and some features need an agent."), the name and the address. Then **Agent** (command, live state), or **Authorize** and **Connect** for SSH |
+| `H/host-enrolment.tsx` | `CopyBlock` with the command, expiry as `DateTimeValue`, and the host's state. Used by both dialogs and the host page |
+| `H/switch-to-agent-dialog.tsx` | **Switch to an agent** for an SSH host: the Rebroid address, then the command and the live state. It belongs to the page, not to a section, so it still shows the agent it brought in after the host's kind has changed |
+| `H/host-sections.tsx` | Overview has **Agent version** and **Agent address**. Connection has the name and **Enabled**. Section **Agent**: the field **Rebroid address**, which a new command needs, the secondary button **New enrolment command** and a `Notice` while `agent.duplicate` is set. An SSH host has no such section |
+| `H/host-ssh-sections.tsx`, `host-access-key.tsx`, `host-connect-status.tsx`, BFF `hosts/[hostId]/public-key` and `host-consoles` | SSH only: address, port and user, the key and how to restrict it, a changed host key, the console channel, **Reconnect** and **Try now** |
+| `H/hosts-grid.tsx`, `H/host-model.ts` | The grid shows the kind. It has no console column or filter, because only SSH hosts would have something to show there |
+| `H/use-live-hosts.ts` | Polls every 3 s while a host is `connecting` or `not-enrolled` |
+| `W/server/orchestrator/virtual-machines/{client,schemas,reads}.ts`, `actions/host-actions.ts` | `createHostAction`, `enrolHostAction(hostId, address)`, `updateHostAction`, `removeHostAction`, and for SSH `acceptHostKeyAction`, `rekeyHostAction`, `reconnectHostAction` |
+| `W/hooks/use-virtual-machine-action-runner.ts`, `machine-page-client.tsx`, `raw-machines-grid.tsx`, `virtual-machine-actions.tsx` | **Force off** stays enabled while another action of the machine is pending, and the confirmation of an action closes when it is confirmed, so a hanging one does not cover the page. Everything else is disabled meanwhile |
+| BFF `machines/[hostId]/[uuid]/force-off`, `W/lib/http/force-off-virtual-machine.ts` | **Force off** is a POST to this route instead of a Server Action: the browser runs Server Actions one after another, so it would wait behind the one that hangs |
+| Backups | The create dialog has one notice for hosts with an agent and one for SSH hosts, each only while such a host exists. The restore dialog lists `warnings.agentHosts` beside the egress routes |
 
 Behaviour:
 
@@ -821,11 +900,13 @@ Behaviour:
 - The command lives in dialog or section state only. It is not cached, not in a URL and is cleared on close.
 - The dialog shows which host connected and from where, and the button **Done**, as soon as the polled host is `connected`. If someone else used the token, this is where the admin sees it. Closing earlier is fine: the host page offers a new command.
 - When the time is up and no new agent has enrolled, the command gives way to the expired text and **New enrolment command**.
-- A command for a host that already has an agent counts as used once the host is connected with a `since` other than the one at the time of the request. Until then the page reads the hosts every 3 s.
+- A command counts as used once the host is a connected `agent` host without an `openEnrolment`. A host that already has an agent stays connected meanwhile, and its agent may reconnect, so neither says anything about the command. Until then the page reads the hosts every 3 s, and it shows why the last agent that used the command was refused.
 - For a host that already has an agent, **New enrolment command** asks first with `ConfirmMutationDialog`.
+- An SSH host's page shows on both tabs a `Notice` that SSH is not recommended, with the secondary button **Switch to an agent**, below a notice or a connection problem that needs action.
+- The dialog that deletes a machine reads its disks first. When that fails with `host_busy` and the machine runs, its error offers **Force off**, after which the disks are read again.
 - Machines of a `not-enrolled` host are unknown and use the existing stale and unknown notices.
 
-Audit through `recordAuditEvent`, category `virtual_machine`, resource type `virtual_machine_host`: `virtual_machine_host.create`, `.enrol`, `.update` (names of the changed fields), `.delete`. Never the command.
+Audit through `recordAuditEvent`, category `virtual_machine`, resource type `virtual_machine_host`: `virtual_machine_host.create` (with the kind), `.enrol`, `.update` (names of the changed fields), `.accept_host_key` (with the fingerprint), `.rekey`, `.delete`. Never the command. Reconnect is not recorded.
 
 ### Texts (`virtualMachines.json`)
 
@@ -842,8 +923,11 @@ Audit through `recordAuditEvent`, category `virtual_machine`, resource type `vir
 | `hosts.overview.agentVersion` | Agent version | Wersja agenta |
 | `hosts.overview.agentAddress` | Agent address | Adres agenta |
 | `hosts.connection.description` | The host's name and whether Rebroid uses it. | Nazwa hosta i to, czy Rebroid go używa. |
+| `hosts.addDialog.agentDescription` | A Rebroid agent runs on the host and manages its libvirt. | Na hoście działa agent Rebroid, który zarządza jego libvirt. |
+| `hosts.ssh.description` | Not recommended. Slower, and some features need an agent. | Niezalecane. Działa wolniej, a niektóre funkcje wymagają agenta. |
+| `hosts.ssh.switch` | Switch to an agent | Przełącz na agenta |
+| `hosts.ssh.dialogDescription` | The host stays on SSH until the agent connects. Its machines keep their owners, tags and notes. | Host pozostaje na SSH, dopóki agent się nie połączy. Jego maszyny zachowują właścicieli, tagi i notatki. |
 | `hosts.connection.enabledDescription` | The agent of a disabled host is not let in. | Agent wyłączonego hosta nie jest wpuszczany. |
-| `hosts.addDialog.description` | A Rebroid agent runs on the host and manages its libvirt. | Na hoście działa agent Rebroid, który zarządza jego libvirt. |
 | `hosts.addDialog.steps.agent` | Agent | Agent |
 | `hosts.addDialog.address` | Rebroid address | Adres Rebroid |
 | `hosts.addDialog.addressDescription` | The agent connects to this address. Without a port, Rebroid adds the port of its agent listener. | Agent łączy się z tym adresem. Bez portu Rebroid dodaje port, na którym przyjmuje agentów. |
@@ -857,6 +941,9 @@ Audit through `recordAuditEvent`, category `virtual_machine`, resource type `vir
 | `hosts.agent.waiting` | Waiting for the agent to connect. This updates by itself. | Oczekiwanie na połączenie agenta. Widok odświeża się sam. |
 | `hosts.agent.connected` | {hostname} is connected from {address}. | Host {hostname} jest połączony z adresu {address}. |
 | `hosts.agent.duplicate` | Another agent with the identity of this host was refused. Last attempt: `<time></time>`, from {address}. | Odrzucono innego agenta z tożsamością tego hosta. Ostatnia próba: `<time></time>`, z adresu {address}. |
+| `hosts.agent.refused.incompatible` | The agent from {address} was refused. Its version does not work with this version of Rebroid. | Odrzucono agenta z adresu {address}. Jego wersja nie działa z tą wersją Rebroid. |
+| `hosts.agent.refused.not-ready` | The agent from {address} connected, but it does not reach libvirt. | Agent z adresu {address} połączył się, ale nie ma dostępu do libvirt. |
+| `hosts.agent.refused.other-host` | The agent from {address} was refused. It runs on another machine than this SSH host. | Odrzucono agenta z adresu {address}. Działa na innej maszynie niż ten host SSH. |
 | `hosts.agent.renew` | New enrolment command | Nowe polecenie rejestracji |
 | `hosts.agent.renewTitle` | Create a new command for {name}? | Utworzyć nowe polecenie dla hosta {name}? |
 | `hosts.agent.renewDescription` | The current agent works until the new command runs on the host and replaces it. | Obecny agent działa, dopóki nowe polecenie uruchomione na hoście go nie zastąpi. |
@@ -873,10 +960,8 @@ In other files:
 | Key | English | Polish |
 | --- | --- | --- |
 | `errors`: `host_busy` | The request waited for other work on the host and was not run. | Żądanie czekało na inne zadania hosta i nie zostało wykonane. |
-| `settingsBackups`: `remoteHostKeys` becomes `hostAgents` | The backup holds the authority that agents trust, and the keyring in it opens that authority. Agents enrolled before the backup reconnect after a restore when their address leads to this instance. | Kopia zawiera urząd certyfikacji, któremu ufają agenci, a pęk kluczy w kopii go otwiera. Agenci zarejestrowani przed utworzeniem kopii łączą się po przywróceniu, gdy ich adres prowadzi do tej instancji. |
+| `settingsBackups`: `hostAgents` | The backup holds the authority that agents trust, and the keyring in it opens that authority. Agents enrolled before the backup reconnect after a restore when their address leads to this instance. | Kopia zawiera urząd certyfikacji, któremu ufają agenci, a pęk kluczy w kopii go otwiera. Agenci zarejestrowani przed utworzeniem kopii łączą się po przywróceniu, gdy ich adres prowadzi do tej instancji. |
 | `settingsBackups`: restore warning `agentHost` | Host {name} returns with the agent it had at the time of the backup. An agent enrolled later needs a new command. | Host {name} wraca z agentem z chwili utworzenia kopii. Agent zarejestrowany później wymaga nowego polecenia. |
-
-Remove the keys `hosts.accessKey`, `accessKeySection`, `keyChanged`, `keyUnavailable`, `connect`, `console`, `columns.console`, `filters.console`, `filters.anyConsole`, `kind.ssh`, the reconnect and try-now keys, the SSH and pool-size keys, `hostState.host-key-changed`, `hostReason.host-key-changed` and `key_unavailable`, and their counterparts in `errors`, `platformServices` and `platformSecurityAudit`. Generated `.d.json.ts` files are not edited by hand.
 
 ## G. Deployment
 
@@ -905,48 +990,25 @@ The same command works for a new agent, a new token and an update. It pulls firs
 
 **Compose**
 
-- `compose.yaml`: `rebroid` also publishes `"${REBROID_AGENT_PORT:-3444}:3444"`. New service `host-agent` with `profiles: [host-agent]`, image, build, platform and the three volumes. As with `egress-adapter`, it exists so the bake file finds a build and an operator can pull the image.
-- `compose.proxy.yaml`: add `"${REBROID_AGENT_BIND_ADDRESS:-0.0.0.0}:${REBROID_AGENT_PORT:-3444}:3444"` to its `!override` list. Agents speak TLS with client certificates, so a proxy must pass this port through without ending TLS.
-- `compose.test.yaml`: add `"${TEST_AGENT_PORT:-3445}:3444"`, and set `REBROID_AGENT_PORT` to the same port, so the enrolment command names it.
-- `deploy/app/Dockerfile`: copy the two new packages into `orchestrator-deps` and `orchestrator-build` and build them after `rfb`, `agent-protocol` before `libvirt-adapter`. `EXPOSE 3102 3443 3444`.
-- `docker-bake.hcl`: add `host-agent` to the matrix.
-- `check-compose-wiring.mjs`: two published ports of `rebroid`, the host agent's service, profile, image and mounts, `REBROID_AGENT_PORT`. Production still mounts no libvirt directory into `rebroid`.
+- `compose.yaml`: `rebroid` publishes `"${REBROID_AGENT_PORT:-3444}:3444"`. Service `host-agent` with `profiles: [host-agent]`, image, build, platform and the three volumes. As with `egress-adapter`, it exists so the bake file finds a build and an operator can pull the image.
+- `compose.proxy.yaml` has `"${REBROID_AGENT_BIND_ADDRESS:-0.0.0.0}:${REBROID_AGENT_PORT:-3444}:3444"` in its `!override` list. Agents speak TLS with client certificates, so a proxy must pass this port through without ending TLS.
+- `compose.test.yaml` publishes `"${TEST_AGENT_PORT:-3445}:3444"` and sets `REBROID_AGENT_PORT` to the same port, so the enrolment command names it.
+- `deploy/app/Dockerfile` builds the two packages after `rfb`, `agent-protocol` before `libvirt-adapter`. `EXPOSE 3102 3443 3444`.
+- `docker-bake.hcl` has `host-agent` in its matrix.
+- `check-compose-wiring.mjs` checks the two published ports of `rebroid`, the host agent's service, profile, image and mounts, `REBROID_AGENT_PORT`. Production still mounts no libvirt directory into `rebroid`.
 
 **CI and release**
 
-- `checks.yml`: `image-host-agent.output=type=cacheonly` in `release-images`, and the comments that count images. The libvirt and console jobs run in `@rebroid/libvirt-adapter`; change `scripts/test-libvirt-adapter.mjs:54`, `scripts/test-console-integration.mjs:28` and the job's `context` and `file`. The harness runs `virsh` through `docker exec` or the RPC client instead of SSH.
-- `.github/dependabot.yml`: `/apps/host-agent`. `SECURITY.md:36` and `CONTRIBUTING.md:307`: the new image, whose first GHCR publish a person makes public.
-- `knip.json`, `turbo.json` and the root scripts: the new workspaces (step 0).
+- `checks.yml` builds the image with the others. The libvirt and console jobs run in `@rebroid/libvirt-adapter`; the daemon image of the console suite has an sshd for the SSH hosts.
+- A person makes the package public after its first publish to GHCR.
 
-**Docs**: `deployment.md` (add a host, port 3444, proxy, SELinux; the SSH part goes), `configuration.md` (the three variables, the agent's five, and the missing `LIBVIRT_*` ones), `operations.md` (update, new command, a host that stays unreachable, a refused second agent, moving an instance; after a restore: hosts enrolled again or added since the backup need a new command or adding, removed ones removing; a lost keyring or a leaked backup: the remedy of section C), `user-guide.md:65-69`, `compatibility.md`, `SECURITY.md` (the table of section C in short), `GLOSSARY.md` (Agent; Host without SSH), `CONTRIBUTING.md` (packages, tests), `AGENTS.md` (when code becomes a package, and that `libvirt-rpc` has no transport subpaths any more), ADRs 0003, 0006 and 0007 (their parts about SSH), `libvirt-rpc/README.md`, `CHANGELOG.md`. Several have uncommitted edits: build on them.
+**Docs.** For operators: `deployment.md` (hosts, port 3444, proxy, SELinux, offline hosts), `configuration.md`, `operations.md` (update and replace an agent, an unreachable host, moving Rebroid, after a restore, a lost keyring or a leaked backup), `user-guide.md`, `compatibility.md`, `SECURITY.md`. For developers: `CONTRIBUTING.md`, `AGENTS.md`, `GLOSSARY.md`, ADRs 0003, 0005, 0006, 0007 and 0010.
 
-## H. Work packages
+## H. Tests
 
-| # | Package | Owns | Starts |
-| --- | --- | --- | --- |
-| 0 | Move | everything in section A, all root configuration (below) | first, one person |
-| 1 | Adapter | `packages/libvirt-adapter`, `packages/libvirt-rpc`, `scripts/test-libvirt-adapter.mjs`, `scripts/test-console-integration.mjs` | after 0 |
-| 2 | Protocol, agent, image | `packages/agent-protocol/src`, `apps/host-agent/{src,Dockerfile}`, `deploy/**` (compose files, `docker-bake.hcl`, app `Dockerfile`), `.github/**`, `scripts/check-compose-wiring.mjs` | after 0 |
-| 3 | Orchestrator | `O/**`, `packages/orchestrator-contracts`, `docs/configuration.md`, `apps/orchestrator/.env.example` | after 0; the loopback tests after 1 and 2 |
-| 4 | Web | `apps/web/**`, `docs/user-guide.md` | at once, against the shapes of D |
-| 5 | Close | the other docs, `AGENTS.md`, `SECURITY.md`, ADRs 0003, 0006 and 0007, `CHANGELOG.md`, the end-to-end run | after 1–4 |
+What the suites prove, by part.
 
-### 0. Move (owner of package 1)
-
-- The three workspaces with manifests, tsconfigs, lint and test configuration, and the lockfile. `knip.json`, `turbo.json` (a `#test` entry that depends on `build` for each package tested from `dist`), `package.json` scripts, `.dependency-cruiser.cjs` and `scripts/check-package-boundaries.mjs`. Nobody else edits these files.
-- `AP/`: `types.ts` with every type of section B, `limits.ts`, and the exported functions as stubs that throw. Packages 1 and 3 compile against them.
-- `AD/operations/libvirt-operations.ts` with the `kind` of every method, and `routedLibvirtPorts` built from it. Package 1 adds the schemas and deadlines to the same record.
-- The move with its test support, the import rewrite in `VM/`, `O/config` and `O/security-audit`, the SSH deletions, the contract changes and the import rules.
-
-The orchestrator then runs only the local host; host REST keeps `GET`, `PATCH`, `DELETE` and `resources`; the state and kind enums already have their final values. The migration is not registered yet: until package 3 does that, the entity ignores the old columns. The factory answers `null` for a host that is not local, so a stored SSH host is listed as an agent host that is `not-enrolled` (or `disabled`), and its calls fail with `HostUnavailable`. The generated contract in `packages/orchestrator-contracts` follows these routes; package 3 adds the two missing ones.
-
-*Accept:* typecheck, lint, `pnpm boundaries`, `packages:check`, `libvirt-rpc:check`, knip, orchestrator and adapter tests pass, and the integration files compile. Nothing but migrations and dockerode's dependency still names the SSH transport.
-
-### 1. Adapter
-
-Lanes and `callsAnswered`; `args`, `results` and deadlines in `AD/operations`; `createRemoteLibvirt`, `libvirtAgentService`; the split of `remove`; the byte count in `writeVolume` and its use of `long`. `createRemoteLibvirt` is tested against a fake `AgentAccess`.
-
-*Accept:*
+### Adapter
 
 - A fake daemon that never answers one machine: reads, changes and `forceOff` of nine others finish within their deadlines; the hung machine holds one slot per lane, also after its callers timed out; with uploads running there are at most 17 waiting calls and never 5 on one connection.
 - On that machine, `forceOff` and `remove` with `forceOff` succeed while a change hangs.
@@ -956,28 +1018,30 @@ Lanes and `callsAnswered`; `args`, `results` and deadlines in `AD/operations`; `
 - `routedLibvirtPorts` covers every method.
 - The feed: a change between the parts of a snapshot reaches the listener; an end line with an error, a second `resynced` and a lost link each reject the pending snapshot.
 - Upload with too few bytes, too many bytes and a reset leaves no volume.
-- The integration and console suites pass against the real daemon.
+- The contract suites run on `InMemoryLibvirt`, the console one for a local and an SSH host, and in containers on a real daemon. The console suite also runs over the daemon's own sshd.
+- The three SSH parts: the transport against an in-process `ssh2` server, at most 3 logins at once, and `ssh2` absent from what the root, `/contracts` and the agent load.
 
-### 2. Protocol, agent, image
+### Protocol and agent
 
-*Accept (`node --test`, real TLS sockets on loopback):*
+With `node --test` and real TLS sockets on loopback:
 
 - `x509.spec`: Node's `X509Certificate` reads every profile, `verify` and `checkIssued` hold, and a real TLS 1.3 handshake succeeds in both directions. Dates before and after 2050.
 - Refused: no certificate, no ALPN value, another authority, a forged signature, a wrong key for the id, two SANs, an unknown or not accepted host, an agent certificate used as the server, a pushed stream.
 - 40 idle anonymous connections do not keep an agent out; an enrolment without a line ends after 5 s.
 - Enrolment: happy path, wrong fingerprint (nothing sent), expired, spent with another key, repeated with the same key after a lost reply, a claimed key used 11 minutes after the expiry (refused), a second token that ends the first claim, new token while the old agent stays connected until the switch.
 - `streams` without `calls`, or with another `instance`, is refused; it closes with its `calls` session. The same process reconnecting replaces its old session at once. A clone is refused with `duplicate` and its address is reported.
+- A new agent: its hello and the host's check come before the promotion. One that is incompatible, does not reach libvirt or runs on another host than the SSH host leaves the old agent, or SSH, in place.
 - Calls: abort resets a read but not a change, deadline, 404, 400, 422, oversized input and result, link lost during a call, 200 calls at once.
-- **A hostile agent**: the largest allowed reply of `{},`, 64 replies that never end, endless snapshots, a flood of changes. The event loop is never blocked for more than 500 ms, memory stays bounded, a second agent's calls keep working, and the host stays out for 60 s.
+- **A hostile agent**: the largest allowed reply of `{},`, 64 replies that never end, endless snapshots, a flood of changes, also across connections, and floods of GOAWAY, WINDOW_UPDATE and ALTSVC frames. The event loop is never blocked for more than 500 ms, memory stays bounded, a second agent's calls keep working, and the host stays out for 60 s.
 - Upload: 100 MiB at 60 ms simulated delay above 10 MB/s. A duplex stream answers a small message in less than 150 ms while that upload runs. A paused stream does not stop the others; a reset is seen on both ends.
+- The connections of one network do not keep an agent out, and a flood before the `hello` does not block the host.
 - Feed with a slow reader. Dead peer noticed within 25 s.
+- An agent is back within seconds after the orchestrator closed its link and listens again.
 - The agent: identity file mode 0600 and atomic, spent token after a restart, exit code 78, stop waits for a running change. A log capture over all of this holds no token, key, `instance` or XML.
-- `docker buildx bake --print release` lists the image; the wiring check passes.
 
-### 3. Orchestrator
+### Orchestrator
 
-*Accept:*
-
+- The product path without a hypervisor, `O/libvirt/agent-process.spec.ts`: the real `LibvirtModule` with a database file issues a token, and the built agent, started from `apps/host-agent/dist` with a `FakeDaemon` on a Unix socket, enrols, serves a snapshot, survives a cut connection and an orchestrator restart (back in under 8 s, and never refused), and is refused after its host is removed. A stop waits for a running change; a second signal does not. An SSH host connected to a real SSH server on loopback is taken over by its agent. `turbo.json` builds the agent before the orchestrator's tests.
 - Migration up and down on a database with a local and an SSH host: ids, names and timestamps stay; `down` gives the byte-identical older schema. `orchestrator-migrations.spec` and the released-migrations check pass.
 - `O/libvirt/testing/agent-loopback.ts` starts a real authority, one `createAgentLink` and one `runAgent` per host over mTLS on 127.0.0.1:
 
@@ -999,47 +1063,32 @@ Lanes and `callsAnswered`; `args`, `results` and deadlines in `AD/operations`; `
 - Through the same loopback, one test each for `apply`, `create`, `setMemoryLimits` with absent and `null` values, `setVcpus` failing as a real `MachineTuningInputError`, and an upload.
 - The read model keeps its last state while the link is cut and is fresh after `restore`. A stats sample from an agent whose clock is an hour off counts as fresh.
 - A host that reports a machine with an unknown state leaves the lists of the other hosts intact.
-- `VirtualMachineLifecycleService`: a force-off runs while another change of the same machine hangs, a deletion with `forceOff` does too, a restore still refuses both, and an overlapping start leaves the open-machine claim right.
+- `VirtualMachineLifecycleService`: a force-off runs while another change of the same machine hangs, a deletion with `forceOff` does too, also when libvirt answers no read of that machine, a restore still refuses both, and an overlapping start leaves the open-machine claim right.
 - Creating a machine whose reply is lost keeps the address and the owner record. When the machine never appears, both are released after the create's deadline, and the owner can create again.
 - A copy of a running machine's disk is refused when another host has a shut-off machine with the same UUID.
 - The listener: closed without agent hosts, closed again after the last one is removed, port in use does not stop the boot.
 - The authority: no keyring gives 503, a keyring that cannot open it gives `agent-link-unavailable`, and a new token then replaces it and leaves host ids and owners in place. Removing the last agent host clears the keyring guard.
 - Restore clears open tokens, keeps `keyHash` and lists the agent hosts.
-- OpenAPI regenerated and `openapi:check` passes.
 
-### 4. Web
+### Web
 
-*Accept:* specs for the dialog (prefill, both steps, expiry, connected with host name and address, command gone after close), the host page (each state, a refused duplicate, confirmation before a new command), the grid, the restore dialog with agent hosts, and **Force off** while another action is pending; en and pl have the same keys; skeleton previews updated; checked by hand in Firefox on desktop and phone width; audit records written without the command.
+Specs for the add dialog in both connections (prefill, steps, expiry, connected with host name and address, command gone after close), the switch to an agent, the host page of each kind (each state, a refused duplicate, confirmation before a new command, a changed host key), the grid, the restore dialog with agent hosts, and **Force off** while another action is pending. English and Polish have the same keys. Audit records are written without the command.
 
-### 5. Close
+### Not covered by a suite
 
-End-to-end on a real host: add it, copy the command, see it connect; list, detail, console, upload, snapshot; restart the agent, the orchestrator and libvirtd in turn; enrol again; run the command with an image tag that does not exist and see the old agent stay; stop a QEMU process with SIGSTOP and force that machine off; remove the host. Then measure the reads of the ADR's table again and record them there. Run `pnpm check` and the two integration scripts.
+End-to-end on a real host: add it, copy the command, see it connect; list, detail, console, upload, snapshot; restart the agent, the orchestrator and libvirtd in turn; enrol again; run the command with an image tag that does not exist and see the old agent stay; stop a QEMU process with SIGSTOP and force that machine off; remove the host. Do the add, console and switch steps with an SSH host as well. Then measure the reads of the ADR's table again and record them there.
 
 ## I. Left out of part one
 
 - Docker, the firewall, ADB and media on remote hosts, and the split agent processes they need.
 - Definitions, tuning, storage and pending changes as pushed state; they cost one round trip.
 - Resuming consoles or uploads after a lost link; volume download.
+- An agent host that goes back to SSH, and new host features over SSH.
 - Certificate renewal; rotating a working authority from the web; changing an agent's key without a new token; several addresses per agent.
 - Machines that hold a full lane as a notice on the host page: they are in the agent's log.
-- A snapshot without its pools while storage does not answer: the whole snapshot fails then, as today.
+- A snapshot without its pools while storage does not answer: the whole snapshot fails then.
 - Agent updates from the web; a package or systemd unit instead of the container; arm64.
 - The local host in its own container.
 - An expected-run argument on `reboot`, `reset`, `shutdown` and `forceOff`.
 - A local policy file on the agent.
-- Moving the pages to `/admin/hosts` (step 4 of the redesign).
-
-## J. SSH hosts stay, not recommended
-
-Decided on 2026-12-22, after the sections above were written. Where they say that SSH goes, this section wins.
-
-A host has one of three kinds: `local`, `agent` or `ssh`. The agent is the default and the recommended way. SSH stays for hosts where no agent can run, and the web says it is not recommended.
-
-- **One adapter.** An SSH host is `createLocalLibvirt` in the orchestrator with an SSH `transport` and an SSH way to open console sockets. Lanes, ports, events and contracts are the same. There is no second implementation of any operation.
-- **SSH code is an entry point of its own:** `@rebroid/libvirt-rpc/ssh` as before, and `@rebroid/libvirt-adapter/ssh` with the transport and the console sessions. The package root, `/contracts` and the agent never load it or `ssh2`. An import rule keeps it so: only `O/libvirt` imports it.
-- **What returns, from `git show 7f4c26f2e:<old path>`,** adapted to the new structure: the SSH transport, console sessions, key generation and sealing, host key pins and their confirmation, authorized key line, re-key, reconnect, the state `host-key-changed` with its reasons, `console_forwarding_refused`, the console status of SSH hosts, the three security audit checks, the REST routes and web parts for keys, and all of their tests and the SSH integration test. Not `poolSize`: lanes replace it.
-- **Database.** The migration keeps `ssh` rows and their columns as they are, drops `poolSize`, allows the three kinds and adds the two agent tables. No host is converted. The keyring guard covers sealed SSH keys and the agent authority.
-- **From SSH to an agent.** An enrolment command can be created for an SSH host too. The host stays on SSH until the first `calls` connection of the new key; that promotion makes it an `agent` host and clears its SSH columns, in one transaction. Its id stays, and with it owners, tags and notes. An `agent` host does not become an SSH host.
-- **REST.** `POST /` takes `{ kind: 'agent', name, address }` or `{ kind: 'ssh', name, address, port?, username, hostKeyFingerprint? }`, and answers with an enrolment or a public key. `HostDto` gets `ssh: HostSshDto | null` beside `agent`. `PATCH` accepts the SSH fields for an SSH host only. `public-key`, `rekey`, `reconnect` and `accept-host-key` answer 422 for other kinds.
-- **Web.** The add dialog starts with the connection: **Agent**, selected, and **SSH**, whose description says: "Not recommended. Slower, and some features need an agent." An SSH host's page shows the same in a `Notice` with the secondary button **Switch to an agent**, which leads to the enrolment command. The grid shows the kind.
-- **New host features may be agent only.** SSH keeps what it does today and gets fixes, but later work such as containers on other hosts and remote desktop relays does not have to support it. Such a feature answers `Unsupported` for an SSH host.
+- Moving the pages to `/admin/hosts` (step 2 of the redesign).

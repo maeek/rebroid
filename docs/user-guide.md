@@ -63,11 +63,13 @@ Opening the viewer does not wake the screen or sync the clipboard. If the device
 
 ## Virtual machines
 
-An administrator first turns on virtual machines under **Administration → Features & integrations → Feature management**. Until it is on, no virtual machine pages appear. Then add a host: the libvirt server that runs them.
+An administrator first turns on virtual machines under **Administration → Features & integrations → Feature management**. Until it is on, no virtual machine pages appear. Then add a host: the libvirt server that runs them. [Virtual machine hosts](deployment.md#virtual-machine-hosts) lists what a host needs.
 
-1. Open **Administration → Virtual machines → Hosts** and choose **Add host**. Enter its address and SSH user.
-2. Copy the public key Rebroid shows and authorize it for that user on the host. Rebroid pins the host's key the first time it connects and asks you to confirm its fingerprint.
+1. Open **Administration → Virtual machines → Hosts** and choose **Add host**. Keep **Agent** selected, then enter a name and the address at which the host reaches Rebroid.
+2. Run the command Rebroid shows on the host. It starts the Rebroid agent in Docker, works once and expires after the time shown. The dialog names the host and its address as soon as the agent connects. **New enrolment command** on the host's **Settings** page creates another command.
 3. Machines on the host appear on **Machines** next to your devices. Open one to see its console, details and activity.
+
+**Hosts over SSH.** For a host where the agent cannot run, choose **SSH** in the same dialog. It is not recommended: it is slower, and some features need an agent. Enter the host's address and SSH user, then run the command Rebroid shows as that user. It adds Rebroid's key to the host. Rebroid remembers the host's own key the first time it connects. If that key changes later, Rebroid stops connecting until you accept the new key on the host's page. To move the host to an agent, choose **Switch to an agent** on its page and run the command on the host. The host stays on SSH until the agent connects, and its machines keep their owners, tags and notes.
 
 **Editing hardware.** Open a machine’s **Devices** page and choose **Add device** as an administrator. Choose a device, fill in its settings and review the XML for additional options. For USB, PCI and mediated devices, select a device discovered on the host or enter the identifiers manually. Check that the host can spare a physical device before assigning it. For storage, choose an existing pool volume or enter a host file path. Apply saves the whole draft together. Running machines pick up changes after a full shutdown and start. If another administrator changes the definition, reload and reapply your edits.
 
