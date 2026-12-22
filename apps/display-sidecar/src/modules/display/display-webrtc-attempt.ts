@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   ConflictException,
+  HttpException,
   Logger,
   ServiceUnavailableException,
 } from "@nestjs/common";
@@ -14,6 +15,7 @@ import type {
   ScrcpyMediaSink,
   ScrcpyStreamAttachment,
   ScrcpyVideoBootstrap,
+  SharedStreamProfile,
 } from "../scrcpy/scrcpy.types";
 import type { DisplayControlService } from "./display-control.service";
 import { displayControlError } from "./display-control-response";
@@ -118,6 +120,7 @@ export class DisplayWebrtcAttempt {
   private readonly attemptId = randomUUID();
   private failureStage: WebrtcTerminationReason = "source_bootstrap_failed";
   private sourceAttemptId?: string;
+  private sharedProfile?: SharedStreamProfile;
 
   constructor(private readonly options: WebrtcAttemptOptions) {}
 
@@ -142,6 +145,7 @@ export class DisplayWebrtcAttempt {
         new ScrcpyBootstrapSink(),
       );
       this.sourceAttemptId = bootstrapAttachment.sourceAttemptId;
+      this.sharedProfile = bootstrapAttachment.sharedProfile;
       const [bootstrap] = await awaitAttempt(
         Promise.all([
           bootstrapAttachment.awaitVideoBootstrap(),
@@ -187,17 +191,30 @@ export class DisplayWebrtcAttempt {
         negotiatedProfile,
       );
     } catch (error) {
-      const failure =
-        error instanceof ScrcpyVideoBootstrapTimeoutError
-          ? new ServiceUnavailableException({
-              statusCode: 503,
-              code: "display_video_bootstrap_timeout",
-              message: error.message,
-            })
-          : error;
+      const failure = this.offerFailure(error);
       this.stop(failure, this.failureStage);
       throw failure;
     }
+  }
+
+  /** Gives the viewer a code when WebRTC itself failed or the video did not start. */
+  private offerFailure(error: unknown) {
+    let code: string;
+    if (error instanceof ScrcpyVideoBootstrapTimeoutError)
+      code = "display_video_bootstrap_timeout";
+    else if (
+      (this.failureStage === "bridge_start_failed" ||
+        this.failureStage === "signaling_failed") &&
+      error instanceof Error &&
+      (!(error instanceof HttpException) || error.getStatus() === 503)
+    )
+      code = "display_webrtc_bridge_failed";
+    else return error;
+    return new ServiceUnavailableException({
+      statusCode: 503,
+      code,
+      message: error.message,
+    });
   }
 
   stop(
@@ -496,6 +513,8 @@ export class DisplayWebrtcAttempt {
         height: bootstrap.height,
         actualEncoder: bootstrap.actualEncoder,
       });
+      if (this.sharedProfile)
+        sink.sendStatus({ type: "profile-shared", ...this.sharedProfile });
       settleInBackground(
         "WebRTC media consumer close",
         attachment.closed.then(() => {

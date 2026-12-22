@@ -21,14 +21,23 @@ import type { ViewerStreamStatus } from '@rebroid/core/android/viewer-stream'
 
 const streamStatusKey = (status: ViewerStreamStatus) => {
   if (status.code === 'audio-disabled') return 'audioDisabled'
+  if (status.code === 'transport-fallback') return 'websocketFallback'
+  if (status.code === 'profile-shared') return 'sharedStream'
   if (status.code === 'reconnecting') return 'reconnecting'
   if (status.code === 'video-stalled') return 'recovering'
   return 'issue'
 }
 
+const streamStatusDetailKey = (status: ViewerStreamStatus) => {
+  if (status.code === 'transport-fallback') return 'websocketFallbackDescription'
+  if (status.code === 'profile-shared') return 'sharedStreamDescription'
+  return null
+}
+
 export const StreamStatusIndicator = ({ status }: { status: ViewerStreamStatus }) => {
   const t = useTranslations('viewer.surface.streamStatus')
   const isInfo = status.severity === 'info'
+  const detailKey = streamStatusDetailKey(status)
   const Icon = isInfo ? IconInfoCircle : IconAlertTriangle
 
   return (
@@ -45,7 +54,7 @@ export const StreamStatusIndicator = ({ status }: { status: ViewerStreamStatus }
           <span className='max-w-28 truncate'>{t(streamStatusKey(status))}</span>
         </span>
       </TooltipTrigger>
-      <TooltipContent>{status.message}</TooltipContent>
+      <TooltipContent>{detailKey ? t(detailKey) : status.message}</TooltipContent>
     </Tooltip>
   )
 }

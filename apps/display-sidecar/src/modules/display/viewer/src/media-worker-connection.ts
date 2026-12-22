@@ -14,6 +14,7 @@ import { emitMetrics } from "./media-worker-metrics.js";
 import { closePresentationQueue } from "./media-worker-presentation.js";
 import type { ReconnectCause } from "./media-worker-protocol.js";
 import { armFirstFrameTimer } from "./media-worker-renderer-recovery.js";
+import { reconnectDelayMs } from "./reconnect-delay.js";
 import {
   closeVideoDecoder,
   forgetVideoConfiguration,
@@ -22,7 +23,6 @@ import {
 
 const heartbeatTimeoutMs = 15_000;
 const metricsIntervalMs = 1_000;
-const maxProfileConflictRetries = 3;
 
 function clearHeartbeatTimer(context: MediaWorkerContext): void {
   const { connection } = context;
@@ -67,11 +67,13 @@ function resetConsumerState(context: MediaWorkerContext): void {
   connection.hasFrameInGeneration = false;
   connection.lastSequences = new Map();
   connection.lastResyncRequestAt = 0;
+  clearTimeout(connection.receivedReportTimer);
+  connection.receivedReportTimer = 0;
+  connection.receivedReportAt = 0;
   stats.intervalMetrics.resetArrivalTiming();
   stats.highestReceivedSequence = undefined;
   stats.highestDecodedSequence = undefined;
   stats.highestPresentedSequence = undefined;
-  context.video.mseRecoveryCount = 0;
   audio.discontinuityPending = true;
   resetAudioTimeline(context);
   closePresentationQueue(context);
@@ -111,7 +113,7 @@ export function reconnect(
   }
   context.stats.reconnectCount += 1;
   retireSocket(context, 4000, cause.detail.slice(0, 120));
-  const delayMs = Math.min(300 * 2 ** connection.reconnectAttempt, 2_500);
+  const delayMs = reconnectDelayMs(connection.reconnectAttempt);
   connection.reconnectAttempt += 1;
   context.post({ type: "reconnecting", cause, delayMs });
   connection.reconnectTimer = setTimeout(() => {
@@ -157,20 +159,6 @@ function handleSocketClose(
     context.post({ type: "session-expired" });
     return;
   }
-  if (
-    event.code === 4409 &&
-    connection.profileConflictRetries >= maxProfileConflictRetries
-  ) {
-    stopConsumer(context, "display profile in use");
-    context.post({
-      type: "fatal",
-      message: "This display is already streaming with different settings.",
-      closeCode: event.code,
-    });
-    return;
-  }
-  connection.profileConflictRetries =
-    event.code === 4409 ? connection.profileConflictRetries + 1 : 0;
   reconnect(context, {
     initiator: "transport",
     category: "socket",
@@ -247,7 +235,6 @@ export function stopConsumer(
   clearTimeout(connection.reconnectTimer);
   connection.reconnectTimer = 0;
   connection.reconnectAttempt = 0;
-  connection.profileConflictRetries = 0;
   clearInterval(connection.metricsTimer);
   connection.metricsTimer = 0;
   retireSocket(context, 1000, reason);

@@ -36,7 +36,7 @@ Run each listener of a close or abort fan-out through `isolate` from [fault-isol
 
 ## Protected scrcpy lifecycle
 
-ADB commands, listener registration, socket acquisition (video, then audio, then control), process launch, retry and cleanup are order-sensitive. Do not reorder or merge these steps for style. A consumer disconnect releases only its own transport and must not stop the source's ADB connection or scrcpy process.
+ADB commands, listener registration, socket acquisition (video, then audio, then control), process launch, retry and cleanup are order-sensitive. Do not reorder or merge these steps for style. A consumer disconnect releases only its own transport and must not stop the source's ADB connection or scrcpy process. The source stops 30 seconds after its last consumer left. It also restarts 5 seconds after the last consumer that asked for its bitrate and sound left while others still watch: it closes, and the first remaining viewer to reconnect opens a new source with its own settings. A virtual display is exempt, because closing it moves its apps.
 
 Each capture attempt uploads a temporary scrcpy JAR to `/data/local/tmp` with a signed `rebroid-scrcpy-*` name; the sidecar removes it when the source stops, and the broker cleans up leftovers when a device is verified again.
 
@@ -52,7 +52,7 @@ Use a native Linux host with a rootful engine and binder support. Record the hos
 | Transport | WebRTC and WebSocket, in Chromium and Firefox, directly and through the edge.                                                                                                          |
 | Media     | Video with audio on and off; audible output; toggling and reopening.                                                                                                                   |
 | Input     | Touch, keyboard (including non-ASCII text), clipboard, scrolling, pinch, ADB fallback.                                                                                                 |
-| Lifecycle | Two viewers on one device, closing one, closing the last and waiting out the 30-second grace period, failed startup, unplugging during capture, ADB server restart, broker recreation. |
+| Lifecycle | Two viewers on one device, closing one, closing the one whose settings the stream uses, closing the last and waiting out the 30-second grace period, failed startup, unplugging during capture, ADB server restart, broker recreation. |
 | Cleanup   | No new `/data/local/tmp/rebroid-scrcpy-*.jar` files remain after the scenarios above.                                                                                                  |
 | Access    | Revoking permissions or the account session during a stream ends control and media.                                                                                                    |
 | Rotation  | Portrait to landscape and back keeps touch mapping correct on each transport.                                                                                                          |

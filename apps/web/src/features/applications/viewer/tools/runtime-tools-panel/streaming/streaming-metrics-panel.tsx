@@ -35,6 +35,11 @@ const useMetricValue = () => {
   return (value: number | undefined, digits = 0) => formatMetric(locale, value, digits)
 }
 
+const transportNames: Record<ViewerStreamMetricsV4['transport'], string> = {
+  webrtc: 'WebRTC',
+  websocket: 'WebSocket'
+}
+
 const statusBadgeVariants: Record<StreamStatus, BadgeProps['variant']> = {
   live: 'success',
   idle: 'neutral',
@@ -62,6 +67,33 @@ const StatusDescription = ({ status, quietFrameShown }: { status: StreamStatus; 
   else if (status === 'waiting') text = t('waiting')
   else text = t('live')
   return <p className='text-xs text-foreground-muted touch:text-sm/5'>{text}</p>
+}
+
+/** What this viewer gets instead of its own settings: another transport, or another viewer's stream. */
+const ConnectionNotices = ({ metrics }: { metrics: ViewerStreamMetricsV4 }) => {
+  const t = useTranslations('viewer.streaming.connection')
+  const format = useFormatter()
+  const { transportFallback, sharedProfile, effectiveProfile } = metrics
+  return (
+    <>
+      {transportFallback ? (
+        <Notice
+          tone='info'
+          title={t('fallbackTitle')}
+          description={t(`fallback.${transportFallback}`)}
+        />
+      ) : null}
+      {sharedProfile ? (
+        <Notice
+          tone='info'
+          title={t('sharedTitle')}
+          description={t(effectiveProfile.audio ? 'sharedWithSound' : 'sharedWithoutSound', {
+            bitrate: format.number(effectiveProfile.bitrate / 1_000_000)
+          })}
+        />
+      ) : null}
+    </>
+  )
 }
 
 const Stat = ({ label, value, unit, note }: { label: string; value: string; unit?: string; note?: string }) => (
@@ -360,15 +392,19 @@ export const StreamingMetricsPanel = ({
           >
             {t('health.title')}
           </h3>
-          <Badge
-            variant={statusBadgeVariants[status]}
-            aria-live='polite'
-          >
-            {t(`status.${status}`)}
-          </Badge>
+          <div className='flex items-center gap-1.5'>
+            {metrics ? <Badge variant='neutral'>{transportNames[metrics.transport]}</Badge> : null}
+            <Badge
+              variant={statusBadgeVariants[status]}
+              aria-live='polite'
+            >
+              {t(`status.${status}`)}
+            </Badge>
+          </div>
         </div>
         {displaySelector}
       </div>
+      {metrics ? <ConnectionNotices metrics={metrics} /> : null}
       {metrics ? (
         <StatusDescription
           status={status}

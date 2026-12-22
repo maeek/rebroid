@@ -118,6 +118,8 @@ export class DisplayWebrtcService implements OnModuleDestroy {
     signal?.throwIfAborted();
 
     const sourceOptions = this.sourceOptions(options, session);
+    await this.scrcpy.awaitProfileChange(sourceOptions);
+    signal?.throwIfAborted();
     const viewerId = options.headers[viewerIdHeader];
     if (
       viewerId !== undefined &&

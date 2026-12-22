@@ -122,6 +122,11 @@ describe('display viewer stream metrics messages', () => {
       expect(isDisplayViewerStreamMetrics({ ...message, [field]: Infinity })).toBe(false)
     }
     expect(isDisplayViewerStreamMetrics({ ...message, fps: 60 })).toBe(false)
+    expect(isDisplayViewerStreamMetrics({ ...message, transportFallback: 'connection', sharedProfile: true })).toBe(
+      true
+    )
+    expect(isDisplayViewerStreamMetrics({ ...message, transportFallback: 'unknown' })).toBe(false)
+    expect(isDisplayViewerStreamMetrics({ ...message, sharedProfile: 'yes' })).toBe(false)
     expect(isDisplayViewerStreamMetrics({ ...message, consumerAttemptId: 4 })).toBe(false)
     expect(isDisplayViewerStreamMetrics({ ...message, frameAcknowledgement: 'unknown' })).toBe(false)
     expect(isDisplayViewerStreamMetrics({ ...message, frameAcknowledgement: 'toString' })).toBe(false)

@@ -60,6 +60,7 @@ test("incompatible codec closes the peer and fences retired controls", async (t)
       detachedBootstrap += 1;
     },
     requestVideoReset: () => false,
+    sharedProfile: { bitrate: 16_000_000, audio: true },
     awaitVideoBootstrap: async () => bootstrap,
   };
   const bootstrap: ScrcpyVideoBootstrap = {
@@ -152,6 +153,10 @@ test("incompatible codec closes the peer and fences retired controls", async (t)
       (reply) => (reply as Record<string, unknown>).type === "webrtc-profile",
     ) as Record<string, unknown>;
     assert.equal(profile.sourceAttemptId, "source");
+    // Follows the profile, which starts a new connection for the viewer.
+    assert.deepEqual(replies.slice(replies.indexOf(profile) + 1), [
+      { type: "profile-shared", bitrate: 16_000_000, audio: true },
+    ]);
     assert.match(String(profile.consumerAttemptId), /^[0-9a-f-]{36}$/);
     assert.equal(detachedBootstrap, 1);
 

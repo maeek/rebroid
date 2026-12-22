@@ -175,12 +175,15 @@
       "audioDisabled": "Audio disabled",
       "reconnecting": "Reconnecting…",
       "recovering": "Stream recovering",
-      "issue": "Stream issue"
+      "issue": "Stream issue",
+      "websocketFallback": "WebSocket",
+      "websocketFallbackDescription": "WebRTC is not available for this display. The stream uses WebSocket.",
+      "sharedStream": "Shared stream",
+      "sharedStreamDescription": "Another viewer started this stream. Its bitrate and sound settings apply."
     },
     "overlay": {
       "interrupted": "The connection to the device screen was interrupted.",
       "willResume": "The live display will resume when the connection returns.",
-      "h264Incompatible": "The device and browser could not agree on an H.264 profile. Choose WebSocket in Streaming settings to view the screen.",
       "reconnecting": "Reconnecting…",
       "paused": "Live display paused"
     }
@@ -531,6 +534,16 @@
       "no-data": "No recent samples"
     },
     "sampleAt": "At {time}",
+    "connection": {
+      "fallbackTitle": "Streaming over WebSocket",
+      "fallback": {
+        "connection": "WebRTC delivered no video from this server. The viewer tries it again later.",
+        "codec": "This browser cannot play the video format of this device over WebRTC."
+      },
+      "sharedTitle": "Joined a running stream",
+      "sharedWithSound": "Another viewer started it, and its settings apply: {bitrate} Mbps, with sound.",
+      "sharedWithoutSound": "Another viewer started it, and its settings apply: {bitrate} Mbps, without sound."
+    },
     "health": {
       "title": "Stream health",
       "stalledTitle": "Video stalled",
@@ -632,7 +645,7 @@
     "players": {
       "webcodecs": {
         "label": "Native low latency",
-        "description": "WebRTC native video with optimized Chromium WebCodecs and Firefox MediaSource fallback."
+        "description": "WebRTC native video. Over WebSocket: WebCodecs, or MediaSource in browsers without it."
       },
       "unavailable": {
         "notReady": "Browser APIs are not available yet.",

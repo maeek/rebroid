@@ -25,6 +25,7 @@ const videoIngressLimits = {
   frames: 8,
   ageMs: 150,
 };
+const receivedReportIntervalMs = 200;
 const audioIngressLimits = { bytes: 256 * 1024, frames: 8, ageMs: 150 };
 
 export function handleMediaError(
@@ -102,6 +103,31 @@ function validateSequence(
   return frame.sequence === (previous + 1) >>> 0;
 }
 
+/** Tells the relay how far this viewer has received, so it can skip ahead. */
+function reportReceivedVideo(context: MediaWorkerContext): void {
+  const { connection } = context;
+  const waitMs =
+    connection.receivedReportAt + receivedReportIntervalMs - performance.now();
+  if (connection.receivedReportAt && waitMs > 0) {
+    connection.receivedReportTimer ||= setTimeout(() => {
+      connection.receivedReportTimer = 0;
+      reportReceivedVideo(context);
+    }, waitMs) as unknown as number;
+    return;
+  }
+  clearTimeout(connection.receivedReportTimer);
+  connection.receivedReportTimer = 0;
+  connection.receivedReportAt = performance.now();
+  if (connection.ws?.readyState === WebSocket.OPEN) {
+    connection.ws.send(
+      JSON.stringify({
+        type: "video-received",
+        sequence: connection.lastSequences.get("video"),
+      }),
+    );
+  }
+}
+
 export function handleBinary(
   context: MediaWorkerContext,
   data: ArrayBuffer,
@@ -112,6 +138,7 @@ export function handleBinary(
   const contiguous = validateSequence(context, frame);
   const receivedAt = performance.now();
   if (frame.kind === "video") {
+    reportReceivedVideo(context);
     receiveVideoFrame(context, frame, contiguous, receivedAt, connection);
     return;
   }

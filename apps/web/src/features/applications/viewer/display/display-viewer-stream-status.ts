@@ -12,6 +12,7 @@ import {
   viewerRendererBackends,
   viewerStreamStatusCodes,
   viewerStreamStatusSeverities,
+  viewerTransportFallbacks,
   type DisplaySizePresentation,
   type FrameAcknowledgementStatus,
   type ViewerFrameObservation
@@ -35,6 +36,7 @@ const statusSeverities = new Set<unknown>(viewerStreamStatusSeverities)
 const renderers = new Set<unknown>(viewerRendererBackends)
 const decoderPreferences = new Set<unknown>(viewerDecoderPreferences)
 const transports = new Set<unknown>(viewerTransports)
+const transportFallbacks = new Set<unknown>(viewerTransportFallbacks)
 
 type Check = (value: unknown) => boolean
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object'
@@ -111,6 +113,8 @@ export const isDisplayViewerStreamMetrics = (value: unknown): value is ViewerStr
   isViewerMessage(value, viewerMessageType.streamMetrics) &&
   value.version === 4 &&
   isTransport(value.transport) &&
+  optional(value.transportFallback, reason => transportFallbacks.has(reason)) &&
+  optional(value.sharedProfile, isBoolean) &&
   value.fps === undefined &&
   value.latencyMs === undefined &&
   optionalFields(value, optionalViewerStreamMetricFields, isFiniteNumber) &&

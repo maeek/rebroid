@@ -1,4 +1,11 @@
-import type { ViewerEffectiveProfile } from "@rebroid/core/android/viewer-stream";
+import {
+  viewerTransportFallbacks,
+  type ViewerEffectiveProfile,
+} from "@rebroid/core/android/viewer-stream";
+import {
+  forgetWebrtcUnreachable,
+  isWebrtcUnreachable,
+} from "./transport-fallback.js";
 import type { ViewerConfig, ViewerElements } from "./types.js";
 
 export const displayRequestPath = (path: string) =>
@@ -7,16 +14,31 @@ export const displayRequestPath = (path: string) =>
     ? `/external-display${path}`
     : path;
 
+function selectTransport(
+  params: URLSearchParams,
+): Pick<ViewerConfig, "transport" | "fallback"> {
+  if (document.body.dataset.webrtcDisabled === "true")
+    return { transport: "websocket" };
+  if (params.get("transport") === "websocket") {
+    const fallback = viewerTransportFallbacks.find(
+      (reason) => reason === params.get("fallback"),
+    );
+    // Choosing WebSocket by hand lets the next choice of WebRTC try again.
+    if (!fallback) forgetWebrtcUnreachable();
+    return { transport: "websocket", fallback };
+  }
+  if (isWebrtcUnreachable())
+    return { transport: "websocket", fallback: "connection" };
+  return { transport: "webrtc" };
+}
+
 export function readViewerConfig(): ViewerConfig {
   const params = new URLSearchParams(location.search);
   const sessionId = params.get("sessionId");
-  const useWebsocket =
-    document.body.dataset.webrtcDisabled === "true" ||
-    params.get("transport") === "websocket";
   return {
     params,
     sessionId,
-    transport: useWebsocket ? "websocket" : "webrtc",
+    ...selectTransport(params),
     audio: params.get("audio") === "1",
     streamDefaults: {
       codec: "h264",

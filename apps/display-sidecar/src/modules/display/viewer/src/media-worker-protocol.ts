@@ -25,6 +25,8 @@ export type WorkerInput =
       audioPort?: MessagePort;
       effectiveProfile: ViewerEffectiveProfile;
       renderer: "webcodecs" | "mse";
+      /** The page can play through MediaSource if WebCodecs has no decoder. */
+      mseFallback?: boolean;
       visible?: boolean;
       demand?: boolean;
       demandEpoch?: number;
@@ -47,7 +49,6 @@ export type WorkerInput =
       at: number;
     }
   | { type: "mse-resync"; reason: string; epoch: number }
-  | { type: "use-webcodecs-fallback"; epoch: number }
   | { type: "close" };
 
 export type WorkerOutput =
@@ -63,10 +64,9 @@ export type WorkerOutput =
     }
   | { type: "mse-reset"; epoch: number }
   | MseVideoFragmentMessage
-  | { type: "renderer-fallback"; reason: string }
   | { type: "reconnecting"; cause: ReconnectCause; delayMs: number }
   | { type: "session-expired" }
-  | { type: "fatal"; message: string; closeCode?: number };
+  | { type: "fatal"; message: string };
 
 export type MediaWorkerMessage = WorkerOutput & { demandEpoch: number };
 

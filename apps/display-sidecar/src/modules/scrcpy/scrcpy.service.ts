@@ -1,10 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  Logger,
-  OnModuleDestroy,
-  Optional,
-} from "@nestjs/common";
+import { Injectable, Logger, OnModuleDestroy, Optional } from "@nestjs/common";
 import { AdbService } from "../adb/adb.service";
 import { type ViewerCommand } from "@rebroid/core/android/viewer-control";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
@@ -30,7 +24,7 @@ import { ScrcpyStreamSessionRegistry } from "./scrcpy-stream-session-registry";
 import { ScrcpySourceRun } from "./scrcpy-source-run";
 import { ScrcpySourceStream } from "./scrcpy-source-stream";
 import { ScrcpyVideoResetWatchdog } from "./scrcpy-video-reset-watchdog";
-import { closeReason } from "../shared/fault-isolation";
+import { closeReason, settleInBackground } from "../shared/fault-isolation";
 import type {
   ScrcpyAttemptResult,
   ScrcpyStreamAttachment,
@@ -45,6 +39,10 @@ import type {
 
 const MINIMUM_SCRCPY_SERVER_MAJOR = 4;
 const SOURCE_IDLE_GRACE_MS = 30_000;
+const PROFILE_CHANGE_GRACE_MS = 1_000;
+const PROFILE_CHANGE_POLL_MS = 50;
+/** Longer than a viewer's pause between reconnects, so a short drop changes nothing. */
+const ABANDONED_PROFILE_GRACE_MS = 5_000;
 const VIDEO_RESET_MIN_INTERVAL_MS = 1_000;
 const SCRCPY_CONTROL_RESET_VIDEO = 17;
 
@@ -105,6 +103,32 @@ export class ScrcpyService implements OnModuleDestroy {
     };
   }
 
+  /**
+   * A viewer that reloads with new settings can arrive before its old
+   * connection closed. Gives the old one a moment to leave, so the source
+   * restarts with the new settings instead of keeping the old ones.
+   */
+  async awaitProfileChange(
+    options: Omit<ScrcpyStreamOptions, "sink">,
+  ): Promise<void> {
+    const deadline = Date.now() + PROFILE_CHANGE_GRACE_MS;
+    while (Date.now() < deadline) {
+      const source = this.sources.get(options.sessionId);
+      if (
+        !source ||
+        !this.wantsOtherProfile(options, source) ||
+        source.stream.consumerCount() === 0
+      )
+        return;
+      await this.delay(PROFILE_CHANGE_POLL_MS);
+    }
+  }
+
+  /**
+   * Joins the session's running stream or starts it. A session has one
+   * display and one encoder, so a viewer with other settings joins the
+   * stream as it runs while someone is watching it.
+   */
   attachStream(
     options: ScrcpyStreamOptions,
     mode: "bootstrap" | "media" = "media",
@@ -112,14 +136,11 @@ export class ScrcpyService implements OnModuleDestroy {
     this.assertCompatibleScrcpyServerVersion();
     const profileKey = this.streamProfileKey(options);
     let source = this.sources.get(options.sessionId);
-    if (source && source.profileKey !== profileKey) {
-      if (source.stream.consumerCount() > 0) {
-        throw new ConflictException({
-          statusCode: 409,
-          code: "display_profile_in_use",
-          message: "This display is already streaming with different settings.",
-        });
-      }
+    if (
+      source &&
+      source.profileKey !== profileKey &&
+      source.stream.consumerCount() === 0
+    ) {
       if (source.prewarmed) {
         this.logger.debug(
           `[scrcpy:${options.udid}:${options.sessionId}] pre-warmed capture replaced: the viewer asked for different settings`,
@@ -141,18 +162,78 @@ export class ScrcpyService implements OnModuleDestroy {
       );
     }
 
-    const { stream, compatibility } = source;
+    const { stream, compatibility, profile } = source;
     const attachment = stream.attach(options.sink, { mode });
+    const shared = this.wantsOtherProfile(options, source);
+    if (!shared) this.keepProfile(options, source, attachment);
     return {
       ...attachment,
+      ...(shared && {
+        sharedProfile: {
+          bitrate: profile.bitrate,
+          audio: profile.audio && options.audio,
+        },
+      }),
       awaitVideoBootstrap: async (timeoutMs) => {
         await compatibility;
         if (!stream.isOpen() || !options.sink.isOpen()) {
           throw new Error("scrcpy source closed before video bootstrap");
         }
-        return attachment.awaitVideoBootstrap(timeoutMs);
+        const bootstrap = await attachment.awaitVideoBootstrap(timeoutMs);
+        return {
+          ...bootstrap,
+          attachMedia: (sink) => {
+            const media = bootstrap.attachMedia(sink);
+            if (media && !shared) this.keepProfile(options, source, media);
+            return media;
+          },
+        };
       },
     };
+  }
+
+  /** Whether the running stream differs from what the viewer would notice. */
+  private wantsOtherProfile(
+    { bitrate, audio }: Omit<ScrcpyStreamOptions, "sink">,
+    { profile }: ActiveScrcpySource,
+  ): boolean {
+    return profile.bitrate !== bitrate || (audio && !profile.audio);
+  }
+
+  /**
+   * Counts a viewer that asked for the running settings. When the last one
+   * has left, the source closes, and the viewers that remain reconnect and
+   * start it with their own settings. This also covers a viewer that reloaded
+   * with new settings while its lost old connection still held the source.
+   */
+  private keepProfile(
+    options: ScrcpyStreamOptions,
+    source: ActiveScrcpySource,
+    attachment: ScrcpyStreamAttachment,
+  ): void {
+    source.profileViewers += 1;
+    clearTimeout(source.profileTimer);
+    settleInBackground(
+      "Display encoder profile change",
+      attachment.closed.then(() => {
+        source.profileViewers -= 1;
+        // Closing a virtual display moves its apps to the main screen.
+        if (source.profileViewers > 0 || options.newDisplay) return;
+        source.profileTimer = setTimeout(
+          () => this.releaseProfile(options.sessionId, source),
+          ABANDONED_PROFILE_GRACE_MS,
+        );
+        source.profileTimer.unref();
+      }),
+    );
+  }
+
+  private releaseProfile(sessionId: string, source: ActiveScrcpySource): void {
+    if (
+      this.sources.get(sessionId) === source &&
+      source.stream.consumerCount() > 0
+    )
+      this.closeSource(sessionId, 1012, "Display encoder profile changed");
   }
 
   /**
@@ -186,6 +267,8 @@ export class ScrcpyService implements OnModuleDestroy {
     );
     const source: ActiveScrcpySource = {
       profileKey,
+      profile: { bitrate: options.bitrate, audio: options.audio },
+      profileViewers: 0,
       ...(prewarmed && { prewarmed }),
       stream,
       compatibility: this.diagnostics.collectCompatibilityProbe(

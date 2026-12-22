@@ -110,7 +110,9 @@ export class MseVideoPlayer {
   ): void {
     if (epoch < this.minimumEpoch || epoch <= this.epoch) return;
     if (!MseVideoPlayer.supports(codec)) {
-      throw new Error(`Firefox MediaSource does not support ${codec}.`);
+      throw new Error(
+        `This browser cannot play the device's video format (${codec}).`,
+      );
     }
     this.stopFrameCallbacks();
     this.resetMediaSource();

@@ -46,7 +46,6 @@ function createConnectionState() {
     ingress: null as MediaIngress | null,
     generation: 0,
     reconnectAttempt: 0,
-    profileConflictRetries: 0,
     reconnectTimer: 0,
     firstFrameTimer: 0,
     heartbeatTimer: 0,
@@ -60,6 +59,8 @@ function createConnectionState() {
     hasFrameInGeneration: false,
     lastSequences: new Map<string, number>(),
     lastResyncRequestAt: 0,
+    receivedReportAt: 0,
+    receivedReportTimer: 0,
     sourceAttemptId: undefined as string | undefined,
   };
 }
@@ -78,7 +79,8 @@ function createVideoState() {
     softwareDecoderFallbackUsed: false,
     mp4Configuration: null as FragmentedMp4Configuration | null,
     mseFragments: null as MseVideoFragments | null,
-    mseRecoveryCount: 0,
+    lastDecodeErrorAt: undefined as number | undefined,
+    mseFallback: false,
   };
 }
 

@@ -9,13 +9,18 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - Live screens now bundle scrcpy 5.1 and its adb 37.0.4.
 - WebRTC video no longer retries for several seconds when the containers resolve the console's host name slowly. If the name does not resolve at all, set `DISPLAY_WEBRTC_ICE_HOST`.
 - `/metrics` adds `rebroid_nodejs_eventloop_utilization_histogram` and `rebroid_nodejs_eventloop_utilization_summary`. Existing metrics are unchanged.
+- A live screen that gets no video over WebRTC, or whose video format the browser cannot play over WebRTC, continues over WebSocket by itself. After failed connections the browser stays on WebSocket for 30 minutes or until WebRTC is selected again. **Streaming settings** shows the active transport and the reason.
 - A viewer in use is no longer disconnected after an hour. `DISPLAY_SESSION_MAX_LIFETIME_SECONDS` has no default anymore; a value you set still ends every viewer session after that time.
+- A second viewer of the same screen with another bitrate or sound setting joins the running stream and is told so, instead of being refused. When the viewers that chose the running settings have left, the stream restarts with the settings of a remaining viewer.
+- Over WebSocket, desktop Firefox decodes video with WebCodecs, and Chromium on a page without HTTPS uses MediaSource. A decoder that fails on the video is replaced by the next available one.
 - The **Low latency** preset streams at 8 Mbps instead of 16, and is the default where no streaming settings were saved.
 - The display sidecar is limited to 4 GB of memory, 4 CPUs and 4096 processes in `deploy/compose.yaml`.
 
 ### Fixed
 
 - Workflow runs, device screenshots and the audit log now show why an action was refused instead of a generic error.
+- A WebRTC screen keeps reconnecting after an interruption instead of giving up after three attempts.
+- Over WebSocket, a viewer on a slow connection skips to the newest picture instead of falling further behind.
 - The `rebroid` and `display-sidecar` containers no longer forward packets, so a device cannot reach another device's network through them.
 
 ## v0.8.0 - 2026-12-16

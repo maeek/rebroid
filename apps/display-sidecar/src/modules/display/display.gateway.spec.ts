@@ -13,6 +13,7 @@ test("WebSocket streaming uses the interactive profile when options are omitted"
       assertCapability: () => undefined,
     } as never,
     {
+      awaitProfileChange: async () => undefined,
       attachStream: (options: ScrcpyStreamOptions) => {
         attached.push(options);
         return { closed: Promise.resolve(), detach: () => undefined };
@@ -43,10 +44,59 @@ test("WebSocket streaming uses the interactive profile when options are omitted"
   );
 });
 
+test("a viewer that joins a stream with other settings is told and gets no sound it did not ask for", async () => {
+  const sent: unknown[] = [];
+  const gateway = new DisplayGateway(
+    { assertCapability: () => undefined } as never,
+    {
+      awaitProfileChange: async () => undefined,
+      attachStream: ({ sink }: ScrcpyStreamOptions) => ({
+        closed: new Promise<void>((resolve) => {
+          setImmediate(() =>
+            sink.writeAudio(
+              {
+                timestampUs: 0n,
+                config: false,
+                data: Buffer.alloc(4),
+              } as never,
+              () => resolve(),
+            ),
+          );
+        }),
+        detach: () => undefined,
+        sharedProfile: { bitrate: 16_000_000, audio: true },
+      }),
+    } as never,
+    {
+      admit: async () => ({
+        session: { udid: "fixture", capabilities: ["video", "audio"] },
+        watch: () => () => undefined,
+      }),
+    } as never,
+  );
+  const client = {
+    readyState: WebSocket.OPEN,
+    bufferedAmount: 0,
+    on: () => undefined,
+    close: () => undefined,
+    send: (data: unknown, _options?: object, callback?: () => void) => {
+      sent.push(typeof data === "string" ? JSON.parse(data) : data);
+      callback?.();
+    },
+  } as unknown as WebSocket;
+  await gateway.handleConnection(client, {
+    url: "/rebroid/display/stream?sessionId=fixture&bitrate=2000000&audio=0",
+  } as IncomingMessage);
+  assert.deepEqual(sent, [
+    { type: "profile-shared", bitrate: 16_000_000, audio: true },
+  ]);
+});
+
 test("WebSocket streaming distinguishes an expired session from transport failure", async () => {
   const gateway = new DisplayGateway(
     {} as never,
     {
+      awaitProfileChange: async () => undefined,
       attachStream: () => assert.fail("attached with an expired session"),
     } as never,
     {
@@ -80,6 +130,7 @@ for (const [bufferedAmount, burstSize, backpressured] of [
     const gateway = new DisplayGateway(
       { assertCapability: () => undefined } as never,
       {
+        awaitProfileChange: async () => undefined,
         attachStream({ sink }: ScrcpyStreamOptions) {
           const closed = (async () => {
             try {
@@ -153,3 +204,74 @@ for (const [bufferedAmount, burstSize, backpressured] of [
     );
   });
 }
+
+test("a viewer that falls behind skips to a key frame after it caught up", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const received: number[] = [];
+  let report!: (data: Buffer, isBinary: boolean) => void;
+  const turn = () => new Promise<void>((resolve) => setImmediate(resolve));
+  const gateway = new DisplayGateway(
+    { assertCapability: () => undefined } as never,
+    {
+      awaitProfileChange: async () => undefined,
+      attachStream({ sink }: ScrcpyStreamOptions) {
+        const closed = (async () => {
+          const acknowledge = () =>
+            report(
+              Buffer.from(
+                JSON.stringify({
+                  type: "video-received",
+                  sequence: received.length - 1,
+                }),
+              ),
+              false,
+            );
+          // 60 frames per second with a key frame every second.
+          for (let frame = 0; frame < 300; frame++) {
+            sink.writeVideo({
+              timestampUs: BigInt(frame * 16_667),
+              config: false,
+              keyFrame: frame % 60 === 0,
+              data: Buffer.from([frame >> 8, frame & 0xff]),
+            });
+            // Reports stop for frames 60 to 199, as on a link that is too slow.
+            if (frame < 60 || frame >= 200) acknowledge();
+            t.mock.timers.tick(17);
+            await turn();
+          }
+          sink.close();
+        })();
+        return { closed, detach: () => undefined };
+      },
+    } as never,
+    {
+      admit: async () => ({
+        session: { udid: "fixture", capabilities: ["video"] },
+        watch: () => () => undefined,
+      }),
+    } as never,
+  );
+  const client = {
+    readyState: WebSocket.OPEN,
+    bufferedAmount: 0,
+    on: (_event: string, listener: typeof report) => (report = listener),
+    close: () => undefined,
+    send(data: Buffer | string, _options: object, callback?: () => void) {
+      if (typeof data === "string") return;
+      received.push(data.readUInt16BE(data.byteLength - 2));
+      callback?.();
+    },
+  } as unknown as WebSocket;
+  await gateway.handleConnection(client, {
+    url: "/rebroid/display/stream?sessionId=fixture",
+  } as IncomingMessage);
+
+  const gap = received.findIndex(
+    (frame, index) => index > 0 && frame !== received[index - 1]! + 1,
+  );
+  // About one second of unseen video was sent, then nothing until the reports resumed.
+  assert.ok(received[gap - 1]! >= 115 && received[gap - 1]! <= 125);
+  assert.ok(received[gap]! >= 180);
+  assert.equal(received[gap]! % 60, 0);
+  assert.equal(received.at(-1), 299);
+});

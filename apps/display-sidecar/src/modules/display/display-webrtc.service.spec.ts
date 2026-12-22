@@ -143,6 +143,7 @@ test("an abandoned offer waiting for authorization cannot replace a newer peer",
   let detaches = 0;
   const service = setup(
     {
+      awaitProfileChange: async () => undefined,
       attachStream: () => {
         attaches += 1;
         attached.resolve();
@@ -191,6 +192,7 @@ test("aborting a bootstrap detaches only its consumer and allows a fresh offer",
   const detached: number[] = [];
   let attaches = 0;
   const service = setup({
+    awaitProfileChange: async () => undefined,
     attachStream: () => {
       const index = attaches++;
       attachments[index]!.resolve();
@@ -346,6 +348,7 @@ test("a new offer replaces only its predecessor's bootstrap attachment", async (
   const bootstrap = new Promise<never>(() => undefined);
   let attachments = 0;
   const service = setup({
+    awaitProfileChange: async () => undefined,
     attachStream: () => {
       const index = attachments++;
       attached[index]!.resolve();
@@ -387,6 +390,7 @@ test("independent viewers can share a grant and retry at capacity without evicti
   let attachments = 0;
   const service = setup(
     {
+      awaitProfileChange: async () => undefined,
       attachStream: () => {
         const index = attachments++;
         attached[index]!.resolve();
@@ -463,6 +467,7 @@ async function replacementFixture(t: TestContext) {
   let bootstrapSource: ScrcpySourceStream | undefined;
   const service = setup(
     {
+      awaitProfileChange: async () => undefined,
       attachStream: ({ sink }: ScrcpyStreamOptions) =>
         withWarmBootstrapTimeout(
           bootstrapSource?.attach(sink, { mode: "bootstrap" }),
@@ -647,11 +652,43 @@ test("bootstrap timeout returns a retryable error while the previous peer is ret
   });
 });
 
+test("a bridge that cannot start is reported as a WebRTC failure", async (t) => {
+  const service = setup(
+    {
+      awaitProfileChange: async () => undefined,
+      attachStream: () => ({
+        awaitVideoBootstrap: async () => ({
+          profileLevelId: "42c01f",
+          width: 720,
+          height: 1280,
+          isCurrent: () => true,
+        }),
+        detach: () => undefined,
+      }),
+    },
+    { webrtcBridgePath: "/nonexistent/webrtc-bridge" },
+  );
+  t.after(() => service.onModuleDestroy());
+  const sdp = [
+    "m=video 9 UDP/TLS/RTP/SAVPF 96",
+    "a=rtpmap:96 H264/90000",
+    "a=fmtp:96 packetization-mode=1;profile-level-id=42e01f",
+  ].join("\r\n");
+  await assert.rejects(service.createAnswer({ ...offer, sdp }), {
+    response: {
+      statusCode: 503,
+      code: "display_webrtc_bridge_failed",
+      message: "WebRTC bridge is unavailable.",
+    },
+  });
+});
+
 test("the same viewer ID from a different authorized account session does not replace its peer", async (t) => {
   const attached = [deferred(), deferred()];
   const detach = t.mock.fn();
   let attachments = 0;
   const service = setup({
+    awaitProfileChange: async () => undefined,
     attachStream: () => {
       attached[attachments++]!.resolve();
       return {
@@ -685,6 +722,7 @@ test("an older offer cannot replace a newer offer when authorization resolves ou
   let attachments = 0;
   const service = setup(
     {
+      awaitProfileChange: async () => undefined,
       attachStream: () => {
         attachments++;
         attached.resolve();
@@ -732,6 +770,7 @@ input.once("line", () => {
   let detaches = 0;
   const service = setup(
     {
+      awaitProfileChange: async () => undefined,
       attachStream: () => {
         attachments += 1;
         return {
@@ -802,6 +841,7 @@ test("WebRTC waits for the peer and never attaches media from a different codec 
   );
   const service = setup(
     {
+      awaitProfileChange: async () => undefined,
       attachStream: ({ sink }: ScrcpyStreamOptions) => source.attach(sink),
     },
     { webrtcBridgePath: executable },
@@ -928,6 +968,7 @@ test("losing the bridge audio pipe leaves the video consumer attached", async (t
   );
   const service = setup(
     {
+      awaitProfileChange: async () => undefined,
       attachStream: ({ sink }: ScrcpyStreamOptions) => source.attach(sink),
     },
     { webrtcBridgePath: executable },

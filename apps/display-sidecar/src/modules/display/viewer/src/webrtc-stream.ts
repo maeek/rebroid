@@ -1,3 +1,4 @@
+import type { ViewerTransportFallback } from "@rebroid/core/android/viewer-stream";
 import { runInBackground, settleMediaCall } from "./background.js";
 import {
   PermanentWebrtcError,
@@ -5,6 +6,7 @@ import {
   requestWebrtcAnswer,
   waitForConnected,
   waitForIceGathering,
+  WebrtcServerError,
   WebrtcSessionExpiredError,
 } from "./webrtc-negotiation.js";
 import type {
@@ -15,6 +17,7 @@ import type {
   ViewerRelayMetrics,
 } from "./types.js";
 import { configuredStreamProfile } from "./config.js";
+import { reconnectDelayMs } from "./reconnect-delay.js";
 import { DisplaySizePresentationTracker } from "./display-size-presentation.js";
 import {
   AdaptiveJitterBufferController,
@@ -29,6 +32,10 @@ import {
   hasViewerPresented,
 } from "./stream-status.js";
 import { viewerStartupBudgetMs } from "./startup-budget.js";
+import {
+  rememberWebrtcUnreachable,
+  switchToWebsocket,
+} from "./transport-fallback.js";
 
 type WebrtcStreamOptions = {
   config: ViewerConfig;
@@ -40,7 +47,11 @@ type WebrtcStreamOptions = {
   getRelayMetrics: () => ViewerRelayMetrics | null;
 };
 
-const webrtcRetryDelaysMs = [100, 750, 1_500] as const;
+// Attempts in a row that fail in WebRTC itself before the viewer moves to
+// WebSocket. A failed offer request or a device without video does not count,
+// because WebSocket would fail as well.
+const maxFailedAttempts = 2;
+const webrtcFailureStages = new Set(["server", "connection", "first-frame"]);
 // Before the first frame the device may still be booting or starting its
 // encoder, so the viewer keeps trying quietly within its start-up budget.
 const webrtcStartupRetryDelaysMs = [250, 500, 1_000] as const;
@@ -227,6 +238,8 @@ class WebrtcStream {
   private startupRetriesUsed = 0;
   private startupDeadline = 0;
   private reconnectCount = 0;
+  private attempt: WebrtcAttempt | null = null;
+  private failedAttempts = 0;
   private peerGeneration = 0;
   private attemptAbort: AbortController | null = null;
   private consumerAttemptId: string | undefined;
@@ -354,6 +367,7 @@ class WebrtcStream {
       }
     }
     this.activeControl = null;
+    this.attempt = null;
     this.attemptAbort?.abort();
     this.attemptAbort = null;
     this.stopMetricsMonitor?.();
@@ -407,6 +421,16 @@ class WebrtcStream {
     ) {
       return;
     }
+    const stage = this.attempt?.failureStage;
+    if (stage && webrtcFailureStages.has(stage)) {
+      this.failedAttempts += 1;
+      if (this.failedAttempts >= maxFailedAttempts) {
+        // Usually blocked UDP, which stays. Other faults may be temporary.
+        if (stage === "connection") rememberWebrtcUnreachable();
+        this.leaveForWebsocket("connection");
+        return;
+      }
+    }
     this.displaySizePresentation.beginRecovery(performance.now());
     this.reconnectCount += 1;
     if (!this.heldPicture)
@@ -418,16 +442,7 @@ class WebrtcStream {
       this.retryStartup(reason, failureStage);
       return;
     }
-    if (this.retriesUsed >= webrtcRetryDelaysMs.length) {
-      console.warn("WebRTC recovery exhausted.", reason);
-      this.failPermanently(
-        `WebRTC stopped after ${webrtcRetryDelaysMs.length} recovery attempts: ${reason}`,
-        false,
-        failureStage,
-      );
-      return;
-    }
-    const delayMs = webrtcRetryDelaysMs[this.retriesUsed]!;
+    const delayMs = reconnectDelayMs(this.retriesUsed);
     this.retriesUsed += 1;
     emitViewerStreamStatus({
       code: "reconnecting",
@@ -587,6 +602,7 @@ class WebrtcStream {
       connection.addTransceiver("audio", { direction: "recvonly" });
     }
     this.video.muted = !this.isAudioAudible();
+    this.attempt = attempt;
     return attempt;
   }
 
@@ -613,14 +629,10 @@ class WebrtcStream {
     return { reliableChannel, movementChannel };
   }
 
-  private switchToWebsocket(attempt: WebrtcAttempt): void {
-    if (attempt.isCurrent()) {
-      const url = new URL(location.href);
-      url.searchParams.set("transport", "websocket");
-      location.replace(url.href);
-    } else {
-      attempt.connection.close();
-    }
+  private leaveForWebsocket(fallback?: ViewerTransportFallback): void {
+    this.terminalFailure = true;
+    this.retireAttempt("viewer_connection_recovery")?.close();
+    switchToWebsocket(fallback);
   }
 
   private startPlaybackMonitor(
@@ -708,6 +720,7 @@ class WebrtcStream {
     this.ui.showVideo();
     emitViewerSessionReady("webrtc", this.config.sessionId, offerAt);
     this.retriesUsed = 0;
+    this.failedAttempts = 0;
   }
 
   private handleAttemptError(attempt: WebrtcAttempt, error: unknown): void {
@@ -721,6 +734,7 @@ class WebrtcStream {
           attempt.failureStage,
         );
       } else {
+        if (error instanceof WebrtcServerError) attempt.failureStage = "server";
         this.retryOrFail(reason, attempt.failureStage);
       }
     } else if (attempt.connection.connectionState !== "closed") {
@@ -747,7 +761,8 @@ class WebrtcStream {
         signal,
       );
       if (answer.transport === "websocket") {
-        this.switchToWebsocket(attempt);
+        if (attempt.isCurrent()) this.leaveForWebsocket(answer.fallback);
+        else connection.close();
         return;
       }
       signal.throwIfAborted();

@@ -1,7 +1,11 @@
+import type { ViewerTransportFallback } from "@rebroid/core/android/viewer-stream";
+
 export type ViewerConfig = {
   params: URLSearchParams;
   sessionId: string | null;
   transport: "webrtc" | "websocket";
+  /** Set when the viewer uses WebSocket although WebRTC is selected. */
+  fallback?: ViewerTransportFallback;
   audio: boolean;
   streamDefaults: Record<string, string>;
 };

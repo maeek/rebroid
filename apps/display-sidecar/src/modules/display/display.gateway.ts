@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   Logger,
   NotFoundException,
   UnauthorizedException,
@@ -9,6 +8,7 @@ import { OnGatewayConnection, WebSocketGateway } from "@nestjs/websockets";
 import { IncomingMessage } from "node:http";
 import { WebSocket, type RawData } from "ws";
 import { createRelayMetricsSampler } from "./display-relay-metrics";
+import { DisplayViewerLag } from "./display-viewer-lag";
 import { QueuedScrcpyMediaSink } from "../scrcpy/scrcpy-media-sink";
 import { ScrcpyService } from "../scrcpy/scrcpy.service";
 import { DisplaySessionService } from "./display-session.service";
@@ -25,6 +25,7 @@ import { closeReason } from "../shared/fault-isolation";
 /** One viewer socket's media relay state. */
 interface ViewerStream {
   sink: QueuedScrcpyMediaSink;
+  lag: DisplayViewerLag;
   attachment: ScrcpyStreamAttachment | null;
 }
 
@@ -61,8 +62,20 @@ export class DisplayGateway implements OnGatewayConnection {
         maxFps: url.searchParams.get("maxFps"),
         bitrate: url.searchParams.get("bitrate"),
       });
+      const sourceOptions = {
+        sessionId,
+        ...displaySourceOptions(session, {
+          profile,
+          audio: url.searchParams.get("audio") === "1",
+          externalAdb: Boolean(this.config?.externalAdbEnabled),
+        }),
+      };
+      await this.scrcpy.awaitProfileChange(sourceOptions);
+      if (client.readyState !== WebSocket.OPEN) return;
+      const lag = new DisplayViewerLag();
       const stream: ViewerStream = {
-        sink: this.createSink(client, session, profile.bitrate),
+        lag,
+        sink: this.createSink(client, session, sourceOptions, lag),
         attachment: null,
       };
       client.on("message", (data, isBinary) =>
@@ -76,17 +89,15 @@ export class DisplayGateway implements OnGatewayConnection {
           stream.attachment?.detach("Viewer access revoked");
         });
         stream.attachment = this.scrcpy.attachStream({
-          sessionId,
-          ...displaySourceOptions(session, {
-            profile,
-            audio: url.searchParams.get("audio") === "1",
-            externalAdb: Boolean(this.config?.externalAdbEnabled),
-          }),
+          ...sourceOptions,
           sink: stream.sink,
           onActivity: () => {
             this.sessions.touch(sessionId);
           },
         });
+        const { sharedProfile } = stream.attachment;
+        if (sharedProfile)
+          stream.sink.sendStatus({ type: "profile-shared", ...sharedProfile });
         await stream.attachment.closed;
       } finally {
         stopWatching?.();
@@ -102,7 +113,8 @@ export class DisplayGateway implements OnGatewayConnection {
   private createSink(
     client: WebSocket,
     session: DisplaySession,
-    bitrate: number,
+    { bitrate, audio }: { bitrate: number; audio: boolean },
+    lag: DisplayViewerLag,
   ) {
     // Allow one frame interval of buffered video at 30 fps before waiting for a flush.
     const videoHighWaterBytes = Math.ceil(bitrate / 8 / 30);
@@ -114,6 +126,7 @@ export class DisplayGateway implements OnGatewayConnection {
       writeStatus: (payload) => client.send(payload),
       writeVideo: (payload) => {
         const flushed = this.writeBinary(client, payload);
+        const caughtUp = lag.sent();
         if (
           client.bufferedAmount >= videoHighWaterBytes ||
           client.readyState !== WebSocket.OPEN
@@ -123,8 +136,12 @@ export class DisplayGateway implements OnGatewayConnection {
         // The socket accepted this frame. A delayed write callback alone
         // should not turn an ADB packet burst into a congested video queue.
         void flushed.catch(() => client.terminate());
+        return caughtUp;
       },
-      writeAudio: (payload) => this.writeBinary(client, payload),
+      // Another viewer of this stream may have asked for sound.
+      writeAudio: async (payload) => {
+        if (audio) await this.writeBinary(client, payload);
+      },
       close: (code, reason) =>
         client.close(
           code,
@@ -161,8 +178,13 @@ export class DisplayGateway implements OnGatewayConnection {
         );
         return;
       }
+      if (
+        message.type === "video-received" &&
+        typeof message.sequence === "number"
+      )
+        stream.lag.received(message.sequence);
     } catch {
-      // Media sockets accept only the bounded resync control message.
+      // Media sockets accept only these bounded messages.
     }
   }
 
@@ -189,16 +211,6 @@ export class DisplayGateway implements OnGatewayConnection {
   private failureCloseCode(error: unknown) {
     if (error instanceof NotFoundException) return 4404;
     if (error instanceof UnauthorizedException) return 1008;
-    if (error instanceof ConflictException) {
-      const response = error.getResponse();
-      if (
-        typeof response === "object" &&
-        "code" in response &&
-        response.code === "display_profile_in_use"
-      ) {
-        return 4409;
-      }
-    }
     return 1011;
   }
 

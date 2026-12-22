@@ -76,6 +76,8 @@ function createRun({
   };
   const source = {
     profileKey: "fixture",
+    profile: { bitrate: 0, audio: false },
+    profileViewers: 0,
     stream: sink,
     compatibility,
     idleTimer: null,

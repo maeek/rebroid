@@ -210,7 +210,7 @@ In Nginx Proxy Manager, set the proxy host's scheme to `https`, the forward host
 
 ### WebRTC media
 
-Without extra setup, remote viewers fall back to WebSocket video through the HTTPS origin. For direct WebRTC:
+Without extra setup, remote viewers fall back to WebSocket video through the HTTPS origin after two failed WebRTC attempts. If WebRTC could not connect, they try it again after 30 minutes. For direct WebRTC:
 
 1. In `deploy/.env`, set `REBROID_WEBRTC_BIND_ADDRESS` to the host interface that receives UDP (with the proxy overlay).
 2. Set `DISPLAY_WEBRTC_ICE_HOST` to the IP or hostname browsers can reach over UDP. If the HTTPS hostname points at a CDN or another host, use a different name here.

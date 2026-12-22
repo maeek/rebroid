@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { randomUUID } from "node:crypto";
 import { listExternalScrcpyJars, scrcpyServerJar } from "./scrcpy-server-jar";
 import { ScrcpyBootstrapSink } from "./scrcpy-bootstrap-sink";
 import { ScrcpyService } from "./scrcpy.service";
+import type { ScrcpyStreamOptions } from "./scrcpy.types";
 
 const profile = {
   udid: "fixture",
@@ -14,7 +15,7 @@ const profile = {
   audio: false,
 };
 
-test("profile conflict preserves both active captures and settings can change after detach", (t) => {
+function createSharedService(t: TestContext) {
   const service = new ScrcpyService(
     {} as never,
     { scrcpyVersion: "5.0.1" } as never,
@@ -22,28 +23,148 @@ test("profile conflict preserves both active captures and settings can change af
   service["diagnostics"].collectCompatibilityProbe = async () => null;
   service["runSource"] = () => new Promise<void>(() => undefined);
   t.after(() => service.onModuleDestroy());
-  const attach = (sessionId: string, bitrate = profile.bitrate) =>
+  return service;
+}
+
+/** Attaches a viewer to the session "shared" and records how it was closed. */
+function attachViewer(
+  service: ScrcpyService,
+  settings: Partial<ScrcpyStreamOptions> = {},
+) {
+  let closeCode: number | undefined;
+  const sink = new ScrcpyBootstrapSink();
+  sink.onClose((code) => (closeCode = code));
+  const attachment = service.attachStream(
+    { ...profile, sessionId: "shared", ...settings, sink },
+    "bootstrap",
+  );
+  return { attachment, closeCode: () => closeCode };
+}
+
+test("a viewer with other settings joins the running capture and settings can change after detach", async (t) => {
+  const service = createSharedService(t);
+  const attach = (sessionId: string, settings: Partial<typeof profile> = {}) =>
     service.attachStream(
-      { ...profile, sessionId, bitrate, sink: new ScrcpyBootstrapSink() },
+      { ...profile, sessionId, ...settings, sink: new ScrcpyBootstrapSink() },
       "bootstrap",
     );
 
   const first = attach("first");
   const otherApp = attach("other");
   assert.notEqual(first.sourceAttemptId, otherApp.sourceAttemptId);
-  assert.throws(
-    () => attach("first", 2_000_000),
-    /already streaming with different settings/,
+  const running = { bitrate: profile.bitrate, audio: false };
+  const joined = [{ bitrate: 2_000_000 }, { audio: true }].map((settings) =>
+    attach("first", settings),
   );
+  for (const viewer of joined) {
+    assert.equal(viewer.sourceAttemptId, first.sourceAttemptId);
+    assert.deepEqual(viewer.sharedProfile, running);
+    viewer.detach();
+  }
   const sameProfile = attach("first");
   assert.equal(sameProfile.sourceAttemptId, first.sourceAttemptId);
+  assert.equal(sameProfile.sharedProfile, undefined);
   assert.equal(attach("other").sourceAttemptId, otherApp.sourceAttemptId);
   first.detach();
-  sameProfile.detach();
-  assert.notEqual(
-    attach("first", 2_000_000).sourceAttemptId,
-    first.sourceAttemptId,
+
+  // The last viewer reloads with a new bitrate; its old connection still closes.
+  const changed = { ...profile, sessionId: "first", bitrate: 2_000_000 };
+  setTimeout(() => sameProfile.detach(), 80);
+  await service.awaitProfileChange(changed);
+  const restarted = attach("first", { bitrate: 2_000_000 });
+  assert.notEqual(restarted.sourceAttemptId, first.sourceAttemptId);
+  assert.equal(restarted.sharedProfile, undefined);
+});
+
+test("a silent viewer joins a stream with sound at once and is told only what it gets", async (t) => {
+  const service = createSharedService(t);
+  attachViewer(service, { audio: true });
+  const started = Date.now();
+  await service.awaitProfileChange({ ...profile, sessionId: "shared" });
+  assert.ok(Date.now() - started < 500);
+  assert.equal(attachViewer(service).attachment.sharedProfile, undefined);
+  assert.deepEqual(
+    attachViewer(service, { bitrate: 2_000_000 }).attachment.sharedProfile,
+    { bitrate: profile.bitrate, audio: false },
   );
+});
+
+test("a viewer left alone with another viewer's settings restarts the source with its own", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const service = createSharedService(t);
+  const lingering = attachViewer(service);
+  const reloaded = attachViewer(service, { bitrate: 2_000_000 });
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  assert.ok(reloaded.attachment.sharedProfile);
+
+  // A short drop of the viewer that chose the settings changes nothing.
+  lingering.attachment.detach();
+  await settle();
+  t.mock.timers.tick(4_000);
+  const returned = attachViewer(service);
+  t.mock.timers.tick(10_000);
+  assert.equal(reloaded.closeCode(), undefined);
+  assert.equal(
+    returned.attachment.sourceAttemptId,
+    lingering.attachment.sourceAttemptId,
+  );
+
+  returned.attachment.detach();
+  await settle();
+  t.mock.timers.tick(5_000);
+  assert.equal(reloaded.closeCode(), 1012);
+  const restarted = attachViewer(service, { bitrate: 2_000_000 });
+  assert.notEqual(
+    restarted.attachment.sourceAttemptId,
+    reloaded.attachment.sourceAttemptId,
+  );
+  assert.equal(restarted.attachment.sharedProfile, undefined);
+});
+
+test("a viewer that moved from bootstrap to media still holds its settings", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const service = createSharedService(t);
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const owner = attachViewer(service);
+  const joined = attachViewer(service, { bitrate: 2_000_000 });
+  const { stream } = service["sources"].get("shared")!;
+  stream.writeVideo({
+    config: true,
+    keyFrame: false,
+    timestampUs: 0n,
+    data: Buffer.from(
+      "000000016742c032da0280b7fe5c050505020000000168ce06e2",
+      "hex",
+    ),
+  });
+  stream.writeVideo({
+    config: false,
+    keyFrame: true,
+    timestampUs: 1n,
+    data: Buffer.from("00000001658884", "hex"),
+  });
+  const bootstrap = await owner.attachment.awaitVideoBootstrap();
+  const media = bootstrap.attachMedia(new ScrcpyBootstrapSink())!;
+  owner.attachment.detach();
+  await settle();
+  t.mock.timers.tick(10_000);
+  assert.equal(joined.closeCode(), undefined);
+  media.detach();
+  await settle();
+  t.mock.timers.tick(5_000);
+  assert.equal(joined.closeCode(), 1012);
+});
+
+test("a virtual display keeps its source when another viewer leaves", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const service = createSharedService(t);
+  const newDisplay = { width: 1920, height: 1080, dpi: 160 };
+  const first = attachViewer(service, { newDisplay });
+  const second = attachViewer(service, { newDisplay, bitrate: 2_000_000 });
+  first.attachment.detach();
+  await new Promise((resolve) => setImmediate(resolve));
+  t.mock.timers.tick(10_000);
+  assert.equal(second.closeCode(), undefined);
 });
 
 test("failed uploads on the same device clean up their own capture files", async () => {

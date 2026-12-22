@@ -39,7 +39,7 @@ Open **Streaming settings** in the viewer to see the transport, Android image an
 
 - **Works locally but not remotely.** Check WebSocket support on your proxy and UDP reachability for WebRTC. See [Reverse proxy](deployment.md#reverse-proxy).
 - **Frozen picture or repeated reconnects.** Switch transport between WebRTC and WebSocket in **Streaming settings**. Check `display-sidecar` (or `external-adb`) logs around the time of the failure.
-- **`h264_profile_incompatible` on an external device.** The phone's encoder produced a format the browser cannot play over WebRTC. Use **WebSocket**.
+- **WebSocket is active although WebRTC is selected.** Either WebRTC delivered no video, or the device's encoder produces a format the browser cannot play over WebRTC. **Streaming settings** shows which. After failed connections the viewer tries WebRTC again after 30 minutes, or when you select it again.
 - **No audio.** Make sure the app is playing sound and **Sound capture** is on. Android 11 and older external devices do not support audio capture.
 - **Choppy video on the viewing machine.** Check that hardware video decoding is enabled in the browser.
 

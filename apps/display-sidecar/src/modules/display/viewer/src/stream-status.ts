@@ -1,6 +1,7 @@
 import type {
   ViewerStreamMetricsV4,
   ViewerStreamStatus,
+  ViewerTransportFallback,
 } from "@rebroid/core/android/viewer-stream";
 import {
   viewerMessageType,
@@ -76,7 +77,8 @@ type StreamNoticeContext = {
 
 /**
  * Posts a sidecar notice that both transports relay unchanged: compatibility,
- * clipboard, audio-disabled and reconnecting. Returns whether it handled one.
+ * clipboard, audio-disabled, profile-shared and reconnecting. Returns whether
+ * it handled one.
  */
 export function handleStreamNotice(
   payload: Record<string, unknown>,
@@ -101,6 +103,15 @@ export function handleStreamNotice(
     case "audio-disabled":
       emitAudioDisabled(transport, payload.message);
       return true;
+    case "profile-shared":
+      if (
+        typeof payload.bitrate === "number" &&
+        typeof payload.audio === "boolean"
+      ) {
+        sharedProfile = { bitrate: payload.bitrate, audio: payload.audio };
+        if (viewerPresented) emitProfileShared(transport);
+      }
+      return true;
     case "reconnecting":
       emitViewerStreamStatus({
         code: "reconnecting",
@@ -119,6 +130,29 @@ export function handleStreamNotice(
 }
 
 let viewerPresented = false;
+let transportFallback: ViewerTransportFallback | undefined;
+let sharedProfile: { bitrate: number; audio: boolean } | undefined;
+
+/** Records why this page streams over WebSocket although WebRTC is selected. */
+export function setTransportFallback(reason?: ViewerTransportFallback): void {
+  transportFallback = reason;
+}
+
+/** A new connection may start its own stream; the sidecar tells when it does not. */
+export function clearSharedProfile(): void {
+  sharedProfile = undefined;
+}
+
+function emitProfileShared(transport: ViewerStreamStatus["transport"]): void {
+  emitViewerStreamStatus({
+    code: "profile-shared",
+    severity: "info",
+    blocking: false,
+    message:
+      "Another viewer started this stream. Its bitrate and sound settings apply.",
+    transport,
+  });
+}
 
 /**
  * Whether this page has shown video, on any transport. It is the one record
@@ -181,6 +215,19 @@ export function emitViewerSessionReady(
     sessionId,
     transport,
   });
+  // The embedding page clears its status when a session is ready.
+  if (transportFallback)
+    emitViewerStreamStatus({
+      code: "transport-fallback",
+      severity: "info",
+      blocking: false,
+      message:
+        transportFallback === "codec"
+          ? "WebRTC cannot play this device's video in this browser. The stream uses WebSocket."
+          : "WebRTC delivered no video. The stream uses WebSocket.",
+      transport,
+    });
+  if (sharedProfile) emitProfileShared(transport);
 }
 
 export function emitViewerSize(width: number, height: number): void {
@@ -201,6 +248,11 @@ export function emitViewerStreamMetrics(metrics: ViewerStreamMetricsV4): void {
     {
       type: viewerMessageType.streamMetrics,
       ...metrics,
+      transportFallback,
+      ...(sharedProfile && {
+        sharedProfile: true,
+        effectiveProfile: { ...metrics.effectiveProfile, ...sharedProfile },
+      }),
     } satisfies ViewerStreamMetricsMessage,
     window.location.origin,
   );

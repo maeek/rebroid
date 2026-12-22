@@ -5,7 +5,7 @@ import type { ViewerStreamMetricsV4 } from '@rebroid/core/android/viewer-stream'
 const metrics = (collectedAt: number): ViewerStreamMetricsV4 => ({
   version: 4,
   transport: 'websocket',
-  renderer: 'chromium-webcodecs',
+  renderer: 'webcodecs-webgl2',
   presentedFps: 30,
   effectiveProfile: {
     transport: 'websocket',

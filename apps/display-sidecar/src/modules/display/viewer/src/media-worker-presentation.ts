@@ -119,7 +119,6 @@ function markFramePresented(context: MediaWorkerContext): void {
   }
   connection.hasFrameInGeneration = true;
   connection.reconnectAttempt = 0;
-  connection.profileConflictRetries = 0;
   clearFirstFrameTimer(context);
 }
 

@@ -402,6 +402,8 @@ function createHarness(t: TestContext, options: HarnessOptions) {
 
   const source = {
     profileKey: "fixture",
+    profile: { bitrate: 0, audio: false },
+    profileViewers: 0,
     stream: sink,
     compatibility: Promise.resolve(null),
     idleTimer: null,

@@ -692,7 +692,7 @@ test("live resize and control fallback preserve video while a failed peer reconn
     location: { origin: "https://rebroid.test" },
     parent: { postMessage: (message) => status.push(message) },
     setTimeout(callback, ms) {
-      if (ms !== 100) return setTimeout(callback, ms);
+      if (ms !== 300) return setTimeout(callback, ms);
       const timer = Symbol("first retry");
       retries.set(timer, callback);
       return timer;

@@ -175,12 +175,15 @@
       "audioDisabled": "Dźwięk wyłączony",
       "reconnecting": "Ponowne łączenie…",
       "recovering": "Przywracanie strumienia",
-      "issue": "Problem ze strumieniem"
+      "issue": "Problem ze strumieniem",
+      "websocketFallback": "WebSocket",
+      "websocketFallbackDescription": "WebRTC nie jest dostępne dla tego ekranu. Strumień używa WebSocket.",
+      "sharedStream": "Wspólny strumień",
+      "sharedStreamDescription": "Ten strumień uruchomił inny podgląd. Obowiązują jego ustawienia przepływności i dźwięku."
     },
     "overlay": {
       "interrupted": "Połączenie z ekranem urządzenia zostało przerwane.",
       "willResume": "Ekran na żywo wznowi się po przywróceniu połączenia.",
-      "h264Incompatible": "Urządzenie i przeglądarka nie uzgodniły profilu H.264. Wybierz WebSocket w ustawieniach strumieniowania, aby zobaczyć ekran.",
       "reconnecting": "Ponowne łączenie…",
       "paused": "Ekran na żywo wstrzymany"
     }
@@ -531,6 +534,16 @@
       "no-data": "Brak nowych próbek"
     },
     "sampleAt": "O {time}",
+    "connection": {
+      "fallbackTitle": "Strumień przez WebSocket",
+      "fallback": {
+        "connection": "WebRTC nie dostarczyło obrazu z tego serwera. Podgląd spróbuje ponownie później.",
+        "codec": "Ta przeglądarka nie odtwarza formatu obrazu tego urządzenia przez WebRTC."
+      },
+      "sharedTitle": "Dołączono do trwającego strumienia",
+      "sharedWithSound": "Uruchomił go inny podgląd i obowiązują jego ustawienia: {bitrate} Mbps, z dźwiękiem.",
+      "sharedWithoutSound": "Uruchomił go inny podgląd i obowiązują jego ustawienia: {bitrate} Mbps, bez dźwięku."
+    },
     "health": {
       "title": "Stan strumienia",
       "stalledTitle": "Obraz zatrzymany",
@@ -632,7 +645,7 @@
     "players": {
       "webcodecs": {
         "label": "Natywny, niskie opóźnienie",
-        "description": "Natywny obraz WebRTC ze zoptymalizowanym WebCodecs w Chromium i rezerwowym MediaSource w Firefoksie."
+        "description": "Natywny obraz WebRTC. Przez WebSocket: WebCodecs albo MediaSource w przeglądarkach bez WebCodecs."
       },
       "unavailable": {
         "notReady": "Interfejsy przeglądarki nie są jeszcze dostępne.",

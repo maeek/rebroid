@@ -1,7 +1,10 @@
 import type { ViewerConfig } from "./types.js";
 import { displayRequestPath } from "./config.js";
+import { hasViewerPresented } from "./stream-status.js";
 
 export class PermanentWebrtcError extends Error {}
+/** The server cannot offer WebRTC now, although its video works. */
+export class WebrtcServerError extends Error {}
 export class WebrtcSessionExpiredError extends PermanentWebrtcError {}
 
 export function preferH264PacketizationModeOne(
@@ -154,17 +157,25 @@ export async function requestWebrtcAnswer(
     } catch {
       // Keep the bounded HTTP status diagnostic.
     }
-    if (response.status === 409 && code === "feature_disabled") {
-      return { transport: "websocket" } as const;
+    if (code === "feature_disabled") {
+      return { transport: "websocket", fallback: undefined } as const;
+    }
+    if (code === "h264_profile_incompatible") {
+      return { transport: "websocket", fallback: "codec" } as const;
+    }
+    if (code === "display_ice_host_unresolved" && !hasViewerPresented()) {
+      return { transport: "websocket", fallback: "connection" } as const;
+    }
+    if (
+      code === "display_ice_host_unresolved" ||
+      code === "display_webrtc_bridge_failed"
+    ) {
+      throw new WebrtcServerError(detail);
     }
     if (response.status === 404 && code === "display_session_unavailable") {
       throw new WebrtcSessionExpiredError(detail);
     }
-    if (
-      response.status >= 400 &&
-      response.status < 500 &&
-      code !== "display_profile_in_use"
-    ) {
+    if (response.status >= 400 && response.status < 500) {
       throw new PermanentWebrtcError(detail);
     }
     throw new Error(detail);

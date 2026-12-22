@@ -37,8 +37,8 @@ function rendererMetrics(context: MediaWorkerContext) {
   return {
     renderer:
       video.rendererMode === "mse"
-        ? ("firefox-mse" as const)
-        : (presentation.renderer?.backend ?? ("chromium-webcodecs" as const)),
+        ? ("mse" as const)
+        : (presentation.renderer?.backend ?? ("webcodecs-webgl2" as const)),
     decoderPreference:
       video.rendererMode === "mse"
         ? ("native" as const)

@@ -55,7 +55,7 @@ function compileShader(
 }
 
 class WebGlVideoFrameRenderer implements VideoFrameRenderer {
-  readonly backend = "chromium-webcodecs" as const;
+  readonly backend = "webcodecs-webgl2" as const;
   private readonly program: WebGLProgram;
   private readonly texture: WebGLTexture;
 

@@ -7,6 +7,7 @@ import type {
 } from "./media-worker-protocol.js";
 import { MseVideoPlayer } from "./mse-video-player.js";
 import {
+  clearSharedProfile,
   emitAudioDisabled,
   emitViewerSessionExpired,
   emitViewerSessionReady,
@@ -204,7 +205,7 @@ class DisplayStream {
     emitViewerStreamMetrics({
       ...message.metrics,
       ...nativeMetrics,
-      renderer: "firefox-mse",
+      renderer: "mse",
       decoderPreference: "native",
       presentationSequenceLag: sequenceLag(
         message.receivedSequence,
@@ -229,29 +230,12 @@ class DisplayStream {
         { width: message.width, height: message.height },
       );
     } catch (error) {
-      this.closeMsePlayer();
-      this.worker?.postMessage({
-        type: "use-webcodecs-fallback",
-        epoch: message.epoch,
-      });
-      console.warn(
-        "Firefox native WebSocket playback is unavailable; using WebCodecs.",
-        error,
+      // MediaSource is the last choice, so no other player is left.
+      this.showFailure(
+        error instanceof Error ? error.message : "Video playback failed.",
+        "playback",
       );
     }
-  }
-
-  private handleRendererFallback(reason: string): void {
-    const heldPicture =
-      Boolean(this.msePlayer) && this.mseVideo && this.hasVisibleFrame
-        ? this.ui.preserveVideoFrame(this.mseVideo)
-        : false;
-    this.closeMsePlayer();
-    this.hasVisibleFrame = heldPicture;
-    console.warn(
-      "Firefox native WebSocket playback failed; using WebCodecs.",
-      reason,
-    );
   }
 
   private handleReconnecting(message: ReconnectingMessage): void {
@@ -303,6 +287,7 @@ class DisplayStream {
     switch (message.type) {
       case "stream-requested":
         this.connectAt = message.at;
+        clearSharedProfile();
         return;
       case "first-frame":
         this.handleFirstFrame();
@@ -326,9 +311,6 @@ class DisplayStream {
       case "mse-init":
         this.handleMseInit(message);
         return;
-      case "renderer-fallback":
-        this.handleRendererFallback(message.reason);
-        return;
       case "mse-segment":
         this.msePlayer?.appendMedia(message);
         return;
@@ -339,11 +321,7 @@ class DisplayStream {
         this.handleSessionExpired();
         return;
       case "fatal":
-        this.showFailure(
-          message.message,
-          message.closeCode === 4409 ? "profile-conflict" : "playback",
-          message.closeCode,
-        );
+        this.showFailure(message.message, "playback");
         return;
     }
   };
@@ -406,11 +384,7 @@ class DisplayStream {
     );
   };
 
-  private showFailure(
-    message: string,
-    failureStage: string,
-    closeCode?: number,
-  ): void {
+  private showFailure(message: string, failureStage: string): void {
     this.stopPermanently();
     emitViewerStreamStatus({
       code: "stream-error",
@@ -419,7 +393,6 @@ class DisplayStream {
       message,
       sessionId: this.config.sessionId,
       failureStage,
-      closeCode,
       transport: "websocket",
     });
     this.ui.showFailure(message);
@@ -441,11 +414,10 @@ class DisplayStream {
     return true;
   }
 
-  private hasPlaybackSupport(firefoxMse: boolean): boolean {
-    const webCodecs = "VideoDecoder" in window && "EncodedVideoChunk" in window;
+  private hasPlaybackSupport(webCodecs: boolean, mse: boolean): boolean {
     if (
       !("Worker" in window) ||
-      (!firefoxMse && !webCodecs) ||
+      (!webCodecs && !mse) ||
       !("transferControlToOffscreen" in HTMLCanvasElement.prototype)
     ) {
       this.ui.showFailure(
@@ -505,9 +477,9 @@ class DisplayStream {
 
   private async start(): Promise<void> {
     if (!this.canStart()) return;
-    const firefoxMse =
-      navigator.userAgent.includes("Firefox/") && "MediaSource" in window;
-    if (!this.hasPlaybackSupport(firefoxMse)) return;
+    const webCodecs = "VideoDecoder" in window && "EncodedVideoChunk" in window;
+    const mse = "MediaSource" in window;
+    if (!this.hasPlaybackSupport(webCodecs, mse)) return;
 
     this.initialized = true;
     this.ui.showStatus(
@@ -521,7 +493,7 @@ class DisplayStream {
       throw new Error("Viewer canvas is missing.");
     }
     const video = document.getElementById("screen-video");
-    if (firefoxMse && video instanceof HTMLVideoElement) {
+    if (mse && video instanceof HTMLVideoElement) {
       this.mseVideo = video;
     }
     const offscreen = canvas.transferControlToOffscreen();
@@ -539,7 +511,8 @@ class DisplayStream {
         audio: Boolean(audioPort),
         audioPort,
         effectiveProfile: configuredStreamProfile(this.config, "websocket"),
-        renderer: firefoxMse ? "mse" : "webcodecs",
+        renderer: webCodecs ? "webcodecs" : "mse",
+        mseFallback: webCodecs && this.mseVideo !== null,
         visible: document.visibilityState === "visible",
         demand: this.active,
         demandEpoch: this.demandEpoch,

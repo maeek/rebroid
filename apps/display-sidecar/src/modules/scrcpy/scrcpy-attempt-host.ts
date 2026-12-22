@@ -15,6 +15,7 @@ import type {
   ScrcpyAttemptResult,
   ScrcpySocket,
   ScrcpyStreamOptions,
+  SharedStreamProfile,
 } from "./scrcpy.types";
 
 export const SCRCPY_LOCALHOST = "127.0.0.1";
@@ -38,6 +39,10 @@ export interface ScrcpyServerLaunch {
 
 export interface ActiveScrcpySource {
   profileKey: string;
+  profile: SharedStreamProfile;
+  /** Viewers that asked for the running settings. */
+  profileViewers: number;
+  profileTimer?: NodeJS.Timeout;
   /**
    * Opened by ScrcpyService.prewarmStream and not yet joined by a consumer.
    * Lets its run start without one; the idle timer still closes it.

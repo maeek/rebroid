@@ -4,6 +4,8 @@ export type ViewerFrameObservation = { connectAt: number; presentedAt: number };
 
 export const viewerStreamStatusCodes = [
   "audio-disabled",
+  "transport-fallback",
+  "profile-shared",
   "reconnecting",
   "first-frame-timeout",
   "video-stalled",
@@ -22,6 +24,11 @@ export const viewerStreamStatusSeverities = [
 
 export type ViewerStreamStatusSeverity =
   (typeof viewerStreamStatusSeverities)[number];
+
+/** Why a viewer set to WebRTC streams over WebSocket. */
+export const viewerTransportFallbacks = ["connection", "codec"] as const;
+
+export type ViewerTransportFallback = (typeof viewerTransportFallbacks)[number];
 
 export type ViewerStreamStatus = {
   code: ViewerStreamStatusCode;
@@ -75,8 +82,8 @@ export type FrameAcknowledgementStatus =
 
 export const viewerRendererBackends = [
   "webrtc-video",
-  "chromium-webcodecs",
-  "firefox-mse",
+  "webcodecs-webgl2",
+  "mse",
   "webcodecs-webgl2-fallback",
 ] as const;
 
@@ -138,6 +145,9 @@ export type ViewerStreamMetricsV4 = Partial<
 > & {
   version: 4;
   transport: ViewerTransport;
+  transportFallback?: ViewerTransportFallback;
+  /** The viewer joined a stream that another viewer started with other settings. */
+  sharedProfile?: boolean;
   displaySizePresentation?: DisplaySizePresentation;
   frameAcknowledgement?: FrameAcknowledgementStatus;
   renderer: ViewerRendererBackend;

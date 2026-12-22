@@ -248,7 +248,7 @@ test("Firefox worker presents rotated fMP4 without replacing the socket or const
     },
   });
   assert.equal(posted.length, count);
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     const epoch = posted.findLast(
       (message) => message.type === "mse-reset",
     ).epoch;
@@ -256,11 +256,21 @@ test("Firefox worker presents rotated fMP4 without replacing the socket or const
       data: { type: "mse-resync", reason: "source-buffer-test-error", epoch },
     });
   }
+  // MediaSource is the last choice, so it plays on after repeated faults.
+  for (const [sequence, data, flags] of [
+    [9, landscapeConfiguration, { config: true }],
+    [10, keyFrame, { key: true }],
+    [11, deltaFrame, {}],
+  ]) {
+    const timestampUs = 1_050_000 + (sequence - 4) * 16_667;
+    socket.emit("message", {
+      data: rbd1({ sequence, timestampUs, data, ...flags }),
+    });
+  }
+  await flush();
+  const recovered = posted.findLast((message) => message.type === "mse-init");
+  assert.ok(recovered.epoch > reset.epoch);
   assert.equal(socket.closeCalls.length, 0);
-  assert.equal(
-    posted.some((message) => message.type === "renderer-fallback"),
-    true,
-  );
 });
 
 for (const failure of ["receipt", "presentation", "none"]) {

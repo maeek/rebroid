@@ -45,6 +45,8 @@ test("a reset waits for control dispatch and cannot restart a later control sock
   );
   const source = {
     profileKey: "fixture",
+    profile: { bitrate: 0, audio: false },
+    profileViewers: 0,
     stream,
     compatibility: Promise.resolve(null),
     idleTimer: null,

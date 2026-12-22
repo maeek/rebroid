@@ -18,7 +18,6 @@ import {
   armFirstFrameTimer,
   handleMseResync,
   markMsePresented,
-  switchToWebCodecsFallback,
 } from "./media-worker-renderer-recovery.js";
 import { localVideoRecovery } from "./media-worker-video.js";
 import { createVideoFrameRenderer } from "./video-frame-renderer.js";
@@ -93,6 +92,7 @@ function initialize(message: InitMessage): void {
   connection.demandEpoch = message.demandEpoch ?? 0;
   presentation.canvas = message.canvas;
   video.rendererMode = message.renderer;
+  video.mseFallback = message.mseFallback ?? false;
   if (video.rendererMode === "webcodecs") {
     try {
       presentation.renderer = createVideoFrameRenderer(presentation.canvas);
@@ -138,11 +138,6 @@ function handleStreamMessage(message: Exclude<WorkerInput, { type: "close" }>) {
     case "mse-resync":
       if (message.epoch === video.epoch)
         handleMseResync(context, message.reason);
-      return;
-    case "use-webcodecs-fallback":
-      if (message.epoch === video.epoch) {
-        switchToWebCodecsFallback(context, "mse-unsupported");
-      }
       return;
     case "init":
       initialize(message);

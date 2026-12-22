@@ -1,5 +1,5 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useStreamingDiagnosticSurfaces } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-context'
@@ -170,7 +170,7 @@ it('defaults to the display with the issue and tracks first, fresh, and stale sa
   const sample: ViewerStreamMetricsV4 = {
     version: 4,
     transport: 'websocket',
-    renderer: 'chromium-webcodecs',
+    renderer: 'webcodecs-webgl2',
     presentedFps: 42,
     effectiveProfile: {
       transport: 'websocket',
@@ -333,4 +333,34 @@ it('warns when the source keeps producing frames that never reach the screen', (
   }
   expect(screen.getByText('Stalled', { selector: 'span[aria-live]' })).toBeVisible()
   expect(screen.getByText('Video stalled')).toBeVisible()
+})
+
+it('shows the active transport and what replaces the settings of this viewer', () => {
+  const { streamMetrics } = renderSettings(undefined, 'running', {}, [
+    {
+      id: 'main',
+      surfaceId: 'main',
+      sessionId: 'main',
+      name: 'Main display',
+      kind: 'main',
+      src: '/',
+      popoutUrl: '/',
+      displaySize: { width: 1080, height: 2340 }
+    }
+  ])
+  fireEvent.click(screen.getByRole('button', { name: 'Streaming settings' }))
+  const health = within(screen.getByRole('region', { name: 'Stream health' }))
+  const record = (metrics: ViewerStreamMetricsV4) =>
+    act(() => streamMetrics.record('main', { sessionId: 'main', runtimeId: 'runtime', metrics }))
+
+  record(webrtcSample({}))
+  expect(health.getByText('WebRTC')).toBeVisible()
+  expect(health.queryByText('Streaming over WebSocket')).toBeNull()
+  expect(health.queryByText('Joined a running stream')).toBeNull()
+
+  record(webrtcSample({ transport: 'websocket', transportFallback: 'connection', sharedProfile: true }))
+  expect(health.getByText('WebSocket')).toBeVisible()
+  expect(health.getByText('Streaming over WebSocket')).toBeVisible()
+  expect(health.getByText(/WebRTC delivered no video from this server/)).toBeVisible()
+  expect(health.getByText(/18 Mbps, without sound/)).toBeVisible()
 })

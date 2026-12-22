@@ -91,6 +91,9 @@ export interface ScrcpyStreamOptions {
   onActivity?: () => void;
 }
 
+/** The settings a viewer gets from a running stream when it asked for others. */
+export type SharedStreamProfile = { bitrate: number; audio: boolean };
+
 export interface ScrcpyStreamAttachment {
   sourceAttemptId: string;
   consumerId: string;
@@ -98,6 +101,8 @@ export interface ScrcpyStreamAttachment {
   detach: (reason?: string) => void;
   requestVideoReset: (reason: string) => boolean;
   awaitVideoBootstrap: (timeoutMs?: number) => Promise<ScrcpyVideoBootstrap>;
+  /** Set when the viewer joined a stream that runs with other settings. */
+  sharedProfile?: SharedStreamProfile;
 }
 
 export interface ScrcpyVideoBootstrap {

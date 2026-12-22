@@ -6,7 +6,11 @@ import { createPageLifecycle } from "./page-lifecycle.js";
 import { applyControlRelayMetrics } from "./relay-metrics.js";
 import { setupMouseInput } from "./mouse-input.js";
 import { setupTouchInput } from "./touch-input.js";
-import { handleStreamNotice } from "./stream-status.js";
+import {
+  clearSharedProfile,
+  handleStreamNotice,
+  setTransportFallback,
+} from "./stream-status.js";
 import { createViewerUi } from "./ui.js";
 import { createViewerPresentation } from "./viewer-presentation.js";
 import { createWebrtcStream } from "./webrtc-stream.js";
@@ -23,6 +27,7 @@ const lifecycle = createPageLifecycle({
 });
 const presentation = createViewerPresentation(lifecycle);
 const activeTransport = config.transport;
+setTransportFallback(config.fallback);
 let latestRelayMetrics: ViewerRelayMetrics | null = null;
 const handleSidecarMessage = (message: Record<string, unknown>) => {
   if (
@@ -77,6 +82,7 @@ const handleSidecarMessage = (message: Record<string, unknown>) => {
     return;
   }
   if (message.type === "webrtc-profile") {
+    clearSharedProfile();
     latestRelayMetrics ??= {
       sourceFps: 0,
       droppedFrames: 0,

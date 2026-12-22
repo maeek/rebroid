@@ -30,7 +30,8 @@ To start from an APK you already uploaded, open **Registry**, select it and choo
 
 - **Input.** Click or touch to interact. Turn on **Keyboard capture** to type with your own keyboard layout.
 - **Clipboard.** With keyboard capture on, **⌘V**/**Ctrl+V** pastes local text into Android and **⌘C**/**Ctrl+C** copies Android's selection to your browser. **Device clipboard** in the toolbar transfers text manually.
-- **Streaming settings.** Switch between WebRTC and WebSocket, change quality, enable **Sound capture**, and see stream diagnostics.
+- **Streaming settings.** Switch between WebRTC and WebSocket, change quality, enable **Sound capture**, and see the active transport and stream diagnostics. When WebRTC is not available, the viewer continues over WebSocket and says so.
+- **Shared stream.** Viewers of the same screen share one stream. Its bitrate and sound follow the viewer that started it, and later viewers see which settings apply. A few seconds after the last viewer with those settings leaves, the stream restarts with the settings of a remaining viewer. The second display of a phone keeps its settings until every viewer has left.
 - **Mini-player.** On desktop, the screen follows you in a mini-player as you move between pages.
 - **Virtual displays.** **Add virtual display** gives a device a second screen, streamed like the main one, for apps that open on an external display. An administrator turns it on under **Administration → Features & integrations → Feature management**.
 

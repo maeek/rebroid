@@ -17,9 +17,6 @@ export const ViewerStreamOverlay = ({
   const t = useTranslations('viewer.surface.overlay')
   if (!status?.blocking) return null
   const reconnecting = status.code === 'reconnecting'
-  let description = t('interrupted')
-  if (reconnecting) description = t('willResume')
-  else if (status.message?.includes('h264_profile_incompatible')) description = t('h264Incompatible')
   return (
     <div className='absolute inset-0 bg-black'>
       <ViewerPlaceholderScreen
@@ -32,7 +29,7 @@ export const ViewerStreamOverlay = ({
         }
         placeholder={{
           title: reconnecting ? t('reconnecting') : t('paused'),
-          description,
+          description: reconnecting ? t('willResume') : t('interrupted'),
           Icon: reconnecting ? IconLoader2 : IconAlertTriangle,
           toneClassName: reconnecting ? 'text-primary' : 'text-warning',
           showSpinner: reconnecting,

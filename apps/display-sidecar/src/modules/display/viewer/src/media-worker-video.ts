@@ -14,6 +14,8 @@ import {
 import { MseVideoFragments } from "./mse-video-fragments.js";
 
 const maxDecodeQueue = 4;
+// A second decoder error this soon means the decoder cannot play the stream.
+const repeatedDecodeErrorMs = 10_000;
 
 export function closeVideoDecoder(context: MediaWorkerContext): void {
   const state = context.video;
@@ -55,6 +57,57 @@ function onDecodedFrame(
   );
 }
 
+function decoderConfig(
+  preference: "hardware" | "software",
+  codec: string,
+): VideoDecoderConfig {
+  return {
+    codec,
+    optimizeForLatency: true,
+    hardwareAcceleration:
+      preference === "hardware" ? "prefer-hardware" : "prefer-software",
+  };
+}
+
+/** Moves from hardware to software decoding once. Returns whether it did. */
+function useSoftwareDecoder(state: MediaWorkerContext["video"]): boolean {
+  if (
+    state.decoderPreference !== "hardware" ||
+    state.softwareDecoderFallbackUsed
+  )
+    return false;
+  state.decoderPreference = "software";
+  state.softwareDecoderFallbackUsed = true;
+  return true;
+}
+
+function switchToMseFallback(
+  context: MediaWorkerContext,
+  reason: string,
+): void {
+  context.video.mseFallback = false;
+  context.video.rendererMode = "mse";
+  localVideoRecovery(context, reason);
+}
+
+/** A decoder can accept the configuration and still fail on the video. */
+function recoverFromDecodeError(
+  context: MediaWorkerContext,
+  message: string,
+): void {
+  const { video: state, connection } = context;
+  const reason = `decode-error:${message}`;
+  const now = performance.now();
+  const failing =
+    !connection.hasFrame ||
+    (state.lastDecodeErrorAt !== undefined &&
+      now - state.lastDecodeErrorAt < repeatedDecodeErrorMs);
+  state.lastDecodeErrorAt = now;
+  if (failing && !useSoftwareDecoder(state) && state.mseFallback)
+    switchToMseFallback(context, reason);
+  else localVideoRecovery(context, reason);
+}
+
 async function configureVideo(
   context: MediaWorkerContext,
   codec: string,
@@ -72,21 +125,23 @@ async function configureVideo(
     return true;
   }
   closeVideoDecoder(context);
-  const config: VideoDecoderConfig = {
-    codec,
-    optimizeForLatency: true,
-    hardwareAcceleration:
-      state.decoderPreference === "hardware"
-        ? "prefer-hardware"
-        : "prefer-software",
-  };
+  let config: VideoDecoderConfig;
   try {
-    const support = await probeDecoder(
-      VideoDecoder.isConfigSupported(config),
-      signal,
-    );
-    if (!isCurrent()) return false;
-    if (!support.supported) {
+    let supported = false;
+    do {
+      config = decoderConfig(state.decoderPreference, codec);
+      const support = await probeDecoder(
+        VideoDecoder.isConfigSupported(config),
+        signal,
+      );
+      if (!isCurrent()) return false;
+      supported = support.supported === true;
+    } while (!supported && useSoftwareDecoder(state));
+    if (!supported) {
+      if (state.mseFallback) {
+        switchToMseFallback(context, "webcodecs-unsupported");
+        return false;
+      }
       throw new Error(`Unsupported display decoder ${codec}.`);
     }
   } catch (error) {
@@ -103,7 +158,7 @@ async function configureVideo(
         state.epoch === epoch &&
         !connection.closing
       ) {
-        localVideoRecovery(context, `decode-error:${error.message}`);
+        recoverFromDecodeError(context, error.message);
       }
     },
   });
@@ -173,7 +228,7 @@ function pushMseFragment(
   const state = context.video;
   if (!state.mseFragments) {
     if (!state.mp4Configuration) {
-      throw new Error("Firefox MSE is missing H.264 configuration.");
+      throw new Error("MediaSource playback is missing H.264 configuration.");
     }
     state.mseFragments = new MseVideoFragments(
       state.epoch,
@@ -193,13 +248,7 @@ function admitDecodeQueue(context: MediaWorkerContext): void {
   const state = context.video;
   if (state.decoder && state.decoder.decodeQueueSize >= maxDecodeQueue) {
     context.stats.decodeDroppedFrames += state.decoder.decodeQueueSize + 1;
-    if (
-      state.decoderPreference === "hardware" &&
-      !state.softwareDecoderFallbackUsed
-    ) {
-      state.decoderPreference = "software";
-      state.softwareDecoderFallbackUsed = true;
-    }
+    useSoftwareDecoder(state);
     localVideoRecovery(context, "decode-queue-overflow");
   }
 }

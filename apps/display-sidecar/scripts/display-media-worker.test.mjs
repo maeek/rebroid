@@ -98,6 +98,7 @@ class FakeWebSocket {
     this.readyState = FakeWebSocket.CONNECTING;
     this.listeners = new Map();
     this.sent = [];
+    this.received = [];
     this.closeCalls = [];
     FakeWebSocket.instances.push(this);
   }
@@ -118,7 +119,9 @@ class FakeWebSocket {
   }
 
   send(payload) {
-    this.sent.push(payload);
+    const message = JSON.parse(payload);
+    if (message.type === "video-received") this.received.push(message.sequence);
+    else this.sent.push(payload);
   }
 
   close(code, reason) {
@@ -1381,21 +1384,120 @@ test("progress replay fences old socket status after a reconnect and honors expi
   assert.equal(FakeWebSocket.instances.at(-1), replacement);
 });
 
-test("WebSocket profile conflict allows bounded retries then stops reconnecting", async (t) => {
+test("the viewer reports the video it received a few times per second", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { posted } = await startWebCodecsWorker(t, "profile-in-use");
-  const attemptsBefore = FakeWebSocket.instances.length;
-  for (const delay of [300, 600, 1200]) {
-    const socket = FakeWebSocket.instances.at(-1);
-    socket.close(4409);
-    socket.emit("close", { code: 4409, reason: "Profile in use" });
-    t.mock.timers.tick(delay);
-  }
-  const last = FakeWebSocket.instances.at(-1);
-  last.close(4409);
-  last.emit("close", { code: 4409, reason: "Profile in use" });
-  t.mock.timers.tick(10_000);
-  assert.equal(FakeWebSocket.instances.length, attemptsBefore + 3);
-  assert.equal(posted.filter(({ type }) => type === "reconnecting").length, 3);
-  assert.equal(posted.find(({ type }) => type === "fatal")?.closeCode, 4409);
+  let now = 1_000;
+  t.mock.method(performance, "now", () => now);
+  const { socket } = await startWebCodecsWorker(t, "received-reports");
+  sendFrame(socket, 0, configuration, { config: true });
+  sendFrame(socket, 1, keyFrame, { key: true });
+  sendFrame(socket, 2, deltaFrame);
+  assert.deepEqual(socket.received, [0]);
+
+  // The last frame before a quiet screen is still reported.
+  now += 200;
+  t.mock.timers.tick(200);
+  assert.deepEqual(socket.received, [0, 2]);
+  t.mock.timers.tick(1_000);
+  assert.deepEqual(socket.received, [0, 2]);
 });
+
+for (const [name, supports, expected] of [
+  [
+    "software-decoder",
+    ["prefer-software"],
+    ["prefer-hardware", "prefer-software"],
+  ],
+  ["no-decoder", [], ["prefer-hardware", "prefer-software"]],
+]) {
+  test(`WebCodecs without a hardware decoder continues (${name})`, async (t) => {
+    const probed = [];
+    globalThis.VideoDecoder = FakeVideoDecoder;
+    t.mock.method(FakeVideoDecoder, "isConfigSupported", async (config) => {
+      probed.push(config.hardwareAcceleration);
+      return { supported: supports.includes(config.hardwareAcceleration) };
+    });
+    const { socket, posted } = await startWebCodecsWorker(t, name, {
+      mseFallback: true,
+    });
+    const decoders = FakeVideoDecoder.instances.length;
+    sendFrame(socket, 0, portraitConfiguration, { config: true });
+    sendFrame(socket, 1, keyFrame, { key: true });
+    await flush();
+    assert.deepEqual(probed, expected);
+    assert.deepEqual(socket.closeCalls, []);
+    assert.equal(FakeVideoDecoder.instances.length - decoders, supports.length);
+    // Without any decoder the page plays the same socket through MediaSource.
+    assert.equal(
+      posted.some(({ type }) => type === "mse-reset"),
+      supports.length === 0,
+    );
+    if (supports.length > 0) return;
+    sendFrame(socket, 2, portraitConfiguration, { config: true });
+    sendFrame(socket, 3, keyFrame, { key: true });
+    sendFrame(socket, 4, deltaFrame);
+    await flush();
+    assert.ok(posted.some(({ type }) => type === "mse-init"));
+  });
+}
+
+for (const [name, mseFallback, shown, expected] of [
+  ["before-first-frame", true, false, ["prefer-hardware", "prefer-software"]],
+  [
+    "after-first-frame",
+    true,
+    true,
+    ["prefer-hardware", "prefer-hardware", "prefer-software"],
+  ],
+]) {
+  test(`a decoder that fails while decoding is replaced (${name})`, async (t) => {
+    let now = 1_000;
+    t.mock.method(performance, "now", () => now);
+    const configured = [];
+    let failing = !shown;
+    globalThis.VideoDecoder = class extends FakeVideoDecoder {
+      configure(config) {
+        super.configure();
+        configured.push(config.hardwareAcceleration);
+      }
+      decode(chunk) {
+        if (!failing) return super.decode(chunk);
+        this.state = "closed";
+        this.callbacks.error(new Error("Decoding error."));
+      }
+    };
+    const { socket, posted } = await startWebCodecsWorker(t, name, {
+      mseFallback,
+      requestAnimationFrame(callback) {
+        queueMicrotask(callback);
+        return 1;
+      },
+    });
+    let sequence = 0;
+    const playSecond = async () => {
+      now += 1_000;
+      sendFrame(socket, sequence++, portraitConfiguration, { config: true });
+      sendFrame(socket, sequence++, keyFrame, { key: true });
+      sendFrame(socket, sequence++, deltaFrame);
+      await flush();
+    };
+    if (shown) {
+      await playSecond();
+      assert.ok(posted.some(({ type }) => type === "first-frame"));
+      configured.length = 0;
+      // One error long before is a single fault.
+      failing = true;
+      await playSecond();
+      failing = false;
+      now += 60_000;
+      await playSecond();
+      assert.deepEqual(configured, ["prefer-hardware", "prefer-hardware"]);
+      configured.length = 0;
+      failing = true;
+    }
+    for (let second = 0; second < 6; second++) await playSecond();
+    assert.deepEqual(configured, expected);
+    assert.ok(posted.some(({ type }) => type === "mse-init"));
+    assert.deepEqual(socket.closeCalls, []);
+  });
+}

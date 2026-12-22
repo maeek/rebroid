@@ -225,6 +225,8 @@ test(
     );
     service["sources"].set("display", {
       profileKey: "fixture",
+      profile: { bitrate: 0, audio: false },
+      profileViewers: 0,
       stream,
       compatibility: Promise.resolve(null),
       idleTimer: null,
@@ -372,6 +374,8 @@ test(
     );
     service["sources"].set("display", {
       profileKey: "fixture",
+      profile: { bitrate: 0, audio: false },
+      profileViewers: 0,
       stream,
       compatibility: Promise.resolve(null),
       idleTimer: null,
