@@ -312,6 +312,7 @@ The orchestrator describes and checks requests with DTO classes. Virtual machine
 - Put limits on the fields. `.extend(schema.shape)` drops the rules of a whole object without an error, so those stay in the service or in web's action.
 - Trim text before checking its length. A field takes `null` or may be left out only where the document says so.
 - Browser code imports the types with `import type`, and limits and patterns from `limits.ts`, which has no zod. `pnpm boundaries` keeps the schemas and helpers out of it.
+- The agent protocol keeps its own schemas in `packages/libvirt-adapter/src/operations`. They limit what an untrusted agent may answer and leave refusals to the adapter, so do not replace them with these.
 
 ### Dependencies
 
