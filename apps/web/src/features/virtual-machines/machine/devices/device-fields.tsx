@@ -1,7 +1,11 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { diskVolumeMaxGiB, diskVolumeNamePattern } from '@rebroid/core/virtual-machines/limits'
+import {
+  diskVolumeBaseNameMaxLength,
+  diskVolumeMaxGiB,
+  diskVolumeNamePattern
+} from '@rebroid/core/virtual-machines/limits'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -135,6 +139,10 @@ export const DeviceFieldsForm = ({
   const nameValid = diskVolumeNamePattern.test(diskName)
   const sizeGiB = Number(size)
   const sizeValid = Number.isInteger(sizeGiB) && sizeGiB >= 1 && sizeGiB <= diskVolumeMaxGiB
+  const closeNewDisk = () => {
+    setCreating(false)
+    setFailure('')
+  }
   const createDisk = async () => {
     if (!hostId || !sources.poolUuid || pending) return
     setPending(true)
@@ -142,7 +150,10 @@ export const DeviceFieldsForm = ({
     try {
       const result = await createDiskVolumeAction(hostId, sources.poolUuid, diskName, sizeGiB)
       if (!result.ok) {
-        setFailure(failureText.message(new ActionResultError(result.error)))
+        const error = new ActionResultError(result.error)
+        // A translated reason stands alone. The general sentence for its code can contradict it: "refresh" does not free a name.
+        const reason = result.error.messageKey ? failureText.describe(error).detail : undefined
+        setFailure(reason ?? failureText.message(error))
         return
       }
       onChange('volume', diskName)
@@ -333,7 +344,7 @@ export const DeviceFieldsForm = ({
                         return
                       }
                       onChange(spec.key, next)
-                      if (spec.key === 'pool') setCreating(false)
+                      if (spec.key === 'pool') closeNewDisk()
                       const volume = sources.volumes.find(item => item.name === next)
                       if (spec.key === 'volume' && volume && (volume.format === 'qcow2' || volume.format === 'raw'))
                         onChange('format', volume.format)
@@ -460,13 +471,20 @@ export const DeviceFieldsForm = ({
                   <FormField
                     layout='vertical'
                     label={t('detail.diskName')}
-                    error={diskName && !nameValid ? t('detail.diskNameInvalid') : undefined}
+                    error={
+                      diskName && !nameValid
+                        ? t('detail.diskNameInvalid', { max: String(diskVolumeBaseNameMaxLength) })
+                        : undefined
+                    }
                   >
                     <Input
                       placeholder={t('detail.diskNameExample')}
                       value={diskName}
                       disabled={pending}
-                      onChange={event => setDiskName(event.target.value)}
+                      onChange={event => {
+                        setDiskName(event.target.value)
+                        setFailure('')
+                      }}
                     />
                   </FormField>
                   <FormField
@@ -480,7 +498,10 @@ export const DeviceFieldsForm = ({
                       max={diskVolumeMaxGiB}
                       value={size}
                       disabled={pending}
-                      onChange={event => setSize(event.target.value)}
+                      onChange={event => {
+                        setSize(event.target.value)
+                        setFailure('')
+                      }}
                     />
                   </FormField>
                   {failure ? (
@@ -501,7 +522,7 @@ export const DeviceFieldsForm = ({
                     <Button
                       disabled={pending}
                       variant='secondary'
-                      onClick={() => setCreating(false)}
+                      onClick={closeNewDisk}
                     >
                       {t('detail.cancelCreate')}
                     </Button>

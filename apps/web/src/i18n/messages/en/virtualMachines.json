@@ -1922,7 +1922,7 @@
         "newDiskHint": "Creates a volume immediately in this pool. Save changes to attach it to the machine.",
         "diskNameExample": "disk.qcow2",
         "diskName": "Disk name",
-        "diskNameInvalid": "Use letters, digits, dots, underscores and hyphens, start with a letter or digit, and end in .qcow2 or .raw.",
+        "diskNameInvalid": "Use letters without accents (a-z), digits, underscores, hyphens and single dots. Start with a letter or digit and end in .qcow2 or .raw, with up to {max} characters before the ending.",
         "diskSize": "Disk size",
         "diskSizeInvalid": "Enter a whole number from 1 to {max}.",
         "createDisk": "Create disk",

@@ -19,6 +19,8 @@ export const diskTargetPattern = /^[a-z][a-z0-9]{0,31}$/;
 /** A new volume in a pool. The pattern spells out both cases, since the API document has no flag that ignores case. */
 export const diskVolumeNamePattern =
   /^[A-Za-z0-9](?!.*\.\.)[A-Za-z0-9._-]{0,121}\.([Qq][Cc][Oo][Ww]2|[Rr][Aa][Ww])$/;
+/** The longest name the pattern takes, without the ending. */
+export const diskVolumeBaseNameMaxLength = 122;
 export const diskVolumeMaxGiB = 512;
 
 /** The domain XML a machine may be created from. */

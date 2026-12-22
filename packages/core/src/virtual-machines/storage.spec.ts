@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isHostPath, isHostWritePath } from "./limits";
+import {
+  diskVolumeBaseNameMaxLength,
+  isHostPath,
+  isHostWritePath,
+} from "./limits";
 import {
   beginBackupSchema,
   blockJobSpeedSchema,
@@ -88,9 +92,12 @@ test("a new volume is a qcow2 or raw image of up to 512 GiB", () => {
   assert.deepEqual(
     accepted(createDiskVolumeSchema, { name: "disk.qcow2", sizeGiB: 1 }, [
       ["name", "Disk-1.RAW"],
-      ["name", `${text(122)}.raw`],
+      ["name", `${text(diskVolumeBaseNameMaxLength)}.raw`],
+      ["name", `${text(diskVolumeBaseNameMaxLength)}.qcow2`],
       ["sizeGiB", 512],
-      ["name", `${text(123)}.raw`],
+      ["name", `${text(diskVolumeBaseNameMaxLength + 1)}.raw`],
+      ["name", `${text(diskVolumeBaseNameMaxLength + 1)}.qcow2`],
+      ["name", "żółw.qcow2"],
       ["name", "a..b.raw"],
       ["name", "disk.img"],
       ["name", "../disk.raw"],
@@ -99,7 +106,7 @@ test("a new volume is a qcow2 or raw image of up to 512 GiB", () => {
       ["sizeGiB", 1.5],
       ["more", 1],
     ]),
-    ["name", "name", "sizeGiB"],
+    ["name", "name", "name", "sizeGiB"],
   );
 });
 

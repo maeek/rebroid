@@ -186,7 +186,9 @@ it('says why a new disk is refused before and after it is sent', async () => {
 
   fireEvent.change(name, { target: { value: 'data' } })
   expect(name).toBeInvalid()
-  expect(name).toHaveAccessibleDescription(/end in \.qcow2 or \.raw/)
+  expect(name).toHaveAccessibleDescription(
+    'Use letters without accents (a-z), digits, underscores, hyphens and single dots. Start with a letter or digit and end in .qcow2 or .raw, with up to 122 characters before the ending.'
+  )
   expect(create).toBeDisabled()
 
   fireEvent.change(name, { target: { value: 'data.qcow2' } })
@@ -197,8 +199,78 @@ it('says why a new disk is refused before and after it is sent', async () => {
 
   fireEvent.change(size, { target: { value: '512' } })
   fireEvent.click(create)
-  expect(await screen.findByRole('alert')).toHaveTextContent(
+  expect((await screen.findByRole('alert')).textContent).toBe(
     'The storage pool already has a disk with this name. Choose another name.'
+  )
+})
+
+it('drops the refusal of a new disk once it no longer describes the form', async () => {
+  render(
+    <DeviceFieldsForm
+      administers
+      hostId='host'
+      kind='disk'
+      fields={{ device: 'disk', sourceType: 'volume' }}
+      added
+      disabled={false}
+      errors={{}}
+      onChange={vi.fn()}
+    />,
+    { wrapper: QueryClientWrapper }
+  )
+  const refuse = async () => {
+    vi.mocked(createDiskVolumeAction).mockResolvedValueOnce(
+      actionError({ message: 'x', code: 'conflict', messageKey: 'errors.orchestrator.volume_exists' })
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Create disk' }))
+    expect(await screen.findByRole('alert')).toBeVisible()
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Create disk' }))
+  fireEvent.change(screen.getByLabelText('Disk name'), { target: { value: 'base.qcow2' } })
+  await refuse()
+  fireEvent.change(screen.getByLabelText('Disk name'), { target: { value: 'fresh.qcow2' } })
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+  await refuse()
+  fireEvent.change(screen.getByLabelText('Disk size'), { target: { value: '30' } })
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+  await refuse()
+  fireEvent.click(screen.getByRole('combobox', { name: 'Storage pool' }))
+  fireEvent.click(await screen.findByRole('option', { name: 'default' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Create disk' }))
+  expect(screen.getByLabelText('Disk name')).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+  await refuse()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Create disk' }))
+  expect(screen.getByLabelText('Disk name')).toBeVisible()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+it('keeps the kind of failure and the reference when a new disk fails without a precise reason', async () => {
+  vi.mocked(createDiskVolumeAction).mockResolvedValueOnce(
+    actionError({ message: 'Could not create the disk.', code: 'internal', requestId: 'req-1' })
+  )
+  render(
+    <DeviceFieldsForm
+      administers
+      hostId='host'
+      kind='disk'
+      fields={{ device: 'disk', sourceType: 'volume', pool: 'default' }}
+      added
+      disabled={false}
+      errors={{}}
+      onChange={vi.fn()}
+    />,
+    { wrapper: QueryClientWrapper }
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Create disk' }))
+  fireEvent.change(screen.getByLabelText('Disk name'), { target: { value: 'new.qcow2' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create disk' }))
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Something went wrong. Could not create the disk. Reference: req-1'
   )
 })
 

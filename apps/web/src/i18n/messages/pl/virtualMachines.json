@@ -1922,7 +1922,7 @@
         "newDiskHint": "Tworzy wolumin w puli. Zapisz zmiany, aby podłączyć go do maszyny.",
         "diskNameExample": "disk.qcow2",
         "diskName": "Nazwa dysku",
-        "diskNameInvalid": "Użyj liter, cyfr, kropek, myślników i podkreślników, zacznij od litery lub cyfry i zakończ nazwę na .qcow2 lub .raw.",
+        "diskNameInvalid": "Użyj liter bez polskich znaków (a-z), cyfr, podkreślników, myślników i pojedynczych kropek. Zacznij od litery lub cyfry i zakończ nazwę na .qcow2 lub .raw, z najwyżej {max} znakami przed tym zakończeniem.",
         "diskSize": "Rozmiar dysku",
         "diskSizeInvalid": "Wpisz liczbę całkowitą od 1 do {max}.",
         "createDisk": "Utwórz dysk",
