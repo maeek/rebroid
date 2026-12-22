@@ -6,7 +6,7 @@ Design only. Nothing here is implemented.
 
 ## Goal
 
-An administrator can add one or more external sign-in providers from Settings, and people sign in to Rebroid with their directory or identity-provider account instead of a Rebroid password:
+An administrator can add one or more external sign-in providers in the admin area, and people sign in to Rebroid with their directory or identity-provider account instead of a Rebroid password:
 
 - **LDAP / Active Directory**: username and password checked against a directory with a bind.
 - **OAuth via OpenID Connect**: "Continue with …" buttons that redirect to an IdP such as Authentik, Keycloak, Authelia, Pocket ID, Microsoft Entra ID or Google.
@@ -41,7 +41,7 @@ External sign-in only replaces *how a person proves who they are*. Everything af
 
 ## Data model
 
-All changes go in one new web migration step (schema 11), with `freshWebSchema` updated to match.
+All changes go in one new web migration step: the next schema version after the current `webSchemaVersion` in `server/persistence/schema.ts`, with `freshWebSchema` updated to match.
 
 ```sql
 CREATE TABLE auth_providers (
@@ -73,7 +73,7 @@ ALTER TABLE users ADD COLUMN password_login INTEGER NOT NULL DEFAULT 1 CHECK (pa
 - `password_hash` stays `NOT NULL` to avoid a SQLite table rebuild under foreign keys. Accounts created by a provider get a hash of a random value and `password_login = 0`. Every password check (`verifyAccountPassword`, `verifyUserPassword`) refuses `password_login = 0`, still running the dummy hash for timing.
 - Secrets are encrypted with the same AES-GCM helper and key as MFA secrets (`MFA_ENCRYPTION_KEY`). Providers cannot be saved without the key. Secrets are write-only in the UI and never leave the server.
 - `StoredUser` gains `passwordLogin`; `PublicUser` gains `passwordLogin` and `externalIdentities: { providerId, providerName }[]` for the admin user detail.
-- Backups include both tables. Restoring on a host with a different `MFA_ENCRYPTION_KEY` keeps providers but marks their secrets unreadable; the settings page asks for them again (same handling as MFA secrets).
+- Backups include both tables. Restoring on a host with a different `MFA_ENCRYPTION_KEY` keeps providers but marks their secrets unreadable; the sign-in methods page asks for them again (same handling as MFA secrets).
 
 ### Provider config (`config_json`)
 
@@ -134,7 +134,7 @@ One server function in `server/auth/external-sign-in.ts` that every provider end
    - Found: load the user. Refuse if disabled or inactive (same `isAccountInactive` path as passwords).
    - Not found and `provisioning = link-only`: refuse.
    - Not found and `provisioning = create`: create a user with `password_login = 0`, a username from the profile, and the mapped or default groups. If the username is taken, refuse and audit `auth.external.username_conflict`. **Never** link to an existing account by username or email: that would let anyone who controls the name in the directory or IdP take over a local account, including `admin`.
-3. Apply group mapping. If `denyWithoutMappedGroup` and nothing maps, refuse. If `syncGroupsOnSignIn`, replace only memberships of groups that appear in this provider's mappings; manual memberships in other groups stay. Granting `administrators` through a mapping is allowed but shown with a warning in the settings page. A membership change bumps `sessionVersion` and queues viewer revocation like an admin edit does.
+3. Apply group mapping. If `denyWithoutMappedGroup` and nothing maps, refuse. If `syncGroupsOnSignIn`, replace only memberships of groups that appear in this provider's mappings; manual memberships in other groups stay. Granting `administrators` through a mapping is allowed but shown with a warning on the sign-in methods page. A membership change bumps `sessionVersion` and queues viewer revocation like an admin edit does.
 4. Update display name if the provider's value changed. Record `last_sign_in_at` and account activity.
 5. Return the user for MFA and session start. Audit `auth.login.success` / `auth.login.failure` with `details.provider` (slug) and, on failure, a reason code. No raw upstream errors in public messages or logs.
 
@@ -157,7 +157,7 @@ Authorization code flow with PKCE, `state` and `nonce`, server-side only.
 
 - **Implementation choice (recommended)**: keep NextAuth v4 and build its options per request (`NextAuth(req, ctx, buildAuthOptions())` in the route handler), adding one `type: 'oauth'` provider per enabled OIDC row with `wellKnown`, `idToken: true`, `checks: ['pkce', 'state', 'nonce']`, `id = slug`. The `signIn` callback calls `resolveExternalSignIn` and returns `true` or a redirect to `/login?error=<code>`; the `jwt` callback, for `account.type === 'oauth'`, re-resolves and calls `startAccountSession`, setting the same token fields as credentials sign-in. Everything after that is identical to today.
 - **Alternative**: drive the flow with `openid-client` in our own `/api/auth/oidc/[slug]/start|callback` routes and mint the NextAuth cookie with `encode`. More code, but no dependency on NextAuth's OAuth internals and an easier move off NextAuth v4 later. Choose this if dynamic NextAuth options prove awkward with `getServerSession`, which also needs the provider list.
-- Redirect URI: `https://<public host>/api/auth/callback/<slug>`. The public origin comes from the same source as CSRF (`requestOrigin` / trusted proxies); the settings page shows it.
+- Redirect URI: `https://<public host>/api/auth/callback/<slug>`. The public origin comes from the same source as CSRF (`requestOrigin` / trusted proxies); the sign-in methods page shows it.
 - The login page starts sign-in with a JavaScript navigation (NextAuth `signIn(slug)`) or a plain link, not a form post: Chrome applies CSP `form-action` to the redirect to the IdP, and `form-action 'self'` would block it.
 - The callback is a top-level GET, so the `SameSite=Lax` state and PKCE cookies arrive. `response_mode=form_post` is not supported.
 - Only ID-token claims (and optionally userinfo) are used. Access and refresh tokens are not stored.
@@ -189,7 +189,7 @@ Actions that today ask for the current password (MFA setup and disable, backup r
 
 ## Administration UI
 
-New page **Settings → Users → Sign-in methods**, next to Account policy. Full-width single column, headings above panels, standard `Notice` for status, Dialog on desktop and Drawer on mobile.
+New page **Sign-in methods** at `/admin/security/sign-in-methods`, next to Account policy (`/admin/security/account-policy`). Register it in `shared/navigation/areas/security.ts`, title it in `i18n/messages/en/shell.json` and export `pageMetadata`. Full-width single column, headings above panels, standard `Notice` for status, Dialog on desktop and Drawer on mobile.
 
 - List of providers in order: name, kind, status (enabled, disabled, secret missing), linked accounts count. Drag or buttons to reorder.
 - Add provider: choose LDAP or OpenID Connect, then a preset. Form sections: Connection, Accounts (provisioning, username and name attributes), Groups (mapping table with existing Rebroid groups), Security (MFA trust, allowed domains).
@@ -206,7 +206,7 @@ Login page:
 - One "Continue with …" button per enabled OIDC provider.
 - Error codes from the callback map to fixed, translated messages (`not_linked`, `username_taken`, `no_allowed_group`, `disabled`, `provider_unavailable`).
 
-All new strings go through the web i18n catalog.
+All copy goes through next-intl, in English and Polish.
 
 ## Permissions and audit
 
@@ -232,17 +232,17 @@ All new strings go through the web i18n catalog.
 - `apps/web/src/server/auth/oidc/` – NextAuth provider factory (or `openid-client` routes).
 - `apps/web/src/server/auth/external-sign-in.ts` – `resolveExternalSignIn`.
 - `apps/web/src/server/persistence/auth-providers-repository.ts`, `external-identities-repository.ts`.
-- `apps/web/src/shared/contracts/auth-providers.ts` – DTOs for the settings page (no secrets).
+- `apps/web/src/shared/contracts/auth-providers.ts` – DTOs for the sign-in methods page (no secrets).
 - `apps/web/src/shared/model/settings/auth-providers.ts` – zod schemas and presets.
-- `apps/web/src/features/settings/users/pages/sign-in-methods/` – settings UI.
+- `apps/web/src/features/settings/users/pages/sign-in-methods/` – the page, beside `account-policy/`.
 - Orchestrator: no changes.
 - Docs: a "Single sign-on" section in `docs/user-guide.md` (setup per IdP, redirect URI, break-glass admin) and the `MFA_ENCRYPTION_KEY` requirement in `docs/configuration.md`.
 
 ## Plan
 
-1. **Foundation**: migration 11, repositories, `password_login` checks in every password path, `resolveExternalSignIn` with unit tests, secret encryption.
+1. **Foundation**: the web migration step, repositories, `password_login` checks in every password path, `resolveExternalSignIn` with unit tests, secret encryption.
 2. **LDAP**: client, routing in `verifyPrimaryCredentials` / `authorize`, lockout integration, test against an `lldap` or OpenLDAP container in the test stack.
-3. **Settings UI**: Sign-in methods page with LDAP form and Test; user detail Sign-in panel; account policy `passwordLogin`.
+3. **Admin UI**: Sign-in methods page with LDAP form and Test; user detail Sign-in panel; account policy `passwordLogin`.
 4. **OIDC**: per-request NextAuth options, provider factory, login buttons, callback errors, presets. Test against a Keycloak or Authentik container.
 5. **Re-authentication helper**: move sensitive actions to `confirmRecentAuthentication`, OIDC `prompt=login` round trip.
 6. **Self-service linking** and the post-callback MFA step for OIDC.

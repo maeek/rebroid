@@ -1,6 +1,8 @@
-# Streaming and capabilities: Android, Docker workspaces, virtual machines
+# Streaming and capabilities: Android, container workspaces, virtual machines
 
-2026-12-22. Research only: nothing here was built, run or measured on Rebroid. It builds on [ADR-0007](../adr/0007-vm-remote-desktop-rdp-and-spice-with-vnc-fallback.md), [ADR-0009](../adr/0009-container-workspaces.md), [ADR-0010](../adr/0010-host-agent.md), the [host agent spec](host-agent-spec.md) and [vm-console.md](vm-console.md).
+Last changed 2026-12-22. This is the plan for streaming, and for container workspaces as a further kind of machine. The decisions behind it are in [ADR-0007](../adr/0007-vm-rdp-with-vnc-console.md) (virtual machines), [ADR-0009](../adr/0009-container-workspaces.md) (container workspaces) and [ADR-0010](../adr/0010-host-agent.md) (host agent). The order of the platform work is in [platform-redesign.md](platform-redesign.md).
+
+Container workspaces, RDP and the prototypes are not built. What was built from phase 0 is in the code and no longer listed here. Nothing about Selkies, KasmVNC or IronRDP was run or measured on Rebroid.
 
 How to read the claims:
 
@@ -10,49 +12,49 @@ How to read the claims:
 
 ## 1. The recommendation
 
-1. **Three capability profiles:** Android, Docker workspaces, Virtual machines. Any mix works. Plain Docker becomes the engine underneath, not a profile.
+1. **Android, Docker and virtual machines stay separate capabilities, in any mix.** Container workspaces become a further one, with its own switch. They run on the Docker engine, as Android does.
 2. **Do not split the orchestrator.** Add one small unprivileged process beside the containers that opens their streams. It is the same code locally and in the host agent.
-3. **Docker workspaces: Selkies, not KasmVNC.** Use the linuxserver.io images, which already contain it. Nothing is added to them. Rebroid serves its own pinned copy of the player from a second origin, so nothing from a container runs on Rebroid's.
-4. **KasmVNC is the second engine,** only for `kasmweb/*` images a user enters themselves.
+3. **Container workspaces: Selkies, not KasmVNC.** Use the linuxserver.io images, which already contain it. Nothing is added to them. Rebroid serves its own pinned copy of the player from a second origin, so nothing from a container runs on Rebroid's.
+4. **KasmVNC is the second engine,** only for `kasmweb/*` images an administrator enters.
 5. **Images with nothing inside:** a Selkies compositor in a sidecar container. Possible in principle, unproven. Prototype first.
-6. **VM out of the box and recovery: QEMU's VNC, not SPICE.** RHEL 9 and 10 have no SPICE, and QEMU lists it as orphaned.
-7. **VM, better path: RDP to the guest, played by IronRDP** in the browser. Built into Windows Pro and Server; xrdp or GNOME on Linux. H.264 in Firefox must pass a test first.
-8. **Android: keep scrcpy, Pion and the current versions.** Fix the edges: no automatic fallback when UDP is blocked, a fixed bitrate, and a cut after one hour.
+6. **VM console and recovery: QEMU's VNC, not SPICE.** RHEL 9 and 10 have no SPICE, and QEMU lists it as orphaned.
+7. **VM, better path: RDP to the guest, played by IronRDP** in the browser. Windows Pro and Server have an RDP server built in; Linux needs GNOME Remote Desktop or xrdp. Rebroid installs nothing in a guest. H.264 in Firefox must pass a test first.
+8. **Android: keep scrcpy, Pion and the current versions.** Section 7 lists what is left, mainly the fixed bitrate.
 9. **WebSocket on port 443 is the path that always works,** also through the agent. WebRTC stays the faster path for Android. No WebTransport yet.
-10. **Measure before promising.** Rebroid can't show today whether a stream is "stable and performant". The first phase adds the numbers and a test setup.
+10. **Measure before promising.** Rebroid can't show today whether a stream is "stable and performant". The numbers and a test setup come first.
 
-### Where the request's assumptions don't hold
+### Assumptions that don't hold
 
 | Assumption | What we found |
 | --- | --- |
 | SPICE is the one out-of-the-box VM path | RHEL's QEMU is built with `--disable-spice` ([9](https://gitlab.com/redhat/centos-stream/rpms/qemu-kvm/-/raw/c9s/qemu-kvm.spec), [10](https://gitlab.com/redhat/centos-stream/rpms/qemu-kvm/-/raw/c10s/qemu-kvm.spec)). QEMU 11.2 marks SPICE [Orphan](https://raw.githubusercontent.com/qemu/qemu/v11.2.0/MAINTAINERS). The web client spice-html5 had its last release in 2020. Its clipboard, file upload and resize need an agent in the guest anyway. In a browser with nothing in the guest it adds only sound. [src] |
 | Reuse KasmVNC because Kasm images contain it | Right idea, wrong engine. A standalone Kasm image gives picture, input and clipboard, but no sound. KasmVNC 1.5 did add H.264, H.265 and AV1. linuxserver.io moved its images from KasmVNC to Selkies, which has sound, files, touch and sharing in one port. [src] |
 | KasmVNC can serve any image | It is an X server that must run inside the image. It can't stream an unmodified image. [src] |
-| The console player already speaks what workspaces expose (ADR-0009) | KasmVNC [left the RFB standard](https://github.com/kasmtech/KasmVNC/blob/master/README.md) and doesn't support ordinary VNC viewers. `packages/rfb` also rejects its extra messages. [src][code] |
+| The VNC console player can show a workspace | KasmVNC [left the RFB standard](https://github.com/kasmtech/KasmVNC/blob/master/README.md) and doesn't support ordinary VNC viewers. `packages/rfb` also rejects its extra messages. [src][code] |
 | "Moonlight in a browser" for everything | Moonlight needs an encoder and an agent on the machine it streams. That is realistic for Selkies containers and for VMs with their own GPU. It is not possible over QEMU's VNC. |
-| VM streaming mostly works | The path from the browser to a real QEMU has never been tested. It is also refused under `pnpm dev` by design (`apps/web/src/lib/dev-edge-rewrites.cjs`). [code] |
+| VM streaming mostly works | No test of the path from the browser to a real QEMU is on record. `pnpm dev` refuses consoles by design (`apps/web/src/lib/dev-edge-rewrites.cjs`). [code] |
 
-## 2. Capability profiles and the code split
+## 2. Capabilities and the code split
 
 ### What an operator turns on
 
-| Profile | Flags | Needs on the host | When turned off |
+| Capability | Flags | Needs on the host | When turned off |
 | --- | --- | --- | --- |
 | Android | `feature.android`, which needs `feature.docker` | Docker, binder, display sidecar, UDP 40000 for direct video | Stops devices, keeps their data (as today) |
-| Docker workspaces | new `feature.container-workspaces`, needs `feature.docker` | Docker. GPU optional. No published port | Stops workspaces, keeps home volumes |
-| Virtual machines | `feature.virtual-machines` | libvirt and KVM, or an agent host. No Docker | Closes consoles, leaves guests running (as today) |
+| Docker | `feature.docker` | Docker. Gives the pages for containers, images, networks and volumes | Refuses new work (as today) |
+| Virtual machines | `feature.virtual-machines` | libvirt and KVM, or an agent host. No Docker on the Rebroid side | Closes consoles, leaves guests running (as today) |
+| Container workspaces (planned) | new `feature.container-workspaces`, needs `feature.docker` | Docker. GPU optional. No published port | Stops workspaces, keeps home volumes |
 
-- `feature.docker` stays as the engine and the raw Docker admin pages. Turning on Android or workspaces turns it on.
-- Today the flag code cascades only when turning off. It needs the opposite step too.
+- Turning a feature off also turns off what needs it. Turning on workspaces should turn on Docker too; today the setup page refuses Android without Docker instead.
 - A setup tile sets one flag today (`feature-flags.service.ts`, `usageSetupOptions`). Let a tile set several.
 - The new flag is off on existing installs.
-- Firewall, egress, backups, automations, OCR and AI stay separate options. Firewall and egress must stop depending on Android, because workspaces need them too.
+- Firewall, egress, backups, workflows, OCR and AI stay separate options. Firewall and egress must stop depending on Android, because workspaces need them too.
 
 ### In the UI
 
 The base is strong. A new kind is added to `MachineKindId` in `machine-kinds.ts`, and the compiler then lists the records that need it. The work is to let each kind bring its own parts:
 
-- Setup shows three tiles. The New chooser, the Machines list, search, navigation and health show only enabled kinds.
+- Setup gets a tile for workspaces. The New chooser, the Machines list, search, navigation and health show only enabled kinds.
 - The Machines list moves out of `features/applications`, and each kind supplies its row, chooser card and detail page.
 - All kinds share one player frame and one set of quality names (section 9).
 
@@ -73,11 +75,11 @@ This is the capability kernel from [platform-redesign.md](platform-redesign.md).
 1. **Kind label.** Containers are recognised as Rebroid's by labels that mean "Android device". A workspace with those labels would look like an orphaned device. Add `com.rebroid.kind`; a missing label means `android`.
 2. **Generic container spec.** `ApplicationContainerSpec` requires an ADB port and a ReDroid profile. A workspace needs image digest, environment, mounts, shared memory, CPU, memory, process limit, user, GPU and command.
 3. **Network policy target.** It lives in the Android module. Networking should own it.
-4. **Optional display sidecar.** `deploy/compose.yaml` starts it for everyone, the main service has `depends_on: [display-sidecar]`, and nginx names it in a static upstream. A VM-only install shouldn't need it. `deploy/edge/external-display.conf` already resolves an optional service per request, under a reserved `.internal` name. Use the same pattern.
+4. **Optional display sidecar.** `deploy/compose.yaml` starts it for everyone, the main service has `depends_on: [display-sidecar]`, and nginx names it in a static upstream. An install with only virtual machines shouldn't need it. `deploy/edge/external-display.conf` already resolves an optional service per request, under a reserved `.internal` name. Use the same pattern.
 5. **Quotas.** The open-machine ledger already counts VMs beside devices, but `feature.resource-quota` is owned by `android-apps` and described in device terms. Give it a neutral owner, register a workspace counter, and count workspace CPU and memory per user.
-6. **Jobs that run whatever is enabled:** the sidecar probe, the Docker event watch, Android snapshots, the VM pulse timer, the firewall bootstrap. Start and stop them with their profile.
+6. **Jobs that run whatever is enabled:** the sidecar probe, the Docker event watch, Android snapshots, the VM pulse timer, the firewall bootstrap. Start and stop them with their capability.
 
-Modules can stay loaded when a profile is off. Nest's lazy modules can't hold controllers or gateways, and no measurement shows that memory is a problem.
+Modules can stay loaded when a capability is off. Nest's lazy modules can't hold controllers or gateways, and no measurement shows that memory is a problem.
 
 ## 3. Splitting the orchestrator: no
 
@@ -98,7 +100,7 @@ Modules can stay loaded when a profile is off. Nest's lazy modules can't hold co
 - a test that one workspace can't reach another, or the stream process's own socket;
 - small subnets from a range Rebroid sets. Docker's [default pools](https://docs.docker.com/engine/network/) hold 31 networks for the whole host, so one network per workspace runs out.
 
-The same question exists today: the orchestrator joins every device network, devices have `NET_RAW` and `NET_ADMIN` (`docker-container-profile.ts`), and nothing in `deploy/` turns forwarding off [code]. Whether a device can use that is untested. Turn it off and test it in phase 0.
+The same question came up for devices: the orchestrator and the display sidecar join every device network, and devices have `NET_RAW` and `NET_ADMIN`. Forwarding is off in both now, and `pnpm test:device-isolation` checks that one device can't reach another through them. The stream process needs the same setting and the same test. [code]
 
 Joining no networks at all may be possible. Selkies can also listen on a Unix socket, beside the port the image sets [src], and a volume could carry that socket. Prototype A tries it. The container controls that folder, so the stream process must refuse symbolic links in it.
 
@@ -113,7 +115,7 @@ The orchestrator still copies bytes, so an orchestrator restart drops streams. P
 
 Existing CPU figures cover one stream under emulation and don't settle this: 64 streams could cost well under one core or almost two. So the 16/32/64-stream test in phase 1 comes before any split. Keep the module free of the database and of kinds, so the move stays small.
 
-Bytes are not the main risk to the event loop. Decoding screens for automations and slow synchronous SQLite queries are. Move RFB decoding to a worker thread before automations drive VMs. Add the fault guard and stall watchdog the display sidecar already has.
+Bytes are not the main risk to the event loop. Decoding screens for automations and slow synchronous SQLite queries are. Move RFB decoding to a worker thread before workflows drive VMs; it runs on the main thread today [code]. Add the fault guard and stall watchdog the display sidecar already has.
 
 Others split the same way, by plane and not by workload: [Kasm](https://docs.kasm.com/docs/explanations/reference-architecture/planning-and-design/index.html), [Coder](https://coder.com/docs/admin/networking/workspace-proxies), [Guacamole](https://guacamole.apache.org/doc/gug/guacamole-architecture.html), [Proxmox](https://pve.proxmox.com/wiki/Service_daemons).
 
@@ -122,30 +124,32 @@ Others split the same way, by plane and not by workload: [Kasm](https://docs.kas
 | Machine and situation | Project | Protocol | Browser client | Licence | Installed where | Fallback |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Container with a stream server inside** (linuxserver.io images) | Selkies 2.3.x | WebSocket, H.264 and Opus | Selkies web client, pinned, served by Rebroid from a second origin | MPL-2.0; image recipes GPL-3.0; x264 and x265 inside are GPL | Already in the image | Terminal |
-| **`kasmweb/*` image** the user enters | KasmVNC 1.5.x | Kasm's own protocol over WebSocket | Kasm's noVNC fork, pinned | Server GPL-2.0; client MPL-2.0 and BSD; image terms unclear | Already in the image | Terminal. No sound, and the UI says so |
+| **`kasmweb/*` image** an administrator enters | KasmVNC 1.5.x | Kasm's own protocol over WebSocket | Kasm's noVNC fork, pinned | Server GPL-2.0; client MPL-2.0 and BSD; image terms unclear | Already in the image | Terminal. No sound, and the UI says so |
 | **Image that exposes plain VNC** | the image's VNC server | RFB | noVNC (exists) | MPL-2.0 | Already in the image | Terminal |
 | **Any GUI image, nothing installed** | Selkies as compositor in a sidecar. *Prototype first* | WebSocket | Selkies web client | MPL-2.0, with GPL encoders in the standard build | Sidecar container only | Terminal |
 | **Container with a GPU** | same as above, encoder NVENC or VA-API | same | same | same | Host driver; assigned render node passed in | Software H.264 |
 | **VM out of the box**, installer, boot, recovery | QEMU VNC | RFB over a Unix socket | noVNC 1.7 (exists) | QEMU GPL-2.0; noVNC MPL-2.0 | Nothing | Serial console |
 | **Windows Pro, Enterprise, Education, Server** | Windows' own RDP server | RDP, H.264 where possible | IronRDP WASM + a small relay in Rebroid | MIT or Apache-2.0 | Nothing. RDP is turned on, plus two policies | VNC console |
 | **Windows Home** | QEMU VNC | RFB | noVNC | as above | Nothing. Home [can't host RDP](https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/remote-desktop-allow-access) | None. With a GPU: the low-latency row |
-| **Linux VM, Xfce, MATE and other X11 desktops** | xrdp 0.10.2 or newer | RDP, H.264 in software | IronRDP | Apache-2.0 | xrdp and its audio module in the guest | VNC console |
+| **Linux VM, Xfce, MATE and other X11 desktops** | xrdp 0.10.2 or newer | RDP, H.264 in software | IronRDP | Apache-2.0 | xrdp and its audio module, by the user | VNC console |
 | **Linux VM, GNOME 46 or newer** | GNOME Remote Desktop, headless single-user mode | RDP | IronRDP | GPL-2.0+ | Usually there; needs configuration | VNC console |
-| **Linux VM, KDE** | xrdp with an X11 Plasma session | RDP | IronRDP | Apache-2.0 | xrdp in the guest | VNC console |
-| **VM with its own passed-through GPU** (games, 3D) | Sunshine + moonlight-web-stream. *Later, opt-in* | Moonlight to the bridge, then WebRTC or WebSocket | moonlight-web-stream | GPL-3.0 | Sunshine in the guest (plus Virtual Display Driver on Windows); bridge on the host | RDP, then VNC |
-| **Android** | scrcpy 5.1 + Pion 4.2 | WebRTC over UDP | Rebroid's viewer (exists) | Apache-2.0, MIT | scrcpy server pushed over ADB, as today | WebSocket + WebCodecs, **automatic (missing today)**. MSE only without WebCodecs |
+| **Linux VM, KDE** | xrdp with an X11 Plasma session | RDP | IronRDP | Apache-2.0 | xrdp, by the user | VNC console |
+| **VM with its own passed-through GPU** (games, 3D) | Sunshine + moonlight-web-stream. *Later, opt-in* | Moonlight to the bridge, then WebRTC or WebSocket | moonlight-web-stream | GPL-3.0 | Sunshine in the guest, by the user (plus Virtual Display Driver on Windows); bridge on the host | RDP, then VNC |
+| **Android** | scrcpy 5.1 + Pion 4.2 | WebRTC over UDP | Rebroid's viewer (exists) | Apache-2.0, MIT | scrcpy server pushed over ADB, as today | WebSocket + WebCodecs, automatic. MSE only without WebCodecs |
 
 Notes on the choices:
 
 - **Codec default: H.264, 4:2:0, no B-frames.** Firefox has no HEVC over WebRTC. AV1 is an option where the host has a hardware encoder.
 - **VNC limits are in QEMU, not in Rebroid.** About 33 frames a second at most, one round trip per frame, and no lossy mode in libvirt's XML. While the picture doesn't change, QEMU checks for changes less and less often, down to once every 3 seconds. The first change after a long still period can therefore be up to 3 seconds late; after that, each changed frame halves the pause ([vnc.c](https://raw.githubusercontent.com/qemu/qemu/v11.2.0/ui/vnc.c)). It can never be the smooth path.
-- **RDP depends on versions.** Debian 13 ships xrdp 0.10.1 without x264; its backport 0.10.7 has it. Ubuntu 24.04 has 0.9.24, without H.264. [0.10.7](https://github.com/neutrinolabs/xrdp/releases/tag/v0.10.7) fixes 43 numbered vulnerabilities, so older versions are not acceptable. It also stops running as root, a breaking change: one-click setup must create the `xrdp` user or set another in `xrdp.ini`.
+- **RDP depends on versions.** Debian 13 ships xrdp 0.10.1 without x264; its backport 0.10.7 has it. Ubuntu 24.04 has 0.9.24, without H.264. [0.10.7](https://github.com/neutrinolabs/xrdp/releases/tag/v0.10.7) fixes 43 numbered vulnerabilities, so older versions are not acceptable. It also stops running as root, a breaking change: the guest needs an `xrdp` user, or another one set in `xrdp.ini`.
 - **Licences of the encoders.** Standard Selkies builds link x264 and x265 ([licensing](https://github.com/selkies-project/selkies/blob/main/docs/licensing.md)). Users pulling linuxserver.io images get them from there. If Rebroid ships a sidecar with these binaries, GPL duties apply; a build without them exists. H.264 patents are a separate question. Serving only the web client is MPL-2.0. Not legal advice.
 - **GNOME must use headless mode.** The multi-user mode hands sessions over by redirection, which IronRDP's web client refuses ([session.rs](https://raw.githubusercontent.com/Devolutions/IronRDP/master/crates/ironrdp-web/src/session.rs)).
 - **virgl guests without passthrough** can show on VNC if the VM also has `egl-headless` graphics. RHEL's QEMU has no virgl.
 - **A passed-through GPU's own output** is invisible to every host-side path. It needs software in the guest.
+- **RDP must be relayed from the host's own network.** libvirt's rules reject traffic from the orchestrator's container to a guest on a NAT network. With libvirt's nftables backend an accept in another table can't override that, and rules put inside libvirt's own table are lost when it writes them again. libvirt permits traffic from the host itself, so the process that connects must be in the host's network namespace. On another host the agent can do it, but its container has a network of its own today. Prototype B must prove the path.
+- **noVNC sends no composed text.** It acts on key down and key up only, so an input method (Chinese, Japanese, Korean) and some dead keys don't reach the guest. Such text needs the clipboard, which needs an agent in the guest. [src]
 
-## 5. Docker workspaces in detail
+## 5. Container workspaces in detail
 
 **Why Selkies.** One TCP port, WebSocket by default, H.264 through WebCodecs, sound, clipboard, files, touch, input methods and several viewers. It has a [token API made for orchestrators](https://github.com/selkies-project/selkies/blob/main/docs/secure-mode.md): a master token sets a table of session tokens, each a controller or a viewer, and changes apply at once. A held key is released if its key-up is lost. The server can also listen on a Unix socket. [src]
 
@@ -218,7 +222,7 @@ A normal container shares the host's kernel. This is enough for curated images a
 | Update | On the next start, never while running. The old digest is kept for going back |
 | Rollback | Back up the home folder before the first start on a newer image. An older browser or desktop may not read a newer profile |
 
-**Automations.** ADR-0009 sends them through the VNC console player, which workspaces no longer use. Give workspaces the same lease the VM console has (screenshot, keys, text, pointer), implemented by the host stream process:
+**Workflows.** A workspace gets the same kind of lease as the VM console (screenshot, keys, text, pointer), implemented by the host stream process. The contract for every kind of target comes from the workflow step in [platform-redesign.md](platform-redesign.md#order).
 
 - Selkies offers `/api/screenshot` and a Computer Use API with its own token ([secure mode](https://github.com/selkies-project/selkies/blob/main/docs/secure-mode.md)). [src] Only the stream process may call them. The browser path stays blocked.
 - While an automation holds the screen, viewers get the viewer role through the token table.
@@ -255,20 +259,20 @@ So keep Selkies behind an engine contract, `selkies | kasmvnc | vnc`, where each
 
 | | Local host | Through the agent |
 | --- | --- | --- |
-| VNC, RDP, Selkies, KasmVNC | browser → edge → orchestrator → host stream process or libvirt socket | browser → edge → orchestrator → agent connection → machine |
+| VNC, RDP, Selkies, KasmVNC | browser → edge → orchestrator → host stream process (workspaces), libvirt socket (VNC) or a relay in the host's network (RDP) | browser → edge → orchestrator → agent connection → machine |
 | Android, UDP reachable | browser ↔ UDP on the host | the same, directly to the remote host |
 | Android, UDP blocked | WebSocket through the edge | WebSocket through the agent |
 
 - These are TCP connections in a row, not TCP inside TCP. A lost packet delays what follows on that connection, and each hop can hide a queue.
-- **Rule 1: no hop queues more than about a quarter second of picture.** The console pipe pauses only above 8 MiB (`console-pipe.ts`). At 10 Mbit/s that is 6.7 seconds of old picture. Limit by age instead: 100-250 ms at the measured rate, with a small minimum [estimate].
-- **Rule 2: the sender learns what the viewer has shown.** Selkies does this itself. Android's WebSocket path does not: it looks only at its own socket, not at what nginx and the kernel hold.
+- **Rule 1: no hop queues more than about a quarter second of picture.** The console pipe does this: it pauses the source above 250 ms at the measured rate, with a minimum of 64 KiB (`console-queue-limit.ts`) [code]. Do the same for every new stream.
+- **Rule 2: the sender learns what the viewer has shown.** Selkies does this itself. On Android's WebSocket path the viewer reports the last frame it received, and one that is a second behind skips to a key frame (`display-viewer-lag.ts`) [code].
 - **Rule 3: encode beside the machine, never in the control plane.**
 - WebTransport is not an option for now. nginx, Traefik and HAProxy don't proxy it, and Firefox turns HTTP/3 off when a private root certificate is installed. Mozilla says this is [by design](https://bugzilla.mozilla.org/show_bug.cgi?id=1985341), so it won't change, and private certificates are common in self-hosted setups.
 - TURN next to the control plane comes later, for Android quality over the internet. The WebSocket fallback comes first.
 
 ### Session
 
-Today a console session is bound to `{hostId, uuid, runId}` and to `openVnc`. Make it:
+Today a console session is bound to `{hostId, uuid, runId}` and to `openVnc` [code]. Make it:
 
 ```text
 { id, target: { kind, ref, run }, protocol, capabilities, rights, expiry }
@@ -286,7 +290,7 @@ Today a console session is bound to `{hostId, uuid, runId}` and to `openVnc`. Ma
 
 One shared frame: toolbar, states, reconnect, statistics, quality, fullscreen, mini player. One screen component per protocol, loaded on demand: noVNC, Selkies, IronRDP, Kasm. Each reports what it supports, and the toolbar shows only that.
 
-**One reconnect rule for all:** retry with growing pauses up to a few seconds and without an end, at once when the network returns or the tab becomes visible, with a new session when the run id changed. Stop only when access was refused or the machine is off.
+**One reconnect rule for all:** retry with growing pauses up to a few seconds and without an end, at once when the network returns or the tab becomes visible, with a new session when the run id changed. Stop only when access was refused or the machine is off. The VM console works like this today (`use-console-connection.ts`), and the Android viewer retries without an end too [code].
 
 **Several monitors.** Android has one screen here. Selkies has a second screen, off in the first version. For VMs, VNC shows one screen; RDP could carry more, but IronRDP's web client is not checked for it. The session and player allow several screens from the start (a screen number per channel), and the UI offers one.
 
@@ -300,55 +304,26 @@ One shared frame: toolbar, states, reconnect, statistics, quality, fullscreen, m
 ### What stays separate
 
 - **Android's media path** (scrcpy, Go bridge, WebRTC, recovery). Share the frame, status codes, reconnect rule, session renewal and metric names, not the transport.
-- **Never feed VNC, SPICE or RDP into the Go bridge.** It packs H.264 that is already encoded; it never encodes. Reuse it only for a source that emits H.264 without B-frames and with a key frame at least every 1.5 seconds.
-- **Automations stay on VNC** for VMs. It shows the physical screen and needs no login.
+- **Never feed VNC or RDP into the Go bridge.** It packs H.264 that is already encoded; it never encodes. Reuse it only for a source that emits H.264 without B-frames and with a key frame at least every 1.5 seconds.
+- **Workflows use VNC** for VMs. It shows the physical screen and needs no login.
 
-## 7. Android: findings to fix
+## 7. Android: what is left
 
-The design is sound and nothing needs an upgrade. Keep: H.264 forwarded without re-encoding, one UDP port, short bounded queues, separate channels for moves and presses, one clock for sound and picture. All points come from reading the code.
+The design is sound and nothing needs an upgrade. Keep: H.264 forwarded without re-encoding, one UDP port, short bounded queues, separate channels for moves and presses, one clock for sound and picture. Leave the one-second key frame interval alone, because the recovery timers depend on it.
 
-| # | Problem | Effect | Fix |
-| --- | --- | --- | --- |
-| 1 | WebRTC switches to WebSocket only when the server says the feature is off (`webrtc-negotiation.ts`, `webrtc-stream.ts`). `docs/deployment.md` promises a fallback | With UDP blocked: "Connecting" for up to 3 minutes, then an error | Switch after one or two failed connects or a profile mismatch, remember it per host, show it in the status |
-| 2 | A session ends one hour after it was created, also while in use (`display-session-store.ts`, `extend`) | A visible reconnect every hour. A second (virtual) display is expected to disappear | Recheck access on the live session and let active streams renew. Until then, `DISPLAY_SESSION_MAX_LIFETIME_SECONDS` raises the limit to at most 7 days |
-| 3 | Fixed bitrate, 16 Mbit/s by default. The bridge receives congestion feedback and ignores it | A slow link freezes repeatedly instead of getting softer | Step down between presets on lasting loss, recover slowly, tell the user. scrcpy 5.1 [can't change bitrate live](https://github.com/Genymobile/scrcpy/blob/v5.1/server/src/main/java/com/genymobile/scrcpy/control/ControlMessage.java), so each step restarts the capture |
-| 4 | A second browser with another bitrate or sound setting gets 409 `display_profile_in_use` (`scrcpy.service.ts`) | A phone beside a laptop shows "Connecting" without a reason | The later viewer joins the running stream and is told. Take sound out of the key |
-| 5 | WebRTC gives up after three retries; WebSocket never does | A short Wi-Fi outage ends in an error screen | The shared reconnect rule |
-| 6 | One viewer's packet loss, or a viewer joining, restarts the encoder for all | A flicker for everyone | With several viewers, wait for the next one-second key frame first |
-| 7 | The WebSocket path can't see its real queue (`display.gateway.ts`) | Seconds of delay on a slow link | Viewer reports the last frame shown; skip to a key frame when it is too old. Do this with item 1 |
-| 8 | Firefox gets MSE on the WebSocket path by its browser name (`display-stream.ts`). Desktop Firefox has had WebCodecs since 130 | More delay in the browser the user tests in | Detect `VideoDecoder`. Keep MSE for Firefox on Android |
-| 9 | The presets "low latency" and "high quality" are identical (`viewer-settings.ts`) | A choice that does nothing | Give them different values (section 9) |
-| 10 | The display sidecar has no memory, CPU or process limit in `compose.yaml` | One bad session can starve the host | Set limits. Export loss, reset and fallback counts |
-| 11 | The orchestrator joins every device network, and forwarding is not turned off (section 3) | Possibly a path between isolated devices. Untested | Turn forwarding off for `rebroid` and `display-sidecar`, and add a test |
+| Problem | Effect | Fix |
+| --- | --- | --- |
+| Fixed bitrate, 8 Mbit/s with the default preset. The bridge receives congestion feedback and ignores it | A slow link freezes repeatedly instead of getting softer | Step down between presets on lasting loss, recover slowly, tell the user. scrcpy 5.1 [can't change bitrate live](https://github.com/Genymobile/scrcpy/blob/v5.1/server/src/main/java/com/genymobile/scrcpy/control/ControlMessage.java), so each step restarts the capture |
+| One viewer's packet loss restarts the encoder for all (`requestVideoReset` doesn't look at the number of viewers) | A flicker for everyone | With several viewers, wait for the next one-second key frame first |
+| Loss, encoder resets and fallbacks to WebSocket are not exported as metrics | Nobody sees a bad link or a host that always falls back | Export the counts to `/metrics` |
 
-Leave the one-second key frame interval alone. The recovery timers depend on it.
-
-## 8. VM console: findings to fix, and how to test it
+## 8. VM console: what is left, and how to test it
 
 The security part is good: sessions are single use, the run is checked after the socket opens, the VNC password stays on the server, and lost rights apply at once.
 
-**Fix first, because sessions break:**
-
-| # | Problem | Fix |
-| --- | --- | --- |
-| 1 | When the web app is unreachable, the recheck counts it as "access withdrawn" and closes the console, without a Reconnect button (`console-session-monitor.ts`, `console-session.ts`). A web restart can close every console | Tell "refused" from "unreachable". Allow a bounded grace time for the second |
-| 2 | "Reboot" is offered to apply console setup (`vm-console.tsx`). A guest reboot keeps the same QEMU process, so new devices don't appear | Offer shut down and start |
-| 3 | No automatic reconnect except after a machine stop, and that one can be missed (`console-player.tsx`) | The shared reconnect rule, keyed on the run id |
-| 4 | A ping waits behind up to 8 MiB of picture. Slow links are closed as dead | Any traffic counts as alive. Lower the queue (section 6) |
-| 5 | Keys can stay pressed when an automation takes control | The pipe tracks pressed keys and buttons, and releases them |
-| 6 | A refused connection looks like a network fault | Give it its own reason. Needed before automatic reconnect, or it loops |
-| 7 | A console closes after 60 minutes without input, even while someone watches, and after 8 hours in any case (`VM_CONSOLE_IDLE_MINUTES`, `VM_CONSOLE_MAX_HOURS`) | Access is already rechecked every 10 seconds, so let active consoles renew. Watching a visible page counts as activity. Keep both settings as an administrator's hard limit, off by default. Until then, raise them |
-
-**Then what users notice:**
-
-- The on-screen keyboard sends characters without Shift, so `Pass!` is expected to arrive as `pass1`. Use the existing `planText` from `packages/rfb`.
-- One explicit clipboard panel in every browser instead of noVNC's automatic one. Update its state while the console is open.
-- Panels must be visible in fullscreen.
-- Warn when the pointer is relative only.
-
-**Speed, worth one prototype:** send the next update request from the machine's side while the outgoing queue is low. Then the frame rate no longer depends on the round trip. A harmless extra message can also stop QEMU's idle slowdown, because any client message numbered above 3 resets it [src]. Whether both work together is unproven. Don't invest beyond this.
-
-**Also:** a serial console for headless Linux and as a second recovery path. Sound is possible on the server side (QEMU can send it) but noVNC can't play it. Leave it to RDP.
+- **Speed, worth one prototype.** Send the next update request from the machine's side while the outgoing queue is low. Then the frame rate no longer depends on the round trip. A harmless extra message can also stop QEMU's idle slowdown, because any client message numbered above 3 resets it [src]. Whether both work together is unproven. Don't invest beyond this.
+- **Serial console** for headless Linux and as a second recovery path. `@rebroid/libvirt-rpc` has the call; nothing uses it, and it was never tried on a real guest.
+- **Sound** is possible on the server side (QEMU can send it), but noVNC can't play it. Leave it to RDP.
 
 ### How to test it
 
@@ -358,9 +333,9 @@ The security part is good: sessions are single use, the run is checked after the
    ```
    Open `https://localhost:3001` in Firefox.
 2. **Make `pnpm dev` usable.** Put the edge in front of it. Don't relax the Origin check.
-3. **CI without a browser.** Run the real session service, pipe and monitor against the QEMU container the console job already starts. Mint, connect, type, compare the screen. No KVM needed.
+3. **CI without a browser.** The console job in `checks.yml` tests the adapter against a QEMU container. Run the real session service, pipe and monitor against it too. Mint, connect, type, compare the screen. No KVM needed.
 4. **CI with browsers.** Playwright in Firefox and Chromium against the same container: open, type, resize, restart web, restart the orchestrator, kill QEMU, stop and start the VM, slow the link. No workflow runs Playwright today.
-5. **By hand on a Linux KVM host:** Windows, desktop guests, SELinux, real speed. CI can't replace this: GitHub calls nested virtualization [unsupported](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners).
+5. **By hand on a Linux KVM host:** the [checklist](platform-redesign.md#still-to-verify-by-hand) has Windows, desktop guests, SELinux and real speed. CI can't replace this: GitHub calls nested virtualization [unsupported](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners).
 6. **Two VNC servers.** From libvirt 12.5, VNC can move to a new `qemu-vnc` process when the VM also has a D-Bus display. Test both.
 
 ## 9. Quality settings users get
@@ -379,7 +354,7 @@ The same four names for every kind, stored per user and per machine, plus Custom
 - **Always visible to the user:** the path in use (direct, relayed, fallback), codec, frame rate, delay, bitrate, dropped frames.
 - **Administrators set** the default and the highest bitrate, and whether sound, clipboard in each direction, files and sharing are allowed.
 - **Automatic adjustment is on by default, and Rebroid sets the mode itself.** The linuxserver.io image starts in constant-quality mode (`crf,cbr`, [Dockerfile](https://github.com/linuxserver/docker-baseimage-selkies/blob/master/Dockerfile)). There, only x264, libvpx, SVT-AV1 and NVENC follow the link's speed. VA-API, x265, OpenH264 and kvazaar don't ([settings](https://github.com/selkies-project/selkies/blob/main/docs/settings.md)), so an Intel or AMD GPU host would get no adjustment. Use constant bitrate everywhere, and constant quality only for Sharp on the first group. [src]
-- Android gets steps (section 7).
+- Android gets steps (section 7). The names in the table are new: today its presets are Low latency (8 Mbit/s), Balanced (3), High quality (16) and Bandwidth saver (1.5) [code].
 
 ## 10. Targets, and how they are measured
 
@@ -387,7 +362,7 @@ These are proposals to confirm by measurement, not promises. "Delay" means input
 
 | Case | Delay p50 / p95 | Also |
 | --- | --- | --- |
-| Android, LAN, WebRTC, 60 fps | 60 / 100 ms | under 1 % frames dropped |
+| Android, LAN, WebRTC, 60 fps | 60 / 100 ms | under 1 % frames dropped; at least 57 shown frames in 95 % of seconds; sound and picture within 80 ms |
 | Android, 60 ms round trip, WebRTC | 120 / 180 ms | no freeze over 500 ms at 1 % loss |
 | Workspace, LAN | 60 / 100 ms | 60 fps in motion, almost no traffic when still |
 | Workspace, 10 Mbit/s, 40 ms | 100 / 150 ms | picture age p50 / p90 at most 75 / 105 ms |
@@ -404,6 +379,7 @@ These are proposals to confirm by measurement, not promises. "Delay" means input
 | Web app restarts for 30 s | no stream closes |
 | Orchestrator restarts | picture back within 10 s of it being ready |
 | 8 hours open, half idle | no frozen picture, memory growth under 10 % after the first hour |
+| A still Android screen for 10 minutes, then a change | no false freeze, no encoder reset |
 | 64 streams at once | event-loop delay p99 under 20 ms. The VM console allows 64 in total and 4 per user by default, so raise both for this test |
 | UDP blocked | Android picture within 10 s over the fallback |
 | Access revoked | stream closed within 15 s |
@@ -415,59 +391,47 @@ These are proposals to confirm by measurement, not promises. "Delay" means input
 
 ## 11. What the agent's stream channel must support
 
-Exact list. Items marked **now** touch part one of the [agent spec](host-agent-spec.md), which is being built. The rest can follow, because a missing operation answers 404.
+Part one of the [agent](host-agent-spec.md) is built: consoles and uploads have a connection each, and the connection for consoles has a smaller window (512 KiB, about 8 MB/s at 60 ms), so a large upload can't stall a console and little old picture is held. The rest is planned. A missing operation answers 404, so it can follow one by one.
 
-1. **Now: separate transfers from interactive streams.** The spec puts consoles and uploads on one `rebroid-agent-streams` connection. One lost packet, or an upload filling the queue, then stalls every console. Add a third connection type for bulk data.
-2. **Now: a flow-control window per connection type.** 1 MiB per stream is right for transfers. For interactive streams it can hide 0.8 s of picture at 10 Mbit/s. Start at 512 KiB, about 8 MB/s at 60 ms, and tune it.
-3. **Now: don't assume calls and streams end in the same process.** The relay may move out later (section 3).
-4. **One connection per video session** (Selkies, RDP, relayed Android), opened by the agent when asked through a call. VNC, serial and terminals may share one.
-5. **Named openers only, never a free address, port or path:**
+1. **Calls and streams may end in different processes later.** The relay may move out (section 3). Today one process accepts both and ties a stream to its `calls` connection.
+2. **One connection per video session** (Selkies, RDP, relayed Android), opened by the agent when asked through a call. VNC, serial and terminals may share one.
+3. **Named openers only, never a free address, port or path:**
    - `console.openVnc(vm, run)` exists; `console.openSerial(vm, run)`;
-   - `guest.openRdp(vm, run)`, where the agent finds the guest's address itself;
+   - `guest.openRdp(vm, run)`, where the agent finds the guest's address itself and connects from the host's network (section 4);
    - `workspace.openStream(container, startedAt, endpoint)`, with the endpoint from a fixed list (data socket, upload, download) and the port from the workspace's stored spec;
    - `android.openMedia(session)` for the relayed fallback.
-6. **Plain bytes both ways.** Either side may speak first. Early bytes are kept, up to 64 KiB. Half-close and reset are passed on. For Selkies, the bytes are the WebSocket frames themselves: the stream process does the handshake with the container and agrees no extensions, so nobody has to unpack them [estimate].
-7. **Backpressure to the source.** The agent stops reading when the window is full and adds no queue of its own above 64 KiB.
-8. **Revocation closes both ends within a second.** A lost connection ends the stream. There is no resume; the player reconnects.
-9. **A separate stream limit** from the 64 calls, and a distinct "busy" answer. An optional bandwidth limit per stream and per host.
-10. **Counters per stream:** bytes, time paused, round trip of the connection.
-11. **WebRTC signalling as calls,** with the address and UDP port the host advertises. Media goes directly to the unprivileged media process.
-12. **The untrusted side stays in the unprivileged process.** On the agent too, only the host stream process touches workspace networks: endpoint list, session token, forwarding off. The privileged agent process passes bytes and never parses them.
-13. **Workspace automation as calls:** `workspace.screenshot` and `workspace.input`, bound to container and start time, with a size limit on the answer.
+4. **Plain bytes both ways.** Either side may speak first. Early bytes are kept, up to 64 KiB. Half-close and reset are passed on. For Selkies, the bytes are the WebSocket frames themselves: the stream process does the handshake with the container and agrees no extensions, so nobody has to unpack them [estimate].
+5. **Backpressure to the source.** The agent stops reading when the window is full and adds no queue of its own above 64 KiB.
+6. **Revocation closes both ends within a second.** A lost connection ends the stream. There is no resume; the player reconnects.
+7. **A separate stream limit** from the 64 calls, and a distinct "busy" answer. An optional bandwidth limit per stream and per host.
+8. **Counters per stream:** bytes, time paused, round trip of the connection.
+9. **WebRTC signalling as calls,** with the address and UDP port the host advertises. Media goes directly to the unprivileged media process.
+10. **The untrusted side stays in the unprivileged process.** On the agent too, only the host stream process touches workspace networks: endpoint list, session token, forwarding off. The privileged agent process passes bytes and never parses them.
+11. **Workspace automation as calls:** `workspace.screenshot` and `workspace.input`, bound to container and start time, with a size limit on the answer.
 
 Prove it with `tc netem` at 60 ms and 1 % loss: a console stays usable during a 10 GB upload.
 
-## 12. Gaps the request left out, most important first
+## 12. Also to cover
 
-1. **Isolation of workspace pages** from Rebroid's origin (section 5).
-2. **What a container may do, and whether it can reach others:** root, capabilities, the LAN, other workspaces through the stream process, the shared kernel (sections 3 and 5).
-3. **Trusted HTTPS.** Browsers give WebCodecs, the full clipboard and the microphone only to secure pages. Self-signed certificates cause trouble on phones and with a second origin.
-4. **Behaviour on bad networks:** rate control, fallback order, telling the user which path is active.
-5. **Time limits.** Android sessions end after one hour, VM consoles after 60 idle minutes or 8 hours.
-6. **Capacity and quotas.** How many software-encoded desktops a host accepts, what happens at the limit, and stopping the encoder when nobody watches.
-7. **Life of a workspace:** after disconnect, idle stop, home folder, backup, image update and the way back.
-8. **Image supply:** who raises the pinned versions and how often, architecture, gigabyte pulls on remote hosts, licences of the images and encoders.
-9. **Guest passwords for RDP.** Typed each time (ADR-0007) or created and sealed by Rebroid.
-10. **RDP is a login, VNC is the physical screen.** On client Windows an RDP session is expected to lock the console that automations use. Test this.
-11. **A network path to the guest.** RDP needs an address the host can reach. Isolated and bridged networks and guest firewalls break it.
-12. **Automations for workspaces,** which can't use the VNC path (section 5).
-13. **Sharing:** who is watching, view-only, handing over control, two browsers with different settings.
-14. **Data rules:** clipboard per direction, upload, download, printing, recording, and which of these a root user can get around.
-15. **Keyboards:** AltGr and national layouts, input methods, shortcuts like Ctrl+W, phones. This is the area with the most open issues in every project we read.
-16. **Accessibility:** a stream gives a screen reader nothing (section 6).
-17. **Sound, microphone, webcam** per kind.
-18. **GPU sharing** between Android, workspaces and passthrough. A passed-through GPU serves one VM and nothing else.
-19. **Bandwidth.** A relayed stream crosses the control host twice, in and out. Limits per user and host are missing.
-20. **Updates of guest software.** xrdp and Sunshine both had serious holes in 2026. What Rebroid installs, Rebroid must keep current.
-21. **Several monitors** (section 6).
-22. **Firefox limits:** no WebCodecs on Android, no HEVC over WebRTC, prompts for the clipboard.
-23. **VM-only and workspace-only installs** as tested setups.
+Points the sections above don't answer yet, most important first:
 
-## 13. Phased plan
+1. **Trusted HTTPS.** Browsers give WebCodecs, the full clipboard and the microphone only to secure pages. Self-signed certificates cause trouble on phones and with a second origin.
+2. **Capacity.** How many software-encoded desktops a host accepts, what happens at the limit, and stopping the encoder when nobody watches.
+3. **RDP is a login, VNC is the physical screen.** On client Windows an RDP session is expected to lock the console that workflows use. Test this.
+4. **Sharing:** who is watching, view-only, handing over control, two browsers with different settings.
+5. **Keyboards:** AltGr and national layouts, input methods, shortcuts like Ctrl+W, phones. This is the area with the most open issues in every project we read.
+6. **Sound, microphone, webcam** per kind.
+7. **GPU sharing** between Android, workspaces and passthrough. A passed-through GPU serves one VM and nothing else.
+8. **Bandwidth.** A relayed stream crosses the control host twice, in and out. Limits per user and host are missing.
+9. **Old server software in guests.** xrdp and Sunshine both had serious holes in 2026. Rebroid installs neither, so it can only show the version and warn.
+10. **Firefox limits:** no WebCodecs on Android, no HEVC over WebRTC, prompts for the clipboard.
+11. **Installs with only virtual machines or only workspaces** as tested setups.
+
+## 13. Phases
 
 Each phase leaves the app working. Nothing after phase 1 is committed until its gate has passed.
 
-**Phase 0. Fix and measure what exists.** Android items 1, 2, 4, 5, 8, 9, 10 and 11. VM console items 1 to 7. The edge in front of `pnpm dev`, the CI tests, the statistics and the delay probe. Agent items marked "now".
+**Phase 0. Measure what exists.** The fixes to the Android viewer and the VM console are built. Left: the statistics, the delay probe and the exported counts, the edge in front of `pnpm dev`, the CI tests of section 8, and the encoder restart with several viewers.
 
 **Phase 1. Prototypes.** Throwaway code, on a Linux host.
 
@@ -479,11 +443,11 @@ Each phase leaves the app working. Nothing after phase 1 is committed until its 
 | D. Sidecar compositor with a Wayland app, an X11-only app and an app under another user id | All three show, sound works where the image supports it, the sidecar's restart is handled | Offer only images with a stream server inside |
 | E. Update requests sent from the host for VNC | Clearly more frames at 60 ms, no growing queue | Leave VNC as it is |
 
-**Phase 2. Foundation.** Neutral session and player frame, kind label, container spec, networking-owned policy targets, profile definitions, optional display sidecar. No new feature. Amend ADR-0003, 0007, 0009 and 0010.
+**Phase 2. Foundation.** Neutral session and player frame, kind label, container spec, networking-owned policy targets, capability definitions, optional display sidecar. No new feature. Name the new module in ADR-0003 and the boundary rules.
 
-**Phase 3. Docker workspaces.** Host stream process, the flag, a few curated images, limits, home volumes, isolated networks. Needs A and C, and an isolation gate: the section 5 restrictions are on, and tests show that a root workspace can't reach another workspace, the LAN, the stream process's socket or Rebroid's API. Then automations, custom images and the KasmVNC engine.
+**Phase 3. Container workspaces.** Host stream process, the flag, a few curated images, limits, home volumes, isolated networks. Needs A and C, and an isolation gate: the section 5 restrictions are on, and tests show that a root workspace can't reach another workspace, the LAN, the stream process's socket or Rebroid's API. Then workflows on them, custom images and the KasmVNC engine.
 
-**Phase 4. RDP for VMs.** The RDCleanPath relay, one-click setup for Windows and Linux, stall detection with the console as fallback. Needs B.
+**Phase 4. RDP for VMs.** The RDCleanPath relay from the host's network, stall detection with the console as fallback, and a guest account for VMs Rebroid sets up. Rebroid may turn on an RDP server that is already in the guest; it installs none. Needs B.
 
 **Phase 5. Remote hosts.** The same through the agent, with one connection per video session. RDP can come first; workspaces need Docker on remote hosts, which part one of the agent leaves out.
 
@@ -541,11 +505,11 @@ The open ones carry the answer we recommend.
 3. **A second origin for workspaces.** *Decided on 2026-12-22: yes, a second port by default and a host name as an option. Ask for wildcard DNS only if the second origin fails.*
 4. **What happens on disconnect,** and one home folder per workspace or per user? *Recommended: keep running, stop after 60 idle minutes, one home folder per workspace.*
 5. **Custom images, `sudo` and the LAN:** who may use them? *Recommended: administrators only, all three off by default. Untrusted software goes into a VM; no gVisor for now.*
-6. **Guest passwords** for one-click RDP, which changes ADR-0007. *Decided on 2026-12-22: yes, a separate guest account with a sealed random password, only for VMs Rebroid sets up. Otherwise ask each time.*
-7. **Automations or RDP first** on client Windows, if one locks out the other? *Recommended: automations. Opening RDP then asks first.*
-8. **The name in the UI:** "Docker", "Containers" or "Workspaces"? The glossary avoids "workspace" as the umbrella word. *Recommended: "Containers" for the profile and the kind, "container workspace" in code and documents.*
+6. **Guest passwords** for one-click RDP. *Decided on 2026-12-22: yes, a separate guest account with a sealed random password, only for VMs Rebroid sets up. Otherwise ask each time.*
+7. **Workflows or RDP first** on client Windows, if one locks out the other? *Recommended: workflows. Opening RDP then asks first.*
+8. **The name in the UI:** "Docker", "Containers" or "Workspaces"? The glossary avoids "workspace" as the umbrella word. *Recommended: "Containers" for the capability and the kind, "container workspace" in code and documents.*
 9. **Which hardware is the reference** for the targets, and is there a GPU host for tests? *Recommended: one ordinary Linux KVM host without a GPU as the reference, and one Intel or AMD GPU host, because rate control differs there.*
-10. **Low latency for GPU VMs:** in scope at all? It brings GPL software and guest updates. *Recommended: not now. Decide after phase 4.*
+10. **Low latency for GPU VMs:** in scope at all? It brings GPL software, and software the user must install in the guest. *Recommended: not now. Decide after phase 4.*
 11. **Who owns image and version updates?** *Recommended: a weekly automatic pull request, and one named person who releases security fixes.*
 
 ### Not verified
@@ -553,7 +517,7 @@ The open ones carry the answer we recommend.
 - Selkies through Rebroid's edge and agent, and its pinned client on a second origin: clipboard, microphone and fullscreen in a frame from another origin, above all in Firefox and Safari. That a sandboxed frame fails is read from source and web rules, not tried.
 - Selkies 2.3.1 next to voxl. The comparison is from before the December fix, and all numbers are the project's own.
 - Workspaces with the section 5 restrictions: capabilities, `no-new-privileges`, a browser's own sandbox, gVisor.
-- Whether a device or a workspace can route through a container that joins several networks.
+- Whether a workspace can route through the stream process that joins several networks.
 - Selkies' screenshot and Computer Use APIs, and its Unix socket on a shared volume.
 - Several monitors in IronRDP's web client.
 - Any picture or delay in Firefox or Safari for Selkies, KasmVNC or IronRDP with H.264. Support comes from project pages, not our tests.
@@ -561,7 +525,8 @@ The open ones carry the answer we recommend.
 - IronRDP's web client against GNOME headless and against xrdp with H.264.
 - Whether an RDP session on client Windows locks the VNC console and Sunshine.
 - Host-side update requests for VNC, and stopping QEMU's idle slowdown with an extra message.
-- The Android and VM findings. They were read in the code, not reproduced.
+- The Android and VM fixes of phase 0 on real hardware. The [checklist](platform-redesign.md#still-to-verify-by-hand) has the runs.
+- RDP relayed from the host's network, with both of libvirt's firewall backends.
 - CPU of the relay with more than one stream, and all thresholds and targets in sections 3, 6, 9 and 10.
 - Whether Kasm's EULA covers its images, and any duty from H.264 patents.
 - Workspaces on rootless Docker.
