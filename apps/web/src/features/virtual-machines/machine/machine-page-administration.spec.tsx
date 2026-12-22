@@ -413,9 +413,10 @@ describe('machine page for an administrator', () => {
   it("leaves someone else's console closed until it is opened, and keeps the machine out of the recent ones", () => {
     const view = renderPage()
     expect(screen.queryByTestId('admin-console')).toBeNull()
-    expect(screen.getByText('Console closed')).toBeInTheDocument()
+    // The phone pane and the desktop notice both say it; CSS shows one of them.
+    expect(screen.getAllByText('Console closed')).toHaveLength(2)
     expect(rememberRecentApp).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Open console' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Open console' })[0])
     expect(screen.getByTestId('admin-console')).toBeInTheDocument()
     expect(rememberRecentApp).toHaveBeenCalledTimes(1)
     // It stays open while the sections change.

@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { IconDeviceDesktopOff } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -66,6 +67,7 @@ import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import type { StateViewAction } from '@/shared/ui/state-view'
 import type { Route } from 'next'
 
 const RememberMachine = ({ hostId, uuid }: { hostId: string; uuid: string }) => {
@@ -186,41 +188,42 @@ export const MachineFrame = ({
     )
   }
 
-  let screen: ReactNode = viewer
-  if (!screen && abilities.openConsole && !consoleOpen && isVirtualMachineInactive(machine.state)) {
-    screen = (
-      <StateView
-        scope='grid'
-        kind='not-applicable'
-        title={tConsole('state.stopped.title')}
-        actions={
-          virtualMachinePowerActions(machine.state, abilities).includes('start')
-            ? [
-                {
-                  label: tConsole('actions.start'),
-                  variant: 'primary',
-                  pending: runner.pending(machine) === 'start',
-                  onClick: () => void runner.run(machine, 'start')
-                }
-              ]
-            : []
-        }
-      />
-    )
+  const consoleShown = Boolean(viewer) || (abilities.openConsole && consoleOpen)
+  // Why there is no console to show. Phones say it in the console's own pane. On desktop the page starts with its
+  // heading, which already names a stopped machine and starts it; the other reasons are a notice under the tabs.
+  let missing: { title: string; description?: string; action?: StateViewAction } | null = null
+  if (!consoleShown && !abilities.openConsole) {
+    missing = { title: t('noConsole.title'), description: t('noConsole.description') }
+  } else if (!consoleShown && isVirtualMachineInactive(machine.state)) {
+    missing = {
+      title: tConsole('state.stopped.title'),
+      action: virtualMachinePowerActions(machine.state, abilities).includes('start')
+        ? {
+            label: tConsole('actions.start'),
+            variant: 'primary',
+            pending: runner.pending(machine) === 'start',
+            onClick: () => void runner.run(machine, 'start')
+          }
+        : undefined
+    }
+  } else if (!consoleShown) {
+    missing = {
+      title: t('consoleClosed.title'),
+      description: t('consoleClosed.description'),
+      action: { label: tAdmin('menu.openConsole'), onClick: () => setConsoleOpen(true) }
+    }
   }
-  if (!screen && abilities.openConsole && !consoleOpen) {
-    screen = (
-      <StateView
-        scope='grid'
-        kind='not-applicable'
-        title={t('consoleClosed.title')}
-        description={t('consoleClosed.description')}
-        actions={[{ label: tAdmin('menu.openConsole'), onClick: () => setConsoleOpen(true) }]}
-      />
-    )
-  }
-  if (!screen && abilities.openConsole) {
-    screen = (
+  const screen = missing ? (
+    <StateView
+      scope='grid'
+      kind='not-applicable'
+      icon={<IconDeviceDesktopOff />}
+      title={missing.title}
+      description={missing.description}
+      actions={missing.action ? [missing.action] : []}
+    />
+  ) : (
+    (viewer ?? (
       <VmDockedConsole
         hostId={machine.hostId}
         uuid={machine.uuid}
@@ -231,14 +234,7 @@ export const MachineFrame = ({
         runner={runner}
         className='w-full'
       />
-    )
-  }
-  screen ??= (
-    <Notice
-      className='w-full'
-      title={t('noConsole.title')}
-      description={t('noConsole.description')}
-    />
+    ))
   )
 
   const frame: MachineFrameState = {
@@ -268,6 +264,7 @@ export const MachineFrame = ({
         views={views}
         view={view}
         viewer={screen}
+        viewerOnDesktop={consoleShown}
         actions={
           <>
             <MachinePowerMenu
@@ -308,6 +305,24 @@ export const MachineFrame = ({
               >
                 {actionLabel('force-off')}
               </Button>
+            }
+          />
+        ) : null}
+        {missing?.description && (view === 'overview' || view === 'console') ? (
+          <Notice
+            className='max-lg:hidden'
+            title={missing.title}
+            description={missing.description}
+            actions={
+              missing.action ? (
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  onClick={missing.action.onClick}
+                >
+                  {missing.action.label}
+                </Button>
+              ) : null
             }
           />
         ) : null}

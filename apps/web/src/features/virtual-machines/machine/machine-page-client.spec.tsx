@@ -189,10 +189,47 @@ describe('machine page frame', () => {
     expect(consoleMounted).toHaveBeenCalledOnce()
   })
 
-  it('shows a notice instead of the console without the console permission', () => {
+  // CSS shows one of the two messages: the pane is hidden on desktop, the notice on phones.
+  const consolePane = () => screen.getByRole('complementary', { name: 'Console' })
+  const noticeOutsidePane = (title: string) =>
+    screen.getAllByText(title).filter(element => !consolePane().contains(element))
+
+  it('keeps the console on top of the page while there is one', () => {
+    renderPage()
+    expect(within(consolePane()).getByTestId('console')).toBeVisible()
+    expect(consolePane()).not.toHaveClass('lg:hidden')
+  })
+
+  it('says under the tabs that the account may not open the console', () => {
     renderPage({ abilities: viewerOnly })
     expect(screen.queryByTestId('console')).toBeNull()
-    expect(screen.getByText('No console access')).toBeVisible()
+    expect(consolePane()).toHaveClass('lg:hidden')
+    expect(noticeOutsidePane('No console access')).toHaveLength(1)
+  })
+
+  it('offers the console of someone else’s machine under the tabs, then puts it on top', () => {
+    renderPage({ viewerUserId: 'grace' })
+    expect(screen.queryByTestId('console')).toBeNull()
+    expect(consolePane()).toHaveClass('lg:hidden')
+    expect(noticeOutsidePane('Console closed')).toHaveLength(1)
+
+    const open = screen.getAllByRole('button', { name: 'Open console' }).find(button => !consolePane().contains(button))
+    fireEvent.click(open!)
+    expect(within(consolePane()).getByTestId('console')).toBeVisible()
+    expect(consolePane()).not.toHaveClass('lg:hidden')
+    expect(screen.queryByText('Console closed')).toBeNull()
+  })
+
+  it('leaves the offer off the sections that have nothing to do with the console', () => {
+    renderPage({ viewerUserId: 'grace', view: 'activity' })
+    expect(noticeOutsidePane('Console closed')).toHaveLength(0)
+  })
+
+  it('starts the page of someone else’s stopped machine with its heading', () => {
+    renderPage({ viewerUserId: 'grace', detail: withState('shutoff') })
+    expect(consolePane()).toHaveClass('lg:hidden')
+    expect(noticeOutsidePane('The virtual machine is stopped.')).toHaveLength(0)
+    expect(screen.getAllByRole('button', { name: 'Start' }).some(button => !consolePane().contains(button))).toBe(true)
   })
 
   it('shows the host notice when the host stopped answering', () => {

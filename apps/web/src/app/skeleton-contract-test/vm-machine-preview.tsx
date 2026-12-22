@@ -105,7 +105,7 @@ export const VmMachinePreview = ({
         />
       }
       viewer={
-        minimal ? undefined : (
+        minimal || unowned ? undefined : (
           <ConsolePlayerPreview
             state={consoleStateFor(state)}
             embedded

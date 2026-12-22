@@ -61,6 +61,7 @@ export const AppDeviceLayout = ({
   liveScreenAvailable = false,
   machine,
   placement: forcedPlacement,
+  viewerOnDesktop = true,
   children,
   viewer,
   view,
@@ -81,6 +82,8 @@ export const AppDeviceLayout = ({
   machine?: MachineLayoutIdentity
   /** Pins the screen's placement and hides the toggle. */
   placement?: 'top'
+  /** Off while there is no screen to show, only a message for the phone's screen pane. The page then starts with its heading. */
+  viewerOnDesktop?: boolean
   children: ReactNode
   viewer: ReactNode
   view: WorkspaceView
@@ -108,7 +111,7 @@ export const AppDeviceLayout = ({
   const sideFits = useSideViewerFits(layoutRef)
   // The saved placement is a preference; without room beside the content the viewer stacks on top regardless.
   const stacked = forcedPlacement === 'top' || placement === 'top' || !sideFits
-  const viewerVisible = isDesktop === true || pane === 'device'
+  const viewerVisible = (isDesktop === true && viewerOnDesktop) || pane === 'device'
 
   const selectPane = (next: MobilePane) => {
     if (next === pane) return
@@ -298,7 +301,7 @@ export const AppDeviceLayout = ({
           'col-start-1 row-start-2 min-w-0',
           pane === 'device' && 'max-lg:hidden',
           contained && 'max-lg:flex max-lg:min-h-0 max-lg:self-stretch max-lg:flex-col',
-          stacked && 'lg:row-start-3',
+          stacked && viewerOnDesktop && 'lg:row-start-3',
           contained && (stacked ? 'lg:h-(--console-content-height) lg:min-h-0' : 'lg:h-full lg:min-h-0')
         )}
       >
@@ -312,6 +315,7 @@ export const AppDeviceLayout = ({
         className={cn(
           'app-device-pane col-start-1 row-start-3 flex min-w-0 items-start justify-center px-4',
           pane === 'section' && 'max-lg:hidden',
+          !viewerOnDesktop && 'lg:hidden',
           stacked ? 'lg:row-start-2' : 'lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-4 lg:pr-6'
         )}
         data-viewer-placement={stacked ? 'top' : undefined}

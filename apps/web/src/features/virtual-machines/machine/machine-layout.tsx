@@ -125,6 +125,7 @@ export const MachineLayout = ({
   views,
   view,
   viewer,
+  viewerOnDesktop,
   children,
   initialPane = 'section',
   loading = false
@@ -134,6 +135,8 @@ export const MachineLayout = ({
   views: readonly VirtualMachineView[]
   view: VirtualMachineView
   viewer: ReactNode
+  /** Off while `viewer` is only a message, which phones show in the console's pane. */
+  viewerOnDesktop?: boolean
   children: ReactNode
   initialPane?: 'device' | 'section'
   loading?: boolean
@@ -146,6 +149,7 @@ export const MachineLayout = ({
       key={identity ? `${identity.hostId}/${identity.uuid}` : undefined}
       view={view}
       placement='top'
+      viewerOnDesktop={viewerOnDesktop}
       initialPane={initialPane}
       liveScreenAvailable
       loading={loading}

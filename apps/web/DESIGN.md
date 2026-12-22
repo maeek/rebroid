@@ -297,7 +297,7 @@ The monitor-on-stand illustration on virtual machine tiles (`shared/ui/desktop-f
 
 ### Console player
 
-The screen of a virtual machine (`shared/ui/console-player`). It uses theme tokens and the standard `StateView` for its blocked and closed states, with a toolbar above the screen and a splitter that sets its height on the machine page. The `mini` variant shows the screen only. Toolbar panels open as popovers on desktop and as a bottom drawer on mobile.
+The screen of a virtual machine (`shared/ui/console-player`). It uses theme tokens and the standard `StateView` for its blocked and closed states, with a toolbar above the screen and a splitter that sets its height on the machine page. The `mini` variant shows the screen only. Toolbar panels open as popovers on desktop and as a bottom drawer on mobile. With no console to show, the desktop machine page starts with its heading: a stopped machine says so and starts there, and any other reason is a `Notice` under the tabs. Phones keep the message in the console's own pane.
 
 ### Console mini-player
 
