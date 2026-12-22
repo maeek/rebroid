@@ -2,9 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import {
-  deleteWebhookAction,
+  deleteWebhooksAction,
   renameWebhookAction,
-  setWebhookEnabledAction
+  setWebhooksEnabledAction
 } from '@/server/orchestrator/automations/webhook-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
@@ -17,8 +17,10 @@ vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
   createWebhookAction: vi.fn(),
   deleteWebhookAction: vi.fn(),
+  deleteWebhooksAction: vi.fn(),
   renameWebhookAction: vi.fn(),
-  setWebhookEnabledAction: vi.fn()
+  setWebhookEnabledAction: vi.fn(),
+  setWebhooksEnabledAction: vi.fn()
 }))
 
 it('opens the selected endpoint and searches the inventory without losing its rows', async () => {
@@ -150,12 +152,17 @@ const isRowSelected = (name: string) =>
 const selectionBar = () => screen.getByRole('group', { name: 'Selection actions' })
 
 it('disables and deletes the selected webhooks together and keeps the failures selected', async () => {
-  vi.mocked(setWebhookEnabledAction).mockImplementation(async id =>
-    id === 'deploy'
-      ? actionError({ message: 'Webhook is busy' })
-      : actionOk({ ...summary(id, 'Release', false), allowedMethods: ['POST' as const], listeners: [] })
+  vi.mocked(setWebhooksEnabledAction).mockImplementation(async ids =>
+    actionOk(
+      ids.map(id =>
+        id === 'deploy'
+          ? actionError({ message: 'Webhook is busy' })
+          : actionOk({ ...summary(id, 'Release', false), allowedMethods: ['POST' as const], listeners: [] })
+      )
+    )
   )
-  vi.mocked(deleteWebhookAction).mockImplementation(async id => actionOk({ id }))
+  vi.mocked(deleteWebhooksAction).mockImplementation(async ids => actionOk(ids.map(id => actionOk({ id }))))
+  refresh.mockClear()
   render(
     <WebhooksPage
       enabled
@@ -176,37 +183,37 @@ it('disables and deletes the selected webhooks together and keeps the failures s
   fireEvent.click(screen.getByRole('menuitem', { name: 'Disable selected (2)' }))
   const disableDialog = await screen.findByRole('dialog', { name: 'Disable 2 webhooks?' })
   expect(disableDialog).toHaveTextContent('The selected webhooks will stop accepting deliveries for all listeners.')
-  expect(setWebhookEnabledAction).not.toHaveBeenCalled()
+  expect(setWebhooksEnabledAction).not.toHaveBeenCalled()
   fireEvent.click(within(disableDialog).getByRole('button', { name: 'Disable 2 webhooks' }))
 
   await waitFor(() => expect(isSelected('Release')).toBe(false))
-  expect(setWebhookEnabledAction).toHaveBeenCalledTimes(2)
-  expect(setWebhookEnabledAction).toHaveBeenCalledWith('release', false)
-  expect(setWebhookEnabledAction).toHaveBeenCalledWith('deploy', false)
+  expect(setWebhooksEnabledAction).toHaveBeenCalledExactlyOnceWith(['release', 'deploy'], false)
   expect(toast).toHaveBeenCalledWith(
     expect.objectContaining({ title: 'Some webhooks could not be updated', variant: 'danger' })
   )
   expect(isSelected('Deploy')).toBe(true)
+  expect(refresh).toHaveBeenCalledOnce()
 
   select('Old')
   fireEvent.click(
     within(screen.getByRole('group', { name: 'Selection actions' })).getByRole('button', { name: 'Delete' })
   )
   const dialog = await screen.findByRole('dialog', { name: 'Delete 2 webhooks?' })
-  expect(deleteWebhookAction).not.toHaveBeenCalled()
+  expect(deleteWebhooksAction).not.toHaveBeenCalled()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete 2 webhooks' }))
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete 2 webhooks?' })).toBeNull())
-  expect(deleteWebhookAction).toHaveBeenCalledTimes(2)
-  expect(deleteWebhookAction).toHaveBeenCalledWith('deploy')
-  expect(deleteWebhookAction).toHaveBeenCalledWith('old')
+  expect(deleteWebhooksAction).toHaveBeenCalledExactlyOnceWith(['deploy', 'old'])
   expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Selected webhooks deleted' }))
   expect(isSelected('Deploy')).toBe(false)
   expect(isSelected('Old')).toBe(false)
-  expect(refresh).toHaveBeenCalled()
+  // The deletion refreshes the page itself.
+  expect(refresh).toHaveBeenCalledOnce()
 })
 
 it('acts only on the selected webhooks that the search still shows', async () => {
-  vi.mocked(deleteWebhookAction).mockImplementation(async id => actionOk({ id }))
+  vi.mocked(deleteWebhooksAction)
+    .mockReset()
+    .mockResolvedValue(actionOk([actionOk({ id: 'release' })]))
   render(
     <WebhooksPage
       enabled
@@ -224,9 +231,8 @@ it('acts only on the selected webhooks that the search still shows', async () =>
   const dialog = await screen.findByRole('dialog', { name: 'Delete 1 webhook?' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete 1 webhook' }))
 
-  await waitFor(() => expect(refresh).toHaveBeenCalled())
-  expect(deleteWebhookAction).toHaveBeenCalledTimes(1)
-  expect(deleteWebhookAction).toHaveBeenCalledWith('release')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(deleteWebhooksAction).toHaveBeenCalledExactlyOnceWith(['release'])
 
   // The hidden row left the selection and does not come back selected when the search clears.
   await filterGridByText('')
@@ -235,13 +241,15 @@ it('acts only on the selected webhooks that the search still shows', async () =>
 
 it('confirms bulk Disable, keeps bulk Enable immediate and locks row actions while a bulk action runs', async () => {
   let finishEnable: () => void = () => undefined
-  vi.mocked(setWebhookEnabledAction).mockImplementation(
-    id =>
-      new Promise(resolve => {
-        finishEnable = () =>
-          resolve(actionOk({ ...summary(id, 'Old', true), allowedMethods: ['POST' as const], listeners: [] }))
-      })
-  )
+  vi.mocked(setWebhooksEnabledAction)
+    .mockReset()
+    .mockImplementation(
+      () =>
+        new Promise(resolve => {
+          const old = { ...summary('old', 'Old', true), allowedMethods: ['POST' as const], listeners: [] }
+          finishEnable = () => resolve(actionOk([actionOk(old)]))
+        })
+    )
   render(
     <WebhooksPage
       enabled
@@ -251,7 +259,7 @@ it('confirms bulk Disable, keeps bulk Enable immediate and locks row actions whi
   selectRow('Release')
   fireEvent.click(within(selectionBar()).getByRole('button', { name: 'Disable' }))
   const dialog = await screen.findByRole('dialog', { name: 'Disable 1 webhook?' })
-  expect(setWebhookEnabledAction).not.toHaveBeenCalled()
+  expect(setWebhooksEnabledAction).not.toHaveBeenCalled()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
@@ -259,14 +267,15 @@ it('confirms bulk Disable, keeps bulk Enable immediate and locks row actions whi
   selectRow('Old')
   fireEvent.click(within(selectionBar()).getByRole('button', { name: 'Enable' }))
   expect(screen.queryByRole('dialog')).toBeNull()
-  await waitFor(() => expect(setWebhookEnabledAction).toHaveBeenCalledWith('old', true))
-  expect(setWebhookEnabledAction).toHaveBeenCalledTimes(1)
+  expect(setWebhooksEnabledAction).toHaveBeenCalledExactlyOnceWith(['old'], true)
 
   fireEvent.contextMenu(screen.getByRole('row', { name: 'Open Release' }))
   expect(await screen.findByRole('menuitem', { name: 'Disable webhook' })).toHaveAttribute('data-disabled')
   expect(screen.getByRole('menuitem', { name: 'Delete webhook' })).toHaveAttribute('data-disabled')
   finishEnable()
-  await waitFor(() => expect(refresh).toHaveBeenCalled())
+  await waitFor(() =>
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Selected webhooks enabled' }))
+  )
 })
 
 it('closes the bulk confirmation when every selected webhook disappears', async () => {
@@ -294,7 +303,7 @@ it('closes the bulk confirmation when every selected webhook disappears', async 
   // The dialog does not return when a new selection appears.
   selectRow('Deploy')
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(deleteWebhookAction).not.toHaveBeenCalled()
+  expect(deleteWebhooksAction).not.toHaveBeenCalled()
 })
 
 it('shows webhook states and bulk counts in Polish', async () => {

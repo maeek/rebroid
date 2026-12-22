@@ -3,6 +3,7 @@
 import { webhookMethods, type WebhookMethod } from '@rebroid/core/automation/webhook'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -169,6 +170,9 @@ export const deleteWebhookAction = async (endpointId: string) =>
     const { id } = parseActionInput(endpointTarget, { id: endpointId })
     return { value: await webhookClient.remove(owner, id), id }
   })
+export const setWebhooksEnabledAction = async (endpointIds: string[], enabled: boolean) =>
+  runBulk(endpointIds, id => setWebhookEnabledAction(id, enabled))
+export const deleteWebhooksAction = async (endpointIds: string[]) => runBulk(endpointIds, deleteWebhookAction)
 export const addWebhookListenerAction = async (endpointId: string, request: NewWebhookListener) =>
   runSafeAction(
     async () => {

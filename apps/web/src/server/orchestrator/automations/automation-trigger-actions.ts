@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { pagePath } from '@/shared/navigation/path'
@@ -88,3 +89,12 @@ export const runAutomationTriggerAction = async (triggerId: string) =>
     },
     { fallbackMessage: 'Could not run the trigger.', logLabel: 'runAutomationTriggerAction' }
   )
+
+export const setAutomationTriggersEnabledAction = async (triggerIds: string[], enabled: boolean) =>
+  runBulk(triggerIds, id => updateAutomationTriggerAction(id, { enabled }))
+
+export const deleteAutomationTriggersAction = async (triggerIds: string[]) =>
+  runBulk(triggerIds, deleteAutomationTriggerAction)
+
+export const runAutomationTriggersAction = async (triggerIds: string[]) =>
+  runBulk(triggerIds, runAutomationTriggerAction)

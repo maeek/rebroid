@@ -2,9 +2,19 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
-import { createAutomationTriggerAction, updateAutomationTriggerAction } from './automation-trigger-actions'
+import {
+  createAutomationTriggerAction,
+  runAutomationTriggersAction,
+  setAutomationTriggersEnabledAction,
+  updateAutomationTriggerAction
+} from './automation-trigger-actions'
 import { orchestratorAutomationsClient } from './client'
-import type { Automation, AutomationTrigger, SaveAutomationTriggerInput } from '@/shared/contracts/automation'
+import type {
+  Automation,
+  AutomationRun,
+  AutomationTrigger,
+  SaveAutomationTriggerInput
+} from '@/shared/contracts/automation'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
@@ -16,7 +26,8 @@ vi.mock('./client', () => ({
     get: vi.fn(),
     listCommands: vi.fn(),
     createTrigger: vi.fn(),
-    updateTrigger: vi.fn()
+    updateTrigger: vi.fn(),
+    runTrigger: vi.fn()
   }
 }))
 
@@ -97,4 +108,57 @@ it('rejects malformed schedules before authorizing, reading the workflow or savi
   expect(orchestratorAutomationsClient.getTrigger).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.createTrigger).not.toHaveBeenCalled()
   expect(orchestratorAutomationsClient.updateTrigger).not.toHaveBeenCalled()
+})
+
+it('runs the other schedules when one needs a permission the account lacks', async () => {
+  vi.mocked(getCurrentUserContext).mockResolvedValue({
+    ownerUserId: 'owner',
+    permissions: { 'automations:run': true }
+  } as Awaited<ReturnType<typeof getCurrentUserContext>>)
+  vi.mocked(orchestratorAutomationsClient.getTrigger).mockImplementation((_, id) =>
+    Promise.resolve({
+      id,
+      automationId: 'workflow',
+      targetDeviceId: 'app',
+      triggerConfig: { startPolicy: id === 'starts-device' ? 'start-if-needed' : 'require-running' }
+    } as unknown as AutomationTrigger)
+  )
+  vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
+    definition: { spec: { steps: [] } }
+  } as unknown as Automation)
+  vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
+  vi.mocked(orchestratorAutomationsClient.runTrigger).mockImplementation((_, id) =>
+    Promise.resolve({ id: `run-${id}`, automationId: 'workflow' } as AutomationRun)
+  )
+  await expect(runAutomationTriggersAction(['first', 'starts-device', 'last'])).resolves.toMatchObject({
+    ok: true,
+    data: [
+      { ok: true, data: { id: 'run-first' } },
+      { ok: false, error: { code: 'forbidden' } },
+      { ok: true, data: { id: 'run-last' } }
+    ]
+  })
+  expect(vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event.resourceId)).toEqual(['first', 'last'])
+})
+
+it('changes only the enabled state of the chosen schedules', async () => {
+  vi.mocked(orchestratorAutomationsClient.getTrigger).mockResolvedValue({
+    automationId: 'workflow',
+    targetDeviceId: 'app'
+  } as AutomationTrigger)
+  vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
+    definition: { spec: { steps: [] } }
+  } as unknown as Automation)
+  vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
+  vi.mocked(orchestratorAutomationsClient.updateTrigger).mockImplementation((_, id) =>
+    Promise.resolve({ id, name: id } as AutomationTrigger)
+  )
+  await expect(setAutomationTriggersEnabledAction(['first', 'last'], false)).resolves.toMatchObject({
+    ok: true,
+    data: [{ ok: true }, { ok: true }]
+  })
+  expect(vi.mocked(orchestratorAutomationsClient.updateTrigger).mock.calls).toEqual([
+    ['owner', 'first', { enabled: false }],
+    ['owner', 'last', { enabled: false }]
+  ])
 })

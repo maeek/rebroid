@@ -6,10 +6,10 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useValueChange } from '@/hooks/use-value-change'
-import { setWebhookEnabledAction, deleteWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
-import { type ActionResult } from '@/shared/actions/action-result'
-import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
+import { deleteWebhooksAction, setWebhooksEnabledAction } from '@/server/orchestrator/automations/webhook-actions'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
+import type { ActionResult } from '@/shared/actions/action-result'
 import type { WebhookEndpointSummary } from '@/shared/contracts/webhooks'
 
 type WebhookBulkPending = 'enable' | 'disable' | 'delete'
@@ -45,19 +45,25 @@ export function useWebhookBulkActions(rows: readonly WebhookEndpointSummary[], e
   async function bulk<T>(
     kind: WebhookBulkPending,
     targets: readonly WebhookEndpointSummary[],
-    action: (endpoint: WebhookEndpointSummary) => Promise<ActionResult<T>>,
+    action: (ids: string[]) => Promise<ActionResult<ActionResult<T>[]>>,
     titles: { successTitle: string; failureTitle: string }
   ) {
     if (pendingRef.current || targets.length === 0) return
     pendingRef.current = true
     setPending(kind)
     try {
-      const { succeededIds } = await runBulkPerItem(failureText, targets, action, titles)
+      const { succeededIds } = await runBulkAction(
+        failureText,
+        targets,
+        items => action(items.map(endpoint => endpoint.id)),
+        titles
+      )
       // Keep only the webhooks that failed selected; the rest already have the requested state.
       const failed = new Set(targets.filter(endpoint => !succeededIds.has(endpoint.id)).map(endpoint => endpoint.id))
       deselect(new Set(selected.map(endpoint => endpoint.id).filter(id => !failed.has(id))))
       setConfirmation(null)
-      router.refresh()
+      // A change refreshes the page itself. A failed request may have changed webhooks without saying so.
+      if (failed.size) router.refresh()
     } finally {
       pendingRef.current = false
       setPending(null)
@@ -65,19 +71,19 @@ export function useWebhookBulkActions(rows: readonly WebhookEndpointSummary[], e
   }
 
   const enableSelected = () =>
-    bulk('enable', enableTargets, endpoint => setWebhookEnabledAction(endpoint.id, true), {
+    bulk('enable', enableTargets, ids => setWebhooksEnabledAction(ids, true), {
       successTitle: t('bulk.enabled'),
       failureTitle: t('bulk.updateFailed')
     })
 
   const disableSelected = () =>
-    bulk('disable', disableTargets, endpoint => setWebhookEnabledAction(endpoint.id, false), {
+    bulk('disable', disableTargets, ids => setWebhooksEnabledAction(ids, false), {
       successTitle: t('bulk.disabled'),
       failureTitle: t('bulk.updateFailed')
     })
 
   const deleteSelected = () =>
-    bulk('delete', selected, endpoint => deleteWebhookAction(endpoint.id), {
+    bulk('delete', selected, deleteWebhooksAction, {
       successTitle: t('bulk.deleted'),
       failureTitle: t('bulk.deleteFailed')
     })

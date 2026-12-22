@@ -9,11 +9,14 @@ import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import {
   deleteAutomationTriggerAction,
+  deleteAutomationTriggersAction,
   runAutomationTriggerAction,
+  runAutomationTriggersAction,
+  setAutomationTriggersEnabledAction,
   updateAutomationTriggerAction
 } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { type ActionResult, unwrapActionResult } from '@/shared/actions/action-result'
-import { runBulkPerItem } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import type { AutomationRun, AutomationTrigger } from '@/shared/contracts/automation'
 
 /** Drops run receipts once the listed schedule shows that run or a newer one. */
@@ -122,9 +125,10 @@ export function useScheduleMutations({
     }
   }
 
+  /** Returns what the server answered for each schedule that succeeded. */
   const bulk = async <T>(
     pending: BulkSchedulePending,
-    action: (trigger: AutomationTrigger) => Promise<ActionResult<T>>,
+    action: (ids: string[]) => Promise<ActionResult<ActionResult<T>[]>>,
     titles: { successTitle: string; failureTitle: string },
     targets: readonly AutomationTrigger[] = selectedTriggers
   ) => {
@@ -132,45 +136,46 @@ export function useScheduleMutations({
     mutationPendingRef.current = true
     setBulkPending(pending)
     try {
-      const { succeededIds } = await runBulkPerItem(failureText, targets, action, titles)
+      const { succeededIds, values } = await runBulkAction(
+        failureText,
+        targets,
+        items => action(items.map(trigger => trigger.id)),
+        titles
+      )
       deselectItems(succeededIds)
       if (pending === 'delete') setBulkDeleteOpen(false)
-      router.refresh()
+      // A change refreshes the page itself. A failed request may have changed schedules without saying so.
+      if (succeededIds.size < targets.length) router.refresh()
+      return values
     } finally {
       mutationPendingRef.current = false
       setBulkPending(null)
     }
   }
 
-  const updateSelectedEnabled = (enabled: boolean) =>
-    bulk(enabled ? 'enable' : 'disable', trigger => updateAutomationTriggerAction(trigger.id, { enabled }), {
+  const updateSelectedEnabled = async (enabled: boolean) => {
+    await bulk(enabled ? 'enable' : 'disable', ids => setAutomationTriggersEnabledAction(ids, enabled), {
       successTitle: enabled ? t('bulkEnabled') : t('bulkDisabled'),
       failureTitle: t('bulkUpdateFailed')
     })
+  }
 
   /**
    * Starts one run of each selected schedule now, with one summary for all. A schedule whose own Run now is still
    * starting is left out, so it is not queued twice.
    */
-  const runSelected = () =>
-    bulk(
+  const runSelected = async () => {
+    const runs = await bulk(
       'run',
-      async trigger => {
-        enqueuingTriggers.current.add(trigger.id)
-        try {
-          const result = await runAutomationTriggerAction(trigger.id)
-          if (result.ok) setTriggerRuns(current => new Map(current).set(trigger.id, result.data))
-          return result
-        } finally {
-          enqueuingTriggers.current.delete(trigger.id)
-        }
-      },
+      runAutomationTriggersAction,
       { successTitle: t('bulkStarted'), failureTitle: t('bulkStartFailed') },
       selectedTriggers.filter(trigger => !enqueuingTriggers.current.has(trigger.id))
     )
+    if (runs?.size) setTriggerRuns(current => new Map([...current, ...runs]))
+  }
 
   const deleteSelected = () =>
-    bulk('delete', trigger => deleteAutomationTriggerAction(trigger.id), {
+    bulk('delete', deleteAutomationTriggersAction, {
       successTitle: t('bulkDeleted'),
       failureTitle: t('bulkDeleteFailed')
     })

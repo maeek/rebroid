@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import {
   createAutomationTriggerAction,
-  deleteAutomationTriggerAction,
+  deleteAutomationTriggersAction,
   runAutomationTriggerAction,
+  runAutomationTriggersAction,
+  setAutomationTriggersEnabledAction,
   updateAutomationTriggerAction
 } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { actionOk, actionError } from '@/shared/actions/action-result'
@@ -30,8 +32,11 @@ vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/automation-trigger-actions', () => ({
   createAutomationTriggerAction: vi.fn(),
   deleteAutomationTriggerAction: vi.fn(),
+  deleteAutomationTriggersAction: vi.fn(),
   updateAutomationTriggerAction: vi.fn(),
-  runAutomationTriggerAction: vi.fn()
+  setAutomationTriggersEnabledAction: vi.fn(),
+  runAutomationTriggerAction: vi.fn(),
+  runAutomationTriggersAction: vi.fn()
 }))
 beforeEach(() => {
   vi.resetAllMocks()
@@ -45,6 +50,23 @@ const singleTargetPage = (
     initialAutomations={[previewWorkflowOption]}
     gridQuery={{}}
     triggersPage={{ items: [], total: 0, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
+  />
+)
+
+const twoSchedulesPage = (
+  <AutomationTriggersPage
+    canRun
+    initialApplications={[applicationPreview]}
+    targetApps={[applicationPreview]}
+    initialAutomations={[previewWorkflowOption]}
+    gridQuery={{}}
+    triggersPage={{
+      items: [previewTrigger, { ...previewTrigger, id: 'evening', name: 'Evening inventory' }],
+      total: 2,
+      page: 1,
+      pageSize: 20,
+      facets: { tags: [], targetDeviceIds: [] }
+    }}
   />
 )
 
@@ -102,32 +124,50 @@ describe('Triggers editor workflow', () => {
     )
   })
 
-  it('runs the selected schedules now with one summary', async () => {
-    vi.mocked(runAutomationTriggerAction).mockResolvedValue(
-      actionError({ code: 'conflict', message: 'The device is busy.', status: 409 })
+  it('runs the selected schedules now in one request, with one summary', async () => {
+    const receipt = {
+      id: 'accepted-run',
+      automationId: 'workflow',
+      status: 'queued',
+      createdAt: '2026-11-07T10:00:00Z'
+    }
+    vi.mocked(runAutomationTriggersAction).mockResolvedValue(
+      actionOk([
+        actionOk(receipt as AutomationRun),
+        actionError({ code: 'conflict', message: 'The device is busy.', status: 409 })
+      ])
     )
-    render(<AutomationTriggersPreview />)
-    const row = screen.getByRole('row', { name: /Morning inventory/ })
-    fireEvent.click(within(row).getByRole('checkbox'))
+    render(twoSchedulesPage)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select current page' }))
     fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
 
-    await waitFor(() => expect(runAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id))
     await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Some schedules could not start' }))
+      expect(toast).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ title: 'Some schedules could not start' })
+      )
     )
+    expect(runAutomationTriggersAction).toHaveBeenCalledExactlyOnceWith([previewTrigger.id, 'evening'])
+    const started = screen.getByRole('row', { name: /Morning inventory/ })
+    expect(within(started).getByRole('link', { name: 'Open run' })).toBeVisible()
+    expect(within(started).getByRole('checkbox')).not.toBeChecked()
+    expect(within(screen.getByRole('row', { name: /Evening inventory/ })).getByRole('checkbox')).toBeChecked()
   })
 
-  it('does not queue a schedule again while its own Run now is still starting', async () => {
-    const request = Promise.withResolvers<AutomationRun>()
-    vi.mocked(runAutomationTriggerAction).mockReturnValue(request.promise.then(run => actionOk(run)))
-    render(<AutomationTriggersPreview />)
+  it('leaves out a schedule whose own Run now is still starting', async () => {
+    vi.mocked(runAutomationTriggerAction).mockReturnValue(new Promise(() => undefined))
+    vi.mocked(runAutomationTriggersAction).mockResolvedValue(actionOk([actionError({ message: 'Try again.' })]))
+    render(twoSchedulesPage)
     const row = screen.getByRole('row', { name: /Morning inventory/ })
     fireEvent.click(within(row).getByRole('checkbox'))
     fireEvent.click(within(row).getByRole('button', { name: 'Open row actions' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Run now' }))
     fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
+    expect(runAutomationTriggersAction).not.toHaveBeenCalled()
 
-    expect(runAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id)
+    fireEvent.click(within(screen.getByRole('row', { name: /Evening inventory/ })).getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
+    expect(runAutomationTriggersAction).toHaveBeenCalledExactlyOnceWith(['evening'])
+    await waitFor(() => expect(toast).toHaveBeenCalledOnce())
   })
 
   it.each([
@@ -438,10 +478,10 @@ describe('Triggers editor workflow', () => {
 
   it('keeps bulk enable/disable actions pending until the operation finishes', async () => {
     let finish!: () => void
-    vi.mocked(updateAutomationTriggerAction).mockImplementation(
+    vi.mocked(setAutomationTriggersEnabledAction).mockImplementation(
       () =>
         new Promise(resolve => {
-          finish = () => resolve(actionOk(previewTrigger))
+          finish = () => resolve(actionOk([actionOk(previewTrigger)]))
         })
     )
     render(<AutomationTriggersPreview />)
@@ -452,7 +492,7 @@ describe('Triggers editor workflow', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select current page' }))
     expect(screen.getByRole('checkbox', { name: 'Select current page' })).toBeChecked()
     expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
-    expect(updateAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id, { enabled: false })
+    expect(setAutomationTriggersEnabledAction).toHaveBeenCalledExactlyOnceWith([previewTrigger.id], false)
     await act(async () => {
       finish()
       await Promise.resolve()
@@ -461,7 +501,9 @@ describe('Triggers editor workflow', () => {
   })
 
   it('keeps unsuccessful bulk updates selected and shows their support reference', async () => {
-    vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionError({ message: 'Try again.' }, 'trigger-ref'))
+    vi.mocked(setAutomationTriggersEnabledAction).mockResolvedValue(
+      actionOk([actionError({ message: 'Try again.' }, 'trigger-ref')])
+    )
     render(<AutomationTriggersPreview />)
     const selection = screen.getByRole('checkbox', { name: 'Select current page' })
     fireEvent.click(selection)
@@ -479,22 +521,22 @@ describe('Triggers editor workflow', () => {
 
   it('confirms bulk deletion and prevents closing or repeating a pending request', async () => {
     let finish!: () => void
-    vi.mocked(deleteAutomationTriggerAction).mockImplementation(
+    vi.mocked(deleteAutomationTriggersAction).mockImplementation(
       () =>
         new Promise(resolve => {
-          finish = () => resolve(actionOk(previewTrigger))
+          finish = () => resolve(actionOk([actionOk(previewTrigger)]))
         })
     )
     render(<AutomationTriggersPreview />)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select current page' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('dialog', { name: 'Delete 1 selected schedule?' })
-    expect(deleteAutomationTriggerAction).not.toHaveBeenCalled()
+    expect(deleteAutomationTriggersAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete schedules' }))
     expect(within(dialog).getByRole('button', { name: 'Deleting…' })).toBeDisabled()
     fireEvent.keyDown(dialog, { key: 'Escape' })
     expect(dialog).toBeVisible()
-    expect(deleteAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id)
+    expect(deleteAutomationTriggersAction).toHaveBeenCalledExactlyOnceWith([previewTrigger.id])
     await act(async () => {
       finish()
       await Promise.resolve()
