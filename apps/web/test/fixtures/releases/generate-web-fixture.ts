@@ -57,6 +57,7 @@ const allPermissionIds = [
   'applications:change-session-limit',
   'applications:change-container-args',
   'applications:configure-egress',
+  'applications:use-egress-gateways',
   'applications:use-internet',
   'applications:switch-profile',
   'applications:view-logs',
@@ -337,6 +338,35 @@ try {
     kind: 'external-device-deletion',
     device_id: 'ext-old'
   })
+
+  // Added in v0.8.0: account policy, account activity and each account's language.
+  db.prepare("UPDATE users SET locale = 'pl', locale_source = 'user' WHERE id = 'user-alice'").run()
+  insert('account_policy', {
+    id: 1,
+    policy_json: JSON.stringify({
+      lockoutAttempts: 5,
+      lockoutWindowMinutes: 30,
+      sourceAttemptLimit: 50,
+      mfaRequirement: 'admins',
+      mfaGraceDays: 14,
+      sessionLifetimeDays: 30,
+      sessionIdleTimeoutHours: 24,
+      maxSessionsPerUser: 5,
+      apiTokenMaxExpiryDays: 365,
+      defaultGroupIds: ['users'],
+      newUsersChangePassword: true,
+      disableInactiveAfterDays: 180,
+      usersEditAvatar: true,
+      mfaRequiredSince: ms(2)
+    }),
+    updated_at: ms(2)
+  })
+  for (const [userId, lastActiveAt] of [
+    ['admin', ms(7, 12)],
+    ['user-alice', ms(7, 12)],
+    ['user-bob', ms(3)]
+  ] as const)
+    insert('account_activity', { user_id: userId, last_active_at: lastActiveAt })
   db.exec('COMMIT')
   db.exec('VACUUM')
 } finally {

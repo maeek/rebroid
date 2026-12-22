@@ -232,7 +232,7 @@ Every schema change in either app needs its own new migration, including a chang
 - **Orchestrator:** add a TypeORM migration class to `apps/orchestrator/src/database/migrations/`, named `<timestamp>-<slug>.ts` with a timestamp after the last one, and append it to `orchestratorMigrations` in `index.ts`. Backups record the applied migration names, so a restore can check them.
 - **Web:** add a step to the ordered runner in `apps/web/src/server/persistence/migrations/`. The runner tracks the schema version in the database's `user_version`.
 
-Each release commits one database fixture per app, generated with that release's schema and representative rows, under `apps/orchestrator/test/fixtures/releases/<version>/` and `apps/web/test/fixtures/releases/<version>/`. The oldest is v0.7.0. v0.8.0 has none yet, so upgrades from it are untested. The tests migrate every committed fixture to the current schema, so a change that breaks them would also break upgrading or restoring an older database. When you tag a release, add rows for any new tables to each app's generator, then run both generators at the tagged commit and commit the databases:
+Each release commits one database fixture per app, generated with that release's schema and representative rows, under `apps/orchestrator/test/fixtures/releases/<version>/` and `apps/web/test/fixtures/releases/<version>/`. The oldest is v0.7.0. The tests migrate every committed fixture to the current schema, so a change that breaks them would also break upgrading or restoring an older database. When you tag a release, add rows for any new tables to each app's generator, then run both generators at the tagged commit and commit the databases:
 
 ```bash
 pnpm --filter rebroid-orchestrator fixture:generate <version>

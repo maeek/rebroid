@@ -52,6 +52,24 @@ const schemaShape = (db: Database.Database) =>
         : { type, name, table, sql: sql?.replace(/\s+/g, ' ') ?? null }
     )
 
+/** The language each account had in a released database; none before v0.8.0, which added it. */
+const releasedLanguages = (path: string) => {
+  const db = new Database(path, { readonly: true })
+  try {
+    if (!db.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name = 'locale'").get()) return new Map()
+    return new Map(
+      db
+        .prepare<[], { id: string; locale: string; localeSource: string }>(
+          'SELECT id, locale, locale_source AS localeSource FROM users'
+        )
+        .all()
+        .map(({ id, ...language }) => [id, language])
+    )
+  } finally {
+    db.close()
+  }
+}
+
 const freshSchemaShape = () => {
   const fresh = new Database(':memory:')
   try {
@@ -123,21 +141,22 @@ describe('fresh web database', () => {
     reopened.close()
   })
 
-  it('keeps a fixture database for every release since v0.7.0', () => {
-    expect(releaseFixtures).toContain('v0.7.0')
+  it('keeps the fixture databases of the releases since v0.7.0', () => {
+    expect(releaseFixtures).toEqual(expect.arrayContaining(['v0.7.0', 'v0.8.0']))
   })
 
   it.each(releaseFixtures)('migrates the %s release database to the current schema', async release => {
     await copyFile(join(releaseFixtureDirectory, release, 'web.sqlite'), process.env.WEB_DATABASE_PATH!)
+    const languagesBefore = releasedLanguages(process.env.WEB_DATABASE_PATH!)
     const db = getDatabase()
     expect(db.pragma('user_version', { simple: true })).toBe(webSchemaVersion)
     expect(schemaShape(db)).toEqual(freshSchemaShape())
 
     const directory = readUsersFileFromDatabase()!
     expect(directory.groups.length).toBeGreaterThan(0)
-    expect(directory.users.map(({ locale, localeSource }) => ({ locale, localeSource }))).toEqual(
-      directory.users.map(() => ({ locale: 'en', localeSource: 'default' }))
-    )
+    for (const { id, locale, localeSource } of directory.users) {
+      expect({ locale, localeSource }).toEqual(languagesBefore.get(id) ?? { locale: 'en', localeSource: 'default' })
+    }
     expect(directory.users.some(user => user.mfaSecretEncrypted)).toBe(true)
     for (const user of directory.users) {
       listShortcuts(user.id, 'all')

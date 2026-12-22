@@ -508,6 +508,157 @@ const seed = async (db: DataSource) => {
     createdAt: at(0),
     updatedAt: at(2),
   });
+
+  if (await hasTable(db, 'egress_gateways')) {
+    await seedV080({ db, workflow });
+  }
+};
+
+/** What v0.8.0 added: egress gateways, backup jobs, draft and single-step runs, and saved build steps. */
+const seedV080 = async ({
+  db,
+  workflow,
+}: {
+  db: DataSource;
+  workflow: string;
+}) => {
+  const gateway = {
+    office: '2f6d1b3c-8a4e-4b57-9c10-5d6e7f8a9b01',
+    home: '7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c02',
+  };
+  await insert(db, 'egress_gateways', {
+    id: gateway.office,
+    name: 'Office VPN',
+    containerName: 'gluetun',
+    lastContainerId: '5'.repeat(64),
+    egressNetworkName: 'rebroid-egress-2f6d1b3c8a4e',
+    gatewayIp: '172.30.0.2',
+    routeTableSlot: 0,
+    lastExitIp: '203.0.113.10',
+    lastExitCountry: 'NL',
+    lastTestedAt: at(8),
+    keepAttached: 1,
+    createdAt: at(3),
+    updatedAt: at(8),
+  });
+  // Added, but its container was never seen.
+  await insert(db, 'egress_gateways', {
+    id: gateway.home,
+    name: 'Home VPN',
+    containerName: 'wireguard',
+    egressNetworkName: 'rebroid-egress-7a8b9c0d1e2f',
+    routeTableSlot: 1,
+    createdAt: at(4),
+    updatedAt: at(4),
+  });
+  // A running workflow switched Signal from the office to the home gateway and has yet to put it back.
+  await db.query(
+    'UPDATE android_devices SET egressGatewayId = ?, networkIp = ? WHERE id = ?',
+    [gateway.home, '172.31.0.2', signal.id],
+  );
+  await db.query(
+    'UPDATE android_devices SET egressGatewayId = ? WHERE id = ?',
+    [gateway.office, banking.id],
+  );
+  await insert(db, 'automation_run_egress_restores', {
+    id: 'egress-restore-running',
+    runId: 'run-running',
+    deviceId: signal.id,
+    previousGatewayId: gateway.office,
+    createdAt: at(27),
+  });
+  await insert(db, 'automation_run_egress_restores', {
+    id: 'egress-restore-completed',
+    runId: 'run-completed',
+    deviceId: banking.id,
+    previousGatewayId: gateway.office,
+    applied: 1,
+    createdAt: at(6),
+    appliedAt: at(7),
+  });
+
+  const runs: Row[] = [
+    { id: 'run-draft', automationId: workflow, draft: 1 },
+    { id: 'run-single-step', automationId: 'ephemeral-step-fixture' },
+  ];
+  for (const run of runs) {
+    await insert(db, 'automation_runs', {
+      ownerUserId: owner,
+      targetDeviceId: signal.id,
+      targetProfileMode: 'persistent',
+      targetProfileName: 'default',
+      trigger: 'manual',
+      status: 'success',
+      startedAt: at(21),
+      completedAt: at(22),
+      createdAt: at(21),
+      updatedAt: at(22),
+      ...run,
+    });
+  }
+
+  await db.query(
+    'UPDATE container_image_build_jobs SET workflow = ? WHERE id = ?',
+    [
+      JSON.stringify({
+        builderId: 'mind-the-gapps-v1',
+        sourceName: 'MindTheGapps',
+        sourceLink:
+          'https://gitlab.com/MindTheGapps/vendor_gapps/-/tree/upsilon',
+        steps: [
+          { id: 'queued', label: 'Queued' },
+          { id: 'pulling_base', label: 'Pull ReDroid base' },
+          {
+            id: 'building_gapps',
+            label: 'Build MindTheGapps package',
+            cacheable: true,
+          },
+          { id: 'building_image', label: 'Patch image' },
+          { id: 'complete', label: 'Complete' },
+        ],
+      }),
+      'build-gapps-14',
+    ],
+  );
+
+  const options = {
+    includeDeviceData: true,
+    skipUserFiles: true,
+    profiles: 'all',
+    deviceIds: null,
+    runningDevices: 'stop',
+    includeApks: true,
+    includeExternalAdbKey: false,
+  };
+  await insert(db, 'backup_jobs', {
+    id: 'backup-completed',
+    ownerUserId: owner,
+    ownerLabel: 'Fixture owner',
+    optionsJson: JSON.stringify(options),
+    status: 'completed',
+    phase: 'done',
+    bytesWritten: 734_003_200,
+    estimatedBytes: 1_073_741_824,
+    fileName: 'rebroid-backup-20261201T101500Z.zip',
+    stoppedDeviceIdsJson: JSON.stringify([signal.id]),
+    createdAt: at(15),
+    startedAt: at(15),
+    completedAt: at(18),
+    updatedAt: at(18),
+  });
+  await insert(db, 'backup_jobs', {
+    id: 'backup-failed',
+    ownerUserId: owner,
+    ownerLabel: 'Fixture owner',
+    optionsJson: JSON.stringify({ ...options, includeDeviceData: false }),
+    status: 'failed',
+    phase: 'databases',
+    error: 'The backup could not be written.',
+    createdAt: at(19),
+    startedAt: at(19),
+    completedAt: at(19),
+    updatedAt: at(19),
+  });
 };
 
 const main = async () => {
