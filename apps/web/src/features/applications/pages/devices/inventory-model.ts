@@ -1,25 +1,63 @@
-import { isAppInProgress, isAppStartable } from '@/shared/model/applications/app-gallery-status'
-import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { externalDeviceHref, externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
-import {
-  virtualMachineSearchText,
-  type MachineListItem,
-  type VirtualMachineListItem
-} from '@/shared/model/machines/machine-list-item'
-import { pagePath } from '@/shared/navigation/path'
-import type { ExternalDevice, ExternalDeviceAvailability } from '@/shared/contracts/external-device'
+import type { ReactNode } from 'react'
+import { externalDeviceModel } from './external-device-model'
+import { managedDeviceModel } from './managed-device-model'
+import { virtualMachineModel } from './virtual-machine-model'
+import type { SearchArtwork } from '@/shared/contracts/workspace-search'
+import type { MachineListItem } from '@/shared/model/machines/machine-list-item'
 import type { Route } from 'next'
 
 export type InventoryDevice = MachineListItem
-export type ExternalInventory = {
-  devices: ExternalDevice[]
-  availability: ExternalDeviceAvailability
-  canEnroll: boolean
-  canConnect: boolean
-  canPreview: boolean
-  administrator: boolean
-  userId: string
+type Kind = InventoryDevice['kind']
+
+/** What the list asks of a machine itself. */
+type InventoryModel<Device> = {
+  href: (device: Device) => Route
+  running: (device: Device) => boolean
+  /** `status` is a choice of the status filter other than `all`. */
+  matchesStatus: (device: Device, status: string) => boolean
+  /** `search` is in lower case. */
+  matchesSearch: (device: Device, search: string) => boolean
+  /** A kind without hosts or tags leaves these out, and a host or tag filter hides it. */
+  hostId?: (device: Device) => string
+  tags?: (device: Device) => readonly string[]
+  artwork: (device: Device) => SearchArtwork
+  /** More words the page search finds the machine by. */
+  keywords: (device: Device) => (string | null | undefined)[]
 }
+/** What each kind's hook hands the list: its machines and how to draw them. */
+export type InventoryKind<Device> = {
+  /** Whether the account can have machines of this kind here. */
+  shown: boolean
+  all: readonly Device[]
+  /** What the filters leave of `all`. */
+  rows: readonly Device[]
+  failed: boolean
+  /** Whether a bulk action can include any of `rows`. */
+  selectable: boolean
+  /** Where the tile that adds one leads, or null without that tile. */
+  addHref: Route | null
+  /** The line under a search result: the state, or what the search matched. */
+  detail: (device: Device, query: string) => string
+  /** The tile's screen shape, given the one its last preview had. */
+  ratio: (device: Device, remembered: number | undefined) => number | undefined
+  row: (device: Device) => ReactNode
+  /** `identifier` tells apart machines that share a name. */
+  tile: (device: Device, identifier: string | undefined) => ReactNode
+  notices?: ReactNode
+  dialogs?: ReactNode
+}
+export type InventoryKinds = { [K in Kind]: InventoryKind<Extract<InventoryDevice, { kind: K }>> }
+
+const models: { [K in Kind]: InventoryModel<Extract<InventoryDevice, { kind: K }>> } = {
+  managed: managedDeviceModel,
+  external: externalDeviceModel,
+  vm: virtualMachineModel
+}
+// The compiler cannot follow that a device and the entry of its own kind belong together.
+export const modelOf = (device: InventoryDevice) => models[device.kind] as InventoryModel<InventoryDevice>
+export const kindOf = (kinds: InventoryKinds, device: InventoryDevice) =>
+  kinds[device.kind] as InventoryKind<InventoryDevice>
+
 /** Filter and sort choices by id; the page labels them as `machines.filters.<filter>.<id>`. */
 export const inventoryChoices = {
   source: ['all', 'managed', 'external', 'vm'],
@@ -39,90 +77,34 @@ export const readFilters = (params: Pick<URLSearchParams, 'get'>) => ({
   source: params.get('source') ?? 'all',
   status: params.get('status') ?? 'all',
   owner: params.get('owner') ?? 'all',
-  /** A host id, or `all`. Only virtual machines have a host. */
+  /** A host id, or `all`. */
   host: params.get('host') ?? 'all',
-  /** A tag, or `all`. Only virtual machines have tags. */
+  /** A tag, or `all`. */
   tag: params.get('tag') ?? 'all'
 })
-export const titleForDevice = (device: InventoryDevice) => {
-  if (device.kind === 'vm') return device.href
-  return device.kind === 'managed' ? appResourceHref(device.id) : externalDeviceHref(device.id)
-}
-const virtualMachineStatusMatches = (device: VirtualMachineListItem, filter: string) => {
-  const { state } = device.machine
-  if (filter === 'running') return state === 'running' || state === 'blocked'
-  if (filter === 'paused') return state === 'paused' || state === 'suspended'
-  if (filter === 'stopped') return state === 'shutoff'
-  if (filter === 'working') return state === 'shutting-down'
-  if (filter === 'error') return state === 'crashed'
-  return false
-}
-const statusMatches = (device: InventoryDevice, filter: string) => {
-  if (!isInventoryChoice('status', filter) || filter === 'all') return true
-  if (device.kind === 'vm') return virtualMachineStatusMatches(device, filter)
-  if (filter === 'paused') return false
-  if (device.kind === 'managed')
-    return filter === 'working' ? isAppInProgress(device.status, device.lifecycleStage) : device.status === filter
-  const { state } = device.connection
-  if (filter === 'working') return state === 'connecting'
-  if (filter === 'disconnected') return state === 'disconnected' || state === 'offline'
-  if (filter === 'verification') return state.startsWith('awaiting_')
-  return state === filter
-}
-/** The APK field a search matched when the device name did not, such as its package name. */
-export type PackageMatch = { field: 'apk' | 'package'; value: string }
-export function packageMatch(device: InventoryDevice, query: string): PackageMatch | null {
-  if (device.kind !== 'managed' || !query) return null
-  const search = query.toLocaleLowerCase()
-  if (device.name.toLocaleLowerCase().includes(search)) return null
-  if (device.apkLabel?.toLocaleLowerCase().includes(search)) return { field: 'apk', value: device.apkLabel }
-  if (device.apkPackageName?.toLocaleLowerCase().includes(search))
-    return { field: 'package', value: device.apkPackageName }
-  return null
-}
-export function matchesInventory(device: InventoryDevice, filters: ReturnType<typeof readFilters>, userId: string) {
+export type InventoryFilters = ReturnType<typeof readFilters>
+
+export function matchesInventory(device: InventoryDevice, filters: InventoryFilters, userId: string) {
   const { source, status, owner, query, host, tag } = filters
-  if ((source === 'external' || source === 'managed' || source === 'vm') && device.kind !== source) return false
+  const model = modelOf(device)
+  if (source !== 'all' && isInventoryChoice('source', source) && device.kind !== source) return false
   if ((owner === 'mine' || owner === 'others') && (device.ownerUserId === userId) !== (owner === 'mine')) return false
-  if (host !== 'all' && (device.kind !== 'vm' || device.machine.hostId !== host)) return false
-  if (tag !== 'all' && (device.kind !== 'vm' || !device.machine.tags.includes(tag))) return false
-  if (!statusMatches(device, status)) return false
-  if (!query) return true
-  const search = query.toLocaleLowerCase()
-  if (device.kind === 'vm')
-    return (
-      virtualMachineSearchText(device).includes(search) ||
-      !!device.ownerDisplayName?.toLocaleLowerCase().includes(search)
-    )
-  return (
-    [device.name, device.id, device.kind === 'managed' ? device.ownerDisplayName : null].some(value =>
-      value?.toLocaleLowerCase().includes(search)
-    ) || !!packageMatch(device, query)
-  )
+  if (host !== 'all' && model.hostId?.(device) !== host) return false
+  if (tag !== 'all' && !model.tags?.(device).includes(tag)) return false
+  if (status !== 'all' && isInventoryChoice('status', status) && !model.matchesStatus(device, status)) return false
+  return !query || model.matchesSearch(device, query.toLocaleLowerCase())
 }
-/** A device's primary action; the page labels it as `machines.action.<action>`. */
-export type DeviceActionId = 'details' | 'openLiveScreen' | 'start' | 'verify' | 'reconnect'
-export function deviceAction(
-  device: InventoryDevice,
-  access: { userId: string; canStart: boolean; canEnroll: boolean; canConnect: boolean; externalEnabled: boolean }
-): { action: DeviceActionId; href: Route | null } {
-  const owned = device.ownerUserId === access.userId
-  const detail = { action: 'details' as const, href: titleForDevice(device) }
-  if (device.kind === 'vm') return detail
-  if (device.kind === 'managed') {
-    if (!owned || isAppInProgress(device.status, device.lifecycleStage)) return detail
-    if (device.status === 'running' && device.lifecycleStage === 'ready')
-      return { action: 'openLiveScreen', href: pagePath('/viewer/devices/[id]', { id: device.id }) }
-    if (isAppStartable(device.status) && access.canStart) return { action: 'start', href: null }
-    return detail
-  }
-  if (!owned || !access.externalEnabled) return detail
-  const { state, attachmentId, attemptId } = device.connection
-  if (state === 'ready' && attachmentId && access.canConnect)
-    return { action: 'openLiveScreen', href: externalDeviceViewerHref(device.id, attachmentId) }
-  if (state === 'awaiting_verification' && attemptId && access.canEnroll)
-    return { action: 'verify', href: externalDeviceHref(device.id, 'connection') }
-  if ((state === 'offline' || state === 'disconnected') && access.canConnect)
-    return { action: 'reconnect', href: externalDeviceHref(device.id, 'connection') }
-  return detail
-}
+export const sortInventory = (devices: InventoryDevice[], sort: string, openedAt: Record<string, number>) =>
+  devices.toSorted((a, b) => {
+    if (sort === 'recent') {
+      const difference = (openedAt[b.id] ?? -1) - (openedAt[a.id] ?? -1)
+      if (difference) return difference
+    }
+    if (sort === 'running' || sort === 'smart') {
+      const difference = Number(modelOf(b).running(b)) - Number(modelOf(a).running(a))
+      if (difference) return difference
+    }
+    const comparison =
+      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) || a.id.localeCompare(b.id)
+    return sort === 'descending' ? -comparison : comparison
+  })

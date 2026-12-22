@@ -29,6 +29,12 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => 
   setUpVirtualMachineConsoleAction: vi.fn(),
   setVirtualMachineKeyboardLayoutAction: vi.fn()
 }))
+const deviceActions = vi.hoisted(() => ({ start: vi.fn() }))
+vi.mock('@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions', () => ({
+  requestApplicationStartAction: deviceActions.start,
+  requestApplicationStopAction: vi.fn(),
+  requestApplicationDeletionAction: vi.fn()
+}))
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
   useRouter: () => ({ refresh: navigation.refresh }),
@@ -306,6 +312,47 @@ it('starts and shuts down selected machines from the selection bar, each kind by
   fireEvent.click(screen.getByRole('menuitem', { name: 'Start 1 item' }))
   await waitFor(() => expect(machineActions.start).toHaveBeenCalledTimes(1))
   expect(machineActions.shutdown).not.toHaveBeenCalled()
+})
+
+it('starts devices and virtual machines chosen together, and shuts down only the machines', async () => {
+  deviceActions.start.mockReturnValue(new Promise(() => {}))
+  machineActions.start.mockResolvedValue(actionOk(machineResponse('running')))
+  machineActions.shutdown.mockResolvedValue(actionOk(machineResponse('shutoff')))
+  inventory(false, false, undefined, 'ready')
+  fireEvent.click(screen.getByRole('button', { name: 'Select machines' }))
+  const openActions = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Actions' }))
+    await screen.findByRole('menu', { name: 'Machine actions' })
+  }
+  fireEvent.click(screen.getByRole('button', { name: /^Select Build server/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Select Checkout terminal/ }))
+  await openActions()
+  expect(screen.getByRole('menuitem', { name: 'Start 1 item' })).not.toHaveAttribute('aria-disabled', 'true')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Shut down 1 machine' }))
+  await waitFor(() => expect(machineActions.shutdown).toHaveBeenCalledTimes(1))
+  // The chosen device keeps the selection open once the machines are done.
+  await waitFor(() => expect(screen.getByText('1 selected')).toBeVisible())
+  fireEvent.click(screen.getByRole('button', { name: /^Select Windows 11 test/ }))
+  await openActions()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Start 2 items' }))
+  await waitFor(() => expect(machineActions.start).toHaveBeenCalledTimes(1))
+  expect(deviceActions.start).toHaveBeenCalledTimes(1)
+})
+
+it('keeps virtual machines listed when both device reads fail', () => {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}>
+      <TooltipProvider>
+        <InventoryPreview
+          empty
+          outage
+          virtualMachines='ready'
+        />
+      </TooltipProvider>
+    </QueryClientProvider>
+  )
+  expect(screen.getByText('Device list could not be refreshed')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Open Build server' })).toBeVisible()
 })
 
 it('shows virtual machines as a section of rows in list view, with owners for administrators', () => {

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { toVirtualMachineListItems } from '@/shared/model/machines/machine-list-item'
 import { inventoryPreviewVirtualMachines } from '@/shared/model/machines/virtual-machine-preview-data'
-import { deviceAction, matchesInventory, packageMatch, readFilters } from './inventory-model'
+import { externalDeviceAction } from './external-device-model'
+import { matchesInventory, readFilters } from './inventory-model'
 import { inventoryPreviewExternal as external, inventoryPreviewManaged as managed } from './inventory-preview-data'
+import { managedDeviceAction, packageMatch } from './managed-device-model'
 
 const access = {
   userId: managed.currentOwnerUserId,
@@ -29,14 +31,14 @@ describe('authorized device inventory', () => {
     expect(find('source=external&owner=others')).toEqual([external[3]])
   })
   it('keeps Start, verified-screen, reconnect and verify actions distinct', () => {
-    expect(deviceAction(managed.apps[1], access)).toEqual({ action: 'start', href: null })
-    expect(deviceAction(managed.apps[0], access).action).toBe('openLiveScreen')
-    expect(deviceAction(external[0], access).href).toContain('attachment=')
-    expect(deviceAction(external[1], access).action).toBe('reconnect')
-    expect(deviceAction(external[2], access).action).toBe('verify')
-    expect(deviceAction(external[3], access).action).toBe('details')
-    expect(deviceAction(external[0], { ...access, canConnect: false }).action).toBe('details')
-    expect(deviceAction(external[2], { ...access, canEnroll: false }).action).toBe('details')
+    expect(managedDeviceAction(managed.apps[1], access)).toEqual({ action: 'start', href: null })
+    expect(managedDeviceAction(managed.apps[0], access).action).toBe('openLiveScreen')
+    expect(externalDeviceAction(external[0], access).href).toContain('attachment=')
+    expect(externalDeviceAction(external[1], access).action).toBe('reconnect')
+    expect(externalDeviceAction(external[2], access).action).toBe('verify')
+    expect(externalDeviceAction(external[3], access).action).toBe('details')
+    expect(externalDeviceAction(external[0], { ...access, canConnect: false }).action).toBe('details')
+    expect(externalDeviceAction(external[2], { ...access, canEnroll: false }).action).toBe('details')
   })
   it('treats a virtual machine as its own kind, with host, tag and search filters that devices never match', () => {
     const vms = toVirtualMachineListItems(
@@ -64,6 +66,5 @@ describe('authorized device inventory', () => {
         matchesInventory(device, readFilters(new URLSearchParams('host=lab-2')), access.userId)
       )
     ).toEqual([])
-    expect(deviceAction(vms[0], access)).toEqual({ action: 'details', href: vms[0].href })
   })
 })
