@@ -230,7 +230,7 @@ describe('App network policy settings', () => {
     )
     expect(screen.getByRole('heading', { name: 'Firewall enforcement' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Network access' })).toBeVisible()
-    expect(screen.queryByText('Approved destinations only')).toBeNull()
     expect(screen.queryByRole('radiogroup')).toBeNull()
+    expect(screen.queryByRole('radio')).toBeNull()
   })
 })

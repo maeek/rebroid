@@ -12,15 +12,20 @@ export const filledFocusRingClassName =
 export const triggerResetClassName =
   'inline-flex items-center justify-center border-0 bg-transparent p-0 text-current transition-colors hover:text-primary disabled:pointer-events-none disabled:opacity-50'
 
-export const controlSurfaceClassName = 'border border-control-edge bg-control text-foreground shadow-none'
+/** Fields, outline buttons, segments and radio cards: one fill and one soft edge, so they look alike side by side. */
+export const controlSurfaceClassName = 'border border-control-border/70 bg-control text-foreground shadow-none'
 
-/** The same fill with a soft edge, for what its content already identifies: an outline button, a block of code. */
-export const quietControlSurfaceClassName = 'border border-control-border/70 bg-control text-foreground shadow-none'
+export const controlHoverClassName = 'hover:border-control-border-strong/60 hover:bg-control-hover'
 
-export const controlHoverClassName = 'hover:border-foreground-muted hover:bg-control-hover'
+/** A checkbox, radio or switch: small and empty when off, so only a stronger edge shows that it is there. */
+export const markSurfaceClassName =
+  'border border-control-edge bg-control text-foreground shadow-none hover:border-foreground-muted hover:bg-control-hover'
 
-export const chipInputSurfaceClassName =
-  'border border-control-edge bg-control text-foreground shadow-none transition-colors hover:border-foreground-muted hover:bg-control-hover focus-within:border-ring focus-within:ring-ring/40 focus-within:ring-2'
+export const chipInputSurfaceClassName = cn(
+  controlSurfaceClassName,
+  controlHoverClassName,
+  'transition-colors focus-within:border-ring focus-within:ring-ring/40 focus-within:ring-2'
+)
 
 /** The empty part of a slider, meter or progress bar. */
 export const trackClassName = 'bg-control-edge/25'

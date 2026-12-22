@@ -135,20 +135,20 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 - **Panel Grey** (`surface-panel`) and **Editor Grey** (`surface-editor`): the two tonal steps that hold sections and panels.
 - **Band Grey** (`surface-band`; hover: `surface-band-hover`): one step past a panel in every theme, so secondary buttons and badges show on it.
 - **Hairline** (`surface-border`): default border colour, usually at reduced opacity.
-- **Control Edge** (`control-edge`): the edge of everything a person sets: fields, checkboxes, radios, switches. At least 3:1 against every surface in every theme, always at full strength.
-- **Quiet Edge** (`control-border`): the edge of what its content already identifies, such as outline buttons, radio cards and code blocks, applied at 70%.
+- **Control Edge** (`control-edge`): the edge of small marks that are empty when off: checkboxes, radios, switches. At least 3:1 against every surface in every theme, always at full strength.
+- **Quiet Edge** (`control-border`): the edge of every field, select, outline button, segmented control, radio card and code block, applied at 70%. They share it so they look alike side by side.
 - **Night** (`night`, `night-surface`, `night-raised`): dark theme background and the raised steps above it.
 - **True Black** (`oled-black`): OLED background; surfaces lift by only a few percent of lightness.
 
 ### Semantic
 
-- **Info** (`info`), **Success** (`success`), **Warning** (`warning`), **Danger** (`danger`): status only. Tinted surfaces use the tone at 12–14% with a faint border (`--feedback-border-opacity`, 12%; badges 30–35%); solid fills are reserved for destructive buttons and critical badges.
+- **Info** (`info`), **Success** (`success`), **Warning** (`warning`), **Danger** (`danger`): status only. Tinted surfaces use the tone at 12–14% with a faint border (`--feedback-border-opacity`, 12%; badges 30%); solid fills are reserved for destructive buttons.
 
 ### Named Rules
 
 **The User's Accent Rule.** The accent belongs to the user. Never hard-code a hue where `primary`, `accent` or `ring` belongs, and check every new accent-coloured element against all seven accents in all three themes.
 
-**The Visible Control Rule.** A control's edge, and whether it is on, must reach 3:1 against what is behind it. On and selected are a solid accent, never a tint alone.
+**The Visible Control Rule.** A small mark's edge, and whether any control is on, must reach 3:1 against what is behind it. A field has its fill, text and label to identify it, so its edge stays quiet. On and selected are a solid accent, never a tint alone.
 
 **The Status Is Not Decoration Rule.** Info, success, warning and danger appear only when they report state. A green badge means something succeeded.
 
@@ -238,7 +238,7 @@ Soft pills that only shout when they are the primary action.
 
 ### Inputs / Fields
 
-- **Style:** control fill, control-edge border, `rounded-control`, 36px tall, 16px inline padding.
+- **Style:** control fill, quiet edge, `rounded-control`, 36px tall, 16px inline padding.
 - **Focus:** the same accent ring as buttons.
 - **Error:** danger border and a faint danger ring; feedback text fades in over 120ms.
 - **Disabled:** 50% opacity, not-allowed cursor.
@@ -251,8 +251,9 @@ Soft pills that only shout when they are the primary action.
 
 ### Radio cards
 
-- **Style:** `ChoiceCard`: control fill, quiet edge, and a round mark at the end that fills with a check. The chosen card has an accent edge and a 10% tint.
-- **Text:** the name on one line, up to two lines about it. Nothing that tells two cards apart may be cut off.
+- **Style:** `ChoiceTiles`: control fill, quiet edge, and a round mark at the end that fills with a check. The chosen card has an accent edge and a 10% tint.
+- **Text:** the name, then up to two lines about it. Names wrap; nothing is cut off. The description is on the card, never in a strip under the group.
+- **Icon:** a bare glyph before the text, in the accent color once chosen. Only a picture of the choice itself, such as a system's logo, gets a tile.
 
 ### Settings sections
 
@@ -270,7 +271,8 @@ Soft pills that only shout when they are the primary action.
 ### Badges
 
 - **Style:** `rounded-control`, 12px medium text, 2px by 10px padding.
-- **Neutral:** band grey at 65% with a soft border. Status badges tint in their tone at 12–14%.
+- **Neutral:** band grey at 65% with a soft border. Status badges tint in their tone at 12% with a 30% border, and lead with a small dot unless they have an icon.
+- **Not a control:** no hover, focus or shadow. A badge that does something is a button.
 
 ### Menus and Selectable Items
 
@@ -312,7 +314,7 @@ The same setting looks and works the same wherever it appears: on its defaults p
 | On or off                                      | `Switch` in a row: label and help on the left, switch on the right. In a dialog too. A menu item only acts on several records at once |
 | One of up to 4 short options                   | `SegmentedControl`                                                                                                                    |
 | One of more, or of long ones                   | `Select`; a combobox once people need to search                                                                                       |
-| One of a few that need explaining or a picture | `ChoiceTiles` or `ChoiceCard`                                                                                                         |
+| One of a few that need explaining or a picture | `ChoiceTiles`                                                                                                                         |
 | Several of many                                | `MultiSelectCombobox`, or checkboxes in a list                                                                                        |
 | An amount                                      | `NumberInput`                                                                                                                         |
 | An amount with a range worth seeing            | `NumberSliderField`                                                                                                                   |
@@ -338,7 +340,7 @@ A value that means "off" or "never" gets its own switch. Never ask for `-1` or `
 
 ### Do:
 
-- **Do** use the semantic tokens (`bg-surface-editor`, `text-foreground-muted`, `border-control-edge`) instead of raw colours.
+- **Do** use the semantic tokens (`bg-surface-editor`, `text-foreground-muted`, `border-control-border`) instead of raw colours.
 - **Do** use the `rounded-*` utilities so every corner gets the superellipse.
 - **Do** add `touch-control` to anything tappable so it reaches 44px on touch screens.
 - **Do** check light, dark and OLED, and at least one non-default accent, before calling UI work done.

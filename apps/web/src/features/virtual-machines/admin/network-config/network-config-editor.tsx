@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { createElement, useRef, useState } from 'react'
 import {
   IconArrowsSplit2,
   IconBuildingBridge2,
@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { NumberInput } from '@/components/ui/number-input'
@@ -30,14 +31,7 @@ import { ActionResultError, isActionFailure } from '@/shared/actions/action-resu
 import { SettingsBlock, SettingsField, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
-import {
-  ChoiceCards,
-  EditableCell,
-  EditableRow,
-  EditableRows,
-  TokenInput,
-  type ChoiceCard
-} from './network-config-fields'
+import { EditableCell, EditableRow, EditableRows, TokenInput } from './network-config-fields'
 import { NetworkRestartNotice } from './network-restart-notice'
 import {
   changedSections,
@@ -72,7 +66,7 @@ const kindIcons = {
   isolated: IconShieldLock,
   bridge: IconBuildingBridge2,
   direct: IconPlugConnected
-} as const satisfies Record<NetworkKind, ChoiceCard<NetworkKind>['icon']>
+} as const satisfies Record<NetworkKind, unknown>
 
 const errorCodes = new Set(['invalid', 'required', 'duplicate', 'outside', 'not_allowed'])
 
@@ -170,9 +164,9 @@ const ConnectionSection = ({
   const t = useTranslations('virtualMachines.admin.networks.config')
   const cards = (['nat', 'route', 'open', 'isolated', 'bridge', 'direct'] as const).map(value => ({
     value,
-    icon: kindIcons[value],
+    leading: createElement(kindIcons[value]),
     title: t(`kinds.${value}.title`),
-    description: t(`kinds.${value}.description`)
+    detail: t(`kinds.${value}.description`)
   }))
   const routed = kind === 'nat' || kind === 'route' || kind === 'open'
   return (
@@ -181,12 +175,13 @@ const ConnectionSection = ({
       description={t('sections.connectionHint')}
     >
       <SettingsBlock>
-        <ChoiceCards
+        <ChoiceTiles
           label={t('sections.connection')}
           value={kind}
           options={cards}
           disabled={disabled}
-          onChange={onKind}
+          onValueChange={onKind}
+          className='@min-[36rem]/settings-panel:grid-cols-2 @min-[60rem]/settings-panel:grid-cols-3'
         />
       </SettingsBlock>
       {routed ? (

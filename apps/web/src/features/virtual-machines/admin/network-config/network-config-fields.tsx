@@ -1,63 +1,11 @@
 'use client'
 
-import { useState, type ComponentType, type KeyboardEvent, type ReactNode } from 'react'
-import { Radio } from '@base-ui/react/radio'
-import { RadioGroup } from '@base-ui/react/radio-group'
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { IconX } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
-import { focusRingClassName } from '@/components/ui/surface'
+import { chipInputSurfaceClassName, focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
-
-/** One card of a card choice: an icon, a title and what it means. */
-export type ChoiceCard<Value extends string> = {
-  value: Value
-  title: string
-  description: string
-  icon: ComponentType<{ className?: string }>
-}
-
-/** A single choice shown as cards, for choices that need a sentence each to tell apart. */
-export const ChoiceCards = <Value extends string>({
-  label,
-  value,
-  options,
-  disabled,
-  onChange
-}: {
-  label: string
-  value: Value
-  options: readonly ChoiceCard<Value>[]
-  disabled?: boolean
-  onChange: (value: Value) => void
-}) => (
-  <RadioGroup
-    aria-label={label}
-    value={value}
-    disabled={disabled}
-    onValueChange={next => onChange(next)}
-    className='grid gap-2 @min-[36rem]/settings-panel:grid-cols-2 @min-[60rem]/settings-panel:grid-cols-3'
-  >
-    {options.map(({ value: option, title, description, icon: Icon }) => (
-      <Radio.Root
-        key={option}
-        value={option}
-        className={cn(
-          'group flex min-w-0 cursor-pointer items-start gap-3 rounded-panel border border-surface-border/55 bg-surface-band/40 p-3 text-left transition-colors hover:bg-control-hover data-[checked]:border-primary/55 data-[checked]:bg-primary/8 data-[disabled]:pointer-events-none data-[disabled]:opacity-60',
-          focusRingClassName
-        )}
-      >
-        <span className='grid size-9 shrink-0 place-items-center rounded-[28%] bg-surface-band text-foreground-muted transition-colors group-data-[checked]:bg-primary/15 group-data-[checked]:text-primary'>
-          <Icon className='size-5' />
-        </span>
-        <span className='grid min-w-0 gap-0.5'>
-          <span className='text-sm font-medium'>{title}</span>
-          <span className='text-xs leading-relaxed text-foreground-muted'>{description}</span>
-        </span>
-      </Radio.Root>
-    ))}
-  </RadioGroup>
-)
 
 /**
  * A list of short values typed one at a time: Enter, comma or space adds what was typed, Backspace in an empty box
@@ -99,7 +47,8 @@ export const TokenInput = ({
   return (
     <div
       className={cn(
-        'flex min-h-9 w-full min-w-0 flex-wrap items-center gap-1.5 rounded-control border border-control-border bg-control px-1.5 py-1 focus-within:border-primary/60',
+        'flex min-h-9 w-full min-w-0 flex-wrap items-center gap-1.5 rounded-control px-1.5 py-1',
+        chipInputSurfaceClassName,
         invalid && 'border-danger'
       )}
     >

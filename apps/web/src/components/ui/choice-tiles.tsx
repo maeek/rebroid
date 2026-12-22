@@ -1,20 +1,33 @@
 'use client'
 
-import { type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { IconCheck } from '@tabler/icons-react'
-import { controlHoverClassName, focusRingClassName, quietControlSurfaceClassName } from '@/components/ui/surface'
+import { Skeleton } from '@/components/ui/skeleton'
+import { controlHoverClassName, focusRingClassName, controlSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 
-/** The round mark of a large choice: an empty ring that fills with a check. Place it inside a `Radio.Root`. */
-const ChoiceMark = ({ className }: { className?: string }) => (
+export type ChoiceTile<Value extends string> = {
+  value: Value
+  title: string
+  /** Up to two lines that tell this choice from the others. */
+  detail?: ReactNode
+  badge?: ReactNode
+  /** An icon before the text: a bare glyph, or a tile that is the choice's own picture. */
+  leading?: ReactNode
+  /** A decorative picture of the result, above the text. */
+  preview?: ReactNode
+  /** Facts under the text. */
+  extra?: ReactNode
+  disabled?: boolean
+}
+
+/** The round mark of a large choice: an empty ring that fills with a check. */
+const ChoiceMark = () => (
   <span
     aria-hidden='true'
-    className={cn(
-      'grid size-4.5 shrink-0 place-items-center rounded-full border border-control-edge bg-control',
-      className
-    )}
+    className='grid size-4.5 shrink-0 place-items-center rounded-full border border-control-edge bg-control'
   >
     <Radio.Indicator className='-m-px grid size-4.5 place-items-center rounded-full bg-primary text-primary-foreground'>
       <IconCheck
@@ -25,90 +38,148 @@ const ChoiceMark = ({ className }: { className?: string }) => (
   </span>
 )
 
-/** One large choice of a `RadioGroup`: the surface, the selected look and the mark every radio card shares. */
-export const ChoiceCard = <Value,>({
-  children,
-  className,
-  markClassName,
-  ...props
-}: Omit<Radio.Root.Props<Value>, 'className'> & { className?: string; markClassName?: string }) => (
-  <Radio.Root
-    {...props}
-    className={cn(
-      quietControlSurfaceClassName,
-      controlHoverClassName,
-      focusRingClassName,
-      'relative flex min-h-16 min-w-0 cursor-pointer items-center gap-3 rounded-control px-3.5 py-3 text-start motion-safe:transition-[background-color,border-color,box-shadow]',
-      'data-[checked]:border-primary data-[checked]:bg-primary/10 data-[checked]:inset-ring data-[checked]:inset-ring-primary',
-      'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-      className
-    )}
-  >
-    {children}
-    <ChoiceMark className={markClassName} />
-  </Radio.Root>
-)
-
-/** The text of a large choice: its name, an optional badge and up to two lines about it. */
-export const ChoiceCardText = ({ title, detail, badge }: { title: string; detail?: ReactNode; badge?: ReactNode }) => (
-  <span className='grid min-w-0 flex-1 gap-0.5'>
-    <span className='flex min-w-0 items-center gap-2'>
-      <span
-        className='truncate text-sm font-medium'
-        title={title}
-      >
-        {title}
+const Tile = <Value extends string>({
+  tile: { value, title, detail, badge, leading, preview, extra, disabled },
+  className
+}: {
+  tile: ChoiceTile<Value>
+  className?: string
+}) => {
+  const id = useId()
+  const describedBy = [badge && 'badge', detail && 'detail', extra && 'extra']
+    .filter(Boolean)
+    .map(part => `${id}-${part}`)
+    .join(' ')
+  return (
+    <Radio.Root
+      value={value}
+      disabled={disabled}
+      aria-labelledby={`${id}-title`}
+      aria-describedby={describedBy || undefined}
+      className={cn(
+        controlSurfaceClassName,
+        controlHoverClassName,
+        focusRingClassName,
+        'group/tile @container/tile grid min-w-0 cursor-pointer rounded-control text-start motion-safe:transition-[background-color,border-color,box-shadow]',
+        preview ? 'content-start gap-1 p-1.5' : 'min-h-16 content-center gap-3 px-3.5 py-3',
+        'data-[checked]:border-primary data-[checked]:bg-primary/10 data-[checked]:inset-ring data-[checked]:inset-ring-primary',
+        'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        className
+      )}
+    >
+      {preview ? (
+        <span
+          aria-hidden='true'
+          className='block h-26 overflow-hidden rounded-[calc(var(--radius-control)-0.375rem)] inset-ring inset-ring-control-border/35'
+        >
+          {preview}
+        </span>
+      ) : null}
+      <span className={cn('flex min-w-0 items-center gap-3', preview && 'min-h-9 px-1.5 pt-1.5 pb-1')}>
+        {leading ? (
+          <span
+            aria-hidden='true'
+            className='grid shrink-0 place-items-center text-foreground-muted transition-colors duration-150 group-data-[checked]/tile:text-primary [&>svg]:size-5'
+          >
+            {leading}
+          </span>
+        ) : null}
+        <span className='grid min-w-0 flex-1 gap-0.5'>
+          <span className='flex min-w-0 items-center gap-2'>
+            <span
+              id={`${id}-title`}
+              className='min-w-0 text-sm leading-5 font-medium break-words touch:text-base/6'
+            >
+              {title}
+            </span>
+            {badge ? (
+              <span
+                id={`${id}-badge`}
+                className='contents'
+              >
+                {badge}
+              </span>
+            ) : null}
+          </span>
+          {detail ? (
+            <span
+              id={`${id}-detail`}
+              className='text-xs leading-4.5 text-foreground-muted touch:text-sm/5'
+            >
+              {detail}
+            </span>
+          ) : null}
+        </span>
+        <ChoiceMark />
       </span>
-      {badge}
-    </span>
-    {detail ? <span className='text-xs leading-4.5 text-foreground-muted'>{detail}</span> : null}
-  </span>
-)
+      {extra ? <span id={`${id}-extra`}>{extra}</span> : null}
+    </Radio.Root>
+  )
+}
 
-/** A grid of large choices, each a radio. Tiles in one row share a height. */
+/** The one radio card of the app: large choices in a grid, for a few options that need a sentence or a picture. */
 export const ChoiceTiles = <Value extends string>({
   label,
   value,
   onValueChange,
   options,
   disabled,
-  className
+  className,
+  'aria-labelledby': labelledBy,
+  'aria-describedby': describedBy
 }: {
-  label: string
-  value: Value
+  label?: string
+  'aria-labelledby'?: string
+  'aria-describedby'?: string
+  /** Undefined or empty while nothing is chosen. */
+  value: Value | '' | undefined
   onValueChange: (value: Value) => void
-  options: readonly {
-    value: Value
-    title: string
-    detail?: ReactNode
-    badge?: ReactNode
-    leading?: ReactNode
-    disabled?: boolean
-  }[]
+  options: readonly ChoiceTile<Value>[]
   disabled?: boolean
   className?: string
 }) => (
   <RadioGroup
     aria-label={label}
+    aria-labelledby={labelledBy}
+    aria-describedby={describedBy}
     disabled={disabled}
-    value={value}
-    onValueChange={(next: Value) => onValueChange(next)}
+    value={value ?? ''}
+    onValueChange={next => onValueChange(next as Value)}
     className={cn('grid gap-2.5', className)}
   >
     {options.map(option => (
-      <ChoiceCard
+      <Tile
         key={option.value}
-        value={option.value}
-        disabled={option.disabled}
-        className='@container/tile'
-      >
-        {option.leading}
-        <ChoiceCardText
-          title={option.title}
-          detail={option.detail}
-          badge={option.badge}
-        />
-      </ChoiceCard>
+        tile={option}
+      />
     ))}
   </RadioGroup>
+)
+
+/** Loading stand-in: each block takes the exact size its tile will have, including when the text wraps. */
+export const ChoiceTilesPlaceholder = ({
+  options,
+  className
+}: {
+  options: readonly ChoiceTile<string>[]
+  className?: string
+}) => (
+  <div
+    aria-hidden='true'
+    inert
+    className={cn('grid gap-2.5', className)}
+  >
+    {options.map(option => (
+      <div
+        key={option.value}
+        className='relative grid min-w-0'
+      >
+        <Tile
+          tile={option}
+          className='invisible'
+        />
+        <Skeleton className='absolute inset-0' />
+      </div>
+    ))}
+  </div>
 )

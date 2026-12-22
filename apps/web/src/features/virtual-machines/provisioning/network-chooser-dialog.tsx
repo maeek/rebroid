@@ -1,12 +1,11 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { Radio } from '@base-ui/react/radio'
-import { RadioGroup } from '@base-ui/react/radio-group'
 import { IconNetwork, IconNetworkOff, IconPlus, IconTopologyBus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
@@ -18,7 +17,6 @@ import {
   ResponsiveDialogTitle,
   useResponsiveDialogMode
 } from '@/components/ui/responsive-dialog'
-import { controlHoverClassName, controlSurfaceClassName, focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
@@ -44,57 +42,6 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
     </span>
     <span className='truncate font-mono text-xs leading-5 text-foreground'>{children}</span>
   </span>
-)
-
-const Row = ({
-  value,
-  icon,
-  tone,
-  title,
-  status,
-  detail,
-  children
-}: {
-  value: string
-  icon: ReactNode
-  tone: 'success' | 'warning' | 'neutral'
-  title: string
-  status?: ReactNode
-  detail: ReactNode
-  children?: ReactNode
-}) => (
-  <Radio.Root
-    value={value}
-    className={cn(
-      controlSurfaceClassName,
-      controlHoverClassName,
-      focusRingClassName,
-      'grid min-w-0 cursor-pointer gap-3 rounded-control p-3.5 text-start motion-safe:transition-[background-color,border-color,box-shadow]',
-      'data-[checked]:border-primary/70 data-[checked]:bg-primary/10 data-[checked]:inset-ring data-[checked]:inset-ring-primary/35'
-    )}
-  >
-    <span className='flex min-w-0 items-center gap-3'>
-      <span
-        aria-hidden='true'
-        className={cn(
-          'grid size-9 shrink-0 place-items-center rounded-control [&_svg]:size-[1.125rem]',
-          tone === 'success' && 'bg-success/12 text-success',
-          tone === 'warning' && 'bg-warning/14 text-warning',
-          tone === 'neutral' && 'bg-surface-band text-foreground-muted'
-        )}
-      >
-        {icon}
-      </span>
-      <span className='grid min-w-0 flex-1 gap-0.5'>
-        <span className='flex min-w-0 items-center gap-3'>
-          <span className='truncate text-sm font-medium'>{title}</span>
-          {status}
-        </span>
-        <span className='truncate text-xs text-foreground-muted'>{detail}</span>
-      </span>
-    </span>
-    {children}
-  </Radio.Root>
 )
 
 /**
@@ -154,55 +101,45 @@ export const NetworkChooserDialog = ({
           </ResponsiveDialogDescription>
         </DialogHeader>
         <Body>
-          <RadioGroup
-            aria-label={t('dialog.title')}
+          <ChoiceTiles
+            label={t('dialog.title')}
             value={selected}
-            onValueChange={(next: string) => setSelected(next)}
-            className='grid max-h-[min(28rem,60vh)] gap-2.5 overflow-y-auto p-px'
-          >
-            {options.networks.map(network => {
-              const facts = describe(network)
-              const active = network.state === 'active'
-              return (
-                <Row
-                  key={network.uuid}
-                  value={`network:${network.name}`}
-                  icon={<IconNetwork />}
-                  tone={active ? 'success' : 'warning'}
-                  title={network.name}
-                  status={
+            onValueChange={setSelected}
+            className='max-h-[min(28rem,60vh)] overflow-y-auto p-px'
+            options={[
+              ...options.networks.map(network => {
+                const facts = describe(network)
+                return {
+                  value: `network:${network.name}`,
+                  title: network.name,
+                  leading: <IconNetwork />,
+                  badge: (
                     <DataGridStatus
-                      tone={active ? 'success' : 'warning'}
+                      tone={network.state === 'active' ? 'success' : 'warning'}
                       className='shrink-0 text-xs'
                     >
                       {t(`states.${network.state}`)}
                     </DataGridStatus>
-                  }
-                  detail={network.autostart ? t('dialog.autostart', { mode: facts.mode }) : facts.mode}
-                >
-                  <span className='grid grid-cols-2 gap-x-4 gap-y-2 ps-12 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,0.8fr)]'>
-                    <Fact label={t('dialog.subnet')}>{facts.subnet ?? '—'}</Fact>
-                    <Fact label={t('dialog.dhcp')}>{facts.dhcp ?? t('dialog.noDhcp')}</Fact>
-                    <Fact label={t('dialog.device')}>{network.bridge ?? '—'}</Fact>
-                  </span>
-                </Row>
-              )
-            })}
-            <Row
-              value={bridgeValue}
-              icon={<IconTopologyBus />}
-              tone='neutral'
-              title={t('bridge')}
-              detail={t('dialog.bridgeDetail')}
-            />
-            <Row
-              value={noneValue}
-              icon={<IconNetworkOff />}
-              tone='neutral'
-              title={t('none')}
-              detail={t('noneDescription')}
-            />
-          </RadioGroup>
+                  ),
+                  detail: network.autostart ? t('dialog.autostart', { mode: facts.mode }) : facts.mode,
+                  extra: (
+                    <span className='grid grid-cols-2 gap-x-4 gap-y-2 ps-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,0.8fr)]'>
+                      <Fact label={t('dialog.subnet')}>{facts.subnet ?? '—'}</Fact>
+                      <Fact label={t('dialog.dhcp')}>{facts.dhcp ?? t('dialog.noDhcp')}</Fact>
+                      <Fact label={t('dialog.device')}>{network.bridge ?? '—'}</Fact>
+                    </span>
+                  )
+                }
+              }),
+              {
+                value: bridgeValue,
+                title: t('bridge'),
+                detail: t('dialog.bridgeDetail'),
+                leading: <IconTopologyBus />
+              },
+              { value: noneValue, title: t('none'), detail: t('noneDescription'), leading: <IconNetworkOff /> }
+            ]}
+          />
           {selected === bridgeValue ? (
             <FormField
               layout='vertical'

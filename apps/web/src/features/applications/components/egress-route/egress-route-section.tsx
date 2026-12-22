@@ -1,15 +1,15 @@
 'use client'
 
 import { useId, type ReactNode } from 'react'
-import { RadioGroup } from '@base-ui/react/radio-group'
 import { IconRouteAltLeft, IconWorld } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
+import { ChoiceTiles } from '@/components/ui/choice-tiles'
 import { FieldValidation } from '@/components/ui/field-validation'
 import { DraftFieldLabel } from '@/components/ui/modified-indicator'
 import { Notice } from '@/components/ui/notice'
 import { egressRouteDown } from '@/shared/model/network/egress-route'
 import { SettingsBlock, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
-import { NetworkEditorHeading, NetworkOptionCard, NetworkOptionDescription } from '../app-network-policy-editor-section'
+import { NetworkEditorHeading } from '../app-network-policy-editor-section'
 import { EgressGatewayCard } from './egress-gateway-card'
 import { useEgressGatewayText } from './use-egress-gateway-text'
 import type { EgressGatewayOptions } from './egress-route-api'
@@ -115,10 +115,6 @@ export const EgressRouteFields = ({
   const t = useTranslations('applications.components.egressRoute')
   const text = useEgressGatewayText()
   const fieldId = useId()
-  const routeDescriptions: Record<RouteMode, string> = {
-    direct: t('mode.directDescription'),
-    gateway: t('mode.gatewayDescription')
-  }
   if (!editable) {
     return (
       <SettingsItem
@@ -194,27 +190,22 @@ export const EgressRouteFields = ({
     <>
       <SettingsBlock className='grid gap-2'>
         {heading ? <NetworkEditorHeading>{heading}</NetworkEditorHeading> : null}
-        <RadioGroup
-          aria-label={t('title')}
+        <ChoiceTiles<RouteMode>
+          label={t('title')}
           value={mode}
           disabled={disabled}
-          onValueChange={(next: RouteMode) => chooseMode(next)}
-          className='grid gap-2 @min-[40rem]/settings-panel:grid-cols-2'
-        >
-          <NetworkOptionCard
-            value='direct'
-            icon={<IconWorld aria-hidden />}
-            title={t('direct')}
-            description={routeDescriptions.direct}
-          />
-          <NetworkOptionCard
-            value='gateway'
-            icon={<IconRouteAltLeft aria-hidden />}
-            title={t('mode.gateway')}
-            description={routeDescriptions.gateway}
-          />
-        </RadioGroup>
-        <NetworkOptionDescription>{routeDescriptions[mode]}</NetworkOptionDescription>
+          onValueChange={chooseMode}
+          className='@min-[40rem]/settings-panel:grid-cols-2'
+          options={[
+            { value: 'direct', title: t('direct'), detail: t('mode.directDescription'), leading: <IconWorld /> },
+            {
+              value: 'gateway',
+              title: t('mode.gateway'),
+              detail: t('mode.gatewayDescription'),
+              leading: <IconRouteAltLeft />
+            }
+          ]}
+        />
       </SettingsBlock>
       {mode === 'gateway' ? picker : null}
       {mode === 'gateway' && onlyLocalDestinations ? (

@@ -1,22 +1,24 @@
 'use client'
 
 import { useId, type ReactNode } from 'react'
-import { RadioGroup } from '@base-ui/react/radio-group'
-import { IconLayoutNavbar, IconLayoutSidebarRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
+import { ChoiceTiles, ChoiceTilesPlaceholder } from '@/components/ui/choice-tiles'
 import { appThemeOptions } from '@/components/ui/theme-toggle'
 import { AccentColorPicker } from '@/features/settings/general/accent-color-picker'
 import { useHydrated } from '@/hooks/use-hydrated'
-import { viewerPlacementOptions, type ViewerPlacement } from '@/shared/model/settings/viewer-placement'
+import { viewerPlacementOptions } from '@/shared/model/settings/viewer-placement'
 import { useViewerPlacement } from '@/shared/model/settings/viewer-placement-context'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
 import { LanguageSelect } from '@/shared/ui/language/language-select'
 import { SettingsBlock, SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { ThemePreview, ViewerLayoutPreview } from './appearance-previews'
-import { PreviewOptionCard, PreviewOptionCardPlaceholders, previewOptionGridClassName } from './preview-option-card'
 import type { Locale } from '@/i18n/locales'
 import type { AccentColor } from '@/shared/model/theme/accent-color'
+
+/** Theme and viewer pictures share one column width. */
+const previewGridClassName =
+  'grid-cols-[repeat(2,minmax(0,15rem))] @min-[48rem]/settings-panel:grid-cols-[repeat(4,minmax(0,15rem))]'
 
 /** A labelled row whose control fills the row under its label, such as a group of preview cards. */
 const PickerBlock = ({
@@ -87,48 +89,47 @@ const ThemeField = ({ accentColor, loading }: { accentColor: AccentColor; loadin
       label={t('appearance.theme.label')}
       description={t('appearance.theme.description')}
     >
-      {({ labelId, descriptionId }) =>
-        loading ? (
-          <PreviewOptionCardPlaceholders titles={appThemeOptions.map(({ value }) => tUi(`theme.${value}`))} />
+      {({ labelId, descriptionId }) => {
+        const options = appThemeOptions.map(({ value }) => ({
+          value,
+          title: tUi(`theme.${value}`),
+          preview: (
+            <ThemePreview
+              theme={value}
+              accentColor={accentColor}
+            />
+          )
+        }))
+        return loading ? (
+          <ChoiceTilesPlaceholder
+            options={options}
+            className={previewGridClassName}
+          />
         ) : (
-          <RadioGroup
+          <ChoiceTiles
             aria-labelledby={labelId}
             aria-describedby={descriptionId}
             // The stored theme is only known in the browser.
-            value={hydrated ? (theme ?? '') : ''}
+            value={hydrated ? (appThemeOptions.find(option => option.value === theme)?.value ?? '') : ''}
             disabled={!hydrated}
-            onValueChange={(value: string) => setTheme(value)}
-            className={previewOptionGridClassName}
-          >
-            {appThemeOptions.map(({ value, Icon }) => (
-              <PreviewOptionCard
-                key={value}
-                value={value}
-                icon={<Icon aria-hidden />}
-                title={tUi(`theme.${value}`)}
-                preview={
-                  <ThemePreview
-                    theme={value}
-                    accentColor={accentColor}
-                  />
-                }
-              />
-            ))}
-          </RadioGroup>
+            onValueChange={setTheme}
+            options={options}
+            className={previewGridClassName}
+          />
         )
-      }
+      }}
     </PickerBlock>
   )
 }
 
-const viewerPlacementIcons = {
-  right: IconLayoutSidebarRight,
-  top: IconLayoutNavbar
-} satisfies Record<ViewerPlacement, unknown>
-
 export const ViewerSettings = ({ loading = false }: { loading?: boolean }) => {
   const { placement, setPlacement } = useViewerPlacement()
   const t = useTranslations('settingsGeneral')
+  const options = viewerPlacementOptions.map(({ value }) => ({
+    value,
+    title: t(`appearance.viewerPlacement.options.${value}`),
+    preview: <ViewerLayoutPreview placement={value} />
+  }))
   return (
     <SettingsSection title={t('viewer.title')}>
       <PickerBlock
@@ -138,32 +139,21 @@ export const ViewerSettings = ({ loading = false }: { loading?: boolean }) => {
         {({ labelId, descriptionId }) => (
           <>
             {loading ? (
-              <PreviewOptionCardPlaceholders
-                titles={viewerPlacementOptions.map(({ value }) => t(`appearance.viewerPlacement.options.${value}`))}
+              <ChoiceTilesPlaceholder
+                options={options}
+                className={previewGridClassName}
               />
             ) : (
-              <RadioGroup
+              <ChoiceTiles
                 aria-labelledby={labelId}
                 aria-describedby={descriptionId}
                 value={placement}
-                onValueChange={(value: ViewerPlacement) => setPlacement(value)}
-                className={previewOptionGridClassName}
-              >
-                {viewerPlacementOptions.map(({ value }) => {
-                  const Icon = viewerPlacementIcons[value]
-                  return (
-                    <PreviewOptionCard
-                      key={value}
-                      value={value}
-                      icon={<Icon aria-hidden />}
-                      title={t(`appearance.viewerPlacement.options.${value}`)}
-                      preview={<ViewerLayoutPreview placement={value} />}
-                    />
-                  )
-                })}
-              </RadioGroup>
+                onValueChange={setPlacement}
+                options={options}
+                className={previewGridClassName}
+              />
             )}
-            <p className='rounded-control bg-surface-band/45 px-3 py-2 text-xs leading-relaxed text-foreground-muted touch:text-sm/5'>
+            <p className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'>
               {t('appearance.viewerPlacement.narrowScreens')}
             </p>
           </>

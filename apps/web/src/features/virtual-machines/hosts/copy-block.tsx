@@ -3,7 +3,7 @@
 import { type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { CopyButton } from '@/components/ui/copy-button'
-import { quietControlSurfaceClassName } from '@/components/ui/surface'
+import { controlSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 
 /** A text to run or paste on the host, with a copy button in its corner. */
@@ -37,7 +37,7 @@ export const CopyBlock = ({
           role='group'
           aria-label={label}
           className={cn(
-            quietControlSurfaceClassName,
+            controlSurfaceClassName,
             'm-0 min-h-12 rounded-panel py-2 ps-3 pe-14 font-mono text-xs leading-5 whitespace-pre-wrap [overflow-wrap:anywhere]'
           )}
         >

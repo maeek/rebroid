@@ -1,15 +1,11 @@
 'use client'
 
-import { useContext, useId, useRef, useState, type ReactNode } from 'react'
-import { Radio } from '@base-ui/react/radio'
-import { RadioGroup } from '@base-ui/react/radio-group'
+import { useContext, useRef, useState, type ReactNode } from 'react'
 import { IconEdit, IconHomeShield, IconPlus, IconShieldLock, IconWorld } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { ChoiceTiles, ChoiceTilesPlaceholder } from '@/components/ui/choice-tiles'
 import { FormLoadingContext } from '@/components/ui/form-loading-boundary'
-import { Skeleton } from '@/components/ui/skeleton'
-import { focusRingClassName } from '@/components/ui/surface'
-import { cn } from '@/lib/utils'
 import { IpRangeBulkEditDialog } from '@/shared/ui/network/ip-range-bulk-edit-dialog'
 import { IpRangeAddField, IpRangeList, IpRangeListFixedItem, IpRangeListItem } from '@/shared/ui/network/ip-range-list'
 import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
@@ -31,70 +27,13 @@ type AppNetworkPolicyEditorSectionProps = {
   destinationsError?: string
 }
 
+const modeIcons = { approved: IconShieldLock, internet: IconHomeShield, unrestricted: IconWorld }
+
+const modeGridClassName = '@min-[48rem]/settings-panel:grid-cols-3'
+
 /** A small heading for an editor shown inside another settings panel, such as the create form's Networking row. */
 export const NetworkEditorHeading = ({ children }: { children: ReactNode }) => (
   <h3 className='text-sm leading-5 font-medium touch:text-base/6'>{children}</h3>
-)
-
-/**
- * One tile of a radio group that chooses how a device connects. The tile shows only its title so every tile is the
- * same height; `description` is read to assistive technology, and `NetworkOptionDescription` shows the chosen one.
- */
-export const NetworkOptionCard = <Value extends string>({
-  value,
-  icon,
-  title,
-  description,
-  disabled
-}: {
-  value: Value
-  icon: ReactNode
-  title: string
-  description: string
-  disabled?: boolean
-}) => {
-  const descriptionId = useId()
-  return (
-    <Radio.Root
-      value={value}
-      disabled={disabled}
-      aria-describedby={descriptionId}
-      className={cn(
-        'group flex min-h-14 min-w-0 cursor-pointer items-center gap-3 rounded-control border border-control-border/35 bg-control/40 px-3 py-2.5 text-left transition-[background-color,border-color] duration-150 ease-out hover:border-control-border-strong/50 hover:bg-control-hover data-[checked]:border-primary/55 data-[checked]:bg-primary/8 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55 data-[disabled]:hover:border-control-border/35 data-[disabled]:hover:bg-control/40 touch:min-h-16',
-        focusRingClassName
-      )}
-    >
-      <span
-        aria-hidden='true'
-        className='grid size-8 shrink-0 place-items-center rounded-control bg-surface-band text-foreground-muted transition-colors duration-150 group-data-[checked]:bg-primary/15 group-data-[checked]:text-primary [&_svg]:size-[1.125rem]'
-      >
-        {icon}
-      </span>
-      <span className='min-w-0 flex-1 text-sm leading-5 font-medium touch:text-base/6'>{title}</span>
-      <span
-        aria-hidden='true'
-        className='grid size-4 shrink-0 place-items-center rounded-full border border-control-border-strong/65 transition-colors group-data-[checked]:border-primary'
-      >
-        <Radio.Indicator className='size-2 rounded-full bg-primary' />
-      </span>
-      <span
-        id={descriptionId}
-        hidden
-      >
-        {description}
-      </span>
-    </Radio.Root>
-  )
-}
-
-/** What the chosen tile means, in one strip under the tiles. The tiles already describe themselves to screen readers. */
-export const NetworkOptionDescription = ({ children }: { children: ReactNode }) => (
-  <p
-    aria-hidden='true'
-    className='rounded-control bg-surface-band/45 px-3 py-2 text-xs leading-relaxed text-foreground-muted touch:text-sm/5'
-  >
-    {children}
-  </p>
 )
 
 export const AppNetworkPolicyEditorSection = (props: AppNetworkPolicyEditorSectionProps) => {
@@ -123,7 +62,17 @@ export const AppNetworkPolicyEditorFields = ({
   const t = useTranslations('applications.components.networkPolicy')
   const tDestinations = useTranslations('applications.components.outboundDestinations')
   const loading = useContext(FormLoadingContext)
-  const internetDescription = (description: string) => (canUseInternet ? description : t('needsInternet'))
+  const modes = (['approved', 'internet', 'unrestricted'] as const).map(value => {
+    const Icon = modeIcons[value]
+    const allowed = value === 'approved' || canUseInternet
+    return {
+      value,
+      title: t(`mode.${value}`),
+      detail: allowed ? t(`modeDescription.${value}`) : t('needsInternet'),
+      leading: <Icon />,
+      disabled: !allowed
+    }
+  })
   const [entry, setEntry] = useState('')
   const [entryError, setEntryError] = useState<string>()
   const [editingText, setEditingText] = useState(false)
@@ -146,51 +95,20 @@ export const AppNetworkPolicyEditorFields = ({
       <SettingsBlock className='grid gap-2'>
         {heading ? <NetworkEditorHeading>{heading}</NetworkEditorHeading> : null}
         {loading ? (
-          <div
-            aria-hidden='true'
-            className='grid gap-2 @min-[48rem]/settings-panel:grid-cols-3'
-          >
-            <Skeleton className='h-14 rounded-control touch:h-16' />
-            <Skeleton className='h-14 rounded-control touch:h-16' />
-            <Skeleton className='h-14 rounded-control touch:h-16' />
-          </div>
+          <ChoiceTilesPlaceholder
+            options={modes}
+            className={modeGridClassName}
+          />
         ) : (
-          <RadioGroup
-            aria-label={t('outboundAccess')}
+          <ChoiceTiles
+            label={t('outboundAccess')}
             value={mode}
             disabled={disabled}
-            onValueChange={(value: OutboundAccessMode) => onModeChange(value)}
-            className='grid gap-2 @min-[48rem]/settings-panel:grid-cols-3'
-          >
-            <NetworkOptionCard
-              value='approved'
-              icon={<IconShieldLock aria-hidden />}
-              title={t('mode.approved')}
-              description={t('modeDescription.approved')}
-            />
-            <NetworkOptionCard
-              value='internet'
-              icon={<IconHomeShield aria-hidden />}
-              title={t('mode.internet')}
-              description={internetDescription(t('modeDescription.internet'))}
-              disabled={!canUseInternet}
-            />
-            <NetworkOptionCard
-              value='unrestricted'
-              icon={<IconWorld aria-hidden />}
-              title={t('mode.unrestricted')}
-              description={internetDescription(t('modeDescription.unrestricted'))}
-              disabled={!canUseInternet}
-            />
-          </RadioGroup>
+            onValueChange={onModeChange}
+            options={modes}
+            className={modeGridClassName}
+          />
         )}
-        {mode && !loading ? (
-          <NetworkOptionDescription>
-            {canUseInternet
-              ? t(`modeDescription.${mode}`)
-              : t('modeDescriptionNoInternet', { description: t(`modeDescription.${mode}`) })}
-          </NetworkOptionDescription>
-        ) : null}
       </SettingsBlock>
       {mode && mode !== 'unrestricted' && !loading ? (
         <SettingsBlock className='grid gap-4'>
