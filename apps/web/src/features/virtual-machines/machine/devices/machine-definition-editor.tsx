@@ -227,6 +227,7 @@ const DefinitionEditor = ({
   const localInvalid = domainEdited ? domainInvalid : Object.keys(localErrors).length > 0
   const definitionChanges = domainEdited ? 1 : countChanges(draft) + (domainBase ? 1 : 0)
   const changeCount = definitionChanges + (tuning?.count ?? 0)
+  const tuningInvalid = tuning?.invalid ?? false
   const disabled = saving || previewing || !hostCurrent
   const tTuning = useTranslations('virtualMachines.machine.tuning')
   const tuningItems =
@@ -775,7 +776,7 @@ const DefinitionEditor = ({
             saved={saveFeedback.saved}
             disabled={!hostCurrent}
             saveLabel={e('review')}
-            saveDisabled={localInvalid || (!domainEdited && invalid)}
+            saveDisabled={localInvalid || (!domainEdited && invalid) || tuningInvalid}
             note={definition.running ? t('note') : undefined}
             onSave={() => setReview(true)}
             onDiscard={discardAll}
@@ -809,7 +810,7 @@ const DefinitionEditor = ({
         localDomainBefore={domainBaseline}
         localDomainAfter={domainText}
         tuningItems={tuningItems}
-        disabled={disabled || (!domainEdited && invalid) || localInvalid}
+        disabled={disabled || (!domainEdited && invalid) || localInvalid || tuningInvalid}
         onClose={() => setReview(false)}
         onSave={() => {
           setReview(false)

@@ -82,7 +82,8 @@ export const draftOf = (tuning: Tuning, side: Side): TuningDraft => {
     iothreads: sorted(iothreads.map(pin => pin.id)),
     memoryKib: pick(tuning.balloon, side)?.currentKib ?? null,
     memoryStatsPeriod: pick(tuning.memoryStatsPeriod, side),
-    cpuShares: schedulerParameters?.cpuShares ?? null,
+    // libvirt reports 0 for a weight that is not set.
+    cpuShares: schedulerParameters?.cpuShares || null,
     vcpuCapPercent: capPercentOf(schedulerParameters),
     memoryLimits: {
       hardLimitKib: limits.hardLimitKib ?? null,
@@ -179,6 +180,65 @@ export const changeOf = (
   if (Object.keys(lifecycle).length) change.lifecycle = lifecycle
   return change
 }
+
+type Range = { min: number; max: number }
+
+const UINT_MAX = 4_294_967_295
+
+/** What the number fields of the tuning editor take, in the unit they show: memory limits in MiB. */
+export const tuningRanges = {
+  cpuShares: { min: 2, max: 262_144 },
+  vcpuCapPercent: { min: 1, max: 100 },
+  memoryLimitMiB: { min: 1, max: Math.floor((Number.MAX_SAFE_INTEGER - 1) / 1024) },
+  memoryStatsPeriod: { min: 0, max: 2_147_483_647 },
+  average: { min: 1, max: UINT_MAX },
+  peak: { min: 0, max: UINT_MAX },
+  burst: { min: 0, max: UINT_MAX }
+} as const satisfies Record<string, Range>
+
+/** Why the draft cannot be applied, by field: the range a number is outside of, or that no NUMA node is chosen. */
+export type TuningProblems = Record<string, Range | 'no-nodes'>
+
+/** The key in `TuningProblems` of a rate limit of an interface. */
+export const rateKey = (mac: string, direction: 'inbound' | 'outbound', part: 'average' | 'peak' | 'burst') =>
+  `interfaces.${mac}.${direction}.${part}`
+
+/**
+ * What is wrong with the values the draft changes. A value the machine already has is left alone, even one this editor
+ * would not take. The CPU weight and the NUMA nodes can be changed but not taken away again, so clearing them is a
+ * problem and not a change.
+ */
+export const tuningProblems = (saved: TuningDraft, draft: TuningDraft): TuningProblems => {
+  const problems: TuningProblems = {}
+  const check = (key: string, before: number | null | undefined, value: number | null, range: Range) => {
+    if (value === (before ?? null)) return
+    if (value === null || !Number.isSafeInteger(value) || value < range.min || value > range.max) problems[key] = range
+  }
+  check('cpuShares', saved.cpuShares, draft.cpuShares, tuningRanges.cpuShares)
+  if (draft.vcpuCapPercent !== null)
+    check('vcpuCapPercent', saved.vcpuCapPercent, draft.vcpuCapPercent, tuningRanges.vcpuCapPercent)
+  for (const key of memoryLimitKeys) {
+    const kib = draft.memoryLimits[key]
+    if (kib === null || kib === saved.memoryLimits[key]) continue
+    check(`memoryLimits.${key}`, null, kib / 1024, tuningRanges.memoryLimitMiB)
+  }
+  check('memoryStatsPeriod', saved.memoryStatsPeriod, draft.memoryStatsPeriod, tuningRanges.memoryStatsPeriod)
+  if (saved.numaNodes.length > 0 && draft.numaNodes.length === 0) problems.numaNodes = 'no-nodes'
+  for (const [mac, next] of Object.entries(draft.interfaces)) {
+    for (const direction of ['inbound', 'outbound'] as const) {
+      const rate = next[direction]
+      if (!rate) continue
+      for (const part of ['average', 'peak', 'burst'] as const) {
+        check(rateKey(mac, direction, part), saved.interfaces[mac]?.[direction]?.[part], rate[part], tuningRanges[part])
+      }
+    }
+  }
+  return problems
+}
+
+/** How many edits the draft has that no change can express: a cleared CPU weight or NUMA nodes. */
+export const clearedCount = (draft: TuningDraft, problems: TuningProblems) =>
+  Number(draft.cpuShares === null && 'cpuShares' in problems) + Number('numaNodes' in problems)
 
 /** How many parts a change has, for the unsaved changes bar. */
 export const changeSize = (change: VirtualMachineTuningChange) =>

@@ -7,7 +7,16 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { updateVirtualMachineTuningAction } from '@/server/orchestrator/virtual-machines/actions/machine-tuning-storage-actions'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { machineDefinitionQueryKey } from '../devices/use-machine-definition'
-import { changeOf, changeSize, draftOf, sideOf, tuningScopeOf, type TuningDraft } from './tuning-model'
+import {
+  changeOf,
+  changeSize,
+  clearedCount,
+  draftOf,
+  sideOf,
+  tuningProblems,
+  tuningScopeOf,
+  type TuningDraft
+} from './tuning-model'
 import { machineTuningQueryKey, useMachineTuning } from './use-machine-tuning'
 
 /**
@@ -28,7 +37,9 @@ export const useTuningDraft = (hostId: string, uuid: string, enabled: boolean) =
   const [errors, setErrors] = useState<Record<string, string[]>>({})
   const draft = edited && edited.base === saved ? edited.draft : saved
   const change = tuning && saved && draft ? changeOf(tuning, saved, draft, scope) : null
-  const count = change ? changeSize(change) : 0
+  const problems = saved && draft ? tuningProblems(saved, draft) : {}
+  const invalid = Object.keys(problems).length > 0
+  const count = change && draft ? changeSize(change) + clearedCount(draft, problems) : 0
 
   const update = (next: (draft: TuningDraft) => TuningDraft) => {
     if (!saved) return
@@ -44,6 +55,7 @@ export const useTuningDraft = (hostId: string, uuid: string, enabled: boolean) =
   /** Applies the change. On a refusal the draft stays, so the parts that did apply are sent again harmlessly. */
   const apply = async (): Promise<boolean> => {
     if (!change || count === 0) return true
+    if (invalid) return false
     try {
       const result = await updateVirtualMachineTuningAction(hostId, uuid, change)
       if (!result.ok) {
@@ -62,11 +74,15 @@ export const useTuningDraft = (hostId: string, uuid: string, enabled: boolean) =
     }
   }
 
-  /** The refusals of one part of the change, such as `scheduler` or `interfaces`. */
+  /**
+   * The refusals of one part of the change, such as `scheduler` or `interfaces`. The orchestrator names the part, the
+   * action's own check names it below `change`.
+   */
   const errorsFor = (...parts: string[]) =>
-    Object.entries(errors).flatMap(([field, codes]) =>
-      parts.some(part => field === part || field.startsWith(`${part}.`)) ? codes : []
-    )
+    Object.entries(errors).flatMap(([key, codes]) => {
+      const field = key.replace(/^change\./, '')
+      return parts.some(part => field === part || field.startsWith(`${part}.`)) ? codes : []
+    })
 
   return {
     query,
@@ -75,6 +91,9 @@ export const useTuningDraft = (hostId: string, uuid: string, enabled: boolean) =
     draft,
     live: tuning?.running ?? false,
     count,
+    problems,
+    /** Whether a value was entered that cannot be applied. Its field says why. */
+    invalid,
     update,
     reset,
     apply,

@@ -2361,7 +2361,14 @@
     "tuning": {
       "unavailable": "Nie udało się odczytać dostrojenia.",
       "failed": "Zmiany nie zostały zastosowane",
-      "refused": "Host odrzucił część zmiany",
+      "refused": "Część zmiany została odrzucona",
+      "outOfRange": "Podaj liczbę całkowitą od {min, number} do {max, number}.",
+      "noNodes": "Wybierz co najmniej jeden węzeł.",
+      "refusals": {
+        "value_out_of_range": "Wartość jest niepoprawna lub poza zakresem.",
+        "cpus_out_of_range": "Host nie ma jednego z wybranych procesorów lub węzłów.",
+        "unknown_device": "Maszyna nie ma już tego urządzenia."
+      },
       "noLimit": "Bez limitu",
       "notSet": "Nie ustawiono",
       "sections": {

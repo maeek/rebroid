@@ -1,10 +1,11 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { IconArrowsShuffle, IconBolt, IconPlus, IconWorld, IconX } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { FieldValidation } from '@/components/ui/field-validation'
 import { Notice } from '@/components/ui/notice'
 import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -19,10 +20,13 @@ import { CpuPinGrid, type CpuPinRow } from './cpu-pin-grid'
 import {
   lifecycleEvents,
   memoryLimitKeys,
+  rateKey,
+  tuningRanges,
   type BandwidthDraft,
   type LifecycleAction,
   type NumaMode,
-  type TuningDraft
+  type TuningDraft,
+  type TuningProblems
 } from './tuning-model'
 import type { TuningEditor } from './use-tuning-draft'
 
@@ -39,6 +43,16 @@ const wholeOrNull = (text: string) => {
   if (text.trim() === '') return null
   const value = Number(text)
   return Number.isFinite(value) ? Math.round(value) : null
+}
+
+/** The text of what is wrong with a field; undefined when nothing is. */
+const useProblemText = (problems: TuningProblems) => {
+  const t = useTranslations('virtualMachines.machine.tuning')
+  return (key: string) => {
+    const problem = problems[key]
+    if (!problem) return undefined
+    return problem === 'no-nodes' ? t('noNodes') : t('outOfRange', problem)
+  }
 }
 
 /** Marks a section whose changes reach the running machine at once, unlike the rest of the hardware. */
@@ -58,12 +72,14 @@ const LiveBadge = ({ live }: { live: boolean }) => {
 const Refused = ({ codes }: { codes: string[] }) => {
   const t = useTranslations('virtualMachines.machine.tuning')
   if (codes.length === 0) return null
+  const text = (code: string) =>
+    code === 'cpus_out_of_range' || code === 'unknown_device' ? t(`refusals.${code}`) : t('refusals.value_out_of_range')
   return (
     <SettingsBlock>
       <Notice
         tone='danger'
         title={t('refused')}
-        description={codes.join(', ')}
+        description={[...new Set(codes.map(text))].join(' ')}
       />
     </SettingsBlock>
   )
@@ -131,6 +147,7 @@ const rowId = {
 export const ProcessorTuning = ({ editor, disabled }: { editor: TuningEditor; disabled: boolean }) => {
   const t = useTranslations('virtualMachines.machine.tuning')
   const { update, live } = editor
+  const problemText = useProblemText(editor.problems)
   return (
     <>
       <TuningSection
@@ -278,28 +295,28 @@ export const ProcessorTuning = ({ editor, disabled }: { editor: TuningEditor; di
             <SettingsField
               label={t('fields.cpuShares')}
               description={t('fields.cpuSharesHint')}
+              error={problemText('cpuShares')}
             >
               <NumberInput
                 aria-label={t('fields.cpuShares')}
                 unit={t('fields.weightUnit')}
                 className='w-36'
-                min={2}
-                max={262144}
+                {...tuningRanges.cpuShares}
                 placeholder='1024'
                 disabled={disabled}
-                value={draft.cpuShares || ''}
+                value={draft.cpuShares ?? ''}
                 onChange={event => update(current => ({ ...current, cpuShares: wholeOrNull(event.target.value) }))}
               />
             </SettingsField>
             <SettingsField
               label={t('fields.cpuCap')}
               description={t('fields.cpuCapHint')}
+              error={problemText('vcpuCapPercent')}
             >
               <NumberInput
                 aria-label={t('fields.cpuCap')}
                 unit='%'
-                min={1}
-                max={100}
+                {...tuningRanges.vcpuCapPercent}
                 placeholder={t('noLimit')}
                 className='w-36'
                 disabled={disabled}
@@ -318,6 +335,8 @@ export const ProcessorTuning = ({ editor, disabled }: { editor: TuningEditor; di
 export const MemoryTuning = ({ editor, disabled }: { editor: TuningEditor; disabled: boolean }) => {
   const t = useTranslations('virtualMachines.machine.tuning')
   const { update, live } = editor
+  const problemText = useProblemText(editor.problems)
+  const nodesErrorId = useId()
   return (
     <TuningSection
       editor={editor}
@@ -360,11 +379,12 @@ export const MemoryTuning = ({ editor, disabled }: { editor: TuningEditor; disab
                 key={key}
                 label={t(`fields.limits.${key}`)}
                 description={t(`fields.limits.${key}Hint`)}
+                error={problemText(`memoryLimits.${key}`)}
               >
                 <NumberInput
                   aria-label={t(`fields.limits.${key}`)}
                   unit='MiB'
-                  min={1}
+                  {...tuningRanges.memoryLimitMiB}
                   placeholder={t('noLimit')}
                   className='w-40'
                   disabled={disabled}
@@ -382,11 +402,12 @@ export const MemoryTuning = ({ editor, disabled }: { editor: TuningEditor; disab
             <SettingsField
               label={t('fields.statsPeriod')}
               description={t('fields.statsPeriodHint')}
+              error={problemText('memoryStatsPeriod')}
             >
               <NumberInput
                 aria-label={t('fields.statsPeriod')}
                 unit='s'
-                min={0}
+                {...tuningRanges.memoryStatsPeriod}
                 placeholder={t('off')}
                 className='w-32'
                 disabled={disabled}
@@ -427,7 +448,12 @@ export const MemoryTuning = ({ editor, disabled }: { editor: TuningEditor; disab
                     <p className='text-sm font-medium'>{t('fields.numaNodes')}</p>
                     <p className='text-xs text-foreground-muted'>{t('fields.numaNodesHint')}</p>
                   </div>
-                  <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-4'>
+                  <div
+                    role='group'
+                    aria-label={t('fields.numaNodes')}
+                    aria-describedby={editor.problems.numaNodes ? nodesErrorId : undefined}
+                    className='grid gap-2 sm:grid-cols-2 lg:grid-cols-4'
+                  >
                     {cells.map(cell => {
                       const chosen = draft.numaNodes.includes(cell.cell)
                       return (
@@ -458,6 +484,12 @@ export const MemoryTuning = ({ editor, disabled }: { editor: TuningEditor; disab
                       )
                     })}
                   </div>
+                  {editor.problems.numaNodes ? (
+                    <FieldValidation
+                      id={nodesErrorId}
+                      error={problemText('numaNodes')}
+                    />
+                  ) : null}
                 </SettingsBlock>
               </>
             ) : null}
@@ -471,15 +503,19 @@ export const MemoryTuning = ({ editor, disabled }: { editor: TuningEditor; disab
 const RateInputs = ({
   label,
   rate,
+  errorOf,
   disabled,
   onChange
 }: {
   label: string
+  /** What is wrong with a part of the rate; undefined when nothing is. */
+  errorOf: (part: 'average' | 'peak' | 'burst') => string | undefined
   rate: BandwidthDraft
   disabled: boolean
   onChange: (rate: BandwidthDraft) => void
 }) => {
   const t = useTranslations('virtualMachines.machine.tuning.shaping')
+  const errorId = useId()
   const set = (key: 'average' | 'peak' | 'burst', text: string) => {
     const value = wholeOrNull(text)
     if (key === 'average' && value === null) {
@@ -488,6 +524,11 @@ const RateInputs = ({
     }
     onChange({ average: rate?.average ?? 1, peak: rate?.peak ?? 0, burst: rate?.burst ?? 0, [key]: value ?? 0 })
   }
+  /** A peak or burst of 0 is not set. An average has to be set. */
+  const shown = (key: 'average' | 'peak' | 'burst') => {
+    if (!rate) return ''
+    return key === 'average' ? rate.average : rate[key] || ''
+  }
   return (
     <SettingsField
       label={label}
@@ -495,24 +536,37 @@ const RateInputs = ({
       wide
     >
       <div className='grid w-full grid-cols-3 gap-2 sm:w-[29rem]'>
-        {(['average', 'peak', 'burst'] as const).map(key => (
-          <label
-            key={key}
-            className='grid min-w-0 gap-1'
-          >
-            <span className='px-1 text-xs text-foreground-muted'>{t(key)}</span>
-            <NumberInput
-              aria-label={`${label}: ${t(key)}`}
-              unit={key === 'burst' ? 'KiB' : 'KiB/s'}
-              placeholder={key === 'average' ? t('unlimited') : '—'}
-              min={key === 'average' ? 1 : 0}
-              className='w-full'
-              disabled={disabled || (key !== 'average' && !rate)}
-              value={rate ? rate[key] || '' : ''}
-              onChange={event => set(key, event.target.value)}
-            />
-          </label>
-        ))}
+        {(['average', 'peak', 'burst'] as const).map(key => {
+          const error = errorOf(key)
+          return (
+            <div
+              key={key}
+              className='min-w-0'
+            >
+              <label className='grid min-w-0 gap-1'>
+                <span className='px-1 text-xs text-foreground-muted'>{t(key)}</span>
+                <NumberInput
+                  aria-label={`${label}: ${t(key)}`}
+                  unit={key === 'burst' ? 'KiB' : 'KiB/s'}
+                  placeholder={key === 'average' ? t('unlimited') : '—'}
+                  {...tuningRanges[key]}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? `${errorId}-${key}` : undefined}
+                  className='w-full'
+                  disabled={disabled || (key !== 'average' && !rate)}
+                  value={shown(key)}
+                  onChange={event => set(key, event.target.value)}
+                />
+              </label>
+              {error ? (
+                <FieldValidation
+                  id={`${errorId}-${key}`}
+                  error={error}
+                />
+              ) : null}
+            </div>
+          )
+        })}
       </div>
     </SettingsField>
   )
@@ -529,6 +583,7 @@ export const InterfaceBandwidth = ({
   disabled: boolean
 }) => {
   const t = useTranslations('virtualMachines.machine.tuning')
+  const problemText = useProblemText(editor.problems)
   return (
     <TuningSection
       editor={editor}
@@ -551,12 +606,14 @@ export const InterfaceBandwidth = ({
             <RateInputs
               label={t('shaping.inbound')}
               rate={value.inbound}
+              errorOf={part => problemText(rateKey(key, 'inbound', part))}
               disabled={disabled}
               onChange={rate => set('inbound', rate)}
             />
             <RateInputs
               label={t('shaping.outbound')}
               rate={value.outbound}
+              errorOf={part => problemText(rateKey(key, 'outbound', part))}
               disabled={disabled}
               onChange={rate => set('outbound', rate)}
             />
