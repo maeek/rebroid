@@ -9,7 +9,8 @@ const setup = () => {
   const enabled = new Set<string>(['feature.ocr']);
   const featureSubscribers = new Set<() => void>();
   const features = {
-    isEnabled: (key: string) => enabled.has(key),
+    isEnabled: (key: string) => key === 'feature.android' || enabled.has(key),
+    isInstalled: () => true,
     subscribe: (subscriber: () => void) => {
       featureSubscribers.add(subscriber);
       return () => featureSubscribers.delete(subscriber);
@@ -27,6 +28,7 @@ const setup = () => {
     { health: jest.fn().mockResolvedValue(healthy) } as never,
     { health: jest.fn().mockResolvedValue(healthy) } as never,
     { subscribeDiagnosticInputs: () => () => undefined } as never,
+    features as never,
     registry,
   );
   const toggle = (key: string, on: boolean) => {

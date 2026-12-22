@@ -22,6 +22,10 @@ import type {
 } from './contracts/health-contribution';
 import type { ServiceHealthDto } from './dto/health-response.dto';
 import { HealthContributionRegistry } from './health-contribution.registry';
+import {
+  ANDROID_FEATURE,
+  DOCKER_FEATURE,
+} from '../feature-flags/feature-flag.registry';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { OcrSidecarHealthService } from './ocr-sidecar-health.service';
 
@@ -30,6 +34,12 @@ const RUNTIME_PROBE_FRESHNESS_MS = 60_000;
 /** Summary probes back the shell and page gates, so a stalled Docker must not hold them. */
 const SUMMARY_DOCKER_DEADLINE_MS = 3_000;
 const FULL_CONTRIBUTION_DEADLINE_MS = 10_000;
+
+const notChecked = (message: string): ServiceHealthDto => ({
+  ok: false,
+  status: 'disabled',
+  message,
+});
 
 class SummaryProbe<T> {
   private pending?: Promise<T>;
@@ -90,7 +100,7 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
   >();
   private readonly logger = new Logger(OrchestratorDiagnosticsService.name);
   private readonly unsubscribe: () => void;
-  private readonly unsubscribeFeatures?: () => void;
+  private readonly unsubscribeFeatures: () => void;
   private summarySettingsRevision = 0;
 
   constructor(
@@ -98,34 +108,54 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     private readonly firewallAgent: FirewallAgentClientService,
     private readonly ocrSidecar: OcrSidecarHealthService,
     settings: SettingsService,
+    private readonly features: FeatureFlagsService,
     // Optional so the existing diagnostics spec can construct the service without it.
     @Optional() private readonly contributions?: HealthContributionRegistry,
-    @Optional()
-    private readonly features?: Pick<
-      FeatureFlagsService,
-      'isEnabled' | 'isInstalled'
-    >,
   ) {
     this.unsubscribe = settings.subscribeDiagnosticInputs(() => {
       this.summarySettingsRevision += 1;
       this.firewall.invalidate();
       this.ocr.invalidate();
     });
-    const unsubscribeFeatures = contributions?.onFeatureChange(() => {
-      for (const probe of this.contributionProbes.values()) probe.invalidate();
+    const unsubscribeFeatures = features.subscribe(() => {
+      for (const probe of [
+        this.dockerAvailability,
+        this.runtime,
+        this.display,
+        this.firewall,
+        this.ocr,
+        ...this.contributionProbes.values(),
+      ])
+        probe.invalidate();
     });
     const unsubscribeRemoved = contributions?.onUnregister((key) => {
       this.contributionProbes.delete(key);
     });
     this.unsubscribeFeatures = () => {
-      unsubscribeFeatures?.();
+      unsubscribeFeatures();
       unsubscribeRemoved?.();
     };
   }
 
   onModuleDestroy() {
     this.unsubscribe();
-    this.unsubscribeFeatures?.();
+    this.unsubscribeFeatures();
+  }
+
+  /**
+   * The stored flags decide whether the engine is needed, so a deployment that lost its engine by mistake is not ready.
+   */
+  async ready() {
+    const needsEngine = this.features
+      .getManifest()
+      .features.some(
+        ({ key, enabled }) =>
+          enabled && (key === DOCKER_FEATURE || key === ANDROID_FEATURE),
+      );
+    const docker = needsEngine
+      ? await this.docker.dockerHealth()
+      : notChecked('Docker and Android are turned off.');
+    return { ok: docker.ok || !needsEngine, services: { docker } };
   }
 
   async read(summary: boolean) {
@@ -148,35 +178,31 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     // Started with the built-in probes so a slow contribution adds no latency
     // of its own; it never rejects and carries its own deadline.
     const contributions = this.collectContributions(summary);
+    const android = this.features.isEnabled(ANDROID_FEATURE);
+    const engine = this.features.isInstalled(DOCKER_FEATURE);
     const [docker, display, firewall, ocr] = await Promise.all([
-      this.dockerAvailability.read(summary, () =>
-        this.docker.dockerHealth(this.summaryDeadline(summary)),
-      ),
-      this.display.read(summary, () =>
-        summary
-          ? this.docker.displaySidecarSummaryHealth()
-          : this.docker.displaySidecarHealth(),
-      ),
+      engine
+        ? this.dockerAvailability.read(summary, () =>
+            this.docker.dockerHealth(this.summaryDeadline(summary)),
+          )
+        : notChecked('This deployment has no container engine.'),
+      android
+        ? this.display.read(summary, () =>
+            summary
+              ? this.docker.displaySidecarSummaryHealth()
+              : this.docker.displaySidecarHealth(),
+          )
+        : notChecked('Not checked while Android is off.'),
       this.firewall.read(summary, () => this.firewallHealth()),
       this.ocr.read(summary, () => this.ocrSidecar.health()),
     ]);
-    const runtime = docker.ok
-      ? await this.runtime.read(summary, () =>
-          this.docker.runtimeSuitabilityHealth(this.summaryDeadline(summary)),
-        )
-      : {
-          ok: false,
-          status: 'offline' as const,
-          message:
-            'Docker is unavailable, so runtime suitability cannot be inspected.',
-        };
+    const runtime = android
+      ? await this.runtimeHealth(summary, docker.ok)
+      : notChecked('Not checked while Android is off.');
 
     const contributed = await contributions;
-    // Device runtime and display health matter only while Android devices can run, and the engine only while
-    // the deployment provides it. Both stay listed under services.
-    const android = this.features?.isEnabled('feature.android') ?? true;
-    const engine = this.features?.isInstalled('feature.docker') ?? true;
 
+    // What was not checked does not count, but stays listed under services.
     return {
       ok:
         (!engine || docker.ok) &&
@@ -202,6 +228,22 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
         ocr,
       },
     };
+  }
+
+  private async runtimeHealth(
+    summary: boolean,
+    dockerOk: boolean,
+  ): Promise<ServiceHealthDto> {
+    if (!dockerOk)
+      return {
+        ok: false,
+        status: 'offline',
+        message:
+          'Docker is unavailable, so runtime suitability cannot be inspected.',
+      };
+    return this.runtime.read(summary, () =>
+      this.docker.runtimeSuitabilityHealth(this.summaryDeadline(summary)),
+    );
   }
 
   private async collectContributions(summary: boolean) {

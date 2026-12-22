@@ -35,11 +35,6 @@ export class HealthContributionRegistry implements HealthContributionRegistryPor
     };
   }
 
-  /** Notifies when any feature flag changes, so cached samples can be dropped. */
-  onFeatureChange(subscriber: () => void) {
-    return this.features.subscribe(subscriber);
-  }
-
   /** Notifies with the key of a contribution that unregisters, so its cached sample can go. */
   onUnregister(subscriber: (key: string) => void) {
     this.removedSubscribers.add(subscriber);

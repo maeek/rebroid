@@ -1,10 +1,6 @@
-import { Inject, Controller, Get } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import {
-  DOCKER_HEALTH,
-  type DockerHealthPort,
-} from '../docker/contracts/docker-health.port';
 import { OrchestratorDiagnosticsDto } from './dto/health-response.dto';
 import { OrchestratorDiagnosticsService } from './orchestrator-diagnostics.service';
 
@@ -12,8 +8,6 @@ import { OrchestratorDiagnosticsService } from './orchestrator-diagnostics.servi
 @Controller()
 export class HealthController {
   constructor(
-    @Inject(DOCKER_HEALTH)
-    private readonly docker: DockerHealthPort,
     private readonly diagnosticReads: OrchestratorDiagnosticsService,
     private readonly config: ConfigService,
   ) {}
@@ -28,9 +22,8 @@ export class HealthController {
   }
 
   @Get('health/ready')
-  async ready() {
-    const docker = await this.docker.dockerHealth();
-    return { ok: docker.ok, services: { docker } };
+  ready() {
+    return this.diagnosticReads.ready();
   }
 
   @Get('diagnostics')

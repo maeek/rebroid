@@ -140,6 +140,7 @@ describe('VirtualMachinesHealthContribution', () => {
     const subscribers = new Set<() => void>();
     const features = {
       isEnabled: (key: string) => enabled && key === 'feature.virtual-machines',
+      isInstalled: () => true,
       subscribe: (subscriber: () => void) => {
         subscribers.add(subscriber);
         return () => subscribers.delete(subscriber);
@@ -161,6 +162,7 @@ describe('VirtualMachinesHealthContribution', () => {
       { health: jest.fn().mockResolvedValue(healthy) } as never,
       { health: jest.fn().mockResolvedValue(healthy) } as never,
       { subscribeDiagnosticInputs: () => () => undefined } as never,
+      features as never,
       registry,
     );
     const hosts = {
