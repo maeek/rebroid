@@ -40,11 +40,56 @@ describe('workflow keyring provisioning', () => {
     await rm(directory, { recursive: true, force: true });
   });
 
-  it('does not create a new keyring while an SSH host has a sealed private key', async () => {
-    await db.query(
-      `INSERT INTO libvirt_hosts (id, kind, name, address, port, username, sealedPrivateKey)
-       VALUES ('host-1', 'ssh', 'KVM', 'kvm.example.com', 22, 'root', '{"sealed":true}')`,
-    );
+  const sealed = '{"data":"x"}';
+  const insertAutomation = `INSERT INTO automations (id, ownerUserId, name, definitionJson, inputSecretsJson)
+    VALUES ('workflow', 'owner', 'Workflow', '{}', `;
+  const insertWebhook = `INSERT INTO workflow_webhooks (id, ownerUserId, name, digest, sealedCapability)
+    VALUES ('webhook', 'owner', 'Release', 'digest', `;
+
+  it.each<[string, string[]]>([
+    ['a webhook has a sealed URL', [`${insertWebhook}'${sealed}')`]],
+    ['a workflow has secret inputs', [`${insertAutomation}'${sealed}')`]],
+    [
+      'a trigger has secret inputs',
+      [
+        `${insertAutomation}'{}')`,
+        `INSERT INTO automation_triggers
+           (id, ownerUserId, name, automationId, targetDeviceId, triggerType, triggerConfigJson, inputSecretsJson)
+         VALUES ('trigger', 'owner', 'Nightly', 'workflow', 'phone', 'schedule', '{}', '${sealed}')`,
+      ],
+    ],
+    [
+      'a webhook listener has secret inputs',
+      [
+        `${insertAutomation}'{}')`,
+        `${insertWebhook}NULL)`,
+        `INSERT INTO workflow_webhook_listeners
+           (id, endpointId, workflowId, targetDeviceId, definitionHash, configJson, inputSecretsJson)
+         VALUES ('listener', 'webhook', 'workflow', 'phone', 'hash', '{}', '${sealed}')`,
+      ],
+    ],
+    [
+      'an SSH host has a sealed private key',
+      [
+        `INSERT INTO libvirt_hosts (id, kind, name, address, port, username, sealedPrivateKey)
+         VALUES ('host-1', 'ssh', 'KVM', 'kvm.example.com', 22, 'root', '${sealed}')`,
+      ],
+    ],
+    [
+      'the agent authority is sealed',
+      [
+        `INSERT INTO agent_authority (id, certificate, sealedPrivateKey) VALUES (1, 'pem', '${sealed}')`,
+      ],
+    ],
+    [
+      'a table added later has a sealed value',
+      [
+        `CREATE TABLE "later ""quoted"" table" (id TEXT, sealedToken TEXT)`,
+        `INSERT INTO "later ""quoted"" table" VALUES ('empty', NULL), ('full', '${sealed}')`,
+      ],
+    ],
+  ])('does not create a new keyring while %s', async (_case, statements) => {
+    for (const statement of statements) await db.query(statement);
 
     await expect(loadWorkflowKeyring(db.manager)).rejects.toBeInstanceOf(
       WorkflowKeyringUnavailable,
@@ -52,15 +97,21 @@ describe('workflow keyring provisioning', () => {
     expect(existsSync(file)).toBe(false);
   });
 
-  it('does not create a new keyring while the agent authority is sealed', async () => {
-    await db.query(
-      `INSERT INTO agent_authority (id, certificate, sealedPrivateKey) VALUES (1, 'pem', '{}')`,
-    );
+  it('does not create a new keyring for a database without columns for sealed values', async () => {
+    const other = await new DataSource({
+      type: 'better-sqlite3',
+      database: ':memory:',
+    }).initialize();
+    try {
+      await other.query('CREATE TABLE notes (id TEXT, body TEXT)');
 
-    await expect(loadWorkflowKeyring(db.manager)).rejects.toBeInstanceOf(
-      WorkflowKeyringUnavailable,
-    );
-    expect(existsSync(file)).toBe(false);
+      await expect(loadWorkflowKeyring(other.manager)).rejects.toBeInstanceOf(
+        WorkflowKeyringUnavailable,
+      );
+      expect(existsSync(file)).toBe(false);
+    } finally {
+      await other.destroy();
+    }
   });
 
   it.each([
@@ -79,11 +130,20 @@ describe('workflow keyring provisioning', () => {
     },
   );
 
+  it('creates the keyring for an empty database', async () => {
+    await loadWorkflowKeyring(db.manager);
+
+    expect(existsSync(file)).toBe(true);
+    expect(workflowEncryptionKeys()).toHaveLength(1);
+  });
+
   it('creates the keyring when nothing is sealed', async () => {
     await writeFile(settingsFile, '{"aiProviders":[{"apiKey":"plain"}]}');
     await db.query(
       `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('far', 'agent', 'Far')`,
     );
+    await db.query(`${insertAutomation}'{}')`);
+    await db.query(`${insertWebhook}NULL)`);
 
     await loadWorkflowKeyring(db.manager);
 

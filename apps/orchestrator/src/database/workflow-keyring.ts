@@ -49,17 +49,41 @@ async function settingsHoldSealedKeys() {
   }
 }
 
-async function provisionFile(file: string, manager: EntityManager) {
-  // A replacement key would strand existing encrypted workflow, webhook, SSH host, agent authority or AI provider data.
-  const [stored] = await manager.query<{ encrypted: number }[]>(
-    `SELECT EXISTS(SELECT 1 FROM workflow_webhooks WHERE sealedCapability IS NOT NULL)
-         OR EXISTS(SELECT 1 FROM automations WHERE inputSecretsJson <> '{}')
-         OR EXISTS(SELECT 1 FROM automation_triggers WHERE inputSecretsJson <> '{}')
-         OR EXISTS(SELECT 1 FROM workflow_webhook_listeners WHERE inputSecretsJson <> '{}')
-         OR EXISTS(SELECT 1 FROM libvirt_hosts WHERE sealedPrivateKey IS NOT NULL)
-         OR EXISTS(SELECT 1 FROM agent_authority) AS encrypted`,
+const quoteIdentifier = (name: string) => `"${name.replaceAll('"', '""')}"`;
+
+/**
+ * Whether any table holds a value sealed with the keyring. A column for such a
+ * value is named `sealed*`; `inputSecretsJson`, an object of sealed values, is
+ * older than that rule, and `pendingSealedPrivateKey` is only ever set beside
+ * a `sealedPrivateKey`.
+ */
+async function holdsSealedValues(manager: EntityManager) {
+  const columns = await manager.query<
+    { tableName: string; columnName: string }[]
+  >(
+    `SELECT m.name AS tableName, p.name AS columnName
+     FROM sqlite_master m JOIN pragma_table_info(m.name) p
+     WHERE m.type = 'table'
+       AND (p.name GLOB 'sealed*' OR p.name = 'inputSecretsJson')`,
   );
-  if (stored.encrypted || (await settingsHoldSealedKeys()))
+  // Not the expected schema, so nothing says that no value is sealed.
+  if (!columns.length) throw new WorkflowKeyringUnavailable();
+  for (const { tableName, columnName } of columns) {
+    const column = quoteIdentifier(columnName);
+    const [stored] = await manager.query<{ sealed: number }[]>(
+      `SELECT EXISTS(
+         SELECT 1 FROM ${quoteIdentifier(tableName)}
+         WHERE ${column} IS NOT NULL AND ${column} NOT IN ('', '{}')
+       ) AS sealed`,
+    );
+    if (stored.sealed) return true;
+  }
+  return false;
+}
+
+async function provisionFile(file: string, manager: EntityManager) {
+  // A replacement key would strand what is sealed with the missing one.
+  if ((await holdsSealedValues(manager)) || (await settingsHoldSealedKeys()))
     throw new WorkflowKeyringUnavailable();
   await mkdir(dirname(file), { recursive: true, mode: 0o700 });
   const temporary = file + '.' + randomUUID();
