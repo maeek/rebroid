@@ -10,7 +10,7 @@ vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 beforeEach(() => vi.resetAllMocks())
 
 function Field({ unavailable, type = 'android' }: { unavailable?: string; type?: WorkflowMachineType }) {
-  const options = useWorkflowRunTargets(['workflow-target-field-spec'])
+  const options = useWorkflowRunTargets({ type })
   return (
     <WorkflowTargetField
       options={options}

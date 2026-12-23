@@ -102,6 +102,26 @@ describe('containers', () => {
     expect(orchestratorPlatformClient.listWorkflowContainers).toHaveBeenCalledExactlyOnceWith(undefined)
   })
 
+  it('do not hold up a workflow of another type while the engine is silent', async () => {
+    signIn(true)
+    vi.mocked(shortcutOptionsFor, { partial: true }).mockResolvedValue({
+      workflows: [
+        { id: 'nightly', name: 'Nightly', machineInputs: [{ key: 'machine', type: 'virtual-machine' }] },
+        { id: 'backup', name: 'Backup', machineInputs: [{ key: 'machine', type: 'docker' }] }
+      ],
+      targets: [device]
+    })
+    await expect(readWorkflowRunTargets({ workflowId: 'nightly' })).resolves.toMatchObject({
+      targets: [device],
+      missing: {}
+    })
+    await readWorkflowRunTargets({ type: 'android' })
+    expect(orchestratorPlatformClient.listWorkflowContainers).not.toHaveBeenCalled()
+    await readWorkflowRunTargets({ workflowId: 'backup' })
+    await readWorkflowRunTargets({ workflowId: 'backup', type: 'docker' })
+    expect(orchestratorPlatformClient.listWorkflowContainers).toHaveBeenCalledTimes(2)
+  })
+
   it('are never asked for on behalf of somebody who is not an administrator', async () => {
     signIn(false)
     expect(await readWorkflowRunTargets()).toEqual({

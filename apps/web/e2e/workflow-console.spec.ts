@@ -57,7 +57,7 @@ test('declares a workflow input at a step field and reuses it by name', async ({
 
 test('chooses a device for a saved workflow before visiting its run form', async ({ page, isMobile }, testInfo) => {
   await page.setViewportSize({ width: isMobile ? 320 : 1440, height: isMobile ? 720 : 900 })
-  await page.route('**/api/bff/automations/run-targets', route =>
+  await page.route('**/api/bff/automations/run-targets?*', route =>
     route.fulfill({
       json: {
         ok: true,
@@ -102,7 +102,7 @@ test('runs a virtual machine workflow on the machines of its type only', async (
   const width = isMobile ? 390 : 1440
   await page.setViewportSize({ width, height: 844 })
   const machine = { kind: 'virtual-machine', hostId: 'lab', icon: null }
-  await page.route('**/api/bff/automations/run-targets', route =>
+  await page.route('**/api/bff/automations/run-targets?*', route =>
     route.fulfill({
       json: {
         ok: true,

@@ -130,12 +130,17 @@ const pageReadTimeoutMs = 3_000
 export const readHostedMachines = async (
   user: WorkflowUser,
   {
-    patient = false
-  }: { /** Waits as long as the engine may take, for a picker that shows its progress. */ patient?: boolean } = {}
+    patient = false,
+    containers: withContainers = true
+  }: {
+    /** Waits as long as the engine may take, for a picker that shows its progress. */
+    patient?: boolean
+    containers?: boolean
+  } = {}
 ): Promise<HostedMachines> => {
   const [virtualMachines, containers] = await Promise.all([
     readVisibleVirtualMachines(user),
-    readContainers(user, patient ? undefined : pageReadTimeoutMs)
+    withContainers ? readContainers(user, patient ? undefined : pageReadTimeoutMs) : []
   ])
   const { hosts, machines } = virtualMachines ?? noMachines
   const isMissing = typeof containers === 'string'

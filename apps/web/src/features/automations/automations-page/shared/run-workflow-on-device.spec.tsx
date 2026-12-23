@@ -38,6 +38,10 @@ it.each([
   const dialog = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
   expect(dialog.getByRole('button', { name: 'Review run' })).toBeDisabled()
   fireEvent.click(await dialog.findByRole('combobox', { name: /Machine/ }))
+  expect(getBff).toHaveBeenCalledExactlyOnceWith(
+    '/api/bff/automations/run-targets?workflow=my-workflow',
+    expect.any(AbortSignal)
+  )
   fireEvent.click(await screen.findByRole('option', { name: /^Shop phone/ }))
   expect(push).not.toHaveBeenCalled()
   fireEvent.click(dialog.getByRole('button', { name: 'Review run' }))

@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useQuery, type QueryKey, type UseQueryResult } from '@tanstack/react-query'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Notice, type NoticeRetry } from '@/components/ui/notice'
@@ -16,11 +16,12 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import type { MissingMachines, WorkflowRunMachine, WorkflowRunTargets } from '@/shared/contracts/automation'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
-/** Fresh machines to run a workflow on; never cached between dialogs. */
-export const useWorkflowRunTargets = (queryKey: QueryKey) =>
+/** Fresh machines to run a workflow on, for its type or as it is saved; never cached between dialogs. */
+export const useWorkflowRunTargets = (wanted: { type: WorkflowMachineType } | { workflow: string } | null) =>
   useQuery({
-    queryKey,
-    queryFn: ({ signal }) => getBff<WorkflowRunTargets>('/api/bff/automations/run-targets', signal),
+    queryKey: ['workflow-run-targets', wanted],
+    queryFn: ({ signal }) =>
+      getBff<WorkflowRunTargets>(`/api/bff/automations/run-targets?${new URLSearchParams(wanted ?? {})}`, signal),
     staleTime: 0,
     gcTime: 0,
     retry: false

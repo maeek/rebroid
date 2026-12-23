@@ -126,7 +126,7 @@ function WorkflowMachineChoices({
   const [choice, setChoice] = useState('')
   const [running, setRunning] = useState(false)
   const pending = useRef(false)
-  const options = useWorkflowRunTargets(['workflow-run-targets', workflowId])
+  const options = useWorkflowRunTargets({ workflow: workflowId })
   const workflow = options.data?.workflows.find(item => item.id === workflowId)
   const type = workflow && workflowMachineType(workflow)
   const inputs = useManualRunInputs(workflow)

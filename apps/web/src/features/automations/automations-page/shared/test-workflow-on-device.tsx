@@ -144,7 +144,7 @@ function TestRunDialog({
   const [startIfNeeded, setStartIfNeeded] = useState(false)
   const [running, setRunning] = useState(false)
   const pending = useRef(false)
-  const options = useWorkflowRunTargets(['workflow-test-targets'])
+  const options = useWorkflowRunTargets(type && { type })
   const target = options.data?.targets.find(
     machine => workflowMachineKey(machine) === choice && canRunOnMachine(machine, type)
   )
