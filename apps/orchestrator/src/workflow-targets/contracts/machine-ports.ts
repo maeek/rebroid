@@ -29,6 +29,21 @@ export class TargetOperationError extends Error {
   }
 }
 
+/** Why the signal of a step aborts when the time limit of the step passes. */
+export class StepTimeLimitError extends TargetOperationError {
+  override readonly name = 'TimeoutError';
+  constructor(readonly timeoutMs: number) {
+    super(`Step timed out after ${timeoutMs}ms.`, 'uncertain');
+  }
+}
+
+/**
+ * The time limit of a step passed while its work was under way. A port that
+ * knows what this left behind rejects with it as soon as the signal aborts, and
+ * the step then says that instead of the general text.
+ */
+export class StepExpiredError extends TargetOperationError {}
+
 /**
  * Switches a machine. The signal keeps an operation from being sent; one that
  * was sent is waited for, because nobody could tell otherwise what it did.

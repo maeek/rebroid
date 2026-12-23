@@ -168,6 +168,7 @@ describe('a workflow run on a container', () => {
       undefined, // preparation
       undefined, // the condition
       'machine.start',
+      undefined, // when the start has its turn
       'container.exec',
       'container.exec', // before its output is kept
       undefined, // the end
@@ -201,16 +202,54 @@ describe('a workflow run on a container', () => {
     expect(engine.changes()).toEqual([]);
   });
 
-  it('keeps no output of a command whose account lost its rights meanwhile', async () => {
-    engine.program.prints = [outputFrame('stdout', 'secret')];
-    allowThen(3, refuse);
-    const run = await finish([command()]);
-    expect(run.status).toBe('failed');
-    expect(sent()).toEqual(['exec', 'start']);
-    expect(await world.results(run.id)).toMatchObject([
-      { status: 'failed', output: null, error: adminsOnly },
-    ]);
+  it('changes nothing for an account that lost its rights while the change waited', async () => {
+    let release = () => undefined as void;
+    const prune = engine.engine.mutate(
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+    const { id } = await start([step('machine.shutdown')]);
+    // Admission, preparation and the step.
+    while (world.authorization.assertAllowed.mock.calls.length < 3)
+      await new Promise((resolve) => setImmediate(resolve));
+    world.authorization.assertAllowed.mockImplementation(async () => refuse());
+    release();
+    await prune;
+    expect(await world.finished(id)).toMatchObject({
+      status: 'failed',
+      error: adminsOnly,
+    });
+    expect(engine.changes()).toEqual([]);
   });
+
+  it.each([
+    ['lost its rights', refuse],
+    [
+      'cannot be checked',
+      () => {
+        throw new Error('web is away');
+      },
+    ],
+  ])(
+    'says how a command ended and keeps no output when its account %s',
+    async (_case, next) => {
+      engine.program.prints = [outputFrame('stdout', 'secret')];
+      allowThen(3, next);
+      const run = await finish([command()]);
+      expect(run.status).toBe('failed');
+      expect(sent()).toEqual(['exec', 'start']);
+      expect(await world.results(run.id)).toMatchObject([
+        {
+          status: 'failed',
+          output: { exitCode: 0, commandOutcome: 'failed' },
+          error:
+            'The command ended with exit code 0. Its output was not saved, because Rebroid could not confirm that the account may still use containers.',
+        },
+      ]);
+      expect(JSON.stringify(await world.results(run.id))).not.toContain(
+        'secret',
+      );
+    },
+  );
 
   it.each<[string, () => unknown, string]>([
     [
@@ -344,6 +383,66 @@ describe('a workflow run on a container', () => {
       { status: 'success' },
     ]);
     expect(sent()).toEqual(['exec', 'start', 'kill']);
+  });
+
+  it.each([
+    [
+      'command',
+      command({ timeoutMs: 60_000 }),
+      'The command timed out after 0.2 s. It may still be running in the container.',
+      ['exec', 'start'],
+    ],
+    [
+      'stop',
+      step('machine.shutdown'),
+      'The shutdown may have run: the step timed out after 0.2 s, before the container engine answered. Rebroid does not repeat it.',
+      ['stop'],
+    ],
+  ])(
+    'says what goes on when the time limit of the step ends a %s',
+    async (_case, slow, error, requests) => {
+      engine.program.ends = false;
+      engine.on(/stop$/, () => undefined);
+      const run = await finish([
+        { ...slow, timeoutMs: 200 } as AutomationDefinitionStep,
+      ]);
+      expect(run).toMatchObject({ status: 'failed', error });
+      expect(await world.results(run.id)).toMatchObject([
+        { output: { summary: error, commandOutcome: 'uncertain' } },
+      ]);
+      expect(sent()).toEqual(requests);
+    },
+  );
+
+  it('does not say that a change may have run that was never sent', async () => {
+    let release = () => undefined as void;
+    const prune = engine.engine.mutate(
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+    expect(
+      await finish([
+        {
+          ...step('machine.shutdown'),
+          timeoutMs: 200,
+        } as AutomationDefinitionStep,
+      ]),
+    ).toMatchObject({ error: 'Step timed out after 200ms.' });
+    release();
+    await prune;
+    expect(engine.changes()).toEqual([]);
+  });
+
+  it('forces a container off whose shutdown takes longer than its step', async () => {
+    engine.on(/stop$/, () => undefined);
+    const { id } = await start([
+      {
+        ...step('machine.shutdown'),
+        timeoutMs: 200,
+        onTimeout: { steps: [step('machine.forceOff')] },
+      } as AutomationDefinitionStep,
+    ]);
+    expect(await world.finished(id)).toMatchObject({ status: 'success' });
+    expect(sent()).toEqual(['stop', 'kill']);
   });
 
   it('stops waiting for a command when the run is canceled', async () => {

@@ -11,8 +11,11 @@ import {
 } from '@rebroid/core/automation/definition';
 import { AutomationAiHarnessService } from '../ai/automation-ai-harness.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
-import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
-import { AutomationCommandFailure } from '../commands/automation-command-failure';
+import {
+  StepExpiredError,
+  StepTimeLimitError,
+  TargetOperationError,
+} from '../../workflow-targets/contracts/machine-ports';
 import type {
   AutomationCommandExecutor,
   AutomationCommandResult,
@@ -38,14 +41,19 @@ import {
 
 const stoppedExecution = { failed: false, stopped: true } as const;
 
-/** Settles when the signal aborts even if the work ignores it, so a step timeout always ends the step. */
+/**
+ * Settles when the signal aborts even if the work ignores it, so a step timeout
+ * always ends the step. Work that fails at once can still say what it left behind.
+ */
 const untilAborted = <T>(work: Promise<T>, signal: AbortSignal) => {
   if (signal.aborted) return Promise.reject(signal.reason as Error);
   return new Promise<T>((resolve, reject) => {
-    const onAbort = () => reject(signal.reason as Error);
+    const onAbort = () => setImmediate(() => reject(signal.reason as Error));
     signal.addEventListener('abort', onAbort, { once: true });
     work
-      .then(resolve, reject)
+      .then((value) => {
+        if (!signal.aborted) resolve(value);
+      }, reject)
       .finally(() => signal.removeEventListener('abort', onAbort));
   });
 };
@@ -72,13 +80,6 @@ const isTimeoutError = (error: unknown): boolean => {
   return timedOutMessage.test(error.message);
 };
 
-class StepTimeoutError extends AutomationCommandFailure {
-  override readonly name = 'TimeoutError';
-  constructor(timeoutMs: number) {
-    super(`Step timed out after ${timeoutMs}ms.`, 'uncertain');
-  }
-}
-
 /** Ends the step's own work when its timeout passes, on top of the run's cancellation. */
 const stepDeadline = (step: ActionStep, runSignal: AbortSignal) => {
   if (step.timeoutMs === undefined)
@@ -90,7 +91,7 @@ const stepDeadline = (step: ActionStep, runSignal: AbortSignal) => {
     };
   const controller = new AbortController();
   const timer = setTimeout(
-    () => controller.abort(new StepTimeoutError(step.timeoutMs ?? 0)),
+    () => controller.abort(new StepTimeLimitError(step.timeoutMs ?? 0)),
     step.timeoutMs,
   );
   return {
@@ -232,7 +233,10 @@ export class AutomationStepExecutorService {
     }
     if ('error' in outcome && timeout.expired?.aborted) {
       outcome = {
-        error: timeout.expired.reason as Error,
+        error:
+          outcome.error instanceof StepExpiredError
+            ? outcome.error
+            : (timeout.expired.reason as Error),
         timedOut: true,
       };
     }

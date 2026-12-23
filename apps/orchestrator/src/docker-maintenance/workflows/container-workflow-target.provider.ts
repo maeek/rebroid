@@ -1,7 +1,9 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { containerCommandUses } from '@rebroid/core/automation/command-registry';
 import {
+  commandOutputWithheld,
   commandTimeoutMessage,
+  containerChangeUnanswered,
   containerFailures,
 } from '@rebroid/core/automation/container-failures';
 import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
@@ -21,6 +23,7 @@ import {
 } from '../../feature-flags/feature-flags.service';
 import {
   requireAwaitedState,
+  StepExpiredError,
   TargetOperationError,
   type MachinePowerPort,
 } from '../../workflow-targets/contracts/machine-ports';
@@ -44,6 +47,7 @@ import {
   containerRefusal,
 } from './container-failure';
 import { waitForContainerState } from './container-state-wait';
+import { untilStepExpires } from './until-step-expires';
 
 /** What the web app's audit log takes of a name. */
 const maxReportedNameLength = 200;
@@ -172,28 +176,23 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
     container: HeldContainer,
     authorize: (signal?: AbortSignal, command?: string) => Promise<unknown>,
   ): TargetAdapters {
+    const change = (
+      action: WorkloadContainerAction,
+      subject: string,
+      signal?: AbortSignal,
+    ) => this.change(container, action, subject, authorize, signal);
     const power: MachinePowerPort = {
       start: async (signal) => ({
-        alreadyRunning: !(await this.change(
-          container,
-          'start',
-          'The start',
-          signal,
-        )),
+        alreadyRunning: !(await change('start', 'The start', signal)),
       }),
       shutdown: async (signal) => {
-        await this.change(container, 'stop', 'The shutdown', signal);
+        await change('stop', 'The shutdown', signal);
       },
       forceOff: async (signal) => {
-        await this.change(
-          container,
-          'kill',
-          'Forcing the container off',
-          signal,
-        );
+        await change('kill', 'Forcing the container off', signal);
       },
       restart: async (signal) => {
-        await this.change(container, 'restart', 'The restart', signal);
+        await change('restart', 'The restart', signal);
       },
     };
     const commands: ContainerCommandsPort = {
@@ -212,13 +211,29 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
               .catch((error: unknown) => {
                 throw commandFailure(error, timeoutMs);
               }),
-          ({ exitCode }) => ({
-            exitCode,
-            outcome: exitCode === 0 ? 'succeeded' : 'failed',
-          }),
+          {
+            signal,
+            left: commandTimeoutMessage,
+            endOf: ({ exitCode }) => ({
+              exitCode,
+              outcome: exitCode === 0 ? 'succeeded' : 'failed',
+            }),
+          },
         );
         // The command can outlast the rights of its account, who then may not read what it printed.
-        await authorize(signal, containerCommandUses);
+        const withheld = (options?: ErrorOptions) =>
+          new StepExpiredError(
+            commandOutputWithheld(output.exitCode),
+            'failed',
+            { ...options, data: { exitCode: output.exitCode } },
+          );
+        await untilStepExpires(
+          authorize(signal, containerCommandUses),
+          signal,
+          () => withheld(),
+        ).catch((error: unknown) => {
+          throw withheld({ cause: error });
+        });
         return output;
       },
     };
@@ -244,32 +259,51 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
     container: HeldContainer,
     action: WorkloadContainerAction,
     subject: string,
+    authorize: (signal?: AbortSignal) => Promise<unknown>,
     signal?: AbortSignal,
   ) {
-    const { changed } = await this.reported(container, action, (onSent) =>
-      this.containers
-        .change(container.ref, action, {
-          signal,
-          assertAllowed: () => this.assertFeatureOn(),
-          onSent,
-        })
-        .catch((error: unknown) => {
-          throw containerOperationFailure(subject, error);
-        }),
+    const { changed } = await this.reported(
+      container,
+      action,
+      (onSent) =>
+        this.containers
+          .change(container.ref, action, {
+            signal,
+            // The change can wait for its turn longer than the account keeps its rights.
+            assertAllowed: async (during) => {
+              await authorize(during);
+              this.assertFeatureOn();
+            },
+            onSent,
+          })
+          .catch((error: unknown) => {
+            throw containerOperationFailure(subject, error);
+          }),
+      {
+        signal,
+        left: (timeoutMs) => containerChangeUnanswered(subject, timeoutMs),
+      },
     );
     return changed;
   }
 
-  /** Runs one operation and reports how it ended, once it was sent to the engine. */
-  private async reported<T>(
+  /**
+   * Runs one operation and reports how it ended, once it was sent to the
+   * engine. A step whose time limit passes after that says what it left.
+   */
+  private reported<T>(
     { ref, work }: HeldContainer,
     action: ContainerActivity['action'],
     operation: (onSent: () => void) => Promise<T>,
-    endOf: (
-      result: T,
-    ) => Pick<ContainerActivity, 'outcome' | 'exitCode'> = () => ({
-      outcome: 'succeeded',
-    }),
+    {
+      signal,
+      left,
+      endOf = () => ({ outcome: 'succeeded' }),
+    }: {
+      signal?: AbortSignal;
+      left: (timeoutMs: number) => string;
+      endOf?: (result: T) => Pick<ContainerActivity, 'outcome' | 'exitCode'>;
+    },
   ): Promise<T> {
     let sent = false;
     const report = (end: Pick<ContainerActivity, 'outcome' | 'exitCode'>) => {
@@ -283,16 +317,21 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
         at: new Date().toISOString(),
       });
     };
-    try {
-      const result = await operation(() => {
-        sent = true;
-      });
-      report(endOf(result));
-      return result;
-    } catch (error) {
-      report({ outcome: outcomeOf(error) });
-      throw error;
-    }
+    const run = async () => {
+      try {
+        const result = await operation(() => {
+          sent = true;
+        });
+        report(endOf(result));
+        return result;
+      } catch (error) {
+        report({ outcome: outcomeOf(error) });
+        throw error;
+      }
+    };
+    return untilStepExpires(run(), signal, (timeoutMs) =>
+      sent ? new StepExpiredError(left(timeoutMs), 'uncertain') : null,
+    );
   }
 
   private assertFeatureOn() {

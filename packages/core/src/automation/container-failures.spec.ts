@@ -2,7 +2,9 @@ import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 import {
   commandExitMessage,
+  commandOutputWithheld,
   commandTimeoutMessage,
+  containerChangeUnanswered,
   containerChangeUncertain,
   containerFailure,
   containerFailures,
@@ -19,6 +21,10 @@ describe("containerFailure", () => {
       reason: "exitCode",
       value: 137,
     });
+    assert.deepEqual(containerFailure(commandOutputWithheld(0)), {
+      reason: "withheld",
+      value: 0,
+    });
     assert.deepEqual(containerFailure(commandTimeoutMessage(1_500)), {
       reason: "timeout",
       value: 1.5,
@@ -30,6 +36,13 @@ describe("containerFailure", () => {
       reason: "uncertain",
       value: 0,
     });
+  });
+
+  it("knows a change that its step did not wait for", () => {
+    assert.deepEqual(
+      containerFailure(containerChangeUnanswered("The shutdown", 30_000)),
+      { reason: "unanswered", value: 30 },
+    );
   });
 
   it("leaves other failures alone", () => {

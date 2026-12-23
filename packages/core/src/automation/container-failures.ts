@@ -18,11 +18,17 @@ export const containerFailures = {
 export const commandExitMessage = (exitCode: number) =>
   `The command ended with exit code ${exitCode}.`;
 
+export const commandOutputWithheld = (exitCode: number) =>
+  `The command ended with exit code ${exitCode}. Its output was not saved, because Rebroid could not confirm that the account may still use containers.`;
+
 export const commandTimeoutMessage = (timeoutMs: number) =>
   `The command timed out after ${timeoutMs / 1_000} s. It may still be running in the container.`;
 
 export const containerChangeUncertain = (subject: string) =>
   `${subject} may have run: the answer of the container engine was lost. Rebroid does not repeat it.`;
+
+export const containerChangeUnanswered = (subject: string, timeoutMs: number) =>
+  `${subject} may have run: the step timed out after ${timeoutMs / 1_000} s, before the container engine answered. Rebroid does not repeat it.`;
 
 const fixed = new Map<string, keyof typeof containerFailures>(
   Object.entries(containerFailures).map(([reason, text]) => [
@@ -33,7 +39,9 @@ const fixed = new Map<string, keyof typeof containerFailures>(
 
 const patterns = [
   ["exitCode", /^The command ended with exit code (-?\d+)\.$/],
+  ["withheld", /^The command ended with exit code (-?\d+)\. Its output /],
   ["timeout", /^The command timed out after ([\d.]+) s\. /],
+  ["unanswered", /^.+ may have run: the step timed out after ([\d.]+) s, /],
   ["uncertain", /^.+ may have run: the answer of the container engine /],
 ] as const;
 
