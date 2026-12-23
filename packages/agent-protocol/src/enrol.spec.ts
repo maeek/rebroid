@@ -13,6 +13,7 @@ import {
   startLinkWorld,
   until,
 } from "./testing/link-world";
+import { openTunnel, serveTls } from "./testing/tunnel";
 import type { NewAgentProblem } from "./types";
 import { createAuthority, issueServerCertificate, loadAuthority } from "./x509";
 
@@ -61,7 +62,6 @@ describe("enrolment", () => {
       cert: own.certificate + strange.certificate,
       ALPNProtocols: ["rebroid-agent-enrol"],
     });
-    world.after(() => impostor.close());
     impostor.on("connection", () => {
       connections += 1;
     });
@@ -69,11 +69,9 @@ describe("enrolment", () => {
       socket.on("error", () => undefined);
       socket.on("data", (chunk) => heard.push(String(chunk)));
     });
-    impostor.listen(0, "127.0.0.1");
-    await once(impostor, "listening");
-    const address = impostor.address();
-    assert.ok(address && typeof address === "object");
-    const token = world.token("host-imp", `127.0.0.1:${address.port}`);
+    const { address, close } = await serveTls(impostor);
+    world.after(close);
+    const token = world.token("host-imp", address);
     await assert.rejects(
       enrolAgent(token, never),
       failsWith("wrong-authority"),
@@ -93,17 +91,14 @@ describe("enrolment", () => {
       cert: strange.certificate + world.authority.certificate,
       ALPNProtocols: ["rebroid-agent-enrol"],
     });
-    world.after(() => impostor.close());
     impostor.on("tlsClientError", () => undefined);
     impostor.on("secureConnection", (socket) => {
       socket.on("error", () => undefined);
       socket.on("data", (chunk) => heard.push(String(chunk)));
     });
-    impostor.listen(0, "127.0.0.1");
-    await once(impostor, "listening");
-    const address = impostor.address();
-    assert.ok(address && typeof address === "object");
-    const token = world.token("host-imp2", `127.0.0.1:${address.port}`);
+    const { address, close } = await serveTls(impostor);
+    world.after(close);
+    const token = world.token("host-imp2", address);
     await assert.rejects(enrolAgent(token, never));
     assert.deepEqual(heard, []);
   });
@@ -254,8 +249,7 @@ describe("enrolment", () => {
   it("closes an enrolment connection that sends no line, or no request", async () => {
     const connect = async () => {
       const socket = tls.connect({
-        host: "127.0.0.1",
-        port: world.port,
+        socket: await openTunnel(world.port),
         ca: world.authority.certificate,
         servername: ORCHESTRATOR_NAME,
         ALPNProtocols: ["rebroid-agent-enrol"],
@@ -291,12 +285,12 @@ describe("enrolment tokens", () => {
   it("carry the address, the fingerprint and a secret known by its hash", () => {
     const fingerprint = sha256("authority");
     const { token, secretHash } = createEnrolmentToken({
-      address: "[fd00::1]:3444",
+      address: "https://[fd00::1]:3443",
       fingerprint,
     });
     assert.match(token, /^rbh1_[\w-]+$/);
     const content = readEnrolmentToken(token);
-    assert.equal(content?.address, "[fd00::1]:3444");
+    assert.equal(content?.address, "https://[fd00::1]:3443");
     assert.equal(content.fingerprint, fingerprint);
     assert.equal(sha256(content.secret), secretHash);
   });

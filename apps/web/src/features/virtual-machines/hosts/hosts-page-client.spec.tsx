@@ -281,7 +281,7 @@ describe('adding a host', () => {
     const dialog = await open()
     expect(current(dialog)).toBe('details')
     expect(within(dialog).getByText('Step 1 of 2: Details')).toBeInTheDocument()
-    expect(within(dialog).getByLabelText(/^Rebroid address/)).toHaveValue('rebroid.example.com')
+    expect(within(dialog).getByLabelText(/^Rebroid address/)).toHaveValue('https://rebroid.example.com')
     expect(within(dialog).getByRole('button', { name: submitLabel })).toBeDisabled()
   })
 

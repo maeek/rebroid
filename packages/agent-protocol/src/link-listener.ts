@@ -1,8 +1,9 @@
 import { constants, X509Certificate } from "node:crypto";
-import type { AddressInfo, Socket } from "node:net";
+import type { Duplex } from "node:stream";
 import tls, { type TLSSocket } from "node:tls";
+import type { WebSocket } from "ws";
 import { z } from "zod";
-import { backoffMs, pause } from "./backoff";
+import { carrierOf, closeTogether } from "./carrier";
 import {
   AGENT_PROTOCOLS,
   type Channel,
@@ -46,14 +47,15 @@ export interface Newcomer {
   known(): void;
 }
 
-/** An IPv4 address of a dual-stack socket without its IPv6 prefix. */
-const addressOf = (socket: Socket): string =>
-  (socket.remoteAddress ?? "").replace(/^::ffff:/, "");
+interface Connection {
+  readonly address: string;
+  readonly stream: Duplex;
+}
 
-const endpointOf = (socket: Socket): string =>
-  `${socket.remoteAddress} ${socket.remotePort}`;
-
-/** Accepts TLS from agents, enrols new ones and hands over those with a certificate. */
+/**
+ * Accepts the TLS of agents inside their WebSockets, enrols new ones and hands
+ * over those with a certificate.
+ */
 export const createLinkListener = (options: {
   authority: Authority;
   directory: AgentDirectory;
@@ -63,12 +65,12 @@ export const createLinkListener = (options: {
 }) => {
   const { authority, directory, log, observer } = options;
   const issuer = new X509Certificate(authority.certificate);
-  const anonymous = new Map<string, Socket>();
-  const closing = new AbortController();
-  let server: tls.Server | undefined;
+  const own = issueServerCertificate(authority);
+  const connections = new Set<Connection>();
+  const anonymous = new Set<Connection>();
+  let isClosed = false;
 
-  const enrol = async (socket: TLSSocket): Promise<void> => {
-    const address = addressOf(socket);
+  const enrol = async (socket: TLSSocket, address: string): Promise<void> => {
     const reply = (message: object) => {
       socket.write(`${JSON.stringify(message)}\n`);
       socket.destroySoon();
@@ -111,27 +113,13 @@ export const createLinkListener = (options: {
     }
   };
 
-  const onConnection = (socket: Socket) => {
-    const endpoint = endpointOf(socket);
-    anonymous.set(endpoint, socket);
-    if (anonymous.size > MAX_ANONYMOUS) {
-      const extra = oldestOfLargestNetwork(anonymous.values(), addressOf);
-      if (extra) {
-        anonymous.delete(endpointOf(extra));
-        extra.destroy();
-      }
-    }
-    socket.once("close", () => {
-      if (anonymous.get(endpoint) === socket) anonymous.delete(endpoint);
-    });
-  };
-
-  const onSecureConnection = (socket: TLSSocket) => {
+  const onSecureConnection = (socket: TLSSocket, connection: Connection) => {
     if (socket.destroyed) return;
     socket.on("error", () => undefined);
-    const address = addressOf(socket);
+    closeTogether(socket, connection.stream);
+    const { address } = connection;
     if (socket.alpnProtocol === ENROL_PROTOCOL) {
-      enrol(socket).catch(() => socket.destroy());
+      enrol(socket, address).catch(() => socket.destroy());
       return;
     }
     const channel = channelOf(socket.alpnProtocol);
@@ -145,72 +133,67 @@ export const createLinkListener = (options: {
       socket.destroy();
       return;
     }
-    const endpoint = endpointOf(socket);
     options.onNewcomer({
       ...agent,
       channel,
       socket,
       address,
-      known: () => void anonymous.delete(endpoint),
+      known: () => void anonymous.delete(connection),
     });
   };
 
-  const listenOnce = (host: string, port: number): Promise<number> =>
-    new Promise((resolve, reject) => {
-      const own = issueServerCertificate(authority);
-      const next = tls.createServer({
-        key: own.privateKey,
-        // The authority too: an enrolling agent compares it with its token.
-        cert: own.certificate + authority.certificate,
-        ca: authority.certificate,
-        requestCert: true,
-        // The certificate is checked in `checkAgentCertificate`.
-        rejectUnauthorized: false,
-        minVersion: "TLSv1.3",
-        ALPNProtocols: AGENT_PROTOCOLS,
-        handshakeTimeout: HANDSHAKE_TIMEOUT_MS,
-        secureOptions: constants.SSL_OP_NO_TICKET,
-      });
-      next.on("connection", onConnection);
-      next.on("secureConnection", onSecureConnection);
-      next.on("tlsClientError", (error, socket) => {
-        socket.destroy();
-        log.debug("A TLS handshake failed", { reason: error.message });
-      });
-      next.once("error", reject);
-      next.listen(port, host, () => {
-        next.off("error", reject);
-        next.on("error", (error) =>
-          log.error("The agent listener failed", { err: error }),
-        );
-        server = next;
-        resolve((next.address() as AddressInfo).port);
-      });
+  /** A server for one connection, which tells whose the TLS socket is. It never listens. */
+  const serverFor = (connection: Connection): tls.Server => {
+    const server = tls.createServer({
+      key: own.privateKey,
+      // The authority too: an enrolling agent compares it with its token.
+      cert: own.certificate + authority.certificate,
+      ca: authority.certificate,
+      requestCert: true,
+      // The certificate is checked in `checkAgentCertificate`.
+      rejectUnauthorized: false,
+      minVersion: "TLSv1.3",
+      ALPNProtocols: AGENT_PROTOCOLS,
+      handshakeTimeout: HANDSHAKE_TIMEOUT_MS,
+      secureOptions: constants.SSL_OP_NO_TICKET,
     });
+    server.on("secureConnection", (socket) =>
+      onSecureConnection(socket, connection),
+    );
+    server.on("tlsClientError", (error, socket) => {
+      socket.destroy();
+      connection.stream.destroy();
+      log.debug("A TLS handshake failed", { reason: error.message });
+    });
+    return server;
+  };
 
   return {
-    /** Tries until it listens. `onFailure` is called for every failed attempt. */
-    listen: async (
-      { host, port }: { host: string; port: number },
-      onFailure: () => void,
-    ): Promise<{ port: number }> => {
-      for (let failures = 1; ; failures += 1) {
-        closing.signal.throwIfAborted();
-        try {
-          return { port: await listenOnce(host, port) };
-        } catch (error) {
-          onFailure();
-          log.error("Could not listen for agents", { host, port, err: error });
-          await pause(backoffMs(failures), closing.signal);
+    receive: (webSocket: WebSocket, address: string): void => {
+      if (isClosed) {
+        webSocket.terminate();
+        return;
+      }
+      const stream = carrierOf(webSocket);
+      const connection = { address, stream };
+      connections.add(connection);
+      anonymous.add(connection);
+      stream.once("close", () => {
+        connections.delete(connection);
+        anonymous.delete(connection);
+      });
+      if (anonymous.size > MAX_ANONYMOUS) {
+        const extra = oldestOfLargestNetwork(anonymous, (each) => each.address);
+        if (extra) {
+          anonymous.delete(extra);
+          extra.stream.destroy();
         }
       }
+      serverFor(connection).emit("connection", stream);
     },
-    close: async (): Promise<void> => {
-      closing.abort();
-      for (const socket of anonymous.values()) socket.destroy();
-      const open = server;
-      if (open)
-        await new Promise<void>((resolve) => open.close(() => resolve()));
+    close: (): void => {
+      isClosed = true;
+      for (const { stream } of connections) stream.destroy();
     },
   };
 };

@@ -88,7 +88,11 @@ describe("obtainIdentity", () => {
     const { port } = door.address() as AddressInfo;
     const close = () => new Promise((resolve) => door.close(resolve));
     await close();
-    return { address: `127.0.0.1:${port}`, open: () => listen(port), close };
+    return {
+      address: `http://127.0.0.1:${port}`,
+      open: () => listen(port),
+      close,
+    };
   };
 
   it("enrols again when Rebroid cannot be reached at first", async () => {
@@ -120,7 +124,7 @@ describe("obtainIdentity", () => {
     );
     const startedAt = Date.now();
     t.mock.method(Date, "now", () => startedAt + (lines.length - 1) * 70_000);
-    const token = orchestrator.token("127.0.0.1:1");
+    const token = orchestrator.token("http://127.0.0.1:1");
     assert.deepEqual(
       await obtainIdentity({ stateDir: dir, token }, log, never),
       identity,
@@ -154,7 +158,7 @@ describe("obtainIdentity", () => {
     const obtaining = obtainIdentity(
       {
         stateDir: await stateDir(),
-        token: orchestrator.token("127.0.0.1:1"),
+        token: orchestrator.token("http://127.0.0.1:1"),
       },
       log,
       stop.signal,

@@ -28,7 +28,7 @@ import type {
 
 const hostId = routeResourceId
 const agentAddressMessages = {
-  fieldMessages: { address: 'Enter a host name or an IP address, with a port if needed.' }
+  fieldMessages: { address: 'Enter the address of Rebroid, such as https://rebroid.example.com.' }
 }
 const sshMessages = {
   fieldMessages: {

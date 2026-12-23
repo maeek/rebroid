@@ -4,17 +4,16 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import {
   createAgentLink,
   createEnrolmentToken,
   type AgentLink,
   type AgentLog,
   type AgentStatus,
+  type AgentWebSocket,
   type Authority,
   type NewAgentCheck,
 } from '@rebroid/agent-protocol';
-import { getErrorMessage } from '../common/error-message';
 import { SerialQueue } from '../common/serial-queue';
 import {
   AgentAuthorityService,
@@ -40,10 +39,10 @@ interface AcceptedHost {
   leave: (() => void) | null;
 }
 
-const withPort = (address: string, port: number) => {
-  const url = new URL(`tcp://${address}`);
-  return `${url.hostname}:${url.port || port}`;
-};
+/** The origin an admin entered, whose scheme is https unless it says otherwise. */
+const originOf = (address: string) =>
+  new URL(/^https?:\/\//i.test(address) ? address : `https://${address}`)
+    .origin;
 
 const agentLog = (logger: Logger): AgentLog => {
   const line = (message: string, fields: Record<string, unknown> = {}) =>
@@ -64,10 +63,10 @@ const agentLog = (logger: Logger): AgentLog => {
 /**
  * Lets the agents of the accepted hosts in.
  *
- * Without an authority no agent can connect, so there is no listener then: it
- * opens with the first accepted host once a host was given a token, and closes
- * when the last such host is removed. Until there is a link, this service
- * answers for it.
+ * Without an authority no agent can connect, so there is no link then: it is
+ * made with the first accepted host once a host was given a token, and closed
+ * when the last such host is removed. Until there is one, this service answers
+ * for it.
  */
 @Injectable()
 export class HostAgentsService
@@ -82,7 +81,6 @@ export class HostAgentsService
   private link: AgentLink | null = null;
 
   constructor(
-    private readonly config: ConfigService,
     private readonly authorities: AgentAuthorityService,
     private readonly repository: HostAgentsRepository,
     private readonly metrics: HostAgentMetrics,
@@ -134,6 +132,16 @@ export class HostAgentsService
     };
   }
 
+  /** Whether a WebSocket of an agent has anywhere to go. */
+  get takesAgents(): boolean {
+    return this.link !== null;
+  }
+
+  receive(webSocket: AgentWebSocket, address: string): void {
+    if (this.link) this.link.receive(webSocket, address);
+    else webSocket.terminate();
+  }
+
   connectedAgent(hostId: string): ConnectedAgent | null {
     const status = this.hosts.get(hostId)?.status;
     if (status?.status !== 'connected') return null;
@@ -146,13 +154,9 @@ export class HostAgentsService
   }
 
   issueToken(hostId: string, address: string) {
-    const reachable = withPort(
-      address,
-      this.config.getOrThrow('app.hostAgents.publicPort'),
-    );
     const tokenOf = ({ fingerprint }: Authority) => {
       const { token, secretHash } = createEnrolmentToken({
-        address: reachable,
+        address: originOf(address),
         fingerprint,
       });
       const expiresAt = new Date(Date.now() + tokenLifetimeMs);
@@ -224,7 +228,7 @@ export class HostAgentsService
   }
 
   private openLink(authority: Authority): AgentLink {
-    const link = createAgentLink({
+    return createAgentLink({
       authority,
       directory: {
         find: (hostId) => this.repository.find(hostId),
@@ -247,18 +251,5 @@ export class HostAgentsService
         },
       },
     });
-    const host = this.config.getOrThrow<string>('app.hostAgents.bindHost');
-    const port = this.config.getOrThrow<number>('app.hostAgents.port');
-    link.listen({ host, port }).then(
-      (listening) =>
-        this.logger.log(
-          `Listening for host agents on ${host}:${listening.port}.`,
-        ),
-      (error: unknown) =>
-        this.logger.warn(
-          `The listener for host agents did not open: ${getErrorMessage(error)}`,
-        ),
-    );
-    return link;
   }
 }

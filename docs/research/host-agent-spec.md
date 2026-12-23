@@ -11,7 +11,7 @@ Items marked **[libvirt source]** were read in the source of libvirt 8.0.0 and 1
    ├─ SSH host ─── createSshLibvirt ─── ssh2 ───────────────► sshd ─ libvirtd
    └─ agent host ─ createRemoteLibvirt
                      │
-                   host-agents ◄═ TLS 1.3, dialled by the agent ═ host-agent ─ createLocalLibvirt ─ libvirtd
+                   host-agents ◄═ TLS 1.3 in a WebSocket, dialled by the agent ═ host-agent ─ createLocalLibvirt ─ libvirtd
                      HTTP/2 client ─────────────────────────────► HTTP/2 server
 ```
 
@@ -20,9 +20,9 @@ There is one adapter. An agent runs it next to its libvirtd; for local and SSH h
 | Where | What |
 | --- | --- |
 | `packages/libvirt-adapter` | The adapter. `src/operations/libvirt-operations.ts` lists every operation with its kind, deadline and what a repeat does; `src/connection/host-lanes.ts` lists the lane of every libvirt call |
-| `packages/agent-protocol` | TLS, enrolment, HTTP/2, certificates, limits. Nothing about libvirt |
+| `packages/agent-protocol` | The WebSocket, TLS, enrolment, HTTP/2, certificates, limits. Nothing about libvirt |
 | `apps/host-agent` | The process, its configuration and its identity file |
-| `apps/orchestrator/src/host-agents` | The authority, the stored identities and the listener |
+| `apps/orchestrator/src/host-agents` | The authority, the stored identities and the WebSocket's route |
 | `apps/orchestrator/src/libvirt` | Host records, SSH keys and pins, metrics, routing |
 
 [CONTRIBUTING.md](../../CONTRIBUTING.md#virtual-machines) has the rules for changing them. Operators read [deployment](../deployment.md) and [operations](../operations.md).
@@ -117,6 +117,7 @@ One reply that never ends, one JSON object per line. A stream is ordered and com
 ### Streams in Node
 
 - `stream.close(code)` looks like a clean end to the reader, and so does a lost connection. Both ends therefore reset with `stream.destroy(error)`, and an `end` on a destroyed, aborted or reset stream counts as lost.
+- A short reply can arrive as a whole before anyone listens. Node's own `end` listener then destroys the finished stream first, so whoever tells an end from a loss listens with `prependOnceListener`.
 - A reset right after a reply drops the part not sent yet. The agent never resets a stream after replying; the caller does.
 - An upload that is shorter or longer than announced, or is reset, deletes the partial volume. The agent does this alone, so it works without the link.
 
@@ -125,13 +126,13 @@ One reply that never ends, one JSON object per line. A stream is ordered and com
 - **Certificates.** `x509.ts` only writes DER; Node does all reading. A library such as `@peculiar/x509` would add about ten packages to the process that holds the engine socket.
 - **There is no renewal.** The host's record names the one key it accepts and decides on every connection. Renewal would add a timer and a way to strand a host with a wrong clock, and would protect nothing: whoever holds a stolen key would renew it too.
 - **Certificate dates** are checked by the agent only, for the server. The orchestrator ignores them, so a wrong clock doesn't lock a host out.
-- **The authority lives as long as an agent host exists.** The first token makes it, and removing the last agent host drops it and closes the port. Its private key is sealed with the keyring; the tables hold only hashes of agent keys and tokens.
+- **The authority lives as long as an agent host exists.** The first token makes it, and removing the last agent host drops it. Without it the WebSocket's route answers 404. Its private key is sealed with the keyring; the tables hold only hashes of agent keys and tokens.
 - **An authority the keyring can't open** is replaced by the next new token. All agent hosts then need a new command. Host ids stay, and with them owners, tags and notes. This is also the remedy for a lost keyring or a leaked authority key.
 - **Restore.** The agent keys come back as they were at the backup. An agent enrolled before it reconnects; a key replaced or a host removed since is accepted again. The restore dialog lists the agent hosts for this reason. Open tokens are cleared.
 
 ### Enrolment
 
-The token holds the address, the fingerprint of the authority and a random secret. It lives 1 hour, and only the hash of its secret is stored. A new token ends the older one.
+The token holds the origin of the console, the fingerprint of the authority and a random secret. It lives 1 hour, and only the hash of its secret is stored. A new token ends the older one.
 
 1. The agent makes its key, connects, compares the authority's fingerprint and closes. Nothing was sent.
 2. It connects again and verifies the server fully against that authority.
@@ -143,7 +144,7 @@ A claimed key that isn't used within 10 minutes after the token's end is void, s
 ### Letting a connection in
 
 - The certificate must be signed by the authority and name exactly one host. Then the host's record must hold this key, and the host must be accepted.
-- Until then a connection counts as anonymous. There are at most 256; one more closes the oldest of the network with the most. Many networks together can still keep agents out, which only a firewall prevents. A connected agent is not affected.
+- Until then a connection counts as anonymous. There are at most 256; one more closes the oldest of the network with the most. Many networks together can still keep agents out, which only limiting the path in a proxy or firewall prevents. The address of a connection is the one nginx reports, so behind a proxy missing from `REBROID_TRUSTED_PROXIES` all agents seem to come from one network. A connected agent is not affected.
 - **Two agents with one identity** (a cloned VM, a copied volume): the live one is pinged. If it answers within 5 s the newcomer is refused as `duplicate`, and the host page shows when and from where. If not, the newcomer replaces it. A new token ends the clone.
 
 ### What an attacker gets
@@ -156,7 +157,7 @@ A claimed key that isn't used within 10 minutes after the token's end is void, s
 | Root on an agent's host | Lie about that host; make the orchestrator read up to the limits, once a minute | Name another host; stop the orchestrator | Disable or remove the host |
 | The database | Read hashes, the public certificate, host names | Sign, enrol or connect: the key is sealed | |
 | Database and keyring, and control of the address | Act as the orchestrator, which is root on every agent host | | New keyring, new command for every host |
-| The listener's port | Cost CPU time with handshakes (about 1,500 a second took 0.7 of a core); from many networks at once, keep agents from connecting | Guess a 256-bit secret; cut off a connected agent | Let only the hosts reach the port |
+| The address of the console | Cost CPU time with handshakes (about 1,500 a second took 0.7 of a core); from many networks at once, keep agents from connecting | Guess a 256-bit secret; cut off a connected agent | Let only the hosts reach `/host-agents/connect` |
 
 Nothing can be replayed: TLS 1.3 runs without tickets or early data, and a token belongs to its first key.
 

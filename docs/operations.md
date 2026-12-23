@@ -242,7 +242,10 @@ docker logs --tail 50 rebroid-host-agent
 
 | In the log                                                              | What to do                                                                                                                         |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `Could not connect to Rebroid`                                          | Check that the `address` in the entry leads to Rebroid's agent port from this host, and that no proxy ends TLS on the way.          |
+| `Could not enrol this host` or `Could not connect to Rebroid`           | See the `reason` in the entry:                                                                                                     |
+| … `The connection timed out` or `ECONNREFUSED`                          | Nothing answers at the `address` in the entry. Check the address, its port and the firewalls on the way.                           |
+| … `HTTP status 404`                                                     | Rebroid has no enabled host with an agent, or the address leads to something else. Check that virtual machines are on.             |
+| … another `HTTP status`                                                 | A proxy on the way does not pass WebSockets on or asks for a sign-in. See [Reverse proxy](deployment.md#reverse-proxy).            |
 | `This host is not enrolled` or `A new enrolment command is needed`      | [Create a new command](#replace-an-agent). Each works once, within an hour.                                                        |
 | `Rebroid refused the connection` with `unknown-host`                    | The host was removed, or has a newer agent. Create a new command, or stop this agent.                                              |
 | `Rebroid refused the connection` with `not-accepted`                    | Turn the host on, on its **Settings** page, and virtual machines under **Administration → System → Features**.                                     |
@@ -251,7 +254,7 @@ docker logs --tail 50 rebroid-host-agent
 | `Rebroid refused the connection` with `not-ready`                       | The new agent does not reach libvirt. Check that libvirt runs on the host, which stays on SSH until then.                          |
 | `Rebroid refused the connection` with `other-host`                      | The command ran on another machine than the SSH host it was made for. Run it on that host.                                         |
 
-If the page says that Rebroid cannot accept agent connections, check the `rebroid` logs: its agent port is in use, or its [keyring](#workflow-secret-keys) is missing.
+If the page says that Rebroid cannot accept agent connections, its [keyring](#workflow-secret-keys) is missing. The `rebroid` logs have the details.
 
 ### Move Rebroid to another address
 

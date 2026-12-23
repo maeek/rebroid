@@ -20,6 +20,11 @@ import { Server as SshServer, utils } from 'ssh2';
 import { orchestratorMigrations } from '../database/migrations';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
+import {
+  HOST_AGENTS,
+  type HostAgentsPort,
+} from '../host-agents/contracts/host-agents.port';
+import { serveHostAgents } from '../host-agents/testing/serve-host-agents';
 import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
 import type { LibvirtHostsService } from './hosts/libvirt-hosts.service';
 import { LibvirtModule } from './libvirt.module';
@@ -83,6 +88,7 @@ describe('the built agent process', () => {
   let directory: string;
   let port: number;
   let orchestrator: TestingModule | null;
+  let rebroid: Awaited<ReturnType<typeof serveHostAgents>> | null;
   let cleanups: (() => unknown)[];
 
   const startOrchestrator = async () => {
@@ -95,9 +101,6 @@ describe('the built agent process', () => {
             () => ({
               app: {
                 hostAgents: {
-                  bindHost: '127.0.0.1',
-                  port,
-                  publicPort: port,
                   image: 'registry.example/host-agent:v1.2.3',
                 },
               },
@@ -118,14 +121,21 @@ describe('the built agent process', () => {
       .useModule(EveryFeatureModule)
       .compile();
     await module.init();
+    rebroid = await serveHostAgents(
+      module.get<HostAgentsPort>(HOST_AGENTS),
+      port,
+    );
     orchestrator = module;
   };
 
   const stopOrchestrator = async () => {
     await orchestrator?.close();
     orchestrator = null;
+    await rebroid?.close();
+    rebroid = null;
   };
 
+  const address = () => `http://127.0.0.1:${port}`;
   const running = () => {
     if (!orchestrator) throw new Error('The orchestrator is not running.');
     return orchestrator;
@@ -211,8 +221,8 @@ describe('the built agent process', () => {
     const { startAgent } = await startMachine('far', 2);
     const cable = await startCable(port);
     cleanups.push(() => cable.close());
-    // Keeps the listener open after the other host is removed.
-    await hosts().createAgentHost({ name: 'Spare', address: '127.0.0.1' });
+    // Keeps the link open after the other host is removed.
+    await hosts().createAgentHost({ name: 'Spare', address: address() });
     const { host: added, enrolment } = await hosts().createAgentHost({
       name: 'Far',
       address: cable.address,
@@ -257,7 +267,7 @@ describe('the built agent process', () => {
     const { daemon, startAgent } = await startMachine('far', 1);
     const { host: added, enrolment } = await hosts().createAgentHost({
       name: 'Far',
-      address: '127.0.0.1',
+      address: address(),
     });
     const { id } = added;
     const [{ uuid }] = daemon.machines;
@@ -307,7 +317,7 @@ describe('the built agent process', () => {
     await until('SSH', () => host(id)?.state.state === 'connected', 10_000);
     expect(await machinesOf(id)).toEqual(['vm-0']);
 
-    const { command } = await hosts().enrol(id, '127.0.0.1');
+    const { command } = await hosts().enrol(id, address());
     expect(host(id)).toMatchObject({ kind: 'ssh', agent: null });
     startAgent(command);
     await connected(id);

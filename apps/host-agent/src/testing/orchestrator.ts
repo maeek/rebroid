@@ -7,6 +7,7 @@ import {
   createEnrolmentToken,
   loadAuthority,
 } from "@rebroid/agent-protocol";
+import { serveLink } from "@rebroid/agent-protocol/testing";
 
 /** Collects log lines as text. */
 export const memoryLog = () => {
@@ -55,12 +56,15 @@ export const startOrchestrator = async (hostId: string) => {
   });
   const heard: AgentStatus[] = [];
   link.accept(hostId, (status) => heard.push(status));
-  const { port } = await link.listen({ host: "127.0.0.1", port: 0 });
+  const served = await serveLink(link);
   return {
     heard,
-    port,
-    close: () => link.close(),
-    token: (address = `127.0.0.1:${port}`) => {
+    port: served.port,
+    close: async () => {
+      await link.close();
+      await served.close();
+    },
+    token: (address = served.address) => {
       const created = createEnrolmentToken({
         address,
         fingerprint: authority.fingerprint,

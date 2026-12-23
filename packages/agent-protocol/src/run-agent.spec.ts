@@ -19,6 +19,7 @@ import {
   until,
   upload,
 } from "./testing/link-world";
+import { serveLink } from "./testing/serve-link";
 import { AgentLinkError, type ServedOperation } from "./types";
 
 const deadlineMs = 5_000;
@@ -110,7 +111,7 @@ describe("a running agent", () => {
           }, 1);
         }),
       },
-      `127.0.0.1:${hop.port}`,
+      hop.address,
     );
     session.watch("test.watch", { frame: () => undefined, closed: () => {} });
     await until("the feed started", () => sent > 2);
@@ -124,7 +125,7 @@ describe("a running agent", () => {
   it("notices a dead connection on both ends within 25 seconds", async () => {
     const hop = await slowHop(world.port, 0);
     world.after(hop.close);
-    const { watch } = await world.connectedHost({}, `127.0.0.1:${hop.port}`);
+    const { watch } = await world.connectedHost({}, hop.address);
     const linesBefore = world.agentLog.lines.length;
     const lostOnAgent = () =>
       world.agentLog.lines
@@ -148,7 +149,7 @@ describe("a running agent", () => {
     world.after(hop.close);
     const { watch, session } = await world.connectedHost(
       { "test.ping": read(() => "pong") },
-      `127.0.0.1:${hop.port}`,
+      hop.address,
     );
     hop.cut();
     await until("the host is away", () => watch.last === "disconnected");
@@ -162,6 +163,7 @@ describe("a running agent", () => {
     const before = await startLinkWorld();
     const { hostId, watch } = await before.connectedHost();
     await before.link.close();
+    await before.served.close();
     await delay(3_000);
     const link = createAgentLink({
       authority: before.authority,
@@ -170,12 +172,13 @@ describe("a running agent", () => {
     });
     let isBack = false;
     link.accept(hostId, ({ status }) => (isBack = status === "connected"));
-    await link.listen({ host: "127.0.0.1", port: before.port });
+    const served = await serveLink(link, before.port);
     await until("the agent is back", () => isBack, 7_000);
     assert.ok(!before.agentLog.has("refused"));
     assert.equal(watch.last, "connected");
     await before.close();
     await link.close();
+    await served.close();
   });
 
   it("lets a running change finish before it stops, and refuses new work", async () => {

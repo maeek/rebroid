@@ -1,5 +1,6 @@
 export { createAgentKey, enrolAgent, EnrolmentError } from "./enrol";
-export { createEnrolmentToken } from "./enrolment-token";
+export { createEnrolmentToken, readEnrolmentToken } from "./enrolment-token";
+export { connectionProblem } from "./dial";
 export { hostIdOf, sha256 } from "./identity";
 export { backoffMs } from "./backoff";
 export * from "./limits";

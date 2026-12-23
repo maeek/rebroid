@@ -7139,8 +7139,8 @@ export interface components {
             kind: "agent";
             name: string;
             /**
-             * @description Where the agent reaches Rebroid: a host name, IPv4 address or bracketed IPv6 address, with an optional port. Without one it gets the port of the agent listener.
-             * @example rebroid.example.com
+             * @description Where the agent reaches Rebroid: the origin a browser on the host would open, directly or through a reverse proxy. Without a scheme it is https.
+             * @example https://rebroid.example.com
              */
             address: string;
         };
@@ -7193,8 +7193,8 @@ export interface components {
         };
         EnrolHostDto: {
             /**
-             * @description Where the agent reaches Rebroid: a host name, IPv4 address or bracketed IPv6 address, with an optional port. Without one it gets the port of the agent listener.
-             * @example rebroid.example.com
+             * @description Where the agent reaches Rebroid: the origin a browser on the host would open, directly or through a reverse proxy. Without a scheme it is https.
+             * @example https://rebroid.example.com
              */
             address: string;
         };

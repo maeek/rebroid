@@ -362,6 +362,7 @@ describe('AppModule', () => {
       'GET /api/v1/events/ws',
       'GET /backups/transfer/files/:fileName',
       'GET /console/vm/sessions/:id',
+      'GET /host-agents/connect',
       'GET /terminal/docker/containers/:id',
       'POST /backups/transfer/upload',
       'POST /virtual-machines/transfer/volumes',

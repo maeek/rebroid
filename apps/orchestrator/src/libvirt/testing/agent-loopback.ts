@@ -9,6 +9,7 @@ import {
   sha256,
   type AgentLog,
 } from '@rebroid/agent-protocol';
+import { serveLink } from '@rebroid/agent-protocol/testing';
 import {
   createRemoteLibvirt,
   libvirtAgentService,
@@ -63,7 +64,7 @@ export const startCable = async (port: number) => {
     for (const socket of sockets) socket.destroy();
   };
   return {
-    address: `127.0.0.1:${(cable.address() as AddressInfo).port}`,
+    address: `http://127.0.0.1:${(cable.address() as AddressInfo).port}`,
     cut,
     restore: () => {
       whole = true;
@@ -110,7 +111,7 @@ export const startAgentLoopback = async (
       promote: async () => false,
     },
   });
-  const { port } = await link.listen({ host: '127.0.0.1', port: 0 });
+  const served = await serveLink(link);
 
   const listeners = new Set<(change: InventoryChange) => void>();
   const members = new Map<
@@ -133,7 +134,7 @@ export const startAgentLoopback = async (
       for (const listener of listeners) listener(event.change);
     });
     remote.start();
-    const cable = await startCable(port);
+    const cable = await startCable(served.port);
     const agent = asAgent(() =>
       runAgent({
         identity: {
@@ -180,6 +181,7 @@ export const startAgentLoopback = async (
         }),
       );
       await link.close();
+      await served.close();
     },
   };
   try {

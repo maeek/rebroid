@@ -122,7 +122,7 @@ COPY --from=firewall-agent-build /out/node_modules ./firewall-agent/node_modules
 COPY --from=firewall-agent-build /out/package.json ./firewall-agent/package.json
 COPY --from=firewall-agent-build /workspace/apps/firewall-agent/dist ./firewall-agent/dist
 
-COPY deploy/edge/nginx.conf.template deploy/edge/external-display.conf deploy/edge/proxy-headers.conf deploy/edge/web-proxy.conf /opt/rebroid-edge/
+COPY deploy/edge/nginx.conf.template deploy/edge/external-display.conf deploy/edge/host-agents.conf deploy/edge/proxy-headers.conf deploy/edge/web-proxy.conf /opt/rebroid-edge/
 COPY --chmod=755 deploy/edge/docker-entrypoint.sh /opt/rebroid-edge/docker-entrypoint.sh
 
 COPY --chmod=755 deploy/app/rebroid-app.sh /usr/local/bin/rebroid-app
@@ -154,7 +154,7 @@ RUN mkdir -p \
 ARG REBROID_VERSION=dev
 ENV REBROID_VERSION=$REBROID_VERSION
 
-EXPOSE 3102 3443 3444
+EXPOSE 3102 3443
 # Starts slowly on first run while the orchestrator prepares its state.
 HEALTHCHECK --interval=15s --timeout=15s --start-period=3m --retries=5 CMD ["rebroid-app", "health"]
 ENTRYPOINT ["/sbin/tini", "--", "rebroid-app"]

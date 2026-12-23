@@ -26911,8 +26911,8 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 255,
-            "example": "rebroid.example.com",
-            "description": "Where the agent reaches Rebroid: a host name, IPv4 address or bracketed IPv6 address, with an optional port. Without one it gets the port of the agent listener."
+            "example": "https://rebroid.example.com",
+            "description": "Where the agent reaches Rebroid: the origin a browser on the host would open, directly or through a reverse proxy. Without a scheme it is https."
           }
         },
         "required": [
@@ -27060,8 +27060,8 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 255,
-            "example": "rebroid.example.com",
-            "description": "Where the agent reaches Rebroid: a host name, IPv4 address or bracketed IPv6 address, with an optional port. Without one it gets the port of the agent listener."
+            "example": "https://rebroid.example.com",
+            "description": "Where the agent reaches Rebroid: the origin a browser on the host would open, directly or through a reverse proxy. Without a scheme it is https."
           }
         },
         "required": [

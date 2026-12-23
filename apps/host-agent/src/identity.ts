@@ -3,9 +3,11 @@ import {
   type AgentIdentity,
   type AgentLog,
   backoffMs,
+  connectionProblem,
   createAgentKey,
   enrolAgent,
   EnrolmentError,
+  readEnrolmentToken,
   sha256,
 } from "@rebroid/agent-protocol";
 import {
@@ -27,6 +29,10 @@ const isTokenRefused = (error: unknown) =>
 const isFinal = (error: unknown) =>
   isTokenRefused(error) ||
   (error instanceof EnrolmentError && error.kind === "wrong-authority");
+
+/** Where a token leads. Safe to log, unlike the token. */
+const addressIn = (token: string): string | null =>
+  readEnrolmentToken(token)?.address ?? null;
 
 /**
  * One key for every attempt with a token, also those of the next process: the
@@ -68,7 +74,8 @@ export const obtainIdentity = async (
       const isOver = isFinal(error) || Date.now() - startedAt >= PATIENCE_MS;
       const keepsIdentity = stored !== null && isOver;
       log.warn("Could not enrol this host", {
-        reason: error instanceof Error ? error.message : "unknown",
+        address: addressIn(token),
+        reason: connectionProblem(error),
         keepsIdentity,
       });
       if (keepsIdentity) return stored;

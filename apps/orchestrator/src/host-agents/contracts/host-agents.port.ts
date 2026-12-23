@@ -30,7 +30,7 @@ export interface HostAgentsPort extends AgentAccess {
   openEnrolment(hostId: string): OpenEnrolment | null;
   /**
    * Stores a new token for the host and overwrites an open one. `address` is
-   * where its agent reaches Rebroid; without a port it gets the published one.
+   * the origin its agent reaches Rebroid at; without a scheme it is https.
    * Makes the authority when there is none, or none that can be opened.
    */
   issueToken(
@@ -39,7 +39,7 @@ export interface HostAgentsPort extends AgentAccess {
   ): Promise<{ token: string; expiresAt: Date }>;
   /**
    * Call after a host was removed: closes its sessions, and drops the
-   * authority and the listener when no host is left that was given a token.
+   * authority when no host is left that was given a token.
    */
   hostRemoved(hostId: string): Promise<void>;
   /** Ends every connection as a shutdown does. Agents then try again at once. */

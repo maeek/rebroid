@@ -1,3 +1,4 @@
+import type { WebSocket } from "ws";
 import type { Duplex, Readable } from "node:stream";
 import type { z } from "zod";
 
@@ -116,6 +117,9 @@ export type NewAgentCheck = (
   session: AgentSession,
 ) => Promise<NewAgentProblem | null>;
 
+/** The open WebSocket of an agent. */
+export type AgentWebSocket = WebSocket;
+
 export interface AgentAccess {
   /**
    * Lets this host's agent in until the returned function is called. The
@@ -156,8 +160,8 @@ export interface AgentSession {
 }
 
 export interface AgentLink extends AgentAccess {
-  /** Resolves once it listens. Tries again after 1 ... 30 s until then; accepted hosts are `link-unavailable` meanwhile. */
-  listen(options: { host: string; port: number }): Promise<{ port: number }>;
+  /** Takes over a WebSocket opened at `AGENT_PATH`. `address` is where it comes from. */
+  receive(webSocket: AgentWebSocket, address: string): void;
   /** Reads the host's record again and closes sessions it no longer allows: after a new token or a removal. */
   refresh(hostId: string): void;
   close(): Promise<void>;

@@ -1,5 +1,8 @@
 import tls, { type TLSSocket } from "node:tls";
+import { WebSocket } from "ws";
+import { carrierOf, closeTogether, WEB_SOCKET_OPTIONS } from "./carrier";
 import { ORCHESTRATOR_NAME } from "./identity";
+import { AGENT_PATH } from "./limits";
 
 const CONNECT_TIMEOUT_MS = 10_000;
 
@@ -11,12 +14,14 @@ export const connectionProblem = (error: unknown): string => {
   const code = "code" in error ? String(error.code) : "";
   return CLOCK_ERRORS.has(code)
     ? `${code}: this host's clock looks wrong`
-    : error.message;
+    : // A connection tried on several addresses fails with a list and no text.
+      error.message || code || error.name;
 };
 
 /**
- * Opens TLS to `address` (`host:port`). The certificate is checked against
- * `ORCHESTRATOR_NAME`, whatever the address is.
+ * Opens a WebSocket to Rebroid at `address`, its origin, and an agent's TLS
+ * inside it. Reverse proxies on the way end the outer TLS and pass the inner
+ * one on, so who answers is only checked there, against `ORCHESTRATOR_NAME`.
  */
 export const dial = (
   address: string,
@@ -29,23 +34,21 @@ export const dial = (
   new Promise((resolve, reject) => {
     signal.throwIfAborted();
     const { protocol, ...credentials } = options;
-    const { hostname, port } = new URL(`tcp://${address}`);
-    const socket = tls.connect({
-      ...credentials,
-      host: hostname.replace(/^\[|\]$/g, ""),
-      port: Number(port),
-      servername: ORCHESTRATOR_NAME,
-      ALPNProtocols: [protocol],
-      minVersion: "TLSv1.3",
+    const webSocket = new WebSocket(new URL(AGENT_PATH, address), {
+      // Often a certificate Rebroid made itself. Nothing relies on it.
+      rejectUnauthorized: false,
+      ...WEB_SOCKET_OPTIONS,
     });
+    let socket: TLSSocket | undefined;
     const settle = (error?: Error) => {
       clearTimeout(timer);
       signal.removeEventListener("abort", onAbort);
-      socket.off("close", onClose);
+      socket?.off("close", onClose);
       if (error) {
-        socket.destroy();
+        socket?.destroy();
+        webSocket.terminate();
         reject(error);
-      } else resolve(socket);
+      } else if (socket) resolve(socket);
     };
     const onAbort = () => settle(new Error("The connection was cancelled."));
     const onClose = () => settle(new Error("The connection was closed."));
@@ -54,8 +57,27 @@ export const dial = (
       CONNECT_TIMEOUT_MS,
     );
     signal.addEventListener("abort", onAbort, { once: true });
-    // Stays for the socket's life: later errors also emit `close`.
-    socket.on("error", settle);
-    socket.once("close", onClose);
-    socket.once("secureConnect", () => settle());
+    webSocket.on("error", settle);
+    webSocket.once("unexpected-response", (_request, response) =>
+      settle(
+        new Error(
+          `The address answered with HTTP status ${response.statusCode} instead of a WebSocket.`,
+        ),
+      ),
+    );
+    webSocket.once("open", () => {
+      const carrier = carrierOf(webSocket);
+      socket = tls.connect({
+        ...credentials,
+        socket: carrier,
+        servername: ORCHESTRATOR_NAME,
+        ALPNProtocols: [protocol],
+        minVersion: "TLSv1.3",
+      });
+      closeTogether(socket, carrier);
+      // Stays for the socket's life: later errors also emit `close`.
+      socket.on("error", settle);
+      socket.once("close", onClose);
+      socket.once("secureConnect", () => settle());
+    });
   });

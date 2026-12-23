@@ -77,8 +77,6 @@ export const createAgentLink = (options: {
 }): AgentLink => {
   const { directory, log, observer, now = Date.now } = options;
   const accepted = new Map<string, AcceptedHost>();
-  /** False after a failed attempt to listen, until one succeeds. */
-  let listening = true;
 
   const isAccepted = (host: AcceptedHost) => accepted.get(host.id) === host;
 
@@ -137,7 +135,7 @@ export const createAgentLink = (options: {
     const record = await directory.find(host.id);
     if (!isAccepted(host) || host.revision !== revision) return;
     endOther(host, record?.keyHash ?? null);
-    if (!record?.keyHash && listening) reportAbsence(host, "not-enrolled");
+    if (!record?.keyHash) reportAbsence(host, "not-enrolled");
   };
 
   const applyRecordOf = (host: AcceptedHost) =>
@@ -400,7 +398,7 @@ export const createAgentLink = (options: {
         blockedUntil: 0,
       };
       accepted.set(id, host);
-      reportAbsence(host, listening ? "connecting" : "link-unavailable");
+      reportAbsence(host, "connecting");
       applyRecordOf(host);
       return () => release(host, "not-accepted");
     },
@@ -408,25 +406,10 @@ export const createAgentLink = (options: {
       const host = accepted.get(hostId);
       if (host) applyRecordOf(host);
     },
-    listen: async (address) => {
-      const bound = await listener.listen(address, () => {
-        listening = false;
-        for (const host of accepted.values()) {
-          reportAbsence(host, "link-unavailable");
-        }
-      });
-      if (!listening) {
-        listening = true;
-        for (const host of accepted.values()) {
-          reportAbsence(host, "connecting");
-          applyRecordOf(host);
-        }
-      }
-      return bound;
-    },
+    receive: listener.receive,
     close: async () => {
       for (const host of accepted.values()) release(host);
-      await listener.close();
+      listener.close();
     },
   };
 };

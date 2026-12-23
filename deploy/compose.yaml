@@ -55,8 +55,6 @@ services:
       EXTERNAL_ADB_BROKER_URL: http://external-adb:8000
     ports:
       - "${REBROID_HTTPS_PORT:-3443}:3443"
-      # Host agents connect here, with TLS and client certificates.
-      - "${REBROID_AGENT_PORT:-3444}:3444"
     volumes:
       - ${CONTAINER_ENGINE_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
       - orchestrator-data:/app/data

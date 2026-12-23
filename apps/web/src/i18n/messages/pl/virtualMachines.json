@@ -1326,7 +1326,7 @@
       "advanced": "Zaawansowane",
       "fingerprint": "Oczekiwany odcisk klucza hosta",
       "fingerprintDescription": "Opcjonalnie. Rebroid odrzuca hosta, który przedstawi inny klucz. Bez niego pierwsze połączenie przypina klucz przedstawiony przez hosta.",
-      "addressDescription": "Agent łączy się z tym adresem. Bez portu Rebroid dodaje port, na którym przyjmuje agentów.",
+      "addressDescription": "Agent łączy się z tym adresem, takim samym jak w przeglądarce. Może on prowadzić przez reverse proxy.",
       "sshAddress": "Adres",
       "submit": "Dodaj hosta",
       "submitAndCopy": "Dodaj hosta i skopiuj",

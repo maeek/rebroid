@@ -3,13 +3,11 @@ services:
   rebroid:
     image: ghcr.io/maeek/rebroid/app:test
     environment:
-      REBROID_AGENT_PORT: ${TEST_AGENT_PORT:-3445}
       DISPLAY_SIDECAR_CONTAINER_NAME: rebroid-display-sidecar-test
       DISPLAY_SIDECAR_INTERNAL_BASE_URL: http://rebroid-display-sidecar-test:8000
       MAX_APK_UPLOAD_SIZE_MB: ${MAX_APK_UPLOAD_SIZE_MB:-512}
     ports: !override
       - "${REBROID_PORT:-3001}:3443"
-      - "${TEST_AGENT_PORT:-3445}:3444"
     volumes:
       - orchestrator-test-data:/app/data
       - orchestrator-test-keys:/app/workflow-secrets

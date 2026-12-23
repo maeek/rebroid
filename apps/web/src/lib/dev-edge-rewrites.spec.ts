@@ -3,7 +3,9 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { devEdgeRewrites, orchestratorSocketPaths } from './dev-edge-rewrites.cjs'
 
-const edgeConfig = readFileSync(path.resolve(__dirname, '../../../../deploy/edge/nginx.conf.template'), 'utf8')
+const edgeConfig = ['nginx.conf.template', 'host-agents.conf']
+  .map(name => readFileSync(path.resolve(__dirname, '../../../../deploy/edge', name), 'utf8'))
+  .join('\n')
 
 /** The upstream of the edge location that serves a rewrite source, exact or by prefix. */
 const edgeUpstream = (source: string) => {

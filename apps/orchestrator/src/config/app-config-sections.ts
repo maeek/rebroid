@@ -176,17 +176,9 @@ const egressAdapterSection = (env: Environment) => ({
     env.EGRESS_ADAPTER_IMAGE?.trim() || publishedImage(env, 'egress-adapter'),
 });
 
-const hostAgentsSection = (env: Environment) => {
-  const port = environmentNumber(env.HOST_AGENT_PORT, 3444);
-  return {
-    // Not ORCHESTRATOR_BIND_HOST: that one is loopback in the app image, and agents connect from other hosts.
-    bindHost: env.HOST_AGENT_BIND_HOST?.trim() || '0.0.0.0',
-    port,
-    // The port agents reach it at.
-    publicPort: environmentNumber(env.REBROID_AGENT_PORT, port),
-    image: publishedImage(env, 'host-agent'),
-  };
-};
+const hostAgentsSection = (env: Environment) => ({
+  image: publishedImage(env, 'host-agent'),
+});
 
 const defaultLibvirtSocketDir = '/var/run/libvirt';
 

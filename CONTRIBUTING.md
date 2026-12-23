@@ -17,7 +17,7 @@ browser ──HTTPS──▶ edge (nginx)
                     │   (USB/TCP devices)      └─▶ ocr-sidecar
                     └─▶ orchestrator (events, terminals, consoles, transfers)
 
-libvirt host: host-agent ──TLS 1.3 with client certificates, port 3444──▶ orchestrator
+libvirt host: host-agent ──TLS with client certificates, in a WebSocket──▶ nginx ─▶ orchestrator
 ```
 
 | Path                   | Stack                      | Role                                                                                                  |
@@ -40,7 +40,7 @@ Five images are published: `app`, `display-sidecar`, `ocr-sidecar`, `egress-adap
 
 Keep a service separate only when it needs different privileges or networks: the firewall agent needs the host network, devices can reach `display-sidecar`, and `external-adb` reaches the LAN and USB. `firewall-agent`, `external-adb` and `ocr-sidecar` are optional. Each is connected by one environment variable on the `rebroid` service and has no built-in default, so a deployment without the service reports its feature as unsupported. Nothing else may depend on an optional service at start-up; `pnpm test:compose` removes all three and checks that the stack still resolves. Operator settings need no Compose lines: every service reads the optional `deploy/.env` through `env_file`, so `compose.yaml` sets only wiring the defaults cannot cover. The test stack reads that file too.
 
-Port 3443 is nginx's. Port 3444 is the orchestrator's own listener for host agents; it opens with the first host that has an agent.
+Port 3443 is nginx's, and the only TCP port that is published. Host agents use it too: nginx passes their WebSocket, `/host-agents/connect`, on to the orchestrator.
 
 Services authenticate to each other with a shared secret that the orchestrator generates in the `shared-secrets` volume. Browsers talk only to the edge: ordinary requests go through `web`, while viewer media, the live event stream, terminals, virtual machine consoles (`/console/vm/sessions/`), backup file transfers (`/backups/transfer/`) and volume image uploads (`/virtual-machines/transfer/`) are routed directly to the owning service after `web` authorizes them.
 
@@ -74,7 +74,7 @@ Virtual machines run on libvirt hosts, beside devices and not behind a shared ba
 
 - **`packages/libvirt-adapter`** is the adapter. It alone imports `@rebroid/libvirt-rpc` and handles libvirt XML and error numbers. Its `/contracts` entry speaks Rebroid's language (hosts, machines, networks, storage), never libvirt domains, and loads no adapter code.
 - **`libvirt`**, an orchestrator module, holds the host records and one adapter host per record, and routes every port call to the host it names.
-- **`host-agents`**, an orchestrator module, holds the agents' certificate authority and identities, and the listener on port 3444.
+- **`host-agents`**, an orchestrator module, holds the agents' certificate authority and identities, and the raw route of their WebSocket.
 - **`virtual-machines`** is the domain and depends only on the contracts. Its own `contracts` folder holds what other modules may use.
 - **`apps/host-agent`** is the process on another host: configuration, its identity file, and the adapter behind `@rebroid/agent-protocol`.
 
@@ -114,7 +114,7 @@ Platform modules such as scheduled tasks and health don't import a machine kind'
 
 Except on `events` and `read`, one machine, network or pool has at most one call per lane, so a machine that hangs does not hold up the others. A slot is free when the daemon has answered, not when the caller gave up. A call that gets no slot in time fails with `Timeout` and the reason `host_busy`, which means that it was not run. Every call goes through `runHostCall` (`connection/host-call.ts`): a deadline that includes queue time, the caller's abort signal, errors mapped to the closed `LibvirtAdapterError` kinds and the raw detail written to the log only. Connecting reads the hostname, libvirt and QEMU versions and whether KVM exists, and puts a host below libvirt 8.0 or QEMU 6.2 into `unsupported`. Failed hosts retry with backoff from 1 s to 30 s, each with a 10 s connect deadline.
 
-**Hosts with an agent (ADR-0010).** The [design](docs/research/host-agent-spec.md) has the details. The agent dials the orchestrator and both show a certificate of the orchestrator's own authority; the certificate names the host and the host's record names the one key it accepts. Over that connection the orchestrator is the HTTP/2 client. One connection carries calls and the inventory feed, one live streams and one uploads.
+**Hosts with an agent (ADR-0010).** The [design](docs/research/host-agent-spec.md) has the details. The agent opens a WebSocket to the origin of the console and speaks TLS inside it, so any proxy on the way may end the outer TLS. In the inner one both ends show a certificate of the orchestrator's own authority; the certificate names the host and the host's record names the one key it accepts. Over that connection the orchestrator is the HTTP/2 client. One connection carries calls and the inventory feed, one live streams and one uploads.
 
 - `operations/libvirt-operations.ts` is the table of every port method: its kind, the schemas of its arguments and result, and its deadline. The agent service, the remote ports and the routing are built from it. A new port method needs its row there and its implementation in the adapter; the agent, the protocol and the orchestrator's routing follow by themselves. An agent that does not know an operation answers so, and the call fails with `Unsupported`.
 - Arguments are checked by the agent and results by the orchestrator, by size before parsing and by shape after. Never trust an agent about anything but its own host: join data of several hosts by host id, not by UUID alone.
@@ -289,7 +289,7 @@ The firewall agent, OCR and the external broker are optional, as in production. 
 
 **External devices.** In `apps/orchestrator/.env`, set `EXTERNAL_ADB_BROKER_URL=http://127.0.0.1:8001`, `WEB_INTERNAL_URL=https://127.0.0.1:3000` and a new `EXTERNAL_ADB_BROKER_SECRET` of at least 32 characters; put the same secret in `apps/web/.env.local`. `pnpm dev:all` then also starts a local broker; `pnpm dev:external-adb` starts only the broker. Enable **External devices** in the console. Wireless pairing needs Android SDK Platform Tools 37 or later on the host.
 
-**Full stack.** To test the containers, run the test stack alongside your source tree. It builds the images and uses separate volumes and ports (`https://localhost:3001`, and `3445` or `TEST_AGENT_PORT` for host agents). To test egress gateways with your own adapter, build it with `docker compose -f deploy/compose.yaml --profile egress-adapter build egress-adapter` first:
+**Full stack.** To test the containers, run the test stack alongside your source tree. It builds the images and uses separate volumes and ports (`https://localhost:3001`). To test egress gateways with your own adapter, build it with `docker compose -f deploy/compose.yaml --profile egress-adapter build egress-adapter` first:
 
 ```bash
 docker compose -f deploy/compose.yaml -f deploy/compose.test.yaml up -d --build

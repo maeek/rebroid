@@ -107,10 +107,13 @@ test("the texts of a host are trimmed", () => {
   });
 });
 
-test("an agent address is a host name or IP address with an optional port", () => {
+test("an agent address is an origin whose scheme may be left out", () => {
   const valid = [
     "rebroid",
-    "Rebroid.example.com:3444",
+    "Rebroid.example.com:3443",
+    "https://rebroid.example.com",
+    "https://rebroid.example.com:443/",
+    "HTTP://192.0.2.1:3000",
     "192.0.2.1:65535",
     "[2001:db8::1]",
     "[2001:db8::1]:7443",
@@ -127,11 +130,15 @@ test("an agent address is a host name or IP address with an optional port", () =
     "admin@rebroid",
     "rebroid/agents",
     "rebroid?x=1",
-    "https://rebroid",
+    "https://",
+    "https://rebroid/agents",
+    "https://admin@rebroid",
+    "https:rebroid",
+    "ftp://rebroid",
     "rebroid;reboot",
     "rebroid\n.example.com",
     text(256),
-    3444,
+    3443,
   ];
   assert.deepEqual(
     [...valid, ...wrong].filter(

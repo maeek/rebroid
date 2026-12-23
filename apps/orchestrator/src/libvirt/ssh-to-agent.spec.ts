@@ -14,7 +14,6 @@ import {
   InMemoryLibvirt,
   until,
 } from '@rebroid/libvirt-adapter/testing';
-import { createServer, type AddressInfo } from 'node:net';
 import { DataSource } from 'typeorm';
 import { orchestratorMigrations } from '../database/migrations';
 import {
@@ -22,6 +21,7 @@ import {
   type HostAgentsPort,
 } from '../host-agents/contracts/host-agents.port';
 import { HostAgentsModule } from '../host-agents/host-agents.module';
+import { serveHostAgents } from '../host-agents/testing/serve-host-agents';
 import { HostKeyPins } from './hosts/host-key-pins';
 import { HostPrivateKeys } from './hosts/host-private-keys';
 import { LibvirtHostsService } from './hosts/libvirt-hosts.service';
@@ -37,16 +37,6 @@ const silent = {
   error: () => undefined,
 };
 
-const freePort = async (): Promise<number> => {
-  const server = createServer();
-  await new Promise<void>((resolve) =>
-    server.listen(0, '127.0.0.1', () => resolve()),
-  );
-  const { port } = server.address() as AddressInfo;
-  await new Promise((resolve) => server.close(resolve));
-  return port;
-};
-
 /** An SSH host that gets an agent, over the real link on 127.0.0.1. */
 describe('from SSH to an agent', () => {
   jest.setTimeout(70_000);
@@ -58,12 +48,12 @@ describe('from SSH to an agent', () => {
   let sshd: FakeSshd;
   let service: LibvirtHostsService;
   let running: ReturnType<typeof runAgent>[];
+  let rebroid: Awaited<ReturnType<typeof serveHostAgents>>;
 
   beforeEach(async () => {
     Logger.overrideLogger(false);
     process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = 'a'.repeat(64);
     running = [];
-    const port = await freePort();
     module = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({
@@ -73,9 +63,6 @@ describe('from SSH to an agent', () => {
             () => ({
               app: {
                 hostAgents: {
-                  bindHost: '127.0.0.1',
-                  port,
-                  publicPort: port,
                   image: 'registry.example/host-agent:v1.2.3',
                 },
               },
@@ -96,6 +83,7 @@ describe('from SSH to an agent', () => {
     await module.init();
     db = module.get(DataSource);
     const agents = module.get<HostAgentsPort>(HOST_AGENTS);
+    rebroid = await serveHostAgents(agents);
     const repository = new LibvirtHostsRepository(
       db.getRepository(LibvirtHost),
     );
@@ -127,6 +115,7 @@ describe('from SSH to an agent', () => {
     await service.onModuleDestroy();
     await Promise.all(running.map((agent) => agent.stop(0)));
     await module.close();
+    await rebroid.close();
     process.env = { ...saved };
   });
 
@@ -193,8 +182,8 @@ describe('from SSH to an agent', () => {
     const id = await connectedSshHost();
     const before = await read('libvirt_hosts');
 
-    await service.enrol(id, '127.0.0.1');
-    await service.enrol(id, '127.0.0.1');
+    await service.enrol(id, rebroid.address);
+    await service.enrol(id, rebroid.address);
 
     expect(await read('libvirt_hosts')).toEqual(before);
     expect(host(id)).toMatchObject({
@@ -222,7 +211,7 @@ describe('from SSH to an agent', () => {
       everMissing ||= host(id) === undefined;
     });
 
-    const { command } = await service.enrol(id, '127.0.0.1');
+    const { command } = await service.enrol(id, rebroid.address);
     const { seed } = await startAgent(id, tokenOf(command));
     await until(
       'the agent to take the host over',
@@ -279,14 +268,14 @@ describe('from SSH to an agent', () => {
 
   it('keeps the host on SSH when the command was run on another machine', async () => {
     const id = await connectedSshHost();
-    const { command } = await service.enrol(id, '127.0.0.1');
+    const { command } = await service.enrol(id, rebroid.address);
     await startAgent(id, tokenOf(command), { hostname: 'other-host' });
     await staysOnSsh(id, 'other-host');
   });
 
   it('keeps the host on SSH until the agent reaches libvirt', async () => {
     const id = await connectedSshHost();
-    const { command } = await service.enrol(id, '127.0.0.1');
+    const { command } = await service.enrol(id, rebroid.address);
     const { daemon } = await startAgent(id, tokenOf(command), 'away');
     await staysOnSsh(id, 'not-ready');
 
@@ -310,7 +299,7 @@ describe('from SSH to an agent', () => {
 
   it('lets no agent of a disabled host in', async () => {
     const id = await connectedSshHost();
-    const { command } = await service.enrol(id, '127.0.0.1');
+    const { command } = await service.enrol(id, rebroid.address);
     await service.update(id, { enabled: false });
     await startAgent(id, tokenOf(command));
     await new Promise((resolve) => setTimeout(resolve, 300));

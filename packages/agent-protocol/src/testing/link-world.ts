@@ -12,6 +12,8 @@ import { createEnrolmentToken } from "../enrolment-token";
 import { keyHashOf, ORCHESTRATOR_NAME } from "../identity";
 import { createAgentLink } from "../link";
 import { runAgent } from "../run-agent";
+import { serveLink } from "./serve-link";
+import { openTunnel } from "./tunnel";
 import type {
   AgentDirectory,
   AgentIdentity,
@@ -51,7 +53,7 @@ interface HostRecord {
 }
 
 /** The rules of `host_agents`, in memory. */
-export class MemoryDirectory implements AgentDirectory {
+class MemoryDirectory implements AgentDirectory {
   readonly hosts = new Map<string, HostRecord>();
   nowMs = Date.now();
 
@@ -96,7 +98,7 @@ export class MemoryDirectory implements AgentDirectory {
 }
 
 /** Collects every log line as the text a log file would have. */
-export const memoryLog = () => {
+const memoryLog = () => {
   const lines: string[] = [];
   const write =
     (level: string) => (message: string, fields?: Record<string, unknown>) => {
@@ -143,8 +145,10 @@ export const slowHop = async (target: number, delayMs: number) => {
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
+  const { port } = server.address() as AddressInfo;
   return {
-    port: (server.address() as AddressInfo).port,
+    port,
+    address: `http://127.0.0.1:${port}`,
     freeze: () => {
       frozen = true;
     },
@@ -250,8 +254,8 @@ export const startLinkWorld = async () => {
     },
     now: () => nowMs ?? Date.now(),
   });
-  const { port } = await link.listen({ host: "127.0.0.1", port: 0 });
-  const address = `127.0.0.1:${port}`;
+  const served = await serveLink(link);
+  const { port, address } = served;
 
   const token = (hostId: string, at = address) => {
     const created = createEnrolmentToken({
@@ -330,8 +334,7 @@ export const startLinkWorld = async () => {
     at = port,
   ): Promise<TLSSocket> => {
     const socket = tls.connect({
-      host: "127.0.0.1",
-      port: at,
+      socket: await openTunnel(at),
       ca: authority.certificate,
       servername: ORCHESTRATOR_NAME,
       ALPNProtocols: protocols,
@@ -370,6 +373,7 @@ export const startLinkWorld = async () => {
     authority,
     directory,
     link,
+    served,
     port,
     address,
     refused,
@@ -393,6 +397,7 @@ export const startLinkWorld = async () => {
     close: async () => {
       await Promise.all(cleanups.map((cleanup) => cleanup()));
       await link.close();
+      await served.close();
     },
   };
 };

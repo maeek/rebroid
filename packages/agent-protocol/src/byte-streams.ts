@@ -37,7 +37,9 @@ export const watchChunks = (
 
 /**
  * Whether an `end` event only means that the stream or its session is gone.
- * Node emits it for those as well, and nothing but this tells them apart.
+ * Node emits it for those as well, and nothing but this tells them apart. Ask
+ * in a prepended listener: a short message can arrive as a whole before anyone
+ * listens, and Node's own listener then destroys the finished stream.
  */
 export const wasCutOff = (stream: Http2Stream): boolean =>
   stream.destroyed || stream.aborted || Boolean(stream.rstCode);
@@ -52,7 +54,7 @@ const receive = (stream: Http2Stream, target: Readable): void => {
   stream.on("data", (chunk: Buffer) => {
     if (!target.push(chunk)) stream.pause();
   });
-  stream.once("end", () => {
+  stream.prependOnceListener("end", () => {
     if (wasCutOff(stream)) {
       lose();
       return;

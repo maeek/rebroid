@@ -126,6 +126,6 @@ export const readStream = (
       return;
     }
     stream.on("data", onData);
-    stream.once("end", onEnd);
+    stream.prependOnceListener("end", onEnd);
     stream.once("close", () => settle(new AgentLinkError("lost")));
   });

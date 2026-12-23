@@ -1,7 +1,6 @@
 import { strict as assert } from "node:assert";
 import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import net from "node:net";
 import { after, before, describe, it } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import tls from "node:tls";
@@ -11,20 +10,18 @@ import {
   MAX_JOINS_PER_MINUTE,
   MIN_LINE_COST_BYTES,
 } from "./limits";
-import { createAgentLink } from "./link";
 import { pushFrame, startFrameAgent } from "./testing/frame-agent";
 import {
   answerHello,
   type LinkWorld,
-  MemoryDirectory,
-  memoryLog,
   duplex,
   read,
   startLinkWorld,
   until,
 } from "./testing/link-world";
+import { openIdleTunnel, openTunnel, serveTls } from "./testing/tunnel";
 import { AgentLinkError, type AgentStatus } from "./types";
-import { PassThrough } from "node:stream";
+import { type Duplex, PassThrough } from "node:stream";
 import {
   createAuthority,
   issueAgentCertificate,
@@ -122,16 +119,14 @@ describe("the agent link", () => {
       cert: identity.certificate + world.authority.certificate,
       ALPNProtocols: ["rebroid-agent-calls"],
     });
-    world.after(() => impostor.close());
     impostor.on("tlsClientError", () => undefined);
-    impostor.listen(0, "127.0.0.1");
-    await once(impostor, "listening");
-    const { port } = impostor.address() as net.AddressInfo;
+    const { address, close } = await serveTls(impostor);
+    world.after(close);
     let served = false;
     impostor.on("secureConnection", () => {
       served = true;
     });
-    world.agent({ ...identity, address: `127.0.0.1:${port}` });
+    world.agent({ ...identity, address });
     await until("the agent refused the impostor", () =>
       world.agentLog.has("unsuitable certificate purpose"),
     );
@@ -188,13 +183,10 @@ describe("the agent link", () => {
   });
 
   it("lets agents in while idle connections pile up", async () => {
-    const idle: net.Socket[] = [];
+    const idle: Duplex[] = [];
     // One by one: the system itself resets some connections of a burst.
     while (idle.length < 264) {
-      const socket = net.connect(world.port, "127.0.0.1");
-      await once(socket, "connect");
-      socket.on("error", () => undefined);
-      idle.push(socket);
+      idle.push(await openIdleTunnel(world.port));
     }
     await until(
       "the oldest were closed",
@@ -372,66 +364,42 @@ describe("the agent link", () => {
 });
 
 describe("the listener", () => {
-  it("tries again while its port is taken", async () => {
-    const taken = net.createServer();
-    taken.listen(0, "127.0.0.1");
-    await once(taken, "listening");
-    const { port } = taken.address() as net.AddressInfo;
-    const { certificate, privateKeyPem } = createAuthority(new Date());
-    const directory = new MemoryDirectory();
-    directory.hosts.set("host", { keyHash: "key", token: null });
-    const link = createAgentLink({
-      authority: loadAuthority(certificate, privateKeyPem),
-      directory,
-      log: memoryLog().log,
-    });
-    const heard: string[] = [];
-    link.accept("host", ({ status }) => heard.push(status));
-    const listening = link.listen({ host: "127.0.0.1", port });
-    await until("the failure was reported", () => heard.length === 2);
-    taken.close();
-    assert.deepEqual(await listening, { port });
-    assert.deepEqual(heard, ["connecting", "link-unavailable", "connecting"]);
-    await link.close();
-    const probe = net.connect(port, "127.0.0.1");
-    await assert.rejects(once(probe, "connect"));
+  it("drops connections once it is closed", async () => {
+    const world = await startLinkWorld();
+    const idle = await openIdleTunnel(world.port);
+    const dropped = once(idle, "close");
+    await world.link.close();
+    await dropped;
+    await once(await openIdleTunnel(world.port), "close");
+    await world.close();
   });
 
-  it("stops trying when it is closed", async () => {
-    const taken = net.createServer();
-    taken.listen(0, "127.0.0.1");
-    await once(taken, "listening");
-    const { port } = taken.address() as net.AddressInfo;
-    const { certificate, privateKeyPem } = createAuthority(new Date());
-    const link = createAgentLink({
-      authority: loadAuthority(certificate, privateKeyPem),
-      directory: new MemoryDirectory(),
-      log: memoryLog().log,
-    });
-    const listening = link.listen({ host: "127.0.0.1", port });
-    await delay(50);
-    await Promise.all([assert.rejects(listening), link.close()]);
-    taken.close();
+  it("drops a connection that does not finish its handshake", async () => {
+    const world = await startLinkWorld();
+    const startedAt = performance.now();
+    await once(await openIdleTunnel(world.port), "close");
+    const waitedMs = performance.now() - startedAt;
+    assert.ok(waitedMs > 9_000 && waitedMs < 12_000, `${waitedMs}`);
+    await world.close();
   });
 
   it("gives no session tickets that skip a handshake", async () => {
     const world = await startLinkWorld();
     const { identity } = world.identity();
     const sessions: Buffer[] = [];
-    const dial = (session?: Buffer) =>
+    const dial = async (session?: Buffer) =>
       tls.connect({
-        host: "127.0.0.1",
-        port: world.port,
+        socket: await openTunnel(world.port),
         ca: identity.ca,
         servername: ORCHESTRATOR_NAME,
         ALPNProtocols: ["rebroid-agent-enrol"],
         ...(session ? { session } : {}),
       });
-    const first = dial();
+    const first = await dial();
     first.on("session", (session: Buffer) => sessions.push(session));
     await once(first, "secureConnect");
     await delay(50);
-    const second = dial(sessions[0]);
+    const second = await dial(sessions[0]);
     await once(second, "secureConnect");
     assert.equal(second.isSessionReused(), false);
     first.destroy();

@@ -75,9 +75,17 @@ http {
   server {
     listen 3443 ssl default_server;
     server_name "";
+    ${REBROID_NGINX_TRUSTED_PROXIES}
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
     ssl_certificate /app/web-data/certificates/rebroid-web.crt;
     ssl_certificate_key /app/web-data/certificates/rebroid-web.key;
-    return 421;
+
+    include /opt/rebroid-edge/host-agents.conf;
+
+    location / {
+      return 421;
+    }
   }
 
   server {
@@ -151,6 +159,7 @@ http {
     }
 
     include /opt/rebroid-edge/external-display.conf;
+    include /opt/rebroid-edge/host-agents.conf;
 
     location ^~ /api/public/v1/ {
       limit_req zone=public_api_ingress burst=40 nodelay;

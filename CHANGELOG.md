@@ -6,13 +6,12 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 ### Upgrade notes
 
-- `compose.yaml` publishes a second TCP port, `3444`, for agents of virtual machine hosts. Nothing answers on it until you add a host with an agent. If the port is taken, set `REBROID_AGENT_PORT`. If you replace the `ports` of `rebroid` in `deploy/compose.override.yaml`, add `"3444:3444"` there before you add such a host.
 - The console receives its live updates over one WebSocket, `/api/v1/events/ws`. It replaces `/api/v1/automations/runs/events/ws`, which no longer exists. If your own reverse proxy allows only listed paths, replace the old path with the new one. A proxy set up as in [Reverse proxy](docs/deployment.md#reverse-proxy) needs no change.
 - Workflows have a new format, `rebroid.io/automation/v3`. Saved workflows, schedules, webhooks, shortcuts and API clients that send v2 keep working. The API now returns v3: `kind` is `Workflow`, a required input names the machine type, and some steps have new names, such as `flow.wait` for `android.wait` and `screen.tap` for `android.tapNormalized`. Check scripts that read workflows from the API. Earlier releases cannot import v3 files.
 
 ### Added
 
-- Virtual machines on libvirt hosts. A host connects through a Rebroid agent, whose start command **Add host** shows. The agent connects to Rebroid, so the host opens no port and can be behind NAT. SSH works for hosts where the agent cannot run, but is not recommended. See [Virtual machine hosts](docs/deployment.md#virtual-machine-hosts).
+- Virtual machines on libvirt hosts. A host connects through a Rebroid agent, whose start command **Add host** shows. The agent connects to the address of the console, also through reverse proxies, so the host opens no port and can be behind NAT. SSH works for hosts where the agent cannot run, but is not recommended. See [Virtual machine hosts](docs/deployment.md#virtual-machine-hosts).
 - The `host-agent` image, which runs on those hosts.
 - **Machines** and **Overview** show the screen of running virtual machines, as they do for Android devices. A host with an agent needs an agent of this version.
 - Workflows for virtual machines. A workflow has a machine type, and you pick the machine for each run and schedule. **Power** steps start, shut down, restart and force off a virtual machine. **Snapshots** steps take a snapshot and revert to one. The **Workflows** tab of a virtual machine shows its runs, starts a workflow on it and tries single steps.

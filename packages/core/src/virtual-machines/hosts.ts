@@ -16,14 +16,18 @@ const hostName = z
 /** A host name, an IPv4 address or an IPv6 address in brackets, without a port. */
 const reachableHost = /^(?:[a-z\d](?:[a-z\d._-]*[a-z\d])?|\[[\da-f:.]+\])$/i;
 
+/** An origin as a browser shows it, whose scheme may be left out. */
 const isAgentAddress = (value: string): boolean => {
-  if (!URL.canParse(`tcp://${value}`)) return false;
-  const { hostname, port } = new URL(`tcp://${value}`);
+  const [, scheme = "https://", authority] =
+    /^(https?:\/\/)?([^/]*)\/?$/i.exec(value) ?? [];
+  if (!authority || !URL.canParse(`${scheme}${authority}`)) return false;
+  // Not a scheme with a default port, which the parser would leave out.
+  const { hostname, port } = new URL(`tcp://${authority}`);
   return (
     reachableHost.test(hostname) &&
     port !== "0" &&
     // The URL parser drops or rewrites what does not belong to an address.
-    value.toLowerCase() === `${hostname}${port && `:${port}`}`.toLowerCase()
+    authority.toLowerCase() === `${hostname}${port && `:${port}`}`.toLowerCase()
   );
 };
 
@@ -34,9 +38,9 @@ const agentAddress = z
   .max(255)
   .refine(isAgentAddress)
   .meta({
-    example: "rebroid.example.com",
+    example: "https://rebroid.example.com",
     description:
-      "Where the agent reaches Rebroid: a host name, IPv4 address or bracketed IPv6 address, with an optional port. Without one it gets the port of the agent listener.",
+      "Where the agent reaches Rebroid: the origin a browser on the host would open, directly or through a reverse proxy. Without a scheme it is https.",
   });
 
 const sshAddress = z

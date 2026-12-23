@@ -1326,7 +1326,7 @@
       "advanced": "Advanced",
       "fingerprint": "Expected host key fingerprint",
       "fingerprintDescription": "Optional. Rebroid refuses a host that presents another key. Without it, the first connection pins the key the host presents.",
-      "addressDescription": "The agent connects to this address. Without a port, Rebroid adds the port of its agent listener.",
+      "addressDescription": "The agent connects to this address, the same one a browser opens. It can lead through a reverse proxy.",
       "sshAddress": "Address",
       "submit": "Add host",
       "submitAndCopy": "Add host and copy",

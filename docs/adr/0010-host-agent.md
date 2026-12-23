@@ -1,6 +1,6 @@
 # Hosts are driven by a Rebroid agent
 
-Status: accepted. It changes how ADR-0005 reaches remote hosts: an agent is the recommended way, and SSH stays as a second one that is not recommended. It adds the agent that ADR-0005 left as a possible later addition. It is built in parts. Part one covers libvirt only and is built; its design is in [host-agent-spec.md](../research/host-agent-spec.md). Docker, the firewall, ADB and media are planned. What is still to be measured is at the end. (Amended 2026-12-22.)
+Status: accepted. It changes how ADR-0005 reaches remote hosts: an agent is the recommended way, and SSH stays as a second one that is not recommended. It adds the agent that ADR-0005 left as a possible later addition. It is built in parts. Part one covers libvirt only and is built; its design is in [host-agent-spec.md](../research/host-agent-spec.md). Docker, the firewall, ADB and media are planned. What is still to be measured is at the end. (Amended 2026-12-23: agents connect through nginx and reverse proxies, no longer to a port of their own.)
 
 A remote **Host** runs one **Agent**. It talks to libvirt and Docker over their local sockets, keeps the host's inventory in memory, and is the only thing the orchestrator talks to on that host. libvirt over SSH stays for hosts where no agent can run. The web says it is not recommended.
 
@@ -24,7 +24,7 @@ Sending calls together brings each read down to one or two round trips. Only sta
 
 ## Decision
 
-**Connection.** The agent dials out to the orchestrator, so a host needs no open port and works behind NAT. The connection is TLS 1.3 with certificates on both sides, from a private authority the orchestrator owns. The agent's certificate names its host id, and the orchestrator takes the host's identity from there and nowhere else. The host's record names the one key it accepts. The orchestrator then runs HTTP/2 back over that connection: it is the client and the agent is the server. That gives multiplexed calls, per-stream flow control and cancellation without a protocol of our own.
+**Connection.** The agent dials out to the address of the console, so a host needs no open port and works behind NAT, and the orchestrator is not exposed: nginx takes the connection, as it takes the browser's, and there may be more reverse proxies before it. The agent opens a WebSocket, which every such proxy can pass on, and inside it runs TLS 1.3 with certificates on both sides, from a private authority the orchestrator owns. The agent's certificate names its host id, and the orchestrator takes the host's identity from there and nowhere else. The host's record names the one key it accepts. The orchestrator then runs HTTP/2 back over that connection: it is the client and the agent is the server. That gives multiplexed calls, per-stream flow control and cancellation without a protocol of our own.
 
 **Enrolment.** An admin creates a host and gets a one-time token that expires. It carries the orchestrator's address and the fingerprint of its authority. The agent makes its own key, sends the public half with the token, and the token is spent. Certificates last as long as the authority and are not renewed: the accepted key in the host's record already decides on every connection, and whoever holds a stolen key could renew its certificate too. Removing a host, or enrolling it again, changes that record, which ends the old agent's connection and refuses its certificate. The authority goes when the last agent host is removed. One the keyring can no longer open is replaced by the next token; every agent host then enrols again and keeps its id.
 
@@ -50,19 +50,24 @@ Sending calls together brings each read down to one or two round trips. Only sta
 - **Remove SSH.** It would save about 1,500 lines and 2,300 lines of tests, and Arcane removed its second mode after the two drifted apart. SSH stays because some hosts can't run an agent. To keep the two from drifting, SSH is only another transport of the same adapter, and new host features may need an agent.
 - **An agent in Go.** Smaller and usual for this kind of tool. It would mean writing the libvirt adapter again, with its XML editing, in a second language. The protocol doesn't depend on the language, so a part can move later if its footprint matters.
 - **A proxy for the Docker API, as Portainer has.** Least work, but many of Portainer's 2026 advisories come from requests that got past the proxy's checks.
+- **A port of its own for agents, past nginx.** Built first, on `3444`. It exposed the orchestrator, needed a second port in every firewall, and could not pass a proxy that ends TLS, which most setups have.
+- **A WebSocket with a token instead of the inner TLS.** Encrypts once instead of twice. But every proxy on the way could then read console passwords and act as the orchestrator, which is root on every agent host.
 - **An inbound port on each host.** Needs firewall changes on every host, and the first caller to reach a new agent could claim it.
 
 ## Consequences
 
 - An agent is root-equivalent on its host. Limited operations reduce mistakes and exposure; they don't change that.
 - The agent and orchestrator can run different versions. They exchange a protocol version when they connect, and an agent without an operation says so when it is called. The orchestrator is upgraded first and supports agents up to two minor versions older; a host page says when its agent needs an update.
-- The orchestrator needs an address agents can reach, passed through without ending TLS, on its own listener.
+- Agents use the address of the console. Proxies on the way only have to pass WebSockets on. The agent does not check the certificate of the outer TLS, because it relies on nothing there: a proxy sees when an agent is connected and how much it sends, and can cut it off.
+- Whoever reaches the console can also start TLS handshakes with the orchestrator, before showing a certificate. Unidentified connections are limited in number and time.
 - An SSH host keeps working and is never converted by itself. It can switch to an agent: it stays on SSH until the agent connects, and its machines keep owner, tags and notes, because the host id stays.
 - The authority's key is root on every agent host, for whoever also controls the address agents dial. A backup without a passphrase leaks it (ADR-0006). The remedy is a new keyring and enrolling every agent host again.
 - Restoring a backup brings back the keys accepted at that time, so a host enrolled again since needs a new token. The restore summary lists the agent hosts.
 - The agent saves latency, not code: enrolment and versioning come on top of SSH.
 
 ## Verified
+
+Through a WebSocket and two proxies that each end TLS, on one machine: calls, consoles and uploads work, at about 350 MB/s in each direction.
 
 A local test of the connection (Node 26, 60 ms simulated round trip): mutual TLS with the identity read from the certificate, one call 61 ms, 100 calls at once 191 ms, a closed connection noticed within 32 ms, a client without a certificate refused. Two things to carry over:
 

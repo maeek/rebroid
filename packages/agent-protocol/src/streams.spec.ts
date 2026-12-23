@@ -154,7 +154,7 @@ describe("streams", () => {
           });
         }),
       },
-      `127.0.0.1:${hop.port}`,
+      hop.address,
     );
     const endless = new PassThrough();
     endless.write("part");
@@ -200,7 +200,7 @@ describe("streams", () => {
         "test.console": duplex(echoConsole),
         "test.echo": read(([value]) => value),
       },
-      `127.0.0.1:${hop.port}`,
+      hop.address,
     );
     const console_ = ignoreLoss(
       await session.openDuplex("test.console", [], { deadlineMs }),

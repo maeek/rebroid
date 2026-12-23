@@ -67,7 +67,7 @@ Without an optional service:
 
 `display-sidecar` is limited to 4 GB of memory, 4 CPUs and 4096 processes. Other limits go in `deploy/compose.override.yaml`. `rebroid` and `display-sidecar` join every device network and run with IP forwarding off, so devices cannot reach each other through them.
 
-Only `rebroid` publishes TCP ports on the host: `3443` for the console and `3444` for [agents of other hosts](#virtual-machine-hosts). Nothing answers on `3444` until you add such a host. The other services listen only on Compose's private networks, over plain HTTP: `ocr-sidecar` on port 8100, without authentication, and `display-sidecar` and `external-adb` on port 8000, which require a generated secret. Do not publish these ports, and do not attach other containers to the `platform` or `external-adb` networks in `deploy/compose.override.yaml`: anything on them can send images to the OCR service.
+Only `rebroid` publishes a TCP port on the host: `3443`, for the console and for [agents of other hosts](#virtual-machine-hosts). The other services listen only on Compose's private networks, over plain HTTP: `ocr-sidecar` on port 8100, without authentication, and `display-sidecar` and `external-adb` on port 8000, which require a generated secret. Do not publish these ports, and do not attach other containers to the `platform` or `external-adb` networks in `deploy/compose.override.yaml`: anything on them can send images to the OCR service.
 
 To remove one, delete its service from `deploy/compose.yaml` and the `rebroid` environment line named in its comment, then apply the change:
 
@@ -161,8 +161,8 @@ Apply it with `docker compose up -d` and forward to `https://127.0.0.1:3443`. Fo
 services:
   rebroid:
     networks: [proxy]
-    # Optional: publish only the port for host agents, not 3443.
-    ports: !override ["${REBROID_AGENT_PORT:-3444}:3444"]
+    # Optional: do not publish 3443 on the host.
+    ports: !reset []
 
 networks:
   proxy:
@@ -183,7 +183,7 @@ Your proxy must:
 - Accept request bodies up to 513 MiB for APK uploads. If the proxy is nginx with HTTP/2 on, also set `client_body_buffer_size 4m;`: nginx sizes each upload's HTTP/2 window from it, and the 16 KB default caps uploads near 1 MB/s on high-latency links such as a VPN.
 - Keep the site out of CDN caches and keep query strings out of access logs (the live event stream carries short-lived tokens in the query).
 
-Agents of [other hosts](#virtual-machine-hosts) do not go through the proxy: they connect to port `3444`, which both setups above leave published. If they must pass a proxy, forward the port as plain TCP. The agent and Rebroid check each other's certificates, so a proxy that ends TLS breaks the connection.
+Agents of [other hosts](#virtual-machine-hosts) connect through the proxy as well, with a WebSocket at `/host-agents/connect`. There can be several proxies in a row, and each may end TLS: the agent and Rebroid encrypt their connection and check each other inside the WebSocket. If a proxy asks for a sign-in of its own, exempt that path. To let only your hosts connect, limit the path to their addresses in the proxy.
 
 ### Client addresses
 
@@ -259,13 +259,12 @@ Either way, Rebroid gets full control of the host's libvirt, which is the same a
 
 ### Add a host with an agent
 
-The host needs Docker and must reach Rebroid on TCP port `3444`. It can be behind NAT.
+The host needs Docker and must reach the address you open Rebroid at, directly or through a [reverse proxy](#reverse-proxy). It can be behind NAT.
 
-1. Allow port `3444` in the firewall of the Rebroid host, only from the addresses of your hosts: many connections from elsewhere can keep agents from connecting. `REBROID_AGENT_PORT` in `deploy/.env` publishes another port.
-2. Open **Administration → Virtual machines → Hosts**, choose **Add host** and keep **Agent** selected.
-3. Enter a name and the **Rebroid address**: the host name or IP address at which the libvirt host reaches Rebroid. Add a port only if it is not `REBROID_AGENT_PORT`, for example when a router forwards another one. It does not have to be in `REBROID_TLS_HOSTS`.
-4. Pick **docker run** or **Compose** and choose **Add host and copy**. On the host, run the command as root, or save the file as `compose.yaml` and run `docker compose up -d`. It works once, within an hour, and holds a secret, so do not share it.
-5. The dialog shows the host's name and address when its agent connects. Check that it is the host you meant.
+1. Open **Administration → Virtual machines → Hosts**, choose **Add host** and keep **Agent** selected.
+2. Enter a name and the **Rebroid address**, such as `https://rebroid.example.com` or `https://192.168.1.11:3443`. It starts with the address of the page. Change it if the libvirt host reaches Rebroid at another one, which does not have to be in `REBROID_TLS_HOSTS`.
+3. Pick **docker run** or **Compose** and choose **Add host and copy**. On the host, run the command as root, or save the file as `compose.yaml` and run `docker compose up -d`. It works once, within an hour, and holds a secret, so do not share it.
+4. The dialog shows the host's name and address when its agent connects. Check that it is the host you meant.
 
 Both start a container named `rebroid-host-agent`, which mounts `/var/run/libvirt` and `/var/lib/libvirt/qemu` and keeps its key in the volume of the same name. Compose puts the name of its project before the volume's.
 

@@ -1,12 +1,15 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import {
+  AGENT_PATH,
   type AgentIdentity,
   type AgentService,
   type AgentStatus,
   enrolAgent,
+  readEnrolmentToken,
   runAgent,
 } from '@rebroid/agent-protocol';
-import { createServer, connect, type AddressInfo } from 'node:net';
+import { once } from 'node:events';
+import { connect } from 'node:net';
 import { DataSource } from 'typeorm';
 import { orchestratorMigrations } from '../database/migrations';
 import { MetricsService } from '../metrics/metrics.service';
@@ -16,26 +19,7 @@ import { HostAgentsService } from './host-agents.service';
 import { AgentAuthority } from './persistence/agent-authority.entity';
 import { HostAgent } from './persistence/host-agent.entity';
 import { HostAgentsRepository } from './persistence/host-agents.repository';
-
-const freePort = async (): Promise<number> => {
-  const server = createServer();
-  await new Promise<void>((resolve) =>
-    server.listen(0, '127.0.0.1', () => resolve()),
-  );
-  const { port } = server.address() as AddressInfo;
-  await new Promise((resolve) => server.close(resolve));
-  return port;
-};
-
-const isOpen = (port: number) =>
-  new Promise<boolean>((resolve) => {
-    const socket = connect(port, '127.0.0.1');
-    socket.once('connect', () => {
-      socket.destroy();
-      resolve(true);
-    });
-    socket.once('error', () => resolve(false));
-  });
+import { serveHostAgents } from './testing/serve-host-agents';
 
 const until = async (holds: () => boolean | Promise<boolean>) => {
   const deadline = Date.now() + 10_000;
@@ -44,6 +28,17 @@ const until = async (holds: () => boolean | Promise<boolean>) => {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
 };
+
+/** Whether an agent's WebSocket is taken at `address`. */
+const isOpen = (address: string) =>
+  new Promise<boolean>((resolve) => {
+    const webSocket = new WebSocket(address.replace('http', 'ws') + AGENT_PATH);
+    webSocket.addEventListener('open', () => {
+      webSocket.close();
+      resolve(true);
+    });
+    webSocket.addEventListener('error', () => resolve(false));
+  });
 
 const silent = {
   debug: () => undefined,
@@ -62,25 +57,21 @@ describe('HostAgentsService', () => {
 
   const saved = { ...process.env };
   let db: DataSource;
-  let port: number;
+  let rebroid: Awaited<ReturnType<typeof serveHostAgents>>;
   let service: HostAgentsService;
   let agents: ReturnType<typeof runAgent>[];
 
   /** What a new process of the orchestrator starts with. */
   const boot = async () => {
     const repository = new HostAgentsRepository(db.getRepository(HostAgent));
-    const settings: Record<string, unknown> = {
-      'app.hostAgents.bindHost': '127.0.0.1',
-      'app.hostAgents.port': port,
-      'app.hostAgents.publicPort': port,
-    };
     service = new HostAgentsService(
-      { getOrThrow: (key: string) => settings[key] } as never,
       new AgentAuthorityService(repository),
       repository,
       new HostAgentMetrics(new MetricsService()),
     );
     await service.onModuleInit();
+    await rebroid?.close();
+    rebroid = await serveHostAgents(service, rebroid?.port);
   };
 
   const accept = (hostId: string) => {
@@ -125,34 +116,34 @@ describe('HostAgentsService', () => {
       migrationsRun: true,
     }).initialize();
     await addHost('far');
-    port = await freePort();
     await boot();
   });
 
   afterEach(async () => {
     await service.onModuleDestroy();
+    await rebroid.close();
     await Promise.all(agents.map((agent) => agent.stop(0)));
     await db.destroy();
     process.env = { ...saved };
   });
 
-  it('listens from the first token until the last agent host is removed', async () => {
+  it('takes agents from the first token until the last agent host is removed', async () => {
     const { seen } = accept('far');
     expect(seen).toEqual(['not-enrolled']);
-    expect(await isOpen(port)).toBe(false);
+    expect(await isOpen(rebroid.address)).toBe(false);
 
-    await service.issueToken('far', '127.0.0.1');
-    await until(() => isOpen(port));
+    await service.issueToken('far', rebroid.address);
+    await until(() => isOpen(rebroid.address));
 
     await removeHost('far');
-    expect(await isOpen(port)).toBe(false);
+    expect(await isOpen(rebroid.address)).toBe(false);
     expect(await db.query('SELECT * FROM agent_authority')).toEqual([]);
   });
 
   it('lets the agent in that used the token, also after a restart', async () => {
     accept('far');
-    const { token } = await service.issueToken('far', '127.0.0.1');
-    await until(() => isOpen(port));
+    const { token } = await service.issueToken('far', rebroid.address);
+    await until(() => isOpen(rebroid.address));
 
     const identity = await enrol(token);
     const agent = run(identity);
@@ -173,8 +164,8 @@ describe('HostAgentsService', () => {
 
   it('hands a linked agent to who accepts the host next', async () => {
     const first = accept('far');
-    const { token } = await service.issueToken('far', '127.0.0.1');
-    await until(() => isOpen(port));
+    const { token } = await service.issueToken('far', rebroid.address);
+    await until(() => isOpen(rebroid.address));
     run(await enrol(token));
     await until(() => service.connectedAgent('far') !== null);
 
@@ -188,44 +179,55 @@ describe('HostAgentsService', () => {
     expect(second.seen).toEqual(['connected']);
   });
 
-  it('gives an address without a port the published one', async () => {
-    const { token } = await service.issueToken('far', '[2001:db8::1]');
-    const other = await service.issueToken('far', 'rebroid.example.com:8444');
-
-    const addressOf = (text: string) =>
-      (
-        JSON.parse(
-          Buffer.from(text.slice('rbh1_'.length), 'base64url').toString(),
-        ) as { a: string }
-      ).a;
-    expect(addressOf(token)).toBe(`[2001:db8::1]:${port}`);
-    expect(addressOf(other.token)).toBe('rebroid.example.com:8444');
+  it('puts the origin an agent connects to into the token', async () => {
+    const addressIn = async (address: string) => {
+      const { token } = await service.issueToken('far', address);
+      return readEnrolmentToken(token)?.address;
+    };
+    expect(await addressIn('[2001:db8::1]')).toBe('https://[2001:db8::1]');
+    expect(await addressIn('Rebroid.example.com:8444')).toBe(
+      'https://rebroid.example.com:8444',
+    );
+    expect(await addressIn('http://192.0.2.1:3000/')).toBe(
+      'http://192.0.2.1:3000',
+    );
   });
 
-  it('starts when its port is in use, and listens once it is free', async () => {
-    await service.issueToken('far', '127.0.0.1');
-    await service.onModuleDestroy();
-    const other = createServer();
-    await new Promise<void>((resolve) =>
-      other.listen(port, '127.0.0.1', () => resolve()),
+  it('takes the address of an agent from the edge', async () => {
+    const receive = jest.fn((webSocket: { close(): void }) =>
+      webSocket.close(),
     );
-
-    await boot();
-    const { seen } = accept('far');
-    await until(() => seen.includes('link-unavailable'));
-
-    await new Promise((resolve) => other.close(resolve));
-    await until(() => seen.at(-1) !== 'link-unavailable');
-    expect(await isOpen(port)).toBe(true);
+    const edge = await serveHostAgents({ takesAgents: true, receive } as never);
+    const open = async (headers: Record<string, string>) => {
+      const socket = connect(edge.port, '127.0.0.1');
+      const lines = Object.entries({
+        Host: 'rebroid',
+        Connection: 'Upgrade',
+        Upgrade: 'websocket',
+        'Sec-WebSocket-Version': '13',
+        'Sec-WebSocket-Key': 'AAAAAAAAAAAAAAAAAAAAAA==',
+        ...headers,
+      }).map(([name, value]) => `${name}: ${value}`);
+      socket.write(
+        [`GET ${AGENT_PATH} HTTP/1.1`, ...lines, '', ''].join('\r\n'),
+      );
+      await once(socket, 'data');
+      socket.destroy();
+      return receive.mock.lastCall?.at(1);
+    };
+    expect(await open({ 'X-Real-IP': '192.0.2.7' })).toBe('192.0.2.7');
+    expect(await open({ 'X-Real-IP': 'nonsense' })).toBe('127.0.0.1');
+    expect(await open({})).toBe('127.0.0.1');
+    await edge.close();
   });
 
   it('answers 503 for a token without a keyring and changes nothing', async () => {
     delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
     delete process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE;
 
-    await expect(service.issueToken('far', '127.0.0.1')).rejects.toBeInstanceOf(
-      ServiceUnavailableException,
-    );
+    await expect(
+      service.issueToken('far', rebroid.address),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
 
     expect(await db.query('SELECT * FROM agent_authority')).toEqual([]);
     expect(await db.query('SELECT * FROM host_agents')).toEqual([]);
@@ -233,7 +235,7 @@ describe('HostAgentsService', () => {
 
   it('keeps the agents when the keyring is back before the next token', async () => {
     await addHost('near');
-    const { token } = await service.issueToken('far', '127.0.0.1');
+    const { token } = await service.issueToken('far', rebroid.address);
     accept('far');
     run(await enrol(token));
     await until(() => service.connectedAgent('far') !== null);
@@ -245,7 +247,7 @@ describe('HostAgentsService', () => {
     expect(accept('far').seen).toEqual(['link-unavailable']);
 
     process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = 'a'.repeat(64);
-    await service.issueToken('near', '127.0.0.1');
+    await service.issueToken('near', rebroid.address);
     expect(await db.query('SELECT * FROM agent_authority')).toEqual(authority);
     await until(() => service.connectedAgent('far') !== null);
   });
@@ -258,7 +260,7 @@ describe('HostAgentsService', () => {
       () => Promise.resolve(problem),
     );
     expect(service.openEnrolment('far')).toBeNull();
-    const { token } = await service.issueToken('far', '127.0.0.1');
+    const { token } = await service.issueToken('far', rebroid.address);
     expect(service.openEnrolment('far')).toEqual({ refusal: null });
 
     const identity = await enrol(token);
@@ -278,17 +280,17 @@ describe('HostAgentsService', () => {
     await until(() => service.connectedAgent('far') !== null);
     expect(service.openEnrolment('far')).toBeNull();
 
-    await service.issueToken('far', '127.0.0.1');
+    await service.issueToken('far', rebroid.address);
     await removeHost('far');
     expect(service.openEnrolment('far')).toBeNull();
   });
 
   it('replaces an authority the keyring cannot open with the next token', async () => {
     await addHost('near');
-    await service.issueToken('near', '127.0.0.1');
+    await service.issueToken('near', rebroid.address);
     accept('far');
-    const old = await service.issueToken('far', '127.0.0.1');
-    await until(() => isOpen(port));
+    const old = await service.issueToken('far', rebroid.address);
+    await until(() => isOpen(rebroid.address));
     run(await enrol(old.token));
     await until(() => service.connectedAgent('far') !== null);
     await service.onModuleDestroy();
@@ -299,9 +301,9 @@ describe('HostAgentsService', () => {
     const far = accept('far');
     const near = accept('near');
     expect(far.seen).toEqual(['link-unavailable']);
-    expect(await isOpen(port)).toBe(false);
+    expect(await isOpen(rebroid.address)).toBe(false);
 
-    const { token } = await service.issueToken('far', '127.0.0.1');
+    const { token } = await service.issueToken('far', rebroid.address);
     await until(() => near.seen.at(-1) === 'not-enrolled');
     expect(await db.query('SELECT hostId, keyHash FROM host_agents')).toEqual([
       { hostId: 'far', keyHash: null },

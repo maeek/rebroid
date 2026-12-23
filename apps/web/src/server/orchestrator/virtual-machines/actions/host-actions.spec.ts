@@ -115,10 +115,10 @@ describe('host actions', () => {
       ok: false,
       error: {
         code: 'validation',
-        fieldErrors: { address: ['Enter a host name or an IP address, with a port if needed.'] }
+        fieldErrors: { address: ['Enter the address of Rebroid, such as https://rebroid.example.com.'] }
       }
     })
-    expect(await enrolHostAction('lab-1', 'https://rebroid.example.com')).toMatchObject({ ok: false })
+    expect(await enrolHostAction('lab-1', 'https://rebroid.example.com/agents')).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(recordAuditEvent).not.toHaveBeenCalled()
   })

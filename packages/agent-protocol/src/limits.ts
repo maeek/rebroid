@@ -3,6 +3,11 @@
 const KIB = 1024;
 const MIB = 1024 * KIB;
 
+/** Where Rebroid takes the WebSockets of agents, on the origin of its console. */
+export const AGENT_PATH = "/host-agents/connect";
+/** One message of such a WebSocket. A sender writes a few TLS records at a time. */
+export const MAX_FRAME_BYTES = 512 * KIB;
+
 export const PROTOCOL_VERSION = 1;
 /** The versions the orchestrator accepts. */
 export const SUPPORTED_PROTOCOLS = { min: 1, max: 1 } as const;

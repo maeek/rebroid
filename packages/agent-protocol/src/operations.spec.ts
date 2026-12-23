@@ -210,7 +210,7 @@ describe("operations", () => {
     world.after(hop.close);
     const { session } = await world.connectedHost(
       { "test.hang": change(() => new Promise(() => undefined)) },
-      `127.0.0.1:${hop.port}`,
+      hop.address,
     );
     const call = session.call("test.hang", [], { deadlineMs });
     await delay(50);

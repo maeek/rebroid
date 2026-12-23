@@ -12,6 +12,7 @@ import {
   MAX_STREAMS,
 } from "../limits";
 import type { AgentIdentity } from "../types";
+import { openTunnel } from "./tunnel";
 import {
   dataFrame,
   frame,
@@ -110,8 +111,7 @@ const frameAttacks: Partial<Record<Attack, (streamId: number) => Buffer>> = {
 
 const run = async ({ identity, port, attack }: HostileAgentInput) => {
   const socket = tls.connect({
-    host: "127.0.0.1",
-    port,
+    socket: await openTunnel(port),
     ca: identity.ca,
     cert: identity.certificate,
     key: identity.privateKey,
