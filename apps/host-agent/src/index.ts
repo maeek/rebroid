@@ -1,6 +1,7 @@
 import { hostIdOf, runAgent } from "@rebroid/agent-protocol";
 import {
   createLocalLibvirt,
+  DirectGuestSockets,
   libvirtAgentService,
   useAdapterLog,
 } from "@rebroid/libvirt-adapter";
@@ -42,6 +43,7 @@ const main = async (): Promise<void> => {
     hostId,
     socketDir: config.socketDir,
     consoleSocketDirs: config.consoleSocketDirs,
+    guestSockets: new DirectGuestSockets(),
   });
   host.start();
   const agent = runAgent({

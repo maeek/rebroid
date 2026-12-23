@@ -109,8 +109,19 @@ export interface OpenedVnc {
    * password stays inside the adapter.
    */
   stream: Duplex;
-  /** How the stream reaches the machine: a local socket, through the host's agent, or a channel over an SSH host. No host details. */
+  /** How the stream reaches the machine: directly, through the host's agent, or a channel over an SSH host. No host details. */
   transport: 'local' | 'agent' | 'ssh';
+}
+
+/** The port RDP is opened on. Callers cannot choose another. */
+export const RDP_PORT = 3389;
+
+/** An open byte stream to the RDP server in a machine's guest. */
+export interface OpenedRdp {
+  /** Raw TCP: TLS and sign-in are the caller's. */
+  stream: Duplex;
+  /** How the stream reaches the machine (see `OpenedVnc`). */
+  transport: OpenedVnc['transport'];
 }
 
 /**
@@ -170,4 +181,20 @@ export interface LibvirtConsolePort {
     runId: number,
     signal?: AbortSignal,
   ): Promise<OpenedVnc>;
+  /**
+   * A byte stream to `RDP_PORT` of the guest in the run named by `runId`.
+   * `address` is one an administrator stored; with null the host looks the
+   * guest up and tries what it finds. `InvalidState` when the run changed or
+   * the machine is off; `NotFound` with `reason: 'guest_address_unknown'` when
+   * there is no usable address; `ConnectionLost` with
+   * `reason: 'guest_rdp_unreachable'` when none answers; `Unsupported` when
+   * the host's guests cannot be reached at all. An SSH host that does not
+   * allow the channel is `Denied` with `reason: 'console_forwarding_refused'`.
+   */
+  openRdp(
+    ref: MachineRef,
+    runId: number,
+    address: string | null,
+    signal?: AbortSignal,
+  ): Promise<OpenedRdp>;
 }

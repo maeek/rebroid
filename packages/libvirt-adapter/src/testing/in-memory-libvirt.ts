@@ -12,6 +12,7 @@ import type {
   MachineConsoleInfo,
   MachineRun,
   MachineScreenshot,
+  OpenedRdp,
   OpenedVnc,
 } from '../contracts/libvirt-console.port';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
@@ -37,7 +38,11 @@ import {
 import { readMachineXml } from '../inventory/machine-xml';
 import { fakeDefinitionXml } from './fake-definition-xml';
 import { fakeDomainCapabilities } from './fake-domain-capabilities';
-import type { LibvirtMachineInsightsPort } from '../contracts/libvirt-machine-insights';
+import type {
+  GuestAddressReport,
+  LibvirtMachineInsightsPort,
+} from '../contracts/libvirt-machine-insights';
+import { isGuestAddress, rdpAddressesOf } from '../guest/guest-address';
 import { compatibilityOf } from '../insights/compatibility';
 import { runningDifferences } from '../definition/definition-differences';
 import { pendingChangesOf } from '../insights/definition-drift';
@@ -79,6 +84,7 @@ import {
   type FakeVncPeer,
   type VncEndpointFactory,
 } from './fake-console';
+import { echoEndpoint, type RdpEndpointFactory } from './fake-guest';
 import type {
   SeedHost,
   SeedMachine,
@@ -103,6 +109,7 @@ export type InMemoryLibvirtCall =
   | 'getInsights'
   | 'applyDefinition'
   | 'openVnc'
+  | 'openRdp'
   | 'listNetworks'
   | 'getNetworkXml'
   | 'startNetwork'
@@ -140,6 +147,8 @@ interface StoredMachine {
   /** libvirt's id of the current run; null while shut off. */
   runId: number | null;
   console: StoredConsole;
+  /** The leases of its guest; until a test sets them, its agent reports an address of each interface. */
+  leases?: readonly string[];
   title: string;
   /** The stored definition once it was edited; until then it is derived from `detail`. */
   definitionXml?: string;
@@ -380,6 +389,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   /** The fake RFB servers `openVnc` opened, while the default factory is in use. */
   readonly vncPeers: FakeVncPeer[] = [];
   #vncEndpoints: VncEndpointFactory = fakeRfbEndpoints(this.vncPeers);
+  #rdpEndpoint: RdpEndpointFactory = echoEndpoint;
   #consoleSocketDirs: readonly string[] = ['/var/lib/libvirt/qemu'];
   /** SSH hosts whose sshd refuses console channels, and the last refusal of each. */
   readonly #refusingForwarding = new Set<HostId>();
@@ -720,11 +730,25 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     this.#vncEndpoints = factory;
   }
 
+  /** Replaces what streams `openRdp` hands out, for example with a TLS server's. */
+  useRdpEndpoints(factory: RdpEndpointFactory): void {
+    this.#rdpEndpoint = factory;
+  }
+
+  /** Sets the addresses the host leased to a machine's guest; none makes it unknown. */
+  setGuestAddresses(
+    hostId: HostId,
+    uuid: string,
+    addresses: readonly string[],
+  ): void {
+    this.#machine(hostId, uuid).leases = addresses;
+  }
+
   /**
    * Makes an SSH host's sshd refuse (or accept again) console channels. A
    * refused `openVnc` is `Denied` with `console_forwarding_refused` and is
    * recorded with its time for `consoleStatus`; the next open that succeeds
-   * clears it.
+   * clears it. A refused `openRdp` is not recorded.
    */
   refuseConsoleForwarding(hostId: HostId, refuse = true): void {
     if (refuse) this.#refusingForwarding.add(hostId);
@@ -1160,6 +1184,8 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
    * `openVnc` follows the adapter's checks (the run, a socket, the directories)
    * and hands out `useVncEndpoints`' streams after the adapter's own RFB
    * security handshake (the machine's password, the same failures).
+   * `openRdp` checks the run and the address and hands out `useRdpEndpoints`'
+   * streams for the best address only.
    */
   get consolePort(): LibvirtConsolePort {
     return {
@@ -1168,6 +1194,8 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       screenshot: (ref, signal) => this.#screenshot(ref, signal),
       setUpConsole: (ref, signal) => this.#setUpConsole(ref, signal),
       openVnc: (ref, runId, signal) => this.#openVnc(ref, runId, signal),
+      openRdp: (ref, runId, address, signal) =>
+        this.#openRdp(ref, runId, address, signal),
     };
   }
 
@@ -1400,29 +1428,41 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
           os: null,
           timezone: null,
           filesystems: [],
-          addresses: running
-            ? [
-                {
-                  source: 'agent' as const,
-                  status: 'ok' as const,
-                  interfaces: machine.detail.interfaces.map((nic, index) => ({
-                    name: `eth${index}`,
-                    mac: nic.mac,
-                    addresses: [
-                      {
-                        address: `192.0.2.${10 + index}`,
-                        prefix: 24,
-                        family: 'ipv4' as const,
-                      },
-                    ],
-                  })),
-                },
-              ]
-            : [],
+          addresses: running ? this.#guestAddresses(machine) : [],
           readAtMs: Date.now(),
         };
       },
     };
+  }
+
+  #guestAddresses(machine: StoredMachine): GuestAddressReport[] {
+    const { leases, detail } = machine;
+    const addressed = (address: string) => ({
+      address,
+      prefix: 24,
+      family: address.includes(':') ? ('ipv6' as const) : ('ipv4' as const),
+    });
+    if (leases) {
+      const nic = { name: 'vnet0', mac: detail.interfaces[0]?.mac ?? null };
+      return [
+        {
+          source: 'lease',
+          status: 'ok',
+          interfaces: [{ ...nic, addresses: leases.map(addressed) }],
+        },
+      ];
+    }
+    return [
+      {
+        source: 'agent',
+        status: 'ok',
+        interfaces: detail.interfaces.map((nic, index) => ({
+          name: `eth${index}`,
+          mac: nic.mac,
+          addresses: [addressed(`192.0.2.${10 + index}`)],
+        })),
+      },
+    ];
   }
 
   #definitionXml(machine: StoredMachine): string {
@@ -1766,6 +1806,49 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     if (host.kind === 'ssh') this.#countSshChannel(ref.hostId, stream);
     // The adapter's own security phase, so a wrong password fails the same way.
     await authenticateVnc(stream, vnc.password, ref.hostId, signal);
+    return { stream, transport: host.kind };
+  }
+
+  async #openRdp(
+    ref: MachineRef,
+    runId: number,
+    address: string | null,
+    signal: AbortSignal | undefined,
+  ): Promise<OpenedRdp> {
+    const host = await this.#read('openRdp', ref.hostId, ref.uuid, signal);
+    const machine = this.#storedMachine(host, ref.uuid);
+    const checkRun = () => {
+      if (machine.runId !== runId)
+        throw new LibvirtAdapterError('InvalidState');
+    };
+    checkRun();
+    const [best] =
+      address === null
+        ? rdpAddressesOf(this.#guestAddresses(machine))
+        : [address].filter(isGuestAddress);
+    if (!best) {
+      throw new LibvirtAdapterError(
+        'NotFound',
+        undefined,
+        'guest_address_unknown',
+      );
+    }
+    if (host.kind === 'ssh' && this.#refusingForwarding.has(ref.hostId)) {
+      throw new LibvirtAdapterError(
+        'Denied',
+        undefined,
+        'console_forwarding_refused',
+      );
+    }
+    const stream = await this.#rdpEndpoint({ ref, runId, address: best });
+    try {
+      signal?.throwIfAborted();
+      checkRun();
+    } catch (error) {
+      stream.destroy();
+      throw error;
+    }
+    if (host.kind === 'ssh') this.#countSshChannel(ref.hostId, stream);
     return { stream, transport: host.kind };
   }
 

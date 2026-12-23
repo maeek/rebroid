@@ -4,12 +4,16 @@ import {
 } from '@rebroid/libvirt-rpc';
 import type { SshSession } from '@rebroid/libvirt-rpc/ssh';
 import type { Duplex } from 'node:stream';
-import { abortable } from '../connection/abortable';
+import { abortable, withDeadline } from '../connection/abortable';
 import { rawErrorDetail } from '../connection/error-mapping';
 import type { ConsoleSockets } from '../console/console-sockets';
 import type { HostConsoleStatus } from '../contracts/libvirt-console.port';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostId } from '../contracts/libvirt-host';
+import {
+  GUEST_CONNECT_DEADLINE_MS,
+  guestUnreachable,
+} from '../guest/guest-sockets';
 import { adapterLogger, type AdapterLogger } from '../log';
 
 /** The console SSH session closes this long after its last channel closed. */
@@ -95,11 +99,12 @@ const isRefusal = async (
   (error.reason === 2 && !(await forwardingWorks(session)));
 
 /**
- * The VNC sockets of an SSH host, each through a channel on one SSH session
- * that every console of the host shares and that is separate from the libvirt
- * connections. It opens with the first channel and closes
- * `CONSOLE_SSH_IDLE_MS` after the last one closed. A refusal is kept with its
- * time for health and for the mint.
+ * The VNC sockets of an SSH host and the ports of its guests, each through a
+ * channel on one SSH session that every console of the host shares and that is
+ * separate from the libvirt connections. It opens with the first channel and
+ * closes `CONSOLE_SSH_IDLE_MS` after the last one closed. A refusal of a VNC
+ * socket is kept with its time for health and for the mint; what happens to a
+ * guest's port says nothing about VNC and is not.
  */
 export class SshConsoleSockets implements ConsoleSockets {
   readonly transport = 'ssh';
@@ -133,6 +138,46 @@ export class SshConsoleSockets implements ConsoleSockets {
    */
   async open(socketPath: string, signal?: AbortSignal): Promise<Duplex> {
     const run = this.#run;
+    const stream = await this.#openChannel(
+      run,
+      (session) => session.openStreamLocal(socketPath, signal),
+      (session, error) => this.#mapped(run, session, error),
+      signal,
+    );
+    run.lastFailure = null;
+    return stream;
+  }
+
+  /**
+   * A channel to `port` of `address`, a guest's, as `GuestSockets.open`
+   * describes. `Denied` with `reason: 'console_forwarding_refused'` when the
+   * host's sshd does not allow it.
+   */
+  openGuest(
+    address: string,
+    port: number,
+    signal?: AbortSignal,
+  ): Promise<Duplex> {
+    return this.#openChannel(
+      this.#run,
+      (session) =>
+        withDeadline(
+          GUEST_CONNECT_DEADLINE_MS,
+          guestUnreachable(),
+          signal,
+          (within) => session.openTcp(address, port, within),
+        ),
+      async (_session, error) => this.#guestFailure(error),
+      signal,
+    );
+  }
+
+  async #openChannel(
+    run: Run,
+    openOn: (session: SshSession) => Promise<Duplex>,
+    failureOf: (session: SshSession, error: unknown) => Promise<Error>,
+    signal?: AbortSignal,
+  ): Promise<Duplex> {
     this.#cancelIdle(run);
     run.reserved += 1;
     try {
@@ -147,8 +192,7 @@ export class SshConsoleSockets implements ConsoleSockets {
           },
         );
         try {
-          const stream = await session.openStreamLocal(socketPath, signal);
-          run.lastFailure = null;
+          const stream = await openOn(session);
           this.metrics.consoleSshChannel(this.hostId, 'opened');
           return this.#track(run, stream);
         } catch (error) {
@@ -161,7 +205,7 @@ export class SshConsoleSockets implements ConsoleSockets {
             this.#dropSession(run, session);
             continue;
           }
-          throw await this.#mapped(run, session, error);
+          throw await failureOf(session, error);
         }
       }
     } finally {
@@ -204,6 +248,28 @@ export class SshConsoleSockets implements ConsoleSockets {
     this.metrics.consoleSshChannel(this.hostId, 'failed');
     this.#logger.warn(`A console channel failed: ${rawErrorDetail(error)}`);
     return new LibvirtAdapterError('ConnectionLost');
+  }
+
+  /** OpenSSH answers a guest that does not accept the connection with reason 2. */
+  #guestFailure(error: unknown): LibvirtAdapterError {
+    if (error instanceof SshChannelRefusedError && isDefiniteRefusal(error)) {
+      this.metrics.consoleSshChannel(this.hostId, 'refused');
+      this.#logger.warn(
+        `The host refused the channel to a guest (SSH reason ${error.reason}).`,
+      );
+      return new LibvirtAdapterError(
+        'Denied',
+        undefined,
+        'console_forwarding_refused',
+      );
+    }
+    this.metrics.consoleSshChannel(this.hostId, 'failed');
+    // The deadline's own error.
+    if (error instanceof LibvirtAdapterError) return error;
+    this.#logger.debug(`A channel to a guest failed: ${rawErrorDetail(error)}`);
+    return error instanceof SshChannelRefusedError && error.reason === 2
+      ? guestUnreachable()
+      : new LibvirtAdapterError('ConnectionLost');
   }
 
   #sessionOf(run: Run, signal?: AbortSignal): Promise<SshSession> {

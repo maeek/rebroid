@@ -7,6 +7,7 @@ import { LibvirtConsoleService } from './console/libvirt-console.service';
 import type { HostId } from './contracts/libvirt-host';
 import { LibvirtMachineDefinitionService } from './definition/libvirt-machine-definition.service';
 import { LibvirtInventoryEvents } from './events/libvirt-inventory-events.service';
+import type { GuestSockets } from './guest/guest-sockets';
 import { LibvirtMachineInsightsService } from './insights/libvirt-machine-insights.service';
 import { LibvirtInventoryService } from './inventory/libvirt-inventory.service';
 import type { LibvirtHost } from './libvirt-host';
@@ -24,6 +25,8 @@ export interface DirectLibvirtOptions {
   hostId: HostId;
   transport: HostTransport;
   consoleSockets: ConsoleSockets;
+  /** Without it, RDP is unsupported. */
+  guestSockets?: GuestSockets;
   metrics: HostMetricsSink;
 }
 
@@ -32,6 +35,7 @@ export const createDirectLibvirt = ({
   hostId,
   transport,
   consoleSockets,
+  guestSockets,
   metrics,
 }: DirectLibvirtOptions): {
   host: LibvirtHost;
@@ -49,7 +53,12 @@ export const createDirectLibvirt = ({
     hostId,
     ports: {
       inventory: new LibvirtInventoryService(connection),
-      console: new LibvirtConsoleService(connection, state, consoleSockets),
+      console: new LibvirtConsoleService(
+        connection,
+        state,
+        consoleSockets,
+        guestSockets,
+      ),
       machineLifecycle: new LibvirtMachineLifecycleService(connection),
       machineDefinition: new LibvirtMachineDefinitionService(connection),
       machineInsights: new LibvirtMachineInsightsService(connection),

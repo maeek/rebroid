@@ -6,6 +6,7 @@ export * from './fake-daemon';
 export * from './fake-definition-xml';
 export * from './fake-domain-capabilities';
 export * from './fake-event-client';
+export * from './fake-guest';
 export * from './fake-libvirt';
 export * from './fake-sshd';
 export * from './in-memory-libvirt';

@@ -1,4 +1,5 @@
 export type { HostMetricsSink } from './connection/host-metrics';
+export { DirectGuestSockets, type GuestSockets } from './guest/guest-sockets';
 export type { LibvirtHost, LibvirtPorts } from './libvirt-host';
 export { createLocalLibvirt } from './local-libvirt';
 export { useAdapterLog } from './log';

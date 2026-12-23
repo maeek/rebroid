@@ -104,6 +104,23 @@ describe('every operation, from the caller to the adapter and back', () => {
     ]);
   });
 
+  it.each([null, '192.168.122.17'])(
+    'console.openRdp with the address %s',
+    async (address) => {
+      const stream = new PassThrough();
+      answer.mockReset().mockResolvedValue({ stream, transport: 'local' });
+      await expect(
+        remote.ports.console.openRdp(machine, 7, address),
+      ).resolves.toEqual({ stream, transport: 'agent' });
+      expect(answer.mock.calls[0][1]).toEqual([
+        machine,
+        7,
+        address,
+        expect.any(AbortSignal),
+      ]);
+    },
+  );
+
   it('storagePools.uploadVolume', async () => {
     answer.mockReset().mockResolvedValue(undefined);
     const pool = { hostId: 'h1', uuid: seed.pools[0].uuid };
@@ -132,6 +149,12 @@ describe('every operation, from the caller to the adapter and back', () => {
   it.each([
     new LibvirtAdapterError('InvalidState', 'The volume a.img exists.'),
     new LibvirtAdapterError('Timeout', undefined, 'host_busy'),
+    new LibvirtAdapterError('NotFound', undefined, 'guest_address_unknown'),
+    new LibvirtAdapterError(
+      'ConnectionLost',
+      undefined,
+      'guest_rdp_unreachable',
+    ),
     new MachineTuningInputError('empty_change', 'limits', 'Nothing to change.'),
   ])('fails as the adapter did: $message', async (error) => {
     answer.mockReset().mockRejectedValue(error);

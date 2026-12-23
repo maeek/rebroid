@@ -48,6 +48,27 @@ export const abortable = <T>(
     );
   });
 
+/**
+ * Runs `run` with a signal that aborts with `reason` once `deadlineMs` passed
+ * before it settled, and with `signal` at any time.
+ */
+export const withDeadline = async <T>(
+  deadlineMs: number,
+  reason: Error,
+  signal: AbortSignal | undefined,
+  run: (signal: AbortSignal) => Promise<T>,
+): Promise<T> => {
+  const deadline = new AbortController();
+  const timer = setTimeout(() => deadline.abort(reason), deadlineMs);
+  try {
+    return await run(
+      signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 /** Resolves after `ms`, or rejects with the signal's reason when it aborts first. */
 export const abortableSleep = (
   ms: number,

@@ -107,6 +107,13 @@ describe("connectSsh", () => {
         info: { socketPath: string },
       ) => void)
     | undefined;
+  let onTcp:
+    | ((
+        accept: () => Duplex,
+        reject: () => void,
+        info: { destIP: string; destPort: number },
+      ) => void)
+    | undefined;
 
   beforeEach(async () => {
     directory = mkdtempSync(join(tmpdir(), "libvirt-ssh-"));
@@ -121,6 +128,7 @@ describe("connectSsh", () => {
     authenticationAttempts = 0;
     onExec = undefined;
     onStreamLocal = undefined;
+    onTcp = undefined;
     daemon = ReplayDaemon.fromFixture("handshake-none");
     unixServer = createNetServer((socket) => {
       socket.pipe(daemon.duplex).pipe(socket);
@@ -171,6 +179,10 @@ describe("connectSsh", () => {
         connection.on("ready", () => {
           connection.on("openssh.streamlocal", (accept, reject, info) => {
             if (onStreamLocal) onStreamLocal(accept, reject, info);
+            else reject();
+          });
+          connection.on("tcpip", (accept, reject, info) => {
+            if (onTcp) onTcp(accept, reject, info);
             else reject();
           });
           connection.on("session", (acceptSession) => {
@@ -775,6 +787,95 @@ process.exit(1);
       } finally {
         await session.close();
       }
+    });
+
+    it("opens a channel to a TCP port as the server sees it, next to one to a socket", async () => {
+      const seen: object[] = [];
+      onStreamLocal = (accept) => {
+        accept();
+      };
+      onTcp = (accept, _reject, { destIP, destPort }) => {
+        seen.push({ destIP, destPort });
+        const channel = accept();
+        channel.pipe(channel);
+      };
+      const session = await openSshSession(target());
+      try {
+        const socket = await session.openStreamLocal("/run/vm.sock");
+        const stream = await session.openTcp("192.168.122.17", 3389);
+        stream.write("ping");
+        const [chunk] = (await once(stream, "data")) as [Buffer];
+        assert.equal(chunk.toString(), "ping");
+        assert.deepEqual(seen, [{ destIP: "192.168.122.17", destPort: 3389 }]);
+        stream.destroy();
+        assert.equal(socket.destroyed, false);
+      } finally {
+        await session.close();
+      }
+    });
+
+    it("rejects a refused TCP channel with SSH's reason", async () => {
+      onTcp = (_accept, reject) => reject();
+      const session = await openSshSession(target());
+      try {
+        await assert.rejects(
+          session.openTcp("192.168.122.17", 3389),
+          (error: unknown) =>
+            error instanceof SshChannelRefusedError && error.reason === 2,
+        );
+      } finally {
+        await session.close();
+      }
+    });
+
+    it("aborts a TCP channel before and after it opened", async () => {
+      let pendingAccept: (() => Duplex) | undefined;
+      onTcp = (accept) => {
+        pendingAccept = accept;
+      };
+      const session = await openSshSession(target());
+      try {
+        const early = new AbortController();
+        const reason = new Error("stop");
+        const opening = session.openTcp("192.168.122.17", 3389, early.signal);
+        setTimeout(() => early.abort(reason), 50);
+        await assert.rejects(opening, (error: unknown) => error === reason);
+        const late = pendingAccept?.();
+        assert.ok(late);
+        late.resume();
+        await once(late, "end");
+
+        onTcp = (accept) => {
+          accept();
+        };
+        const after = new AbortController();
+        const stream = await session.openTcp(
+          "192.168.122.17",
+          3389,
+          after.signal,
+        );
+        const closed = once(stream, "close");
+        after.abort();
+        await closed;
+      } finally {
+        await session.close();
+      }
+    });
+
+    it("ends TCP channels with the session and opens none afterwards", async () => {
+      onTcp = (accept) => {
+        accept();
+      };
+      const session = await openSshSession(target());
+      const stream = await session.openTcp("192.168.122.17", 3389);
+      await session.close();
+      assert.ok(stream.destroyed);
+      await assert.rejects(
+        session.openTcp("192.168.122.17", 3389),
+        (error: unknown) =>
+          error instanceof ConnectionClosedError &&
+          error.reason === "local-close",
+      );
     });
 
     it("refuses a server that does not know the channel type", async () => {

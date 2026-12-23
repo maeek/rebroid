@@ -112,6 +112,10 @@ export const createSshLibvirt = ({
     hostId,
     transport,
     consoleSockets: consoles,
+    guestSockets: {
+      transport: consoles.transport,
+      open: (guest, port, signal) => consoles.openGuest(guest, port, signal),
+    },
     metrics,
   });
   return {

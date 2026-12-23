@@ -1,9 +1,11 @@
 import {
+  DomainInterfaceAddressesSource,
   DomainXMLFlags,
   ErrorNumber,
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
-import { Readable } from 'node:stream';
+import { once } from 'node:events';
+import { PassThrough, Readable, type Duplex } from 'node:stream';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -19,6 +21,8 @@ import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostState } from '../contracts/libvirt-host';
 import type { HostCallFunction, HostCalls } from '../connection/host-call';
 import { parseUuid } from '../inventory/uuid';
+import { guestUnreachable } from '../guest/guest-sockets';
+import { FakeGuests } from '../testing/fake-guest';
 import { callOn, libvirtError } from '../testing/fake-libvirt';
 import { readConsoleFixture } from '../testing/read-fixture';
 import { readConsoleXml } from './console-xml';
@@ -564,6 +568,251 @@ describe('LibvirtConsoleService', () => {
       const reason = new Error('stop');
       await expect(
         service.openVnc(REF, 3, AbortSignal.abort(reason)),
+      ).rejects.toBe(reason);
+    });
+  });
+
+  describe('openRdp', () => {
+    const MAC = '52:54:00:00:00:01';
+    const LEASE = '192.168.122.17';
+    const ARP = '192.168.122.18';
+    const AGENT = '10.0.0.9';
+    const {
+      LEASE: leases,
+      ARP: arp,
+      AGENT: agent,
+    } = DomainInterfaceAddressesSource;
+
+    const guests = new FakeGuests();
+    const rdp = new LibvirtConsoleService(
+      calls as unknown as HostCalls,
+      () => connected as HostState,
+      new LocalConsoleSockets([qemuDir]),
+      guests,
+    );
+    let known: Partial<Record<number, { mac: string; address: string }[]>>;
+    const domainInterfaceAddresses = jest.fn(
+      async ({ source }: { source: number }) => {
+        const found = known[source];
+        if (!found) throw libvirtError(ErrorNumber.ERR_AGENT_UNRESPONSIVE);
+        return {
+          ifaces: found.map(({ mac, address }) => ({
+            name: 'vnet0',
+            hwaddr: mac.toUpperCase(),
+            addrs: [
+              {
+                type: address.includes(':') ? 1 : 0,
+                addr: address,
+                prefix: 24,
+              },
+            ],
+          })),
+        };
+      },
+    );
+    Object.assign(client, { domainInterfaceAddresses });
+    const at = (address: string, mac = MAC) => ({ mac, address });
+
+    beforeEach(() => {
+      known = {
+        [leases]: [at(LEASE)],
+        [arp]: [at(ARP)],
+        [agent]: [at(AGENT)],
+      };
+      client.domainGetXmlDesc.mockImplementation(async () => ({
+        xml: `<domain type='kvm' id='3'><name>vm</name><uuid>${UUID}</uuid><memory unit='KiB'>1024</memory><vcpu>1</vcpu><os><type>hvm</type></os><devices><interface type='network'><mac address='${MAC}'/><source network='default'/></interface></devices></domain>`,
+      }));
+    });
+    afterEach(() => guests.close());
+
+    const failureOf = (attempt: Promise<unknown>) =>
+      attempt.then(
+        () => 'opened',
+        (error: LibvirtAdapterError) => [error.kind, error.reason],
+      );
+
+    it('connects to the leased address on the RDP port and carries bytes', async () => {
+      for (const address of [LEASE, ARP, AGENT]) await guests.listen(address);
+      const { stream, transport } = await rdp.openRdp(REF, 3, null);
+      expect(transport).toBe('local');
+      expect(guests.tried).toEqual([`${LEASE}:3389`]);
+      stream.write('ping');
+      const [chunk] = (await once(stream, 'data')) as [Buffer];
+      expect(chunk.toString()).toBe('ping');
+      stream.destroy();
+    });
+
+    it('tries the next address when one does not answer, and three at most', async () => {
+      await guests.listen(AGENT);
+      (await rdp.openRdp(REF, 3, null)).stream.destroy();
+      expect(guests.tried).toEqual([
+        `${LEASE}:3389`,
+        `${ARP}:3389`,
+        `${AGENT}:3389`,
+      ]);
+
+      known[leases] = [at(LEASE), at('192.168.122.19')];
+      expect(await failureOf(rdp.openRdp(REF, 3, null))).toEqual([
+        'ConnectionLost',
+        'guest_rdp_unreachable',
+      ]);
+      expect(guests.tried).toHaveLength(6);
+    });
+
+    it('uses only a stored address when there is one', async () => {
+      await guests.listen(LEASE);
+      expect(await failureOf(rdp.openRdp(REF, 3, '10.9.9.9'))).toEqual([
+        'ConnectionLost',
+        'guest_rdp_unreachable',
+      ]);
+      expect(guests.tried).toEqual(['10.9.9.9:3389']);
+      expect(domainInterfaceAddresses).not.toHaveBeenCalled();
+    });
+
+    it.each(['127.0.0.1', '169.254.1.1', '::ffff:10.0.0.9', 'localhost'])(
+      'does not connect to %s, stored or reported',
+      async (address) => {
+        known = { [leases]: [at(address)] };
+        for (const stored of [address, null]) {
+          expect(await failureOf(rdp.openRdp(REF, 3, stored))).toEqual([
+            'NotFound',
+            'guest_address_unknown',
+          ]);
+        }
+        expect(guests.tried).toEqual([]);
+      },
+    );
+
+    it('ignores addresses that are not on the machine’s own interfaces', async () => {
+      known = { [agent]: [at('172.17.0.1', '02:42:00:00:00:01')] };
+      expect(await failureOf(rdp.openRdp(REF, 3, null))).toEqual([
+        'NotFound',
+        'guest_address_unknown',
+      ]);
+    });
+
+    it('waits for the guest agent on the slow lane, for a short time', async () => {
+      known = {};
+      await failureOf(rdp.openRdp(REF, 3, null));
+      expect(calls.call).toHaveBeenCalledWith(
+        expect.objectContaining({
+          lane: 'slow',
+          subject: UUID,
+          deadlineMs: 2_000,
+        }),
+        expect.any(Function),
+      );
+    });
+
+    it('is InvalidState for another run or a machine that is off, before it connects', async () => {
+      await guests.listen(LEASE);
+      expect(await failureOf(rdp.openRdp(REF, 2, null))).toEqual([
+        'InvalidState',
+        undefined,
+      ]);
+      domainId = -1;
+      expect(await failureOf(rdp.openRdp(REF, 3, LEASE))).toEqual([
+        'InvalidState',
+        undefined,
+      ]);
+      expect(guests.tried).toEqual([]);
+    });
+
+    it('closes the stream when the run changed while it connected', async () => {
+      let stream: Duplex | undefined;
+      const changing = new LibvirtConsoleService(
+        calls as unknown as HostCalls,
+        () => connected as HostState,
+        new LocalConsoleSockets([qemuDir]),
+        {
+          transport: 'local',
+          open: async () => {
+            domainId = 4;
+            return (stream = new PassThrough());
+          },
+        },
+      );
+      expect(await failureOf(changing.openRdp(REF, 3, null))).toEqual([
+        'InvalidState',
+        undefined,
+      ]);
+      expect(stream?.destroyed).toBe(true);
+    });
+
+    it('ends the search with an error that is not about the guest', async () => {
+      const open = jest.fn(() =>
+        Promise.reject(
+          new LibvirtAdapterError(
+            'Denied',
+            undefined,
+            'console_forwarding_refused',
+          ),
+        ),
+      );
+      const refusing = new LibvirtConsoleService(
+        calls as unknown as HostCalls,
+        () => connected as HostState,
+        new LocalConsoleSockets([qemuDir]),
+        { transport: 'ssh', open },
+      );
+      expect(await failureOf(refusing.openRdp(REF, 3, null))).toEqual([
+        'Denied',
+        'console_forwarding_refused',
+      ]);
+      expect(open).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives up after twelve seconds in all', async () => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+      try {
+        const slow = new LibvirtConsoleService(
+          calls as unknown as HostCalls,
+          () => connected as HostState,
+          new LocalConsoleSockets([qemuDir]),
+          {
+            transport: 'ssh',
+            open: (_address, _port, signal) =>
+              new Promise<Duplex>((_resolve, reject) => {
+                const timer = setTimeout(
+                  () => reject(guestUnreachable()),
+                  5_000,
+                );
+                signal?.addEventListener('abort', () => {
+                  clearTimeout(timer);
+                  reject(signal.reason);
+                });
+              }),
+          },
+        );
+        const outcome = failureOf(slow.openRdp(REF, 3, null));
+        const settled = jest.fn();
+        void outcome.then(settled);
+        await jest.advanceTimersByTimeAsync(11_999);
+        expect(settled).not.toHaveBeenCalled();
+        await jest.advanceTimersByTimeAsync(1);
+        expect(await outcome).toEqual([
+          'ConnectionLost',
+          'guest_rdp_unreachable',
+        ]);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('is Unsupported without a way to the guests', async () => {
+      expect(await failureOf(service.openRdp(REF, 3, LEASE))).toEqual([
+        'Unsupported',
+        undefined,
+      ]);
+    });
+
+    it('is NotFound for an unknown machine and rejects with the reason of an aborted signal', async () => {
+      expect(
+        await failureOf(rdp.openRdp({ ...REF, uuid: 'nope' }, 3, null)),
+      ).toEqual(['NotFound', undefined]);
+      const reason = new Error('stop');
+      await expect(
+        rdp.openRdp(REF, 3, null, AbortSignal.abort(reason)),
       ).rejects.toBe(reason);
     });
   });

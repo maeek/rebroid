@@ -1,20 +1,26 @@
-import { addAbortSignal, type Readable } from 'node:stream';
+import { addAbortSignal, type Duplex, type Readable } from 'node:stream';
 import {
   DomainXMLFlags,
   type LibvirtClient,
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
+import { withDeadline } from '../connection/abortable';
+import { findRdpAddresses } from '../guest/find-rdp-addresses';
+import { isGuestAddress } from '../guest/guest-address';
+import { guestUnreachable, type GuestSockets } from '../guest/guest-sockets';
 import { adapterLogger } from '../log';
 import type { HostCalls } from '../connection/host-call';
 import { libvirtErrorKind } from '../connection/error-mapping';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
-import type {
-  LibvirtConsolePort,
-  ConsoleSetupResult,
-  MachineConsoleInfo,
-  MachineRun,
-  MachineScreenshot,
-  OpenedVnc,
+import {
+  RDP_PORT,
+  type LibvirtConsolePort,
+  type ConsoleSetupResult,
+  type MachineConsoleInfo,
+  type MachineRun,
+  type MachineScreenshot,
+  type OpenedRdp,
+  type OpenedVnc,
 } from '../contracts/libvirt-console.port';
 import type {
   HostInfo,
@@ -33,6 +39,10 @@ import { readConsoleXml, type ConsoleXmlFacts } from './console-xml';
 import { MAX_PICTURE_BYTES, previewOf } from './screen-picture';
 
 const logger = adapterLogger('LibvirtConsole');
+
+/** How many addresses of a guest are tried, one after another, and for how long in all. */
+const MAX_GUEST_ADDRESSES = 3;
+const GUEST_SEARCH_DEADLINE_MS = 12_000;
 
 /** What one read learned about a machine's run and definition. */
 interface ConsoleRead {
@@ -79,6 +89,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     private readonly host: HostCalls,
     private readonly hostState: () => HostState,
     private readonly sockets: ConsoleSockets,
+    private readonly guestSockets?: GuestSockets,
   ) {}
 
   async getConsoleInfo(
@@ -257,6 +268,72 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     }
     await authenticateVnc(stream, vnc.password, ref.hostId, signal);
     return { stream, transport: this.sockets.transport };
+  }
+
+  async openRdp(
+    ref: MachineRef,
+    runId: number,
+    address: string | null,
+    signal?: AbortSignal,
+  ): Promise<OpenedRdp> {
+    const sockets = this.guestSockets;
+    if (!sockets) throw new LibvirtAdapterError('Unsupported');
+    const uuid = uuidBytes(ref.uuid);
+    await this.confirmRun(ref, uuid, runId, signal);
+    const addresses =
+      address === null
+        ? await findRdpAddresses(this.host, ref, signal)
+        : [address].filter(isGuestAddress);
+    if (addresses.length === 0) {
+      throw new LibvirtAdapterError(
+        'NotFound',
+        undefined,
+        'guest_address_unknown',
+      );
+    }
+    const stream = await this.openGuest(
+      sockets,
+      addresses.slice(0, MAX_GUEST_ADDRESSES),
+      signal,
+    );
+    // The guest can end the connection before the caller listens to it.
+    stream.on('error', () => undefined);
+    try {
+      // The address could belong to another machine by now: confirm this run still has it.
+      await this.confirmRun(ref, uuid, runId, signal);
+    } catch (error) {
+      stream.destroy();
+      throw error;
+    }
+    if (stream.destroyed) throw guestUnreachable();
+    return { stream, transport: sockets.transport };
+  }
+
+  /** The first of `addresses` that answers on the RDP port. */
+  private openGuest(
+    sockets: GuestSockets,
+    addresses: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<Duplex> {
+    return withDeadline(
+      GUEST_SEARCH_DEADLINE_MS,
+      guestUnreachable(),
+      signal,
+      async (within) => {
+        for (const address of addresses) {
+          try {
+            return await sockets.open(address, RDP_PORT, within);
+          } catch (error) {
+            signal?.throwIfAborted();
+            const next =
+              error instanceof LibvirtAdapterError &&
+              error.reason === 'guest_rdp_unreachable';
+            if (!next) throw error;
+          }
+        }
+        throw guestUnreachable();
+      },
+    );
   }
 
   private async confirmRun(

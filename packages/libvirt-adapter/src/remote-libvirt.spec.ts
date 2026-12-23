@@ -441,6 +441,10 @@ describe('a call', () => {
       expect(await failureOf(console.openVnc(ref, 1))).toStrictEqual(
         new LibvirtAdapterError(read),
       );
+      // An agent from before RDP does not know the operation: `unsupported`.
+      expect(await failureOf(console.openRdp(ref, 1, null))).toStrictEqual(
+        new LibvirtAdapterError(read),
+      );
       expect(await failureOf(machineLifecycle.start(ref))).toStrictEqual(
         new LibvirtAdapterError(change),
       );

@@ -3,6 +3,7 @@ import { Duplex } from "node:stream";
 import {
   type Channel,
   Client,
+  type ClientCallback,
   type ClientChannel,
   type ServerHostKeyAlgorithm,
   utils,
@@ -134,8 +135,8 @@ export async function connectSsh(
  * Opens an SSH session to the host without running a command, with the
  * checks `connectSsh` makes: the pinned host key, the key algorithms,
  * keepalive probes, `timeout` and `signal`. Channels are opened on the
- * session with `openStreamLocal`. Failures reject as `connectSsh`'s do,
- * except that none involves a remote command.
+ * session with `openStreamLocal` and `openTcp`. Failures reject as
+ * `connectSsh`'s do, except that none involves a remote command.
  */
 export async function openSshSession(
   target: SshTarget,
@@ -153,7 +154,7 @@ export async function openSshSession(
 /** `timeout` and `signal` limit the connection attempt only. */
 export type SshSessionOptions = AttemptOptions;
 
-/** One SSH connection to a host that carries channels to Unix sockets. */
+/** One SSH connection to a host that carries channels to Unix sockets and TCP ports. */
 export interface SshSession {
   /**
    * Opens a `direct-streamlocal@openssh.com` channel to the Unix socket at
@@ -164,6 +165,11 @@ export interface SshSession {
    * afterwards destroys the channel. Destroying the Duplex closes the channel.
    */
   openStreamLocal(socketPath: string, signal?: AbortSignal): Promise<Duplex>;
+  /**
+   * Opens a `direct-tcpip` channel: the server connects to `port` of `host`,
+   * as it sees them. It settles, fails and aborts as `openStreamLocal` does.
+   */
+  openTcp(host: string, port: number, signal?: AbortSignal): Promise<Duplex>;
   /** Resolves when the SSH connection has ended, however it ended. */
   readonly closed: Promise<void>;
   /** Closes every channel and the SSH connection; resolves once it has ended. */
@@ -581,6 +587,24 @@ class OpenSshSession implements SshSession {
   }
 
   openStreamLocal(socketPath: string, signal?: AbortSignal): Promise<Duplex> {
+    return this.#open(
+      (done) => this.#ssh.openssh_forwardOutStreamLocal(socketPath, done),
+      signal,
+    );
+  }
+
+  openTcp(host: string, port: number, signal?: AbortSignal): Promise<Duplex> {
+    return this.#open(
+      // The first pair names where the connection came from: nowhere, here.
+      (done) => this.#ssh.forwardOut("127.0.0.1", 0, host, port, done),
+      signal,
+    );
+  }
+
+  #open(
+    request: (done: ClientCallback) => void,
+    signal: AbortSignal | undefined,
+  ): Promise<Duplex> {
     return new Promise((resolve, reject) => {
       if (signal?.aborted) {
         reject(signal.reason);
@@ -599,27 +623,24 @@ class OpenSshSession implements SshSession {
       };
       signal?.addEventListener("abort", onAbort, { once: true });
       try {
-        this.#ssh.openssh_forwardOutStreamLocal(
-          socketPath,
-          (error, channel) => {
-            if (error) {
-              signal?.removeEventListener("abort", onAbort);
-              reject(this.#openError(error));
-              return;
-            }
-            if (aborted) {
-              channel.destroy();
-              return;
-            }
-            opened = new StreamLocalDuplex(channel);
-            this.#channels.add(opened);
-            opened.once("close", () => {
-              if (opened) this.#channels.delete(opened);
-              signal?.removeEventListener("abort", onAbort);
-            });
-            resolve(opened);
-          },
-        );
+        request((error, channel) => {
+          if (error) {
+            signal?.removeEventListener("abort", onAbort);
+            reject(this.#openError(error));
+            return;
+          }
+          if (aborted) {
+            channel.destroy();
+            return;
+          }
+          opened = new ForwardedDuplex(channel);
+          this.#channels.add(opened);
+          opened.once("close", () => {
+            if (opened) this.#channels.delete(opened);
+            signal?.removeEventListener("abort", onAbort);
+          });
+          resolve(opened);
+        });
       } catch (error) {
         signal?.removeEventListener("abort", onAbort);
         reject(
@@ -674,12 +695,12 @@ class OpenSshSession implements SshSession {
 }
 
 /**
- * A channel to a Unix socket as a Duplex. It ends when the peer closes the
+ * A channel to a socket on the host as a Duplex. It ends when the peer closes the
  * channel or the SSH connection ends, and destroying it closes the channel.
  * ssh2's own channel only closes once the peer answers, and not at all when
  * the connection is lost, so this one settles by itself.
  */
-class StreamLocalDuplex extends Duplex {
+class ForwardedDuplex extends Duplex {
   readonly #channel: ClientChannel;
 
   constructor(channel: ClientChannel) {

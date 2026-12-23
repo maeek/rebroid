@@ -1,4 +1,4 @@
-import { Readable } from 'node:stream';
+import { PassThrough, Readable } from 'node:stream';
 import { upstreamInitHandshake } from '@rebroid/rfb';
 import { createFakeRfbServer } from '@rebroid/rfb/testing';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
@@ -569,6 +569,49 @@ describe('the in-memory fake: console scripting', () => {
     await fake.lifecyclePort.start(ref);
     const runId = (await fake.consolePort.getConsoleInfo(ref)).runId as number;
     expect((await fake.consolePort.openVnc(ref, runId)).stream).toBe(own);
+  });
+
+  it('opens RDP at the best address of the guest, or at the one it is given', async () => {
+    const { fake, uuid, ref } = fixture();
+    const asked: string[] = [];
+    fake.useRdpEndpoints(({ address }) => {
+      asked.push(address);
+      return new PassThrough();
+    });
+    await fake.lifecyclePort.start(ref);
+    const runId = (await fake.consolePort.getRun(ref))?.runId as number;
+    await expect(
+      fake.consolePort.openRdp(ref, runId, null),
+    ).rejects.toMatchObject({
+      kind: 'NotFound',
+      reason: 'guest_address_unknown',
+    });
+
+    fake.setGuestAddresses('h1', uuid, ['fd00::17', '192.168.122.17']);
+    const opened = await fake.consolePort.openRdp(ref, runId, null);
+    expect(opened.transport).toBe('local');
+    opened.stream.destroy();
+    (await fake.consolePort.openRdp(ref, runId, '10.0.0.9')).stream.destroy();
+    expect(asked).toEqual(['192.168.122.17', '10.0.0.9']);
+    await expect(
+      fake.consolePort.openRdp(ref, runId + 1, null),
+    ).rejects.toMatchObject({ kind: 'InvalidState' });
+  });
+
+  it('refuses RDP on an SSH host without counting it as refused VNC', async () => {
+    const fake = new InMemoryLibvirt([{ id: 's1', kind: 'ssh' }]);
+    const uuid = fake.defineMachine('s1', { name: 'vm' });
+    const ref = { hostId: 's1', uuid };
+    await fake.lifecyclePort.start(ref);
+    const runId = (await fake.consolePort.getRun(ref))?.runId as number;
+    fake.refuseConsoleForwarding('s1');
+    await expect(
+      fake.consolePort.openRdp(ref, runId, '10.0.0.9'),
+    ).rejects.toMatchObject({
+      kind: 'Denied',
+      reason: 'console_forwarding_refused',
+    });
+    expect(fake.consoleStatus('s1').lastFailure).toBeNull();
   });
 
   it('fails and holds console calls like the others', async () => {

@@ -150,6 +150,7 @@ describe('openConsoleSession', () => {
   };
   const session = (): SshSession => ({
     openStreamLocal: jest.fn(),
+    openTcp: jest.fn(),
     close: jest.fn(async () => undefined),
     closed: new Promise<void>(() => undefined),
   });

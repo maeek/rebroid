@@ -27,6 +27,8 @@ const safeMessages: Readonly<Record<LibvirtErrorKind, string>> = {
 const reasonMessages: Partial<Record<LibvirtErrorReason, string>> = {
   host_busy: 'The request waited for other work on the host and was not run.',
   console_forwarding_refused: 'The host does not allow console forwarding.',
+  guest_address_unknown: 'The address of the machine is not known.',
+  guest_rdp_unreachable: 'The machine does not answer on the RDP port.',
 };
 
 /** What every libvirt operation of the adapter throws. The message is safe to show. */
@@ -48,7 +50,10 @@ export class LibvirtAdapterError extends Error {
  * `host_busy` (`Timeout`): the call waited for other work until its deadline
  * and was never sent. `console_auth_unsupported` (`Unsupported`): the machine's VNC server asks for a security type other
  * than None or VNC Authentication. `console_forwarding_refused` (`Denied`):
- * the SSH host does not let the console channel open. `insufficient_space` (`InvalidState`): the
+ * the SSH host does not let the console channel open. `guest_address_unknown`
+ * (`NotFound`): the host knows no usable address of the machine.
+ * `guest_rdp_unreachable` (`ConnectionLost`): the machine does not answer on
+ * the RDP port. `insufficient_space` (`InvalidState`): the
  * pool has less free space than an upload needs. `volume_exists`
  * (`InvalidState`): the pool already has a volume of that name.
  * `machine_exists` (`InvalidState`): the host already has a machine of that
@@ -58,6 +63,8 @@ export type LibvirtErrorReason =
   | 'host_busy'
   | 'console_auth_unsupported'
   | 'console_forwarding_refused'
+  | 'guest_address_unknown'
+  | 'guest_rdp_unreachable'
   | 'insufficient_space'
   | 'volume_exists'
   | 'machine_exists'

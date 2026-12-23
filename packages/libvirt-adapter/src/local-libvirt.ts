@@ -6,6 +6,7 @@ import {
 import { LocalConsoleSockets } from './console/console-sockets';
 import type { HostId } from './contracts/libvirt-host';
 import { createDirectLibvirt } from './direct-libvirt';
+import type { GuestSockets } from './guest/guest-sockets';
 import type { LibvirtHost } from './libvirt-host';
 
 /** The libvirt daemon of the machine this process runs on. */
@@ -15,6 +16,8 @@ export const createLocalLibvirt = (options: {
   socketDir: string;
   /** Where the daemon's VNC sockets can be reached, at the same paths. */
   consoleSocketDirs: readonly string[];
+  /** How the daemon's guests are reached. Without it, RDP is unsupported. */
+  guestSockets?: GuestSockets;
   metrics?: HostMetricsSink;
   /** Tests only: replaces the socket in `socketDir`. */
   transport?: HostTransport;
@@ -23,5 +26,6 @@ export const createLocalLibvirt = (options: {
     hostId: options.hostId,
     transport: options.transport ?? new LocalSocketTransport(options.socketDir),
     consoleSockets: new LocalConsoleSockets(options.consoleSocketDirs),
+    guestSockets: options.guestSockets,
     metrics: options.metrics ?? noHostMetrics,
   }).host;

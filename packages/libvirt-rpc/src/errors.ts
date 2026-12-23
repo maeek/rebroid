@@ -146,12 +146,12 @@ export class SshAuthenticationError extends Error {
 }
 
 /**
- * The SSH server refused to open a channel to a Unix socket, for instance
- * because `port-forwarding` is missing from the key's `authorized_keys`
- * options or `sshd_config` forbids stream-local forwarding. `reason` is the
- * RFC 4254 reason code: 1 administratively prohibited, 2 connect failed
- * (the socket is missing or refuses the connection), 3 unknown channel
- * type, 4 resource shortage. The server's own description is dropped.
+ * The SSH server refused to open a channel to a Unix socket or a TCP port,
+ * for instance because `port-forwarding` is missing from the key's
+ * `authorized_keys` options or `sshd_config` forbids the forwarding. `reason`
+ * is the RFC 4254 reason code: 1 administratively prohibited, 2 connect failed
+ * (the target is missing or refuses the connection), 3 unknown channel type,
+ * 4 resource shortage. The server's own description is dropped.
  */
 export class SshChannelRefusedError extends Error {
   override name = "SshChannelRefusedError";

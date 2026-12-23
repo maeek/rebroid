@@ -1,9 +1,7 @@
 import {
   DomainGuestInfoTypes,
-  DomainInterfaceAddressesSource,
   DomainMessageType,
   DomainXMLFlags,
-  ErrorNumber,
   type LibvirtClient,
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
@@ -12,7 +10,6 @@ import { adapterLogger } from '../log';
 import type { HostCalls } from '../connection/host-call';
 import type { MachineRef } from '../contracts/libvirt-host';
 import type {
-  GuestAddressReport,
   GuestAddressSource,
   LibvirtMachineInsightsPort,
   MachineCompatibility,
@@ -27,8 +24,6 @@ import { domainHandle } from '../inventory/handles';
 import {
   READ_CONCURRENCY,
   findMachine,
-  hasCode,
-  optionalRead,
   speculative,
   together,
   xmlReader,
@@ -38,36 +33,21 @@ import { domainCapabilityArgs } from '../xml/domain-capabilities';
 import { readDefinitionXml } from '../xml/machine-definition-xml';
 import { compatibilityOf } from './compatibility';
 import { pendingChangesOf } from './definition-drift';
-import { guestFactsOf, guestInterfacesOf } from './guest-info';
+import { readGuestAddresses } from './guest-address-reports';
+import { guestFactsOf } from './guest-info';
 import {
   MEMORY_STAT_COUNT,
   diskErrorOf,
   memoryHealthOf,
   messagesOf,
 } from './health';
+import { optionalAnswer } from './optional-answer';
 
 const logger = adapterLogger('LibvirtMachineInsights');
 
-/** Errors that mean the host cannot answer this question, not that the call failed. */
-const unavailableCodes: ReadonlySet<number> = new Set([
-  ErrorNumber.ERR_NO_SUPPORT,
-  ErrorNumber.ERR_OPERATION_INVALID,
-  ErrorNumber.ERR_ARGUMENT_UNSUPPORTED,
-  ErrorNumber.ERR_OPERATION_UNSUPPORTED,
-  ErrorNumber.ERR_AGENT_UNRESPONSIVE,
-  ErrorNumber.ERR_OPERATION_FAILED,
-  ErrorNumber.ERR_INVALID_ARG,
-]);
-
-const optional = optionalRead(hasCode(unavailableCodes));
-
 const parsed = xmlReader(logger, "A machine's XML could not be read.");
 
-const addressSources: readonly [GuestAddressSource, number][] = [
-  ['agent', DomainInterfaceAddressesSource.AGENT],
-  ['lease', DomainInterfaceAddressesSource.LEASE],
-  ['arp', DomainInterfaceAddressesSource.ARP],
-];
+const addressSources: readonly GuestAddressSource[] = ['agent', 'lease', 'arp'];
 
 const messageKinds: readonly [MachineHealthMessage['kind'], number][] = [
   ['tainting', DomainMessageType.TAINTING],
@@ -167,7 +147,7 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
         const { devices } = parsed(() => readDefinitionXml(xml));
         const [errors, disks, stats, messages, both] = await together([
           running
-            ? optional(() =>
+            ? optionalAnswer(() =>
                 slow((on, signal) =>
                   on.domainGetDiskErrors(
                     { dom, maxerrors: 64, flags: 0 },
@@ -188,7 +168,7 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
               info:
                 fields.sourceType === 'none'
                   ? null
-                  : await optional(() =>
+                  : await optionalAnswer(() =>
                       slow((on, signal) =>
                         on.domainGetBlockInfo(
                           { dom, path: target, flags: 0 },
@@ -199,7 +179,7 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
             }),
           ),
           running
-            ? optional(() =>
+            ? optionalAnswer(() =>
                 slow((on, signal) =>
                   on.domainMemoryStats(
                     { dom, maxStats: MEMORY_STAT_COUNT, flags: 0 },
@@ -210,7 +190,7 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
             : null,
           together(
             messageKinds.map(async ([kind, flag]) => {
-              const read = await optional(() =>
+              const read = await optionalAnswer(() =>
                 client.domainGetMessages({ dom, flags: flag }, options),
               );
               return messagesOf(kind, read?.msgs ?? []);
@@ -273,7 +253,7 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
         if (!running) return empty;
         const types = DomainGuestInfoTypes;
         const [info, addresses] = await together([
-          optional(() =>
+          optionalAnswer(() =>
             slow((on, signal) =>
               on.domainGetGuestInfo(
                 {
@@ -290,22 +270,12 @@ export class LibvirtMachineInsightsService implements LibvirtMachineInsightsPort
             ),
           ),
           together(
-            addressSources.map(
-              async ([source, code]): Promise<GuestAddressReport> => {
-                const args = { dom, source: code, flags: 0 };
-                const read = await optional(() =>
-                  source === 'agent'
-                    ? slow((on, signal) =>
-                        on.domainInterfaceAddresses(args, { signal }),
-                      )
-                    : client.domainInterfaceAddresses(args, options),
-                );
-                return {
-                  source,
-                  status: read ? 'ok' : 'unavailable',
-                  interfaces: read ? guestInterfacesOf(read.ifaces) : [],
-                };
-              },
+            addressSources.map((source) =>
+              source === 'agent'
+                ? slow((on, signal) =>
+                    readGuestAddresses(on, dom, source, signal),
+                  )
+                : readGuestAddresses(client, dom, source, callSignal),
             ),
           ),
         ]);
