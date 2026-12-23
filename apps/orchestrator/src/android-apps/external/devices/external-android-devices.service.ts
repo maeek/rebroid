@@ -14,6 +14,11 @@ import {
   type ExternalWirelessPairing,
   type ExternalDeviceVerificationProof,
 } from '@rebroid/core/android/android-device';
+import type {
+  ExternalDeviceAvailability,
+  ExternalTcpCheck,
+  RegisterExternalDevice,
+} from '@rebroid/core/contracts/external-devices';
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
@@ -23,10 +28,6 @@ import {
   forgottenTrust,
   isTrustedExternalDevice,
 } from './external-device-trust';
-import type {
-  ExternalDeviceAvailabilityDto,
-  ExternalDeviceTcpCheckDto,
-} from './external-android-device.dto';
 import { openDeviceQuotaError } from '../../common/services/open-device-quota';
 import {
   OPEN_MACHINE_LEDGER,
@@ -50,11 +51,6 @@ import { ExternalDeviceRememberedVerification } from './external-device-remember
 import { ExternalDevicesRepository } from './external-devices.repository';
 
 export type { ExternalDeviceActor } from './external-device-permissions';
-
-type RegisterExternalDevice = { name: string } & (
-  | { transport: 'tcp'; endpoint: string }
-  | { transport: 'usb'; candidateId: string }
-);
 
 const endpointForbidden = () =>
   new BadRequestException({
@@ -93,7 +89,7 @@ export class ExternalAndroidDevicesService implements ExternalDeviceInventoryPor
     @Optional() private readonly metrics?: MetricsService,
   ) {}
 
-  async availability(): Promise<ExternalDeviceAvailabilityDto> {
+  async availability(): Promise<ExternalDeviceAvailability> {
     if (!this.broker.enabled)
       return { enabled: false, status: 'not_configured' };
     if (!this.policy.isEnabled())
@@ -179,7 +175,7 @@ export class ExternalAndroidDevicesService implements ExternalDeviceInventoryPor
   async checkTcpEndpoint(
     endpoint: string,
     actor: ExternalDeviceActor,
-  ): Promise<ExternalDeviceTcpCheckDto> {
+  ): Promise<ExternalTcpCheck> {
     requireEnrollment(actor);
     this.policy.assertEnabled();
     if (!(await this.policy.isApprovedTcpEndpoint(endpoint)))

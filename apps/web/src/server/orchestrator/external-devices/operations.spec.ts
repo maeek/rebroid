@@ -128,6 +128,24 @@ describe('inventory and enrollment', () => {
     })
   })
 
+  it('sends names and addresses without the spaces around them', async () => {
+    const endpoint = '192.168.1.20:5555'
+    await registerExternalDevice(() =>
+      Promise.resolve({ name: ' Pixel ', transport: 'tcp', endpoint: ` ${endpoint} ` })
+    )
+    expect(mocks.client.register).toHaveBeenCalledWith({ name: 'Pixel', transport: 'tcp', endpoint }, expect.anything())
+    await checkExternalTcpEndpoint(() => Promise.resolve({ endpoint: ` ${endpoint} ` }))
+    expect(mocks.client.checkTcp).toHaveBeenCalledWith(endpoint, expect.anything())
+    await operate({ action: 'connect', endpoint: ` ${endpoint} ` })
+    expect(mocks.client.command).toHaveBeenCalledWith(
+      id,
+      'connect',
+      expect.anything(),
+      { maxOpenApps: 2, maxSessionSeconds: null },
+      endpoint
+    )
+  })
+
   it('registers TCP devices with an audit record and keeps USB registration for administrators', async () => {
     const tcp = { name: 'Pixel', transport: 'tcp', endpoint: '192.168.1.20:5555' }
     await expect(registerExternalDevice(() => Promise.resolve(tcp))).resolves.toBe(device)
@@ -147,6 +165,14 @@ describe('device operations', () => {
   it('rejects unknown actions and malformed device ids', async () => {
     await expect(rejection(operate({ action: 'explode' }))).resolves.toMatchObject({ code: 'validation' })
     await expect(rejection(operate({ action: 'refresh' }, 'device'))).resolves.toMatchObject({ code: 'validation' })
+    for (const input of [
+      { action: 'refresh', attachmentId },
+      { action: 'verify', proof: 'physical' },
+      { action: 'instructions', attemptId: attachmentId, proof: 'physical' },
+      { action: 'viewer', attachmentId, grants: ['control'] },
+      { action: 'connect', endpoint: 'phone' }
+    ])
+      await expect(rejection(operate(input))).resolves.toMatchObject({ code: 'validation' })
   })
 
   it('opens the viewer and runs viewer tools on the attachment', async () => {

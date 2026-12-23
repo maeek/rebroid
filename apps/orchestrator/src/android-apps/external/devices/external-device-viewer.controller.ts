@@ -9,109 +9,19 @@ import {
   ParseUUIDPipe,
   Post,
 } from '@nestjs/common';
+import { ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
-  ApiBody,
-  ApiHeader,
-  ApiOkResponse,
-  ApiProperty,
-  ApiPropertyOptional,
-  ApiTags,
-} from '@nestjs/swagger';
-import {
-  externalDesktopModes,
-  externalViewerDisplays,
-  type ExternalDesktopMode,
-  type ExternalViewerDisplay,
-} from '@rebroid/core/android/android-device';
-import { z } from 'zod';
+  externalDeviceDesktopModeSchema,
+  externalDeviceLogcatSchema,
+  externalDeviceScreenshotSchema,
+  externalViewerSessionSchema,
+  externalViewerTargetSchema,
+  openExternalViewerSchema,
+} from '@rebroid/core/contracts/external-devices';
+import { ApiCheckedBody } from './external-android-device.dto';
 import { externalDeviceUser } from './external-device-actor';
 import { ExternalDeviceViewerService } from './external-device-viewer.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
-
-const grants = ['control', 'clipboard', 'screenshot'] as const;
-const viewerInput = z.strictObject({
-  attachmentId: z.uuid(),
-  grants: z.array(z.enum(grants)).max(grants.length),
-  display: z.enum(externalViewerDisplays).optional(),
-});
-
-class ExternalViewerTargetDto {
-  @ApiProperty({ format: 'uuid' }) deviceId!: string;
-  @ApiProperty() ownerUserId!: string;
-  @ApiProperty({ format: 'uuid' }) attachmentId!: string;
-}
-
-class ExternalViewerInputDto {
-  @ApiProperty({ format: 'uuid' }) attachmentId!: string;
-  @ApiProperty({ enum: grants, isArray: true }) grants!: string[];
-  @ApiPropertyOptional({ enum: externalViewerDisplays, default: 'phone' })
-  display?: ExternalViewerDisplay;
-}
-
-class ExternalViewerDisplaySizeDto {
-  @ApiProperty({ type: 'integer' }) width!: number;
-  @ApiProperty({ type: 'integer' }) height!: number;
-  @ApiProperty({ type: 'integer' }) dpi!: number;
-}
-
-class ExternalViewerSessionDto {
-  @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty() viewerPath!: string;
-  @ApiProperty() audioSupported!: boolean;
-  @ApiProperty({ enum: externalViewerDisplays })
-  display!: ExternalViewerDisplay;
-  @ApiPropertyOptional({ type: ExternalViewerDisplaySizeDto })
-  displaySize?: ExternalViewerDisplaySizeDto;
-}
-
-class ExternalViewerScreenshotDto {
-  @ApiProperty() pngBase64!: string;
-}
-
-class ExternalDesktopModeDto {
-  @ApiProperty({ format: 'date-time' }) checkedAt!: string;
-  @ApiProperty() manufacturer!: string;
-  @ApiProperty() model!: string;
-  @ApiProperty() androidRelease!: string;
-  @ApiProperty() sdk!: string;
-  @ApiProperty({ description: 'Empty when the device does not report it.' })
-  oneUi!: string;
-  @ApiProperty({
-    type: [String],
-    description: 'DeX components the device lists. Reported only.',
-  })
-  dexPackages!: string[];
-  @ApiProperty({ description: 'Whether the device can show a second display.' })
-  virtualDisplays!: boolean;
-  @ApiProperty({ enum: externalDesktopModes, nullable: true })
-  desktopMode!: ExternalDesktopMode | null;
-  @ApiProperty({
-    enum: externalDesktopModes,
-    nullable: true,
-    description: 'Recorded by the broker when the attachment was verified.',
-  })
-  attachmentDesktopMode!: ExternalDesktopMode | null;
-  @ApiProperty({
-    enum: externalDesktopModes,
-    nullable: true,
-    description: 'Stored by the console for the current connection.',
-  })
-  recordedDesktopMode!: ExternalDesktopMode | null;
-  @ApiProperty({
-    description: 'Recorded by the broker when the attachment was verified.',
-  })
-  attachmentVirtualDisplays!: boolean;
-  @ApiProperty({
-    description: 'Stored by the console for the current connection.',
-  })
-  recordedVirtualDisplays!: boolean;
-  @ApiProperty({ type: String, nullable: true }) reason!: string | null;
-}
-
-class ExternalViewerLogcatDto {
-  @ApiProperty({ format: 'date-time' }) collectedAt!: string;
-  @ApiProperty() output!: string;
-}
 
 const ownerFrom = externalDeviceUser;
 
@@ -125,7 +35,7 @@ export class ExternalDeviceViewerController {
   constructor(private readonly viewer: ExternalDeviceViewerService) {}
 
   @Get('attachments/:attachmentId')
-  @ApiOkResponse({ type: ExternalViewerTargetDto })
+  @ApiOkResponse({ standardSchema: externalViewerTargetSchema })
   target(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
@@ -143,8 +53,8 @@ export class ExternalDeviceViewerController {
 
   @Post('viewer')
   @HttpCode(200)
-  @ApiBody({ type: ExternalViewerInputDto })
-  @ApiOkResponse({ type: ExternalViewerSessionDto })
+  @ApiCheckedBody(openExternalViewerSchema)
+  @ApiOkResponse({ standardSchema: externalViewerSessionSchema })
   open(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: unknown,
@@ -152,7 +62,7 @@ export class ExternalDeviceViewerController {
     @Headers('x-rebroid-device-use') canUse?: string,
     @Headers('x-rebroid-device-admin') administrator?: string,
   ) {
-    const input = viewerInput.safeParse(body);
+    const input = openExternalViewerSchema.safeParse(body);
     if (!input.success)
       throw new BadRequestException('A verified attachment is required.');
     return this.viewer.open(
@@ -166,7 +76,7 @@ export class ExternalDeviceViewerController {
   }
 
   @Get('attachments/:attachmentId/screenshot')
-  @ApiOkResponse({ type: ExternalViewerScreenshotDto })
+  @ApiOkResponse({ standardSchema: externalDeviceScreenshotSchema })
   screenshot(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
@@ -184,7 +94,7 @@ export class ExternalDeviceViewerController {
   }
 
   @Get('attachments/:attachmentId/desktop-mode')
-  @ApiOkResponse({ type: ExternalDesktopModeDto })
+  @ApiOkResponse({ standardSchema: externalDeviceDesktopModeSchema })
   desktopMode(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
@@ -201,7 +111,7 @@ export class ExternalDeviceViewerController {
   }
 
   @Get('attachments/:attachmentId/logcat')
-  @ApiOkResponse({ type: ExternalViewerLogcatDto })
+  @ApiOkResponse({ standardSchema: externalDeviceLogcatSchema })
   logcat(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('attachmentId', ParseUUIDPipe) attachmentId: string,

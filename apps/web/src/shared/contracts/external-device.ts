@@ -1,18 +1,23 @@
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+import type { ExternalViewerSession } from '@rebroid/core/contracts/external-devices'
+
+export type {
+  ExternalAdbTcpPolicy as ExternalTcpPolicy,
+  ExternalDeviceTrustPolicy
+} from '@rebroid/core/android/android-device'
+export type {
+  ExternalDevice,
+  ExternalDeviceAvailability,
+  ExternalDeviceDesktopMode,
+  ExternalDeviceLogcat,
+  ExternalDeviceScreenshot,
+  ExternalTcpCheck,
+  ExternalUsbCandidate,
+  ExternalVerificationInstructions,
+  ExternalViewerSession,
+  ExternalViewerTarget
+} from '@rebroid/core/contracts/external-devices'
 
 export const externalDeviceBffPath = '/api/bff/devices/external'
-export type ExternalDevice = OrchestratorApiSchemas['ExternalAndroidDeviceDto']
-export type ExternalDeviceAvailability = OrchestratorApiSchemas['ExternalDeviceAvailabilityDto']
-export type ExternalUsbCandidate = OrchestratorApiSchemas['ExternalDeviceCandidateDto']
-export type ExternalTcpCheck = OrchestratorApiSchemas['ExternalDeviceTcpCheckDto']
-export type ExternalTcpPolicy = OrchestratorApiSchemas['ExternalTcpPolicyDto']
-export type ExternalDeviceTrustPolicy = OrchestratorApiSchemas['ExternalDeviceTrustPolicyDto']
-export type ExternalVerificationInstructions = OrchestratorApiSchemas['ExternalDeviceVerificationInstructionsDto']
-export type ExternalViewerTarget = OrchestratorApiSchemas['ExternalViewerTargetDto']
-export type ExternalViewerSession = OrchestratorApiSchemas['ExternalViewerSessionDto']
-export type ExternalDeviceScreenshot = OrchestratorApiSchemas['ExternalViewerScreenshotDto']
-export type ExternalDeviceLogcat = OrchestratorApiSchemas['ExternalViewerLogcatDto']
-export type ExternalDeviceDesktopMode = OrchestratorApiSchemas['ExternalDesktopModeDto']
 
 export type ExternalViewerGrant = {
   session: ExternalViewerSession

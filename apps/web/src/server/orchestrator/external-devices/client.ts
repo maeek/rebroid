@@ -1,7 +1,3 @@
-import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
-import 'server-only'
-import { z } from 'zod'
-import { emptyRequest, jsonRequest } from '../request'
 import {
   externalDeviceAvailabilitySchema,
   externalDeviceDesktopModeSchema,
@@ -17,13 +13,14 @@ import {
   externalViewerTargetSchema,
   forgottenExternalDeviceSchema,
   wirelessPairingResultSchema
-} from './schemas'
+} from '@rebroid/core/contracts/external-devices'
+import { runtimeQuotaHeaderValues } from '@rebroid/core/machines/runtime-quota'
+import 'server-only'
+import { z } from 'zod'
+import { emptyRequest, jsonRequest } from '../request'
 import type { ExternalDeviceTrustPolicy, ExternalTcpPolicy } from '@/shared/contracts/external-device'
-import type {
-  ExternalViewerDisplay,
-  ExternalWirelessPairing,
-  ExternalDeviceVerificationProof
-} from '@rebroid/core/android/android-device'
+import type { ExternalDeviceVerificationProof, ExternalWirelessPairing } from '@rebroid/core/android/android-device'
+import type { OpenExternalViewer, RegisterExternalDevice } from '@rebroid/core/contracts/external-devices'
 
 interface Actor {
   userId: string
@@ -82,7 +79,7 @@ export const externalDeviceClient = {
     jsonRequest(`${base}/wireless-pair`, 'POST', input, wirelessPairingResultSchema, { headers: headersFor(actor) }),
   checkTcp: (endpoint: string, actor: Actor) =>
     jsonRequest(`${base}/tcp-check`, 'POST', { endpoint }, externalTcpCheckSchema, { headers: headersFor(actor) }),
-  register: (input: unknown, actor: Actor) =>
+  register: (input: RegisterExternalDevice, actor: Actor) =>
     jsonRequest(base, 'POST', input, externalDeviceSchema, { headers: headersFor(actor) }),
   command: (
     id: string,
@@ -130,8 +127,8 @@ export const externalDeviceClient = {
       headers: ownerHeaders(owner),
       signal
     }),
-  viewer: (id: string, attachmentId: string, owner: Owner, grants: string[], display: ExternalViewerDisplay) =>
-    jsonRequest(`${path(id)}/viewer`, 'POST', { attachmentId, grants, display }, externalViewerSessionSchema, {
+  viewer: (id: string, input: OpenExternalViewer, owner: Owner) =>
+    jsonRequest(`${path(id)}/viewer`, 'POST', input, externalViewerSessionSchema, {
       headers: ownerHeaders(owner)
     }),
   screenshot: (id: string, attachmentId: string, owner: Owner) =>

@@ -1,10 +1,16 @@
 import { randomUUID } from 'node:crypto'
+import { isExternalAdbTcpEndpoint } from '@rebroid/core/android/android-device'
 import {
-  externalDeviceVerificationProofs,
-  externalViewerDisplays,
-  isExternalWirelessPairing,
-  isExternalAdbTcpEndpoint
-} from '@rebroid/core/android/android-device'
+  checkExternalTcpEndpointSchema,
+  connectExternalDeviceSchema,
+  openExternalViewerSchema,
+  pairWirelessExternalDeviceSchema,
+  registerTcpExternalDeviceSchema,
+  registerUsbExternalDeviceSchema,
+  rememberExternalDeviceSchema,
+  setExternalDeviceUnattendedConnectSchema,
+  verifyExternalDeviceSchema
+} from '@rebroid/core/contracts/external-devices'
 import 'server-only'
 import { z } from 'zod'
 import { recordApplicationAudit } from '@/server/audit/application-event'
@@ -28,33 +34,24 @@ import type { MessageKey } from '@/i18n/message-key'
 import type { OperationErrorCode } from '@/shared/actions/action-result'
 import type { OrchestratorErrorCode } from '@/shared/contracts/orchestrator-error'
 
-const base = { name: z.string().trim().min(2).max(100) }
+/** An address as typed. The orchestrator takes no spaces around it. */
 const tcpEndpoint = z.string().trim().refine(isExternalAdbTcpEndpoint)
 const registration = z.discriminatedUnion('transport', [
-  z.strictObject({ ...base, transport: z.literal('usb'), candidateId: z.uuid() }),
-  z.strictObject({ ...base, transport: z.literal('tcp'), endpoint: tcpEndpoint })
+  registerUsbExternalDeviceSchema,
+  registerTcpExternalDeviceSchema.extend({ endpoint: tcpEndpoint })
 ])
+const tcpCheck = checkExternalTcpEndpointSchema.extend({ endpoint: tcpEndpoint })
 const command = z.discriminatedUnion('action', [
   z.strictObject({ action: z.enum(['refresh', 'disconnect', 'forget', 'forget-trust']) }),
-  z.strictObject({ action: z.literal('connect'), endpoint: tcpEndpoint.optional() }),
-  z.strictObject({
-    action: z.literal('verify'),
-    attemptId: z.uuid(),
-    proof: z.enum(externalDeviceVerificationProofs),
-    code: z
-      .string()
-      .regex(/^[0-9]{6}$/)
-      .optional()
-  }),
-  z.strictObject({ action: z.literal('remember'), attachmentId: z.uuid(), unattendedConnect: z.boolean().optional() }),
-  z.strictObject({ action: z.literal('instructions'), attemptId: z.uuid() }),
-  z.strictObject({ action: z.literal('unattended-connect'), enabled: z.boolean() }),
-  z.strictObject({ action: z.enum(['screenshot', 'logcat', 'desktopMode']), attachmentId: z.uuid() }),
-  z.strictObject({
-    action: z.literal('viewer'),
-    attachmentId: z.uuid(),
-    display: z.enum(externalViewerDisplays).optional()
-  })
+  connectExternalDeviceSchema.extend({ action: z.literal('connect'), endpoint: tcpEndpoint.optional() }),
+  verifyExternalDeviceSchema.extend({ action: z.literal('verify') }),
+  rememberExternalDeviceSchema.extend({ action: z.literal('remember') }),
+  verifyExternalDeviceSchema.pick({ attemptId: true }).extend({ action: z.literal('instructions') }),
+  setExternalDeviceUnattendedConnectSchema.extend({ action: z.literal('unattended-connect') }),
+  openExternalViewerSchema
+    .pick({ attachmentId: true })
+    .extend({ action: z.enum(['screenshot', 'logcat', 'desktopMode']) }),
+  openExternalViewerSchema.omit({ grants: true }).extend({ action: z.literal('viewer') })
 ])
 const forbidden = () => forbiddenError('You lack permission for this device action.')
 const invalid = (message: string) => new PublicActionError(message, { code: 'validation', status: 400 })
@@ -98,9 +95,9 @@ export const listExternalUsbCandidates = async () => {
 export const pairExternalWirelessDevice = async (readInput: () => Promise<unknown>) => {
   const { actor } = await context('api')
   if (!actor.canEnroll || !actor.canUse) throw forbidden()
-  const input = await readInput()
-  if (!isExternalWirelessPairing(input)) throw invalid('Check the Android pairing details.')
-  return externalDeviceClient.pairWireless(input, actor).catch((error: unknown) => {
+  const input = pairWirelessExternalDeviceSchema.safeParse(await readInput())
+  if (!input.success) throw invalid('Check the Android pairing details.')
+  return externalDeviceClient.pairWireless(input.data, actor).catch((error: unknown) => {
     if (error instanceof OrchestratorRequestError && error.status === 404)
       throw new PublicActionError(
         'The running services do not support wireless pairing. Check that the External ADB broker and orchestrator are running matching builds.',
@@ -116,7 +113,7 @@ export const pairExternalWirelessDevice = async (readInput: () => Promise<unknow
 export const checkExternalTcpEndpoint = async (readInput: () => Promise<unknown>) => {
   const { actor } = await context('api')
   if (!actor.canEnroll) throw forbidden()
-  const input = z.strictObject({ endpoint: tcpEndpoint }).safeParse(await readInput())
+  const input = tcpCheck.safeParse(await readInput())
   if (!input.success) throw invalid('Enter an approved IPv4 address and TCP port.')
   return externalDeviceClient.checkTcp(input.data.endpoint, actor).catch(translateBrokerFailure)
 }

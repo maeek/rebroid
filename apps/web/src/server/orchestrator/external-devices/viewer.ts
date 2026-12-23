@@ -1,3 +1,4 @@
+import { externalViewerGrants } from '@rebroid/core/contracts/external-devices'
 import 'server-only'
 import { isCurrentAccountSession } from '@/server/auth/account-sessions'
 import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
@@ -22,10 +23,8 @@ export async function loadExternalViewer(id: string, attachmentId: string, displ
   const device = await externalDeviceClient.get(id, owner)
   if (device.ownerUserId !== account.id) throw forbidden()
   const capabilities = viewerCapabilitiesFor(account.effectivePermissions)
-  const grants = Object.entries(capabilities)
-    .filter(([, allowed]) => allowed)
-    .map(([grant]) => grant)
-  const session = await externalDeviceClient.viewer(id, attachmentId, owner, grants, display)
+  const grants = externalViewerGrants.filter(grant => capabilities[grant])
+  const session = await externalDeviceClient.viewer(id, { attachmentId, grants, display }, owner)
   const current = await userService.getUserById(account.id)
   if (
     !current ||

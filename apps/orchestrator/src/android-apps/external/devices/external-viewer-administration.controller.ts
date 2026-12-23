@@ -9,46 +9,23 @@ import {
   ParseUUIDPipe,
   Post,
 } from '@nestjs/common';
-import { ApiBody, ApiOkResponse, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
-  displaySessionStatuses,
-  type DisplaySessionStatus,
-} from '@rebroid/core/android/display-session-status';
+  externalAdminSessionSchema,
+  externalViewerRevocationSchema,
+  revokeExternalViewersSchema,
+  type ExternalAdminSession,
+} from '@rebroid/core/contracts/external-devices';
 import { z } from 'zod';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
+import { ApiCheckedBody } from './external-android-device.dto';
 import { ExternalAndroidDevicesService } from './external-android-devices.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
-
-const owners = z.strictObject({
-  ownerUserIds: z.array(z.string().min(1).max(200)).min(1).max(256),
-});
-
-class ExternalAdminSessionDto {
-  @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ enum: ['external'] }) provider!: 'external';
-  @ApiProperty({ type: String, nullable: true }) applicationId!: string | null;
-  @ApiProperty({ type: String, nullable: true }) deviceName!: string | null;
-  @ApiProperty({ type: String, nullable: true }) ownerUserId!: string | null;
-  @ApiProperty({ enum: displaySessionStatuses })
-  status!: DisplaySessionStatus;
-  @ApiProperty() createdAt!: string;
-  @ApiProperty() lastActivityAt!: string;
-  @ApiProperty() expiresAt!: string;
-  @ApiProperty({ type: [String] }) capabilities!: string[];
-}
-
-class ExternalViewerRevocationDto {
-  @ApiProperty() released!: number;
-}
-
-class ExternalViewerOwnersDto {
-  @ApiProperty({ type: [String] }) ownerUserIds!: string[];
-}
 
 function presentSession(
   session: Awaited<ReturnType<ExternalAdbBrokerClient['releaseViewer']>>,
   deviceName: string | null,
-): ExternalAdminSessionDto {
+): ExternalAdminSession {
   return {
     id: session.id,
     provider: 'external',
@@ -73,7 +50,7 @@ export class ExternalViewerAdministrationController {
   ) {}
 
   @Get()
-  @ApiOkResponse({ type: ExternalAdminSessionDto, isArray: true })
+  @ApiOkResponse({ standardSchema: z.array(externalAdminSessionSchema) })
   async list() {
     if (!this.broker.enabled) return [];
     const [{ items }, devices] = await Promise.all([
@@ -87,10 +64,10 @@ export class ExternalViewerAdministrationController {
   }
 
   @Delete(':id')
-  @ApiOkResponse({ type: ExternalAdminSessionDto })
+  @ApiOkResponse({ standardSchema: externalAdminSessionSchema })
   async release(
     @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<ExternalAdminSessionDto> {
+  ): Promise<ExternalAdminSession> {
     return presentSession(await this.broker.releaseViewer(id), null);
   }
 
@@ -98,10 +75,10 @@ export class ExternalViewerAdministrationController {
   @RequiresFeature()
   @Post('revoke')
   @HttpCode(200)
-  @ApiBody({ type: ExternalViewerOwnersDto })
-  @ApiOkResponse({ type: ExternalViewerRevocationDto })
+  @ApiCheckedBody(revokeExternalViewersSchema)
+  @ApiOkResponse({ standardSchema: externalViewerRevocationSchema })
   revoke(@Body() body: unknown) {
-    const input = owners.safeParse(body);
+    const input = revokeExternalViewersSchema.safeParse(body);
     if (!input.success)
       throw new BadRequestException('Viewer owners are required.');
     return this.broker.enabled

@@ -1,12 +1,11 @@
 'use server'
 
+import { isExternalAdbTcpEndpoint, maxExternalAdbTcpEndpoints } from '@rebroid/core/android/android-device'
 import {
-  isExternalDeviceTrustPolicy,
-  isExternalAdbTcpAllowlistEntry,
-  isExternalAdbTcpEndpoint,
-  maxExternalAdbTcpEndpoints
-} from '@rebroid/core/android/android-device'
-import { z } from 'zod'
+  forgetExternalDeviceTrustsSchema,
+  updateExternalDeviceTrustPolicySchema,
+  updateExternalTcpPolicySchema
+} from '@rebroid/core/contracts/external-devices'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordApplicationAudit } from '@/server/audit/application-event'
@@ -15,22 +14,7 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { OrchestratorRequestError } from '../request'
 import { externalDeviceClient } from './client'
-
-const tcpPolicy = z.strictObject({
-  revision: z
-    .number()
-    .int()
-    .min(0)
-    .max(Number.MAX_SAFE_INTEGER - 1),
-  endpoints: z.array(z.string().max(21).refine(isExternalAdbTcpAllowlistEntry)).max(maxExternalAdbTcpEndpoints)
-})
-
-/** Matches the orchestrator's limit for one request. */
-const maxForgottenRememberedDevices = 500
-
-const rememberedDevicesToForget = z.strictObject({
-  ids: z.array(z.uuid()).min(1).max(maxForgottenRememberedDevices)
-})
+import type { ExternalTcpPolicy } from '@/shared/contracts/external-device'
 
 export const readExternalBrokerAvailabilityAction = async () => {
   await requireAdmin()
@@ -51,7 +35,7 @@ export const updateExternalTcpPolicyAction = async (input: unknown) =>
   runSafeAction(
     async () => {
       const admin = await requireAdmin('api')
-      const parsed = tcpPolicy.safeParse(input)
+      const parsed = updateExternalTcpPolicySchema.safeParse(input)
       if (!parsed.success)
         throw new PublicActionError('Enter valid IPv4 CIDR ranges or individual endpoints.', {
           code: 'validation',
@@ -62,7 +46,7 @@ export const updateExternalTcpPolicyAction = async (input: unknown) =>
     { fallbackMessage: 'Could not save allowed TCP endpoints.', logLabel: 'External ADB TCP policy' }
   )
 
-async function saveTcpPolicy(policy: z.infer<typeof tcpPolicy>, admin: Awaited<ReturnType<typeof requireAdmin>>) {
+async function saveTcpPolicy(policy: ExternalTcpPolicy, admin: Awaited<ReturnType<typeof requireAdmin>>) {
   try {
     const saved = await externalDeviceClient.updateTcpPolicy(policy, admin.id)
     recordAuditEvent({
@@ -89,12 +73,13 @@ export const updateExternalDeviceTrustPolicyAction = async (input: unknown) =>
   runSafeAction(
     async () => {
       const admin = await requireAdmin('api')
-      if (!isExternalDeviceTrustPolicy(input))
+      const parsed = updateExternalDeviceTrustPolicySchema.safeParse(input)
+      if (!parsed.success)
         throw new PublicActionError('Choose whether to allow remembered devices and for how long.', {
           code: 'validation',
           status: 400
         })
-      const saved = await externalDeviceClient.updateTrustPolicy(input, admin.id)
+      const saved = await externalDeviceClient.updateTrustPolicy(parsed.data, admin.id)
       recordAuditEvent({
         actorUserId: admin.id,
         actorLabel: auditActorLabel(admin),
@@ -135,7 +120,7 @@ export const forgetRememberedExternalDevicesAction = async (input: unknown) =>
   runSafeAction(
     async () => {
       const admin = await requireAdmin('api')
-      const parsed = rememberedDevicesToForget.safeParse(input)
+      const parsed = forgetExternalDeviceTrustsSchema.safeParse(input)
       if (!parsed.success)
         throw new PublicActionError('Select up to 500 remembered devices to forget.', {
           code: 'validation',
