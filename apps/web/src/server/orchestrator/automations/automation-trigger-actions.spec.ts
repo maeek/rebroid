@@ -1,3 +1,4 @@
+import { machineUnavailable } from '@rebroid/core/automation/schedule-skips'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -5,6 +6,7 @@ import { orchestratorAppCatalogClient } from '../applications/catalog-client'
 import { OrchestratorRequestError } from '../request'
 import {
   createAutomationTriggerAction,
+  runAutomationTriggerAction,
   runAutomationTriggersAction,
   setAutomationTriggersEnabledAction,
   updateAutomationTriggerAction
@@ -301,6 +303,20 @@ describe('on a virtual machine', () => {
         error: { message: 'This workflow is for Android and cannot run on a virtual machine.' }
       })
     expect(orchestratorAutomationsClient.updateTrigger).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [machineUnavailable.hostAway, 409, 'conflict', 'hostAway', 'upstream_unavailable'],
+    [machineUnavailable.hostRemoved, 404, 'not_found', 'hostRemoved', 'not_found'],
+    [machineUnavailable.virtualMachinesOff, 409, 'feature_disabled', 'virtualMachinesOff', 'conflict'],
+    [machineUnavailable.virtualMachineBusy, 409, 'workflow_machine_busy', 'virtualMachineBusy', 'conflict']
+  ])('says why it cannot run now: %s', async (message, status, sent, reason, code) => {
+    const refusal = new OrchestratorRequestError(message, status, 'request', { code: sent })
+    vi.mocked(orchestratorAutomationsClient.runTrigger).mockRejectedValue(refusal)
+    await expect(runAutomationTriggerAction('trigger')).resolves.toMatchObject({
+      ok: false,
+      error: { code, status, messageKey: 'automationTriggers.skipReason', messageValues: { reason } }
+    })
   })
 
   it('pauses a schedule that the account may no longer run', async () => {

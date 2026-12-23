@@ -1,6 +1,9 @@
 import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
+import { machineUnavailable, scheduleSkipReason } from '@rebroid/core/automation/schedule-skips'
 import 'server-only'
+import { PublicActionError } from '@/server/errors/public-action-error'
 import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
+import { OrchestratorRequestError } from '../request'
 import {
   assertAutomationPermission,
   assertDefinitionPermissions,
@@ -40,4 +43,23 @@ export const requireSchedulableWorkflow = async (
   if (stored && machineTypeTargets[workflowMachineType(workflow)] !== target.kind) return
   if (!stored) assertAutomationPermission(user, 'virtual-machines:view')
   await assertDefinitionPermissions(user, workflow.definition, target.kind)
+}
+
+const skipCode = ({ message, status }: OrchestratorRequestError) => {
+  if (message === machineUnavailable.hostAway) return 'upstream_unavailable'
+  if (status === 404) return 'not_found'
+  return status === 400 ? 'validation' : 'conflict'
+}
+
+/** Words a refused "Run now" as the list words a skipped tick. */
+export const runNowError = (error: unknown) => {
+  if (!(error instanceof OrchestratorRequestError)) return error
+  const reason = scheduleSkipReason(error.message)
+  if (!reason) return error
+  return new PublicActionError(error.message, {
+    code: skipCode(error),
+    status: error.status,
+    messageKey: 'automationTriggers.skipReason',
+    messageValues: { reason }
+  })
 }

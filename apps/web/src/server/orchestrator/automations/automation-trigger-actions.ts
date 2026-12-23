@@ -10,7 +10,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { assertAutomationPermission, recordAutomationAudit, requireAutomationUser } from './action-helpers'
 import { automationId, createTriggerInput, updateTriggerInput } from './action-input'
 import { orchestratorAutomationsClient } from './client'
-import { requireSchedulableWorkflow, scheduleTarget } from './schedule-target'
+import { requireSchedulableWorkflow, runNowError, scheduleTarget } from './schedule-target'
 import { virtualMachineAuditDetails } from './target-audit'
 import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
 
@@ -89,7 +89,9 @@ export const runAutomationTriggerAction = async (triggerId: string) =>
       if (trigger.target.kind === 'device' && trigger.triggerConfig.startPolicy !== 'require-running')
         assertAutomationPermission(user, 'applications:start')
       await requireSchedulableWorkflow(user, trigger.automationId, trigger.target, trigger)
-      const run = await orchestratorAutomationsClient.runTrigger(user.ownerUserId, id)
+      const run = await orchestratorAutomationsClient.runTrigger(user.ownerUserId, id).catch((error: unknown) => {
+        throw runNowError(error)
+      })
       revalidatePath(pagePath('/automations/schedules'))
       revalidatePath(pagePath('/automations/workflows'))
       revalidatePath(pagePath('/automations/workflows/[id]', { id: run.automationId }))
