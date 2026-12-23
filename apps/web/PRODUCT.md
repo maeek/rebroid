@@ -48,7 +48,7 @@ Machines that live on the user's own servers, with no apps or data handed to a c
 
 ## Brand Commitments
 
-- Name: Rebroid. The Dome mark combines Android, Linux, Windows and a cursor. Use the transparent `public/rebroid-mark.svg` in the interface and the tiled `public/rebroid-icon.svg` for the favicon and install artwork. The sidebar mark and favicon follow the user's accent colour.
+- Name: Rebroid. The Dome mark combines Android, Linux, Windows and a cursor. Use the transparent `public/rebroid-mark.svg` in the interface and the tiled `public/rebroid-icon.svg` for the favicon and install artwork. The sidebar mark and favicon follow the user's accent colour. On a machine's page the sidebar mark turns into the tile of that machine's system.
 - Users choose their own accent colour (green by default; cyan, blue, purple, pink, red, amber) and a light, dark or OLED theme. Designs must work in every combination.
 
 ## Evidence on Hand

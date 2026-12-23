@@ -3,28 +3,54 @@
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
 import { documentTitle } from '@/shared/model/document-title'
 import { resolveAppIconUrl } from '@/shared/model/media/image-url'
+import type { MarkSubject } from './branding/mark-subject'
 
-let faviconOverride: string | null = null
-const listeners = new Set<() => void>()
-
-const setFaviconOverride = (href: string | null) => {
-  if (faviconOverride === href) return
-  faviconOverride = href
-  for (const listener of listeners) listener()
+/** A value the open page puts in place of the console's own, for as long as it is mounted. */
+const pageOverride = <T>() => {
+  let current: T | null = null
+  const listeners = new Set<() => void>()
+  const set = (value: T | null) => {
+    if (current === value) return
+    current = value
+    for (const listener of listeners) listener()
+  }
+  const subscribe = (onChange: () => void) => {
+    listeners.add(onChange)
+    return () => listeners.delete(onChange)
+  }
+  return {
+    useValue: () =>
+      useSyncExternalStore(
+        subscribe,
+        () => current,
+        () => null
+      ),
+    useOverride: (value: T | null) => {
+      useEffect(() => {
+        if (value === null) return
+        set(value)
+        return () => {
+          if (current === value) set(null)
+        }
+      }, [value])
+    }
+  }
 }
 
-const subscribe = (onChange: () => void) => {
-  listeners.add(onChange)
-  return () => listeners.delete(onChange)
-}
+const favicon = pageOverride<string>()
+const markSubject = pageOverride<MarkSubject>()
 
 /** The tab icon a page asked for in place of the Rebroid icon, if any. */
-export const useFaviconOverride = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => faviconOverride,
-    () => null
-  )
+export const useFaviconOverride = favicon.useValue
+
+/** Shows the given icon address in the tab while mounted. */
+export const useDocumentFaviconHref = favicon.useOverride
+
+/** What the Rebroid mark shows in place of its tiles, if anything. */
+export const useMarkSubject = markSubject.useValue
+
+/** Turns the Rebroid mark into the kind of machine this page is about while mounted. */
+export const useMarkIdentity = markSubject.useOverride
 
 /**
  * Keeps the tab named after an open app while mounted. The page's metadata gives it the page's own name, also after
@@ -44,20 +70,10 @@ export const useDocumentTitle = (name: string) => {
   }, [title])
 }
 
-/** Shows the given icon address in the tab while mounted. */
-export const useDocumentFaviconHref = (href: string | null) => {
-  useEffect(() => {
-    if (!href) return
-    setFaviconOverride(href)
-    return () => {
-      if (faviconOverride === href) setFaviconOverride(null)
-    }
-  }, [href])
-}
-
-/** Shows an open app's name and icon in the browser tab while mounted. */
+/** Shows an open app's name and icon in the browser tab, and Android in the Rebroid mark, while mounted. */
 export const DocumentIdentity = ({ title, icon }: { title: string; icon: string | null }) => {
   useDocumentTitle(title)
   useDocumentFaviconHref(icon ? resolveAppIconUrl(icon) : null)
+  useMarkIdentity('android')
   return null
 }

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useDocumentFaviconHref, useDocumentTitle } from '@/shared/ui/document-identity'
+import { markSubjectOf } from '@/shared/ui/branding/mark-subject'
+import { useDocumentFaviconHref, useDocumentTitle, useMarkIdentity } from '@/shared/ui/document-identity'
 import { MachineIconGlyph } from './machine-icon'
 
 const svgNamespace = 'http://www.w3.org/2000/svg'
@@ -31,12 +32,13 @@ const faviconFrom = (glyph: SVGSVGElement, tile: string, ink: string) => {
   return `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`
 }
 
-/** Names the tab after a machine and shows its icon there while mounted. */
+/** Names the tab after a machine, and shows its icon there and its kind in the Rebroid mark, while mounted. */
 export const MachineDocumentIdentity = ({ title, icon }: { title: string; icon: string | null | undefined }) => {
   const glyphRef = useRef<HTMLSpanElement>(null)
   const [href, setHref] = useState<string | null>(null)
   useDocumentTitle(title)
   useDocumentFaviconHref(href)
+  useMarkIdentity(markSubjectOf(icon))
 
   useEffect(() => {
     const draw = () => {
