@@ -8,6 +8,16 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
+import { setupOptions } from '@rebroid/core/capabilities/index';
+import type {
+  ApplyUsageSetup,
+  FeatureDisableImpact,
+  FeatureFlagChange,
+  FeatureFlagManifest,
+  FeatureFlagState,
+  UpdateFeatureFlags,
+  UsageSetup,
+} from '@rebroid/core/contracts/feature-flags';
 import { errorBody } from '../common/errors/error-body';
 import { SerialQueue } from '../common/serial-queue';
 import { SettingsSubscribers } from '../settings/settings-subscribers';
@@ -29,18 +39,8 @@ import {
   type FeatureSupport,
   type FeatureSupportProbe,
 } from './contracts/feature-support-probe';
-import type {
-  ApplyUsageSetupDto,
-  FeatureDisableImpactDto,
-  FeatureFlagManifestDto,
-  FeatureFlagStateDto,
-  UpdateFeatureFlagsDto,
-  UsageSetupDto,
-  UsageSetupOptionId,
-} from './dto/feature-flags.dto';
 import {
   defaultRuntimeFeatureFlagValues,
-  DOCKER_FEATURE,
   featureFlagDefinitions,
   featureFlagRegistry,
   isFeatureFlagKey,
@@ -49,11 +49,10 @@ import {
 
 type FeatureSnapshot = Readonly<{
   revision: number;
-  states: Readonly<Record<FeatureFlagKey, FeatureFlagStateDto>>;
+  states: Readonly<Record<FeatureFlagKey, FeatureFlagState>>;
 }>;
 
 type Section = FeatureSettingsSection<PersistedFeatureFlags>;
-type FeatureChange = { key: FeatureFlagKey; enabled: boolean };
 
 /** How long startup waits for all probes together before it reports the rest as unreachable. */
 export const STARTUP_PROBE_DEADLINE_MS = 5_000;
@@ -67,17 +66,6 @@ const notCheckedYet: FeatureSupport = {
   message: 'Not checked yet.',
 };
 const noProbe: FeatureSupport = { status: 'available', message: '' };
-
-/** Which flags each usage setup option sets, and the options it needs. */
-const usageSetupOptions: readonly {
-  id: UsageSetupOptionId;
-  flag: FeatureFlagKey;
-  requires: UsageSetupOptionId[];
-}[] = [
-  { id: 'android', flag: 'feature.android', requires: ['docker'] },
-  { id: 'docker', flag: 'feature.docker', requires: [] },
-  { id: 'virtual-machines', flag: 'feature.virtual-machines', requires: [] },
-];
 
 export class FeatureDisabledException extends ConflictException {
   constructor(key: FeatureFlagKey, message = `${key} is disabled.`) {
@@ -209,7 +197,7 @@ export class FeatureFlagsService
     for (const teardown of this.teardowns.values()) teardown.controller.abort();
   }
 
-  getManifest(): FeatureFlagManifestDto {
+  getManifest(): FeatureFlagManifest {
     const snapshot = this.snapshot;
     return {
       revision: snapshot.revision,
@@ -327,8 +315,8 @@ export class FeatureFlagsService
 
   /** What turning these features off would also turn off, stop and detach. */
   async previewDisableImpact(
-    changes: readonly FeatureChange[],
-  ): Promise<FeatureDisableImpactDto> {
+    changes: readonly FeatureFlagChange[],
+  ): Promise<FeatureDisableImpact> {
     this.assertKnownChanges(changes);
     const revision = this.snapshot.revision;
     const turningOff = this.withDisabledDependents(changes)
@@ -347,7 +335,7 @@ export class FeatureFlagsService
     return { revision, features: turningOff, impacts };
   }
 
-  update(dto: UpdateFeatureFlagsDto) {
+  update(dto: UpdateFeatureFlags) {
     return this.stableFlags.run(async () => {
       this.assertKnownChanges(dto.changes);
       await this.commit(dto.revision, this.withDisabledDependents(dto.changes));
@@ -370,21 +358,26 @@ export class FeatureFlagsService
     });
   }
 
-  getUsageSetup(): UsageSetupDto {
+  getUsageSetup(): UsageSetup {
     const { setup } = this.section;
     return {
       status: setup.status,
       revision: this.snapshot.revision,
       completedAt: setup.completedAt,
       completedBy: setup.completedBy,
-      options: usageSetupOptions.map((option) => {
-        const state = this.snapshot.states[option.flag];
+      options: setupOptions.map((option) => {
+        const states = option.features.map((key) => this.snapshot.states[key]);
+        const unavailable = states.find(
+          ({ support }) => support.status !== 'available',
+        );
         return {
           id: option.id,
-          flags: [option.flag],
-          support: { ...state.support },
-          selectable: state.supported,
-          selected: state.enabled && state.supported,
+          flags: [...option.features],
+          support: { ...(unavailable ?? states[0]).support },
+          selectable: states.every(({ supported }) => supported),
+          selected: states.every(
+            ({ enabled, supported }) => enabled && supported,
+          ),
           requires: [...option.requires],
         };
       }),
@@ -392,7 +385,7 @@ export class FeatureFlagsService
   }
 
   /** Sets the flags of the usage setup options and marks the setup done, once. */
-  applyUsageSetup(dto: ApplyUsageSetupDto) {
+  applyUsageSetup(dto: ApplyUsageSetup) {
     return this.stableFlags.run(async () => {
       if (this.section.setup.status === 'done') throw setupCompleted();
       const selection = new Set(dto.selection);
@@ -404,33 +397,31 @@ export class FeatureFlagsService
             { statusCode: 400 },
           ),
         );
-      for (const option of usageSetupOptions) {
+      for (const option of setupOptions) {
         if (!selection.has(option.id)) continue;
-        const missing = option.requires.find((id) => !selection.has(id));
+        const missing = setupOptions.find(
+          ({ id }) => option.requires.includes(id) && !selection.has(id),
+        );
         if (missing) {
-          const related = usageSetupOptions.find(({ id }) => id === missing)!;
+          const [feature] = option.features;
+          const [relatedFeature] = missing.features;
           throw new ConflictException(
             errorBody(
               'feature_dependency_conflict',
-              `${option.flag} requires ${related.flag}.`,
-              {
-                statusCode: 409,
-                feature: option.flag,
-                relatedFeature: related.flag,
-              },
+              `${feature} requires ${relatedFeature}.`,
+              { statusCode: 409, feature, relatedFeature },
             ),
           );
         }
-        if (!this.snapshot.states[option.flag].supported)
-          throw unsupported(option.flag);
+        for (const key of option.features)
+          if (!this.snapshot.states[key].supported) throw unsupported(key);
       }
       await this.commit(
         dto.revision,
         this.withDisabledDependents(
-          usageSetupOptions.map((option) => ({
-            key: option.flag,
-            enabled: selection.has(option.id),
-          })),
+          setupOptions.flatMap(({ id, features }) =>
+            features.map((key) => ({ key, enabled: selection.has(id) })),
+          ),
         ),
         { completedBy: dto.completedBy?.trim() || null, setupOnly: true },
       );
@@ -469,7 +460,7 @@ export class FeatureFlagsService
    */
   private async commit(
     revision: number,
-    changes: readonly FeatureChange[],
+    changes: readonly FeatureFlagChange[],
     options: { completedBy?: string | null; setupOnly?: boolean } = {},
   ) {
     await this.assertCanDisable(
@@ -552,7 +543,7 @@ export class FeatureFlagsService
    */
   private withDisabledDependents(
     changes: readonly { key: string; enabled: boolean }[],
-  ): FeatureChange[] {
+  ): FeatureFlagChange[] {
     const expanded = changes.map((change) => ({
       key: change.key as FeatureFlagKey,
       enabled: change.enabled,
@@ -755,8 +746,8 @@ export class FeatureFlagsService
 
   private buildSnapshot(): FeatureSnapshot {
     const { flags } = this.section;
-    const states = {} as Record<FeatureFlagKey, FeatureFlagStateDto>;
-    const build = (key: FeatureFlagKey): FeatureFlagStateDto => {
+    const states = {} as Record<FeatureFlagKey, FeatureFlagState>;
+    const build = (key: FeatureFlagKey): FeatureFlagState => {
       const existing = states[key];
       if (existing) return existing;
       const definition = featureFlagRegistry[key];
@@ -767,8 +758,14 @@ export class FeatureFlagsService
         definition.control === 'deployment'
           ? definition.defaultEnabled
           : (flags.values[key] ?? definition.defaultEnabled);
-      const sync = this.syncOf(key, enabled, flags);
-      const state: FeatureFlagStateDto = Object.freeze({
+      const { appliesWhile } = definition;
+      const sync = this.syncOf(
+        key,
+        enabled,
+        flags,
+        appliesWhile && build(appliesWhile),
+      );
+      const state: FeatureFlagState = {
         key,
         owner: definition.owner,
         revision: flags.revision,
@@ -788,10 +785,12 @@ export class FeatureFlagsService
         disablePolicy: definition.disablePolicy,
         lifecycle: definition.lifecycle,
         removalCondition: definition.removalCondition,
-        dependencies: Object.freeze([...definition.dependencies]),
-        conflicts: Object.freeze([...definition.conflicts]),
-      });
-      states[key] = state;
+        dependencies: [...definition.dependencies],
+        conflicts: [...definition.conflicts],
+      };
+      Object.freeze(state.dependencies);
+      Object.freeze(state.conflicts);
+      states[key] = Object.freeze(state);
       return state;
     };
     for (const { key } of featureFlagDefinitions) build(key);
@@ -807,7 +806,7 @@ export class FeatureFlagsService
    */
   private supportOf(
     key: FeatureFlagKey,
-    dependencies: readonly FeatureFlagStateDto[],
+    dependencies: readonly FeatureFlagState[],
   ): FeatureSupport {
     const own = this.probedSupport.get(key) ?? noProbe;
     if (!isSupportedStatus(own.status)) return { ...own };
@@ -832,14 +831,14 @@ export class FeatureFlagsService
     key: FeatureFlagKey,
     enabled: boolean,
     flags: PersistedFeatureFlags,
+    appliesWhile: FeatureFlagState | undefined,
   ): {
-    status: FeatureFlagStateDto['syncStatus'];
+    status: FeatureFlagState['syncStatus'];
     errorCode: string | null;
   } {
-    if (featureFlagRegistry[key].owner === 'display') {
-      // Without an engine no device has a viewer, and nothing sends the state to the sidecar again after a failure.
-      const engine = this.probedSupport.get(DOCKER_FEATURE) ?? noProbe;
-      if (!isSupportedStatus(engine.status))
+    if (appliesWhile) {
+      // The service that reports it does not run, so nothing uses the flag and no report would come.
+      if (!appliesWhile.enabled || !appliesWhile.supported)
         return { status: 'applied', errorCode: null };
       const reported = this.reportedSync.get(key);
       return {

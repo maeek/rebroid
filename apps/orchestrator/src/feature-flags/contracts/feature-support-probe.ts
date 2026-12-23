@@ -1,30 +1,10 @@
+import type { FeatureSupport } from '@rebroid/core/contracts/feature-flags';
 import type { FeatureFlagKey } from '../feature-flag.registry';
 
-/**
- * Whether the deployment provides what a feature needs.
- *
- * - `available`: it is provided and answers.
- * - `not_configured`: a required config value is empty.
- * - `missing`: a configured socket or path does not exist.
- * - `unreachable`: it exists but did not answer within the probe deadline.
- */
-export const featureSupportStatuses = [
-  'available',
-  'not_configured',
-  'missing',
-  'unreachable',
-] as const;
-
-export type FeatureSupportStatus = (typeof featureSupportStatuses)[number];
-
-/** A support status with a short message for people. Messages carry no secrets and no raw upstream errors. */
-export interface FeatureSupport {
-  status: FeatureSupportStatus;
-  message: string;
-}
+export type { FeatureSupport };
 
 /** `unreachable` stays supported, so an engine restart does not hide pages or start a teardown. */
-export const isSupportedStatus = (status: FeatureSupportStatus) =>
+export const isSupportedStatus = (status: FeatureSupport['status']) =>
   status === 'available' || status === 'unreachable';
 
 /**

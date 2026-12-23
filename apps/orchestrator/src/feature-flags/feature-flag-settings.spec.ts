@@ -58,6 +58,31 @@ describe('featureFlagSettingsCodec', () => {
     ).toMatchObject({ 'feature.docker': true, 'feature.android': true });
   });
 
+  it('reads a complete settings file of an earlier release unchanged', () => {
+    const codec = featureFlagSettingsCodec();
+    // No value is its default, except of External devices, which need Android.
+    const stored = {
+      revision: 12,
+      values: {
+        'feature.docker': false,
+        'feature.android': false,
+        'feature.ocr': false,
+        'feature.firewall': false,
+        'feature.egress-gateways': false,
+        'feature.image-builder': false,
+        'feature.display-virtual': true,
+        'feature.ai': true,
+        'feature.workflows': false,
+        'feature.resource-quota': false,
+        'feature.external-devices': false,
+        'feature.display-webrtc': false,
+        'feature.virtual-machines': true,
+      },
+      shutdowns: { 'feature.android': { revision: 12, status: 'applied' } },
+    };
+    expect(codec.normalize(stored, codec.defaults())).toEqual(stored);
+  });
+
   it('starts a feature added after the stored settings off when a stored dependency is off', () => {
     const codec = featureFlagSettingsCodec();
     const defaults = codec.defaults();

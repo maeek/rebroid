@@ -282,6 +282,29 @@ describe('FeatureFlagsService', () => {
     );
   });
 
+  it('counts the display features as applied while Android is off, and waits for a report once it is on', async () => {
+    const service = await createService(new SettingsStoreStub(settings()));
+    const keys = ['feature.display-webrtc', 'feature.display-virtual'] as const;
+    const statuses = () => keys.map((key) => stateOf(service, key).syncStatus);
+    expect(statuses()).toEqual(['pending', 'pending']);
+
+    await service.update({
+      revision: 0,
+      changes: [{ key: 'feature.android', enabled: false }],
+    });
+    expect(statuses()).toEqual(['applied', 'applied']);
+    service.markSynchronization(keys, 1, 'failed');
+    expect(statuses()).toEqual(['applied', 'applied']);
+
+    await service.update({
+      revision: 1,
+      changes: [{ key: 'feature.android', enabled: true }],
+    });
+    expect(statuses()).toEqual(['pending', 'pending']);
+    service.markSynchronization(keys, 2, 'applied');
+    expect(statuses()).toEqual(['applied', 'applied']);
+  });
+
   it('uses stable errors for disabled, unknown and duplicate features', async () => {
     const store = new SettingsStoreStub(settings());
     const service = await createService(store);
@@ -953,7 +976,7 @@ describe('FeatureFlagsService usage setup', () => {
       settings({ status: 'pending', completedAt: null, completedBy: null }),
     );
 
-  it('offers Android, Docker and Virtual machines with their support and the current defaults selected', async () => {
+  it('offers Docker, Android and Virtual machines with their support and the current defaults selected', async () => {
     const service = await createService(pending(), [
       {
         features: ['feature.virtual-machines'],
@@ -971,20 +994,20 @@ describe('FeatureFlagsService usage setup', () => {
       completedBy: null,
       options: [
         {
-          id: 'android',
-          flags: ['feature.android'],
-          support: { status: 'available', message: '' },
-          selectable: true,
-          selected: true,
-          requires: ['docker'],
-        },
-        {
           id: 'docker',
           flags: ['feature.docker'],
           support: { status: 'available', message: '' },
           selectable: true,
           selected: true,
           requires: [],
+        },
+        {
+          id: 'android',
+          flags: ['feature.android'],
+          support: { status: 'available', message: '' },
+          selectable: true,
+          selected: true,
+          requires: ['docker'],
         },
         {
           id: 'virtual-machines',
@@ -1038,16 +1061,27 @@ describe('FeatureFlagsService usage setup', () => {
   });
 
   it.each([
-    [[], 'usage_selection_empty'],
-    [['android'], 'feature_dependency_conflict'],
-  ] as const)('refuses the selection %j with %s', async (selection, code) => {
-    const store = pending();
-    const service = await createService(store);
-    await expect(
-      service.applyUsageSetup({ revision: 0, selection: [...selection] }),
-    ).rejects.toMatchObject({ response: { code } });
-    expect(store.updateSettings).not.toHaveBeenCalled();
-  });
+    [[], { statusCode: 400, code: 'usage_selection_empty' }],
+    [
+      ['android'],
+      {
+        statusCode: 409,
+        code: 'feature_dependency_conflict',
+        feature: 'feature.android',
+        relatedFeature: 'feature.docker',
+      },
+    ],
+  ] as const)(
+    'refuses the selection %j with %j',
+    async (selection, response) => {
+      const store = pending();
+      const service = await createService(store);
+      await expect(
+        service.applyUsageSetup({ revision: 0, selection: [...selection] }),
+      ).rejects.toMatchObject({ response });
+      expect(store.updateSettings).not.toHaveBeenCalled();
+    },
+  );
 
   it('refuses an option the deployment does not support', async () => {
     const store = pending();
@@ -1058,7 +1092,9 @@ describe('FeatureFlagsService usage setup', () => {
           Promise.resolve({ status: 'missing', message: 'Not found.' }),
       },
     ]);
-    expect(service.getUsageSetup().options[0]).toMatchObject({
+    expect(
+      service.getUsageSetup().options.find(({ id }) => id === 'android'),
+    ).toMatchObject({
       id: 'android',
       selectable: false,
       selected: false,

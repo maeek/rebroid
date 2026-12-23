@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
+import { zodToOpenApi } from '../common/zod-to-openapi';
 import { FeatureFlagsController } from './feature-flags.controller';
 import { FeatureFlagsService } from './feature-flags.service';
 
@@ -22,6 +23,7 @@ it('matches the committed OpenAPI contract for features', async () => {
     const generated = SwaggerModule.createDocument(
       app,
       new DocumentBuilder().build(),
+      { standardSchemaConverter: zodToOpenApi },
     );
     const committed = JSON.parse(
       readFileSync(contractPath, 'utf8'),

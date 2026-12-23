@@ -1,8 +1,9 @@
+import type { ShutdownItemKind } from '@rebroid/core/capabilities/index';
 import type { FeatureFlagKey } from '../feature-flag.registry';
 
 /** What turning a feature off would stop or detach, for the confirmation dialog. */
 export interface FeatureShutdownImpactItem {
-  kind: 'managed-device' | 'external-device';
+  kind: ShutdownItemKind;
   count: number;
 }
 

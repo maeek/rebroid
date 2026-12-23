@@ -9,14 +9,18 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse, ApiParam, ApiTags } from '@nestjs/swagger';
 import {
-  ApplyUsageSetupDto,
-  FeatureDisableImpactDto,
-  FeatureDisableImpactRequestDto,
-  FeatureFlagManifestDto,
-  ResetFeatureFlagsDto,
-  UpdateFeatureFlagsDto,
-  UsageSetupDto,
-} from './dto/feature-flags.dto';
+  type ApplyUsageSetup,
+  applyUsageSetupSchema,
+  type FeatureDisableImpactRequest,
+  featureDisableImpactRequestSchema,
+  featureDisableImpactSchema,
+  featureFlagManifestSchema,
+  type ResetFeatureFlags,
+  resetFeatureFlagsSchema,
+  type UpdateFeatureFlags,
+  updateFeatureFlagsSchema,
+  usageSetupSchema,
+} from '@rebroid/core/contracts/feature-flags';
 import { featureFlagKeys } from './feature-flag.registry';
 import { FeatureFlagsService } from './feature-flags.service';
 
@@ -26,27 +30,27 @@ export class FeatureFlagsController {
   constructor(private readonly features: FeatureFlagsService) {}
 
   @Get()
-  @ApiOkResponse({ type: FeatureFlagManifestDto })
+  @ApiOkResponse({ standardSchema: featureFlagManifestSchema })
   getManifest() {
     return this.features.getManifest();
   }
 
   @Patch()
-  @ApiOkResponse({ type: FeatureFlagManifestDto })
-  update(@Body() dto: UpdateFeatureFlagsDto) {
+  @ApiOkResponse({ standardSchema: featureFlagManifestSchema })
+  update(@Body({ schema: updateFeatureFlagsSchema }) dto: UpdateFeatureFlags) {
     return this.features.update(dto);
   }
 
   @Post('reset')
-  @ApiOkResponse({ type: FeatureFlagManifestDto })
-  reset(@Body() dto: ResetFeatureFlagsDto) {
+  @ApiOkResponse({ standardSchema: featureFlagManifestSchema })
+  reset(@Body({ schema: resetFeatureFlagsSchema }) dto: ResetFeatureFlags) {
     return this.features.reset(dto.revision);
   }
 
   /** Checks what the deployment provides for each feature again. */
   @Post('support/refresh')
   @HttpCode(200)
-  @ApiOkResponse({ type: FeatureFlagManifestDto })
+  @ApiOkResponse({ standardSchema: featureFlagManifestSchema })
   refreshSupport() {
     return this.features.refreshSupport();
   }
@@ -54,8 +58,11 @@ export class FeatureFlagsController {
   /** What turning these features off would also turn off, stop and detach. */
   @Post('impact')
   @HttpCode(200)
-  @ApiOkResponse({ type: FeatureDisableImpactDto })
-  previewDisableImpact(@Body() dto: FeatureDisableImpactRequestDto) {
+  @ApiOkResponse({ standardSchema: featureDisableImpactSchema })
+  previewDisableImpact(
+    @Body({ schema: featureDisableImpactRequestSchema })
+    dto: FeatureDisableImpactRequest,
+  ) {
     return this.features.previewDisableImpact(dto.changes);
   }
 
@@ -63,21 +70,23 @@ export class FeatureFlagsController {
   @Post(':key/synchronization/retry')
   @HttpCode(200)
   @ApiParam({ name: 'key', enum: featureFlagKeys })
-  @ApiOkResponse({ type: FeatureFlagManifestDto })
+  @ApiOkResponse({ standardSchema: featureFlagManifestSchema })
   retrySynchronization(@Param('key') key: string) {
     return this.features.retrySynchronization(key);
   }
 
   @Get('usage-setup')
-  @ApiOkResponse({ type: UsageSetupDto })
+  @ApiOkResponse({ standardSchema: usageSetupSchema })
   getUsageSetup() {
     return this.features.getUsageSetup();
   }
 
   @Post('usage-setup')
   @HttpCode(200)
-  @ApiOkResponse({ type: FeatureFlagManifestDto })
-  applyUsageSetup(@Body() dto: ApplyUsageSetupDto) {
+  @ApiOkResponse({ standardSchema: featureFlagManifestSchema })
+  applyUsageSetup(
+    @Body({ schema: applyUsageSetupSchema }) dto: ApplyUsageSetup,
+  ) {
     return this.features.applyUsageSetup(dto);
   }
 }
