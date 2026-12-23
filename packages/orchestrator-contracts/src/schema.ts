@@ -7019,64 +7019,6 @@ export interface components {
             completedAt: string | null;
             ownerLabel: string;
         };
-        HostAgentDuplicateDto: {
-            /** Format: date-time */
-            at: string;
-            address: string;
-        };
-        HostAgentDto: {
-            version: string;
-            /** @description Where the connection of the agent comes from. */
-            address: string;
-            /** @description The last other agent refused because this one is connected. */
-            duplicate: components["schemas"]["HostAgentDuplicateDto"] | null;
-        };
-        HostEnrolmentRefusalDto: {
-            /**
-             * @description incompatible: it speaks a protocol this version does not. not-ready: it did not reach libvirt. other-host: it runs on another machine than the SSH host.
-             * @enum {string}
-             */
-            reason: "incompatible" | "not-ready" | "other-host";
-            /** Format: date-time */
-            at: string;
-            address: string;
-        };
-        HostOpenEnrolmentDto: {
-            /** @description The last agent that used the command and did not get the host. */
-            refusal: components["schemas"]["HostEnrolmentRefusalDto"] | null;
-        };
-        HostSshDto: {
-            address: string;
-            port: number;
-            username: string;
-            /** @description Null until the first connect pins the key of the host. */
-            pinnedFingerprint: string | null;
-            /** @description The key the host presents while its state is host-key-changed. */
-            presentedFingerprint: string | null;
-            /** @description True once the host has connected with its key. The key is then never returned again; generate a new one instead. */
-            keyAuthorized: boolean;
-        };
-        HostReasonDto: {
-            /** @example connection-refused */
-            code: string;
-            message: string;
-        };
-        HostInfoDto: {
-            hostname: string;
-            /** @example 10.2.0 */
-            libvirtVersion: string;
-            /** @example 8.2.0 */
-            qemuVersion: string;
-            kvm: boolean;
-        };
-        HostStateDto: {
-            /** @enum {string} */
-            state: "disabled" | "not-enrolled" | "connecting" | "connected" | "unreachable" | "unsupported" | "host-key-changed";
-            /** Format: date-time */
-            since?: string;
-            reason?: components["schemas"]["HostReasonDto"];
-            info?: components["schemas"]["HostInfoDto"];
-        };
         HostDto: {
             id: string;
             name: string;
@@ -7090,6 +7032,64 @@ export interface components {
             /** @description Null for a host of another kind. */
             ssh: components["schemas"]["HostSshDto"] | null;
             state: components["schemas"]["HostStateDto"];
+        };
+        HostAgentDto: {
+            version: string;
+            /** @description Where the connection of the agent comes from. */
+            address: string;
+            /** @description The last other agent refused because this one is connected. */
+            duplicate: components["schemas"]["HostAgentDuplicateDto"] | null;
+        };
+        HostAgentDuplicateDto: {
+            /** Format: date-time */
+            at: string;
+            address: string;
+        };
+        HostOpenEnrolmentDto: {
+            /** @description The last agent that used the command and did not get the host. */
+            refusal: components["schemas"]["HostEnrolmentRefusalDto"] | null;
+        };
+        HostEnrolmentRefusalDto: {
+            /**
+             * @description incompatible: it speaks a protocol this version does not. not-ready: it did not reach libvirt. other-host: it runs on another machine than the SSH host.
+             * @enum {string}
+             */
+            reason: "incompatible" | "not-ready" | "other-host";
+            /** Format: date-time */
+            at: string;
+            address: string;
+        };
+        HostSshDto: {
+            address: string;
+            port: number;
+            username: string;
+            /** @description Null until the first connect pins the key of the host. */
+            pinnedFingerprint: string | null;
+            /** @description The key the host presents while its state is host-key-changed. */
+            presentedFingerprint: string | null;
+            /** @description True once the host has connected with its key. The key is then never returned again; generate a new one instead. */
+            keyAuthorized: boolean;
+        };
+        HostStateDto: {
+            /** @enum {string} */
+            state: "disabled" | "not-enrolled" | "connecting" | "connected" | "unreachable" | "unsupported" | "host-key-changed";
+            /** Format: date-time */
+            since?: string;
+            reason?: components["schemas"]["HostReasonDto"];
+            info?: components["schemas"]["HostInfoDto"];
+        };
+        HostReasonDto: {
+            /** @example connection-refused */
+            code: string;
+            message: string;
+        };
+        HostInfoDto: {
+            hostname: string;
+            /** @example 10.2.0 */
+            libvirtVersion: string;
+            /** @example 8.2.0 */
+            qemuVersion: string;
+            kvm: boolean;
         };
         HostAgentCommandDto: {
             /** @description The docker run command that starts an agent. <token> stands for the token until there is one. */
@@ -7132,6 +7132,13 @@ export interface components {
              */
             hostKeyFingerprint?: string;
         };
+        CreatedHostDto: {
+            host: components["schemas"]["HostDto"];
+            /** @description Null for an SSH host. */
+            enrolment: components["schemas"]["HostEnrolmentDto"] | null;
+            /** @description The key to authorize on an SSH host. Null for an agent host. */
+            publicKey: components["schemas"]["HostPublicKeyDto"] | null;
+        };
         HostEnrolmentDto: {
             /** @description The docker run command that starts an agent. <token> stands for the token until there is one. */
             command: string;
@@ -7149,13 +7156,6 @@ export interface components {
             suggestedSshdConfig: string;
             /** @description True for a re-keyed key that has not connected yet; the old key stays in use until it does. */
             pending: boolean;
-        };
-        CreatedHostDto: {
-            host: components["schemas"]["HostDto"];
-            /** @description Null for an SSH host. */
-            enrolment: components["schemas"]["HostEnrolmentDto"] | null;
-            /** @description The key to authorize on an SSH host. Null for an agent host. */
-            publicKey: components["schemas"]["HostPublicKeyDto"] | null;
         };
         EnrolHostDto: {
             /**
@@ -7176,6 +7176,14 @@ export interface components {
             /** @description SSH hosts only. Pins this host key fingerprint. */
             hostKeyFingerprint?: string;
         };
+        HostResourcesDto: {
+            /** Format: date-time */
+            collectedAt: string;
+            /** @description Logical CPUs. */
+            cpuCount: number;
+            cpu: components["schemas"]["HostCpuDto"];
+            memory: components["schemas"]["HostMemoryDto"];
+        };
         HostCpuDto: {
             /** @description Cumulative user CPU time in nanoseconds. */
             userNs: number;
@@ -7195,14 +7203,6 @@ export interface components {
             buffersKib: number;
             /** @description Kibibytes. */
             cachedKib: number;
-        };
-        HostResourcesDto: {
-            /** Format: date-time */
-            collectedAt: string;
-            /** @description Logical CPUs. */
-            cpuCount: number;
-            cpu: components["schemas"]["HostCpuDto"];
-            memory: components["schemas"]["HostMemoryDto"];
         };
         AcceptHostKeyDto: {
             /**

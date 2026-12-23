@@ -1,5 +1,14 @@
 import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
 import {
+  createdHostSchema,
+  hostAgentCommandSchema,
+  hostEnrolmentSchema,
+  hostListSchema,
+  hostPublicKeySchema,
+  hostResourcesSchema,
+  hostSchema
+} from '@rebroid/core/virtual-machines/hosts'
+import {
   createNetworkResponseSchema,
   networkActionResponseSchema,
   networkConfigSchema,
@@ -18,13 +27,6 @@ import {
   consoleSessionMintSchema,
   consoleSettingsSchema,
   consoleSetupResultSchema,
-  createdHostSchema,
-  hostAgentCommandSchema,
-  hostEnrolmentSchema,
-  hostListSchema,
-  hostPublicKeySchema,
-  hostResourcesSchema,
-  hostSchema,
   machineActionResponseSchema,
   machineAnnotationSchema,
   machineCompatibilitySchema,

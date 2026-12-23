@@ -1,6 +1,9 @@
 import { z } from "zod";
-import { request } from "../contracts/schema";
+import { named, request } from "../contracts/schema";
+import { hostKinds, hostStates } from "./common";
 import { authorizedKeyAddressPattern, sshUserPattern } from "./limits";
+
+// ---------- requests ----------
 
 const hostName = z
   .string()
@@ -132,3 +135,164 @@ export const publicKeyQuerySchema = z.strictObject({
     }),
 });
 export type PublicKeyQuery = z.output<typeof publicKeyQuerySchema>;
+
+// ---------- answers ----------
+
+const dateTime = z.string().meta({ format: "date-time" });
+
+const hostStateSchema = named("HostStateDto", {
+  state: z.enum(hostStates),
+  since: dateTime.optional(),
+  reason: named("HostReasonDto", {
+    code: z.string().meta({ example: "connection-refused" }),
+    message: z.string(),
+  }).optional(),
+  info: named("HostInfoDto", {
+    hostname: z.string(),
+    libvirtVersion: z.string().meta({ example: "10.2.0" }),
+    qemuVersion: z.string().meta({ example: "8.2.0" }),
+    kvm: z.boolean(),
+  }).optional(),
+});
+
+const hostAgentSchema = named("HostAgentDto", {
+  version: z.string(),
+  address: z.string().meta({
+    description: "Where the connection of the agent comes from.",
+  }),
+  duplicate: named("HostAgentDuplicateDto", {
+    at: dateTime,
+    address: z.string(),
+  })
+    .nullable()
+    .meta({
+      description:
+        "The last other agent refused because this one is connected.",
+    }),
+});
+
+const hostOpenEnrolmentSchema = named("HostOpenEnrolmentDto", {
+  refusal: named("HostEnrolmentRefusalDto", {
+    reason: z.enum(["incompatible", "not-ready", "other-host"]).meta({
+      description:
+        "incompatible: it speaks a protocol this version does not. not-ready: it did not reach libvirt. other-host: it runs on another machine than the SSH host.",
+    }),
+    at: dateTime,
+    address: z.string(),
+  })
+    .nullable()
+    .meta({
+      description:
+        "The last agent that used the command and did not get the host.",
+    }),
+});
+
+const hostSshSchema = named("HostSshDto", {
+  address: z.string(),
+  port: z.number(),
+  username: z.string(),
+  pinnedFingerprint: z.string().nullable().meta({
+    description: "Null until the first connect pins the key of the host.",
+  }),
+  presentedFingerprint: z.string().nullable().meta({
+    description:
+      "The key the host presents while its state is host-key-changed.",
+  }),
+  keyAuthorized: z.boolean().meta({
+    description:
+      "True once the host has connected with its key. The key is then never returned again; generate a new one instead.",
+  }),
+});
+
+export const hostSchema = named("HostDto", {
+  id: z.string(),
+  name: z.string(),
+  kind: z.enum(hostKinds),
+  enabled: z.boolean(),
+  agent: hostAgentSchema.nullable().meta({
+    description:
+      "Null while no agent is connected, and always for a host of another kind.",
+  }),
+  openEnrolment: hostOpenEnrolmentSchema.nullable().meta({
+    description:
+      "Set while no agent has taken the host over with its newest enrolment command.",
+  }),
+  ssh: hostSshSchema
+    .nullable()
+    .meta({ description: "Null for a host of another kind." }),
+  state: hostStateSchema,
+});
+export type Host = z.output<typeof hostSchema>;
+
+export const hostListSchema = z.array(hostSchema);
+
+export const hostPublicKeySchema = named("HostPublicKeyDto", {
+  publicKey: z.string().meta({ example: "ssh-ed25519 AAAA..." }),
+  authorizedKey: z.string().meta({
+    description:
+      "A suggested authorized_keys line: restrict,port-forwarding, an optional from= list and the forced virt-ssh-helper command.",
+  }),
+  suggestedSshdConfig: z.string().meta({
+    description:
+      "Optional hardening: a suggested sshd_config Match block for the host’s SSH user. It closes reverse forwards, X11 and the tty. Local TCP forwarding stays open, because OpenSSH refuses the Unix-socket channels consoles use when it is closed.",
+  }),
+  pending: z.boolean().meta({
+    description:
+      "True for a re-keyed key that has not connected yet; the old key stays in use until it does.",
+  }),
+});
+export type HostPublicKey = z.output<typeof hostPublicKeySchema>;
+
+export const hostAgentCommandSchema = named("HostAgentCommandDto", {
+  command: z.string().meta({
+    description:
+      "The docker run command that starts an agent. <token> stands for the token until there is one.",
+  }),
+  compose: z
+    .string()
+    .meta({ description: "A Compose file that does the same." }),
+});
+export type HostAgentCommand = z.output<typeof hostAgentCommandSchema>;
+
+/** Holds a secret and works once. */
+export const hostEnrolmentSchema = named("HostEnrolmentDto", {
+  ...hostAgentCommandSchema.shape,
+  expiresAt: dateTime,
+});
+export type HostEnrolment = z.output<typeof hostEnrolmentSchema>;
+
+export const createdHostSchema = named("CreatedHostDto", {
+  host: hostSchema,
+  enrolment: hostEnrolmentSchema
+    .nullable()
+    .meta({ description: "Null for an SSH host." }),
+  publicKey: hostPublicKeySchema.nullable().meta({
+    description: "The key to authorize on an SSH host. Null for an agent host.",
+  }),
+});
+export type CreatedHost = z.output<typeof createdHostSchema>;
+
+const cpuTime = (kind: string) =>
+  z
+    .number()
+    .meta({ description: `Cumulative ${kind} CPU time in nanoseconds.` });
+const kibibytes = z.number().meta({ description: "Kibibytes." });
+
+/** A host's live CPU and memory. The CPU times are counters: subtract two samples for a load. */
+export const hostResourcesSchema = named("HostResourcesDto", {
+  collectedAt: dateTime,
+  cpuCount: z.number().meta({ description: "Logical CPUs." }),
+  cpu: named("HostCpuDto", {
+    userNs: cpuTime("user"),
+    kernelNs: cpuTime("kernel"),
+    idleNs: cpuTime("idle"),
+    iowaitNs: cpuTime("I/O wait"),
+  }),
+  memory: named("HostMemoryDto", {
+    totalKib: kibibytes,
+    freeKib: kibibytes,
+    buffersKib: kibibytes,
+    cachedKib: kibibytes,
+  }),
+});
+export type HostResources = z.output<typeof hostResourcesSchema>;

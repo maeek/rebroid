@@ -22,10 +22,23 @@ import {
 import {
   type AcceptHostKey,
   acceptHostKeySchema,
+  type CreatedHost,
+  createdHostSchema,
   type CreateHost,
   createHostSchema,
   type EnrolHost,
   enrolHostSchema,
+  type Host,
+  type HostAgentCommand,
+  hostAgentCommandSchema,
+  type HostEnrolment,
+  hostEnrolmentSchema,
+  hostListSchema,
+  type HostPublicKey,
+  hostPublicKeySchema,
+  type HostResources,
+  hostResourcesSchema,
+  hostSchema,
   type PublicKeyQuery,
   publicKeyQuerySchema,
   type UpdateHost,
@@ -39,16 +52,8 @@ import {
   LIBVIRT_INVENTORY,
   type LibvirtInventoryPort,
 } from '@rebroid/libvirt-adapter/contracts';
-import {
-  CreatedHostDto,
-  HostAgentCommandDto,
-  HostDto,
-  HostEnrolmentDto,
-  HostPublicKeyDto,
-  hostDto,
-  hostEnrolmentDto,
-} from '../dto/host.dto';
-import { HostResourcesDto, hostResourcesDto } from '../dto/host-resources.dto';
+import { hostDto, hostEnrolmentDto } from '../dto/host.dto';
+import { hostResourcesDto } from '../dto/host-resources.dto';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
@@ -69,8 +74,8 @@ export class HostsController {
 
   @Get()
   @ApiOperation({ summary: 'List libvirt hosts with their state.' })
-  @ApiOkResponse({ type: [HostDto] })
-  list(): HostDto[] {
+  @ApiOkResponse({ standardSchema: hostListSchema })
+  list(): Host[] {
     return this.hosts.list().map(hostDto);
   }
 
@@ -79,8 +84,8 @@ export class HostsController {
     summary:
       'Show the command and the Compose file that start an agent, without a token.',
   })
-  @ApiOkResponse({ type: HostAgentCommandDto })
-  agentCommand(): HostAgentCommandDto {
+  @ApiOkResponse({ standardSchema: hostAgentCommandSchema })
+  agentCommand(): HostAgentCommand {
     return this.hosts.agentCommand();
   }
 
@@ -89,10 +94,10 @@ export class HostsController {
     summary:
       'Add a host. Answers with the command that starts its agent, or with the key to authorize on an SSH host.',
   })
-  @ApiCreatedResponse({ type: CreatedHostDto })
+  @ApiCreatedResponse({ standardSchema: createdHostSchema })
   async create(
     @Body({ schema: createHostSchema }) dto: CreateHost,
-  ): Promise<CreatedHostDto> {
+  ): Promise<CreatedHost> {
     if (dto.kind === 'ssh') {
       const { kind: _, ...input } = dto;
       const { host, publicKey } = await this.hosts.createSshHost(input);
@@ -116,11 +121,11 @@ export class HostsController {
     summary:
       'Make a new command that starts the agent of a host. An older command stops working; the agent it has, or its SSH connection, works until the new command is used. An SSH host turns into an agent host then.',
   })
-  @ApiOkResponse({ type: HostEnrolmentDto })
+  @ApiOkResponse({ standardSchema: hostEnrolmentSchema })
   async enrol(
     @Param('hostId') hostId: string,
     @Body({ schema: enrolHostSchema }) dto: EnrolHost,
-  ): Promise<HostEnrolmentDto> {
+  ): Promise<HostEnrolment> {
     return hostEnrolmentDto(await this.hosts.enrol(hostId, dto.address));
   }
 
@@ -128,11 +133,11 @@ export class HostsController {
   @ApiOperation({
     summary: 'Rename, enable or disable a host, or move an SSH host.',
   })
-  @ApiOkResponse({ type: HostDto })
+  @ApiOkResponse({ standardSchema: hostSchema })
   async update(
     @Param('hostId') hostId: string,
     @Body({ schema: updateHostSchema }) dto: UpdateHost,
-  ): Promise<HostDto> {
+  ): Promise<Host> {
     if (Object.values(dto).every((value) => value === undefined)) {
       throw new BadRequestException('Give at least one field.');
     }
@@ -152,8 +157,8 @@ export class HostsController {
     summary:
       'Live CPU and memory of a connected host, from libvirt node statistics. CPU times are cumulative counters.',
   })
-  @ApiOkResponse({ type: HostResourcesDto })
-  async resources(@Param('hostId') hostId: string): Promise<HostResourcesDto> {
+  @ApiOkResponse({ standardSchema: hostResourcesSchema })
+  async resources(@Param('hostId') hostId: string): Promise<HostResources> {
     return hostResourcesDto(await this.inventory.readHostResources(hostId));
   }
 
@@ -162,11 +167,11 @@ export class HostsController {
     summary:
       "An SSH host's newest public key and suggested authorized_keys line. Answers 409 once the host has connected with its key.",
   })
-  @ApiOkResponse({ type: HostPublicKeyDto })
+  @ApiOkResponse({ standardSchema: hostPublicKeySchema })
   publicKey(
     @Param('hostId') hostId: string,
     @Query({ schema: publicKeyQuerySchema }) query: PublicKeyQuery,
-  ): Promise<HostPublicKeyDto> {
+  ): Promise<HostPublicKey> {
     return this.hosts.getPublicKey(hostId, query.from);
   }
 
@@ -176,11 +181,11 @@ export class HostsController {
     summary:
       'Generate a new key pair for an SSH host. The old key stays in use until a connect with the new one succeeds.',
   })
-  @ApiOkResponse({ type: HostPublicKeyDto })
+  @ApiOkResponse({ standardSchema: hostPublicKeySchema })
   rekey(
     @Param('hostId') hostId: string,
     @Query({ schema: publicKeyQuerySchema }) query: PublicKeyQuery,
-  ): Promise<HostPublicKeyDto> {
+  ): Promise<HostPublicKey> {
     return this.hosts.rekey(hostId, query.from);
   }
 
@@ -190,8 +195,8 @@ export class HostsController {
     summary:
       'Connect to an SSH host now instead of after the retry wait. Returns the host once the attempt ended.',
   })
-  @ApiOkResponse({ type: HostDto })
-  async reconnect(@Param('hostId') hostId: string): Promise<HostDto> {
+  @ApiOkResponse({ standardSchema: hostSchema })
+  async reconnect(@Param('hostId') hostId: string): Promise<Host> {
     return hostDto(await this.hosts.reconnect(hostId));
   }
 

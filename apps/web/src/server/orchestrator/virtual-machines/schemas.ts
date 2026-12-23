@@ -1,10 +1,5 @@
 import { machineIconKeys } from '@rebroid/core/machines/icons'
-import {
-  hostKinds,
-  hostReadStatusSchema,
-  hostStates,
-  inventoryWarningSchema
-} from '@rebroid/core/virtual-machines/common'
+import { hostReadStatusSchema, inventoryWarningSchema } from '@rebroid/core/virtual-machines/common'
 import { deviceKinds, keyboardLayouts } from '@rebroid/core/virtual-machines/limits'
 import { z } from 'zod'
 import { contractObject } from '../response-schema'
@@ -17,16 +12,10 @@ import type {
   VirtualMachineConsoleSettings,
   VirtualMachineConsoleSetupResult,
   VirtualMachineCreateResponse,
-  VirtualMachineAgentCommand,
-  VirtualMachineCreatedHost,
   VirtualMachineDefinition,
   VirtualMachineDefinitionUpdate,
   VirtualMachineGuestInfo,
   VirtualMachineHealth,
-  VirtualMachineHost,
-  VirtualMachineHostEnrolment,
-  VirtualMachineHostPublicKey,
-  VirtualMachineHostResources,
   VirtualMachineList,
   VirtualMachinePendingChanges,
   VirtualMachinePulses,
@@ -372,90 +361,6 @@ export const machineDefinitionPreviewSchema = z.object({ xml: z.string(), defini
 export const machineDefinitionUpdateSchema = contractObject<VirtualMachineDefinitionUpdate>()({
   ...definitionShape,
   appliesAt: z.enum(['next-start', 'already'])
-})
-
-const hostStateSchema = z.object({
-  state: z.enum(hostStates),
-  since: z.string().optional(),
-  reason: z.object({ code: z.string(), message: z.string() }).optional(),
-  info: z
-    .object({ hostname: z.string(), libvirtVersion: z.string(), qemuVersion: z.string(), kvm: z.boolean() })
-    .optional()
-})
-
-export const hostSchema = contractObject<VirtualMachineHost>()({
-  id: z.string(),
-  name: z.string(),
-  kind: z.enum(hostKinds),
-  enabled: z.boolean(),
-  agent: z
-    .object({
-      version: z.string(),
-      address: z.string(),
-      duplicate: z.object({ at: z.string(), address: z.string() }).nullable()
-    })
-    .nullable(),
-  openEnrolment: z
-    .object({
-      refusal: z
-        .object({ reason: z.enum(['incompatible', 'not-ready', 'other-host']), at: z.string(), address: z.string() })
-        .nullable()
-    })
-    .nullable(),
-  ssh: z
-    .object({
-      address: z.string(),
-      port: z.number(),
-      username: z.string(),
-      pinnedFingerprint: z.string().nullable(),
-      presentedFingerprint: z.string().nullable(),
-      keyAuthorized: z.boolean()
-    })
-    .nullable(),
-  state: hostStateSchema
-})
-
-export const hostResourcesSchema = contractObject<VirtualMachineHostResources>()({
-  collectedAt: z.string(),
-  cpuCount: z.number(),
-  cpu: contractObject<Schemas['HostCpuDto']>()({
-    userNs: z.number(),
-    kernelNs: z.number(),
-    idleNs: z.number(),
-    iowaitNs: z.number()
-  }),
-  memory: contractObject<Schemas['HostMemoryDto']>()({
-    totalKib: z.number(),
-    freeKib: z.number(),
-    buffersKib: z.number(),
-    cachedKib: z.number()
-  })
-})
-
-export const hostListSchema = z.array(hostSchema)
-
-export const hostAgentCommandSchema = contractObject<VirtualMachineAgentCommand>()({
-  command: z.string(),
-  compose: z.string()
-})
-
-export const hostEnrolmentSchema = contractObject<VirtualMachineHostEnrolment>()({
-  command: z.string(),
-  compose: z.string(),
-  expiresAt: z.string()
-})
-
-export const hostPublicKeySchema = contractObject<VirtualMachineHostPublicKey>()({
-  publicKey: z.string(),
-  authorizedKey: z.string(),
-  suggestedSshdConfig: z.string(),
-  pending: z.boolean()
-})
-
-export const createdHostSchema = contractObject<VirtualMachineCreatedHost>()({
-  host: hostSchema,
-  enrolment: hostEnrolmentSchema.nullable(),
-  publicKey: hostPublicKeySchema.nullable()
 })
 
 export const storagePoolSchema = contractObject<Schemas['StoragePoolDto']>()({

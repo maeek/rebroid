@@ -1,6 +1,15 @@
 import type { HostReadStatus } from '@rebroid/core/virtual-machines/common'
 import type { UpdateMachineDefinition } from '@rebroid/core/virtual-machines/definition'
-import type { CreateHost, UpdateHost } from '@rebroid/core/virtual-machines/hosts'
+import type {
+  CreatedHost,
+  CreateHost,
+  Host,
+  HostAgentCommand,
+  HostEnrolment,
+  HostPublicKey,
+  HostResources,
+  UpdateHost
+} from '@rebroid/core/virtual-machines/hosts'
 import type { CreateMachineSnapshot } from '@rebroid/core/virtual-machines/machines'
 import type { UpdateMachineMetadata } from '@rebroid/core/virtual-machines/metadata'
 import type {
@@ -102,16 +111,16 @@ export type VirtualMachineBackupRequest = BeginBackup
 export type VirtualMachineSnapshotInput = CreateMachineSnapshot
 
 export type { HostReadStatus }
-export type VirtualMachineHost = OrchestratorApiSchemas['HostDto']
-export type VirtualMachineHostResources = OrchestratorApiSchemas['HostResourcesDto']
+export type VirtualMachineHost = Host
+export type VirtualMachineHostResources = HostResources
 /** A `docker run` command and a Compose file that start a host's agent. */
-export type VirtualMachineAgentCommand = OrchestratorApiSchemas['HostAgentCommandDto']
+export type VirtualMachineAgentCommand = HostAgentCommand
 /** The one command that starts a host's agent. It holds the enrolment token, so it is shown once and never stored. */
-export type VirtualMachineHostEnrolment = OrchestratorApiSchemas['HostEnrolmentDto']
+export type VirtualMachineHostEnrolment = HostEnrolment
 /** The key an SSH host must authorize, with the lines that do it. */
-export type VirtualMachineHostPublicKey = OrchestratorApiSchemas['HostPublicKeyDto']
+export type VirtualMachineHostPublicKey = HostPublicKey
 /** A new host with what its admin does next: `enrolment` for an agent, `publicKey` for SSH. */
-export type VirtualMachineCreatedHost = OrchestratorApiSchemas['CreatedHostDto']
+export type VirtualMachineCreatedHost = CreatedHost
 /** `address` is where an agent reaches this instance, but where Rebroid reaches an SSH host. */
 export type CreateVirtualMachineHostInput = CreateHost
 export type UpdateVirtualMachineHostInput = UpdateHost

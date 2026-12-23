@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   acceptHostKeySchema,
+  createdHostSchema,
   createHostSchema,
   enrolHostSchema,
+  hostSchema,
   publicKeyQuerySchema,
   updateHostSchema,
 } from "./hosts";
-import { accepted, type Change } from "./testing/bodies";
+import { accepted, type Change, changed } from "./testing/bodies";
 
 const fingerprint = `SHA256:${"B".repeat(43)}`;
 const agent = { kind: "agent", name: "KVM 1", address: "rebroid.example.com" };
@@ -173,4 +175,47 @@ test("the from addresses come as one text or as a list", () => {
       false,
       JSON.stringify(query),
     );
+});
+
+test("a host in any state is read, without what it does not know", () => {
+  const ssh = {
+    address: "kvm1",
+    port: 22,
+    username: "root",
+    pinnedFingerprint: null,
+    presentedFingerprint: null,
+    keyAuthorized: false,
+  };
+  const host = {
+    id: "a",
+    name: "A",
+    kind: "ssh",
+    enabled: true,
+    agent: null,
+    openEnrolment: null,
+    ssh,
+    state: { state: "disabled" },
+  };
+  const connecting = { state: "connecting", since: "2026-12-23T00:00:00.000Z" };
+  const known = [
+    host,
+    { ...host, state: connecting },
+    {
+      ...host,
+      openEnrolment: { refusal: null },
+      state: { ...connecting, reason: { code: "newer", message: "m" } },
+    },
+  ];
+  for (const value of known)
+    assert.deepEqual(
+      hostSchema.parse(changed({ ...value, more: 1 }, ["state.more", 1])),
+      value,
+    );
+  // Whether there is a value is part of the answer.
+  assert.ok(!hostSchema.safeParse({ ...host, ssh: undefined }).success);
+  assert.ok(
+    !hostSchema.safeParse(changed(host, ["state.since", null])).success,
+  );
+  const created = { host, enrolment: null, publicKey: null };
+  assert.deepEqual(createdHostSchema.parse(created), created);
 });

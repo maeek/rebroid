@@ -25349,6 +25349,94 @@
           "ownerLabel"
         ]
       },
+      "HostDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "local",
+              "agent",
+              "ssh"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "agent": {
+            "nullable": true,
+            "description": "Null while no agent is connected, and always for a host of another kind.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostAgentDto"
+              }
+            ]
+          },
+          "openEnrolment": {
+            "nullable": true,
+            "description": "Set while no agent has taken the host over with its newest enrolment command.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostOpenEnrolmentDto"
+              }
+            ]
+          },
+          "ssh": {
+            "nullable": true,
+            "description": "Null for a host of another kind.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostSshDto"
+              }
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/HostStateDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "enabled",
+          "agent",
+          "openEnrolment",
+          "ssh",
+          "state"
+        ]
+      },
+      "HostAgentDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "description": "Where the connection of the agent comes from."
+          },
+          "duplicate": {
+            "nullable": true,
+            "description": "The last other agent refused because this one is connected.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostAgentDuplicateDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "address",
+          "duplicate"
+        ]
+      },
       "HostAgentDuplicateDto": {
         "type": "object",
         "properties": {
@@ -25365,31 +25453,21 @@
           "address"
         ]
       },
-      "HostAgentDto": {
+      "HostOpenEnrolmentDto": {
         "type": "object",
         "properties": {
-          "version": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string",
-            "description": "Where the connection of the agent comes from."
-          },
-          "duplicate": {
+          "refusal": {
             "nullable": true,
-            "description": "The last other agent refused because this one is connected.",
-            "type": "object",
+            "description": "The last agent that used the command and did not get the host.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/HostAgentDuplicateDto"
+                "$ref": "#/components/schemas/HostEnrolmentRefusalDto"
               }
             ]
           }
         },
         "required": [
-          "version",
-          "address",
-          "duplicate"
+          "refusal"
         ]
       },
       "HostEnrolmentRefusalDto": {
@@ -25418,24 +25496,6 @@
           "address"
         ]
       },
-      "HostOpenEnrolmentDto": {
-        "type": "object",
-        "properties": {
-          "refusal": {
-            "nullable": true,
-            "description": "The last agent that used the command and did not get the host.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HostEnrolmentRefusalDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "refusal"
-        ]
-      },
       "HostSshDto": {
         "type": "object",
         "properties": {
@@ -25449,14 +25509,14 @@
             "type": "string"
           },
           "pinnedFingerprint": {
-            "type": "string",
             "nullable": true,
-            "description": "Null until the first connect pins the key of the host."
+            "description": "Null until the first connect pins the key of the host.",
+            "type": "string"
           },
           "presentedFingerprint": {
-            "type": "string",
             "nullable": true,
-            "description": "The key the host presents while its state is host-key-changed."
+            "description": "The key the host presents while its state is host-key-changed.",
+            "type": "string"
           },
           "keyAuthorized": {
             "type": "boolean",
@@ -25470,6 +25530,44 @@
           "pinnedFingerprint",
           "presentedFingerprint",
           "keyAuthorized"
+        ]
+      },
+      "HostStateDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "not-enrolled",
+              "connecting",
+              "connected",
+              "unreachable",
+              "unsupported",
+              "host-key-changed"
+            ]
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostReasonDto"
+              }
+            ]
+          },
+          "info": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostInfoDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state"
         ]
       },
       "HostReasonDto": {
@@ -25511,101 +25609,6 @@
           "libvirtVersion",
           "qemuVersion",
           "kvm"
-        ]
-      },
-      "HostStateDto": {
-        "type": "object",
-        "properties": {
-          "state": {
-            "type": "string",
-            "enum": [
-              "disabled",
-              "not-enrolled",
-              "connecting",
-              "connected",
-              "unreachable",
-              "unsupported",
-              "host-key-changed"
-            ]
-          },
-          "since": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reason": {
-            "$ref": "#/components/schemas/HostReasonDto"
-          },
-          "info": {
-            "$ref": "#/components/schemas/HostInfoDto"
-          }
-        },
-        "required": [
-          "state"
-        ]
-      },
-      "HostDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "local",
-              "agent",
-              "ssh"
-            ]
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "agent": {
-            "nullable": true,
-            "description": "Null while no agent is connected, and always for a host of another kind.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HostAgentDto"
-              }
-            ]
-          },
-          "openEnrolment": {
-            "nullable": true,
-            "description": "Set while no agent has taken the host over with its newest enrolment command.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HostOpenEnrolmentDto"
-              }
-            ]
-          },
-          "ssh": {
-            "nullable": true,
-            "description": "Null for a host of another kind.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HostSshDto"
-              }
-            ]
-          },
-          "state": {
-            "$ref": "#/components/schemas/HostStateDto"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "kind",
-          "enabled",
-          "agent",
-          "openEnrolment",
-          "ssh",
-          "state"
         ]
       },
       "HostAgentCommandDto": {
@@ -25706,6 +25709,37 @@
         ],
         "additionalProperties": false
       },
+      "CreatedHostDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostDto"
+          },
+          "enrolment": {
+            "nullable": true,
+            "description": "Null for an SSH host.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostEnrolmentDto"
+              }
+            ]
+          },
+          "publicKey": {
+            "nullable": true,
+            "description": "The key to authorize on an SSH host. Null for an agent host.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostPublicKeyDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "host",
+          "enrolment",
+          "publicKey"
+        ]
+      },
       "HostEnrolmentDto": {
         "type": "object",
         "properties": {
@@ -25753,39 +25787,6 @@
           "authorizedKey",
           "suggestedSshdConfig",
           "pending"
-        ]
-      },
-      "CreatedHostDto": {
-        "type": "object",
-        "properties": {
-          "host": {
-            "$ref": "#/components/schemas/HostDto"
-          },
-          "enrolment": {
-            "nullable": true,
-            "description": "Null for an SSH host.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HostEnrolmentDto"
-              }
-            ]
-          },
-          "publicKey": {
-            "nullable": true,
-            "description": "The key to authorize on an SSH host. Null for an agent host.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HostPublicKeyDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "host",
-          "enrolment",
-          "publicKey"
         ]
       },
       "EnrolHostDto": {
@@ -25844,6 +25845,31 @@
         },
         "additionalProperties": false
       },
+      "HostResourcesDto": {
+        "type": "object",
+        "properties": {
+          "collectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cpuCount": {
+            "type": "number",
+            "description": "Logical CPUs."
+          },
+          "cpu": {
+            "$ref": "#/components/schemas/HostCpuDto"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/HostMemoryDto"
+          }
+        },
+        "required": [
+          "collectedAt",
+          "cpuCount",
+          "cpu",
+          "memory"
+        ]
+      },
       "HostCpuDto": {
         "type": "object",
         "properties": {
@@ -25896,31 +25922,6 @@
           "freeKib",
           "buffersKib",
           "cachedKib"
-        ]
-      },
-      "HostResourcesDto": {
-        "type": "object",
-        "properties": {
-          "collectedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "cpuCount": {
-            "type": "number",
-            "description": "Logical CPUs."
-          },
-          "cpu": {
-            "$ref": "#/components/schemas/HostCpuDto"
-          },
-          "memory": {
-            "$ref": "#/components/schemas/HostMemoryDto"
-          }
-        },
-        "required": [
-          "collectedAt",
-          "cpuCount",
-          "cpu",
-          "memory"
         ]
       },
       "AcceptHostKeyDto": {
