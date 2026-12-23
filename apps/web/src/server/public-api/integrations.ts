@@ -33,15 +33,24 @@ const listener = z.strictObject({
   values: z.record(z.string().max(64), z.string().max(4096)).optional(),
   mappings: z.record(z.string().max(64), z.string().max(512))
 })
-const listenerView = listener
-  .omit({ secretChanges: true, workflowRevision: true })
-  .extend({ id: z.string(), revision: z.int().positive(), configuredSecrets: z.array(z.string()) })
+// Answers drop what they do not list, so a field that the orchestrator adds does not fail a request that already worked.
+const listenerView = z.object({
+  ...listener.omit({ secretChanges: true, workflowRevision: true }).shape,
+  id: z.string(),
+  revision: z.int().positive(),
+  configuredSecrets: z.array(z.string()),
+  needsReview: z
+    .boolean()
+    .optional()
+    .describe('The workflow changed after the listener was saved. It does not run until the listener is saved again.')
+})
 const webhookName = z.strictObject({ name: z.string().trim().min(1).max(100) })
 const deliverySettings = z.strictObject({
   allowedMethods: z.array(z.enum(webhookMethods)).min(1).max(webhookMethods.length),
   expiresAt: z.iso.datetime({ offset: true }).nullable()
 })
-const endpoint = deliverySettings.extend({
+const endpoint = z.object({
+  ...deliverySettings.shape,
   id: z.string(),
   name: z.string(),
   enabled: z.boolean(),

@@ -95,6 +95,38 @@ it('leaves the profile removal policy to the deletion action', async () => {
   expect(remove).toHaveBeenCalledWith(ack.id)
 })
 
+it('answers with a webhook as the orchestrator describes it', async () => {
+  const { needsReview, ...saved } = {
+    id: 'listener',
+    revision: 1,
+    needsReview: true,
+    configuredSecrets: ['pin'],
+    workflowId: '24cf9868-73dd-470b-bcd3-7ccd0a4ad7a9',
+    targetDeviceId: '56c35676-83f8-4423-aebe-deba916fe9cc',
+    startPolicy: 'require-running' as const,
+    mappings: {}
+  }
+  const webhook = {
+    id: 'endpoint',
+    name: 'Release',
+    allowedMethods: ['POST' as const],
+    expiresAt: null,
+    enabled: true
+  }
+  const full = { ...webhook, affectedWorkflows: ['Release'], listeners: [{ ...saved, needsReview }] }
+  vi.spyOn(webhookActions, 'listWebhooksAction').mockResolvedValue(actionOk([full]))
+  vi.spyOn(webhookActions, 'rotateWebhookAction').mockResolvedValue(actionOk({ endpoint: full, capability: 'secret' }))
+  const answer = { ...webhook, listeners: [{ ...saved, needsReview }] }
+  const context = contextFor(new URL('https://rebroid.example'), { id: 'endpoint' })
+  const operation = (method: string, path: string) =>
+    integrationOperations.find(op => op.method === method && op.path === path)!
+  expect(await operation('GET', '/webhooks').execute(context, undefined)).toEqual([answer])
+  expect(await operation('POST', '/webhooks/{id}/rotate').execute(context, undefined)).toEqual({
+    endpoint: answer,
+    capability: 'secret'
+  })
+})
+
 it('requires and forwards the reviewed workflow revision on public listener writes', async () => {
   const endpoint = {
     id: 'endpoint',
