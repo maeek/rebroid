@@ -22,7 +22,8 @@
     "empty": {
       "managed": "Pin a virtual device for quick access.",
       "external": "Pin an external device for quick access.",
-      "all": "Pin an app or device for quick access."
+      "all": "Pin an app or device for quick access.",
+      "workflows": "Pin a workflow run for quick access."
     },
     "removeFailed": "Could not remove shortcuts. Try again.",
     "loadFailed": "Could not load shortcuts. Try again.",

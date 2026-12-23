@@ -85,6 +85,7 @@ it('shows shortcut setup only when the inventory has a target', async () => {
   expect(screen.queryByRole('button', { name: 'New shortcut' })).not.toBeInTheDocument()
   render(await PersonalShortcuts())
   expect(screen.getByRole('button', { name: 'New shortcut' })).toBeEnabled()
+  expect(screen.getByText('Pin an app or device for quick access.')).toBeVisible()
 })
 
 it.each([
@@ -100,6 +101,7 @@ it.each([
   vi.mocked(readDeviceShortcutOptions).mockResolvedValue([])
   render(await PersonalShortcuts())
   expect(screen.queryAllByRole('button', { name: 'New shortcut' })).toHaveLength(account.shown ? 1 : 0)
+  expect(screen.queryAllByText('Pin a workflow run for quick access.')).toHaveLength(account.shown ? 1 : 0)
 })
 
 it('shows existing shortcuts even without looking up options for a new one', async () => {

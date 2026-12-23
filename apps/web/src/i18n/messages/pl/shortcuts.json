@@ -22,7 +22,8 @@
     "empty": {
       "managed": "Przypnij urządzenie wirtualne, aby mieć do niego szybki dostęp.",
       "external": "Przypnij urządzenie zewnętrzne, aby mieć do niego szybki dostęp.",
-      "all": "Przypnij aplikację lub urządzenie, aby mieć do nich szybki dostęp."
+      "all": "Przypnij aplikację lub urządzenie, aby mieć do nich szybki dostęp.",
+      "workflows": "Przypnij uruchomienie przepływu pracy, aby mieć do niego szybki dostęp."
     },
     "removeFailed": "Nie udało się usunąć skrótów. Spróbuj ponownie.",
     "loadFailed": "Nie udało się wczytać skrótów. Spróbuj ponownie.",

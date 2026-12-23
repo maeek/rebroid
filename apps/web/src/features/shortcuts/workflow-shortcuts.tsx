@@ -14,11 +14,13 @@ export async function PersonalShortcuts() {
   if (!initial.ok && ['unauthenticated', 'forbidden', 'not_found'].includes(initial.error.code)) return null
   const { shortcutKinds } = user
   const reachesOtherMachines = user.canRunWorkflows && (shortcutKinds['virtual-machine'] || shortcutKinds.container)
-  if (initial.ok && !initial.data.length && !reachesOtherMachines) {
+  let hasDevices = true
+  if (initial.ok && !initial.data.length) {
     const options = await runSafeAction(() => readDeviceShortcutOptions('all'), {
       fallbackMessage: 'Could not load shortcut options.'
     })
-    if (options.ok && !options.data.length) return null
+    hasDevices = !options.ok || options.data.length > 0
+    if (!hasDevices && !reachesOtherMachines) return null
   }
   const launch = resolveRunLaunchAccess(user.permissions)
   return (
@@ -27,6 +29,7 @@ export async function PersonalShortcuts() {
       scope='all'
       ownerId={user.ownerUserId}
       initial={initial}
+      hasDevices={hasDevices}
       canRunWorkflows={user.canRunWorkflows}
       canStart={launch.canStart}
       canPinProfile={launch.canSwitchProfile}
