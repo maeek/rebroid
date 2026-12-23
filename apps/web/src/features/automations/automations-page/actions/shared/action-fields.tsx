@@ -87,6 +87,7 @@ export function TextField({
   description,
   placeholder,
   multiline = false,
+  verbatim = false,
   maxLength,
   className,
   error,
@@ -96,6 +97,8 @@ export function TextField({
   value: string
   placeholder?: string
   multiline?: boolean
+  /** Taken as typed: a phone does not capitalize or correct it. */
+  verbatim?: boolean
   maxLength?: number
   className?: string
   error?: string
@@ -115,6 +118,7 @@ export function TextField({
         placeholder={placeholder}
         maxLength={maxLength ?? (typeof property?.maxLength === 'number' ? property.maxLength : undefined)}
         className={className}
+        {...(verbatim && { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false })}
         onChange={event => onChange(event.target.value)}
       />
     </AutomationActionField>

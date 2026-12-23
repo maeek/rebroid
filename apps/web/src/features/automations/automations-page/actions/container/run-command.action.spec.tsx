@@ -62,3 +62,13 @@ it('leaves an emptied user and folder out, and shows a saved command as a line',
   type('Working directory', 'data')
   expect(screen.getByRole('textbox', { name: 'Working directory' })).toHaveAccessibleDescription(/absolute path/)
 })
+
+it('lets no phone keyboard correct what the container gets', () => {
+  showEditor()
+  for (const name of ['Command', 'User', 'Working directory']) {
+    const field = screen.getByRole('textbox', { name, hidden: true })
+    expect(field).toHaveAttribute('autocapitalize', 'none')
+    expect(field).toHaveAttribute('autocorrect', 'off')
+    expect(field).toHaveAttribute('spellcheck', 'false')
+  }
+})

@@ -37,6 +37,7 @@ function RunCommandEditor({
     <div className='grid gap-3'>
       <TextField
         multiline
+        verbatim
         field='command'
         label={t('runCommand.command')}
         placeholder={examples.command}
@@ -81,6 +82,7 @@ function RunCommandEditor({
           </div>
         ) : null}
         <TextField
+          verbatim
           field='user'
           label={t('runCommand.user')}
           placeholder={examples.user}
@@ -89,6 +91,7 @@ function RunCommandEditor({
           onChange={value => setOptional('user', value)}
         />
         <TextField
+          verbatim
           field='workingDirectory'
           label={t('runCommand.workingDirectory')}
           placeholder={examples.workingDirectory}
