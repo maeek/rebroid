@@ -1,0 +1,71 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { existsSync, readFileSync } from 'node:fs';
+import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
+import { DockerEngineService } from '../../engine/services/docker-engine.service';
+import {
+  rebroidContainerOf,
+  type RebroidIdentity,
+} from '../../utils/protected-container';
+import { ownContainerIdFromMounts } from '../utils/own-container-id';
+import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
+
+/** What the orchestrator can tell about the place it runs in. */
+export const ownSurroundings = {
+  inContainer: () =>
+    existsSync('/.dockerenv') || existsSync('/run/.containerenv'),
+  mountInfo: () => {
+    try {
+      return readFileSync('/proc/self/mountinfo', 'utf8');
+    } catch {
+      return '';
+    }
+  },
+};
+
+/** Finds Rebroid's own container, which most of its others are recognised by. */
+@Injectable()
+export class DockerRebroidIdentityService {
+  private own: RebroidIdentity['container'] = null;
+
+  constructor(
+    private readonly engine: DockerEngineService,
+    private readonly lifecycle: DockerContainerLifecycleService,
+    private readonly config: ConfigService,
+  ) {}
+
+  /** Null when the orchestrator runs in a container that the engine does not know. */
+  async read(options: DockerOperationOptions): Promise<RebroidIdentity | null> {
+    // A container's id and mounts cannot change, so a success is kept. A failure is not.
+    this.own ??= await this.findOwnContainer(options);
+    if (!this.own && ownSurroundings.inContainer()) return null;
+    return {
+      container: this.own,
+      displaySidecar: {
+        id: this.config.get<string>('app.displaySidecar.containerId'),
+        name: this.config.getOrThrow<string>(
+          'app.displaySidecar.containerName',
+        ),
+      },
+    };
+  }
+
+  private async findOwnContainer(options: DockerOperationOptions) {
+    const hostname = this.engine.orchestratorHostname;
+    const byMounts = ownContainerIdFromMounts(ownSurroundings.mountInfo());
+    // Docker names a container's host after its id unless told otherwise.
+    const byHostname = /^[0-9a-f]{12,64}$/.test(hostname) ? hostname : null;
+    for (const id of [byHostname, byMounts]) {
+      if (!id) continue;
+      const inspect = await this.lifecycle
+        .inspectContainer(id, options)
+        .catch((error: unknown) => {
+          if (this.engine.isDockerNotFound(error)) return null;
+          throw error;
+        });
+      if (inspect?.Id.startsWith(id))
+        return rebroidContainerOf(inspect, hostname);
+    }
+    return null;
+  }
+}

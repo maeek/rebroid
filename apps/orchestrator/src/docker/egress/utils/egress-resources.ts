@@ -20,7 +20,7 @@ export const egressNetworkNameFor = (
 ) => `${resourcePrefix}-egress-${egressGatewayShortId(gatewayId)}`;
 
 const rebroidServiceImage =
-  /(^|\/)rebroid\/(app|display-sidecar|ocr-sidecar|egress-adapter|gapps-patcher)(:|@|$)/;
+  /(^|\/)rebroid\/(app|display-sidecar|ocr-sidecar|egress-adapter|gapps-patcher|host-agent)(:|@|$)/;
 
 /** Images of Rebroid's own services, which are never egress gateways. */
 export const isRebroidServiceImage = (image: string) =>
