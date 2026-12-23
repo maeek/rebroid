@@ -21,8 +21,8 @@ type WorkflowRunResultProps = {
   workflowId: string
   runId?: string | null
   linkRun?: boolean
-  /** A tick of a schedule that was skipped has no run to open: say why instead. */
-  showSkipReason?: boolean
+  /** When a schedule's last tick was skipped. It has no run to open, so say why instead. */
+  skippedAt?: string
 }
 
 export const WorkflowRunStatus = ({ status }: { status: AutomationLastStatus }) => {
@@ -45,7 +45,7 @@ export const WorkflowRunDetailsLink = ({
   workflowId,
   runId,
   linkRun
-}: Omit<WorkflowRunResultProps, 'at' | 'showSkipReason'>) => {
+}: Omit<WorkflowRunResultProps, 'at' | 'skippedAt'>) => {
   const t = useTranslations('automationWorkflows.runResult')
   const failed = status === 'failed'
   if (!(linkRun && runId) && !(failed && (runId || error))) return null
@@ -74,22 +74,38 @@ const SkipReason = (trigger: Parameters<ReturnType<typeof useSkipReason>>[0]) =>
   <p className='text-xs text-foreground-muted wrap-anywhere'>{useSkipReason()(trigger)}</p>
 )
 
-export const WorkflowRunResult = ({ at, showSkipReason = false, ...run }: WorkflowRunResultProps) => (
-  <div className='grid justify-items-start gap-1'>
-    <WorkflowRunStatus status={run.status} />
-    {run.status !== 'never_run' ? (
+const SkippedResult = ({ at, error }: { at: string; error: string | null }) => {
+  const t = useTranslations('automationWorkflows.runResult')
+  return (
+    <div className='grid justify-items-start gap-1'>
+      <Badge variant='warning'>{t('skipped')}</Badge>
       <DateTimeValue
         value={at}
         compact
       />
-    ) : null}
-    {showSkipReason && run.error && !run.runId ? (
       <SkipReason
-        lastRunId={run.runId}
-        lastError={run.error}
+        lastRunId={null}
+        lastError={error}
       />
-    ) : (
+    </div>
+  )
+}
+
+export const WorkflowRunResult = ({ at, skippedAt, ...run }: WorkflowRunResultProps) =>
+  skippedAt ? (
+    <SkippedResult
+      at={skippedAt}
+      error={run.error}
+    />
+  ) : (
+    <div className='grid justify-items-start gap-1'>
+      <WorkflowRunStatus status={run.status} />
+      {run.status !== 'never_run' ? (
+        <DateTimeValue
+          value={at}
+          compact
+        />
+      ) : null}
       <WorkflowRunDetailsLink {...run} />
-    )}
-  </div>
-)
+    </div>
+  )

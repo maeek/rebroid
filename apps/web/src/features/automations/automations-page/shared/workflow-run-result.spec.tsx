@@ -55,9 +55,9 @@ describe('WorkflowRunResult', () => {
   it('says why a schedule started no run, and shows an unknown reason as received', () => {
     const skipped = (error: string) => (
       <WorkflowRunResult
-        showSkipReason
         status='failed'
-        at='2026-11-08T09:00:00Z'
+        at={null}
+        skippedAt='2026-11-08T09:00:00Z'
         error={error}
         workflowId='example'
         runId={null}
@@ -68,6 +68,8 @@ describe('WorkflowRunResult', () => {
       'pl'
     )
     expect(screen.getByText('Maszyny wirtualne były wyłączone.')).toBeVisible()
+    expect(screen.getByText('Pominięto')).toBeVisible()
+    expect(screen.queryByText('Błąd')).toBeNull()
     rerender(skipped('Saved trigger inputs have changed. Start a new run.'))
     expect(screen.getByText('Saved trigger inputs have changed. Start a new run.')).toBeVisible()
     expect(screen.queryByRole('link')).toBeNull()

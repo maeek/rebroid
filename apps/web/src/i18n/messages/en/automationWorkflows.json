@@ -36,6 +36,7 @@
   },
   "runResult": {
     "status": "{status, select, never_run {Never run} success {Success} running {Running} other {Failed}}",
+    "skipped": "Skipped",
     "openHistory": "Open run history",
     "viewFailure": "View failure",
     "openRun": "Open run"

@@ -36,6 +36,7 @@
   },
   "runResult": {
     "status": "{status, select, never_run {Nigdy nie uruchomiono} success {Sukces} running {W toku} other {Błąd}}",
+    "skipped": "Pominięto",
     "openHistory": "Otwórz historię uruchomień",
     "viewFailure": "Pokaż błąd",
     "openRun": "Otwórz uruchomienie"
