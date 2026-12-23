@@ -18,7 +18,7 @@
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:unit": "pnpm test --testPathIgnorePatterns=app.module.spec.ts",
     "test:integration": "pnpm test app.module.spec.ts --runInBand",
-    "test:coverage": "pnpm test --runInBand --coverage --coverageReporters=text-summary",
+    "test:coverage": "pnpm test --coverage --coverageReporters=text-summary",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
