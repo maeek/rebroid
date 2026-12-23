@@ -4,7 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
+import {
+  machineUnavailable,
+  virtualMachineNotFound,
+} from '@rebroid/core/automation/schedule-skips';
 import {
   LIBVIRT_MACHINE_INSIGHTS,
   type LibvirtMachineInsightsPort,
@@ -62,8 +65,7 @@ interface HeldMachine {
   transient: boolean;
 }
 
-const machineNotFound = () =>
-  new NotFoundException('Virtual machine was not found.');
+const machineNotFound = () => new NotFoundException(virtualMachineNotFound);
 
 /** A start whose turn came when the machine already ran. */
 class AlreadyRunningError extends Error {}

@@ -26,6 +26,19 @@ export const machineUnavailable = {
     "The owner of this workflow may not run it on this machine.",
 } as const;
 
+/** Refuses a run or a change that names the machine, whether it is gone, never was there or belongs to somebody else. */
+export const virtualMachineNotFound = "Virtual machine was not found.";
+
+const lostVirtualMachines: ReadonlySet<string> = new Set([
+  virtualMachineNotFound,
+  machineUnavailable.virtualMachineLost,
+  machineUnavailable.hostRemoved,
+]);
+
+/** Whether a refusal means that the account has no such virtual machine. */
+export const isLostVirtualMachine = (message: string) =>
+  lostVirtualMachines.has(message);
+
 export const deviceBusy = (deviceId: string) =>
   `An automation run is already active for target device "${deviceId}".`;
 

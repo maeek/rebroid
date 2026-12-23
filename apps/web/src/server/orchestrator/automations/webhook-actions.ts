@@ -21,7 +21,7 @@ import {
   workflowRevision,
   workflowSecretChanges
 } from './action-input'
-import { requireSchedulableWorkflow, scheduleTarget } from './schedule-target'
+import { machineRefusalError, requireSchedulableWorkflow, scheduleTarget } from './schedule-target'
 import { targetAuditDetails } from './target-audit'
 import { assertMayUseKind } from './target-permissions'
 import { webhookClient } from './webhook-client'
@@ -107,6 +107,10 @@ const assertPickedMachine = async (
   assertAutomationPermission(user, 'automations:run')
   if (options.startPolicy === 'start-if-needed') assertAutomationPermission(user, 'applications:start')
   await requireSchedulableWorkflow(user, workflowId, target, options)
+}
+
+const refuseMachine = (error: unknown) => {
+  throw machineRefusalError(error)
 }
 
 const listenerAuditDetails = async (user: AutomationUser, target: WorkflowTargetRef) =>
@@ -235,7 +239,7 @@ export const addWebhookListenerAction = async (endpointId: string, request: NewW
       const user = await requireAutomationUser('automations:manage')
       const target = scheduleTarget(input)!
       await assertPickedMachine(user, input.workflowId, target, input)
-      const result = await webhookClient.addListener(user.ownerUserId, id, input)
+      const result = await webhookClient.addListener(user.ownerUserId, id, input).catch(refuseMachine)
       recordAutomationAudit(user.ownerUserId, 'webhook.listener.add', id, 'Webhook', {
         workflowId: input.workflowId,
         ...(await listenerAuditDetails(user, target))
@@ -272,7 +276,7 @@ export const updateWebhookListenerAction = async (
     const target = scheduleTarget(input)
     if (target) await assertPickedMachine(user, current.workflowId, target, input)
     return {
-      value: await webhookClient.updateListener(owner, id, listenerId, input),
+      value: await webhookClient.updateListener(owner, id, listenerId, input).catch(refuseMachine),
       id,
       ...(target && { details: await listenerAuditDetails(user, target) })
     }

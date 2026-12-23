@@ -5,9 +5,11 @@ import { authenticateApiToken } from '@/server/auth/api-tokens'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { readOptionalRouteJson } from '@/server/http/route-input'
 import { getRequestId } from '@/server/observability/request-id'
+import { tokenMayUseKind } from '@/server/orchestrator/automations/target-permissions'
 import { withOperationActor } from '@/server/orchestrator/current-user'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
 import { publicOperations } from './registry'
+import { requestedVirtualMachine } from './target-input'
 
 const statusByCode = {
   validation: 400,
@@ -23,9 +25,24 @@ const statusByCode = {
   internal: 500
 } as const
 
+type Actor = ReturnType<typeof authenticateApiToken>
+type Operation = (typeof publicOperations)[number]
+
+const auditRequest = (actor: Actor, op: Operation, details: Record<string, unknown>, outcome?: 'failure') =>
+  recordAuditEvent({
+    actorUserId: actor.ownerUserId,
+    category: 'api',
+    action: 'api.request',
+    resourceType: 'api_access',
+    resourceId: actor.tokenId,
+    ...(outcome && { outcome }),
+    details: { operation: op.method + ' ' + op.path, ...details }
+  })
+
 export async function dispatchPublicRequest(request: Request, parts: string[]) {
   const requestId = await getRequestId(request.headers.get('x-request-id'))
   const headers = new Headers({ 'x-request-id': requestId, 'cache-control': 'no-store' })
+  let auditRefusal: ((reason: string) => void) | undefined
   try {
     const matches = publicOperations.flatMap(op => {
       const params = op.match(parts)
@@ -44,17 +61,16 @@ export async function dispatchPublicRequest(request: Request, parts: string[]) {
       throw new PublicActionError('Too many API requests.', { code: 'rate_limited', status: 429 })
     const input = op.multipart ? undefined : await readOptionalRouteJson(request)
     if (input !== undefined) actor = authenticateApiToken(request, op.scope)
+    const machine = op.method === 'GET' ? undefined : requestedVirtualMachine(input)
+    // A token without the scope is refused for every machine, which says nothing about the one it named.
+    if (machine && tokenMayUseKind(actor, machine.kind)) {
+      const { kind, hostId, uuid } = machine
+      const named = { targetKind: kind, targetHostId: hostId, targetDeviceId: uuid }
+      auditRefusal = reason => auditRequest(actor, op, { requestId, targetId: params.id, reason, ...named }, 'failure')
+    }
     const ctx = { actor, params, request, requestId, url: new URL(request.url) }
     const result = await withOperationActor(actor, () => op.execute(ctx, input))
-    if (op.method !== 'GET')
-      recordAuditEvent({
-        actorUserId: actor.ownerUserId,
-        category: 'api',
-        action: 'api.request',
-        resourceType: 'api_access',
-        resourceId: actor.tokenId,
-        details: { operation: op.method + ' ' + op.path, requestId, targetId: params.id }
-      })
+    if (op.method !== 'GET') auditRequest(actor, op, { requestId, targetId: params.id })
     if (
       op.path === '/workflows/{id}/runs' &&
       result &&
@@ -67,6 +83,7 @@ export async function dispatchPublicRequest(request: Request, parts: string[]) {
   } catch (error) {
     const safe = toActionError(error, requestId)
     const status = safe.status ?? statusByCode[safe.code]
+    auditRefusal?.(safe.message)
     if (status === 401) headers.set('www-authenticate', 'Bearer realm="Rebroid"')
     return Response.json({ error: { code: safe.code, message: safe.message, requestId } }, { status, headers })
   }

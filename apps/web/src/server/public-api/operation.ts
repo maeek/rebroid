@@ -19,6 +19,10 @@ type Contract<B extends z.ZodType> = {
   body?: B
   query?: z.ZodObject
   response: z.ZodType
+  /** What the reference says besides the summary. */
+  description?: string
+  /** Another scope that the operation needs for some requests. */
+  scopeNote?: string
   status?: number
 }
 

@@ -22,7 +22,9 @@ export function publicApiDocument() {
     const operations = (paths[path] ??= {})
     operations[op.method.toLowerCase()] = {
       summary: op.summary,
-      description: 'Required token scope: `' + op.scope + '`.',
+      description: ['Required token scope: `' + op.scope + '`.', op.scopeNote, op.description]
+        .filter(Boolean)
+        .join(' '),
       tags: [op.scope.split(':')[0]],
       security: [{ personalToken: [] }],
       'x-required-scope': op.scope,

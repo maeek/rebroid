@@ -1,3 +1,4 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
 import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
 import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
@@ -466,10 +467,84 @@ describe('a workflow run on a virtual machine', () => {
       ).rejects.toThrow('takes no attachment');
     });
 
-    it('refuses a machine for an API run', async () => {
-      await expect(run({ target }, { apiTokenId: 'token' })).rejects.toThrow(
-        'API runs cannot use a virtual machine',
-      );
+    describe('through the API', () => {
+      const apiRun = (fields: object = {}) =>
+        world.request.runFromApi('workflow', {
+          ownerUserId: 'owner',
+          apiTokenId: 'token',
+          target,
+          ...fields,
+        });
+      const once = {
+        deliveryKey: 'a'.repeat(64),
+        requestDigest: 'b'.repeat(64),
+      };
+
+      it('runs on the machine, with the token as part of what is authorized', async () => {
+        const prepare = jest.spyOn(
+          world.targets.providerOf('virtual-machine'),
+          'prepare',
+        );
+        const { id } = await apiRun();
+
+        expect(await world.finished(id)).toMatchObject({
+          status: AutomationRunStatus.Success,
+          trigger: AutomationRunTrigger.Api,
+          targetKind: 'virtual-machine',
+          targetHostId: machine.hostId,
+        });
+        const [{ authorization }] = prepare.mock.calls[0];
+        await authorization.authorize({ operation: 'attach' });
+        expect(world.authorization.assertAllowed).toHaveBeenCalledWith(
+          'owner',
+          expect.anything(),
+          target,
+          expect.objectContaining({ apiTokenId: 'token' }),
+          undefined,
+        );
+      });
+
+      it('runs a request with the same key once, also after the machine is gone', async () => {
+        const first = await apiRun(once);
+        await world.finished(first.id);
+        world.admit.mockImplementation(() => {
+          throw new NotFoundException('Virtual machine was not found.');
+        });
+
+        await expect(apiRun(once)).resolves.toEqual(first);
+        await expect(
+          apiRun({ ...once, requestDigest: 'c'.repeat(64) }),
+        ).rejects.toThrow(ConflictException);
+        expect(await world.db.getRepository(AutomationRun).count()).toBe(1);
+      });
+
+      it('says that the machine is busy only to its owner', async () => {
+        const waiting = pastWork<void>();
+        world.state.waitFor.mockImplementation((_, { signal }) => {
+          waiting.settle();
+          return new Promise((_resolve, reject) =>
+            signal!.addEventListener('abort', () =>
+              reject(signal!.reason as Error),
+            ),
+          );
+        });
+        const { id } = await world.start([step('machine.waitForState')]);
+        await waiting.promise;
+        await expect(apiRun()).rejects.toMatchObject({
+          response: { code: 'workflow_machine_busy' },
+        });
+        world.admit.mockImplementation(() => {
+          throw new NotFoundException('Virtual machine was not found.');
+        });
+        await expect(apiRun()).rejects.toThrow(NotFoundException);
+        await world.runner.cancel('owner', id);
+      });
+
+      it('refuses a container', async () => {
+        await expect(
+          apiRun({ target: { kind: 'container', name: 'web' } }),
+        ).rejects.toThrow('API runs cannot use a container.');
+      });
     });
   });
 });

@@ -10,7 +10,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { assertAutomationPermission, recordAutomationAudit, requireAutomationUser } from './action-helpers'
 import { automationId, createTriggerInput, updateTriggerInput } from './action-input'
 import { orchestratorAutomationsClient } from './client'
-import { containerRefusalError, requireSchedulableWorkflow, runNowError, scheduleTarget } from './schedule-target'
+import { machineRefusalError, requireSchedulableWorkflow, runNowError, scheduleTarget } from './schedule-target'
 import { targetAuditDetails } from './target-audit'
 import { assertMayUseKind } from './target-permissions'
 import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
@@ -30,7 +30,7 @@ export const createAutomationTriggerAction = async (request: SaveAutomationTrigg
       const trigger = await orchestratorAutomationsClient
         .createTrigger(user.ownerUserId, input)
         .catch((error: unknown) => {
-          throw containerRefusalError(error)
+          throw machineRefusalError(error)
         })
       revalidatePath(pagePath('/automations/schedules'))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.create', trigger.id, trigger.name, {
@@ -65,7 +65,7 @@ export const updateAutomationTriggerAction = async (triggerId: string, request: 
       const trigger = await orchestratorAutomationsClient
         .updateTrigger(user.ownerUserId, id, patch)
         .catch((error: unknown) => {
-          throw containerRefusalError(error)
+          throw machineRefusalError(error)
         })
       revalidatePath(pagePath('/automations/schedules'))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.update', trigger.id, trigger.name, {

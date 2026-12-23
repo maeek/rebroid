@@ -3,10 +3,12 @@ import { workflowMachineTypes } from '@rebroid/core/automation/machine-types'
 import { workflowTargetSchema } from '@rebroid/core/automation/targets'
 import { maxWorkflowInputValueLength, workflowInputKeyPattern } from '@rebroid/core/automation/workflow-inputs'
 import { z } from 'zod'
+import { assertPermission } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteQuery } from '@/server/http/route-input'
 import {
   assertAutomationPermission,
+  assertDefinitionPermissions,
   requireRunnableWorkflow,
   validatePermittedWorkflowYaml
 } from '@/server/orchestrator/automations/action-helpers'
@@ -20,10 +22,19 @@ import {
   deleteAutomationTriggerAction
 } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { orchestratorAutomationsClient as client } from '@/server/orchestrator/automations/client'
+import { machineRefusalError } from '@/server/orchestrator/automations/schedule-target'
 import { apiRunReceiptSchema } from '@/server/orchestrator/automations/schemas'
+import { assertMayUseKind } from '@/server/orchestrator/automations/target-permissions'
 import { jsonRequest } from '@/server/orchestrator/request'
 import { cronExpressionSchema, displayNameSchema } from '@/shared/contracts/input-schemas'
 import { actionData, scopedMethod, resource } from './operation'
+import {
+  assertNoDeviceOptions,
+  namesAtMostOneMachine,
+  namesOneMachine,
+  oneMachineInput,
+  virtualMachineScopeNote
+} from './target-input'
 import type { AutomationRun } from '@/shared/contracts/automation'
 
 const pageQuery = z.object({
@@ -39,15 +50,18 @@ const secretChanges = z
 const revision = z.int().nonnegative().optional()
 const writeWorkflow = yaml.extend({ secretChanges, inputRevision: revision })
 const runInput = z.strictObject({
-  targetDeviceId: z.uuid(),
+  targetDeviceId: oneMachineInput.targetDeviceId,
   attachmentId: z.uuid().optional(),
   profileMode: z.enum(['persistent', 'temporary']).optional(),
   profileName: z.string().min(1).max(64).optional(),
   startPolicy: z.enum(['require-running', 'start-if-needed']).optional(),
   useCurrentProfile: z.boolean().optional(),
   inputRevision: revision.describe('Send the revision from GET /workflows when supplying input values.'),
-  inputs: z.record(inputKey, z.string().max(maxWorkflowInputValueLength)).optional()
+  inputs: z.record(inputKey, z.string().max(maxWorkflowInputValueLength)).optional(),
+  target: oneMachineInput.target
 })
+type RunInput = z.output<typeof runInput>
+
 const receipt = z.strictObject({ id: z.uuid() })
 const runSummary = ({ id, automationId, status, createdAt, startedAt, completedAt, failureCode }: AutomationRun) => ({
   id,
@@ -74,7 +88,7 @@ const schedule = z.strictObject({
   secretChanges,
   name: displayNameSchema,
   automationId: z.uuid(),
-  targetDeviceId: z.uuid(),
+  ...oneMachineInput,
   enabled: z.boolean().optional(),
   profileMode: runInput.shape.profileMode,
   profileName: runInput.shape.profileName,
@@ -119,6 +133,35 @@ const scheduleView = z.object({
   nextRunAt: z.string().nullable(),
   lastRunAt: z.string().nullable()
 })
+
+/** A device named in `target` is the same request as one named by its id. */
+const withDeviceId = ({ target, ...input }: RunInput): RunInput => {
+  if (!target) return input
+  return target.kind === 'device' ? { targetDeviceId: target.id, ...input } : { ...input, target }
+}
+
+/** Checks a run on the machine as one by hand. The orchestrator then decides whether the machine is there. */
+const assertMayRun = async (
+  actor: Parameters<typeof requireRunnableWorkflow>[0],
+  workflowId: string,
+  { target, targetDeviceId = '', ...options }: RunInput
+) => {
+  if (!target || target.kind === 'device') {
+    await requireRunnableWorkflow(
+      actor,
+      workflowId,
+      { ...options, targetDeviceId },
+      { manualRun: true, unattended: true }
+    )
+    return
+  }
+  assertMayUseKind(actor, target.kind)
+  assertNoDeviceOptions(target, options)
+  assertPermission(actor.permissions, 'virtual-machines:view', 'You do not have permission to view virtual machines.')
+  const { definition } = await client.get(actor.ownerUserId, workflowId)
+  await assertDefinitionPermissions(actor, definition, target.kind)
+}
+
 const workflows = resource('workflows:read', 'workflows:write')
 const runsRead = scopedMethod('GET', 'runs:read')
 const runsStart = scopedMethod('POST', 'runs:start')
@@ -158,7 +201,11 @@ export const workflowOperations = [
   workflows.post(
     '/workflows/validate',
     'Validate workflow YAML',
-    { response: z.object({ valid: z.boolean(), errors: z.array(z.string()) }), body: yaml },
+    {
+      response: z.object({ valid: z.boolean(), errors: z.array(z.string()) }),
+      body: yaml,
+      scopeNote: virtualMachineScopeNote
+    },
     async ({ actor }, body) => {
       assertAutomationPermission(actor, 'automations:manage')
       return validatePermittedWorkflowYaml(actor, body.yaml)
@@ -167,7 +214,7 @@ export const workflowOperations = [
   workflows.post(
     '/workflows',
     'Create a workflow from YAML',
-    { response: receipt, body: writeWorkflow, status: 201 },
+    { response: receipt, body: writeWorkflow, status: 201, scopeNote: virtualMachineScopeNote },
     async (_, body) => {
       const { id } = await actionData(saveAutomationAction(null, body))
       return { id }
@@ -176,7 +223,7 @@ export const workflowOperations = [
   workflows.patch(
     '/workflows/{id}',
     'Replace workflow YAML and update saved inputs',
-    { response: receipt, body: writeWorkflow },
+    { response: receipt, body: writeWorkflow, scopeNote: virtualMachineScopeNote },
     async ({ params }, body) => {
       await actionData(saveAutomationAction(params.id, body))
       return { id: params.id }
@@ -214,10 +261,11 @@ export const workflowOperations = [
   runsStart(
     '/workflows/{id}/runs',
     'Start a saved workflow',
-    { body: runInput, response: receipt, status: 202 },
-    async ({ actor, params, request }, input) => {
+    { body: runInput.refine(namesOneMachine), response: receipt, status: 202, scopeNote: virtualMachineScopeNote },
+    async ({ actor, params, request }, body) => {
       assertAutomationPermission(actor, 'automations:run')
-      await requireRunnableWorkflow(actor, params.id, input, { manualRun: true, unattended: true })
+      const input = withDeviceId(body)
+      await assertMayRun(actor, params.id, input)
       const key = request.headers.get('idempotency-key')
       if (key !== null && !/^[!-~]{1,128}$/.test(key))
         throw new PublicActionError('Use a printable idempotency key of 1–128 characters.', {
@@ -241,7 +289,9 @@ export const workflowOperations = [
         'POST',
         { ...input, ...replay, ownerUserId: actor.ownerUserId, apiTokenId: actor.tokenId },
         apiRunReceiptSchema
-      )
+      ).catch((error: unknown) => {
+        throw machineRefusalError(error)
+      })
     }
   ),
   runsRead('/runs/{id}', 'Read run status', { response: runResponse }, async ({ actor, params }) => {
@@ -268,17 +318,32 @@ export const workflowOperations = [
   workflows.post(
     '/schedules',
     'Schedule a workflow',
-    { response: scheduleView, body: schedule, status: 201 },
-    async (_, input) => actionData(createAutomationTriggerAction({ ...input, triggerType: 'schedule' }))
+    {
+      response: scheduleView,
+      body: schedule.refine(namesOneMachine),
+      status: 201,
+      scopeNote: virtualMachineScopeNote
+    },
+    async (_, input) => {
+      assertNoDeviceOptions(input.target, { ...input, startPolicy: input.triggerConfig.startPolicy })
+      return actionData(createAutomationTriggerAction({ ...input, triggerType: 'schedule' }))
+    }
   ),
   workflows.patch(
     '/schedules/{id}',
     'Update a scheduled trigger',
     {
       response: scheduleView,
-      body: schedule.partial().extend({ triggerConfig: schedule.shape.triggerConfig.partial().optional() })
+      body: schedule
+        .partial()
+        .extend({ triggerConfig: schedule.shape.triggerConfig.partial().optional() })
+        .refine(namesAtMostOneMachine),
+      scopeNote: virtualMachineScopeNote
     },
-    async ({ params }, input) => actionData(updateAutomationTriggerAction(params.id, input))
+    async ({ params }, input) => {
+      assertNoDeviceOptions(input.target, { ...input, startPolicy: input.triggerConfig?.startPolicy })
+      return actionData(updateAutomationTriggerAction(params.id, input))
+    }
   ),
   workflows.delete('/schedules/{id}', 'Delete a scheduled trigger', { response: scheduleView }, async ({ params }) =>
     actionData(deleteAutomationTriggerAction(params.id))

@@ -3,8 +3,10 @@ import { describe, it } from "node:test";
 import {
   deviceBusy,
   featureOffSkip,
+  isLostVirtualMachine,
   machineUnavailable,
   scheduleSkipReason,
+  virtualMachineNotFound,
 } from "./schedule-skips";
 
 describe("schedule skips", () => {
@@ -41,5 +43,16 @@ describe("schedule skips", () => {
       scheduleSkipReason("The virtual machine was not found."),
       null,
     );
+  });
+
+  it("every refusal of a machine that is not there for the account means the same", () => {
+    for (const message of [
+      virtualMachineNotFound,
+      machineUnavailable.virtualMachineLost,
+      machineUnavailable.hostRemoved,
+    ])
+      assert.equal(isLostVirtualMachine(message), true, message);
+    assert.equal(isLostVirtualMachine(machineUnavailable.hostAway), false);
+    assert.equal(isLostVirtualMachine("Workflow was not found."), false);
   });
 });

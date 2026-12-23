@@ -176,10 +176,9 @@ const machineOptions = (
   apiGrant: ApiRunGrant | undefined,
 ): AutomationRunTargetOptions => {
   const noun = target.kind === 'container' ? 'container' : 'virtual machine';
-  if (apiGrant)
-    throw new BadRequestException(
-      `API runs cannot use a ${noun}. Choose a device.`,
-    );
+  // Containers are for administrators at the console, never for a token.
+  if (apiGrant && target.kind === 'container')
+    throw new BadRequestException('API runs cannot use a container.');
   if (
     dto.attachmentId !== undefined ||
     dto.profileMode ||
