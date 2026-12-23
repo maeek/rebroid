@@ -103,6 +103,7 @@ it('answers with a webhook as the orchestrator describes it', async () => {
     configuredSecrets: ['pin'],
     workflowId: '24cf9868-73dd-470b-bcd3-7ccd0a4ad7a9',
     targetDeviceId: '56c35676-83f8-4423-aebe-deba916fe9cc',
+    target: { kind: 'device' as const, id: '56c35676-83f8-4423-aebe-deba916fe9cc' },
     startPolicy: 'require-running' as const,
     mappings: {}
   }
@@ -159,4 +160,11 @@ it('requires and forwards the reviewed workflow revision on public listener writ
   expect(add).toHaveBeenCalledWith(endpoint.id, { ...create, workflowRevision: 0 })
   await updateOperation.execute(context, { ...edit, workflowRevision: 7 })
   expect(update).toHaveBeenCalledWith(endpoint.id, 'listener', { ...edit, workflowRevision: 7 })
+  // One machine, in one way.
+  const target = { kind: 'virtual-machine', hostId: 'lab', uuid: '7f0c6d4e-2f3b-4c1d-9a5e-0b1c2d3e4f50' }
+  const both = { targetDeviceId: create.targetDeviceId, target, workflowRevision: 7 }
+  await expect(addOperation.execute(context, { ...create, ...both })).rejects.toMatchObject({ status: 400 })
+  await expect(updateOperation.execute(context, { ...edit, ...both })).rejects.toMatchObject({ status: 400 })
+  await updateOperation.execute(context, { ...edit, target, workflowRevision: 7 })
+  expect(update).toHaveBeenLastCalledWith(endpoint.id, 'listener', { ...edit, target, workflowRevision: 7 })
 })

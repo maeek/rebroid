@@ -60,6 +60,25 @@ const schedule = {
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z'
 }
+const listener = {
+  id: 'listener',
+  revision: 1,
+  configuredSecrets: [],
+  workflowId,
+  target,
+  targetDeviceId: target.uuid,
+  startPolicy: 'require-running',
+  mappings: {}
+}
+const webhook = {
+  id: 'webhook',
+  name: 'Release',
+  enabled: false,
+  allowedMethods: ['POST'],
+  expiresAt: null,
+  affectedWorkflows: ['Nightly'],
+  listeners: [listener]
+}
 const commands = [
   { uses: 'machine.start', needs: ['start'] },
   { uses: 'android.key', needs: ['android'] }
@@ -104,7 +123,15 @@ describe('the public API and virtual machines', () => {
       'GET /automations/triggers/schedule': schedule,
       'PATCH /automations/triggers/schedule': schedule,
       'DELETE /automations/triggers/schedule': schedule,
-      'POST /automations/triggers': schedule
+      'POST /automations/triggers': schedule,
+      'GET /workflow-webhooks/webhook': webhook,
+      'PATCH /workflow-webhooks/webhook': webhook,
+      'PATCH /workflow-webhooks/webhook/settings': webhook,
+      'DELETE /workflow-webhooks/webhook': { id: 'webhook' },
+      'POST /workflow-webhooks/webhook/rotate': { endpoint: webhook, capability: 'secret' },
+      'POST /workflow-webhooks/webhook/listeners': webhook,
+      'PATCH /workflow-webhooks/webhook/listeners/listener': webhook,
+      'DELETE /workflow-webhooks/webhook/listeners/listener': webhook
     }
     vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
       const path = `${init.method ?? 'GET'} ${new URL(url).pathname.replace('/api/v1', '')}`
@@ -144,7 +171,28 @@ describe('the public API and virtual machines', () => {
     ['create a workflow', 'POST', '/workflows', { yaml: 'kind: Workflow' }],
     ['save a workflow', 'PATCH', `/workflows/${workflowId}`, { yaml: 'kind: Workflow' }],
     ['rename a schedule', 'PATCH', '/schedules/schedule', { name: 'Other' }],
-    ['resume a schedule', 'PATCH', '/schedules/schedule', { enabled: true }]
+    ['resume a schedule', 'PATCH', '/schedules/schedule', { enabled: true }],
+    [
+      'connect a webhook',
+      'POST',
+      '/webhooks/webhook/listeners',
+      { workflowId, workflowRevision: 0, target, mappings: {} }
+    ],
+    [
+      'give a listener another machine',
+      'PATCH',
+      '/webhooks/webhook/listeners/listener',
+      { revision: 1, workflowRevision: 0, target }
+    ],
+    [
+      'approve a listener',
+      'PATCH',
+      '/webhooks/webhook/listeners/listener',
+      { revision: 1, workflowRevision: 0, mappings: {} }
+    ],
+    ['get a new URL for a webhook', 'POST', '/webhooks/webhook/rotate'],
+    ['enable a webhook', 'PATCH', '/webhooks/webhook', { enabled: true }],
+    ['prolong a webhook', 'PATCH', '/webhooks/webhook/settings', { expiresAt: null }]
   ]
 
   it.each(uses)('refuses an older token to %s, however broad it is', async (_, method, path, body) => {
@@ -164,6 +212,9 @@ describe('the public API and virtual machines', () => {
     expect((await send(credential, 'PATCH', '/schedules/schedule', { enabled: false })).status).toBe(200)
     expect((await send(credential, 'DELETE', '/schedules/schedule')).status).toBe(200)
     expect((await send(credential, 'DELETE', `/workflows/${workflowId}`)).status).toBe(200)
+    expect((await send(credential, 'PATCH', '/webhooks/webhook', { enabled: false })).status).toBe(200)
+    expect((await send(credential, 'DELETE', '/webhooks/webhook/listeners/listener')).status).toBe(200)
+    expect((await send(credential, 'DELETE', '/webhooks/webhook')).status).toBe(200)
     answers['POST /automations/validate-yaml'] = {
       valid: true,
       definition: definitionFor('android'),
@@ -171,7 +222,36 @@ describe('the public API and virtual machines', () => {
       errors: []
     }
     expect((await send(credential, 'PATCH', `/workflows/${workflowId}`, { yaml: 'kind: Workflow' })).status).toBe(200)
-    expect(changes).toHaveLength(4)
+    expect(changes).toHaveLength(7)
+  })
+
+  it('leaves the webhooks of an older token on devices as they were', async () => {
+    const credential = tokenFor(olderScopes)
+    const phone = { ...listener, target: { kind: 'device', id: 'phone' }, targetDeviceId: 'phone' }
+    answers['GET /workflow-webhooks/webhook'] = { ...webhook, listeners: [phone] }
+    const approve = { revision: 1, workflowRevision: 0, mappings: {} }
+    expect((await send(credential, 'POST', '/webhooks/webhook/rotate')).status).toBe(200)
+    expect((await send(credential, 'PATCH', '/webhooks/webhook', { enabled: true })).status).toBe(200)
+    expect((await send(credential, 'PATCH', '/webhooks/webhook/listeners/listener', approve)).status).toBe(200)
+    // Naming a virtual machine for it is a new choice.
+    expect(
+      (await send(credential, 'PATCH', '/webhooks/webhook/listeners/listener', { ...approve, target })).status
+    ).toBe(403)
+    expect(changes).toHaveLength(3)
+  })
+
+  it('refuses a webhook on a container before the orchestrator is asked', async () => {
+    const container = { kind: 'container', name: 'web' }
+    const refused = {
+      status: 400,
+      body: { error: { message: 'Webhooks cannot start workflows for Docker containers.' } }
+    }
+    const credential = tokenFor(apiTokenScopes)
+    const add = { workflowId, workflowRevision: 0, target: container, mappings: {} }
+    expect(await send(credential, 'POST', '/webhooks/webhook/listeners', add)).toMatchObject(refused)
+    const edit = { revision: 1, workflowRevision: 0, target: container }
+    expect(await send(credential, 'PATCH', '/webhooks/webhook/listeners/listener', edit)).toMatchObject(refused)
+    expect(changes).toEqual([])
   })
 
   it('needs the scope of the operation besides', async () => {

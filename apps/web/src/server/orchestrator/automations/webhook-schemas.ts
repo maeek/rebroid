@@ -1,3 +1,4 @@
+import { workflowTargetSchema } from '@rebroid/core/automation/targets'
 import { webhookMethods } from '@rebroid/core/automation/webhook'
 import { z } from 'zod'
 import { contractObject } from '../response-schema'
@@ -17,6 +18,7 @@ const webhookListenerSchema = contractObject<WebhookListener>()({
   needsReview: z.boolean().optional(),
   configuredSecrets: z.array(z.string()),
   workflowId: z.string(),
+  target: workflowTargetSchema,
   targetDeviceId: z.string(),
   profileMode: z.enum(['persistent', 'temporary']).optional(),
   profileName: z.string().optional(),
@@ -60,6 +62,8 @@ const webhookDeliveryShape = {
   outcomes: z.array(
     z.looseObject({
       targetDeviceId: z.string().optional(),
+      target: workflowTargetSchema.optional(),
+      reason: z.string().optional(),
       listenerId: z.string(),
       workflowId: z.string(),
       runId: z.string().optional(),

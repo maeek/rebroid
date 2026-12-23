@@ -1,5 +1,6 @@
 'use server'
 
+import { workflowTargetSchema, type WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import { webhookMethods, type WebhookMethod } from '@rebroid/core/automation/webhook'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
@@ -9,12 +10,7 @@ import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { pagePath } from '@/shared/navigation/path'
-import {
-  requireAutomationUser,
-  assertAutomationPermission,
-  requireRunnableWorkflow,
-  recordAutomationAudit
-} from './action-helpers'
+import { requireAutomationUser, assertAutomationPermission, recordAutomationAudit } from './action-helpers'
 import {
   automationId,
   profileMode,
@@ -25,6 +21,9 @@ import {
   workflowRevision,
   workflowSecretChanges
 } from './action-input'
+import { requireSchedulableWorkflow, scheduleTarget } from './schedule-target'
+import { targetAuditDetails } from './target-audit'
+import { assertMayUseKind } from './target-permissions'
 import { webhookClient } from './webhook-client'
 import type { NewWebhookListener, UpdateWebhookListener, WebhookSettings } from '@/shared/contracts/webhooks'
 
@@ -55,24 +54,73 @@ const payloadMappings = z
       .regex(/^(?:\/(?:[^~/]|~[01])*)*$/)
   )
   .refine(mappings => Object.keys(mappings).length <= 32)
-const newListenerInput = z.strictObject({
-  workflowRevision,
-  workflowId: automationId,
-  targetDeviceId: automationId,
+const machineInput = {
+  target: workflowTargetSchema.optional(),
+  targetDeviceId: automationId.optional(),
   profileMode: profileMode.optional(),
   profileName: profileName.optional(),
-  startPolicy,
-  values: workflowInputValues.optional(),
-  secretChanges: workflowSecretChanges.optional(),
-  mappings: payloadMappings
-}) satisfies z.ZodType<NewWebhookListener>
-const listenerPatchInput = z.strictObject({
-  workflowRevision,
-  revision: z.int().positive(),
-  mappings: payloadMappings.optional(),
-  values: workflowInputValues.optional(),
-  secretChanges: workflowSecretChanges.optional()
-}) satisfies z.ZodType<UpdateWebhookListener>
+  startPolicy: startPolicy.optional()
+}
+type MachineInput = Pick<UpdateWebhookListener, keyof typeof machineInput>
+const isOneMachine = (input: MachineInput) => {
+  if (Boolean(input.target) === Boolean(input.targetDeviceId)) return false
+  if (!input.target || input.target.kind === 'device') return input.startPolicy !== undefined
+  return !input.profileMode && !input.profileName && input.startPolicy !== 'start-if-needed'
+}
+const namesNoMachine = (input: MachineInput) =>
+  Object.keys(machineInput).every(key => input[key as keyof MachineInput] === undefined)
+const listenerValues = { values: workflowInputValues.optional(), secretChanges: workflowSecretChanges.optional() }
+const newListenerInput = z
+  .strictObject({
+    workflowRevision,
+    workflowId: automationId,
+    ...machineInput,
+    ...listenerValues,
+    mappings: payloadMappings
+  })
+  .refine(isOneMachine) satisfies z.ZodType<NewWebhookListener>
+const listenerPatchInput = z
+  .strictObject({
+    workflowRevision,
+    revision: z.int().positive(),
+    ...machineInput,
+    ...listenerValues,
+    mappings: payloadMappings.optional()
+  })
+  .refine(input => namesNoMachine(input) || isOneMachine(input)) satisfies z.ZodType<UpdateWebhookListener>
+
+type AutomationUser = Awaited<ReturnType<typeof requireAutomationUser>>
+
+/** Checks the machine that somebody picks for a listener as for a schedule. A webhook never starts one on a container. */
+const assertPickedMachine = async (
+  user: AutomationUser,
+  workflowId: string,
+  target: WorkflowTargetRef,
+  options: MachineInput
+) => {
+  if (target.kind === 'container') {
+    throw new PublicActionError('Webhooks cannot start workflows for Docker containers.', {
+      code: 'validation',
+      status: 400
+    })
+  }
+  assertAutomationPermission(user, 'automations:run')
+  if (options.startPolicy === 'start-if-needed') assertAutomationPermission(user, 'applications:start')
+  await requireSchedulableWorkflow(user, workflowId, target, options)
+}
+
+const listenerAuditDetails = async (user: AutomationUser, target: WorkflowTargetRef) =>
+  target.kind === 'device' ? { targetDeviceId: target.id } : targetAuditDetails(user, target)
+
+/**
+ * A new URL, a longer life or another method can make a webhook start its workflows again, so a token needs what each
+ * of their machines asks for. A person who is signed in needs no more than for the webhook itself.
+ */
+const assertTokenMayOpenWebhook = async (user: AutomationUser, id: string) => {
+  if (user.tokenId === undefined) return
+  const { listeners } = await webhookClient.get(user.ownerUserId, id)
+  for (const { target } of listeners) assertMayUseKind(user, target.kind)
+}
 
 const read = <T>(fn: (owner: string) => Promise<T>) =>
   runSafeAction(
@@ -83,12 +131,15 @@ const read = <T>(fn: (owner: string) => Promise<T>) =>
     { fallbackMessage: 'Could not load webhooks.', logLabel: 'webhook.read' }
   )
 
-const change = <T>(action: string, fn: (owner: string) => Promise<{ value: T; id: string }>) =>
+const change = <T>(
+  action: string,
+  fn: (owner: string, user: AutomationUser) => Promise<{ value: T; id: string; details?: Record<string, unknown> }>
+) =>
   runSafeAction(
     async () => {
       const user = await requireAutomationUser('automations:manage')
-      const { id, value } = await fn(user.ownerUserId)
-      recordAutomationAudit(user.ownerUserId, action, id, 'Webhook')
+      const { id, value, details } = await fn(user.ownerUserId, user)
+      recordAutomationAudit(user.ownerUserId, action, id, 'Webhook', details)
       revalidatePath(pagePath('/automations/webhooks'))
       revalidatePath(pagePath('/automations/webhooks/[id]', { id }))
       return value
@@ -126,9 +177,10 @@ export const renameWebhookAction = async (endpointId: string, requestedName: str
     return { value: await webhookClient.rename(owner, id, name), id }
   })
 export const updateWebhookSettingsAction = async (endpointId: string, requested: Partial<WebhookSettings>) =>
-  change('webhook.settings', async owner => {
+  change('webhook.settings', async (owner, user) => {
     const { id } = parseActionInput(endpointTarget, { id: endpointId })
     const settings = parseActionInput(settingsInput, requested)
+    await assertTokenMayOpenWebhook(user, id)
     return { value: await webhookClient.updateSettings(owner, id, settings), id }
   })
 export const copyWebhookLinkAction = async (endpointId: string) =>
@@ -153,16 +205,18 @@ export const copyWebhookLinkAction = async (endpointId: string) =>
     { fallbackMessage: 'Could not copy the webhook link.', logLabel: 'webhook.copy-url' }
   )
 export const rotateWebhookAction = async (endpointId: string) =>
-  change('webhook.rotate', async owner => {
+  change('webhook.rotate', async (owner, user) => {
     const { id } = parseActionInput(endpointTarget, { id: endpointId })
+    await assertTokenMayOpenWebhook(user, id)
     return { value: await webhookClient.rotate(owner, id), id }
   })
 export const setWebhookEnabledAction = async (endpointId: string, requestedEnabled: boolean) =>
-  change(requestedEnabled ? 'webhook.enable' : 'webhook.disable', async owner => {
+  change(requestedEnabled ? 'webhook.enable' : 'webhook.disable', async (owner, user) => {
     const { id, enabled } = parseActionInput(endpointTarget.extend({ enabled: z.boolean() }), {
       id: endpointId,
       enabled: requestedEnabled
     })
+    if (enabled) await assertTokenMayOpenWebhook(user, id)
     return { value: await webhookClient.setEnabled(owner, id, enabled), id }
   })
 export const deleteWebhookAction = async (endpointId: string) =>
@@ -179,13 +233,12 @@ export const addWebhookListenerAction = async (endpointId: string, request: NewW
       const { id } = parseActionInput(endpointTarget, { id: endpointId })
       const input = parseActionInput(newListenerInput, request)
       const user = await requireAutomationUser('automations:manage')
-      assertAutomationPermission(user, 'automations:run')
-      if (input.startPolicy === 'start-if-needed') assertAutomationPermission(user, 'applications:start')
-      await requireRunnableWorkflow(user, input.workflowId, input)
+      const target = scheduleTarget(input)!
+      await assertPickedMachine(user, input.workflowId, target, input)
       const result = await webhookClient.addListener(user.ownerUserId, id, input)
       recordAutomationAudit(user.ownerUserId, 'webhook.listener.add', id, 'Webhook', {
         workflowId: input.workflowId,
-        targetDeviceId: input.targetDeviceId
+        ...(await listenerAuditDetails(user, target))
       })
       revalidatePath(pagePath('/automations/webhooks'))
       revalidatePath(pagePath('/automations/webhooks/[id]', { id }))
@@ -208,11 +261,19 @@ export const updateWebhookListenerAction = async (
   requestedListenerId: string,
   request: UpdateWebhookListener
 ) =>
-  change('webhook.listener.update', async owner => {
+  change('webhook.listener.update', async (owner, user) => {
     const { id, listenerId } = parseActionInput(listenerTarget, { id: endpointId, listenerId: requestedListenerId })
     const input = parseActionInput(listenerPatchInput, request)
+    const { listeners } = await webhookClient.get(owner, id)
+    const current = listeners.find(listener => listener.id === listenerId)
+    if (!current) throw new PublicActionError('Listener not found.', { code: 'not_found', status: 404 })
+    // Saving also approves the workflow as it is now for the machine it already has.
+    assertMayUseKind(user, current.target.kind)
+    const target = scheduleTarget(input)
+    if (target) await assertPickedMachine(user, current.workflowId, target, input)
     return {
       value: await webhookClient.updateListener(owner, id, listenerId, input),
-      id
+      id,
+      ...(target && { details: await listenerAuditDetails(user, target) })
     }
   })

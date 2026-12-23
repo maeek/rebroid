@@ -24,6 +24,7 @@ const previewWorkflowStarts: WorkflowStarts = {
           id: 'release-listener',
           workflowId: previewWorkflow.id,
           targetDeviceId: 'lab-phone',
+          target: { kind: 'device', id: 'lab-phone' },
           startPolicy: 'require-running',
           mappings: { version: '/release/tag' },
           revision: 1,

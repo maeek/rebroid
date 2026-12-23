@@ -28,6 +28,7 @@ const listener: WebhookListener = {
   id: 'listener',
   workflowId: 'w',
   targetDeviceId: 'd',
+  target: { kind: 'device', id: 'd' },
   revision: 1,
   startPolicy: 'require-running',
   mappings: { release: '/tag' },
