@@ -33,7 +33,7 @@ Decisions are in `docs/adr/`. The [platform redesign](docs/research/platform-red
 ### Packages
 
 - Runtime integrations belong in the owning app. App code imports from the owning file. Generated API contracts are type-only.
-- New requests and answers of virtual machines are zod schemas in `@rebroid/core/virtual-machines`, used by both apps, not DTO classes. See [API contracts](CONTRIBUTING.md#api-contracts).
+- Requests, answers and live events of virtual machines and libvirt hosts are zod schemas in `@rebroid/core/virtual-machines`, used by both apps, not DTO classes. See [API contracts](CONTRIBUTING.md#api-contracts).
 - Code shared by two apps lives in `@rebroid/core`, exposed through subpaths such as `@rebroid/core/android/<module>`. Each domain needs two runtime app consumers.
 - Two kinds of code get their own package under `packages/` (see [Shared code](CONTRIBUTING.md#shared-code)):
   - A library for an external protocol, without Rebroid concepts and licensed to match its upstream. One consumer is enough.
