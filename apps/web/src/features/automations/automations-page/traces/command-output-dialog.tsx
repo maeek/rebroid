@@ -33,6 +33,7 @@ export const CommandOutputDialog = ({ step }: { step: AutomationStepResult }) =>
       <Button
         variant='ghost'
         size='sm'
+        className='-ms-3'
         aria-label={t('openFor', { step: step.stepId })}
         onClick={() => setOpen(true)}
       >
