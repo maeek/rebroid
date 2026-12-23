@@ -17,11 +17,14 @@ const getBrowserUserContext = cache(async (response?: 'api') => {
 
 // Only the public API dispatcher installs this context after verifying a bearer and its operation scope.
 // Browser session/identity APIs remain independent for operations that require an interactive sign-in.
-type OperationActor = Awaited<ReturnType<typeof getBrowserUserContext>>
+type OperationActor = Awaited<ReturnType<typeof getBrowserUserContext>> & {
+  /** The API token that a request came with. Never set for a browser session. */
+  tokenId?: string
+}
 const operationActor = new AsyncLocalStorage<OperationActor>()
 
 export const withOperationActor = <T>(actor: OperationActor, operation: () => Promise<T>) =>
   operationActor.run(actor, operation)
 
-export const getCurrentUserContext = async (response?: 'api') =>
+export const getCurrentUserContext = async (response?: 'api'): Promise<OperationActor> =>
   operationActor.getStore() ?? getBrowserUserContext(response)

@@ -26,19 +26,19 @@ import {
   automationId,
   runAdHocAiInput,
   runAutomationStepInput,
-  runOnVirtualMachineInput,
+  runOnMachineInput,
   runWorkflowInput,
   workflowDraftYaml,
   shortcutOnlyRunMessage,
   suggestAdHocAiPromptsInput
 } from './action-input'
 import { orchestratorAutomationsClient } from './client'
-import { virtualMachineAuditDetails } from './target-audit'
+import { targetAuditDetails } from './target-audit'
 import type {
   RunAdHocAiAutomationInput,
   RunAutomationInput,
   RunAutomationStepInput,
-  RunOnVirtualMachineInput,
+  RunOnMachineInput,
   SuggestAdHocAiPromptsInput
 } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
@@ -129,25 +129,22 @@ export const runAutomationFromEditorAction = async (workflowId: string, request:
   )
 
 /**
- * Runs a workflow on a virtual machine, or the editor's unsaved YAML in its place. The orchestrator decides whether the
- * account owns the machine and whether its feature is on; here the steps are checked for this kind of machine.
+ * Runs a workflow on a virtual machine or a container, or the editor's unsaved YAML in its place. The orchestrator
+ * decides whether the machine is there for the account and whether its feature is on; here the account and the steps
+ * are checked for this kind of machine.
  */
-export const runOnVirtualMachineAction = async (
-  workflowId: string,
-  request: RunOnVirtualMachineInput,
-  draft?: string
-) =>
+export const runOnMachineAction = async (workflowId: string, request: RunOnMachineInput, draft?: string) =>
   runSafeAction(
     async () => {
       const { id, input, yaml } = parseActionInput(
-        z.object({ id: automationId, input: runOnVirtualMachineInput, yaml: workflowDraftYaml.optional() }),
+        z.object({ id: automationId, input: runOnMachineInput, yaml: workflowDraftYaml.optional() }),
         { id: workflowId, input: request, yaml: draft }
       )
       const user = await requireAutomationUser('automations:run')
-      assertAutomationPermission(user, 'virtual-machines:view')
+      if (input.target.kind === 'virtual-machine') assertAutomationPermission(user, 'virtual-machines:view')
       const draftDefinition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
       const automation = await orchestratorAutomationsClient.get(user.ownerUserId, id)
-      await assertDefinitionPermissions(user, draftDefinition ?? automation.definition, 'virtual-machine')
+      await assertDefinitionPermissions(user, draftDefinition ?? automation.definition, input.target.kind)
       const run = await requestRun(user.ownerUserId, id, { ...input, ...(yaml !== undefined && { draftYaml: yaml }) })
       if ('staleInputs' in run) return run
       revalidatePath(pagePath('/automations/workflows'))
@@ -155,11 +152,11 @@ export const runOnVirtualMachineAction = async (
       recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
         runId: run.id,
         ...(yaml !== undefined && { draft: true }),
-        ...(await virtualMachineAuditDetails(user, input.target))
+        ...(await targetAuditDetails(user, input.target, run.targetContainerId))
       })
       return run
     },
-    { fallbackMessage: 'Workflow could not be started.', logLabel: 'Run workflow on a virtual machine failed' }
+    { fallbackMessage: 'Workflow could not be started.', logLabel: 'Run workflow on a machine failed' }
   )
 
 /**

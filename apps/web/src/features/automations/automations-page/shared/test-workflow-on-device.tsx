@@ -20,7 +20,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
   runAutomationFromEditorAction,
-  runOnVirtualMachineAction
+  runOnMachineAction
 } from '@/server/orchestrator/automations/automation-run-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { requestMiniPlayer } from '@/shared/model/mini-player-request'
@@ -159,7 +159,7 @@ function TestRunDialog({
     const draft = unsaved && draftYaml !== null ? draftYaml : undefined
     const request = () =>
       target.kind === 'virtual-machine'
-        ? runOnVirtualMachineAction(
+        ? runOnMachineAction(
             workflow.id,
             { target: { kind: target.kind, hostId: target.hostId, uuid: target.id }, ...entered },
             draft

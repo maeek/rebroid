@@ -27,7 +27,7 @@ vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn(), getBff: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({
   runAutomationFromEditorAction: vi.fn(),
-  runOnVirtualMachineAction: vi.fn()
+  runOnMachineAction: vi.fn()
 }))
 vi.mock('@/server/orchestrator/automations/automation-management-actions', () => ({
   saveAutomationAction: vi.fn()

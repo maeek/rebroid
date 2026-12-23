@@ -4,14 +4,19 @@ import { readVisibleVirtualMachines } from './workflow-device-options'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
 /**
- * What the activity log keeps about a virtual machine, so that an entry can name and link it. The change was made
- * already, so a failed read only leaves the name out.
+ * What the activity log keeps about a virtual machine or a container, so that an entry can name and link it. The change
+ * was made already, so a failed read only leaves the name out. A run says which container had the name.
  */
-export const virtualMachineAuditDetails = async (
+export const targetAuditDetails = async (
   user: Parameters<typeof readVisibleVirtualMachines>[0],
-  target: WorkflowTargetRef
+  target: WorkflowTargetRef,
+  containerId?: string
 ) => {
-  if (target.kind !== 'virtual-machine') return undefined
+  if (target.kind === 'device') return undefined
+  if (target.kind === 'container') {
+    const { kind, name, id = containerId } = target
+    return { targetKind: kind, targetDeviceId: name, targetName: name, targetContainerId: id }
+  }
   const { hostId, uuid } = target
   const visible = await readVisibleVirtualMachines(user)
   const machine = visible?.machines.find(item => item.hostId === hostId && item.uuid === uuid)

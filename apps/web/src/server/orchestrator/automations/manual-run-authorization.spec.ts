@@ -9,7 +9,7 @@ import {
   runAdHocAiAutomationAction,
   runAutomationAction,
   runAutomationFromEditorAction,
-  runOnVirtualMachineAction
+  runOnMachineAction
 } from './automation-run-actions'
 import { runAutomationTriggerAction } from './automation-trigger-actions'
 import { orchestratorAutomationsClient } from './client'
@@ -243,7 +243,7 @@ it('runs on a virtual machine only a workflow for them, with the permission of e
         spec: { inputs: [{ key: 'machine', type, required: true }], steps: [{ id: 'step', uses, with: {} }] }
       }
     } as never)
-  const run = () => runOnVirtualMachineAction('workflow', onVirtualMachine)
+  const run = () => runOnMachineAction('workflow', onVirtualMachine)
   steps('machine.start')
   const refused = { ok: false, error: { status: 403 } }
   await expect(run()).resolves.toMatchObject(refused)
@@ -280,7 +280,7 @@ it('records the name of the virtual machine a run is on', async () => {
       { hostId: 'lab', uuid, name: 'vm-1', displayName: 'Build server' }
     ]
   })
-  await runOnVirtualMachineAction('workflow', onVirtualMachine)
+  await runOnMachineAction('workflow', onVirtualMachine)
   expect(vi.mocked(recordAuditEvent).mock.calls[0][0].details).toEqual({
     runId: 'run',
     targetKind: 'virtual-machine',
@@ -293,7 +293,7 @@ it('records the name of the virtual machine a run is on', async () => {
 it('refuses profile and start options for a virtual machine', async () => {
   signIn({ 'automations:run': true, 'virtual-machines:view': true })
   const options = { ...onVirtualMachine, startPolicy: 'start-if-needed' }
-  await expect(runOnVirtualMachineAction('workflow', options)).resolves.toMatchObject({
+  await expect(runOnMachineAction('workflow', options)).resolves.toMatchObject({
     ok: false,
     error: { status: 400 }
   })
@@ -302,7 +302,7 @@ it('refuses profile and start options for a virtual machine', async () => {
 
 it('needs the manage permission to run an unsaved draft on a virtual machine', async () => {
   signIn({ 'automations:run': true, 'virtual-machines:view': true })
-  const run = () => runOnVirtualMachineAction('workflow', onVirtualMachine, 'kind: Workflow')
+  const run = () => runOnMachineAction('workflow', onVirtualMachine, 'kind: Workflow')
   await expect(run()).resolves.toMatchObject({ ok: false, error: { status: 403 } })
   signIn({ 'automations:run': true, 'automations:manage': true, 'virtual-machines:view': true })
   vi.mocked(orchestratorAutomationsClient.validateYaml, { partial: true }).mockResolvedValue({

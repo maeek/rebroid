@@ -18,7 +18,7 @@ import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
-import { runOnVirtualMachineAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { runOnMachineAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
@@ -139,7 +139,7 @@ function WorkflowMachineChoices({
     setRunning(true)
     try {
       const result = unwrapActionResult(
-        await runOnVirtualMachineAction(workflowId, {
+        await runOnMachineAction(workflowId, {
           target: { kind: machine.kind, hostId: machine.hostId, uuid: machine.id },
           ...inputs.payload
         })

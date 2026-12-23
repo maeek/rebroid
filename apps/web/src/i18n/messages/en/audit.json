@@ -132,6 +132,9 @@
         "start": "Start container",
         "stop": "Stop container",
         "remove": "Remove container",
+        "restart": "Restart container",
+        "kill": "Force off container",
+        "exec": "Run command in container",
         "terminal": {
           "open": "Open container terminal",
           "close": "Close container terminal"

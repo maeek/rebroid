@@ -11,7 +11,8 @@ import { assertAutomationPermission, recordAutomationAudit, requireAutomationUse
 import { automationId, createTriggerInput, updateTriggerInput } from './action-input'
 import { orchestratorAutomationsClient } from './client'
 import { requireSchedulableWorkflow, runNowError, scheduleTarget } from './schedule-target'
-import { virtualMachineAuditDetails } from './target-audit'
+import { targetAuditDetails } from './target-audit'
+import { assertMayUseKind } from './target-permissions'
 import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
 
 const triggerTarget = z.object({ id: automationId })
@@ -31,7 +32,7 @@ export const createAutomationTriggerAction = async (request: SaveAutomationTrigg
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.create', trigger.id, trigger.name, {
         automationId: trigger.automationId,
         targetDeviceId: trigger.targetDeviceId,
-        ...(await virtualMachineAuditDetails(user, trigger.target))
+        ...(await targetAuditDetails(user, trigger.target))
       })
       return trigger
     },
@@ -48,6 +49,8 @@ export const updateAutomationTriggerAction = async (triggerId: string, request: 
       const patch = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined))
       // Pausing runs nothing, so a schedule that can no longer run is paused like any other.
       if (!isPause(patch)) {
+        // Also when it can no longer run, which skips the checks of its workflow below.
+        assertMayUseKind(user, current.target.kind)
         const effective = { ...current, ...patch }
         const target = scheduleTarget(input) ?? current.target
         const stored =
@@ -59,7 +62,7 @@ export const updateAutomationTriggerAction = async (triggerId: string, request: 
       revalidatePath(pagePath('/automations/schedules'))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.update', trigger.id, trigger.name, {
         fields: Object.keys(patch),
-        ...(await virtualMachineAuditDetails(user, trigger.target))
+        ...(await targetAuditDetails(user, trigger.target))
       })
       return trigger
     },
@@ -73,7 +76,7 @@ export const deleteAutomationTriggerAction = async (triggerId: string) =>
       const user = await requireAutomationUser('automations:manage')
       const trigger = await orchestratorAutomationsClient.removeTrigger(user.ownerUserId, id)
       revalidatePath(pagePath('/automations/schedules'))
-      const details = await virtualMachineAuditDetails(user, trigger.target)
+      const details = await targetAuditDetails(user, trigger.target)
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.delete', trigger.id, trigger.name, details)
       return trigger
     },
@@ -98,7 +101,7 @@ export const runAutomationTriggerAction = async (triggerId: string) =>
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.run', id, id, {
         runId: run.id,
         targetDeviceId: run.targetDeviceId,
-        ...(await virtualMachineAuditDetails(user, trigger.target))
+        ...(await targetAuditDetails(user, trigger.target, run.targetContainerId))
       })
       return run
     },

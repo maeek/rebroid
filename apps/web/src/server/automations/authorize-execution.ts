@@ -13,8 +13,12 @@ import { orchestratorAutomationsClient } from '@/server/orchestrator/automations
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { hasPermission } from '@/shared/permissions/permissions'
+import type { AutomationRun } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
-import type { VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
+import type { ContainerTargetRef, VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
+
+const isOnDevice = ({ targetKind }: Pick<AutomationRun, 'targetKind'>) =>
+  targetKind !== 'virtual-machine' && targetKind !== 'container'
 
 interface ExecutionGrant {
   maxOpenApps: number | null
@@ -26,14 +30,15 @@ interface ExecutionGrant {
 export const authorizeAutomationExecution = async (input: {
   ownerUserId: string
   definition: AutomationDefinition
-  /** A device. A virtual machine comes in `target` instead. */
+  /** A device. A virtual machine or a container comes in `target` instead. */
   targetDeviceId?: string
-  target?: VirtualMachineTargetRef
+  target?: ContainerTargetRef | VirtualMachineTargetRef
   attachmentId?: string
   command?: string
   profileMode?: string | null
   profileName?: string | null
   webhook?: boolean
+  apiTokenId?: string
   operation: 'attach' | 'start' | 'connect'
 }): Promise<ExecutionGrant> => {
   const account = await userService.getUserById(input.ownerUserId)
@@ -48,6 +53,7 @@ export const authorizeAutomationExecution = async (input: {
   }
   if (input.webhook) assertAutomationPermission(user, 'automations:manage')
   assertAutomationPermission(user, 'automations:run')
+  if (input.target?.kind === 'container') return authorizeOnContainer(input, user)
   if (input.target) return authorizeOnVirtualMachine(input, user)
   const { targetDeviceId } = input
   if (!targetDeviceId) throw new PublicActionError('Choose a target device.', { code: 'validation' })
@@ -87,8 +93,8 @@ export const authorizeAutomationExecution = async (input: {
         orchestratorAutomationsClient.listActiveRuns(account.id),
         listExternalWorkflowDevices({ ...user, isPlatformAdmin: account.isPlatformAdmin }, true)
       ])
-      // A machine that a workflow switches counts in the ledger once it is on.
-      const reserved = new Set(runs.filter(run => run.targetKind !== 'virtual-machine').map(run => run.targetDeviceId))
+      // A virtual machine that a workflow switches counts in the ledger once it is on, and a container never does.
+      const reserved = new Set(runs.filter(isOnDevice).map(run => run.targetDeviceId))
       for (const item of apps) {
         if (item.ownerUserId === account.id && (item.status === 'running' || item.status === 'provisioning'))
           reserved.add(item.id)
@@ -128,6 +134,31 @@ const authorizeOnVirtualMachine = async (
   }
   assertAutomationPermission(user, 'virtual-machines:view')
   const defaultAiCapabilities = await assertDefinitionPermissions(user, input.definition, 'virtual-machine')
+  return { maxOpenApps: user.quotas.maxOpenApps, canUseInternet: false, defaultAiCapabilities }
+}
+
+/**
+ * A run on a container. Containers have no owner, so the account has to be an administrator, whatever the steps do.
+ * The orchestrator checks the container itself.
+ */
+const authorizeOnContainer = async (
+  input: Parameters<typeof authorizeAutomationExecution>[0],
+  user: Parameters<typeof assertDefinitionPermissions>[0] & { quotas: { maxOpenApps: number | null } }
+) => {
+  if (
+    input.operation !== 'attach' ||
+    input.attachmentId ||
+    input.profileMode ||
+    input.profileName ||
+    input.webhook ||
+    input.apiTokenId
+  ) {
+    throw new PublicActionError('Workflows for containers are started by hand or by a schedule, without options.', {
+      code: 'forbidden',
+      status: 403
+    })
+  }
+  const defaultAiCapabilities = await assertDefinitionPermissions(user, input.definition, 'container')
   return { maxOpenApps: user.quotas.maxOpenApps, canUseInternet: false, defaultAiCapabilities }
 }
 

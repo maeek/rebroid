@@ -34,14 +34,14 @@ export const requireSchedulableWorkflow = async (
   options: Pick<RunAutomationInput, 'profileMode' | 'profileName'>,
   stored = false
 ) => {
-  if (target?.kind !== 'virtual-machine') {
+  if (!target || target.kind === 'device') {
     await requireRunnableWorkflow(user, automationId, { ...options, targetDeviceId: target?.id ?? '' }, { stored })
     return
   }
-  // The orchestrator decides whether the account owns the machine and whether its feature is on.
+  // The orchestrator decides whether the machine is there for the account and whether its feature is on.
   const workflow = await orchestratorAutomationsClient.get(user.ownerUserId, automationId)
   if (stored && machineTypeTargets[workflowMachineType(workflow)] !== target.kind) return
-  if (!stored) assertAutomationPermission(user, 'virtual-machines:view')
+  if (!stored && target.kind === 'virtual-machine') assertAutomationPermission(user, 'virtual-machines:view')
   await assertDefinitionPermissions(user, workflow.definition, target.kind)
 }
 

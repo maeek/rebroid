@@ -2,14 +2,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
-import { runOnVirtualMachineAction } from '@/server/orchestrator/automations/automation-run-actions'
+import { runOnMachineAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { actionOk } from '@/shared/actions/action-result'
 import { RunWorkflowOnDevice } from './run-workflow-on-device'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
-vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({ runOnVirtualMachineAction: vi.fn() }))
+vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({ runOnMachineAction: vi.fn() }))
 vi.mock('@/lib/navigation/back-layers', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/navigation/back-layers')>()),
   afterClosingBackEntry: (fn: () => void) => fn()
@@ -45,7 +45,7 @@ it('runs on a virtual machine from the dialog with the inputs, and opens the run
     workflows: [{ ...virtualMachineWorkflow, inputRevision: 3, inputs: [{ key: 'version', type: 'text' }] }],
     targets: [{ kind: 'virtual-machine', hostId: 'lab', id: 'uuid', name: 'Build server', icon: null }]
   })
-  vi.mocked(runOnVirtualMachineAction).mockResolvedValue(actionOk({ id: 'run-1' } as never))
+  vi.mocked(runOnMachineAction).mockResolvedValue(actionOk({ id: 'run-1' } as never))
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RunWorkflowOnDevice workflow={workflow} />
@@ -59,7 +59,7 @@ it('runs on a virtual machine from the dialog with the inputs, and opens the run
   expect(dialog.queryByRole('switch')).toBeNull()
   fireEvent.click(dialog.getByRole('button', { name: 'Run' }))
   await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith('/automations/workflows/my-workflow/runs/run-1'))
-  expect(runOnVirtualMachineAction).toHaveBeenCalledExactlyOnceWith('my-workflow', {
+  expect(runOnMachineAction).toHaveBeenCalledExactlyOnceWith('my-workflow', {
     target: { kind: 'virtual-machine', hostId: 'lab', uuid: 'uuid' },
     inputs: { version: '1.2' },
     inputRevision: 3

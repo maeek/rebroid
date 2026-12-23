@@ -107,7 +107,7 @@ const scheduleView = z.object({
   name: z.string(),
   automationId: z.string(),
   target: workflowTargetSchema.meta({
-    description: 'The machine of the schedule. A virtual machine is its host and its UUID.'
+    description: 'The machine of the schedule. A virtual machine is its host and its UUID, a container its name.'
   }),
   targetDeviceId: z.string().meta({ description: 'The id of the machine, without its kind and host.' }),
   enabled: z.boolean(),

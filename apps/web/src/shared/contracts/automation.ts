@@ -1,6 +1,6 @@
 import type { AutomationCommandEditorMetadata } from '@rebroid/core/automation/command-registry'
 import type { AutomationCommandOutput, AutomationDefinition, AutomationTag } from '@rebroid/core/automation/definition'
-import type { VirtualMachineTargetRef, WorkflowTargetRef } from '@rebroid/core/automation/targets'
+import type { ContainerTargetRef, VirtualMachineTargetRef, WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type AutomationLastStatus = 'never_run' | 'success' | 'failed' | 'running'
@@ -155,9 +155,9 @@ export interface RunAutomationInput {
   shortcutInvocation?: OrchestratorApiSchemas['ShortcutInvocationDto']
 }
 
-/** A manual run on a virtual machine: no profile and no start option, which are a device's. */
-export interface RunOnVirtualMachineInput {
-  target: VirtualMachineTargetRef
+/** A manual run on a virtual machine or a container: no profile and no start option, which are a device's. */
+export interface RunOnMachineInput {
+  target: ContainerTargetRef | VirtualMachineTargetRef
   inputRevision?: number
   inputs?: Record<string, string>
 }

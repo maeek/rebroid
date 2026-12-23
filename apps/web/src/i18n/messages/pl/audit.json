@@ -132,6 +132,9 @@
         "start": "Uruchomienie kontenera",
         "stop": "Zatrzymanie kontenera",
         "remove": "Usunięcie kontenera",
+        "restart": "Ponowne uruchomienie kontenera",
+        "kill": "Wymuszone wyłączenie kontenera",
+        "exec": "Uruchomienie polecenia w kontenerze",
         "terminal": {
           "open": "Otwarcie terminala kontenera",
           "close": "Zamknięcie terminala kontenera"

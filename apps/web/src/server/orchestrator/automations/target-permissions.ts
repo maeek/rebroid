@@ -1,5 +1,6 @@
 import { machineTypeIssue, machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import {
+  administratorOnlyTargets,
   targetCapabilities,
   targetCapabilityPermissions,
   workflowTargetKinds,
@@ -9,6 +10,7 @@ import {
 import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { dockerOpenTerminal, hasDockerTerminalPrivilege } from '@/shared/permissions/docker-terminal'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { mayUseTargetKind, type WorkflowAccount } from '@/shared/permissions/workflows'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -35,6 +37,29 @@ export const assertWorkflowType = (definition: AutomationDefinition, kind: Workf
   if (issue) throw new PublicActionError(issue, { code: 'validation' })
 }
 
+/** An account that acts now. An API token acts for an administrator without being one at the keyboard. */
+type ActingAccount = WorkflowAccount & { tokenId?: string }
+
+/**
+ * Checks the account itself for a kind that only administrators may use, before any step is looked at: a workflow
+ * without commands needs it too.
+ */
+export const assertMayUseKind = (account: ActingAccount, kind: WorkflowTargetKind) => {
+  if (!administratorOnlyTargets.includes(kind)) return
+  if (!mayUseTargetKind(account, kind)) {
+    throw new PublicActionError('Only administrators can use workflows for Docker containers.', {
+      code: 'forbidden',
+      status: 403
+    })
+  }
+  if (account.tokenId !== undefined) {
+    throw new PublicActionError('The API cannot change or run workflows for Docker containers.', {
+      code: 'forbidden',
+      status: 403
+    })
+  }
+}
+
 const isOffered = (kind: WorkflowTargetKind, need: string): need is TargetCapability =>
   targetCapabilities[kind].some(capability => capability === need)
 
@@ -51,6 +76,7 @@ export const mayRunOnKind = (
   mayUseTargetKind(account, kind) &&
   needs.every(need => {
     if (!isOffered(kind, need)) return false
+    if (need === 'exec' && !hasDockerTerminalPrivilege(account, dockerOpenTerminal)) return false
     const permission = targetCapabilityPermissions[kind][need]
     return !permission || hasPermission(account.permissions, permission)
   })

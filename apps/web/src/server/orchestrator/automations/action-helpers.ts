@@ -16,6 +16,7 @@ import { isFeatureOffError, OrchestratorRequestError } from '../request'
 import { orchestratorAutomationsClient } from './client'
 import {
   assertMayRunOnKind,
+  assertMayUseKind,
   assertWorkflowType,
   mayRunOnKind,
   mayRunOnSomeKind,
@@ -23,8 +24,12 @@ import {
   targetKindOf
 } from './target-permissions'
 import type { AutomationCommand, RunAutomationInput } from '@/shared/contracts/automation'
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
-type CurrentAutomationUser = Pick<Awaited<ReturnType<typeof getCurrentUserContext>>, 'permissions' | 'isPlatformAdmin'>
+type CurrentAutomationUser = Pick<
+  Awaited<ReturnType<typeof getCurrentUserContext>>,
+  'permissions' | 'isPlatformAdmin' | 'tokenId'
+>
 
 export const assertAutomationPermission = (user: CurrentAutomationUser, permission: PermissionId) =>
   assertPermission(user.permissions, permission, 'You do not have permission to use automations.')
@@ -103,11 +108,16 @@ export const assertExternalCommandPermission = (user: CurrentAutomationUser, use
 export const assertDefinitionPermissions = async (
   user: CurrentAutomationUser,
   definition: AutomationDefinition,
-  target?: 'device' | 'external' | 'virtual-machine'
+  target?: WorkflowTargetKind | 'external'
 ) => {
   const external = target === 'external'
-  if (target) assertWorkflowType(definition, external ? 'device' : target)
+  if (target) {
+    const targetKind = external ? 'device' : target
+    assertMayUseKind(user, targetKind)
+    assertWorkflowType(definition, targetKind)
+  }
   const kind = targetKindOf(definition)
+  assertMayUseKind(user, kind)
   if (external) {
     assertAutomationPermission(user, 'devices:use-external')
     const issue = externalDefinitionIssue(definition)

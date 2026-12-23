@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { userService } from '@/server/auth/user'
 import { orchestratorAppCatalogClient as apps } from '@/server/orchestrator/applications/catalog-client'
 import {
@@ -10,7 +11,8 @@ import {
 } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient as workflows } from '@/server/orchestrator/automations/client'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
-import { defaultUserPermissions } from '@/shared/permissions/permissions'
+import { allPermissionIds, defaultUserPermissions } from '@/shared/permissions/permissions'
+import { executionAuthorizationInput } from './authorization-input'
 import { authorizeAutomationExecution } from './authorize-execution'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
@@ -268,7 +270,7 @@ describe('execution authorization', () => {
     })
     expect(apps.listApplicationGallery).toHaveBeenCalledWith('user')
   })
-  it('does not count a virtual machine that a workflow uses as an open device', async () => {
+  it('does not count a virtual machine or a container that a workflow uses as an open device', async () => {
     vi.mocked(userService.getUserById).mockResolvedValue({
       ...account,
       effectivePermissions: { ...account.effectivePermissions, 'applications:start': true }
@@ -280,7 +282,8 @@ describe('execution authorization', () => {
     } as never)
     vi.mocked(apps.listApplicationGallery).mockResolvedValue([] as never)
     vi.mocked(workflows.listActiveRuns).mockResolvedValue([
-      { targetDeviceId: 'uuid', targetKind: 'virtual-machine' }
+      { targetDeviceId: 'uuid', targetKind: 'virtual-machine' },
+      { targetDeviceId: 'db', targetKind: 'container' }
     ] as never)
     await expect(authorizeAutomationExecution({ ...input, operation: 'start' })).resolves.toMatchObject({
       maxOpenApps: 1
@@ -378,6 +381,76 @@ describe('execution authorization', () => {
       await expect(authorize([], { definition: android })).rejects.toThrow(
         'This workflow is for Android and cannot run on a virtual machine.'
       )
+    })
+  })
+  describe('on a container', () => {
+    const permissions = Object.fromEntries(allPermissionIds.map(id => [id, true]))
+    const signIn = (isPlatformAdmin: boolean) =>
+      vi
+        .mocked(userService.getUserById)
+        .mockResolvedValue({ ...account, isPlatformAdmin, effectivePermissions: permissions } as never)
+    const authorize = (steps: object[], fields: object = {}) =>
+      authorizeAutomationExecution({
+        ownerUserId: 'user',
+        operation: 'attach',
+        target: { kind: 'container', name: 'db' },
+        definition: { spec: { inputs: [machine('docker')], steps } } as never,
+        ...fields
+      })
+    const command = { id: 'dump', uses: 'container.exec', with: { command: ['id'] } }
+
+    beforeEach(() => {
+      // The type is not offered yet.
+      const offered = vi.spyOn(machineTypeTargets, 'docker', 'get').mockReturnValue('container')
+      onTestFinished(() => offered.mockRestore())
+      vi.mocked(workflows.listCommands).mockResolvedValue([
+        { uses: 'container.exec', requiredPermissions: ['automations:run'], needs: ['exec'] },
+        { uses: 'android.key', requiredPermissions: [], needs: ['android'] }
+      ] as never)
+    })
+    it('needs an administrator, whatever the steps do and whatever the groups grant', async () => {
+      signIn(false)
+      for (const steps of [[], [command]])
+        await expect(authorize(steps)).rejects.toMatchObject({
+          code: 'forbidden',
+          message: 'Only administrators can use workflows for Docker containers.'
+        })
+      signIn(true)
+      for (const steps of [[], [command]])
+        await expect(authorize(steps, { command: 'container.exec' })).resolves.toMatchObject({ canUseInternet: false })
+    })
+    it('refuses webhooks, API tokens and the options of a device, also to an administrator', async () => {
+      signIn(true)
+      for (const fields of [
+        { webhook: true },
+        { apiTokenId: 'token' },
+        { operation: 'start' },
+        { operation: 'connect' },
+        { attachmentId: 'attachment' },
+        { profileName: 'work' }
+      ])
+        await expect(authorize([command], fields)).rejects.toMatchObject({ code: 'forbidden' })
+      await expect(authorize([{ id: 'key', uses: 'android.key', with: {} }])).rejects.toThrow(
+        '"android.key" cannot run on a container'
+      )
+    })
+    it('refuses a workflow of another type', async () => {
+      signIn(true)
+      const definition = { spec: { inputs: [machine('android')], steps: [] } }
+      await expect(authorize([], { definition })).rejects.toThrow(
+        'This workflow is for Android and cannot run on a container.'
+      )
+    })
+    it.each([
+      [{ kind: 'container', name: 'db' }, true],
+      [{ kind: 'container', name: 'db', id: 'c'.repeat(64) }, true],
+      [{ kind: 'container', name: '../db' }, false],
+      [{ kind: 'container', name: 'db', hostId: 'lab' }, false],
+      [{ kind: 'device', id: 'app' }, false]
+    ])('takes the target %o: %s', (target, valid) => {
+      const request = { ownerUserId: 'user', operation: 'attach', definition: { spec: {} }, target }
+      expect(executionAuthorizationInput.safeParse(request).success).toBe(valid)
+      expect(executionAuthorizationInput.safeParse({ ...request, targetDeviceId: 'app' }).success).toBe(false)
     })
   })
   it('checks permission when the profile was explicitly selected', async () => {
