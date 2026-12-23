@@ -105,7 +105,7 @@ Reviewers with the relevant permissions can inspect every APK, delete unused fil
 
 The canvas follows the run as it goes. **Run history** lists earlier runs with their step results, OCR previews and errors.
 
-**On a virtual machine.** The **Power** steps start, shut down, force off or restart a virtual machine and wait until it reaches a state. The editor's header shows the type of machine. To change it, select **Start** and then the machine under **Workflow inputs**. All steps must work on the new type. Schedules and webhook listeners stop running a workflow that is no longer for Android; the dialog says how many. A workflow uses only machines of its own owner, so an administrator first [gives a machine without an owner one](#virtual-machines). Schedules, webhooks, shortcuts and the public API run workflows on devices only.
+**On a virtual machine.** The **Power** steps start, shut down, force off or restart a virtual machine and wait until it reaches a state. The editor's header shows the type of machine. To change it, select **Start** and then the machine under **Workflow inputs**. All steps must work on the new type. A schedule then needs a machine of the new type before it runs again, and webhook listeners stop running a workflow that is no longer for Android. The dialog says how many of each. A workflow uses only machines of its own owner, so an administrator first [gives a machine without an owner one](#virtual-machines). You can also [schedule it](#schedules). Webhooks, shortcuts and the public API run workflows on devices only.
 
 **On a device.** A device's **Workflows** tab has three views:
 
@@ -117,7 +117,7 @@ The canvas follows the run as it goes. **Run history** lists earlier runs with t
 
 **When a step fails.** A step can succeed, fail or time out. By default a failure, including a timeout, stops the run as failed. Select a step and use **Outcomes** to set a time limit and choose what happens for each result: continue with the next step, stop, fail, or run its own steps. On the canvas, drag from a step's side handle to add a failure path, or choose a path's label to change it. In YAML these are `timeoutMs`, `onSuccess`, `onFailure` and `onTimeout`.
 
-**Inputs.** The machine is always the first input. You pick it for each run, so one workflow can serve many machines. Select **Start** and choose **Add input** to declare a value, such as a text input `releaseName`, then choose **Use variable** on a step field to use it. Secret inputs are write-only and stored encrypted.
+**Inputs.** The machine is always the first input. You pick it for each run and schedule, so one workflow can serve many machines. Select **Start** and choose **Add input** to declare a value, such as a text input `releaseName`, then choose **Use variable** on a step field to use it. Secret inputs are write-only and stored encrypted.
 
 **Import and export.** **Export workflow** downloads YAML that you can import on another installation. Files exported by v0.7.0 or later still import. Rebroid converts them to the current format.
 
@@ -127,7 +127,11 @@ The canvas follows the run as it goes. **Run history** lists earlier runs with t
 
 ### Schedules
 
-Open **Schedules → New schedule**, or **More workflow actions → Schedule workflow…** from a workflow, and pick the workflow, target device and time. **Start app if needed** starts a stopped virtual device before the run. External devices must be connected and verified when the run starts, unless you [let workflows connect them](#external-android-devices).
+Open **Schedules → New schedule**, or **More workflow actions → Schedule workflow…** from a workflow, and pick the workflow, the machine and the time. The form offers your own machines of the workflow's type. A workflow can have many schedules on different machines.
+
+On a device, **Start app if needed** starts a stopped virtual device before the run. External devices must be connected and verified when the run starts, unless you [let workflows connect them](#external-android-devices). A virtual machine is started by a **Start machine** step in the workflow.
+
+When a schedule cannot run at its time, for example because the machine is busy, was deleted or its host is not connected, that run is skipped and not repeated. **Last run** says why. You can still edit, pause and delete the schedule.
 
 ### Incoming webhooks
 
