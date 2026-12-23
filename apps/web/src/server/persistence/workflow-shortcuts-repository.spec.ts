@@ -118,7 +118,10 @@ it('keeps virtual machines and containers out of the lists of devices', () => {
     labels
   )
   const container = saveShortcut('first', { ...settings, target: { kind: 'container', name: 'web' } }, labels)
-  expect(listShortcuts('first', 'all')).toEqual([machine, container])
+  // Both can be saved in one millisecond, and then their random ids decide the order.
+  const listed = listShortcuts('first', 'all')
+  expect(listed).toHaveLength(2)
+  expect(listed).toEqual(expect.arrayContaining([machine, container]))
   expect(getShortcut('first', machine).target).toEqual({
     kind: 'virtual-machine',
     hostId: 'lab',
