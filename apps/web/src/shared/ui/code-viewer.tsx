@@ -41,7 +41,6 @@ export const CodeViewer = ({
       surface='plain'
       title={title}
       headingLevel={headingLevel}
-      titleClassName='max-sm:flex-col max-sm:gap-3'
       className={className}
       description={description}
       actions={

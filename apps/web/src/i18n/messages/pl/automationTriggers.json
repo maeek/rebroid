@@ -129,7 +129,7 @@
   },
   "page": {
     "itemPlural": "harmonogramy",
-    "description": "Automatycznie uruchamiaj przepływ na swojej maszynie.",
+    "description": "Automatycznie uruchamiaj przepływ na maszynie.",
     "newSchedule": "Nowy harmonogram",
     "deleteTitle": "Usunąć {name}?",
     "deleteTitleFallback": "Usunąć harmonogram?",

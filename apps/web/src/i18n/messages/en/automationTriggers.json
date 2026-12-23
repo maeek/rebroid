@@ -129,7 +129,7 @@
   },
   "page": {
     "itemPlural": "schedules",
-    "description": "Run a workflow automatically on a machine you own.",
+    "description": "Run a workflow automatically on a machine.",
     "newSchedule": "New schedule",
     "deleteTitle": "Delete {name}?",
     "deleteTitleFallback": "Delete schedule?",
