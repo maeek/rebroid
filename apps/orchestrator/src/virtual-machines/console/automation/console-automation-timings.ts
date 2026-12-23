@@ -10,7 +10,7 @@ export interface ConsoleAutomationTimings {
   settleTimeoutMs: number;
   /** Reading the guest clipboard; QEMU never answers when it is empty. */
   clipboardReadMs: number;
-  /** Writing the guest clipboard. */
+  /** How long a write waits for the guest to ask for the text, which many do only when a program pastes. */
   clipboardWriteMs: number;
   /** The answer to SetDesktopSize, and then the forwarded size. */
   resizeMs: number;
@@ -26,7 +26,7 @@ export const defaultAutomationTimings: ConsoleAutomationTimings = {
   settleQuietMs: 100,
   settleTimeoutMs: 1_000,
   clipboardReadMs: 1_000,
-  clipboardWriteMs: 5_000,
+  clipboardWriteMs: 1_000,
   resizeMs: 5_000,
   pointerMs: 3_000,
   restoreMs: 2_000,

@@ -437,10 +437,10 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     const { ref, ownerUserId, actor, console } = machine;
     signal?.throwIfAborted();
     let sent = false;
-    let refused: (() => void) | undefined;
+    let ending: ReturnType<RunConsole['expectEnd']> | undefined;
     const noteSent = () => {
       sent = true;
-      if (endsConsole) refused = console.expectEnd();
+      if (endsConsole) ending = console.expectEnd();
     };
     const assertAllowed = () => {
       signal?.throwIfAborted();
@@ -475,11 +475,11 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
           failure instanceof TargetOperationError &&
           failure.outcome === 'uncertain'
         ))
-          refused?.();
+          ending?.refused();
         throw failure;
       }
     }
-    if (endsConsole === 'now') await console.drop();
+    if (endsConsole === 'now') await ending?.over();
   }
 
   private assertConnected({ hostId }: MachineRef, subject: string) {

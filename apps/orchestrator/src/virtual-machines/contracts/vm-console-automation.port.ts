@@ -57,6 +57,7 @@ export interface VmConsoleClipboard {
    * give. Soon after an input it first waits for newer text, for a short time.
    */
   read(signal?: AbortSignal): Promise<string>;
+  /** Offers the text to the guest, which may fetch it only when a program pastes. */
   write(text: string, signal?: AbortSignal): Promise<void>;
 }
 

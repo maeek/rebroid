@@ -180,7 +180,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       settleQuietMs: 20,
       settleTimeoutMs: 200,
       clipboardReadMs: 150,
-      clipboardWriteMs: 1_000,
+      clipboardWriteMs: 150,
       resizeMs: 300,
       pointerMs: 150,
       restoreMs: 300,

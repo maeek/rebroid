@@ -199,19 +199,27 @@ export class RunConsole {
   };
 
   /**
-   * The run asks for a change that ends the console now or later. Returns how
-   * to take that back when the host refused it.
+   * The run asks for a change that ends the console now or later, and says
+   * then how it went: `refused` by the host, or `over` when the machine was
+   * switched, so the console from before shows a run that is over. A step that
+   * did not wait for the change may have a new console by then and keeps it.
    */
-  expectEnd(): () => void {
+  expectEnd(): { refused: () => void; over: () => Promise<void> } {
     const before = this.endExpected;
+    const { lease } = this;
     this.endExpected = true;
-    return () => {
-      this.endExpected = before;
+    return {
+      refused: () => {
+        this.endExpected = before;
+      },
+      over: async () => {
+        if (this.lease && this.lease !== lease) this.endExpected = false;
+        else await this.drop();
+      },
     };
   }
 
-  /** The run switched the machine, so the console it had shows a run that is over. */
-  async drop() {
+  private async drop() {
     const { lease } = this;
     this.lease = undefined;
     this.lostBecause = undefined;

@@ -85,6 +85,8 @@ export class AutomationConnection {
   private reason: VmConsoleEndReason | null = null;
   private busy: Promise<unknown> = Promise.resolve();
   private closingDown = false;
+  /** What the automation put on the clipboard, and how often the guest had offered text by then. */
+  private written?: { text: string; offers: number };
   /** The newest input: when it was sent, and what had arrived by then. */
   private lastInput: {
     at: number;
@@ -379,6 +381,10 @@ export class AutomationConnection {
 
   /** The guest clipboard. QEMU does not answer for an empty one. */
   private async readClipboard(): Promise<string> {
+    // QEMU gives a client nothing back of what it put there itself.
+    if (this.written?.offers === this.client.clipboardOffers)
+      return this.written.text;
+    this.written = undefined;
     try {
       return await this.client.readText({
         timeoutMs: this.timings.clipboardReadMs,
@@ -395,22 +401,22 @@ export class AutomationConnection {
   }
 
   private async writeClipboard(text: string) {
+    const offers = this.client.clipboardOffers;
     try {
       await this.client.writeText(text, {
         timeoutMs: this.timings.clipboardWriteMs,
       });
     } catch (error) {
-      if (
-        error instanceof RfbTimeoutError ||
-        error instanceof RfbUnsupportedError
-      ) {
+      if (error instanceof RfbUnsupportedError) {
         throw new VmConsoleAutomationError(
           'clipboard_failed',
-          'The guest did not take the clipboard text.',
+          'The console does not take clipboard text.',
         );
       }
-      throw error;
+      // Most guests ask for the text only when a program pastes. The client answers then.
+      if (!(error instanceof RfbTimeoutError)) throw error;
     }
+    this.written = { text, offers };
   }
 
   async clipboard(): Promise<VmConsoleClipboard | null> {
@@ -527,9 +533,16 @@ export class AutomationLease implements VmConsoleLease {
     );
   }
 
-  clipboard(signal?: AbortSignal) {
-    return this.run(signal, (either) =>
+  async clipboard(signal?: AbortSignal): Promise<VmConsoleClipboard | null> {
+    const clipboard = await this.run(signal, (either) =>
       abortable(this.connection.clipboard(), either),
+    );
+    return (
+      clipboard && {
+        read: (during) => this.run(during, (either) => clipboard.read(either)),
+        write: (text, during) =>
+          this.run(during, (either) => clipboard.write(text, either)),
+      }
     );
   }
 

@@ -266,11 +266,11 @@ describe('the console of a run', () => {
     it('keeps viewers out and takes the console again after a start of the run itself', async () => {
       await run.screen.capture();
       const before = run.screen.identity();
-      run.expectEnd();
+      const change = run.expectEnd();
       await stopMachine();
       expect(viewersAre()).toBe('block');
       await startMachine();
-      await run.drop();
+      await change.over();
       expect(viewersAre()).toBe('block');
 
       await run.screen.capture();
@@ -296,10 +296,42 @@ describe('the console of a run', () => {
       await expect(run.screen.capture()).resolves.toBeDefined();
     });
 
+    it('keeps the console that a step took before the change was reported', async () => {
+      await run.screen.capture();
+      const change = run.expectEnd();
+      await stopMachine();
+      await startMachine();
+      await run.screen.capture();
+      const taken = run.screen.identity();
+
+      await change.over();
+      expect(run.screen.identity()).toBe(taken);
+      await stopMachine();
+      await expect(run.screen.capture()).rejects.toThrow('did not do this');
+    });
+
+    it.each([
+      ['read', () => run.clipboard.read(), 'Reading'],
+      ['write', () => run.clipboard.write('text'), 'Writing'],
+    ])(
+      'says once that the machine stopped during a clipboard %s',
+      async (_, step, subject) => {
+        await run.text.type('a');
+        const failing = expect(step()).rejects.toThrow(
+          `${subject} the clipboard failed: the virtual machine was stopped or started again.`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await stopMachine();
+        await failing;
+        await startMachine();
+
+        await expect(run.screen.capture()).resolves.toBeDefined();
+      },
+    );
+
     it('expects nothing after a change that the host refused', async () => {
       await run.screen.capture();
-      const refused = run.expectEnd();
-      refused();
+      run.expectEnd().refused();
       await stopMachine();
       await startMachine();
 

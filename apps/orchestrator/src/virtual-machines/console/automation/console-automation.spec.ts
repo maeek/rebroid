@@ -978,6 +978,29 @@ describe('automation console (Seam 1)', () => {
       expect(requests()).toBe(1);
     });
 
+    it('gives the text to a guest that asks for it only at the paste', async () => {
+      const fake = server();
+      const lease = await acquire();
+      await (await lease.clipboard())?.write('for later');
+
+      const guest = pump(null);
+      fake.sendClipboardRequest();
+      await waitFor(() => guest.provided.includes('for later'));
+    });
+
+    it('reads back what it wrote until the guest copies something', async () => {
+      const fake = server();
+      pump('from the guest');
+      const lease = await acquire();
+      const board = await lease.clipboard();
+      await board?.write('own text');
+      expect(await board?.read()).toBe('own text');
+
+      fake.sendClipboardNotify();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(await board?.read()).toBe('from the guest');
+    });
+
     it('reads an empty string when the guest never answers', async () => {
       server();
       pump(null);
