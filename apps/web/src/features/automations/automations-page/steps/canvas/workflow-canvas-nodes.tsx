@@ -5,6 +5,7 @@ import {
   IconClock,
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
+  IconServer,
   IconX,
   IconVariable,
   IconWebhook,
@@ -14,6 +15,7 @@ import { type NodeProps } from '@xyflow/react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { WORKFLOW_START_KEY } from '../shared/automation-step-selection'
+import { WorkflowMachineTypeContext } from '../shared/workflow-machine-type'
 import { WorkflowInputDeclarationsContext } from '../value-ref/automation-input-bindings'
 import { CanvasCommandsContext, useCanvasActions } from './workflow-canvas-actions'
 import { CanvasAddStep } from './workflow-canvas-add-step'
@@ -43,8 +45,12 @@ function StartNodeView({ data }: NodeProps<CanvasFlowNode>) {
   const t = useTranslations('automationSteps.start')
   const actions = useCanvasActions()
   const inputs = useContext(WorkflowInputDeclarationsContext)
+  const typeName = useTranslations('sharedUi.machineType')
+  const type = useContext(WorkflowMachineTypeContext)
   const { selected, startChips } = data
+  const machine = type && { key: 'machine', icon: IconServer, label: typeName('name', { type }), muted: false }
   const chips = [
+    ...(machine ? [machine] : []),
     ...startChips.map(chip => ({
       key: `${chip.kind}:${chip.label}`,
       icon: chip.kind === 'schedule' ? IconClock : IconWebhook,

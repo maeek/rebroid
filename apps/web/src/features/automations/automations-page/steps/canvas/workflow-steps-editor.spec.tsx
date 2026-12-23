@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultConditionStep, defaultStep, type AutomationStepForm } from '../../editor/builder-utils'
 import { WORKFLOW_START_KEY } from '../shared/automation-step-selection'
+import { WorkflowMachineTypeContext } from '../shared/workflow-machine-type'
 import { WorkflowStepsEditor } from './workflow-steps-editor'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -104,6 +105,26 @@ describe('workflow canvas editor', () => {
         .slice(1)
         .map(step => step.clientKey)
     ).toEqual(['first', 'second'])
+  })
+
+  it('shows the machine on the Start node as the input it is', () => {
+    render(
+      <WorkflowMachineTypeContext.Provider value='virtual-machine'>
+        <WorkflowStepsEditor
+          steps={[]}
+          commands={commands}
+          selectedStepKey={null}
+          yamlStepKey={null}
+          onSelectStep={() => undefined}
+          onYamlStepKeyChange={() => undefined}
+          onChange={() => undefined}
+          onStepChange={() => undefined}
+        />
+      </WorkflowMachineTypeContext.Provider>
+    )
+    const start = screen.getByRole('button', { name: 'Edit how the workflow starts and its inputs' })
+    expect(start).toHaveTextContent('Virtual machine')
+    expect(start).not.toHaveTextContent('No inputs')
   })
 
   it('opens the starts and inputs from the Start node', () => {
