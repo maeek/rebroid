@@ -1,3 +1,4 @@
+import { containerFailure } from '@rebroid/core/automation/container-failures'
 import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import { machineUnavailable, scheduleSkipReason } from '@rebroid/core/automation/schedule-skips'
 import 'server-only'
@@ -62,5 +63,18 @@ export const runNowError = (error: unknown) => {
     status: error.status,
     messageKey: 'automationTriggers.skipReason',
     messageValues: { reason }
+  })
+}
+
+/** Says why the container of a run or schedule was refused, where the code alone says too little. */
+export const containerRefusalError = (error: unknown) => {
+  if (!(error instanceof OrchestratorRequestError)) return error
+  const refusal = containerFailure(error.message)
+  if (!refusal) return error
+  return new PublicActionError(error.message, {
+    code: skipCode(error),
+    status: error.status,
+    messageKey: 'sharedUi.runFailure.container',
+    messageValues: refusal
   })
 }

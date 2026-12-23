@@ -33,6 +33,7 @@ import {
   suggestAdHocAiPromptsInput
 } from './action-input'
 import { orchestratorAutomationsClient } from './client'
+import { containerRefusalError } from './schedule-target'
 import { targetAuditDetails } from './target-audit'
 import type {
   RunAdHocAiAutomationInput,
@@ -145,7 +146,12 @@ export const runOnMachineAction = async (workflowId: string, request: RunOnMachi
       const draftDefinition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
       const automation = await orchestratorAutomationsClient.get(user.ownerUserId, id)
       await assertDefinitionPermissions(user, draftDefinition ?? automation.definition, input.target.kind)
-      const run = await requestRun(user.ownerUserId, id, { ...input, ...(yaml !== undefined && { draftYaml: yaml }) })
+      const run = await requestRun(user.ownerUserId, id, {
+        ...input,
+        ...(yaml !== undefined && { draftYaml: yaml })
+      }).catch((error: unknown) => {
+        throw containerRefusalError(error)
+      })
       if ('staleInputs' in run) return run
       revalidatePath(pagePath('/automations/workflows'))
       revalidatePath(pagePath('/automations/workflows/[id]', { id }))

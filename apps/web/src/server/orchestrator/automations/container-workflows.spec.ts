@@ -1,9 +1,11 @@
+import { containerFailures } from '@rebroid/core/automation/container-failures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { allPermissionIds } from '@/shared/permissions/permissions'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
 import { externalDeviceClient } from '../external-devices/client'
+import { OrchestratorRequestError } from '../request'
 import { listPermittedAutomationCommands, listPermittedDraftCommands, listStepTrialCommands } from './action-helpers'
 import { deleteAutomationAction, saveAutomationAction } from './automation-management-actions'
 import { runAutomationFromEditorAction, runOnMachineAction } from './automation-run-actions'
@@ -204,6 +206,23 @@ describe('workflows for containers and an administrator', () => {
     const details = vi.mocked(recordAuditEvent).mock.calls.map(([event]) => [event.action, event.details])
     expect(details).toContainEqual(['automation.run', { runId: 'run', ...container }])
     expect(details).toContainEqual(['automation.trigger.run', { runId: 'run', ...container }])
+  })
+
+  it.each([
+    [containerFailures.engineAway, 409, 'engineAway', 'upstream_unavailable'],
+    [containerFailures.protected, 409, 'protected', 'conflict'],
+    [containerFailures.lost, 404, 'lost', 'not_found']
+  ])('say why the container cannot be used: %s', async (message, status, reason, code) => {
+    const refusal = new OrchestratorRequestError(message, status, 'request', {
+      code: status === 404 ? 'not_found' : 'conflict'
+    })
+    for (const change of [client.run, client.createTrigger, client.updateTrigger])
+      vi.mocked(change).mockRejectedValue(refusal)
+    for (const attempt of [attempts.run, attempts['new schedule'], attempts['resumed schedule']])
+      await expect(attempt()).resolves.toMatchObject({
+        ok: false,
+        error: { code, status, message, messageKey: 'sharedUi.runFailure.container', messageValues: { reason } }
+      })
   })
 
   it('run on containers only', async () => {

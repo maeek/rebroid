@@ -10,7 +10,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { assertAutomationPermission, recordAutomationAudit, requireAutomationUser } from './action-helpers'
 import { automationId, createTriggerInput, updateTriggerInput } from './action-input'
 import { orchestratorAutomationsClient } from './client'
-import { requireSchedulableWorkflow, runNowError, scheduleTarget } from './schedule-target'
+import { containerRefusalError, requireSchedulableWorkflow, runNowError, scheduleTarget } from './schedule-target'
 import { targetAuditDetails } from './target-audit'
 import { assertMayUseKind } from './target-permissions'
 import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
@@ -27,7 +27,11 @@ export const createAutomationTriggerAction = async (request: SaveAutomationTrigg
       const input = parseActionInput(createTriggerInput, request)
       const user = await requireAutomationUser('automations:manage')
       await requireSchedulableWorkflow(user, input.automationId, scheduleTarget(input), input)
-      const trigger = await orchestratorAutomationsClient.createTrigger(user.ownerUserId, input)
+      const trigger = await orchestratorAutomationsClient
+        .createTrigger(user.ownerUserId, input)
+        .catch((error: unknown) => {
+          throw containerRefusalError(error)
+        })
       revalidatePath(pagePath('/automations/schedules'))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.create', trigger.id, trigger.name, {
         automationId: trigger.automationId,
@@ -58,7 +62,11 @@ export const updateAutomationTriggerAction = async (triggerId: string, request: 
           workflowTargetKey(target) === workflowTargetKey(current.target)
         await requireSchedulableWorkflow(user, effective.automationId, target, effective, stored)
       }
-      const trigger = await orchestratorAutomationsClient.updateTrigger(user.ownerUserId, id, patch)
+      const trigger = await orchestratorAutomationsClient
+        .updateTrigger(user.ownerUserId, id, patch)
+        .catch((error: unknown) => {
+          throw containerRefusalError(error)
+        })
       revalidatePath(pagePath('/automations/schedules'))
       recordAutomationAudit(user.ownerUserId, 'automation.trigger.update', trigger.id, trigger.name, {
         fields: Object.keys(patch),
