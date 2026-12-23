@@ -100,6 +100,9 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
     setEditing({ input, stepId })
   }
 
+  // The button that opened a dialog can be gone after the change it made.
+  const returnFocus = () => (opener.current?.isConnected ? opener.current : addButton.current)
+
   if (!state && !loading) return null
   const values = valueInputs(state?.inputs)
   const machine = machineInputs(state?.inputs).at(0)
@@ -172,7 +175,7 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
         <ChangeTypeDialog
           {...changeType}
           current={machine.type}
-          returnFocus={() => opener.current}
+          returnFocus={returnFocus}
           onClose={() => setChangingType(false)}
         />
       ) : null}
@@ -182,7 +185,7 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
           original={editing.input}
           stepId={editing.stepId}
           allowSecret
-          returnFocus={() => (opener.current?.isConnected ? opener.current : addButton.current)}
+          returnFocus={returnFocus}
           onClose={() => setEditing(null)}
         />
       )}

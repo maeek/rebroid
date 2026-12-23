@@ -5,6 +5,7 @@ import { getBff, sendBff } from '@/lib/http/bff'
 import { saveAutomationAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { runAutomationFromEditorAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { AutomationStepEditor } from '../steps/editors/automation-step-editor'
@@ -593,6 +594,23 @@ describe('changing the type', () => {
     expect(dialog.getByRole('button', { name: 'Change type' })).toBeDisabled()
   })
 
+  it('says that schedules and listeners stop when it could not count them', async () => {
+    renderEditor(savedWorkflow, machineCommands, bothTypes, {
+      starts: { ...actionError({ code: 'internal', message: 'Offline' }), requestId: 'request' }
+    })
+    const dialog = await openDialog()
+    expect(dialog.getByText(/^Schedules and webhook listeners of this workflow stop running it\./)).toBeVisible()
+  })
+
+  it('moves focus to the inputs when it leaves no other type to change to', async () => {
+    renderEditor(savedWorkflow, machineCommands, ['virtual-machine'])
+    const dialog = await openDialog()
+    fireEvent.click(dialog.getByRole('button', { name: 'Change type' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByRole('button', { name: /^Machine: / })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add input' })).toHaveFocus()
+  })
+
   it('is not offered while there is no other type', () => {
     renderEditor(savedWorkflow, machineCommands)
     expect(screen.getByText('Machine: Android')).toBeVisible()
@@ -638,6 +656,21 @@ it('keeps showing the type while its YAML is checked or has an error', async () 
   await check({ valid: false, errors: ['Invalid workflow root'] })
   expect(screen.getByRole('alert')).toHaveTextContent('Invalid workflow root')
   expect(screen.getByText('Type: Virtual machine')).toBeVisible()
+})
+
+it('shows the type of the page when a handed-over draft is refused', async () => {
+  const answer = Promise.withResolvers<AutomationValidation>()
+  vi.mocked(sendBff).mockReturnValueOnce(answer.promise)
+  storePendingAutomationDraft({ yaml: savedYaml, ownerUserId: 'owner-1', sourceRunId: 'run-1' })
+  renderEditor(undefined, [], bothTypes, { newType: 'android', draftOwnerUserId: 'owner-1' })
+  expect(screen.queryByText(/^Type: /)).toBeNull()
+  await act(async () => {
+    answer.resolve({ valid: false, errors: ['Not allowed'], definition: null, yaml: null })
+    await answer.promise
+  })
+  expect(screen.getByRole('alert')).toHaveTextContent('Not allowed')
+  expect(screen.getByText('Type: Android')).toBeVisible()
+  window.sessionStorage.clear()
 })
 
 it('does not save steps that do not work on the type', () => {

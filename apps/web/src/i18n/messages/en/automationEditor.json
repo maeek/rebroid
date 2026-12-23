@@ -232,6 +232,7 @@
     "title": "Change type",
     "description": "Takes effect when you save the workflow.",
     "label": "Machine type",
-    "starts": "{count, plural, one {# schedule or webhook listener stops} other {# schedules and webhook listeners stop}} running this workflow. Schedules and webhook listeners run on devices."
+    "starts": "{count, plural, one {# schedule or webhook listener stops} other {# schedules and webhook listeners stop}} running this workflow. Schedules and webhook listeners run on devices.",
+    "startsUnknown": "Schedules and webhook listeners of this workflow stop running it. Schedules and webhook listeners run on devices."
   }
 }

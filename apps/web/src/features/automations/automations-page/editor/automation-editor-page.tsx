@@ -59,6 +59,14 @@ import type { Automation } from '@/shared/contracts/automation'
 import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
+/** The schedules and webhook listeners of a workflow. Null when they could not be read. */
+const countStarts = (starts: AutomationEditorPageProps['starts']) => {
+  if (!starts) return 0
+  if (!starts.ok) return null
+  const { schedules, endpoints } = starts.data
+  return schedules.length + endpoints.reduce((count, endpoint) => count + endpoint.listeners.length, 0)
+}
+
 export function AutomationEditorPage({
   initialAutomation,
   starts,
@@ -117,10 +125,6 @@ export function AutomationEditorPage({
         : [],
     [starts]
   )
-  const startCount = starts?.ok
-    ? starts.data.schedules.length +
-      starts.data.endpoints.reduce((count, endpoint) => count + endpoint.listeners.length, 0)
-    : 0
   const [removal, setRemoval] = useState<{ keys: string[]; review: boolean } | null>(null)
   const searchParams = useSearchParams()
   const pathname = usePathname()
@@ -159,8 +163,9 @@ export function AutomationEditorPage({
   const currentType = yamlOpen ? yamlType : visualType
   // Text that is still being checked or has an error says nothing new, so the last answer stays.
   const [lastType, setLastType] = useState<WorkflowMachineType | null>(visualType)
-  if (currentType && currentType !== lastType) setLastType(currentType)
-  const machineType = currentType ?? lastType
+  // A handed-over draft that is refused leaves no answer at all, so the type of the page stands in.
+  const machineType = currentType ?? lastType ?? (yamlError === null ? null : visualType)
+  if (machineType !== lastType) setLastType(machineType)
   const saveInFlight = useRef(false)
   const saveFeedback = useSaveFeedback(currentYaml)
   const navigation = useUnsavedNavigation({
@@ -476,7 +481,7 @@ export function AutomationEditorPage({
               changeType={{
                 types: machineTypes,
                 unsupportedOn: type => unsupportedStepsFor(type, form.steps, initialCommands),
-                startCount,
+                startCount: countStarts(starts),
                 onChange: history.changeMachineType
               }}
               configured={automation?.configuredSecrets ?? []}

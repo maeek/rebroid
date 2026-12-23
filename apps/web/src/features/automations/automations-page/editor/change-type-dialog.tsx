@@ -19,8 +19,8 @@ export type ChangeTypeProps = {
   types: readonly AvailableMachineType[]
   /** The steps of the workflow that do not work on a type, by what they use. */
   unsupportedOn: (type: AvailableMachineType) => string[]
-  /** Schedules and webhook listeners of the workflow. They run on devices only. */
-  startCount: number
+  /** Schedules and webhook listeners of the workflow, which run on devices only. Null when they could not be read. */
+  startCount: number | null
   onChange: (type: AvailableMachineType) => void
   returnFocus: () => HTMLElement | null
   onClose: () => void
@@ -49,7 +49,7 @@ export const ChangeTypeDialog = ({
   const [chosen, setChosen] = useState(() => types.find(type => type !== current))
   const unsupported = chosen && chosen !== current ? unsupportedOn(chosen) : []
   const stops =
-    chosen !== undefined && chosen !== current && chosen !== 'android' && startCount > 0 && unsupported.length === 0
+    chosen !== undefined && chosen !== current && chosen !== 'android' && startCount !== 0 && unsupported.length === 0
   return (
     <ResponsiveDialog
       open={open}
@@ -94,7 +94,9 @@ export const ChangeTypeDialog = ({
                 tone='warning'
               />
             ) : null}
-            {stops ? <Notice>{t('starts', { count: startCount })}</Notice> : null}
+            {stops ? (
+              <Notice>{startCount === null ? t('startsUnknown') : t('starts', { count: startCount })}</Notice>
+            ) : null}
             <DialogActions
               cancelVariant='ghost'
               onCancel={() => setOpen(false)}

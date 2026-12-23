@@ -232,6 +232,7 @@
     "title": "Zmień typ",
     "description": "Zmiana zacznie obowiązywać po zapisaniu przepływu.",
     "label": "Typ maszyny",
-    "starts": "{count, plural, one {# harmonogram lub odbiornik webhooka przestanie} few {# harmonogramy i odbiorniki webhooków przestaną} many {# harmonogramów i odbiorników webhooków przestanie} other {# harmonogramu lub odbiornika webhooka przestanie}} uruchamiać ten przepływ. Harmonogramy i odbiorniki webhooków działają na urządzeniach."
+    "starts": "{count, plural, one {# harmonogram lub odbiornik webhooka przestanie} few {# harmonogramy i odbiorniki webhooków przestaną} many {# harmonogramów i odbiorników webhooków przestanie} other {# harmonogramu lub odbiornika webhooka przestanie}} uruchamiać ten przepływ. Harmonogramy i odbiorniki webhooków działają na urządzeniach.",
+    "startsUnknown": "Harmonogramy i odbiorniki webhooków tego przepływu przestaną go uruchamiać. Harmonogramy i odbiorniki webhooków działają na urządzeniach."
   }
 }
