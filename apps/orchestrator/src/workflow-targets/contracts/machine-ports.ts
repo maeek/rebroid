@@ -66,6 +66,17 @@ export interface MachineStatePort {
   ): Promise<void>;
 }
 
+/** The recovery points of a machine. The signal works as it does for the power of a machine. */
+export interface MachineSnapshotPort {
+  /** Fails when the machine has a snapshot of that name. */
+  create(
+    snapshot: { name: string; description?: string },
+    signal?: AbortSignal,
+  ): Promise<void>;
+  /** Returns the machine to a snapshot. Its current state is lost. */
+  revert(name: string, signal?: AbortSignal): Promise<void>;
+}
+
 /** A state from another step's result is only known here. Returns it when machines of the kind can have it. */
 export const requireAwaitedState = <Kind extends keyof typeof awaitedStates>(
   kind: Kind,

@@ -10,6 +10,7 @@ import {
 } from '@rebroid/core/automation/schedule-skips';
 import {
   LIBVIRT_MACHINE_INSIGHTS,
+  LibvirtAdapterError,
   type LibvirtMachineInsightsPort,
   type MachineRef,
 } from '@rebroid/libvirt-adapter/contracts';
@@ -24,6 +25,7 @@ import {
 } from '../../open-machine-ledger/contracts/owner-open-device-limit.port';
 import {
   type MachinePowerPort,
+  type MachineSnapshotPort,
   requireAwaitedState,
   TargetOperationError,
 } from '../../workflow-targets/contracts/machine-ports';
@@ -50,6 +52,7 @@ import {
   lowerCased,
   VirtualMachineLifecycleService,
 } from '../lifecycle/virtual-machine-lifecycle.service';
+import { MachineSnapshotsService } from '../snapshots/machine-snapshots.service';
 import { machineOperationFailure } from './machine-operation-failure';
 import { isRunning, waitForMachineState } from './machine-state-wait';
 
@@ -115,6 +118,7 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     @Inject(OWNER_OPEN_DEVICE_LIMIT)
     private readonly limits: OwnerOpenDeviceLimitPort,
     private readonly features: FeatureFlagsService,
+    private readonly snapshots: MachineSnapshotsService,
   ) {
     registry.register(this);
   }
@@ -222,6 +226,7 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     };
     return {
       power,
+      snapshots: this.snapshotsOf(machine),
       state: {
         waitFor: async (state, options) =>
           waitForMachineState({
@@ -233,6 +238,43 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
             assertAllowed: () => this.assertUsable(machine),
             isGoneWhenOff: () => machine.transient,
           }),
+      },
+    };
+  }
+
+  private snapshotsOf(machine: HeldMachine): MachineSnapshotPort {
+    const { ref, ownerUserId } = machine;
+    return {
+      create: ({ name, description }, signal) =>
+        this.send(machine, `Taking the snapshot "${name}"`, signal, {
+          readsFirst: true,
+          work: (context) =>
+            this.snapshots.create(context, ref, { name, description }),
+        }),
+      revert: (name, signal) => {
+        const subject = `Reverting to the snapshot "${name}"`;
+        return this.send(machine, subject, signal, {
+          readsFirst: true,
+          // The snapshot may bring a stopped machine back running, which counts as a start.
+          readLimit: () =>
+            startLimitOf(this.features, this.limits, ownerUserId),
+          work: (context) =>
+            this.snapshots
+              .revert(context, ref, name)
+              .catch((error: unknown) => {
+                if (
+                  error instanceof LibvirtAdapterError &&
+                  !(error instanceof MachineUnreadError) &&
+                  error.kind === 'NotFound'
+                )
+                  throw new TargetOperationError(
+                    `${subject} failed: the virtual machine or the snapshot was not found on its host.`,
+                    'not_found',
+                    { cause: error },
+                  );
+                throw error;
+              }),
+        });
       },
     };
   }
@@ -255,15 +297,40 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     return startLimitOf(this.features, this.limits, ownerUserId);
   }
 
-  /**
-   * Hands one power change to the lifecycle service. The signal ends it only
-   * until it is sent: then it is waited for, so the run knows how it ended.
-   */
-  private async change(
+  /** Hands one power change to the lifecycle service. */
+  private change(
     machine: HeldMachine,
     action: MachinePowerAction,
     subject: string,
     signal?: AbortSignal,
+  ): Promise<void> {
+    return this.send(machine, subject, signal, {
+      work: (context) => this.lifecycle.perform(context, machine.ref, action),
+      ...(action === 'start' && {
+        readLimit: () => this.readStartLimit(machine, signal),
+      }),
+    });
+  }
+
+  /**
+   * Runs one change as the owner of the machine. The signal ends it only until
+   * it is sent: then it is waited for, so the run knows how it ended.
+   */
+  private async send(
+    machine: HeldMachine,
+    subject: string,
+    signal: AbortSignal | undefined,
+    {
+      work,
+      readLimit,
+      readsFirst = false,
+    }: {
+      work: (context: MachineActionContext) => Promise<unknown>;
+      /** The owner's open-machine limit, read when the turn of the change has come. */
+      readLimit?: () => Promise<number | undefined>;
+      /** The change reads the machine at its turn and says itself when it sends something. */
+      readsFirst?: boolean;
+    },
   ): Promise<void> {
     const { ref, ownerUserId, actor } = machine;
     signal?.throwIfAborted();
@@ -278,15 +345,19 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
       actor,
       assertStillAllowed: async () => {
         assertAllowed();
-        if (action === 'start') {
-          context.maxOpenMachines = await this.readStartLimit(machine, signal);
+        if (readLimit) {
+          context.maxOpenMachines = await readLimit();
           assertAllowed();
         }
+        sent = !readsFirst;
+      },
+      beforeSnapshotChange: () => {
+        assertAllowed();
         sent = true;
       },
     };
     try {
-      const change = this.lifecycle.perform(context, ref, action);
+      const change = work(context);
       await (signal ? untilDone(change, () => sent, signal) : change);
     } catch (error) {
       // The host carried it out. A transient machine, for one, is gone after it.

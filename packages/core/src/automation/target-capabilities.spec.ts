@@ -9,7 +9,9 @@ import {
   externalDefinitionIssue,
   offersAll,
   permissionsFor,
+  targetCapabilities,
   unsupportedSteps,
+  workflowTargetKinds,
   type TargetCapability,
   type WorkflowTargetKind,
 } from "./target-capabilities";
@@ -101,10 +103,20 @@ describe("target capabilities", () => {
   });
 
   it("asks for a permission for everything a virtual machine offers", () => {
-    for (const capability of ["state", "start", "stop", "restart"] as const) {
-      assert.ok(offersAll("virtual-machine", [capability]));
+    for (const capability of targetCapabilities.filter((one) =>
+      offersAll("virtual-machine", [one]),
+    ))
       assert.equal(permissionsFor("virtual-machine", [capability]).length, 1);
-    }
+  });
+
+  it("offers snapshots of virtual machines only", () => {
+    const kinds = workflowTargetKinds.filter((kind) =>
+      offersAll(kind, ["snapshots"]),
+    );
+    assert.deepEqual(kinds, ["virtual-machine"]);
+    assert.deepEqual(permissionsFor("virtual-machine", ["snapshots"]), [
+      "virtual-machines:manage-snapshots",
+    ]);
   });
 
   it("asks for the viewer's permissions on a connected device only", () => {

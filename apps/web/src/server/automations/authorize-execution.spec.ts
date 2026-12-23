@@ -313,6 +313,7 @@ describe('execution authorization', () => {
       { uses: 'machine.shutdown', requiredPermissions: run, needs: ['stop'] },
       { uses: 'machine.restart', requiredPermissions: run, needs: ['restart'] },
       { uses: 'machine.waitForState', requiredPermissions: run, needs: ['state'] },
+      { uses: 'machine.revertSnapshot', requiredPermissions: run, needs: ['snapshots'] },
       { uses: 'debug.log', requiredPermissions: run, needs: [] },
       { uses: 'android.key', requiredPermissions: run, needs: ['android'] }
     ]
@@ -340,6 +341,7 @@ describe('execution authorization', () => {
       ['machine.start', 'virtual-machines:start'],
       ['machine.shutdown', 'virtual-machines:stop'],
       ['machine.restart', 'virtual-machines:restart'],
+      ['machine.revertSnapshot', 'virtual-machines:manage-snapshots'],
       ['machine.waitForState', 'virtual-machines:view']
     ])('needs the permission for %s, and no device', async (uses, permission) => {
       withPermissions('virtual-machines:view', permission)

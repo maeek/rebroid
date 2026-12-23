@@ -13,6 +13,22 @@ export interface VmConsoleKeyEvent {
   readonly down: boolean;
 }
 
+/**
+ * A pointer position with the buttons held there, in the lease's resolution.
+ * Buttons: bit 0 left, 1 middle, 2 right, 3 and 4 wheel.
+ */
+export interface VmConsolePointerEvent {
+  readonly x: number;
+  readonly y: number;
+  readonly buttons: number;
+}
+
+export interface VmConsolePointerOptions {
+  /** Pause between the events, in milliseconds. Default: the lease's key pacing. */
+  pacingMs?: number;
+  signal?: AbortSignal;
+}
+
 /** The resolution steps work in, whatever the guest's framebuffer is. */
 export interface VmConsoleResolution {
   readonly width: number;
@@ -61,6 +77,10 @@ export interface VmConsoleLease {
    * the two. A guest-side size change while leased switches to `scaled`.
    */
   readonly mode: 'native' | 'scaled';
+  /**
+   * The screen once it is quiet. Soon after an input it first waits for a
+   * newer frame, for a short time: an input may change nothing.
+   */
   screenshot(
     signal?: AbortSignal,
   ): Promise<{ png: Buffer; width: number; height: number }>;
@@ -75,16 +95,21 @@ export interface VmConsoleLease {
    * anything, when some need pasting and the clipboard is unavailable.
    */
   typeText(text: string, options?: VmConsoleTypeTextOptions): Promise<void>;
-  /** `x` and `y` are in the lease's resolution. Buttons: bit 0 left, 1 middle, 2 right, 3 and 4 wheel. */
+  /**
+   * Sends the events in order, paced, in one queue with the keys. The last one
+   * holds no button; an abort releases the buttons held so far. Fails with
+   * `pointer_unavailable` on a machine without a tablet, where a position
+   * means nothing.
+   */
   pointer(
-    event: { x: number; y: number; buttons: number },
-    signal?: AbortSignal,
+    sequence: readonly VmConsolePointerEvent[],
+    options?: VmConsolePointerOptions,
   ): Promise<void>;
   /** Null unless the machine's console reports a connected guest agent right now. */
   clipboard(): Promise<VmConsoleClipboard | null>;
   /** Settles (never rejects) when the lease ends. */
   readonly ended: Promise<VmConsoleEndReason>;
-  /** Ends the lease; the last one closes the connection and restores the size. Safe to call twice. */
+  /** Ends the lease and its running operations; the last one closes the connection and restores the size. Safe to call twice. */
   release(): Promise<void>;
 }
 
@@ -107,6 +132,8 @@ export type VmConsoleAutomationErrorCode =
   | 'console_resolution_conflict'
   /** Some characters need the clipboard and it is unavailable. `characters` lists them. */
   | 'text_untypable'
+  /** The machine has no tablet, so the pointer cannot be placed. */
+  | 'pointer_unavailable'
   /** The machine is not running, or its console is not ready. */
   | 'console_unavailable'
   /** The most automation connections are open. */

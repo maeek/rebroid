@@ -14,6 +14,7 @@ export const targetCapabilities = [
   "start",
   "stop",
   "restart",
+  "snapshots",
   "screen",
   "pointer",
   "text",
@@ -64,6 +65,7 @@ const offeredCapabilities: Readonly<
     start: ["virtual-machines:start"],
     stop: ["virtual-machines:stop"],
     restart: ["virtual-machines:restart"],
+    snapshots: ["virtual-machines:manage-snapshots"],
   },
   // `administratorOnlyTargets` guards containers: no permission stands for them.
   container: { state: [], start: [], stop: [], restart: [], exec: [] },

@@ -58,7 +58,9 @@
       "waitForState": "Wait for machine state",
       "shutdown": "Shut down machine",
       "restart": "Restart machine",
-      "forceOff": "Force off machine"
+      "forceOff": "Force off machine",
+      "createSnapshot": "Take snapshot",
+      "revertSnapshot": "Revert to snapshot"
     },
     "screen": {
       "tap": "Tap relative position",
@@ -128,7 +130,9 @@
       "waitForState": "Waits until the machine is running, shut off, or its guest agent answers.",
       "shutdown": "Asks the guest to shut down and does not wait until the machine is off.",
       "restart": "Asks the guest to restart and does not wait until it is up again.",
-      "forceOff": "Turns the machine off at once, without a shutdown of the guest."
+      "forceOff": "Turns the machine off at once, without a shutdown of the guest.",
+      "createSnapshot": "Takes a snapshot of the disks, and of the memory while the machine runs. Fails when the machine has a snapshot with this name.",
+      "revertSnapshot": "Returns the machine to a snapshot and discards its current state."
     },
     "screen": {
       "tap": "Taps normalized screen coordinates from 0 to 1.",
@@ -157,7 +161,8 @@
     "ai": "AI",
     "debugging": "Debugging",
     "power": "Power",
-    "container": "Container"
+    "container": "Container",
+    "snapshots": "Snapshots"
   },
   "operator": {
     "equals": "equals",

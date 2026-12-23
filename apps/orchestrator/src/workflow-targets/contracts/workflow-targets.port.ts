@@ -5,7 +5,11 @@ import type {
   TargetCapability,
   WorkflowTargetOffer,
 } from '@rebroid/core/automation/target-capabilities';
-import type { MachinePowerPort, MachineStatePort } from './machine-ports';
+import type {
+  MachinePowerPort,
+  MachineSnapshotPort,
+  MachineStatePort,
+} from './machine-ports';
 import type {
   ClipboardPort,
   PointerPort,
@@ -56,6 +60,7 @@ export type WorkflowTarget =
 export interface TargetAdapters {
   power?: MachinePowerPort;
   state?: MachineStatePort;
+  snapshots?: MachineSnapshotPort;
   screen?: ScreenPort;
   pointer?: PointerPort;
   text?: TextPort;

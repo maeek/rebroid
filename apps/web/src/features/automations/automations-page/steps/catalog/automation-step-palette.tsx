@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import {
   IconBox,
   IconBug,
+  IconCameraPlus,
   IconCheck,
   IconClock,
   IconDeviceMobile,
@@ -45,6 +46,7 @@ export const stepGroupIcons: Record<StepGroup, Icon> = {
   'Text & clipboard': IconTypography,
   'Device & apps': IconDeviceMobile,
   Power: IconPower,
+  Snapshots: IconCameraPlus,
   Container: IconBox,
   Timing: IconClock,
   'Flow control': IconRoute,
@@ -60,7 +62,7 @@ export const stepGroupIcons: Record<StepGroup, Icon> = {
 export const stepGroupToneClassName = (group: StepGroup) => {
   if (group === 'Flow control') return 'bg-info/12 text-info'
   if (group === 'Timing' || group === 'Checks') return 'bg-warning/12 text-warning'
-  if (['Touch & gestures', 'Text & clipboard', 'Device & apps', 'Power', 'Container'].includes(group))
+  if (['Touch & gestures', 'Text & clipboard', 'Device & apps', 'Power', 'Snapshots', 'Container'].includes(group))
     return 'bg-primary/12 text-primary'
   return 'bg-foreground/8 text-foreground-muted'
 }

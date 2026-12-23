@@ -65,6 +65,13 @@ const keyTimeline = (server: FakeRfbServer) =>
       : [],
   );
 
+const pointerTimeline = (server: FakeRfbServer) =>
+  server.messages.flatMap((message) =>
+    message.type === 'pointerEvent'
+      ? [`${message.x},${message.y},${message.buttons}`]
+      : [],
+  );
+
 /** The timeline a sequence of `+Code` and `-Code` words makes. */
 const keys = (words: string) =>
   words.split(' ').map((word) => {
@@ -312,12 +319,16 @@ describe('automation console (Seam 1)', () => {
       expect(picture.pixel(200, 150)).toEqual([0, 0, 0]);
       expect((await lease.screenshot()).png.equals(shot.png)).toBe(true);
 
-      await lease.pointer({ x: 160, y: 100, buttons: 1 });
+      await lease.pointer([
+        { x: 160, y: 100, buttons: 1 },
+        { x: 160, y: 100, buttons: 0 },
+      ]);
       const moved = fake.messages.filter(
         (message) => message.type === 'pointerEvent',
       );
       expect(moved).toEqual([
         expect.objectContaining({ x: 321, y: 241, buttons: 1 }),
+        expect.objectContaining({ x: 321, y: 241, buttons: 0 }),
       ]);
     });
 
@@ -341,22 +352,24 @@ describe('automation console (Seam 1)', () => {
       expect(lease.resolution).toEqual(logical);
       const shot = await lease.screenshot();
       expect([shot.width, shot.height]).toEqual([320, 200]);
-      await lease.pointer({ x: 319, y: 199, buttons: 0 });
+      await lease.pointer([{ x: 319, y: 199, buttons: 0 }]);
       expect(
         fake.messages.filter((message) => message.type === 'pointerEvent'),
       ).toEqual([expect.objectContaining({ x: 399, y: 299 })]);
     });
 
-    it('rejects a pointer event outside the logical screen', async () => {
-      server();
+    it('rejects a sequence with a pointer event outside the logical screen before sending any of it', async () => {
+      const fake = server();
       const lease = await acquire();
+      const start = { x: 1, y: 1, buttons: 0 };
 
-      expect(await codeOf(lease.pointer({ x: 320, y: 0, buttons: 0 }))).toBe(
-        'invalid_argument',
-      );
-      expect(await codeOf(lease.pointer({ x: 1, y: -1, buttons: 0 }))).toBe(
-        'invalid_argument',
-      );
+      expect(
+        await codeOf(lease.pointer([start, { x: 320, y: 0, buttons: 0 }])),
+      ).toBe('invalid_argument');
+      expect(
+        await codeOf(lease.pointer([start, { x: 1, y: -1, buttons: 0 }])),
+      ).toBe('invalid_argument');
+      expect(pointerTimeline(fake)).toEqual([]);
     });
 
     it('refuses a different resolution while a lease holds one', async () => {
@@ -619,6 +632,161 @@ describe('automation console (Seam 1)', () => {
       ]);
 
       expect(keyTimeline(fake)).toEqual(keys('+KeyA -KeyA +KeyB -KeyB'));
+    });
+  });
+
+  describe('pointer', () => {
+    const drag = [
+      { x: 10, y: 10, buttons: 1 },
+      { x: 20, y: 20, buttons: 1 },
+      { x: 30, y: 30, buttons: 1 },
+      { x: 30, y: 30, buttons: 0 },
+    ];
+
+    it('refuses a machine without a tablet before sending anything, and still sends keys', async () => {
+      makeConsoleReady(w.fake, ref, { tablet: false });
+      const fake = server();
+      const lease = await acquire();
+
+      expect(await codeOf(lease.pointer(drag))).toBe('pointer_unavailable');
+      await lease.keys([{ code: 'KeyA', down: true }]);
+
+      expect(pointerTimeline(fake)).toEqual([]);
+      expect(keyTimeline(fake)).toEqual(keys('+KeyA'));
+    });
+
+    it('waits for the keys before it, and the keys after it wait for its last event', async () => {
+      const fake = server();
+      const first = await acquire({ keyPacingMs: 10 });
+      const second = await acquire({ keyPacingMs: 10 });
+
+      await Promise.all([
+        first.keys([
+          { code: 'KeyA', down: true },
+          { code: 'KeyA', down: false },
+        ]),
+        second.pointer(drag),
+        first.keys([
+          { code: 'KeyB', down: true },
+          { code: 'KeyB', down: false },
+        ]),
+      ]);
+
+      expect(
+        fake.messages.flatMap(({ type }) =>
+          type === 'qemuExtendedKeyEvent' || type === 'pointerEvent'
+            ? [type === 'pointerEvent' ? 'pointer' : 'key']
+            : [],
+        ),
+      ).toEqual([
+        ...['key', 'key'],
+        ...['pointer', 'pointer', 'pointer', 'pointer'],
+        ...['key', 'key'],
+      ]);
+    });
+
+    it('releases the held button where it is when it is aborted halfway', async () => {
+      const fake = server();
+      const lease = await acquire();
+      const controller = new AbortController();
+
+      const outcome = lease.pointer(drag, {
+        pacingMs: 40,
+        signal: controller.signal,
+      });
+      setTimeout(() => controller.abort(new Error('stop')), 55);
+
+      await expect(outcome).rejects.toThrow('stop');
+      await waitFor(() => pointerTimeline(fake).length === 3);
+      expect(pointerTimeline(fake)).toEqual(['10,10,1', '20,20,1', '20,20,0']);
+    });
+
+    it('releases held buttons and keys before the last release closes the connection', async () => {
+      // Already at the size the lease asks for, so the release has no size to put back.
+      const fake = server({ width: 320, height: 200 });
+      const lease = await acquire({ keyPacingMs: 500 });
+
+      const dragging = lease.pointer(drag);
+      const typing = lease.keys([
+        { code: 'KeyA', down: true },
+        { code: 'KeyA', down: false },
+      ]);
+      const outcomes = Promise.all([codeOf(dragging), codeOf(typing)]);
+      await waitFor(() => pointerTimeline(fake).length === 1);
+      await lease.release();
+
+      expect(await outcomes).toEqual(['lease_ended', 'lease_ended']);
+      expect(pointerTimeline(fake)).toEqual(['10,10,1', '10,10,0']);
+      expect(keyTimeline(fake)).toEqual([]);
+    });
+
+    it('refuses a sequence that ends with a button held, and a bad pacing', async () => {
+      const fake = server();
+      const lease = await acquire();
+
+      expect(await codeOf(lease.pointer(drag.slice(0, 2)))).toBe(
+        'invalid_argument',
+      );
+      expect(await codeOf(lease.pointer(drag, { pacingMs: 1_001 }))).toBe(
+        'invalid_argument',
+      );
+      expect(pointerTimeline(fake)).toEqual([]);
+    });
+  });
+
+  describe('a picture after an input', () => {
+    const paint = (fake: FakeRfbServer) =>
+      fake.sendFramebufferUpdate([
+        { x: 0, y: 0, width: 1, height: 1, data: red(1, 1) },
+      ]);
+
+    it('waits for the frame the input leads to, on a screen that was quiet', async () => {
+      w.settings.timings = { ...w.settings.timings, inputLandMs: 2_000 };
+      const fake = server();
+      const lease = await acquire();
+      await lease.screenshot();
+
+      await lease.pointer([{ x: 5, y: 5, buttons: 0 }]);
+      // Later than the screen has to be quiet for a picture.
+      setTimeout(() => paint(fake), 80);
+      const shot = await lease.screenshot();
+
+      expect(decodeRgb(shot.png).pixel(0, 0)).toEqual([255, 0, 0]);
+    });
+
+    it('gives up after a short time when the input changed nothing, and does not wait again', async () => {
+      w.settings.timings = { ...w.settings.timings, inputLandMs: 300 };
+      server();
+      const lease = await acquire();
+      const timed = async () => {
+        const started = Date.now();
+        await lease.screenshot();
+        return Date.now() - started;
+      };
+
+      await lease.keys([{ code: 'KeyA', down: true }]);
+
+      expect(await timed()).toBeGreaterThanOrEqual(290);
+      expect(await timed()).toBeLessThan(200);
+    });
+
+    it('asks a busy screen for a frame only so often', async () => {
+      w.settings.timings = { ...w.settings.timings, frameIntervalMs: 100 };
+      const fake = server();
+      await acquire();
+      const requests = () =>
+        fake.messages.filter(
+          (message) =>
+            message.type === 'framebufferUpdateRequest' && message.incremental,
+        ).length;
+      const before = requests();
+      const timer = setInterval(() => paint(fake), 5);
+      stops.push(() => clearInterval(timer));
+
+      await new Promise((resolve) => setTimeout(resolve, 450));
+
+      expect(requests() - before).toBeGreaterThanOrEqual(2);
+      expect(requests() - before).toBeLessThanOrEqual(5);
     });
   });
 

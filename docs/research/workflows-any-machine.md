@@ -1,6 +1,6 @@
 # Workflows on any machine
 
-2026-12-23. Steps 1 to 4 and 11 are built: a person can run or schedule a workflow that starts, stops or waits for one of their virtual machines, webhooks, shortcuts and the public API can start one, and a workflow in format v3 declares its machine type. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7). The other decisions are open, also whether webhooks and API tokens may start workflows on containers (decision 9). Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
+2026-12-23. Steps 1 to 4, 6, 11 and 12 are built: a person can run or schedule a workflow that starts, stops, waits for or takes and reverts to snapshots of one of their virtual machines, webhooks, shortcuts and the public API can start one, and a workflow in format v3 declares its machine type. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7). The other decisions are open, also whether webhooks and API tokens may start workflows on containers (decision 9). Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
 
 Short paths: `O` is `apps/orchestrator/src`, `W` is `apps/web/src`, `C` is `packages/core/src`.
 
@@ -269,11 +269,13 @@ Every step lands alone, leaves the app working and brings its tests, both langua
 
 **5. Capabilities replace the external allowlist** (medium, after 1; easier after 4; built). `needs` on every command, typed adapters, the Android provider moves into `android-apps`, most deletions. Android's commands and its egress routes stay in `automations` and use Android's contract; the runner, persistence and triggers no longer do. To see: the save screenshot step works on connected phones, and the library says what each step runs on.
 
-**6. Make the console lease safe for steps** (small, no dependency)
+**6. Make the console lease safe for steps** (small, no dependency; built)
 - A picture after an input waits for a newer frame, with a short limit. Today it can return the old one on a quiet screen.
 - Refuse pointer steps on a machine without a tablet pointer.
 - Queue pointer events with keys, and release held buttons on abort.
 - Ask for at most about five frames a second, because decoding runs on the main thread. Measure event-loop delay with a moving picture. Above 20 ms p99, move decoding to a worker thread first, as the streaming plan asks.
+
+Measured on 2026-12-23 on an Apple silicon Mac that was busy with other work: a fake VNC server in another process, a full 1280×800 picture that changes at five frames a second, and one screenshot a second. The event-loop delay at p99 was 13.4 ms with Raw and 13.1 ms with ZRLE, and with four consoles at once 14.2 and 14.8 ms. The sampling interval of 10 ms is part of these numbers; an idle process shows 11.9 ms. Decoding therefore stays on the main thread. A slower host was not measured.
 
 **7. See and operate a VM's screen** (medium, after 4, 5 and 6). `screen`, `pointer`, `text`, `desktop-input` and `clipboard` for VMs. New steps `mouse.click`, `mouse.scroll`, `keyboard.press`. The run checks first that the console is set up and says what is missing.
 
@@ -291,7 +293,13 @@ Every step lands alone, leaves the app working and brings its tests, both langua
 - Being an administrator is checked before each step and after a command. API tokens cannot create, change or run these workflows.
 - Webhooks and API tokens stay refused (decision 9).
 
-**12. Snapshots as steps** (small, after 1). `machine.createSnapshot` and `machine.revertSnapshot`, through the existing service with its claims and hardware rules.
+**12. Snapshots as steps** (small, after 1; built). `machine.createSnapshot` and `machine.revertSnapshot`, through the existing service with its claims and hardware rules. As built:
+
+- A step acts as the owner of the machine, so the hardware rules apply also when an administrator starts the run.
+- Every revert reads the owner's open-machine limit. The service applies it when the snapshot brings a stopped machine back running.
+- Both read the machine before they change it. A lost answer is "may have run" only after the change was sent; a run canceled before that sends nothing.
+- A revert that ran succeeds also when the machine cannot be read after it.
+- A name can come from a workflow input or an earlier step. There is no value for the date or the run, so a schedule with a fixed name fails from its second run on, as the name is taken.
 
 Workspaces are not a step. When they exist, they register a provider that offers `screen`, `pointer`, `text` and the rest through the host stream process. The runner, editor and picker do not change.
 

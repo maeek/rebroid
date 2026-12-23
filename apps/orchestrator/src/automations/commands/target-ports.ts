@@ -10,6 +10,7 @@ const portOf = {
   start: 'power',
   stop: 'power',
   restart: 'power',
+  snapshots: 'snapshots',
   screen: 'screen',
   pointer: 'pointer',
   text: 'text',
