@@ -1,17 +1,11 @@
+import { serviceNames } from '@rebroid/core/capabilities/index';
 import type { PlatformContainer } from '../../docker/docker.types';
 
 /**
  * The containers Rebroid's services write their logs in: `rebroid` holds the orchestrator, the web
  * console and the HTTPS entry point; the others hold one service each.
  */
-export const serviceLogComponents = [
-  'rebroid',
-  'display-sidecar',
-  'external-adb',
-  'firewall-agent',
-  'ocr-sidecar',
-  'egress-adapter',
-] as const;
+export const serviceLogComponents = ['rebroid', ...serviceNames] as const;
 
 export type ServiceLogComponent = (typeof serviceLogComponents)[number];
 
@@ -24,12 +18,10 @@ export type ServiceLogSource = {
 
 const composeProjectLabel = 'com.docker.compose.project';
 const composeServiceLabel = 'com.docker.compose.service';
-const composeComponents = new Set<string>([
-  'display-sidecar',
-  'external-adb',
-  'firewall-agent',
-  'ocr-sidecar',
-]);
+/** Rebroid starts the egress adapters itself, so they are found by name instead. */
+const composeComponents = new Set<string>(
+  serviceNames.filter((service) => service !== 'egress-adapter'),
+);
 
 /** Gateways beyond this many add little to a troubleshooting view and slow every read. */
 export const maxEgressAdapterSources = 8;

@@ -18,12 +18,20 @@ services:
       - external-adb-test-keys:/app/external-adb-keys
       - firewall-agent-test-secrets:/app/firewall-agent-secrets
       - firewall-agent-test-run:/run/rebroid-firewall
+      - stream-relay-test-secrets:/app/stream-relay-secrets
+      - stream-relay-test-run:/run/rebroid-stream
 
   firewall-agent:
     image: ghcr.io/maeek/rebroid/app:test
     volumes:
       - firewall-agent-test-run:/run/rebroid-firewall
       - firewall-agent-test-secrets:/app/secrets:ro
+
+  stream-relay:
+    image: ghcr.io/maeek/rebroid/app:test
+    volumes:
+      - stream-relay-test-run:/run/rebroid-stream
+      - stream-relay-test-secrets:/app/secrets:ro
 
   display-sidecar:
     image: ghcr.io/maeek/rebroid/display-sidecar:test
@@ -60,6 +68,8 @@ volumes:
   orchestrator-test-uploads:
   firewall-agent-test-run:
   firewall-agent-test-secrets:
+  stream-relay-test-run:
+  stream-relay-test-secrets:
   shared-test-secrets:
   web-test-data:
   external-adb-test-keys:

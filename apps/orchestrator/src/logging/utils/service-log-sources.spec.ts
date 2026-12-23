@@ -21,6 +21,7 @@ const container = (
   labels,
   managed: false,
   orphaned: false,
+  kind: null,
   applicationId: null,
   component: null,
   ports: [],

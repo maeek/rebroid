@@ -1,0 +1,352 @@
+import { timingSafeEqual } from "node:crypto";
+import {
+  createServer,
+  STATUS_CODES,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
+import type { Duplex } from "node:stream";
+import { streamRelaySecretHeader } from "@rebroid/core/access/headers";
+import { WebSocketServer, type WebSocket } from "ws";
+import { z } from "zod";
+import { dial as dialDirectly, type Dial } from "./dial";
+import type { RelayLog } from "./log";
+import { relayBytes } from "./relay-bytes";
+import {
+  failureReply,
+  InvalidRequestError,
+  RelayError,
+  type Reply,
+} from "./relay-error";
+import { relayMessages } from "./relay-messages";
+import type { RelayTargets } from "./targets";
+import {
+  MAX_UPLOAD_BYTES,
+  sendUploadBody,
+  uploadTooLarge,
+} from "./upload-body";
+import { WaitingCaller } from "./waiting-caller";
+import { MAX_MESSAGE_BYTES, WorkspaceClient } from "./workspace-client";
+
+const RDP_PORT = 3389;
+const MAX_STREAMS = 128;
+const MAX_HEADER_BYTES = 64 * 1024;
+const MAX_TOKENS_BODY_BYTES = 64 * 1024;
+const MAX_UPLOAD_PATH_LENGTH = 1_024;
+/** A full upload over a slow connection fits. */
+const REQUEST_TIMEOUT_MS = 15 * 60_000;
+
+const targetAddressHeader = "x-target-address";
+const sessionTokenHeader = "x-session-token";
+const uploadPathHeader = "x-upload-path";
+
+/** Printable ASCII without spaces, which a bearer header can carry. */
+const tokenSchema = z.string().regex(/^[\x21-\x7e]{1,512}$/);
+
+const tokensBodySchema = z.object({
+  address: z.string(),
+  masterToken: tokenSchema,
+  tokens: z.record(
+    tokenSchema,
+    z.object({ role: z.enum(["controller", "viewer"]) }),
+  ),
+});
+
+interface StreamRelayServerOptions {
+  version: string;
+  getSecret: () => string;
+  targets: RelayTargets;
+  log: RelayLog;
+  dial?: Dial;
+}
+
+const unknownRoute = () => new InvalidRequestError(404, "Not found.");
+
+const headerOf = (request: IncomingMessage, name: string) => {
+  const value = request.headers[name];
+  return typeof value === "string" ? value : "";
+};
+
+const sessionTokenOf = (request: IncomingMessage) => {
+  const token = tokenSchema.safeParse(headerOf(request, sessionTokenHeader));
+  if (!token.success)
+    throw new InvalidRequestError(400, "Invalid session token.");
+  return token.data;
+};
+
+const hasControlCharacter = (value: string) =>
+  [...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code < 0x20 || code === 0x7f;
+  });
+
+/** The path as the browser sent it: percent-encoded, so encoded control characters count too. */
+const uploadPathOf = (request: IncomingMessage) => {
+  const path = headerOf(request, uploadPathHeader);
+  if (
+    !path ||
+    path.length > MAX_UPLOAD_PATH_LENGTH ||
+    hasControlCharacter(path) ||
+    /%(?:[01][\da-f]|7f)/i.test(path)
+  )
+    throw new InvalidRequestError(400, "Invalid upload path.");
+  return path;
+};
+
+async function readTokensBody(request: IncomingMessage) {
+  const chunks: Buffer[] = [];
+  let bytes = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    bytes += chunk.byteLength;
+    if (bytes > MAX_TOKENS_BODY_BYTES) {
+      request.resume();
+      throw new InvalidRequestError(413, "Request body is too large.");
+    }
+    chunks.push(chunk);
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw new InvalidRequestError(400, "Invalid JSON body.");
+  }
+  const parsed = tokensBodySchema.safeParse(body);
+  if (!parsed.success) throw new InvalidRequestError(400, "Invalid tokens.");
+  return parsed.data;
+}
+
+const answer = (response: ServerResponse, { status, body }: Reply) => {
+  if (body === undefined) {
+    response.writeHead(status).end();
+    return;
+  }
+  response.writeHead(status, { "content-type": "application/json" });
+  response.end(JSON.stringify(body));
+};
+
+const refuseUpgrade = (socket: Duplex, { status, body }: Reply) => {
+  const payload = JSON.stringify(body);
+  socket.once("finish", () => socket.destroy());
+  socket.end(
+    [
+      `HTTP/1.1 ${status} ${STATUS_CODES[status]}`,
+      "Connection: close",
+      "Content-Type: application/json",
+      `Content-Length: ${Buffer.byteLength(payload)}`,
+      "",
+      payload,
+    ].join("\r\n"),
+  );
+};
+
+export const createStreamRelayServer = ({
+  version,
+  getSecret,
+  targets,
+  log,
+  dial = dialDirectly,
+}: StreamRelayServerOptions) => {
+  const workspaces = new WorkspaceClient(dial);
+  const callers = new WebSocketServer({
+    noServer: true,
+    clientTracking: false,
+    maxPayload: MAX_MESSAGE_BYTES,
+    perMessageDeflate: false,
+  });
+  let streams = 0;
+
+  /** Takes one of the stream places. The returned function frees it. */
+  const takePlace = () => {
+    if (streams >= MAX_STREAMS) throw new RelayError("busy");
+    streams += 1;
+    let taken = true;
+    return () => {
+      if (taken) streams -= 1;
+      taken = false;
+    };
+  };
+
+  const authorize = (request: IncomingMessage) => {
+    const provided = Buffer.from(headerOf(request, streamRelaySecretHeader));
+    const expected = Buffer.from(getSecret());
+    if (
+      expected.length === 0 ||
+      expected.length !== provided.length ||
+      !timingSafeEqual(expected, provided)
+    )
+      throw new InvalidRequestError(401, "Unauthorized.");
+  };
+
+  const failure = (error: unknown): Reply => {
+    const reply = failureReply(error);
+    if (reply) {
+      log.debug("Refused a request.", {
+        status: reply.status,
+        reason: error instanceof Error ? error.message : undefined,
+      });
+      return reply;
+    }
+    log.error("A request failed.", { err: error });
+    return { status: 500, body: { message: "The request failed." } };
+  };
+
+  const setWorkspaceTokens = async (
+    request: IncomingMessage,
+    signal: AbortSignal,
+  ) => {
+    const { address, masterToken, tokens } = await readTokensBody(request);
+    const workspace = targets.workspace(address);
+    await workspaces.setTokens(workspace, masterToken, tokens, signal);
+  };
+
+  const uploadToWorkspace = async (
+    request: IncomingMessage,
+    signal: AbortSignal,
+  ) => {
+    const address = targets.workspace(headerOf(request, targetAddressHeader));
+    const token = sessionTokenOf(request);
+    const path = uploadPathOf(request);
+    const contentLength = request.headers["content-length"];
+    if (Number(contentLength ?? 0) > MAX_UPLOAD_BYTES) throw uploadTooLarge();
+    const freePlace = takePlace();
+    try {
+      await workspaces.upload(
+        address,
+        token,
+        path,
+        contentLength,
+        signal,
+        (workspace) => sendUploadBody(request, workspace),
+      );
+    } finally {
+      freePlace();
+    }
+  };
+
+  const handleRequest = async (
+    request: IncomingMessage,
+    signal: AbortSignal,
+  ): Promise<Reply> => {
+    const route = `${request.method} ${request.url}`;
+    if (route === "GET /v1/health")
+      return { status: 200, body: { ok: true, version } };
+    authorize(request);
+    if (route === "PUT /v1/workspaces/tokens")
+      await setWorkspaceTokens(request, signal);
+    else if (route === "POST /v1/workspaces/upload")
+      await uploadToWorkspace(request, signal);
+    else throw unknownRoute();
+    return { status: 204 };
+  };
+
+  const openGuestRdp = async (
+    query: string,
+    caller: WaitingCaller,
+    freePlace: () => void,
+  ) => {
+    const address = targets.guest(
+      new URLSearchParams(query).get("address") ?? "",
+    );
+    const guest = await dial(address, RDP_PORT, caller.signal);
+    const early = caller.release();
+    caller.socket.write(
+      "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: rebroid-tcp\r\n\r\n",
+    );
+    if (early.length > 0) guest.write(early);
+    log.debug("Opened a connection to a guest.", { address });
+    relayBytes(caller.socket, guest, () => {
+      freePlace();
+      log.debug("Closed a connection to a guest.", { address });
+    });
+  };
+
+  const acceptWebSocket = (request: IncomingMessage, caller: WaitingCaller) =>
+    new Promise<WebSocket>((resolve, reject) => {
+      const early = caller.release();
+      // `handleUpgrade` answers an invalid handshake itself and closes the socket.
+      caller.socket.once("close", () =>
+        reject(new InvalidRequestError(400, "Invalid WebSocket handshake.")),
+      );
+      callers.handleUpgrade(request, caller.socket, early, resolve);
+    });
+
+  const openWorkspaceStream = async (
+    request: IncomingMessage,
+    caller: WaitingCaller,
+    freePlace: () => void,
+  ) => {
+    const address = targets.workspace(headerOf(request, targetAddressHeader));
+    const token = sessionTokenOf(request);
+    const workspace = await workspaces.openStream(
+      address,
+      token,
+      caller.signal,
+    );
+    let accepted: WebSocket;
+    try {
+      accepted = await acceptWebSocket(request, caller);
+    } catch (error) {
+      workspace.terminate();
+      throw error;
+    }
+    log.debug("Opened a stream to a workspace.", { address });
+    relayMessages(accepted, workspace, () => {
+      freePlace();
+      log.debug("Closed a stream to a workspace.", { address });
+    });
+  };
+
+  const handleUpgrade = async (
+    request: IncomingMessage,
+    caller: WaitingCaller,
+  ) => {
+    authorize(request);
+    const [path, query = ""] = (request.url ?? "").split("?", 2);
+    const protocol = request.headers.upgrade?.toLowerCase();
+    const route = `${request.method} ${path} ${protocol}`;
+    const freePlace = takePlace();
+    try {
+      if (route === "GET /v1/guests/rdp rebroid-tcp")
+        await openGuestRdp(query, caller, freePlace);
+      else if (route === "GET /v1/workspaces/stream websocket")
+        await openWorkspaceStream(request, caller, freePlace);
+      else throw unknownRoute();
+    } catch (error) {
+      freePlace();
+      throw error;
+    }
+  };
+
+  const server = createServer(
+    { maxHeaderSize: MAX_HEADER_BYTES },
+    (request, response) => {
+      const left = new AbortController();
+      response.once("close", () => left.abort());
+      handleRequest(request, left.signal)
+        .catch((error: unknown) => {
+          // The caller left before its request was complete.
+          if (request.destroyed && !request.complete) return null;
+          return failure(error);
+        })
+        .then((reply) => {
+          if (reply && !left.signal.aborted) answer(response, reply);
+          else response.destroy();
+        })
+        .catch((error: unknown) => {
+          log.error("Could not answer a request.", { err: error });
+          response.destroy();
+        });
+    },
+  );
+  server.on("upgrade", (request, socket, head) => {
+    const caller = new WaitingCaller(socket, head);
+    handleUpgrade(request, caller).catch((error: unknown) => {
+      if (caller.signal.aborted || socket.destroyed) socket.destroy();
+      else refuseUpgrade(socket, failure(error));
+    });
+  });
+  server.requestTimeout = REQUEST_TIMEOUT_MS;
+  server.headersTimeout = 10_000;
+  server.keepAliveTimeout = 5_000;
+  return server;
+};

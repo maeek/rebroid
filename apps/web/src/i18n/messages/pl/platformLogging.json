@@ -38,6 +38,10 @@
       "label": "OCR",
       "role": "Tekst z ekranu dla przepływów pracy"
     },
+    "stream-relay": {
+      "label": "Przekaźnik strumieni",
+      "role": "Pulpit zdalny maszyn wirtualnych"
+    },
     "firewall-agent": {
       "label": "Agent zapory",
       "role": "Reguły ruchu wychodzącego dla urządzeń"

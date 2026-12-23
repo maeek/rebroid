@@ -24,6 +24,7 @@ for (const name of [
   "EXTERNAL_DISPLAY_WEBRTC_UDP_PORT",
   "TEST_EXTERNAL_DISPLAY_WEBRTC_UDP_PORT",
   "CONTAINER_ENGINE_SOCKET",
+  "CONTAINER_WORKSPACE_SUBNETS",
   "TEST_LIBVIRT_DIR",
   "TEST_LIBVIRT_QEMU_DIR",
 ]) {
@@ -69,8 +70,8 @@ function loadCompose(files, overrides = {}, input) {
 }
 
 // The display image runs as the node user and reads only group-readable secrets.
-function assertUnprivileged(service) {
-  assert.equal(service.user, "1000:1000");
+function assertUnprivileged(service, user = "1000:1000") {
+  assert.equal(service.user, user);
   assert.deepEqual(service.cap_drop, ["ALL"]);
   assert.deepEqual(service.security_opt, ["no-new-privileges:true"]);
   assert(!service.privileged);
@@ -86,6 +87,7 @@ function checkStack(
   const { rebroid } = services;
   const display = services["display-sidecar"];
   const firewall = services["firewall-agent"];
+  const relay = services["stream-relay"];
   // adb daemonizes its server; an init process reaps it instead of Node as PID 1.
   assert.equal(display.init, true);
   assertUnprivileged(display);
@@ -159,6 +161,71 @@ function checkStack(
     rebroid.environment.FIREWALL_AGENT_SOCKET,
     "/run/rebroid-firewall/agent.sock",
   );
+
+  // The relay reaches virtual machines and workspaces from the host's network,
+  // without a privilege there.
+  assertUnprivileged(relay, "10001:10001");
+  assert.equal(relay.read_only, true);
+  assert.deepEqual(relay.tmpfs, ["/tmp:size=1m"]);
+  assert.equal(relay.network_mode, "host");
+  assert(!relay.networks);
+  assert(!relay.ports?.length);
+  assert.equal(Number(relay.mem_limit), 1024 ** 3);
+  assert.equal(relay.pids_limit, 256);
+  assert.equal(relay.image, rebroid.image);
+  assert.deepEqual(relay.build, rebroid.build);
+  assert.deepEqual(relay.command, ["stream-relay"]);
+  assert.equal(relay.healthcheck, undefined);
+  assert.equal(relay.depends_on, undefined);
+  assert.equal(
+    rebroid.environment.STREAM_RELAY_SOCKET,
+    "/run/rebroid-stream/relay.sock",
+  );
+  // Both must agree on which addresses are workspaces.
+  assert(relay.environment.WORKSPACE_SUBNETS);
+  assert.equal(
+    rebroid.environment.CONTAINER_WORKSPACE_SUBNETS,
+    relay.environment.WORKSPACE_SUBNETS,
+  );
+  const sourceAt = (service, path) =>
+    service.volumes.find(({ target }) => target === path)?.source;
+  assert.deepEqual(
+    relay.volumes
+      .map(({ type, target, read_only = false }) => ({ type, target, read_only }))
+      .sort((left, right) => left.target.localeCompare(right.target)),
+    [
+      { type: "volume", target: "/app/secrets", read_only: true },
+      { type: "volume", target: "/run/rebroid-stream", read_only: false },
+    ],
+    "The stream relay mounts only its socket and its secret",
+  );
+  assert.equal(
+    sourceAt(relay, "/run/rebroid-stream"),
+    sourceAt(rebroid, "/run/rebroid-stream"),
+  );
+  assert.equal(
+    sourceAt(relay, "/app/secrets"),
+    sourceAt(rebroid, "/app/stream-relay-secrets"),
+  );
+  assert(
+    !rebroid.volumes.find(({ target }) => target === "/app/stream-relay-secrets")
+      .read_only,
+  );
+  // A volume of its own, so the relay reads no other service's secret.
+  for (const [name, service] of Object.entries(services)) {
+    if (name === "stream-relay" || name === "rebroid") continue;
+    assert(
+      !service.volumes?.some(
+        ({ source }) => source === sourceAt(relay, "/app/secrets"),
+      ),
+      `${name} must not mount the stream relay's secret`,
+    );
+  }
+  assert.notEqual(
+    sourceAt(relay, "/app/secrets"),
+    sourceAt(rebroid, "/app/secrets"),
+  );
+
   const socketMounts = Object.entries(services).flatMap(([name, service]) =>
     (service.volumes ?? [])
       .filter(({ target }) => target === "/var/run/docker.sock")
@@ -200,10 +267,10 @@ function checkStack(
     );
   }
   assert(
-    [rebroid, display, firewall].every((service) =>
+    [rebroid, display, firewall, relay].every((service) =>
       Object.keys(service.environment ?? {}).every(
         (name) =>
-          !/^(ORCHESTRATOR|DISPLAY_SIDECAR|FIREWALL_AGENT)_SHARED_SECRET/.test(
+          !/^(ORCHESTRATOR|DISPLAY_SIDECAR|FIREWALL_AGENT|STREAM_RELAY)_SHARED_SECRET/.test(
             name,
           ),
       ),
@@ -304,6 +371,7 @@ for (const stack of [production, test]) {
 const imageOf = {
   rebroid: "app",
   "firewall-agent": "app",
+  "stream-relay": "app",
   "display-sidecar": "display-sidecar",
   "external-adb": "display-sidecar",
   "ocr-sidecar": "ocr-sidecar",
@@ -660,19 +728,36 @@ for (const [name, service] of Object.entries(composeDocument.services)) {
     name === "rebroid" ? "rebroid needs the optional .env file" : `${name} must not read all of .env`,
   );
 }
-// Without settings, rebroid needs only its default log level and the optional
-// services' wiring.
+// Without settings, rebroid needs only its default log level, the workspace
+// ranges and the optional services' wiring.
 assert.deepEqual(Object.keys(composeDocument.services.rebroid.environment).sort(), [
+  "CONTAINER_WORKSPACE_SUBNETS",
   "EXTERNAL_ADB_BROKER_URL",
   "FIREWALL_AGENT_SOCKET",
   "OCR_SIDECAR_BASE_URL",
   "REBROID_LOG_LEVEL",
+  "STREAM_RELAY_SOCKET",
 ]);
+// One setting names the workspace ranges for the orchestrator and the relay.
+{
+  const { services } = loadCompose(productionFiles, {
+    CONTAINER_WORKSPACE_SUBNETS: "10.99.0.0/16",
+  });
+  assert.equal(
+    services.rebroid.environment.CONTAINER_WORKSPACE_SUBNETS,
+    "10.99.0.0/16",
+  );
+  assert.equal(
+    services["stream-relay"].environment.WORKSPACE_SUBNETS,
+    "10.99.0.0/16",
+  );
+}
 
 // Optional services: deleting each service and the rebroid environment line
 // that names it must leave a stack that resolves, with nothing depending on them.
 const optionalServices = {
   "firewall-agent": "FIREWALL_AGENT_SOCKET",
+  "stream-relay": "STREAM_RELAY_SOCKET",
   "ocr-sidecar": "OCR_SIDECAR_BASE_URL",
   "external-adb": "EXTERNAL_ADB_BROKER_URL",
 };
@@ -776,6 +861,24 @@ const firewallConfig = readFileSync(
   "utf8",
 );
 assert.match(firewallConfig, /"\/app\/secrets\/rebroid-shared-secret"/);
+// The relay runs as user and group 10001, owns its socket's directory and
+// reads the copy of the secret published for that group.
+assert.match(
+  orchestratorEntrypoint,
+  /publish_group_readable_copy "\$secret_file" "[^"]*\/rebroid-shared-secret" 10001/,
+);
+assert.match(orchestratorEntrypoint, /\/app\/stream-relay-secrets/);
+const relayConfig = readFileSync(
+  new URL("../apps/stream-relay/src/config.ts", import.meta.url),
+  "utf8",
+);
+assert.match(relayConfig, /"\/app\/secrets\/rebroid-shared-secret"/);
+assert.match(relayConfig, /"\/run\/rebroid-stream\/relay\.sock"/);
+assert.match(appDockerfile, /adduser [^\n]* -u 10001 -G rebroid rebroid/);
+assert.match(
+  appDockerfile,
+  /chown rebroid:rebroid [^\n]*\/run\/rebroid-stream /,
+);
 assert.match(
   appDockerfile,
   /^COPY deploy\/edge\/nginx\.conf\.template deploy\/edge\/external-display\.conf .* \/opt\/rebroid-edge\/$/m,

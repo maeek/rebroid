@@ -1,0 +1,167 @@
+import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { type IncomingMessage, request as httpRequest } from "node:http";
+import { connect } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Readable } from "node:stream";
+import type { TestContext } from "node:test";
+import { streamRelaySecretHeader } from "@rebroid/core/access/headers";
+import { WebSocket } from "ws";
+import type { Dial } from "../dial";
+import { createStreamRelayServer } from "../server";
+import { RelayTargets } from "../targets";
+
+export const SECRET = "test-relay-secret";
+export const GUEST = "192.168.122.50";
+export const WORKSPACE = "10.213.4.18";
+
+/** Connects to this port of the machine the tests run on, whatever the target. */
+export const dialLocally =
+  (port: number): Dial =>
+  async () => {
+    const socket = connect(port, "127.0.0.1");
+    await once(socket, "connect");
+    return socket;
+  };
+
+interface RelayOptions {
+  dial?: Dial;
+  getSecret?: () => string;
+}
+
+interface CallOptions {
+  headers?: Record<string, string>;
+  body?: string | Readable;
+}
+
+/** The relay on a temporary socket. It reaches only what `dial` connects to. */
+export const startRelay = async (
+  t: TestContext,
+  { dial, getSecret = () => SECRET }: RelayOptions = {},
+) => {
+  const directory = await mkdtemp(join(tmpdir(), "relay-"));
+  const socketPath = join(directory, "relay.sock");
+  const dialled: string[] = [];
+  const logged: { level: string; line: string }[] = [];
+  const logAt = (level: string) => (msg: string, fields?: object) => {
+    logged.push({ level, line: `${msg} ${JSON.stringify(fields)}` });
+  };
+  const server = createStreamRelayServer({
+    version: "1.2.3",
+    getSecret,
+    targets: new RelayTargets([{ network: "10.213.0.0", prefix: 16 }], () => [
+      "192.168.122.1",
+    ]),
+    log: {
+      debug: logAt("debug"),
+      info: logAt("info"),
+      error: logAt("error"),
+    },
+    dial: (address, port, signal) => {
+      dialled.push(`${address}:${port}`);
+      if (!dial) throw new Error("Nothing to reach in this test.");
+      return dial(address, port, signal);
+    },
+  });
+  server.listen(socketPath);
+  await once(server, "listening");
+  t.after(async () => {
+    server.close();
+    server.closeAllConnections();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const authorized = (headers: Record<string, string> = {}) => ({
+    [streamRelaySecretHeader]: SECRET,
+    ...headers,
+  });
+
+  const replyOf = async (response: IncomingMessage) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of response) chunks.push(chunk as Buffer);
+    const text = Buffer.concat(chunks).toString("utf8");
+    return {
+      status: response.statusCode,
+      body: text ? (JSON.parse(text) as unknown) : null,
+    };
+  };
+
+  return {
+    dialled,
+    logged,
+
+    async call(
+      method: string,
+      path: string,
+      { headers, body }: CallOptions = {},
+    ) {
+      const request = httpRequest({
+        socketPath,
+        method,
+        path,
+        headers: authorized(headers),
+      });
+      const answered = once(request, "response");
+      if (body === undefined || typeof body === "string") request.end(body);
+      else body.pipe(request);
+      const [response] = (await answered) as [IncomingMessage];
+      return replyOf(response);
+    },
+
+    /** Asks for raw bytes: the socket after the upgrade, or the refusal. */
+    async openRdp(address: string, headers?: Record<string, string>) {
+      const request = httpRequest({
+        socketPath,
+        path: `/v1/guests/rdp?address=${encodeURIComponent(address)}`,
+        headers: authorized({
+          connection: "Upgrade",
+          upgrade: "rebroid-tcp",
+          ...headers,
+        }),
+      });
+      request.end();
+      const answer = await new Promise<{
+        response: IncomingMessage;
+        socket?: ReturnType<typeof connect>;
+      }>((resolve, reject) => {
+        request.once("error", reject);
+        request.once("response", (response) => resolve({ response }));
+        request.once("upgrade", (response, socket, head) => {
+          if (head.length > 0) socket.unshift(head);
+          resolve({ response, socket: socket as ReturnType<typeof connect> });
+        });
+      });
+      if (!answer.socket) return { refusal: await replyOf(answer.response) };
+      const { socket } = answer;
+      t.after(() => socket.destroy());
+      return { socket };
+    },
+
+    /** A WebSocket that is still connecting. */
+    stream(headers: Record<string, string>) {
+      const socket = new WebSocket(
+        `ws+unix:${socketPath}:/v1/workspaces/stream`,
+        { headers: authorized(headers), perMessageDeflate: false },
+      );
+      // Keeps an unexpected end from failing the test; what a test awaits still rejects.
+      socket.on("error", () => undefined);
+      t.after(() => socket.terminate());
+      return socket;
+    },
+  };
+};
+
+/** The refusal of a WebSocket the relay did not accept. */
+export const refusalOf = async (socket: WebSocket) => {
+  const [, response] = (await once(socket, "unexpected-response")) as [
+    unknown,
+    IncomingMessage,
+  ];
+  const chunks: Buffer[] = [];
+  for await (const chunk of response) chunks.push(chunk as Buffer);
+  return {
+    status: response.statusCode,
+    body: JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown,
+  };
+};

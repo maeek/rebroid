@@ -38,6 +38,10 @@
       "label": "OCR",
       "role": "Screen text for workflows"
     },
+    "stream-relay": {
+      "label": "Stream relay",
+      "role": "Remote desktop of virtual machines"
+    },
     "firewall-agent": {
       "label": "Firewall agent",
       "role": "Per-device outbound rules"

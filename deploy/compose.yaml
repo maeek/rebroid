@@ -52,7 +52,11 @@ services:
       # OPTIONAL services: delete a line together with its service.
       OCR_SIDECAR_BASE_URL: http://ocr-sidecar:8100
       FIREWALL_AGENT_SOCKET: /run/rebroid-firewall/agent.sock
+      STREAM_RELAY_SOCKET: /run/rebroid-stream/relay.sock
       EXTERNAL_ADB_BROKER_URL: http://external-adb:8000
+      # Private ranges that container workspaces get their networks from. The
+      # stream relay below reaches workspaces only inside them.
+      CONTAINER_WORKSPACE_SUBNETS: ${CONTAINER_WORKSPACE_SUBNETS:-10.213.0.0/16}
     ports:
       - "${REBROID_HTTPS_PORT:-3443}:3443"
     volumes:
@@ -73,6 +77,9 @@ services:
       # Shared with the firewall agent. Unused without it.
       - firewall-agent-secrets:/app/firewall-agent-secrets
       - firewall-agent-run:/run/rebroid-firewall
+      # Shared with the stream relay. Unused without it.
+      - stream-relay-secrets:/app/stream-relay-secrets
+      - stream-relay-run:/run/rebroid-stream
     networks: [platform, external-adb]
 
   # OPTIONAL: per-device outbound firewall. Runs as root in the host network
@@ -99,6 +106,36 @@ services:
     volumes:
       - firewall-agent-run:/run/rebroid-firewall
       - firewall-agent-secrets:/app/secrets:ro
+
+  # OPTIONAL: carries remote desktop connections to virtual machines and the
+  # streams of container workspaces. Runs unprivileged in the host network,
+  # because only the host reaches their networks. It has no engine socket and
+  # listens only on a Unix socket.
+  # To remove: delete this service and STREAM_RELAY_SOCKET above.
+  stream-relay:
+    platform: linux/amd64
+    image: ghcr.io/maeek/rebroid/app:${REBROID_IMAGE_TAG:-latest}
+    build: { context: .., dockerfile: deploy/app/Dockerfile }
+    command: [stream-relay]
+    restart: unless-stopped
+    environment:
+      REBROID_LOG_LEVEL: ${REBROID_LOG_LEVEL:-warn}
+      WORKSPACE_SUBNETS: ${CONTAINER_WORKSPACE_SUBNETS:-10.213.0.0/16}
+    network_mode: host
+    # The image's rebroid user, which owns /run/rebroid-stream.
+    user: "10001:10001"
+    read_only: true
+    # The health check finds the container's role here.
+    tmpfs: ["/tmp:size=1m"]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 1g
+    pids_limit: 256
+    # Reads only the orchestrator's copy of the shared service secret.
+    volumes:
+      - stream-relay-run:/run/rebroid-stream
+      - stream-relay-secrets:/app/secrets:ro
 
   # Streams the screens of virtual devices to browsers. The orchestrator joins
   # it to each device's network, so it runs unprivileged and reads only its own
@@ -228,6 +265,8 @@ volumes:
   orchestrator-keys:
   firewall-agent-run:
   firewall-agent-secrets:
+  stream-relay-run:
+  stream-relay-secrets:
   orchestrator-uploads:
   shared-secrets:
   web-data:

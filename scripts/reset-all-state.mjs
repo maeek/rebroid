@@ -24,6 +24,8 @@ const composeVolumeNames = [
   "shared-secrets",
   "firewall-agent-run",
   "firewall-agent-secrets",
+  "stream-relay-run",
+  "stream-relay-secrets",
   "external-adb-keys",
   "external-adb-no-usb",
 ];

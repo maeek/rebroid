@@ -1,21 +1,27 @@
 #!/bin/sh
 # Starts the Rebroid app image: `all` runs the orchestrator, web console and
-# edge together (the default); `firewall-agent` runs the optional firewall.
-# The single roles are what `all` starts. `restore` restores a backup while
-# web and the orchestrator are stopped; `all` also runs it for a restore
-# scheduled from the console.
+# edge together (the default); `firewall-agent` runs the optional firewall and
+# `stream-relay` the optional relay to virtual machines and workspaces. The
+# single roles are what `all` starts. `restore` restores a backup while web and
+# the orchestrator are stopped; `all` also runs it for a restore scheduled from
+# the console.
 set -eu
 
 usage() {
-  echo "Usage: rebroid-app all|firewall-agent|orchestrator|web|edge" >&2
+  echo "Usage: rebroid-app all|firewall-agent|stream-relay|orchestrator|web|edge" >&2
   echo "       rebroid-app restore --file <backup> [--passphrase-file <file>] [--discard-current-device-data] [--force]" >&2
   echo "       rebroid-app restore --pending" >&2
-  echo "       rebroid-app health [all|firewall-agent|orchestrator|web|edge]" >&2
+  echo "       rebroid-app health [all|firewall-agent|stream-relay|orchestrator|web|edge]" >&2
 }
 
 # The image's HEALTHCHECK runs `rebroid-app health`, which probes what this
 # container started: `all` unless it records another role.
 role_file=/tmp/rebroid-role
+
+# Probes a role that listens on a Unix socket.
+socket_health() {
+  exec node -e "require('node:http').get({ socketPath: process.argv[1], path: '/v1/health', timeout: 2500 }, r => process.exit(r.statusCode < 400 ? 0 : 1)).on('error', () => process.exit(1)).on('timeout', () => process.exit(1))" "$1"
+}
 
 # Exits 0 when the role answers its liveness probe.
 health() {
@@ -37,7 +43,10 @@ health() {
       exec wget --no-check-certificate --header='Host: rebroid-web' -qO /dev/null https://127.0.0.1:3443/edge-health
       ;;
     firewall-agent)
-      exec node -e "require('node:http').get({ socketPath: process.env.FIREWALL_AGENT_SOCKET || '/run/rebroid-firewall/agent.sock', path: '/v1/health', timeout: 2500 }, r => process.exit(r.statusCode < 400 ? 0 : 1)).on('error', () => process.exit(1)).on('timeout', () => process.exit(1))"
+      socket_health "${FIREWALL_AGENT_SOCKET:-/run/rebroid-firewall/agent.sock}"
+      ;;
+    stream-relay)
+      socket_health "${STREAM_RELAY_SOCKET:-/run/rebroid-stream/relay.sock}"
       ;;
     *)
       usage
@@ -53,9 +62,9 @@ case "$role" in
   all)
     exec node /opt/rebroid/supervisor.mjs
     ;;
-  firewall-agent)
+  firewall-agent | stream-relay)
     printf '%s\n' "$role" > "$role_file" || echo "Could not record the role for health checks." >&2
-    cd /opt/rebroid/firewall-agent
+    cd "/opt/rebroid/$role"
     exec node dist/index.js "$@"
     ;;
   orchestrator)

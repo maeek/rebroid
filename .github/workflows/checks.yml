@@ -510,7 +510,7 @@ jobs:
         working-directory: deploy
         run: |
           docker compose up --detach --no-build --pull never --wait --wait-timeout 300 \
-            rebroid display-sidecar firewall-agent external-adb
+            rebroid display-sidecar firewall-agent stream-relay external-adb
           curl --fail --silent --show-error --insecure --output /dev/null https://localhost:3443/edge-health
           curl --fail --silent --show-error --insecure --output /dev/null https://localhost:3443/login
 

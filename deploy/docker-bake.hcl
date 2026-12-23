@@ -1,11 +1,11 @@
 # Use with deploy/compose.yaml, which defines each service's build, and
 # BUILDX_BAKE_FILE_RELATIVE_PATHS=1. This matrix is the one list of images:
 # the release workflow, save-docker-images.sh and the Compose wiring check read
-# it. The rebroid and firewall-agent services run the app image; external-adb
-# runs the display-sidecar image. The orchestrator pulls the egress-adapter
-# image for each egress gateway; libvirt hosts run host-agent. The orchestrator
-# builds the Google Play patch worker itself on first use, so that one is not
-# published.
+# it. The rebroid, firewall-agent and stream-relay services run the app image;
+# external-adb runs the display-sidecar image. The orchestrator pulls the
+# egress-adapter image for each egress gateway; libvirt hosts run host-agent.
+# The orchestrator builds the Google Play patch worker itself on first use, so
+# that one is not published.
 
 variable "REBROID_IMAGE_PREFIX" {
   default = "ghcr.io/maeek/rebroid"

@@ -1,3 +1,4 @@
+import { serviceNames } from '@rebroid/core/capabilities/index'
 import 'server-only'
 import { z } from 'zod'
 import { requireAdmin } from '@/server/auth/authorization'
@@ -9,7 +10,7 @@ import { maxServiceLogTail } from '@/shared/model/platform/service-log-tail'
 import type { ServiceLogEntry, ServiceLogs, ServiceLogSource } from '@/shared/contracts/service-logs'
 
 const sourceSchema = contractObject<ServiceLogSource>()({
-  component: z.enum(['rebroid', 'display-sidecar', 'external-adb', 'firewall-agent', 'ocr-sidecar', 'egress-adapter']),
+  component: z.enum(['rebroid', ...serviceNames]),
   containerId: z.string(),
   containerName: z.string(),
   state: z.string(),
