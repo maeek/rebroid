@@ -8,11 +8,12 @@ import { Notice, type NoticeRetry } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
+import { isUnread } from '@/shared/model/workflows/missing-machines'
 import { workflowMachineKey, workflowMachineKinds } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { workflowMachineArtwork } from '@/shared/ui/automation/workflow-machine'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import type { WorkflowRunMachine, WorkflowRunTargets } from '@/shared/contracts/automation'
+import type { MissingMachines, WorkflowRunMachine, WorkflowRunTargets } from '@/shared/contracts/automation'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 /** Fresh machines to run a workflow on; never cached between dialogs. */
@@ -55,6 +56,35 @@ const machineRetry = (label: string, onRetry: () => void): NoticeRetry => ({
   placement: 'body'
 })
 
+/** Says why the machines of a type are not listed. Trying again helps only where they could not be read. */
+function MissingMachinesNotice({
+  type,
+  reason,
+  onRetry
+}: {
+  type: WorkflowMachineType
+  reason: NonNullable<MissingMachines[WorkflowMachineType]>
+  onRetry: () => void
+}) {
+  const t = useTranslations('automationWorkflows.targetField')
+  const tFailure = useTranslations('sharedUi.runFailure')
+  const describe = () => {
+    if (reason === 'failed') return undefined
+    return reason === 'notAllowed'
+      ? tFailure('containerDeniedDescription')
+      : tFailure('container', { reason, value: 0 })
+  }
+  return (
+    <Notice
+      tone={isUnread(reason) ? 'warning' : undefined}
+      title={isUnread(reason) ? t('unread', { type }) : t('emptyTitle', { type })}
+      description={describe()}
+      // Which containers are Rebroid's own depends on how it was started.
+      retry={reason === 'failed' || reason === 'engineAway' ? machineRetry(t('retry'), onRetry) : undefined}
+    />
+  )
+}
+
 type MachineFieldProps = {
   type: KnownType
   /** The key of the chosen machine, or empty. */
@@ -66,7 +96,7 @@ type MachineFieldProps = {
 
 /**
  * The machine field of runs and schedules: the machines of the workflow's type grouped by kind, or `empty`. One without
- * an owner stays in the list, disabled, with the reason. When the machines of the type could not be read, it says so.
+ * an owner stays in the list, disabled, with the reason. When the type's machines are missing for a reason, it says so.
  */
 export function WorkflowMachineField({
   machines,
@@ -74,13 +104,12 @@ export function WorkflowMachineField({
   value,
   onValueChange,
   empty,
-  unreadTypes,
+  missing,
   onRetry,
   ...field
 }: MachineFieldProps & {
   machines: readonly WorkflowRunMachine[]
-  /** The types whose machines could not be read. */
-  unreadTypes: readonly WorkflowMachineType[]
+  missing: MissingMachines
   onRetry: () => void
   field?: string
   description?: ReactNode
@@ -89,15 +118,15 @@ export function WorkflowMachineField({
 }) {
   const t = useTranslations('automationWorkflows')
   const targets = machines.filter(machine => isOfType(machine, type))
-  const failed =
-    type && unreadTypes.includes(type) ? (
-      <Notice
-        tone='warning'
-        title={t('targetField.unread', { type })}
-        retry={machineRetry(t('targetField.retry'), onRetry)}
-      />
-    ) : null
-  if (type && !targets.length) return failed ?? empty
+  const reason = type && missing[type]
+  const notice = reason ? (
+    <MissingMachinesNotice
+      type={type}
+      reason={reason}
+      onRetry={onRetry}
+    />
+  ) : null
+  if (type && !targets.length) return notice ?? empty
 
   const groups: Record<WorkflowRunMachine['kind'], string> = {
     managed: t('inventory.managed'),
@@ -140,7 +169,7 @@ export function WorkflowMachineField({
           )}
         />
       </FormField>
-      {failed}
+      {notice}
       {unowned > 0 ? (
         <p className='text-sm text-foreground-muted'>
           {t.rich('targetField.unowned', {
@@ -182,7 +211,7 @@ export function WorkflowTargetField({
     <WorkflowMachineField
       {...field}
       machines={options.data.targets}
-      unreadTypes={options.data.unreadTypes}
+      missing={options.data.missing}
       onRetry={refetch}
     />
   )

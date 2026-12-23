@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { hasUnread } from '@/shared/model/workflows/missing-machines'
 import { machinesByTarget } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
@@ -23,7 +24,7 @@ import { scheduleMachines } from './schedule-machines'
 import { useScheduleEditor } from './use-schedule-editor'
 import { useScheduleMutations } from './use-schedule-mutations'
 import type { AutomationTriggersPageProps } from '../editor/types'
-import type { AutomationTrigger } from '@/shared/contracts/automation'
+import type { AutomationTrigger, MissingMachines } from '@/shared/contracts/automation'
 
 type InlineScheduleActions = {
   create: () => void
@@ -33,7 +34,7 @@ type InlineScheduleActions = {
   busy: boolean
 }
 
-const noTypes: never[] = []
+const nothingMissing: MissingMachines = {}
 
 const InlineScheduleContext = createContext<InlineScheduleActions | null>(null)
 export function useInlineScheduleActions() {
@@ -50,7 +51,7 @@ export function AutomationTriggersPage({
   gridQuery: committedQuery,
   targetApps,
   hostedMachines,
-  unreadTypes = noTypes,
+  missing = nothingMissing,
   canRun = false,
   canCreateApp = false,
   loading = false
@@ -93,7 +94,7 @@ export function AutomationTriggersPage({
     [triggersPage.facets.tags, triggersPage.items, initialAutomations]
   )
   const editor = useScheduleEditor({
-    lookups: { automations: initialAutomations, machines: choices, unreadTypes, automationById },
+    lookups: { automations: initialAutomations, machines: choices, missing, automationById },
     createRequested,
     loading,
     mutationPendingRef
@@ -166,7 +167,7 @@ export function AutomationTriggersPage({
         >
           {empty ? (
             <EmptySchedules
-              missingMachines={choices.length === 0 && unreadTypes.length === 0}
+              missingMachines={choices.length === 0 && !hasUnread(missing)}
               missingWorkflows={initialAutomations.length === 0}
               canCreateApp={canCreateApp}
             />
@@ -250,7 +251,7 @@ export function AutomationTriggersPage({
           if (!open) editor.dispatch({ type: 'closed' })
         }}
         machines={editor.machines}
-        unreadTypes={unreadTypes}
+        missing={missing}
         automations={initialAutomations}
         form={form}
         saving={editor.saving}

@@ -60,7 +60,7 @@ it('names a machine that a schedule kept after it lost its owner', async () => {
 it('keeps the other machines and says so when the virtual machines cannot be read', async () => {
   vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockRejectedValue(new Error('The host list is away'))
   expect(await loadScheduleMachines(administrator)).toMatchObject({
-    unreadTypes: ['virtual-machine'],
+    missing: { 'virtual-machine': 'failed' },
     machines: [{ id: applicationPreview.id }, { id: 'db' }]
   })
 })

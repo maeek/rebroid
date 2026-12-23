@@ -36,7 +36,7 @@ const renderField = (unavailable?: string, type?: WorkflowMachineType) =>
 it('shows loading, then retries a failed device lookup', async () => {
   vi.mocked(getBff)
     .mockRejectedValueOnce(new Error('offline'))
-    .mockResolvedValue({ workflows: [], targets: [], unreadTypes: [] })
+    .mockResolvedValue({ workflows: [], targets: [], missing: {} })
   renderField()
   expect(screen.getByRole('status')).toHaveTextContent('Loading machines…')
   fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
@@ -48,7 +48,7 @@ it('prefers the unavailable state over the device choices', async () => {
   vi.mocked(getBff).mockResolvedValue({
     workflows: [],
     targets: [{ id: 'phone', name: 'Shop phone', kind: 'managed' }],
-    unreadTypes: []
+    missing: {}
   })
   renderField('Workflow gone')
   expect(await screen.findByText('Workflow gone')).toBeInTheDocument()
@@ -58,7 +58,7 @@ it('lists devices in a combobox', async () => {
   vi.mocked(getBff).mockResolvedValue({
     workflows: [],
     targets: [{ id: 'phone', name: 'Shop phone', kind: 'managed' }],
-    unreadTypes: []
+    missing: {}
   })
   renderField()
   fireEvent.click(await screen.findByRole('combobox', { name: /Machine/ }))
@@ -74,7 +74,7 @@ const machines = [
 
 it('lists only the machines of the type, grouped by kind', async () => {
   const phone = { kind: 'external', id: 'usb', name: 'Lab phone' }
-  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: [phone, ...machines], unreadTypes: [] })
+  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: [phone, ...machines], missing: {} })
   const groups = {
     android: ['Virtual devices', 'External devices'],
     docker: ['Docker containers'],
@@ -104,14 +104,14 @@ it('lists only the machines of the type, grouped by kind', async () => {
 })
 
 it('is empty when the account has machines of other types only', async () => {
-  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines.slice(1), unreadTypes: [] })
+  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines.slice(1), missing: {} })
   renderField()
   expect(await screen.findByText('No machines')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Set an owner' })).not.toBeInTheDocument()
 })
 
 it('shows a machine without an owner disabled, with a way to set one', async () => {
-  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines, unreadTypes: [] })
+  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines, missing: {} })
   renderField(undefined, 'virtual-machine')
   expect(await screen.findByRole('link', { name: 'Set an owner' })).toHaveAttribute(
     'href',
@@ -125,12 +125,12 @@ it('shows a machine without an owner disabled, with a way to set one', async () 
 
 describe('when the machines of the type cannot be read', () => {
   const failed = 'Could not load virtual machines'
-  const answer = (targets: object[]) => ({ workflows: [], targets, unreadTypes: ['virtual-machine'] })
+  const answer = (targets: object[]) => ({ workflows: [], targets, missing: { 'virtual-machine': 'failed' } })
 
   it('offers a retry beside what could be read', async () => {
     vi.mocked(getBff)
       .mockResolvedValueOnce(answer([machines[1]]))
-      .mockResolvedValue({ workflows: [], targets: machines, unreadTypes: [] })
+      .mockResolvedValue({ workflows: [], targets: machines, missing: {} })
     renderField(undefined, 'virtual-machine')
     expect(await screen.findByText(failed)).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: /Machine/ })).toBeInTheDocument()
@@ -153,10 +153,25 @@ describe('when the machines of the type cannot be read', () => {
   })
 
   it('names the containers when those are what is missing', async () => {
-    vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines.slice(0, 3), unreadTypes: ['docker'] })
+    vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines.slice(0, 3), missing: { docker: 'failed' } })
     renderField(undefined, 'docker')
     expect(await screen.findByText('Could not load containers')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(screen.queryByText('No machines')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['failed', 'Could not load containers', null, true],
+    ['engineAway', 'Could not load containers', 'The container engine does not answer.', true],
+    ['unidentified', 'Could not load containers', /^Rebroid cannot tell which containers are its own/, false],
+    ['dockerOff', 'No containers available', /^Docker is turned off or not available/, false],
+    ['notAllowed', 'No containers available', 'Only administrators can run workflows on Docker containers.', false]
+  ])('says why containers are missing: %s', async (reason, title, description, retry) => {
+    vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines.slice(0, 3), missing: { docker: reason } })
+    renderField(undefined, 'docker')
+    expect(await screen.findByText(title)).toBeInTheDocument()
+    if (description) expect(screen.getByText(description)).toBeInTheDocument()
+    expect(screen.queryAllByRole('button', { name: 'Retry' })).toHaveLength(retry ? 1 : 0)
     expect(screen.queryByText('No machines')).not.toBeInTheDocument()
   })
 })

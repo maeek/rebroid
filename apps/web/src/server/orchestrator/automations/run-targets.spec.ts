@@ -1,7 +1,9 @@
+import { containerFailures } from '@rebroid/core/automation/container-failures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { shortcutUser } from '@/server/shortcuts/access'
 import { shortcutOptionsFor } from '@/server/shortcuts/queries'
 import { orchestratorPlatformClient } from '../platform/client'
+import { OrchestratorRequestError } from '../request'
 import { orchestratorVirtualMachinesClient } from '../virtual-machines/client'
 import { readWorkflowRunTargets } from './run-targets'
 
@@ -80,7 +82,7 @@ it('offers devices and says so when the virtual machines cannot be read', async 
   expect(await readWorkflowRunTargets()).toEqual({
     workflows: [],
     targets: [device],
-    unreadTypes: ['virtual-machine']
+    missing: { 'virtual-machine': 'failed', docker: 'dockerOff' }
   })
 })
 
@@ -102,14 +104,22 @@ describe('containers', () => {
 
   it('are never asked for on behalf of somebody who is not an administrator', async () => {
     signIn(false)
-    expect(await readWorkflowRunTargets()).toEqual({ workflows: [], targets: [device], unreadTypes: [] })
+    expect(await readWorkflowRunTargets()).toEqual({
+      workflows: [],
+      targets: [device],
+      missing: { docker: 'notAllowed' }
+    })
     expect(orchestratorPlatformClient.listWorkflowContainers).not.toHaveBeenCalled()
   })
 
   it('are not asked for while Docker is off', async () => {
     signIn(true)
     offFeatures.add('feature.docker')
-    expect(await readWorkflowRunTargets()).toEqual({ workflows: [], targets: [device], unreadTypes: [] })
+    expect(await readWorkflowRunTargets()).toEqual({
+      workflows: [],
+      targets: [device],
+      missing: { docker: 'dockerOff' }
+    })
     expect(orchestratorPlatformClient.listWorkflowContainers).not.toHaveBeenCalled()
   })
 
@@ -122,6 +132,14 @@ describe('containers', () => {
       ['mine', false],
       ['nobody', true]
     ])
-    expect((await readWorkflowRunTargets()).unreadTypes).toEqual(['docker'])
+    expect((await readWorkflowRunTargets()).missing).toEqual({ docker: 'failed' })
+  })
+
+  it.each(['engineAway', 'unidentified'] as const)('say that they are missing because of %s', async reason => {
+    signIn(true)
+    vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockRejectedValue(
+      new OrchestratorRequestError(containerFailures[reason], 409)
+    )
+    expect((await readWorkflowRunTargets()).missing).toEqual({ docker: reason })
   })
 })

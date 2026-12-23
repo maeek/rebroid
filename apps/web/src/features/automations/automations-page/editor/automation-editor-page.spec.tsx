@@ -461,7 +461,7 @@ it('tests unsaved changes on a device without saving or leaving the editor', asy
   vi.mocked(getBff).mockResolvedValue({
     workflows: [savedWorkflow],
     targets: [{ kind: 'managed', id: 'device-1', name: 'Pixel test' }],
-    unreadTypes: []
+    missing: {}
   })
   vi.mocked(runAutomationFromEditorAction).mockResolvedValue(
     actionOk({

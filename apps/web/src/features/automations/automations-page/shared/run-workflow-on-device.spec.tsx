@@ -26,7 +26,7 @@ it.each([
   vi.mocked(getBff).mockResolvedValue({
     workflows: [workflow],
     targets: [{ id: 'phone', name: 'Shop phone', kind }],
-    unreadTypes: []
+    missing: {}
   })
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -62,7 +62,7 @@ it.each([
       }
     ],
     targets: [machine],
-    unreadTypes: []
+    missing: {}
   })
   vi.mocked(runOnMachineAction).mockResolvedValue(actionOk({ id: 'run-1' } as never))
   render(
@@ -89,7 +89,7 @@ it('says Run from the start for a workflow that does not run on devices', async 
   vi.mocked(getBff).mockResolvedValue({
     workflows: [virtualMachineWorkflow],
     targets: [virtualMachine],
-    unreadTypes: []
+    missing: {}
   })
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -106,7 +106,7 @@ it('leads to the containers, not to Machines, when there are none', async () => 
   vi.mocked(getBff).mockResolvedValue({
     workflows: [{ ...workflow, machineInputs: [{ key: 'machine', type: 'docker' }] }],
     targets: [virtualMachine],
-    unreadTypes: []
+    missing: {}
   })
   render(
     <QueryClientProvider client={new QueryClient()}>

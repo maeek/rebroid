@@ -50,7 +50,7 @@ const section = (schedules: AutomationTrigger[]) => {
     targets: [],
     machines: [machine],
     hostedMachines: [{ ...machine, description: 'Lab host' }],
-    unreadTypes: [],
+    missing: {},
     endpoints: [],
     deliveries: [],
     latest: null

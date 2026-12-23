@@ -10,16 +10,14 @@ import {
   type TriggerApplication
 } from '../../automations-page/triggers/automation-trigger-resource-options'
 import type { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
-import type { WorkflowMachine, WorkflowRunMachine } from '@/shared/contracts/automation'
-import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { MissingMachines, WorkflowMachine, WorkflowRunMachine } from '@/shared/contracts/automation'
 
 export type ScheduleMachines = {
   /** The devices of the account to choose from. */
   targetApps: TriggerApplication[]
   /** The other machines to choose from. */
   hostedMachines: WorkflowRunMachine[]
-  /** The types whose machines could not be read. */
-  unreadTypes: WorkflowMachineType[]
+  missing: MissingMachines
   /** What saved schedules can name. */
   machines: WorkflowMachine[]
 }
@@ -39,7 +37,7 @@ export const loadScheduleMachines = async (
       ...external.filter(device => canTargetExternalDevice(user, device)).map(toTriggerExternalDevice)
     ],
     hostedMachines: hosted.choices,
-    unreadTypes: hosted.unreadTypes,
+    missing: hosted.missing,
     machines: [
       ...applications.map(({ id, name }) => ({ id, name, kind: 'managed' as const })),
       ...external.map(({ id, name }) => ({ id, name, kind: 'external' as const })),

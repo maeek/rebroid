@@ -1,6 +1,7 @@
 import type { TriggerApplication } from '../triggers/automation-trigger-resource-options'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type {
+  MissingMachines,
   Automation,
   AutomationCommand,
   AutomationTrigger,
@@ -47,7 +48,7 @@ export interface WorkflowStarts {
   /** The other machines to choose from, for a schedule. */
   hostedMachines: WorkflowRunMachine[]
   /** The types whose machines could not be read. */
-  unreadTypes: WorkflowMachineType[]
+  missing: MissingMachines
   /** What the schedules can name. */
   machines: WorkflowMachine[]
   latest: WorkflowLastRun | null
@@ -77,8 +78,7 @@ export interface AutomationTriggersPageProps {
   targetApps: TriggerApplication[]
   /** The other machines to choose from. */
   hostedMachines: WorkflowRunMachine[]
-  /** The types whose machines could not be read. */
-  unreadTypes?: WorkflowMachineType[]
+  missing?: MissingMachines
   canRun?: boolean
   canCreateApp?: boolean
   /** What the listed schedules can name. */

@@ -174,9 +174,16 @@ export type WorkflowRunMachine = WorkflowMachine & {
 export interface WorkflowRunTargets {
   workflows: RunnableAutomationOption[]
   targets: WorkflowRunMachine[]
-  /** The types whose machines could not be read, so the targets leave those out. */
-  unreadTypes: WorkflowMachineType[]
+  missing: MissingMachines
 }
+
+/**
+ * Why the machines of a type are left out: they could not be read, for a reason that is known or not, or the account
+ * cannot use any. A type whose machines were read is not in it, also when there are none.
+ */
+export type MissingMachines = Partial<
+  Record<WorkflowMachineType, 'failed' | 'engineAway' | 'unidentified' | 'dockerOff' | 'notAllowed'>
+>
 
 /** One workflow step tried on a running device from its Workflows tab. */
 export type RunAutomationStepInput = Omit<OrchestratorApiSchemas['RunAutomationStepDto'], 'ownerUserId'>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { machineTypeTargets, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -24,7 +24,7 @@ import { NoMachines, WorkflowMachineField } from '../shared/workflow-target-fiel
 import { AutomationTriggerTagPicker } from './automation-trigger-tag-picker'
 import { appProfileMode, appProfileName, appSavedProfiles } from './automation-trigger-utils'
 import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
-import type { AutomationOption } from '@/shared/contracts/automation'
+import type { AutomationOption, MissingMachines } from '@/shared/contracts/automation'
 import type { AutomationTag } from '@rebroid/core/automation/definition'
 
 type TriggerFormFieldsProps = {
@@ -65,7 +65,7 @@ export function TriggerTargetFields({
   baseline,
   saving,
   machines,
-  unreadTypes,
+  missing,
   selectedMachine,
   selectedWorkflow,
   onUpdateForm,
@@ -73,7 +73,7 @@ export function TriggerTargetFields({
 }: TriggerFormFieldsProps & {
   baseline?: TriggerFormState | null
   machines: readonly ScheduleMachine[]
-  unreadTypes: readonly WorkflowMachineType[]
+  missing: MissingMachines
   selectedMachine?: ScheduleMachine
   selectedWorkflow?: AutomationOption
   onUpdateMachine: (machineKey: string) => void
@@ -87,13 +87,12 @@ export function TriggerTargetFields({
     if (!type || !form.target) return undefined
     if (machineTypeTargets[type] !== form.target.kind) return t('targetWrongType', { type })
     if (selectedMachine?.unowned) return tField('noOwner')
-    if (selectedMachine || unreadTypes.includes(type)) return undefined
+    if (selectedMachine || missing[type]) return undefined
     return t('targetMissing')
   }
   const hint = () => {
-    const missing =
-      type === 'docker' && fits && selectedMachine && !('containerId' in selectedMachine) && !unreadTypes.includes(type)
-    if (missing) return `${t('containerMissing')} ${t('containerByName')}`
+    const isGone = type === 'docker' && fits && selectedMachine && !('containerId' in selectedMachine) && !missing[type]
+    if (isGone) return `${t('containerMissing')} ${t('containerByName')}`
     if (type === 'docker') return t('containerByName')
     return fits ? selectedMachine?.description : undefined
   }
@@ -105,7 +104,7 @@ export function TriggerTargetFields({
         type={type}
         value={selectedMachine && fits ? workflowMachineKey(selectedMachine) : ''}
         onValueChange={onUpdateMachine}
-        unreadTypes={unreadTypes}
+        missing={missing}
         onRetry={() => router.refresh()}
         field='target'
         description={hint()}

@@ -10,6 +10,7 @@ import {
   updateAutomationTriggerAction
 } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { hasUnread } from '@/shared/model/workflows/missing-machines'
 import {
   machinesByTarget,
   workflowMachineKey,
@@ -29,14 +30,13 @@ import { initialScheduleEditorState, scheduleEditorReducer } from './schedule-ed
 import { withStoredContainer } from './schedule-machines'
 import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
 import type { ScheduleNaming } from './automation-triggers-page-model'
-import type { AutomationOption, AutomationTrigger } from '@/shared/contracts/automation'
-import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { AutomationOption, AutomationTrigger, MissingMachines } from '@/shared/contracts/automation'
 
 type ScheduleLookups = {
   automations: readonly AutomationOption[]
   machines: readonly ScheduleMachine[]
   /** The types whose machines could not be read, so an account without machines may still have one. */
-  unreadTypes: readonly WorkflowMachineType[]
+  missing: MissingMachines
   automationById: ReadonlyMap<string, AutomationOption>
 }
 
@@ -63,7 +63,7 @@ export function useScheduleEditor({
   )
   const failureText = useFailureText()
   const router = useRouter()
-  const { automations, unreadTypes, automationById } = lookups
+  const { automations, missing, automationById } = lookups
   const [state, dispatch] = useReducer(scheduleEditorReducer, initialScheduleEditorState)
   const { form, baseline } = state
   const machines = useMemo(
@@ -74,7 +74,7 @@ export function useScheduleEditor({
   const machineOf = ({ target }: TriggerFormState) => (target ? byTarget.get(workflowTargetKey(target)) : undefined)
   const [saving, setSaving] = useState(false)
   const selectedMachine = form ? machineOf(form) : undefined
-  const canCreate = automations.length > 0 && (machines.length > 0 || unreadTypes.length > 0)
+  const canCreate = automations.length > 0 && (machines.length > 0 || hasUnread(missing))
   const onlyMachine = (workflow: AutomationOption | undefined) => {
     if (!workflow) return undefined
     const runnable = machines.filter(machine => canRunOnMachine(machine, workflowMachineType(workflow)))
