@@ -7,10 +7,16 @@ import {
   applyEventToConsoles,
   applyEventToMachines,
   applyStreamEvent,
+  consoleAutomationQueryKey,
   readVirtualMachines,
   streamPosition
 } from './virtual-machine-cache'
-import type { HostReadStatus, VirtualMachineList, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
+import type {
+  HostReadStatus,
+  VirtualMachineList,
+  VirtualMachineStreamEvent,
+  VirtualMachineSummary
+} from '@/shared/contracts/virtual-machines'
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 
@@ -38,7 +44,10 @@ describe('applyEventToMachines', () => {
   })
 
   it('builds the list from a snapshot when nothing is cached yet', () => {
-    expect(applyEventToMachines(undefined, { kind: 'snapshot' })).toEqual({ hosts: [], machines: [] })
+    expect(applyEventToMachines(undefined, { kind: 'snapshot', hosts: [], machines: [] })).toEqual({
+      hosts: [],
+      machines: []
+    })
   })
 
   it('leaves an unknown list unknown for one machine or host', () => {
@@ -78,10 +87,9 @@ describe('applyEventToMachines', () => {
     expect(next?.machines.map(item => item.uuid)).toEqual(['2', '3'])
   })
 
-  it('leaves the list alone for console events and incomplete events', () => {
-    expect(applyEventToMachines(list, { kind: 'console', hostId: 'a', uuid: '1' })).toBe(list)
-    expect(applyEventToMachines(list, { kind: 'machine' })).toBe(list)
-    expect(applyEventToMachines(list, { kind: 'host' })).toBe(list)
+  it('leaves the list alone for console events', () => {
+    const console = { automation: 'idle', viewerInput: 'allow' } as const
+    expect(applyEventToMachines(list, { kind: 'console', hostId: 'a', uuid: '1', console })).toBe(list)
   })
 })
 
@@ -91,11 +99,14 @@ describe('applyEventToConsoles', () => {
 
   it('takes the held consoles from a snapshot, and none when it names none', () => {
     expect(
-      applyEventToConsoles({}, { kind: 'snapshot', consoles: [{ hostId: 'a', uuid: '1', console: held }] })
+      applyEventToConsoles(
+        {},
+        { kind: 'snapshot', hosts: [], machines: [], consoles: [{ hostId: 'a', uuid: '1', console: held }] }
+      )
     ).toEqual({
       'a/1': held
     })
-    expect(applyEventToConsoles({ 'a/1': held }, { kind: 'snapshot' })).toEqual({})
+    expect(applyEventToConsoles({ 'a/1': held }, { kind: 'snapshot', hosts: [], machines: [] })).toEqual({})
   })
 
   it('sets one console and clears it with the machine', () => {
@@ -108,6 +119,16 @@ describe('applyEventToConsoles', () => {
     const current = { 'a/1': held }
     expect(applyEventToConsoles(current, { kind: 'host', host: host('a') })).toBe(current)
   })
+})
+
+it('changes nothing for a kind of event that a newer orchestrator sends', () => {
+  const client = new QueryClient()
+  const consoles = { 'a/1': { automation: 'active', viewerInput: 'block' } }
+  client.setQueryData(virtualMachineListQueryKey, list)
+  client.setQueryData(consoleAutomationQueryKey, consoles)
+  applyStreamEvent(client, { kind: 'newer', hostId: 'a' } as unknown as VirtualMachineStreamEvent)
+  expect(client.getQueryData(virtualMachineListQueryKey)).toEqual(list)
+  expect(client.getQueryData(consoleAutomationQueryKey)).toEqual(consoles)
 })
 
 describe('reads and answers that events overtook', () => {

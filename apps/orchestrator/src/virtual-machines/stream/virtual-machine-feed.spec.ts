@@ -1,10 +1,10 @@
 import { Logger } from '@nestjs/common';
+import type { MachineStreamEvent } from '@rebroid/core/virtual-machines/stream';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import type { BrowserGrant } from '../../browser-events/contracts/browser-feed.port';
 import { inMemoryHostsPort } from '../../libvirt/testing/in-memory-hosts';
 import { ConsoleAutomationState } from '../console/automation/console-automation-state';
-import type { VirtualMachineStreamEventDto } from '../dto/inventory-stream.dto';
 import {
   InventoryReadModel,
   objectDebounceMs,
@@ -51,9 +51,9 @@ const setup = async () => {
   const automation = new ConsoleAutomationState();
   const feed = new VirtualMachineFeed(model, automation);
   const connect = (to: BrowserGrant) => {
-    const events: VirtualMachineStreamEventDto[] = [];
+    const events: MachineStreamEvent[] = [];
     const close = feed.open(to, (event) => {
-      events.push(event as VirtualMachineStreamEventDto);
+      events.push(event as MachineStreamEvent);
     });
     return { events, close };
   };
@@ -105,7 +105,10 @@ describe('VirtualMachineFeed', () => {
   it('give `all` every machine', async () => {
     const { connect } = await setup();
 
-    expect(connect(admin).events[0].machines).toHaveLength(5);
+    expect(connect(admin).events[0]).toMatchObject({
+      kind: 'snapshot',
+      machines: { length: 5 },
+    });
   });
 
   it('send a machine change only to the callers who may see it', async () => {
@@ -145,14 +148,14 @@ describe('VirtualMachineFeed', () => {
     const forAlice = connect(alice);
     const forAdmin = connect(admin);
 
-    expect(forAlice.events[0].consoles).toEqual([
+    expect(forAlice.events[0]).toHaveProperty('consoles', [
       {
         hostId: 'a',
         uuid: web.uuid,
         console: { automation: 'active', viewerInput: 'block' },
       },
     ]);
-    expect(forAdmin.events[0].consoles).toHaveLength(2);
+    expect(forAdmin.events[0]).toHaveProperty('consoles.length', 2);
   });
 
   it('leave the consoles out of a snapshot when no automation holds one', async () => {

@@ -56,7 +56,7 @@ const clipboardState = z.enum([
 const pointer = z.enum(["tablet", "relative-only"]);
 
 /** Whether an automation holds a machine's console. */
-const consoleAutomationSchema = named("ConsoleAutomationDto", {
+export const consoleAutomationSchema = named("ConsoleAutomationDto", {
   automation: z.enum(["idle", "active"]).meta({
     description:
       "`active` while an automation holds the console and its resolution: viewers cannot resize it.",

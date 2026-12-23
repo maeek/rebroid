@@ -27,23 +27,21 @@ export const applyEventToMachines = (
   current: VirtualMachineList | undefined,
   event: VirtualMachineStreamEvent
 ): VirtualMachineList | undefined => {
-  if (event.kind === 'snapshot') return { hosts: event.hosts ?? [], machines: event.machines ?? [] }
+  if (event.kind === 'snapshot') return { hosts: event.hosts, machines: event.machines }
   if (!current) return current
   const { hosts, machines } = current
   switch (event.kind) {
     case 'host':
-      return event.host ? { hosts: upsertHost(hosts, event.host), machines } : current
+      return { hosts: upsertHost(hosts, event.host), machines }
     case 'host-machines': {
       const { host } = event
-      if (!host) return current
       return {
         hosts: upsertHost(hosts, host),
-        machines: [...machines.filter(machine => machine.hostId !== host.hostId), ...(event.machines ?? [])]
+        machines: [...machines.filter(machine => machine.hostId !== host.hostId), ...event.machines]
       }
     }
     case 'machine': {
       const { machine } = event
-      if (!machine) return current
       const known = machines.some(item => item.hostId === machine.hostId && item.uuid === machine.uuid)
       return {
         hosts,
@@ -53,12 +51,10 @@ export const applyEventToMachines = (
       }
     }
     case 'machine-removed':
-      return event.hostId === undefined || event.uuid === undefined
-        ? current
-        : {
-            hosts,
-            machines: machines.filter(machine => machine.hostId !== event.hostId || machine.uuid !== event.uuid)
-          }
+      return {
+        hosts,
+        machines: machines.filter(machine => machine.hostId !== event.hostId || machine.uuid !== event.uuid)
+      }
     case 'console':
       return current
   }
@@ -74,11 +70,11 @@ export const applyEventToConsoles = (
       (event.consoles ?? []).map(({ hostId, uuid, console }) => [consoleAutomationKey(hostId, uuid), console])
     )
   }
-  if (event.kind === 'machine-removed' && event.hostId !== undefined && event.uuid !== undefined) {
+  if (event.kind === 'machine-removed') {
     const key = consoleAutomationKey(event.hostId, event.uuid)
     return Object.fromEntries(Object.entries(current ?? {}).filter(([name]) => name !== key))
   }
-  if (event.kind === 'console' && event.hostId !== undefined && event.uuid !== undefined && event.console) {
+  if (event.kind === 'console') {
     return { ...current, [consoleAutomationKey(event.hostId, event.uuid)]: event.console }
   }
   return current
@@ -100,12 +96,19 @@ const hostObject = (hostId: string) => `host:${hostId}`
 const hostMachinesObject = (hostId: string) => `machines:${hostId}`
 const machineObject = ({ hostId, uuid }: MachineRef) => `machine:${hostId}/${uuid}`
 
-const objectsOf = ({ kind, host, machine, hostId, uuid }: VirtualMachineStreamEvent): string[] => {
-  if (kind === 'host' && host) return [hostObject(host.hostId)]
-  if (kind === 'host-machines' && host) return [hostObject(host.hostId), hostMachinesObject(host.hostId)]
-  if (kind === 'machine' && machine) return [machineObject(machine)]
-  if (kind === 'machine-removed' && hostId !== undefined && uuid !== undefined) return [machineObject({ hostId, uuid })]
-  return []
+const objectsOf = (event: VirtualMachineStreamEvent): string[] => {
+  switch (event.kind) {
+    case 'host':
+      return [hostObject(event.host.hostId)]
+    case 'host-machines':
+      return [hostObject(event.host.hostId), hostMachinesObject(event.host.hostId)]
+    case 'machine':
+      return [machineObject(event.machine)]
+    case 'machine-removed':
+      return [machineObject(event)]
+    default:
+      return []
+  }
 }
 
 /** Patches the cached machine list and console states with one stream event. */

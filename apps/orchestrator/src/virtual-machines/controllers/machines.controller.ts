@@ -24,12 +24,13 @@ import {
   type PulsesResponse,
   pulsesResponseSchema,
 } from '@rebroid/core/virtual-machines/stats';
+import { machineStreamEventSchema } from '@rebroid/core/virtual-machines/stream';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
+import { extraModelsOf } from '../../common/zod-to-openapi';
 import { machineAnnotationDto } from '../dto/machine-metadata.dto';
 import { machineStatsDto } from '../dto/machine-stats.dto';
 import { PulseHistoryService } from '../pulses/pulse-history.service';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
-import { VirtualMachineStreamEventDto } from '../dto/inventory-stream.dto';
 import { machineDetailDto, machineSummaryDto } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { MachineMetadataService } from '../metadata/machine-metadata.service';
@@ -43,7 +44,7 @@ import { VirtualMachinesController } from './virtual-machines-controller.decorat
  * stream is a raw route, so the event that carries their changes is documented here.
  */
 @VirtualMachinesController('virtual-machines')
-@ApiExtraModels(VirtualMachineStreamEventDto)
+@ApiExtraModels(...extraModelsOf(machineStreamEventSchema))
 export class MachinesController {
   constructor(
     private readonly model: InventoryReadModel,

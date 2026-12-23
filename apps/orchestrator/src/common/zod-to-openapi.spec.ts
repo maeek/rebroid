@@ -1,5 +1,13 @@
+import {
+  ApiExtraModels,
+  DocumentBuilder,
+  SwaggerModule,
+} from '@nestjs/swagger';
+import { Controller, Get } from '@nestjs/common';
+import { FastifyAdapter } from '@nestjs/platform-fastify';
+import { Test } from '@nestjs/testing';
 import { z } from 'zod';
-import { zodToOpenApi } from './zod-to-openapi';
+import { extraModelsOf, zodToOpenApi } from './zod-to-openapi';
 
 const convert = (schema: unknown) =>
   zodToOpenApi(schema, { schemaType: 'input' });
@@ -35,5 +43,51 @@ describe('zodToOpenApi', () => {
 
   it('leaves other schemas to Nest', () => {
     expect(convert({ '~standard': {} })).toBeUndefined();
+  });
+});
+
+it('adds a schema that no route has to the document', async () => {
+  const part = z.object({ a: z.string() }).meta({ id: 'SpecEventPartDto' });
+  const event = z
+    .discriminatedUnion('kind', [
+      z.object({ kind: z.literal('one'), part }),
+      z.object({ kind: z.literal('none') }),
+    ])
+    .meta({ id: 'SpecEventDto' });
+  @ApiExtraModels(...extraModelsOf(event))
+  @Controller()
+  class SpecController {
+    @Get() read() {}
+  }
+  const module = await Test.createTestingModule({
+    controllers: [SpecController],
+  }).compile();
+  const document = SwaggerModule.createDocument(
+    module.createNestApplication(new FastifyAdapter()),
+    new DocumentBuilder().build(),
+  );
+  expect(JSON.parse(JSON.stringify(document.components?.schemas))).toEqual({
+    SpecEventPartDto: {
+      type: 'object',
+      properties: { a: { type: 'string' } },
+      required: ['a'],
+    },
+    SpecEventDto: {
+      oneOf: [
+        {
+          type: 'object',
+          properties: {
+            kind: { type: 'string', enum: ['one'] },
+            part: { $ref: '#/components/schemas/SpecEventPartDto' },
+          },
+          required: ['kind', 'part'],
+        },
+        {
+          type: 'object',
+          properties: { kind: { type: 'string', enum: ['none'] } },
+          required: ['kind'],
+        },
+      ],
+    },
   });
 });

@@ -25939,6 +25939,160 @@
         ],
         "additionalProperties": false
       },
+      "VirtualMachineStreamEventDto": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "snapshot"
+                ]
+              },
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/HostReadStatusDto"
+                }
+              },
+              "machines": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MachineSummaryDto"
+                }
+              },
+              "consoles": {
+                "description": "The machines whose console an automation holds. Absent when none does.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/VirtualMachineConsoleStateDto"
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "hosts",
+              "machines"
+            ],
+            "description": "Everything the caller sees, sent first."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "host"
+                ]
+              },
+              "host": {
+                "$ref": "#/components/schemas/HostReadStatusDto"
+              }
+            },
+            "required": [
+              "kind",
+              "host"
+            ],
+            "description": "The host’s state or freshness changed."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "host-machines"
+                ]
+              },
+              "host": {
+                "$ref": "#/components/schemas/HostReadStatusDto"
+              },
+              "machines": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MachineSummaryDto"
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "host",
+              "machines"
+            ],
+            "description": "The host was read again: these replace its machines."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "machine"
+                ]
+              },
+              "machine": {
+                "$ref": "#/components/schemas/MachineSummaryDto"
+              }
+            },
+            "required": [
+              "kind",
+              "machine"
+            ],
+            "description": "The machine was added or changed."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "machine-removed"
+                ]
+              },
+              "hostId": {
+                "type": "string"
+              },
+              "uuid": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "hostId",
+              "uuid"
+            ],
+            "description": "The caller no longer sees the machine."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "console"
+                ]
+              },
+              "hostId": {
+                "type": "string"
+              },
+              "uuid": {
+                "type": "string"
+              },
+              "console": {
+                "$ref": "#/components/schemas/ConsoleAutomationDto"
+              }
+            },
+            "required": [
+              "kind",
+              "hostId",
+              "uuid",
+              "console"
+            ],
+            "description": "An automation took or left the machine’s console, or changed whether viewers’ input is blocked. A machine without one is idle."
+          }
+        ]
+      },
       "HostReadStatusDto": {
         "type": "object",
         "properties": {
@@ -25991,112 +26145,6 @@
           "available",
           "stale",
           "refreshedAt"
-        ]
-      },
-      "VirtualMachineConsoleStateDto": {
-        "type": "object",
-        "properties": {
-          "hostId": {
-            "type": "string"
-          },
-          "uuid": {
-            "type": "string"
-          },
-          "console": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ConsoleAutomationDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "hostId",
-          "uuid",
-          "console"
-        ]
-      },
-      "VirtualMachineStreamEventDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "snapshot",
-              "host",
-              "host-machines",
-              "machine",
-              "machine-removed",
-              "console"
-            ]
-          },
-          "hosts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/HostReadStatusDto"
-            }
-          },
-          "host": {
-            "$ref": "#/components/schemas/HostReadStatusDto"
-          },
-          "machines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MachineSummaryDto"
-            }
-          },
-          "machine": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineSummaryDto"
-              }
-            ]
-          },
-          "consoles": {
-            "description": "In a snapshot: the machines whose console an automation holds. Absent when none does.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VirtualMachineConsoleStateDto"
-            }
-          },
-          "console": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ConsoleAutomationDto"
-              }
-            ]
-          },
-          "hostId": {
-            "type": "string"
-          },
-          "uuid": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "MachineListDto": {
-        "type": "object",
-        "properties": {
-          "hosts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/HostReadStatusDto"
-            }
-          },
-          "machines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MachineSummaryDto"
-            },
-            "description": "The machines the caller may see, on every host."
-          }
-        },
-        "required": [
-          "hosts",
-          "machines"
         ]
       },
       "MachineSummaryDto": {
@@ -26303,6 +26351,72 @@
         "required": [
           "code",
           "message"
+        ]
+      },
+      "VirtualMachineConsoleStateDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          },
+          "console": {
+            "$ref": "#/components/schemas/ConsoleAutomationDto"
+          }
+        },
+        "required": [
+          "hostId",
+          "uuid",
+          "console"
+        ]
+      },
+      "ConsoleAutomationDto": {
+        "type": "object",
+        "properties": {
+          "automation": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "active"
+            ],
+            "description": "`active` while an automation holds the console and its resolution: viewers cannot resize it."
+          },
+          "viewerInput": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "block"
+            ],
+            "description": "`block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle."
+          }
+        },
+        "required": [
+          "automation",
+          "viewerInput"
+        ]
+      },
+      "MachineListDto": {
+        "type": "object",
+        "properties": {
+          "hosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostReadStatusDto"
+            }
+          },
+          "machines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineSummaryDto"
+            },
+            "description": "The machines the caller may see, on every host."
+          }
+        },
+        "required": [
+          "hosts",
+          "machines"
         ]
       },
       "MachineDetailResponseDto": {
@@ -28482,31 +28596,6 @@
         "required": [
           "state",
           "reason"
-        ]
-      },
-      "ConsoleAutomationDto": {
-        "type": "object",
-        "properties": {
-          "automation": {
-            "type": "string",
-            "enum": [
-              "idle",
-              "active"
-            ],
-            "description": "`active` while an automation holds the console and its resolution: viewers cannot resize it."
-          },
-          "viewerInput": {
-            "type": "string",
-            "enum": [
-              "allow",
-              "block"
-            ],
-            "description": "`block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle."
-          }
-        },
-        "required": [
-          "automation",
-          "viewerInput"
         ]
       },
       "ConsoleSetupResponseDto": {

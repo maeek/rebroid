@@ -1,7 +1,7 @@
+import type { MachineStreamEvent } from '@rebroid/core/virtual-machines/stream';
 import type { MachineAnnotation } from '../metadata/machine-metadata.rules';
 import type { Caller } from '../scope/caller';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
-import type { VirtualMachineStreamEventDto } from '../dto/inventory-stream.dto';
 import { machineSummaryDto } from '../dto/machine.dto';
 import type {
   HostReadStatus,
@@ -40,7 +40,7 @@ export class ScopedFeed {
     hosts: HostReadStatus[],
     machines: MachineSummary[],
     consoles: readonly { ref: MachineRef; view: ConsoleAutomationView }[] = [],
-  ): VirtualMachineStreamEventDto {
+  ): MachineStreamEvent {
     this.shown.clear();
     const visible = machines.filter((machine) => this.visible(machine));
     for (const machine of visible) {
@@ -66,10 +66,7 @@ export class ScopedFeed {
   }
 
   /** An automation took or left a machine's console: announced only for a machine this feed has shown. */
-  console(
-    ref: MachineRef,
-    view: ConsoleAutomationView,
-  ): VirtualMachineStreamEventDto[] {
+  console(ref: MachineRef, view: ConsoleAutomationView): MachineStreamEvent[] {
     if (!this.shown.has(keyOf(ref.hostId, ref.uuid))) return [];
     return [
       {
@@ -81,7 +78,7 @@ export class ScopedFeed {
     ];
   }
 
-  translate(event: InventoryReadEvent): VirtualMachineStreamEventDto[] {
+  translate(event: InventoryReadEvent): MachineStreamEvent[] {
     switch (event.kind) {
       case 'host':
         return [{ kind: 'host', host: hostReadStatusDto(event.host) }];
@@ -117,10 +114,7 @@ export class ScopedFeed {
     }
   }
 
-  private removal(
-    hostId: string,
-    uuid: string,
-  ): VirtualMachineStreamEventDto[] {
+  private removal(hostId: string, uuid: string): MachineStreamEvent[] {
     if (!this.shown.delete(keyOf(hostId, uuid))) return [];
     return [{ kind: 'machine-removed', hostId, uuid }];
   }

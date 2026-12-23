@@ -79,12 +79,12 @@ import type {
   StoragePoolList,
   VolumeList
 } from '@rebroid/core/virtual-machines/storage'
+import type { MachineStreamEvent } from '@rebroid/core/virtual-machines/stream'
 import type {
   MachineTuning,
   MachineTuningUpdateResponse,
   UpdateMachineTuning
 } from '@rebroid/core/virtual-machines/tuning'
-import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type VirtualMachineSummary = MachineSummary
 export type VirtualMachineList = MachineList
@@ -216,7 +216,7 @@ export type VirtualMachineMetadataInput = UpdateMachineMetadata
 /** The lifecycle actions the orchestrator's action route takes. */
 export type VirtualMachineLifecycleAction = 'start' | 'shutdown' | 'force-off' | 'reboot' | 'reset' | 'pause' | 'resume'
 
-export type VirtualMachineStreamEvent = OrchestratorApiSchemas['VirtualMachineStreamEventDto']
+export type VirtualMachineStreamEvent = MachineStreamEvent
 export type { ConsoleAutomation }
 
 /** What the orchestrator mints for a console: the session's path on the public host, with what it allows. */

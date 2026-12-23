@@ -7211,6 +7211,38 @@ export interface components {
              */
             fingerprint: string;
         };
+        VirtualMachineStreamEventDto: {
+            /** @enum {string} */
+            kind: "snapshot";
+            hosts: components["schemas"]["HostReadStatusDto"][];
+            machines: components["schemas"]["MachineSummaryDto"][];
+            /** @description The machines whose console an automation holds. Absent when none does. */
+            consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
+        } | {
+            /** @enum {string} */
+            kind: "host";
+            host: components["schemas"]["HostReadStatusDto"];
+        } | {
+            /** @enum {string} */
+            kind: "host-machines";
+            host: components["schemas"]["HostReadStatusDto"];
+            machines: components["schemas"]["MachineSummaryDto"][];
+        } | {
+            /** @enum {string} */
+            kind: "machine";
+            machine: components["schemas"]["MachineSummaryDto"];
+        } | {
+            /** @enum {string} */
+            kind: "machine-removed";
+            hostId: string;
+            uuid: string;
+        } | {
+            /** @enum {string} */
+            kind: "console";
+            hostId: string;
+            uuid: string;
+            console: components["schemas"]["ConsoleAutomationDto"];
+        };
         HostReadStatusDto: {
             hostId: string;
             name: string;
@@ -7227,29 +7259,6 @@ export interface components {
              * @description When the inventory was last known to be current.
              */
             refreshedAt: string | null;
-        };
-        VirtualMachineConsoleStateDto: {
-            hostId: string;
-            uuid: string;
-            console: components["schemas"]["ConsoleAutomationDto"];
-        };
-        VirtualMachineStreamEventDto: {
-            /** @enum {string} */
-            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed" | "console";
-            hosts?: components["schemas"]["HostReadStatusDto"][];
-            host?: components["schemas"]["HostReadStatusDto"];
-            machines?: components["schemas"]["MachineSummaryDto"][];
-            machine?: components["schemas"]["MachineSummaryDto"];
-            /** @description In a snapshot: the machines whose console an automation holds. Absent when none does. */
-            consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
-            console?: components["schemas"]["ConsoleAutomationDto"];
-            hostId?: string;
-            uuid?: string;
-        };
-        MachineListDto: {
-            hosts: components["schemas"]["HostReadStatusDto"][];
-            /** @description The machines the caller may see, on every host. */
-            machines: components["schemas"]["MachineSummaryDto"][];
         };
         MachineSummaryDto: {
             hostId: string;
@@ -7295,6 +7304,28 @@ export interface components {
             /** @enum {string} */
             code: "xml-unreadable";
             message: string;
+        };
+        VirtualMachineConsoleStateDto: {
+            hostId: string;
+            uuid: string;
+            console: components["schemas"]["ConsoleAutomationDto"];
+        };
+        ConsoleAutomationDto: {
+            /**
+             * @description `active` while an automation holds the console and its resolution: viewers cannot resize it.
+             * @enum {string}
+             */
+            automation: "idle" | "active";
+            /**
+             * @description `block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.
+             * @enum {string}
+             */
+            viewerInput: "allow" | "block";
+        };
+        MachineListDto: {
+            hosts: components["schemas"]["HostReadStatusDto"][];
+            /** @description The machines the caller may see, on every host. */
+            machines: components["schemas"]["MachineSummaryDto"][];
         };
         MachineDetailResponseDto: {
             host: components["schemas"]["HostReadStatusDto"];
@@ -7833,18 +7864,6 @@ export interface components {
              * @enum {string|null}
              */
             reason: "no-channel" | "spice-agent-channel" | "host-too-old" | "copypaste-off" | null;
-        };
-        ConsoleAutomationDto: {
-            /**
-             * @description `active` while an automation holds the console and its resolution: viewers cannot resize it.
-             * @enum {string}
-             */
-            automation: "idle" | "active";
-            /**
-             * @description `block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.
-             * @enum {string}
-             */
-            viewerInput: "allow" | "block";
         };
         ConsoleSetupResponseDto: {
             /**
