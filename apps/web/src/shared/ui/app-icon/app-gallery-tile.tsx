@@ -23,6 +23,7 @@ import {
 import { ExternalDeviceFrame, externalDeviceDetail } from '@/shared/ui/device-frame/external-device-frame'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { EgressRouteKey } from '@/shared/ui/network/egress-route-key'
+import { DeviceScreenImage } from './device-screen-image'
 import { VirtualMachineTile } from './virtual-machine-tile'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
 import type { RecentApp } from '@/shared/contracts/recent-app'
@@ -146,26 +147,6 @@ function AppScreenBackdrop({ app }: { app: AppGalleryCardData }) {
       />
     )
   return <span style={{ display: 'block', backgroundColor: getHslColorFromCharCode(app.name, '70%', '45%') }} />
-}
-
-export type DeviceScreenPreview = {
-  src: string
-  alt: string
-  onLoad?: (width: number, height: number) => void
-  onError?: () => void
-}
-
-/** A captured screen, shown inside the frame instead of in a popup. */
-export function DeviceScreenImage({ preview }: { preview: DeviceScreenPreview }) {
-  return (
-    <img
-      src={preview.src}
-      alt={preview.alt}
-      draggable={false}
-      onLoad={event => preview.onLoad?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
-      onError={preview.onError}
-    />
-  )
 }
 
 /** A running device's latest screenshot, captured only while its tile is near the viewport. Mount it only while running,

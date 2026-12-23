@@ -7,6 +7,8 @@ import {
   consoleSetupResponseSchema,
   type MachineConsoleInfo,
   machineConsoleInfoSchema,
+  type MachineScreenshot,
+  machineScreenshotSchema,
   type UpdateConsoleSettings,
   updateConsoleSettingsSchema,
 } from '@rebroid/core/virtual-machines/console';
@@ -37,6 +39,19 @@ export class VmConsoleController {
     @MachineRefParam() ref: MachineRef,
   ): Promise<MachineConsoleInfo> {
     return machineConsoleInfoDto(await this.console.info(caller, ref));
+  }
+
+  @Get('screenshot')
+  @ApiOperation({
+    summary:
+      'A small picture of what the machine’s first screen shows, no side longer than 640 pixels. The hypervisor takes it, so it needs no console setup and no open console. Not found outside the caller’s scope; 409 when the machine is shut off.',
+  })
+  @ApiOkResponse({ standardSchema: machineScreenshotSchema })
+  screenshot(
+    @CallerParam() caller: Caller,
+    @MachineRefParam() ref: MachineRef,
+  ): Promise<MachineScreenshot> {
+    return this.console.screenshot(caller, ref);
   }
 
   @Post('setup')

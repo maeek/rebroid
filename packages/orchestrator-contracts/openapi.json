@@ -12786,6 +12786,67 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/screenshot": {
+      "get": {
+        "operationId": "VmConsoleController_screenshot",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineScreenshotDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A small picture of what the machine’s first screen shows, no side longer than 640 pixels. The hypervisor takes it, so it needs no console setup and no open console. Not found outside the caller’s scope; 409 when the machine is shut off.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/setup": {
       "post": {
         "operationId": "VmConsoleController_setUp",
@@ -29698,6 +29759,33 @@
         "required": [
           "state",
           "reason"
+        ]
+      },
+      "MachineScreenshotDto": {
+        "type": "object",
+        "properties": {
+          "pngBase64": {
+            "type": "string",
+            "format": "base64",
+            "contentEncoding": "base64",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$",
+            "description": "A PNG, base64 encoded."
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          }
+        },
+        "required": [
+          "pngBase64",
+          "width",
+          "height"
         ]
       },
       "ConsoleSetupResponseDto": {

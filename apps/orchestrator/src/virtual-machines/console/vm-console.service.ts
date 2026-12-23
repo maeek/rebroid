@@ -5,6 +5,7 @@ import {
   type ConsoleSetupResult,
   type LibvirtConsolePort,
   type MachineConsoleInfo,
+  type MachineScreenshot,
   LibvirtAdapterError,
   type MachineRef,
 } from '@rebroid/libvirt-adapter/contracts';
@@ -53,6 +54,18 @@ export class VmConsoleService {
       keyboardLayout: this.metadata.keyboardLayoutOf(ref),
       automation: this.automation.viewOf(ref),
     };
+  }
+
+  /** A small picture of the screen of a running machine. `NotFound` as for `info`. */
+  async screenshot(
+    caller: Caller,
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<MachineScreenshot> {
+    if (!this.model.isVisible(caller, ref)) {
+      throw new LibvirtAdapterError('NotFound');
+    }
+    return this.console.screenshot(ref, signal);
   }
 
   /**

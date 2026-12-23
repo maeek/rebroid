@@ -29,7 +29,8 @@ export const listRecentVirtualMachines = async (
     const target = parseVirtualMachineRecentId(visit.id)
     return target ? [{ ...visit, ...target }] : []
   })
-  if (targets.length === 0 || !virtualMachineAbilities(user.permissions, user.isPlatformAdmin).view) return []
+  const abilities = virtualMachineAbilities(user.permissions, user.isPlatformAdmin)
+  if (targets.length === 0 || !abilities.view) return []
   const flags = await loadFeatureFlags()
   if (!flags || !isFeatureEffective(flags, 'feature.virtual-machines')) return []
   try {
@@ -63,7 +64,8 @@ export const listRecentVirtualMachines = async (
             icon: machine.icon ?? machine.osIcon,
             state: machine.state,
             stateReason: machine.stateReason,
-            stale: host?.stale ?? false
+            stale: host?.stale ?? false,
+            canViewScreen: abilities.openConsole && machine.ownerUserId === user.ownerUserId
           }
         }
       ]

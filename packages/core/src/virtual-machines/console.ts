@@ -68,6 +68,14 @@ export const consoleAutomationSchema = named("ConsoleAutomationDto", {
 });
 export type ConsoleAutomation = z.output<typeof consoleAutomationSchema>;
 
+/** A small picture of a machine's screen. */
+export const machineScreenshotSchema = named("MachineScreenshotDto", {
+  pngBase64: z.base64().meta({ description: "A PNG, base64 encoded." }),
+  width: z.int().positive(),
+  height: z.int().positive(),
+});
+export type MachineScreenshot = z.output<typeof machineScreenshotSchema>;
+
 /** What a machine's console can do now and after its next start. */
 export const machineConsoleInfoSchema = named("MachineConsoleInfoDto", {
   vnc: named("ConsoleVncDto", {

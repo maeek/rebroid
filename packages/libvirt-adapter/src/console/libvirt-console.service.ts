@@ -1,3 +1,4 @@
+import { addAbortSignal, type Readable } from 'node:stream';
 import {
   DomainXMLFlags,
   type LibvirtClient,
@@ -12,6 +13,7 @@ import type {
   ConsoleSetupResult,
   MachineConsoleInfo,
   MachineRun,
+  MachineScreenshot,
   OpenedVnc,
 } from '../contracts/libvirt-console.port';
 import type {
@@ -28,6 +30,7 @@ import { deriveConsoleInfo } from './console-info';
 import { editConsoleXml, type ConsoleSetupHost } from './console-setup-xml';
 import type { ConsoleSockets } from './console-sockets';
 import { readConsoleXml, type ConsoleXmlFacts } from './console-xml';
+import { MAX_PICTURE_BYTES, previewOf } from './screen-picture';
 
 const logger = adapterLogger('LibvirtConsole');
 
@@ -42,6 +45,18 @@ interface ConsoleRead {
 
 const runIdOf = (dom: NonnullDomain): number | null =>
   dom.id >= 0 ? dom.id : null;
+
+const collect = async (stream: Readable): Promise<Buffer> => {
+  const chunks: Buffer[] = [];
+  let length = 0;
+  for await (const chunk of stream as AsyncIterable<Buffer>) {
+    length += chunk.length;
+    if (length > MAX_PICTURE_BYTES)
+      throw new LibvirtAdapterError('Unsupported');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, length);
+};
 
 const parseOrFail = (xml: string): ConsoleXmlFacts => {
   try {
@@ -118,6 +133,35 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
       }
       throw error;
     }
+  }
+
+  async screenshot(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<MachineScreenshot> {
+    const uuid = uuidBytes(ref.uuid);
+    const picture = await this.host.call(
+      {
+        procedure: 'domainScreenshot',
+        lane: 'slow',
+        subject: subjectOf(ref.uuid),
+        signal,
+      },
+      async (client, callSignal) => {
+        const { dom } = await client.domainLookupByUuid(
+          { uuid },
+          { signal: callSignal },
+        );
+        if (dom.id < 0) throw new LibvirtAdapterError('InvalidState');
+        // Its reader never falls behind, so it does not pause the other calls.
+        const { stream } = await client.domainScreenshot(
+          { dom, screen: 0, flags: 0 },
+          { signal: callSignal, allowSharedConnection: true },
+        );
+        return collect(addAbortSignal(callSignal, stream));
+      },
+    );
+    return previewOf(picture);
   }
 
   async setUpConsole(

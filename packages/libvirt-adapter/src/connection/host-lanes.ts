@@ -20,8 +20,8 @@ import type { CallPoolLimits } from './call-pool';
  *   `domainGetXmlDesc` starts a job since 11.0: read it with `readDomainXml`.
  * - `slow`: `domainGetBlockInfo`, `domainGetBlockJobInfo`,
  *   `domainGetBlockIoTune`, `domainGetDiskErrors`, `domainMemoryStats`,
- *   `domainGetIothreadInfo`, `domainGetJobStats` and `connectGetAllDomainStats`
- *   start a job and ask QEMU, for which there is no time limit; with `NOWAIT`
+ *   `domainGetIothreadInfo`, `domainScreenshot`, `domainGetJobStats` and
+ *   `connectGetAllDomainStats` start a job and ask QEMU, for which there is no time limit; with `NOWAIT`
  *   the last one skips a machine whose job is taken, but still starts one on a
  *   machine that hangs since. `domainGetGuestInfo` and the agent source of
  *   `domainInterfaceAddresses` wait for the guest. Reads of a volume or of one

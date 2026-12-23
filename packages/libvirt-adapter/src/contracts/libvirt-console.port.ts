@@ -94,6 +94,13 @@ export interface HostConsoleStatus {
   sshSession: 'open' | 'idle' | 'n/a';
 }
 
+/** A small picture of a machine's screen, no side longer than 640 pixels. */
+export interface MachineScreenshot {
+  pngBase64: string;
+  width: number;
+  height: number;
+}
+
 /** An open byte stream to a machine's VNC server. */
 export interface OpenedVnc {
   /**
@@ -125,6 +132,12 @@ export interface LibvirtConsolePort {
    * other methods. Use it where only the run's identity or state matters.
    */
   getRun(ref: MachineRef, signal?: AbortSignal): Promise<MachineRun | null>;
+  /**
+   * What the first screen of a running or paused machine shows, taken by the
+   * hypervisor: it needs no console setup and the guest does not notice.
+   * `InvalidState` when the machine is shut off, `Failed` when it has no screen.
+   */
+  screenshot(ref: MachineRef, signal?: AbortSignal): Promise<MachineScreenshot>;
   /**
    * Edits the machine's stored definition so the console works: the VNC
    * graphics listens on a Unix socket libvirt names and is shared, a USB

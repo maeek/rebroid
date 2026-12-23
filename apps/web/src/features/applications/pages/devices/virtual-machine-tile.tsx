@@ -34,6 +34,7 @@ export function VirtualMachineInventoryTile({
   abilities,
   isBlocked,
   shuttingDown,
+  showScreen,
   identifier,
   selection,
   onAction,
@@ -45,6 +46,8 @@ export function VirtualMachineInventoryTile({
   isBlocked: (action: VirtualMachineLifecycleAction) => boolean
   /** A shutdown the machine accepted has yet to finish. */
   shuttingDown: boolean
+  /** Whether the monitor shows what the machine's screen shows. */
+  showScreen: boolean
   identifier?: string
   selection?: VirtualMachineSelection
   onAction: (action: VirtualMachineLifecycleAction) => void
@@ -77,6 +80,7 @@ export function VirtualMachineInventoryTile({
         icon={machine.icon ?? machine.osIcon}
         statusText={status.text}
         tone={state.tone}
+        screen={showScreen ? { hostId: machine.hostId, uuid: machine.uuid, name: item.name } : null}
         morph={machine}
       />
       <span

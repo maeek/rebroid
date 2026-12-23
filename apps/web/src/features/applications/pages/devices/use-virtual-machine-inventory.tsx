@@ -154,6 +154,12 @@ export function useVirtualMachineInventory({
         <VirtualMachineInventoryTile
           key={item.id}
           abilities={abilities}
+          // As with devices, a list shows nobody the screens of other accounts.
+          showScreen={
+            abilities.openConsole &&
+            isVirtualMachineHostCurrent(item.host) &&
+            (!item.machine.ownerUserId || item.machine.ownerUserId === userId)
+          }
           identifier={identifier}
           onSelect={abilities.start || abilities.stop ? () => selection.start(item.id) : undefined}
           {...cardProps(item)}

@@ -94,6 +94,20 @@
   color: #7ee8b4;
 }
 
+.media {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* The whole screen shows, whatever its shape, so the frame does not change its own. */
+.media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
 .chip {
   position: absolute;
   bottom: 6px;

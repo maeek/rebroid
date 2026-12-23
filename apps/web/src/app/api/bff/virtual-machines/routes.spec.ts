@@ -13,6 +13,7 @@ import { GET as getVolumes } from './hosts/[hostId]/storage-pools/[poolUuid]/vol
 import { GET as getPools } from './hosts/[hostId]/storage-pools/route'
 import { GET as getHosts } from './hosts/route'
 import { GET as getMachineConsole } from './machines/[hostId]/[uuid]/console/route'
+import { GET as getMachineScreenshot } from './machines/[hostId]/[uuid]/console/screenshot/route'
 import { GET as getMachineCompatibility } from './machines/[hostId]/[uuid]/definition/compatibility/route'
 import { GET as getMachinePendingChanges } from './machines/[hostId]/[uuid]/definition/pending/route'
 import { POST as forceOffMachine } from './machines/[hostId]/[uuid]/force-off/route'
@@ -34,6 +35,7 @@ vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
     listMachines: vi.fn(),
     getMachine: vi.fn(),
     getConsoleInfo: vi.fn(),
+    getScreenshot: vi.fn(),
     getMachineXml: vi.fn(),
     getMachineStats: vi.fn(),
     getPendingChanges: vi.fn(),
@@ -170,6 +172,31 @@ describe.each(routes)('GET $name', ({ call, permission }) => {
     if (permission === 'admin') signInAs('admin-1', {}, true)
     else signInAs('user-1', permissionMap('virtual-machines:view', `virtual-machines:${permission}`))
     expect((await call()).status).toBe(200)
+  })
+})
+
+describe('GET machine screenshot', () => {
+  const call = () => get(getMachineScreenshot as never, machineParams)
+
+  it("takes the console's permission, not the one to view the machine", async () => {
+    signInAs('user-1', permissionMap('virtual-machines:view'))
+    expect((await call()).status).toBe(403)
+    expect(client.getScreenshot).not.toHaveBeenCalled()
+  })
+
+  it('reads the picture for the account that asks', async () => {
+    const picture = { pngBase64: 'iVBORw0KGgo=', width: 640, height: 400 }
+    vi.mocked(client.getScreenshot).mockResolvedValue(picture)
+    signInAs('user-1', permissionMap('virtual-machines:view', 'virtual-machines:open-console'))
+    const response = await call()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ data: picture })
+    expect(client.getScreenshot).toHaveBeenCalledWith(
+      { userId: 'user-1', scope: 'owner' },
+      hostId,
+      uuid,
+      expect.any(AbortSignal)
+    )
   })
 })
 

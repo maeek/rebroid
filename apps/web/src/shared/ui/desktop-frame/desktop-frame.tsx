@@ -38,11 +38,14 @@ export function DesktopFrameSlot({ children, className }: { children?: ReactNode
 export function DesktopFrame({
   state,
   status,
+  media,
   children,
   className
 }: {
   state: DesktopFrameState
   status?: DesktopFrameStatus
+  /** A picture of the whole screen, which covers the content once it loads. */
+  media?: ReactNode
   /** Centered screen content, such as the machine's icon. */
   children?: ReactNode
   className?: string
@@ -56,6 +59,7 @@ export function DesktopFrame({
       <span className={styles.monitor}>
         <span className={styles.screen}>
           {children ? <span className={styles.content}>{children}</span> : null}
+          {media ? <span className={styles.media}>{media}</span> : null}
           {status && quietTones.has(status.tone) ? (
             <span className='sr-only'>{status.title ?? status.label}</span>
           ) : null}
