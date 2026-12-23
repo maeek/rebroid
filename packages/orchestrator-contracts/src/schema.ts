@@ -6614,6 +6614,8 @@ export interface components {
             triggerConfig: Record<string, never>;
             lastRunAt: string | null;
             lastRunId: string | null;
+            /** @description When the last tick started no run. Only there while no run is newer. */
+            lastSkippedAt?: string;
             nextRunAt: string | null;
             /** @enum {string} */
             lastStatus: "never_run" | "success" | "failed" | "running";

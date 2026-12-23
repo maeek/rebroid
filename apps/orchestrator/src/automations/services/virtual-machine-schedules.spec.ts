@@ -286,15 +286,21 @@ describe('schedules on virtual machines', () => {
       );
       const { id } = await world.schedule();
       const first = await world.tick(id);
-      expect(await world.tick(id)).toMatchObject({
+      expect(first).not.toHaveProperty('lastSkippedAt');
+      const skippedFrom = new Date().toISOString();
+      const skipped = await world.tick(id);
+      expect(skipped).toMatchObject({
         lastError:
           'An automation run is already active for this virtual machine.',
       });
+      expect(skipped.lastSkippedAt! >= skippedFrom).toBe(true);
+      expect(skipped.lastRunAt! <= skippedFrom).toBe(true);
       expect(await world.allRuns()).toHaveLength(1);
 
       finish();
       await world.finished(first.lastRunId!);
       const next = await world.tick(id);
+      expect(next).not.toHaveProperty('lastSkippedAt');
       expect(await world.finished(next.lastRunId!)).toMatchObject({
         status: AutomationRunStatus.Success,
       });

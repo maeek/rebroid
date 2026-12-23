@@ -479,11 +479,13 @@ describe('Triggers editor workflow', () => {
       expect(row.queryByText(/persistent/)).toBeNull()
     })
 
-    it('says why the last tick was skipped', () => {
+    it('says when and why the last tick was skipped, and not when the last run was', () => {
       const lastError = machineUnavailable.hostAway
-      const lastRunAt = '2026-11-08T09:00:00Z'
-      render(page(listed({ ...nightly, lastRunAt, lastStatus: 'failed', lastRunId: null, lastError })))
+      const times = { lastRunAt: '2026-11-08T09:00:00Z', lastSkippedAt: '2026-11-10T09:00:00Z' }
+      render(page(listed({ ...nightly, ...times, lastStatus: 'failed', lastRunId: null, lastError })))
       expect(screen.getByText('The host of the virtual machine was not connected.')).toBeVisible()
+      expect(screen.getByText(/Nov 10, 2026/)).toBeVisible()
+      expect(screen.queryByText(/Nov 8, 2026/)).toBeNull()
       expect(screen.queryByRole('link', { name: 'Open run history' })).toBeNull()
     })
 

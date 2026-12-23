@@ -24020,6 +24020,10 @@
             "type": "string",
             "nullable": true
           },
+          "lastSkippedAt": {
+            "type": "string",
+            "description": "When the last tick started no run. Only there while no run is newer."
+          },
           "nextRunAt": {
             "type": "string",
             "nullable": true

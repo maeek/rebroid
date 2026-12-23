@@ -182,6 +182,7 @@ const runSummary = (
     return {
       lastRunId: null,
       lastRunAt,
+      lastSkippedAt: trigger.lastEnqueueFailureAt.toISOString(),
       lastStatus: AutomationLastStatus.Failed,
       lastError: trigger.lastEnqueueError,
     };

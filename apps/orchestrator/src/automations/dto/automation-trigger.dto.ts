@@ -212,6 +212,12 @@ export class AutomationTriggerDto {
   @ApiProperty({ type: String, nullable: true })
   lastRunId!: string | null;
 
+  @ApiPropertyOptional({
+    description:
+      'When the last tick started no run. Only there while no run is newer.',
+  })
+  lastSkippedAt?: string;
+
   @ApiProperty({ type: String, nullable: true })
   nextRunAt!: string | null;
 

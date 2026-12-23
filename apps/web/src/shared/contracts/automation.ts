@@ -224,6 +224,8 @@ export interface AutomationTrigger {
   triggerConfig: Record<string, unknown>
   lastRunAt: string | null
   lastRunId?: string | null
+  /** When the last tick started no run. Absent once a run is newer. */
+  lastSkippedAt?: string
   nextRunAt: string | null
   lastStatus: AutomationLastStatus
   lastError: string | null

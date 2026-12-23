@@ -272,6 +272,7 @@ export const automationTriggerSchema = contractObject<AutomationTrigger>()({
   triggerConfig: jsonObject,
   lastRunAt: z.string().nullable(),
   lastRunId: z.string().nullable().optional(),
+  lastSkippedAt: z.string().optional(),
   nextRunAt: z.string().nullable(),
   lastStatus: lastStatusSchema,
   lastError: z.string().nullable(),

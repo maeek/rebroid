@@ -294,7 +294,7 @@ export function AutomationTriggersTable({
           return (
             <WorkflowRunResult
               status={trigger.lastStatus}
-              at={trigger.lastRunAt}
+              at={trigger.lastSkippedAt ?? trigger.lastRunAt}
               error={trigger.lastError}
               workflowId={trigger.automationId}
               runId={trigger.lastRunId}
