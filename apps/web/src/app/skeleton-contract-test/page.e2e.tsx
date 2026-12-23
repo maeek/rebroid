@@ -593,7 +593,7 @@ export default async function SkeletonContractPage({
   if (editor === 'workflow-create-loading')
     return (
       <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
-        <AutomationCreatePageSkeleton />
+        <AutomationCreatePageSkeleton types={['android', 'virtual-machine']} />
       </FeatureFlagsProvider>
     )
   if (editor === 'workflows')
@@ -633,6 +633,7 @@ export default async function SkeletonContractPage({
             facets: { tags: [], targetDeviceIds: [applicationPreview.id] }
           }}
           gridQuery={{}}
+          machineTypes={['android']}
         />
       </FeatureFlagsProvider>
     )

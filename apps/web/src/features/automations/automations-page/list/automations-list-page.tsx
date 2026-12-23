@@ -16,6 +16,7 @@ export function AutomationsListPage({
   canRun,
   automationsPage,
   gridQuery,
+  machineTypes,
   workflowHistoryRetention,
   canManageHistoryRetention = false,
   loading = false
@@ -35,6 +36,7 @@ export function AutomationsListPage({
       applications={initialApplications}
       automationsPage={automationsPage}
       gridQuery={gridQuery}
+      machineTypes={machineTypes}
       renderPage={(toolbar, content) => (
         <StandardPage
           gridToolbar

@@ -60,19 +60,20 @@ it('checks management access before either editor read', async () => {
 })
 
 it.each([
+  { on: ['feature.android', 'feature.virtual-machines'], view: false, machineTypes: ['android'] },
   { on: ['feature.android'], machineTypes: ['android'] },
   { on: ['feature.virtual-machines'], machineTypes: ['virtual-machine'] },
   { on: ['feature.android', 'feature.virtual-machines'], machineTypes: ['android', 'virtual-machine'] }
 ])(
-  'gives the types that are on, and AI drafts and the steps of every type with any of them: $on',
-  async ({ on, machineTypes }) => {
+  'gives the types that are on and that the account may use, and AI drafts and the steps of every type with any of them: $on',
+  async ({ on, view = true, machineTypes }) => {
     vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({
       ownerUserId: 'owner',
       isPlatformAdmin: false,
       permissions: {
         'automations:manage': true,
         'automations:run-ai': true,
-        'virtual-machines:view': true,
+        'virtual-machines:view': view,
         'virtual-machines:start': true
       }
     })
@@ -93,6 +94,6 @@ it.each([
     const result = await loadWorkflowEditor()
     if (!result.ok) throw new Error(result.error.message)
     expect(result.data).toMatchObject({ machineTypes, canUseAi: true })
-    expect(result.data.initialCommands).toHaveLength(3)
+    expect(result.data.initialCommands).toHaveLength(view ? 3 : 2)
   }
 )

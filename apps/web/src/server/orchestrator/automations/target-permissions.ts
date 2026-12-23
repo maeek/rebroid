@@ -8,18 +8,13 @@ import {
 import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { hasPermission, type PermissionId } from '@/shared/permissions/permissions'
+import { hasPermission } from '@/shared/permissions/permissions'
+import { workflowTargetPermissions } from '@/shared/permissions/workflows'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 type Permissions = Parameters<typeof hasPermission>[0]
 type CommandNeeds = Pick<AutomationCommand, 'uses' | 'needs'>
-
-/** What every run on this kind of target needs, whatever its steps do. */
-const targetPermissions: Record<WorkflowTargetKind, readonly PermissionId[]> = {
-  device: [],
-  'virtual-machine': ['virtual-machines:view']
-}
 
 const targetNouns: Record<WorkflowTargetKind, string> = {
   device: 'a device',
@@ -52,7 +47,7 @@ export const mayRunOnKind = (
   kind: WorkflowTargetKind,
   { needs }: Pick<CommandNeeds, 'needs'>
 ) => {
-  const required = [...targetPermissions[kind]]
+  const required = [...workflowTargetPermissions[kind]]
   for (const need of needs) {
     if (!isOffered(kind, need)) return false
     const permission = targetCapabilityPermissions[kind][need]

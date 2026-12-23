@@ -2,9 +2,12 @@ import { isValidElement } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { AutomationEditorPageEntry } from '@/features/automations/pages/automation-editor/page-entry'
 import { NewWorkflowTypeEntry } from '@/features/automations/pages/automation-editor/type-entry'
+import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import CreateAutomationRoute from './page'
+import type { PermissionMap } from '@/shared/permissions/permissions'
 
+vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/features', () => ({ requireFeature: vi.fn(), loadFeatureFlags: vi.fn() }))
 vi.mock('@/features/automations/pages/automation-editor/page-entry', () => ({ AutomationEditorPageEntry: () => null }))
 vi.mock('@/features/automations/pages/automation-editor/type-entry', () => ({ NewWorkflowTypeEntry: () => null }))
@@ -19,7 +22,13 @@ const open = async (on: string[], query: Record<string, string | string[]> = {})
 }
 const both = ['feature.android', 'feature.virtual-machines']
 
-beforeEach(() => vi.resetAllMocks())
+const signIn = (permissions: PermissionMap) =>
+  vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ permissions })
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  signIn({ 'virtual-machines:view': true })
+})
 
 it.each([
   { on: ['feature.android'], type: 'android' },
@@ -39,4 +48,11 @@ it('asks for the type while there are several, and for one that is not offered',
     type: AutomationEditorPageEntry,
     props: { newType: 'virtual-machine' }
   })
+})
+
+it('asks nothing of an account that cannot use virtual machines', async () => {
+  signIn({ 'automations:manage': true })
+  const editor = { type: AutomationEditorPageEntry, props: { newType: 'android' } }
+  expect(await open(both)).toEqual(editor)
+  expect(await open(both, { type: 'virtual-machine' })).toEqual(editor)
 })

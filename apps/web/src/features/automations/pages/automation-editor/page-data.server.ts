@@ -8,11 +8,9 @@ import {
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
-import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { loadWorkflowTypes } from '@/server/orchestrator/automations/workflow-types'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
-import { isFeatureEffective } from '@/shared/model/features/feature-availability'
-import { availableTypes } from '@/shared/model/workflows/workflow-machine'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import {
@@ -97,9 +95,9 @@ export const loadWorkflowEditor = (id?: string) =>
     async () => {
       const user = await requireAutomationUser('automations:manage')
       const initialAutomation = id === undefined ? null : await getWorkflow(user.ownerUserId, id)
-      const [commands, manifest, starts] = await Promise.all([
+      const [commands, machineTypes, starts] = await Promise.all([
         listPermittedAutomationCommands(user),
-        loadFeatureFlags(),
+        loadWorkflowTypes(user.permissions),
         initialAutomation
           ? runSafeAction(() => loadWorkflowStarts(user, initialAutomation), {
               logLabel: 'Load workflow triggers and latest run'
@@ -111,7 +109,7 @@ export const loadWorkflowEditor = (id?: string) =>
         starts,
         canRun: hasPermission(user.permissions, 'automations:run'),
         initialCommands: commands,
-        machineTypes: availableTypes(feature => isFeatureEffective(manifest, feature)),
+        machineTypes,
         draftOwnerUserId: id === undefined ? user.ownerUserId : undefined,
         canUseAi: hasPermission(user.permissions, 'automations:run-ai'),
         canManageAi: user.isPlatformAdmin

@@ -4,8 +4,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { availableTypes, newWorkflowType } from '@/shared/model/workflows/workflow-machine'
+import { newWorkflowType, type AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
 import { AutomationEditorActions } from './editor/automation-editor-actions'
 import { defaultForm } from './editor/builder-utils'
 import { WorkflowEditorWorkspace } from './editor/workflow-editor-workspace'
@@ -16,8 +15,10 @@ import { AutomationTracesPage } from './traces/automation-traces-page'
 import { AutomationTriggersPage } from './triggers/automation-triggers-page'
 
 export const AutomationsListPageSkeleton = ({
+  machineTypes = ['android'],
   canManageHistoryRetention = false
 }: {
+  machineTypes?: readonly AvailableMachineType[]
   canManageHistoryRetention?: boolean
 }) => {
   const q = useSearchParams()?.get('q')?.trim() || undefined
@@ -27,6 +28,7 @@ export const AutomationsListPageSkeleton = ({
       initialApplications={[]}
       automationsPage={{ items: [], total: 0, page: 1, pageSize: 20, facets: { tags: [], targetDeviceIds: [] } }}
       gridQuery={{ q }}
+      machineTypes={machineTypes}
       canManageHistoryRetention={canManageHistoryRetention}
       loading
     />
@@ -51,10 +53,8 @@ export const AutomationTriggersPageSkeleton = () => {
 const noop = () => undefined
 
 /** The cards while the type has to be asked, else the editor. */
-export const AutomationCreatePageSkeleton = () => {
-  const { isFeatureEnabled } = useFeatureFlags()
+export const AutomationCreatePageSkeleton = ({ types }: { types: readonly AvailableMachineType[] }) => {
   const requested = useSearchParams()?.get('type')
-  const types = availableTypes(isFeatureEnabled)
   if (newWorkflowType(types, requested)) return <AutomationEditorPageSkeleton creating />
   return (
     <WorkflowTypeChooser

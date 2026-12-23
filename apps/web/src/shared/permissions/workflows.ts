@@ -1,7 +1,14 @@
-import { hasPermission, type PermissionMap } from './permissions'
+import { hasPermission, type PermissionId, type PermissionMap } from './permissions'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
 type IsFeatureEnabled = (key: FeatureFlagKey) => boolean
+
+/** What a workflow on this kind of target needs, whatever its steps do. */
+export const workflowTargetPermissions: Readonly<Record<WorkflowTargetKind, readonly PermissionId[]>> = {
+  device: [],
+  'virtual-machine': ['virtual-machines:view']
+}
 
 /** Active runs, step trials and their traces need both running and managing workflows. */
 export const canInspectWorkflowRuns = (permissions: PermissionMap) =>

@@ -3,11 +3,10 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { deleteAutomationsAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
-import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { previewWorkflow, previewWorkflowGridRow } from '@/shared/testing/automation-preview'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { AutomationsTable } from './automations-table'
-import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
+import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
 
 const refresh = vi.fn()
 
@@ -23,36 +22,33 @@ vi.mock('@/server/orchestrator/automations/automation-management-actions', () =>
 }))
 
 const rows = ['Backup', 'Cleanup'].map(name => ({ ...previewWorkflowGridRow, id: name.toLowerCase(), name }))
-const both = ['feature.android', 'feature.virtual-machines']
+const both: AvailableMachineType[] = ['android', 'virtual-machine']
 
-const renderTable = (on: string[], items = rows) =>
+const renderTable = (machineTypes: AvailableMachineType[], items = rows) =>
   render(
-    <FeatureFlagsProvider
-      manifest={{ features: on.map(key => ({ key, effective: true })) } as unknown as FeatureFlagManifest}
-    >
-      <AutomationsTable
-        applications={[]}
-        automationsPage={{
-          items,
-          total: items.length,
-          page: 1,
-          pageSize: 20,
-          facets: { tags: [], targetDeviceIds: [] }
-        }}
-        gridQuery={{}}
-        renderPage={(toolbar, content) => (
-          <>
-            {toolbar}
-            {content}
-          </>
-        )}
-      />
-    </FeatureFlagsProvider>,
+    <AutomationsTable
+      applications={[]}
+      automationsPage={{
+        items,
+        total: items.length,
+        page: 1,
+        pageSize: 20,
+        facets: { tags: [], targetDeviceIds: [] }
+      }}
+      gridQuery={{}}
+      machineTypes={machineTypes}
+      renderPage={(toolbar, content) => (
+        <>
+          {toolbar}
+          {content}
+        </>
+      )}
+    />,
     { wrapper: QueryClientWrapper }
   )
 
 const deleteBoth = async () => {
-  renderTable(['feature.android'])
+  renderTable(['android'])
   for (const name of [/Backup/, /Cleanup/]) {
     fireEvent.click(within(screen.getByRole('row', { name })).getByRole('checkbox'))
   }
@@ -100,8 +96,8 @@ it('shows the type once there is more than one to tell apart', () => {
     ...rows[1],
     machineInputs: [{ key: 'machine', type: 'virtual-machine' as const }]
   }
-  const types = (on: string[], items = rows) => {
-    const { unmount } = renderTable(on, items)
+  const types = (machineTypes: AvailableMachineType[], items = rows) => {
+    const { unmount } = renderTable(machineTypes, items)
     const headers = screen.getAllByRole('columnheader').map(header => header.textContent)
     const column = headers.indexOf('Type')
     const found =
@@ -114,8 +110,8 @@ it('shows the type once there is more than one to tell apart', () => {
     unmount()
     return found && { after: headers[column - 1], found }
   }
-  expect(types(['feature.android'])).toBeNull()
+  expect(types(['android'])).toBeNull()
   expect(types(both)).toEqual({ after: expect.stringMatching(/^Workflow/) as unknown, found: ['Android', 'Android'] })
-  expect(types(['feature.android'], [rows[0], machineRow])?.found).toEqual(['Android', 'Virtual machine'])
-  expect(types(['feature.virtual-machines'], [machineRow])).toBeNull()
+  expect(types(['android'], [rows[0], machineRow])?.found).toEqual(['Android', 'Virtual machine'])
+  expect(types(['virtual-machine'], [machineRow])).toBeNull()
 })

@@ -1,7 +1,13 @@
-import { getCurrentUser } from '@/server/auth/authorization'
+import { loadWorkflowTypes } from '@/server/orchestrator/automations/workflow-types'
+import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { AutomationsListPageSkeleton } from '../../automations-page/automation-page-skeletons'
 
 export async function AutomationsListPageLoading() {
-  const user = await getCurrentUser()
-  return <AutomationsListPageSkeleton canManageHistoryRetention={user.isPlatformAdmin} />
+  const user = await getCurrentUserContext()
+  return (
+    <AutomationsListPageSkeleton
+      machineTypes={await loadWorkflowTypes(user.permissions)}
+      canManageHistoryRetention={user.isPlatformAdmin}
+    />
+  )
 }

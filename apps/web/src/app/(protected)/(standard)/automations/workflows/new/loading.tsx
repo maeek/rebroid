@@ -1,1 +1,1 @@
-export { AutomationCreatePageSkeleton as default } from '@/features/automations/automations-page/automation-page-skeletons'
+export { AutomationCreatePageLoading as default } from '@/features/automations/pages/automation-editor/page-loading'

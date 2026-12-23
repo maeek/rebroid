@@ -12,8 +12,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteAutomationsAction } from '@/server/orchestrator/automations/automation-management-actions'
-import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { availableTypes, workflowMachineType } from '@/shared/model/workflows/workflow-machine'
+import { workflowMachineType, type AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { workflowMachineHref } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -60,6 +59,7 @@ export function AutomationsTable({
   canRun = false,
   automationsPage,
   gridQuery: committedQuery,
+  machineTypes,
   loading = false
 }: {
   renderPage: DataGridPageLayout
@@ -68,10 +68,10 @@ export function AutomationsTable({
   applications: WorkflowMachine[]
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
+  machineTypes: readonly AvailableMachineType[]
 }) {
   const t = useTranslations('automationWorkflows.list')
   const typeName = useTranslations('sharedUi.machineType')
-  const { isFeatureEnabled } = useFeatureFlags()
   const failureText = useFailureText()
   const router = useRouter()
   const pages = useAutomationGridPages({
@@ -125,7 +125,7 @@ export function AutomationsTable({
     }
   }
 
-  const [type, ...otherTypes] = availableTypes(isFeatureEnabled)
+  const [type, ...otherTypes] = machineTypes
   const showType = otherTypes.length > 0 || pages.rows.some(row => workflowMachineType(row) !== type)
   const columns = useMemo<DataGridColumnDef<AutomationGridRow>[]>(() => {
     const typeOf = (row: AutomationGridRow) => typeName('name', { type: workflowMachineType(row) })

@@ -99,7 +99,7 @@ Reviewers with the relevant permissions can inspect every APK, delete unused fil
 
 ![Visual editor showing a workflow’s step sequence and the settings for one step](images/workflow-editor.webp)
 
-1. Open **Workflows → New workflow** and choose what it runs on: Android or a virtual machine. With only one of them turned on, the editor opens at once.
+1. Open **Workflows → New workflow** and choose what it runs on: Android or a virtual machine. With only one of them turned on and available to your account, the editor opens at once.
 2. In **Visual editor**, pick steps from the step library, or search it. The library shows the steps that work on the workflow's type. Select a step to configure it; drag to reorder. Switch to **YAML** to edit the same workflow as text.
 3. Choose **Test draft** (or **Run…** when everything is saved) and pick a machine. The run uses your unsaved changes without saving them, and the editor stays open. On a desktop, a virtual device opens in the mini player.
 

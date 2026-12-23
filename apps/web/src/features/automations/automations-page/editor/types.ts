@@ -23,6 +23,8 @@ export interface AutomationsListPageProps {
   initialApplications: WorkflowMachine[]
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
+  /** The types the account can give a workflow. */
+  machineTypes: readonly AvailableMachineType[]
   workflowHistoryRetention?: ActionResult<WorkflowHistoryRetention> | null
   canRun?: boolean
   canManageHistoryRetention?: boolean

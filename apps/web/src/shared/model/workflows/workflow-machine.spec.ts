@@ -24,8 +24,13 @@ it('never takes a virtual machine for a device with the same id', () => {
 })
 
 it('offers Android with either of its features, and when nothing is on', () => {
-  const on = (...keys: string[]) => availableTypes(key => keys.includes(key))
+  const on = (...keys: string[]) => availableTypes({ 'virtual-machines:view': true }, key => keys.includes(key))
   expect(on('feature.external-devices', 'feature.virtual-machines')).toEqual(['android', 'virtual-machine'])
   expect(on('feature.virtual-machines')).toEqual(['virtual-machine'])
   expect(on()).toEqual(['android'])
+})
+
+it('offers virtual machines only to an account that may see them', () => {
+  expect(availableTypes({ 'automations:manage': true }, () => true)).toEqual(['android'])
+  expect(availableTypes({ 'automations:manage': true }, key => key === 'feature.virtual-machines')).toEqual(['android'])
 })

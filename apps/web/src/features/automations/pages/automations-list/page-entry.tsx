@@ -14,7 +14,7 @@ const AutomationsListPageContent = async ({ searchParams }: { searchParams?: Pro
         requestId={result.requestId}
       />
     )
-  const { applications, automationsPage, gridQuery, workflowHistoryRetention } = result.data
+  const { applications, automationsPage, gridQuery, machineTypes, workflowHistoryRetention } = result.data
 
   return (
     <AutomationsListPage
@@ -22,6 +22,7 @@ const AutomationsListPageContent = async ({ searchParams }: { searchParams?: Pro
       initialApplications={applications}
       automationsPage={automationsPage}
       gridQuery={gridQuery}
+      machineTypes={machineTypes}
       workflowHistoryRetention={workflowHistoryRetention}
     />
   )

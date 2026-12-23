@@ -5,7 +5,7 @@ import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { withIntl } from '@/test/intl-provider'
 import { AutomationCreatePageSkeleton } from '../automation-page-skeletons'
 import { WorkflowTypeChooser } from './workflow-type-chooser'
-import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
+import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
 
 const query = vi.hoisted(() => ({ value: '' }))
 vi.mock('next/navigation', () => ({
@@ -32,13 +32,12 @@ it('loads as the cards only while the type has to be asked', () => {
       disconnect() {}
     }
   )
-  const asks = (on: string[] | null, search = '') => {
+  const asks = (types: AvailableMachineType[], search = '') => {
     query.value = search
-    const manifest = on && ({ features: on.map(key => ({ key, effective: true })) } as unknown as FeatureFlagManifest)
     const { unmount } = render(
       <QueryClientWrapper>
-        <FeatureFlagsProvider manifest={manifest}>
-          <AutomationCreatePageSkeleton />
+        <FeatureFlagsProvider manifest={null}>
+          <AutomationCreatePageSkeleton types={types} />
         </FeatureFlagsProvider>
       </QueryClientWrapper>
     )
@@ -46,11 +45,10 @@ it('loads as the cards only while the type has to be asked', () => {
     unmount()
     return asked
   }
-  const both = ['feature.android', 'feature.virtual-machines']
+  const both: AvailableMachineType[] = ['android', 'virtual-machine']
   expect(asks(both)).toBe(true)
   expect(asks(both, 'type=docker')).toBe(true)
   expect(asks(both, 'type=virtual-machine')).toBe(false)
-  expect(asks(['feature.android'])).toBe(false)
-  expect(asks(null)).toBe(false)
+  expect(asks(['android'])).toBe(false)
   vi.unstubAllGlobals()
 })

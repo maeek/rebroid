@@ -1,5 +1,11 @@
-import { availableMachineTypes, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import {
+  availableMachineTypes,
+  machineTypeTargets,
+  type WorkflowMachineType
+} from '@rebroid/core/automation/machine-types'
 import { machineKinds, type MachineKindId } from '@/shared/model/machines/machine-kinds'
+import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
+import { workflowTargetPermissions } from '@/shared/permissions/workflows'
 import type { AutomationRun, WorkflowMachine, WorkflowMachineRef } from '@/shared/contracts/automation'
 import type { FeatureCheck } from '@/shared/navigation/area'
 
@@ -44,10 +50,15 @@ export const workflowMachineKinds: Record<
   'virtual-machine': { listed: 'virtual-machine', type: 'virtual-machine' }
 }
 
-/** The types a workflow can have here: those with a kind of machine that is on. Android when none is. */
-export const availableTypes = (enabled: FeatureCheck): AvailableMachineType[] => {
+const mayUseType = (permissions: PermissionMap, type: AvailableMachineType) => {
+  const kind = machineTypeTargets[type]
+  return kind !== null && workflowTargetPermissions[kind].every(permission => hasPermission(permissions, permission))
+}
+
+/** The types an account can give a workflow: with a kind of machine that is on and that it may use. Android when none is. */
+export const availableTypes = (permissions: PermissionMap, enabled: FeatureCheck): AvailableMachineType[] => {
   const types = Object.values(workflowMachineKinds)
-    .filter(({ listed }) => enabled(machineKinds[listed].feature))
+    .filter(({ listed, type }) => enabled(machineKinds[listed].feature) && mayUseType(permissions, type))
     .map(({ type }) => type)
   return types.length ? [...new Set(types)] : ['android']
 }
