@@ -45,8 +45,8 @@ const gridStatus = (kind: GridKind) => {
   return `CASE ${enqueueFailure}
     WHEN run.id IS NULL THEN '${AutomationLastStatus.NeverRun}'
     WHEN run.status = '${AutomationRunStatus.Success}' THEN '${AutomationLastStatus.Success}'
-    WHEN run.status IN ('${AutomationRunStatus.Failed}', '${AutomationRunStatus.Canceled}')
-      THEN '${AutomationLastStatus.Failed}'
+    WHEN run.status = '${AutomationRunStatus.Failed}' THEN '${AutomationLastStatus.Failed}'
+    WHEN run.status = '${AutomationRunStatus.Canceled}' THEN '${AutomationLastStatus.Canceled}'
     ELSE '${AutomationLastStatus.Running}' END`;
 };
 

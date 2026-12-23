@@ -5781,6 +5781,7 @@
                 "never_run",
                 "success",
                 "failed",
+                "canceled",
                 "running"
               ]
             }
@@ -6459,6 +6460,7 @@
                 "never_run",
                 "success",
                 "failed",
+                "canceled",
                 "running"
               ]
             }
@@ -24214,6 +24216,7 @@
               "never_run",
               "success",
               "failed",
+              "canceled",
               "running"
             ]
           },
@@ -24512,6 +24515,7 @@
               "never_run",
               "success",
               "failed",
+              "canceled",
               "running"
             ]
           },
@@ -25225,6 +25229,7 @@
               "never_run",
               "success",
               "failed",
+              "canceled",
               "running"
             ]
           },

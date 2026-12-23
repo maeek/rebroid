@@ -24,7 +24,7 @@ type FilterProps = {
   onUpdateGrid: (patch: Partial<AutomationTriggersGridQuery>) => void
 }
 
-const lastResultValues = ['never_run', 'running', 'success', 'failed'] as const
+const lastResultValues = ['never_run', 'running', 'success', 'failed', 'canceled'] as const
 const lastRunValues = ['never', '7d', '30d', '90d'] as const
 
 /** The label of a last-result filter value; an unknown value reads as received. */

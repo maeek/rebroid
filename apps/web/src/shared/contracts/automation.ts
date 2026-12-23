@@ -4,7 +4,7 @@ import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types
 import type { ContainerTargetRef, VirtualMachineTargetRef, WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
-export type AutomationLastStatus = 'never_run' | 'success' | 'failed' | 'running'
+export type AutomationLastStatus = 'never_run' | 'success' | 'failed' | 'canceled' | 'running'
 export type AutomationRunStatus = 'queued' | 'running' | 'success' | 'failed' | 'canceled'
 export type AutomationRunTrigger = 'api' | 'manual' | 'schedule' | 'webhook'
 type AutomationTriggerType = 'schedule'

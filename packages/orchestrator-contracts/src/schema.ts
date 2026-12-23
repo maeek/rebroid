@@ -6402,7 +6402,7 @@ export interface components {
             lastRunAt: string | null;
             lastRunId: string | null;
             /** @enum {string} */
-            lastStatus: "never_run" | "success" | "failed" | "running";
+            lastStatus: "never_run" | "success" | "failed" | "canceled" | "running";
             lastError: string | null;
             createdAt: string;
             updatedAt: string;
@@ -6471,7 +6471,7 @@ export interface components {
             lastRunAt: string | null;
             lastRunId: string | null;
             /** @enum {string} */
-            lastStatus: "never_run" | "success" | "failed" | "running";
+            lastStatus: "never_run" | "success" | "failed" | "canceled" | "running";
             lastError: string | null;
             createdAt: string;
             updatedAt: string;
@@ -6655,7 +6655,7 @@ export interface components {
             lastSkippedAt?: string;
             nextRunAt: string | null;
             /** @enum {string} */
-            lastStatus: "never_run" | "success" | "failed" | "running";
+            lastStatus: "never_run" | "success" | "failed" | "canceled" | "running";
             lastError: string | null;
             createdAt: string;
             updatedAt: string;
@@ -13219,7 +13219,7 @@ export interface operations {
                 targetDeviceId?: string;
                 /** @description The libvirt host of the virtual machine whose UUID is in targetDeviceId, or container-engine for the container it names. */
                 targetHostId?: string;
-                status?: "never_run" | "success" | "failed" | "running";
+                status?: "never_run" | "success" | "failed" | "canceled" | "running";
                 lastRun?: "all" | "never" | "7d" | "30d" | "90d";
                 sort?: string;
             };
@@ -13569,7 +13569,7 @@ export interface operations {
                 targetDeviceId?: string;
                 /** @description The libvirt host of the virtual machine whose UUID is in targetDeviceId, or container-engine for the container it names. */
                 targetHostId?: string;
-                status?: "never_run" | "success" | "failed" | "running";
+                status?: "never_run" | "success" | "failed" | "canceled" | "running";
                 lastRun?: "all" | "never" | "7d" | "30d" | "90d";
                 sort?: string;
                 enabled?: "true" | "false";

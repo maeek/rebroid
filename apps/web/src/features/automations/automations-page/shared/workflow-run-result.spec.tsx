@@ -52,6 +52,24 @@ describe('WorkflowRunResult', () => {
     expect(screen.getByRole('link', { name: 'Pokaż błąd' })).toBeVisible()
   })
 
+  it.each([
+    ['en', 'Canceled'],
+    ['pl', 'Anulowano']
+  ] as const)('shows a canceled run as canceled, without a failure to open, in %s', (locale, label) => {
+    renderWithLocale(
+      <WorkflowRunResult
+        status='canceled'
+        at='2026-11-08T09:00:00Z'
+        error={null}
+        workflowId='example'
+        runId='canceled-run'
+      />,
+      locale
+    )
+    expect(screen.getByText(label)).toBeVisible()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
   it('says why a schedule started no run, and shows an unknown reason as received', () => {
     const skipped = (error: string) => (
       <WorkflowRunResult
