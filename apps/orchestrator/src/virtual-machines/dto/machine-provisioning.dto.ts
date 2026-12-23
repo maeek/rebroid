@@ -15,8 +15,11 @@ import {
   osPresetIds,
   videoModels,
 } from '@rebroid/core/virtual-machines/provisioning';
+import type {
+  StoragePool,
+  Volume,
+} from '@rebroid/core/virtual-machines/storage';
 import { HostReadStatusDto } from './host-read-status.dto';
-import { StoragePoolDto, VolumeDto } from './host-inventory.dto';
 
 export class VolumeRefDto {
   @ApiProperty({ format: 'uuid' }) poolUuid!: string;
@@ -155,17 +158,17 @@ export class CreationOptionsDto {
   capabilities!: ProvisioningCapabilitiesDto;
   @ApiProperty({ type: OsPresetDto, isArray: true }) presets!: OsPresetDto[];
   @ApiProperty({
-    type: StoragePoolDto,
-    isArray: true,
+    type: 'array',
+    items: { $ref: '#/components/schemas/StoragePoolDto' },
     description: 'The running pools.',
   })
-  pools!: StoragePoolDto[];
+  pools!: StoragePool[];
   @ApiProperty({
-    type: VolumeDto,
-    isArray: true,
+    type: 'array',
+    items: { $ref: '#/components/schemas/VolumeDto' },
     description: 'The volumes of the running pools.',
   })
-  volumes!: VolumeDto[];
+  volumes!: Volume[];
   @ApiProperty({
     type: 'array',
     items: { $ref: '#/components/schemas/NetworkDto' },

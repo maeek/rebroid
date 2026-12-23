@@ -1,16 +1,15 @@
+import {
+  blockJobResponseSchema,
+  filesystemCountSchema,
+  machineCheckpointSchema,
+  machineStorageSchema
+} from '@rebroid/core/virtual-machines/storage'
+import { machineTuningSchema, machineTuningUpdateResponseSchema } from '@rebroid/core/virtual-machines/tuning'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, jsonRequestVoid, OrchestratorRequestError, requestVoid } from '../request'
 import { virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
-import {
-  blockJobResponseSchema,
-  filesystemCountSchema,
-  machineCheckpointSchema,
-  machineStorageSchema,
-  machineTuningSchema,
-  machineTuningUpdateSchema
-} from './machine-tuning-storage-schemas'
 import type {
   VirtualMachineBackupRequest,
   VirtualMachineBlockJobRequest,
@@ -42,7 +41,7 @@ export const machineTuningStorageClient = {
         `${machinePath(hostId, uuid)}/tuning`,
         'PATCH',
         change,
-        machineTuningUpdateSchema,
+        machineTuningUpdateResponseSchema,
         headers(caller)
       )
     } catch (error) {

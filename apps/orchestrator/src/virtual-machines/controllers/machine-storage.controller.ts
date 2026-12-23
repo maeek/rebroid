@@ -12,6 +12,7 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  ApiCreatedResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -20,12 +21,20 @@ import {
 import {
   type BeginBackup,
   beginBackupSchema,
+  type BlockJobResponse,
+  blockJobResponseSchema,
   type BlockJobSpeed,
   blockJobSpeedSchema,
   type CreateCheckpoint,
   createCheckpointSchema,
+  type FilesystemCount,
+  filesystemCountSchema,
   type Filesystems,
   filesystemsSchema,
+  type MachineCheckpoint,
+  machineCheckpointSchema,
+  type MachineStorage,
+  machineStorageSchema,
   type ResizeDisk,
   resizeDiskSchema,
   type StartBlockJob,
@@ -39,14 +48,9 @@ import {
 } from '@rebroid/libvirt-adapter/contracts';
 import { errorBody } from '../../common/errors/error-body';
 import {
-  BlockJobResponseDto,
-  FilesystemCountDto,
-  MachineCheckpointDto,
-  MachineStorageDto,
   backupRequestOf,
   blockJobRequestOf,
   checkpointRequestOf,
-  machineStorageDto,
 } from '../dto/machine-storage.dto';
 import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
@@ -83,12 +87,12 @@ export class MachineStorageController {
     summary:
       'The machine’s disks with sizes, backing chains and block jobs, its checkpoints, and its running domain job and backup. Disk sources include host paths. Administrators only.',
   })
-  @ApiOkResponse({ type: MachineStorageDto })
+  @ApiOkResponse({ standardSchema: machineStorageSchema })
   async read(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-  ): Promise<MachineStorageDto> {
-    return machineStorageDto(await this.storage.read(caller, ref));
+  ): Promise<MachineStorage> {
+    return this.storage.read(caller, ref);
   }
 
   @Post('disks/:target/resize')
@@ -118,13 +122,13 @@ export class MachineStorageController {
     summary:
       'Starts a block job on a running machine’s disk: pull, rebase, commit or copy. Answers with its first progress. 409 `disk_chain_changed` when `expectedChainRevision` is stale.',
   })
-  @ApiOkResponse({ type: BlockJobResponseDto })
+  @ApiOkResponse({ standardSchema: blockJobResponseSchema })
   async startJob(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Param('target') target: string,
     @Body({ schema: startBlockJobSchema }) dto: StartBlockJob,
-  ): Promise<BlockJobResponseDto> {
+  ): Promise<BlockJobResponse> {
     const request = blockJobRequestOf(dto);
     if ('missing' in request) {
       throw new BadRequestException(
@@ -192,12 +196,12 @@ export class MachineStorageController {
     summary:
       'Creates a checkpoint: libvirt tracks which blocks change from now on, so a later backup can copy only those. Disks must be qcow2.',
   })
-  @ApiOkResponse({ type: MachineCheckpointDto })
+  @ApiCreatedResponse({ standardSchema: machineCheckpointSchema })
   async createCheckpoint(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: createCheckpointSchema }) dto: CreateCheckpoint,
-  ): Promise<MachineCheckpointDto> {
+  ): Promise<MachineCheckpoint> {
     return this.storage.createCheckpoint(
       userContext(caller),
       ref,
@@ -273,12 +277,12 @@ export class MachineStorageController {
     summary:
       'Freezes the guest’s filesystems through the guest agent, so a copy of the disks is consistent. Thaw them soon: a frozen guest blocks every write.',
   })
-  @ApiOkResponse({ type: FilesystemCountDto })
+  @ApiOkResponse({ standardSchema: filesystemCountSchema })
   async freeze(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: filesystemsSchema }) dto: Filesystems,
-  ): Promise<FilesystemCountDto> {
+  ): Promise<FilesystemCount> {
     return {
       count: await this.storage.freezeFilesystems(
         userContext(caller),
@@ -293,12 +297,12 @@ export class MachineStorageController {
   @ApiOperation({
     summary: 'Thaws filesystems frozen through the guest agent.',
   })
-  @ApiOkResponse({ type: FilesystemCountDto })
+  @ApiOkResponse({ standardSchema: filesystemCountSchema })
   async thaw(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: filesystemsSchema }) dto: Filesystems,
-  ): Promise<FilesystemCountDto> {
+  ): Promise<FilesystemCount> {
     return {
       count: await this.storage.thawFilesystems(
         userContext(caller),

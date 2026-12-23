@@ -9,9 +9,9 @@ import {
   osPresetIds,
   videoModels
 } from '@rebroid/core/virtual-machines/provisioning'
+import { storagePoolSchema, volumeSchema } from '@rebroid/core/virtual-machines/storage'
 import { z } from 'zod'
 import { contractObject } from '../response-schema'
-import { storagePoolSchema, volumeSchema } from './schemas'
 import type {
   VirtualMachineCreationOptions,
   VirtualMachineDeleteResult,

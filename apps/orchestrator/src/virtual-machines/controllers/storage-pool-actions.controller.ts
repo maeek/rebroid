@@ -18,11 +18,12 @@ import {
   createDiskVolumeSchema,
   type SetStoragePoolAutostart,
   setStoragePoolAutostartSchema,
+  type StoragePoolActionResponse,
+  storagePoolActionResponseSchema,
 } from '@rebroid/core/virtual-machines/storage';
 import type { StoragePoolRef } from '@rebroid/libvirt-adapter/contracts';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { storagePoolDto } from '../dto/host-inventory.dto';
-import { StoragePoolActionResponseDto } from '../dto/storage-pool-action.dto';
 import {
   type StoragePoolAction,
   type StoragePoolActionResult,
@@ -51,12 +52,12 @@ export class StoragePoolActionsController {
       'Activates or deactivates a storage pool and returns it read again. Forbidden outside the `all` scope; 404 when the pool does not exist; 409 when the pool’s state does not allow the action.',
   })
   @ApiParam({ name: 'action', enum: storagePoolActions })
-  @ApiOkResponse({ type: StoragePoolActionResponseDto })
+  @ApiOkResponse({ standardSchema: storagePoolActionResponseSchema })
   async act(
     @CallerParam() caller: Caller,
     @StoragePoolRefParam() ref: StoragePoolRef,
     @Param('action') action: string,
-  ): Promise<StoragePoolActionResponseDto> {
+  ): Promise<StoragePoolActionResponse> {
     if (!isPoolAction(action)) throw new NotFoundException();
     return respond(await this.pools.perform(caller, ref, action));
   }
@@ -66,13 +67,13 @@ export class StoragePoolActionsController {
     summary:
       'Turns a storage pool’s autostart on or off and returns the pool read again. Forbidden outside the `all` scope.',
   })
-  @ApiOkResponse({ type: StoragePoolActionResponseDto })
+  @ApiOkResponse({ standardSchema: storagePoolActionResponseSchema })
   async autostart(
     @CallerParam() caller: Caller,
     @StoragePoolRefParam() ref: StoragePoolRef,
     @Body({ schema: setStoragePoolAutostartSchema })
     dto: SetStoragePoolAutostart,
-  ): Promise<StoragePoolActionResponseDto> {
+  ): Promise<StoragePoolActionResponse> {
     return respond(await this.pools.setAutostart(caller, ref, dto.enabled));
   }
 
@@ -123,7 +124,7 @@ export class StoragePoolActionsController {
 const respond = ({
   host,
   pool,
-}: StoragePoolActionResult): StoragePoolActionResponseDto => ({
+}: StoragePoolActionResult): StoragePoolActionResponse => ({
   host: hostReadStatusDto(host),
   pool: storagePoolDto(pool),
 });

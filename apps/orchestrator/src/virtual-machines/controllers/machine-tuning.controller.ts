@@ -1,17 +1,15 @@
 import { Body, Get, Patch } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation } from '@nestjs/swagger';
 import {
+  type MachineTuning,
+  machineTuningSchema,
+  type MachineTuningUpdateResponse,
+  machineTuningUpdateResponseSchema,
   type UpdateMachineTuning,
   updateMachineTuningSchema,
 } from '@rebroid/core/virtual-machines/tuning';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
-import {
-  MachineTuningDto,
-  MachineTuningUpdateResponseDto,
-  machineTuningChangeOf,
-  machineTuningDto,
-  machineTuningUpdateDto,
-} from '../dto/machine-tuning.dto';
+import { machineTuningChangeOf } from '../dto/machine-tuning.dto';
 import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
@@ -31,12 +29,12 @@ export class MachineTuningController {
     summary:
       'Everything that can be tuned on the machine, as it runs (`live`) and as it starts next (`config`), with the host’s CPUs and NUMA cells. Administrators only.',
   })
-  @ApiOkResponse({ type: MachineTuningDto })
+  @ApiOkResponse({ standardSchema: machineTuningSchema })
   async read(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
-  ): Promise<MachineTuningDto> {
-    return machineTuningDto(await this.tuning.read(caller, ref));
+  ): Promise<MachineTuning> {
+    return this.tuning.read(caller, ref);
   }
 
   @Patch()
@@ -44,18 +42,16 @@ export class MachineTuningController {
     summary:
       'Applies tuning changes in one scope, one libvirt call at a time. 422 `definition_invalid` names a refused part in `errors[0].field`; the parts before it stay applied (`applied`). A scope with `live` needs a running machine. Administrators only.',
   })
-  @ApiOkResponse({ type: MachineTuningUpdateResponseDto })
+  @ApiOkResponse({ standardSchema: machineTuningUpdateResponseSchema })
   async update(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Body({ schema: updateMachineTuningSchema }) dto: UpdateMachineTuning,
-  ): Promise<MachineTuningUpdateResponseDto> {
-    return machineTuningUpdateDto(
-      await this.tuning.update(
-        userContext(caller),
-        ref,
-        machineTuningChangeOf(dto),
-      ),
+  ): Promise<MachineTuningUpdateResponse> {
+    return this.tuning.update(
+      userContext(caller),
+      ref,
+      machineTuningChangeOf(dto),
     );
   }
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { request } from "../contracts/schema";
+import { named, request } from "../contracts/schema";
+import { hostReadStatusSchema, inventoryWarningSchema } from "./common";
 import {
   diskJobMaxSpeedMiBs,
   diskTargetPattern,
@@ -11,6 +12,7 @@ import {
   isHostWritePath,
   libvirtNamePattern,
 } from "./limits";
+import { diskDevices, diskSourceSchema } from "./machines";
 
 // ---------- pools and volumes ----------
 
@@ -163,3 +165,208 @@ export const filesystemsSchema = request("FilesystemsDto", {
   }),
 });
 export type Filesystems = z.output<typeof filesystemsSchema>;
+
+// ---------- answers: pools and volumes ----------
+
+export const storagePoolSchema = named("StoragePoolDto", {
+  hostId: z.string(),
+  uuid: z.string(),
+  name: z.string(),
+  state: z.enum([
+    "inactive",
+    "building",
+    "running",
+    "degraded",
+    "inaccessible",
+  ]),
+  autostart: z.boolean(),
+  capacityBytes: z.number(),
+  allocationBytes: z.number(),
+  availableBytes: z.number(),
+  type: z
+    .enum([
+      "dir",
+      "fs",
+      "netfs",
+      "logical",
+      "disk",
+      "iscsi",
+      "iscsi-direct",
+      "scsi",
+      "mpath",
+      "rbd",
+      "gluster",
+      "zfs",
+      "vstorage",
+      "other",
+    ])
+    .nullable(),
+  path: z.string().nullable(),
+  warning: inventoryWarningSchema.optional(),
+});
+export type StoragePool = z.output<typeof storagePoolSchema>;
+
+export const storagePoolListSchema = named("StoragePoolListDto", {
+  host: hostReadStatusSchema,
+  pools: z.array(storagePoolSchema),
+});
+export type StoragePoolList = z.output<typeof storagePoolListSchema>;
+
+export const storagePoolActionResponseSchema = named(
+  "StoragePoolActionResponseDto",
+  {
+    host: hostReadStatusSchema,
+    pool: storagePoolSchema.meta({
+      description: "The pool read again after the action.",
+    }),
+  },
+);
+export type StoragePoolActionResponse = z.output<
+  typeof storagePoolActionResponseSchema
+>;
+
+const nullableNumber = z.number().nullable();
+const nullableString = z.string().nullable();
+
+export const volumeSchema = named("VolumeDto", {
+  hostId: z.string(),
+  poolUuid: z.string(),
+  name: z.string(),
+  format: nullableString,
+  capacityBytes: nullableNumber,
+  allocationBytes: nullableNumber,
+  warning: inventoryWarningSchema.optional(),
+});
+export type Volume = z.output<typeof volumeSchema>;
+
+export const volumeListSchema = named("VolumeListDto", {
+  host: hostReadStatusSchema,
+  poolUuid: z.string(),
+  volumes: z.array(volumeSchema),
+  refreshedAt: nullableString.meta({
+    format: "date-time",
+    description: "When these volumes were read from the host.",
+  }),
+});
+export type VolumeList = z.output<typeof volumeListSchema>;
+
+// ---------- answers: a machine's disks ----------
+
+const blockJobSchema = named("BlockJobDto", {
+  kind: z.enum([
+    "pull",
+    "copy",
+    "commit",
+    "active-commit",
+    "backup",
+    "unknown",
+  ]),
+  current: z.number(),
+  end: z.number(),
+  bandwidthMiBs: z.number(),
+  ready: z.boolean().meta({
+    description: "A copy or active commit waits to be ended with a pivot.",
+  }),
+});
+
+export const blockJobResponseSchema = named("BlockJobResponseDto", {
+  job: blockJobSchema.nullable().meta({
+    description: "Null when the job already ended.",
+  }),
+});
+export type BlockJobResponse = z.output<typeof blockJobResponseSchema>;
+
+export const machineCheckpointSchema = named("MachineCheckpointDto", {
+  name: z.string(),
+  description: nullableString,
+  createdAtMs: nullableNumber,
+  parent: nullableString,
+  disks: z.array(
+    named("CheckpointDiskDto", { target: z.string(), bitmap: nullableString }),
+  ),
+});
+export type MachineCheckpoint = z.output<typeof machineCheckpointSchema>;
+
+/** A machine's disks with their backing chains and block jobs, its checkpoints and its running job. */
+export const machineStorageSchema = named("MachineStorageDto", {
+  disks: z.array(
+    named("MachineStorageDiskDto", {
+      target: z.string(),
+      device: z.enum(diskDevices),
+      bus: nullableString,
+      source: diskSourceSchema.nullable(),
+      format: nullableString,
+      readonly: z.boolean(),
+      capacityBytes: nullableNumber,
+      allocationBytes: nullableNumber,
+      physicalBytes: nullableNumber,
+      backingChain: z.array(
+        named("BackingImageDto", {
+          index: nullableNumber,
+          source: diskSourceSchema,
+          format: nullableString,
+        }),
+      ),
+      chainRevision: z.string().meta({
+        description:
+          "Identifies the disk’s images and their order, for a job that names some of them.",
+      }),
+      job: blockJobSchema.nullable(),
+    }),
+  ),
+  checkpoints: z.array(machineCheckpointSchema).nullable(),
+  job: named("MachineJobStatsDto", {
+    type: z.enum([
+      "none",
+      "bounded",
+      "unbounded",
+      "completed",
+      "failed",
+      "cancelled",
+    ]),
+    operation: z.enum([
+      "unknown",
+      "start",
+      "save",
+      "restore",
+      "migration-in",
+      "migration-out",
+      "snapshot",
+      "snapshot-revert",
+      "dump",
+      "backup",
+      "snapshot-delete",
+    ]),
+    timeElapsedMs: nullableNumber,
+    timeRemainingMs: nullableNumber,
+    dataTotalBytes: nullableNumber,
+    dataProcessedBytes: nullableNumber,
+    dataRemainingBytes: nullableNumber,
+    memoryTotalBytes: nullableNumber,
+    memoryProcessedBytes: nullableNumber,
+    memoryRemainingBytes: nullableNumber,
+    diskTotalBytes: nullableNumber,
+    diskProcessedBytes: nullableNumber,
+    diskRemainingBytes: nullableNumber,
+  }).nullable(),
+  backup: named("MachineBackupDto", {
+    mode: z.enum(["push", "pull", "unknown"]),
+    incremental: nullableString,
+    disks: z.array(
+      named("BackupDiskDto", {
+        target: z.string(),
+        included: z.boolean(),
+        destination: nullableString,
+        format: nullableString,
+      }),
+    ),
+  }).nullable(),
+});
+export type MachineStorage = z.output<typeof machineStorageSchema>;
+
+export const filesystemCountSchema = named("FilesystemCountDto", {
+  count: z.number().meta({
+    description: "How many filesystems the guest agent froze or thawed.",
+  }),
+});
+export type FilesystemCount = z.output<typeof filesystemCountSchema>;

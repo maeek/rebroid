@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accepted, type Change } from "./testing/bodies";
-import { updateMachineTuningSchema } from "./tuning";
+import { accepted, changed, type Change } from "./testing/bodies";
+import { machineTuningSchema, updateMachineTuningSchema } from "./tuning";
 
 const items = (count: number, item: unknown) =>
   Array.from({ length: count }, () => item);
@@ -116,5 +116,61 @@ test("a tuning change refuses names it does not know at every depth", () => {
       "memoryLimits.minGuaranteeKib",
       "disks.0.limits.sizeIopsSec",
     ],
+  );
+});
+
+test("the tuning of a machine that is off is read, with only the numbers it knows", () => {
+  const off = (config: unknown) => ({ live: null, config });
+  const tuning = {
+    running: false,
+    persistent: true,
+    host: { cpuCount: 2, onlineCpus: [0, 1], numaCells: [], hugePages: null },
+    vcpus: off({ current: 1, maximum: 2 }),
+    vcpuPins: off([{ vcpu: 0, cpus: items(5000, 1) }]),
+    vcpuPlacement: null,
+    emulatorPin: off([]),
+    iothreads: off([]),
+    scheduler: { type: "posix", parameters: off({ vcpuQuota: -1 }) },
+    memoryLimits: off({ hardLimitKib: null }),
+    balloon: off(null),
+    memoryStatsPeriod: off(0),
+    numa: off({ mode: null, nodeset: null }),
+    interfaces: [
+      {
+        mac: "m",
+        target: null,
+        bandwidth: off({
+          inbound: { average: 0, peak: 0, burst: 0 },
+          outbound: null,
+        }),
+      },
+    ],
+    disks: [
+      {
+        target: "vda",
+        device: "newer",
+        ioTune: off({ limits: { sizeIopsSec: 0 }, groupName: null }),
+      },
+    ],
+    lifecycle: off({
+      onPoweroff: "destroy",
+      onReboot: null,
+      onCrash: null,
+      onLockfailure: null,
+    }),
+  };
+  assert.deepEqual(machineTuningSchema.parse(tuning), tuning);
+  const newer = "scheduler.parameters.config.newer";
+  assert.deepEqual(
+    machineTuningSchema.parse(changed(tuning, [newer, 1])),
+    tuning,
+  );
+  assert.deepEqual(
+    accepted(machineTuningSchema, tuning, [
+      ["vcpuPlacement", undefined],
+      ["vcpus.live", undefined],
+      ["lifecycle.config.onCrash", "newer"],
+    ]),
+    [],
   );
 });

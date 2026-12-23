@@ -9,11 +9,15 @@ import {
   networkListSchema,
 } from '@rebroid/core/virtual-machines/networks';
 import {
+  type StoragePoolList,
+  storagePoolListSchema,
+  type VolumeList,
+  volumeListSchema,
+} from '@rebroid/core/virtual-machines/storage';
+import {
   networkDto,
   storagePoolDto,
-  StoragePoolListDto,
   volumeDto,
-  VolumeListDto,
 } from '../dto/host-inventory.dto';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { machineHardwareDto } from '../dto/machine.dto';
@@ -60,11 +64,11 @@ export class HostInventoryController {
 
   @Get('storage-pools')
   @ApiOperation({ summary: 'A host’s storage pools.' })
-  @ApiOkResponse({ type: StoragePoolListDto })
+  @ApiOkResponse({ standardSchema: storagePoolListSchema })
   pools(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
-  ): StoragePoolListDto {
+  ): StoragePoolList {
     const { host, pools } = this.model.listStoragePools(caller, hostId);
     return { host: hostReadStatusDto(host), pools: pools.map(storagePoolDto) };
   }
@@ -74,12 +78,12 @@ export class HostInventoryController {
     summary:
       'The volumes of a pool, read from the host on first request and kept current by pool events.',
   })
-  @ApiOkResponse({ type: VolumeListDto })
+  @ApiOkResponse({ standardSchema: volumeListSchema })
   async volumes(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
     @Param('poolUuid') poolUuid: string,
-  ): Promise<VolumeListDto> {
+  ): Promise<VolumeList> {
     const { host, volumes, refreshedAt } = await this.model.listVolumes(
       caller,
       hostId,

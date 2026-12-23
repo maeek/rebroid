@@ -13236,7 +13236,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "",
             "content": {
               "application/json": {
@@ -28784,6 +28784,24 @@
           "interfaces"
         ]
       },
+      "StoragePoolListDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "pools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoragePoolDto"
+            }
+          }
+        },
+        "required": [
+          "host",
+          "pools"
+        ]
+      },
       "StoragePoolDto": {
         "type": "object",
         "properties": {
@@ -28819,6 +28837,7 @@
             "type": "number"
           },
           "type": {
+            "nullable": true,
             "type": "string",
             "enum": [
               "dir",
@@ -28835,15 +28854,18 @@
               "zfs",
               "vstorage",
               "other"
-            ],
-            "nullable": true
+            ]
           },
           "path": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "warning": {
-            "$ref": "#/components/schemas/InventoryWarningDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InventoryWarningDto"
+              }
+            ]
           }
         },
         "required": [
@@ -28857,61 +28879,6 @@
           "availableBytes",
           "type",
           "path"
-        ]
-      },
-      "StoragePoolListDto": {
-        "type": "object",
-        "properties": {
-          "host": {
-            "$ref": "#/components/schemas/HostReadStatusDto"
-          },
-          "pools": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StoragePoolDto"
-            }
-          }
-        },
-        "required": [
-          "host",
-          "pools"
-        ]
-      },
-      "VolumeDto": {
-        "type": "object",
-        "properties": {
-          "hostId": {
-            "type": "string"
-          },
-          "poolUuid": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "format": {
-            "type": "string",
-            "nullable": true
-          },
-          "capacityBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "allocationBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "warning": {
-            "$ref": "#/components/schemas/InventoryWarningDto"
-          }
-        },
-        "required": [
-          "hostId",
-          "poolUuid",
-          "name",
-          "format",
-          "capacityBytes",
-          "allocationBytes"
         ]
       },
       "VolumeListDto": {
@@ -28930,10 +28897,10 @@
             }
           },
           "refreshedAt": {
-            "type": "string",
-            "format": "date-time",
             "nullable": true,
-            "description": "When these volumes were read from the host."
+            "format": "date-time",
+            "description": "When these volumes were read from the host.",
+            "type": "string"
           }
         },
         "required": [
@@ -28941,6 +28908,47 @@
           "poolUuid",
           "volumes",
           "refreshedAt"
+        ]
+      },
+      "VolumeDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "poolUuid": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "format": {
+            "nullable": true,
+            "type": "string"
+          },
+          "capacityBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "allocationBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "warning": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InventoryWarningDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "hostId",
+          "poolUuid",
+          "name",
+          "format",
+          "capacityBytes",
+          "allocationBytes"
         ]
       },
       "CreateNetworkDto": {
@@ -30039,34 +30047,90 @@
           "expiresAt"
         ]
       },
-      "HostNumaCellDto": {
+      "MachineTuningDto": {
         "type": "object",
         "properties": {
-          "cell": {
-            "type": "number"
+          "running": {
+            "type": "boolean"
           },
-          "freeBytes": {
-            "type": "number"
+          "persistent": {
+            "type": "boolean"
+          },
+          "host": {
+            "$ref": "#/components/schemas/HostTuningFactsDto"
+          },
+          "vcpus": {
+            "$ref": "#/components/schemas/VcpuCountsPairDto"
+          },
+          "vcpuPins": {
+            "$ref": "#/components/schemas/VcpuPinsPairDto"
+          },
+          "vcpuPlacement": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VcpuPlacementDto"
+            }
+          },
+          "emulatorPin": {
+            "$ref": "#/components/schemas/CpuSetPairDto"
+          },
+          "iothreads": {
+            "$ref": "#/components/schemas/IothreadPinsPairDto"
+          },
+          "scheduler": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineSchedulerDto"
+              }
+            ]
+          },
+          "memoryLimits": {
+            "$ref": "#/components/schemas/MemoryLimitsPairDto"
+          },
+          "balloon": {
+            "$ref": "#/components/schemas/BalloonPairDto"
+          },
+          "memoryStatsPeriod": {
+            "$ref": "#/components/schemas/NumberPairDto"
+          },
+          "numa": {
+            "$ref": "#/components/schemas/NumaPairDto"
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InterfaceTuningDto"
+            }
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiskTuningDto"
+            }
+          },
+          "lifecycle": {
+            "$ref": "#/components/schemas/LifecyclePairDto"
           }
         },
         "required": [
-          "cell",
-          "freeBytes"
-        ]
-      },
-      "HostHugePagesDto": {
-        "type": "object",
-        "properties": {
-          "sizeKib": {
-            "type": "number"
-          },
-          "freePages": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "sizeKib",
-          "freePages"
+          "running",
+          "persistent",
+          "host",
+          "vcpus",
+          "vcpuPins",
+          "vcpuPlacement",
+          "emulatorPin",
+          "iothreads",
+          "scheduler",
+          "memoryLimits",
+          "balloon",
+          "memoryStatsPeriod",
+          "numa",
+          "interfaces",
+          "disks",
+          "lifecycle"
         ]
       },
       "HostTuningFactsDto": {
@@ -30102,6 +30166,61 @@
           "hugePages"
         ]
       },
+      "HostNumaCellDto": {
+        "type": "object",
+        "properties": {
+          "cell": {
+            "type": "number"
+          },
+          "freeBytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "cell",
+          "freeBytes"
+        ]
+      },
+      "HostHugePagesDto": {
+        "type": "object",
+        "properties": {
+          "sizeKib": {
+            "type": "number"
+          },
+          "freePages": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sizeKib",
+          "freePages"
+        ]
+      },
+      "VcpuCountsPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VcpuCountsDto"
+              }
+            ]
+          },
+          "config": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VcpuCountsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
       "VcpuCountsDto": {
         "type": "object",
         "properties": {
@@ -30115,51 +30234,6 @@
         "required": [
           "current",
           "maximum"
-        ]
-      },
-      "VcpuCountsPairDto": {
-        "type": "object",
-        "properties": {
-          "live": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VcpuCountsDto"
-              }
-            ]
-          },
-          "config": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/VcpuCountsDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "live",
-          "config"
-        ]
-      },
-      "VcpuPinDto": {
-        "type": "object",
-        "properties": {
-          "vcpu": {
-            "type": "number"
-          },
-          "cpus": {
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          }
-        },
-        "required": [
-          "vcpu",
-          "cpus"
         ]
       },
       "VcpuPinsPairDto": {
@@ -30185,6 +30259,24 @@
           "config"
         ]
       },
+      "VcpuPinDto": {
+        "type": "object",
+        "properties": {
+          "vcpu": {
+            "type": "number"
+          },
+          "cpus": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "vcpu",
+          "cpus"
+        ]
+      },
       "VcpuPlacementDto": {
         "type": "object",
         "properties": {
@@ -30201,8 +30293,8 @@
             ]
           },
           "cpu": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "cpuTimeNs": {
             "type": "number"
@@ -30238,24 +30330,6 @@
           "config"
         ]
       },
-      "IothreadPinDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number"
-          },
-          "cpus": {
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "cpus"
-        ]
-      },
       "IothreadPinsPairDto": {
         "type": "object",
         "properties": {
@@ -30279,79 +30353,22 @@
           "config"
         ]
       },
-      "SchedulerPairDto": {
+      "IothreadPinDto": {
         "type": "object",
         "properties": {
-          "live": {
-            "type": "object",
-            "properties": {
-              "cpuShares": {
-                "type": "integer"
-              },
-              "vcpuPeriod": {
-                "type": "integer"
-              },
-              "vcpuQuota": {
-                "type": "integer"
-              },
-              "emulatorPeriod": {
-                "type": "integer"
-              },
-              "emulatorQuota": {
-                "type": "integer"
-              },
-              "globalPeriod": {
-                "type": "integer"
-              },
-              "globalQuota": {
-                "type": "integer"
-              },
-              "iothreadPeriod": {
-                "type": "integer"
-              },
-              "iothreadQuota": {
-                "type": "integer"
-              }
-            },
-            "nullable": true
+          "id": {
+            "type": "number"
           },
-          "config": {
-            "type": "object",
-            "properties": {
-              "cpuShares": {
-                "type": "integer"
-              },
-              "vcpuPeriod": {
-                "type": "integer"
-              },
-              "vcpuQuota": {
-                "type": "integer"
-              },
-              "emulatorPeriod": {
-                "type": "integer"
-              },
-              "emulatorQuota": {
-                "type": "integer"
-              },
-              "globalPeriod": {
-                "type": "integer"
-              },
-              "globalQuota": {
-                "type": "integer"
-              },
-              "iothreadPeriod": {
-                "type": "integer"
-              },
-              "iothreadQuota": {
-                "type": "integer"
-              }
-            },
-            "nullable": true
+          "cpus": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
           }
         },
         "required": [
-          "live",
-          "config"
+          "id",
+          "cpus"
         ]
       },
       "MachineSchedulerDto": {
@@ -30369,52 +30386,152 @@
           "parameters"
         ]
       },
+      "SchedulerPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "cpuShares": {
+                "type": "integer"
+              },
+              "vcpuPeriod": {
+                "type": "integer"
+              },
+              "vcpuQuota": {
+                "type": "integer"
+              },
+              "emulatorPeriod": {
+                "type": "integer"
+              },
+              "emulatorQuota": {
+                "type": "integer"
+              },
+              "globalPeriod": {
+                "type": "integer"
+              },
+              "globalQuota": {
+                "type": "integer"
+              },
+              "iothreadPeriod": {
+                "type": "integer"
+              },
+              "iothreadQuota": {
+                "type": "integer"
+              }
+            }
+          },
+          "config": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "cpuShares": {
+                "type": "integer"
+              },
+              "vcpuPeriod": {
+                "type": "integer"
+              },
+              "vcpuQuota": {
+                "type": "integer"
+              },
+              "emulatorPeriod": {
+                "type": "integer"
+              },
+              "emulatorQuota": {
+                "type": "integer"
+              },
+              "globalPeriod": {
+                "type": "integer"
+              },
+              "globalQuota": {
+                "type": "integer"
+              },
+              "iothreadPeriod": {
+                "type": "integer"
+              },
+              "iothreadQuota": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
       "MemoryLimitsPairDto": {
         "type": "object",
         "properties": {
           "live": {
+            "nullable": true,
             "type": "object",
             "properties": {
               "hardLimitKib": {
-                "type": "integer",
-                "nullable": true
+                "nullable": true,
+                "type": "integer"
               },
               "softLimitKib": {
-                "type": "integer",
-                "nullable": true
+                "nullable": true,
+                "type": "integer"
               },
               "swapHardLimitKib": {
-                "type": "integer",
-                "nullable": true
+                "nullable": true,
+                "type": "integer"
               },
               "minGuaranteeKib": {
-                "type": "integer",
-                "nullable": true
+                "nullable": true,
+                "type": "integer"
               }
-            },
-            "nullable": true
+            }
           },
           "config": {
+            "nullable": true,
             "type": "object",
             "properties": {
               "hardLimitKib": {
-                "type": "integer",
-                "nullable": true
+                "nullable": true,
+                "type": "integer"
               },
               "softLimitKib": {
-                "type": "integer",
-                "nullable": true
+                "nullable": true,
+                "type": "integer"
               },
               "swapHardLimitKib": {
-                "type": "integer",
-                "nullable": true
+                "nullable": true,
+                "type": "integer"
               },
               "minGuaranteeKib": {
-                "type": "integer",
-                "nullable": true
+                "nullable": true,
+                "type": "integer"
               }
-            },
-            "nullable": true
+            }
+          }
+        },
+        "required": [
+          "live",
+          "config"
+        ]
+      },
+      "BalloonPairDto": {
+        "type": "object",
+        "properties": {
+          "live": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BalloonMemoryDto"
+              }
+            ]
+          },
+          "config": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BalloonMemoryDto"
+              }
+            ]
           }
         },
         "required": [
@@ -30437,26 +30554,16 @@
           "maximumKib"
         ]
       },
-      "BalloonPairDto": {
+      "NumberPairDto": {
         "type": "object",
         "properties": {
           "live": {
             "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BalloonMemoryDto"
-              }
-            ]
+            "type": "number"
           },
           "config": {
             "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BalloonMemoryDto"
-              }
-            ]
+            "type": "number"
           }
         },
         "required": [
@@ -30464,16 +30571,24 @@
           "config"
         ]
       },
-      "NumberPairDto": {
+      "NumaPairDto": {
         "type": "object",
         "properties": {
           "live": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NumaTuningDto"
+              }
+            ]
           },
           "config": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NumaTuningDto"
+              }
+            ]
           }
         },
         "required": [
@@ -30485,14 +30600,14 @@
         "type": "object",
         "properties": {
           "mode": {
+            "nullable": true,
             "type": "string",
             "enum": [
               "strict",
               "preferred",
               "interleave",
               "restrictive"
-            ],
-            "nullable": true
+            ]
           },
           "nodeset": {
             "nullable": true,
@@ -30507,24 +30622,42 @@
           "nodeset"
         ]
       },
-      "NumaPairDto": {
+      "InterfaceTuningDto": {
+        "type": "object",
+        "properties": {
+          "mac": {
+            "type": "string"
+          },
+          "target": {
+            "nullable": true,
+            "type": "string"
+          },
+          "bandwidth": {
+            "$ref": "#/components/schemas/InterfaceBandwidthPairDto"
+          }
+        },
+        "required": [
+          "mac",
+          "target",
+          "bandwidth"
+        ]
+      },
+      "InterfaceBandwidthPairDto": {
         "type": "object",
         "properties": {
           "live": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
-                "$ref": "#/components/schemas/NumaTuningDto"
+                "$ref": "#/components/schemas/InterfaceBandwidthDto"
               }
             ]
           },
           "config": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
-                "$ref": "#/components/schemas/NumaTuningDto"
+                "$ref": "#/components/schemas/InterfaceBandwidthDto"
               }
             ]
           }
@@ -30532,6 +30665,31 @@
         "required": [
           "live",
           "config"
+        ]
+      },
+      "InterfaceBandwidthDto": {
+        "type": "object",
+        "properties": {
+          "inbound": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BandwidthLimitsDto"
+              }
+            ]
+          },
+          "outbound": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BandwidthLimitsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "inbound",
+          "outbound"
         ]
       },
       "BandwidthLimitsDto": {
@@ -30550,8 +30708,8 @@
             "description": "Burst size in KiB; 0 when not set."
           },
           "floor": {
-            "type": "number",
-            "description": "Inbound only: the guaranteed rate in KiB/s."
+            "description": "Inbound only: the guaranteed rate in KiB/s.",
+            "type": "number"
           }
         },
         "required": [
@@ -30560,51 +30718,41 @@
           "burst"
         ]
       },
-      "InterfaceBandwidthDto": {
+      "DiskTuningDto": {
         "type": "object",
         "properties": {
-          "inbound": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BandwidthLimitsDto"
-              }
-            ]
+          "target": {
+            "type": "string"
           },
-          "outbound": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BandwidthLimitsDto"
-              }
-            ]
+          "device": {
+            "type": "string"
+          },
+          "ioTune": {
+            "$ref": "#/components/schemas/BlockIoTunePairDto"
           }
         },
         "required": [
-          "inbound",
-          "outbound"
+          "target",
+          "device",
+          "ioTune"
         ]
       },
-      "InterfaceBandwidthPairDto": {
+      "BlockIoTunePairDto": {
         "type": "object",
         "properties": {
           "live": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
-                "$ref": "#/components/schemas/InterfaceBandwidthDto"
+                "$ref": "#/components/schemas/BlockIoTuneDto"
               }
             ]
           },
           "config": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
-                "$ref": "#/components/schemas/InterfaceBandwidthDto"
+                "$ref": "#/components/schemas/BlockIoTuneDto"
               }
             ]
           }
@@ -30612,26 +30760,6 @@
         "required": [
           "live",
           "config"
-        ]
-      },
-      "InterfaceTuningDto": {
-        "type": "object",
-        "properties": {
-          "mac": {
-            "type": "string"
-          },
-          "target": {
-            "type": "string",
-            "nullable": true
-          },
-          "bandwidth": {
-            "$ref": "#/components/schemas/InterfaceBandwidthPairDto"
-          }
-        },
-        "required": [
-          "mac",
-          "target",
-          "bandwidth"
         ]
       },
       "BlockIoTuneDto": {
@@ -30700,8 +30828,8 @@
             }
           },
           "groupName": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -30709,24 +30837,22 @@
           "groupName"
         ]
       },
-      "BlockIoTunePairDto": {
+      "LifecyclePairDto": {
         "type": "object",
         "properties": {
           "live": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
-                "$ref": "#/components/schemas/BlockIoTuneDto"
+                "$ref": "#/components/schemas/LifecycleActionsDto"
               }
             ]
           },
           "config": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
-                "$ref": "#/components/schemas/BlockIoTuneDto"
+                "$ref": "#/components/schemas/LifecycleActionsDto"
               }
             ]
           }
@@ -30736,29 +30862,11 @@
           "config"
         ]
       },
-      "DiskTuningDto": {
-        "type": "object",
-        "properties": {
-          "target": {
-            "type": "string"
-          },
-          "device": {
-            "type": "string"
-          },
-          "ioTune": {
-            "$ref": "#/components/schemas/BlockIoTunePairDto"
-          }
-        },
-        "required": [
-          "target",
-          "device",
-          "ioTune"
-        ]
-      },
       "LifecycleActionsDto": {
         "type": "object",
         "properties": {
           "onPoweroff": {
+            "nullable": true,
             "type": "string",
             "enum": [
               "destroy",
@@ -30767,10 +30875,10 @@
               "preserve",
               "coredump-destroy",
               "coredump-restart"
-            ],
-            "nullable": true
+            ]
           },
           "onReboot": {
+            "nullable": true,
             "type": "string",
             "enum": [
               "destroy",
@@ -30779,10 +30887,10 @@
               "preserve",
               "coredump-destroy",
               "coredump-restart"
-            ],
-            "nullable": true
+            ]
           },
           "onCrash": {
+            "nullable": true,
             "type": "string",
             "enum": [
               "destroy",
@@ -30791,18 +30899,17 @@
               "preserve",
               "coredump-destroy",
               "coredump-restart"
-            ],
-            "nullable": true
+            ]
           },
           "onLockfailure": {
+            "nullable": true,
             "type": "string",
             "enum": [
               "poweroff",
               "restart",
               "pause",
               "ignore"
-            ],
-            "nullable": true
+            ]
           }
         },
         "required": [
@@ -30810,120 +30917,6 @@
           "onReboot",
           "onCrash",
           "onLockfailure"
-        ]
-      },
-      "LifecyclePairDto": {
-        "type": "object",
-        "properties": {
-          "live": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LifecycleActionsDto"
-              }
-            ]
-          },
-          "config": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LifecycleActionsDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "live",
-          "config"
-        ]
-      },
-      "MachineTuningDto": {
-        "type": "object",
-        "properties": {
-          "running": {
-            "type": "boolean"
-          },
-          "persistent": {
-            "type": "boolean"
-          },
-          "host": {
-            "$ref": "#/components/schemas/HostTuningFactsDto"
-          },
-          "vcpus": {
-            "$ref": "#/components/schemas/VcpuCountsPairDto"
-          },
-          "vcpuPins": {
-            "$ref": "#/components/schemas/VcpuPinsPairDto"
-          },
-          "vcpuPlacement": {
-            "nullable": true,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VcpuPlacementDto"
-            }
-          },
-          "emulatorPin": {
-            "$ref": "#/components/schemas/CpuSetPairDto"
-          },
-          "iothreads": {
-            "$ref": "#/components/schemas/IothreadPinsPairDto"
-          },
-          "scheduler": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineSchedulerDto"
-              }
-            ]
-          },
-          "memoryLimits": {
-            "$ref": "#/components/schemas/MemoryLimitsPairDto"
-          },
-          "balloon": {
-            "$ref": "#/components/schemas/BalloonPairDto"
-          },
-          "memoryStatsPeriod": {
-            "$ref": "#/components/schemas/NumberPairDto"
-          },
-          "numa": {
-            "$ref": "#/components/schemas/NumaPairDto"
-          },
-          "interfaces": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/InterfaceTuningDto"
-            }
-          },
-          "disks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DiskTuningDto"
-            }
-          },
-          "lifecycle": {
-            "$ref": "#/components/schemas/LifecyclePairDto"
-          }
-        },
-        "required": [
-          "running",
-          "persistent",
-          "host",
-          "vcpus",
-          "vcpuPins",
-          "vcpuPlacement",
-          "emulatorPin",
-          "iothreads",
-          "scheduler",
-          "memoryLimits",
-          "balloon",
-          "memoryStatsPeriod",
-          "numa",
-          "interfaces",
-          "disks",
-          "lifecycle"
         ]
       },
       "UpdateMachineTuningDto": {
@@ -31352,14 +31345,67 @@
           "applied"
         ]
       },
-      "BackingImageDto": {
+      "MachineStorageDto": {
         "type": "object",
         "properties": {
-          "index": {
-            "type": "number",
-            "nullable": true
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineStorageDiskDto"
+            }
+          },
+          "checkpoints": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineCheckpointDto"
+            }
+          },
+          "job": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineJobStatsDto"
+              }
+            ]
+          },
+          "backup": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineBackupDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "disks",
+          "checkpoints",
+          "job",
+          "backup"
+        ]
+      },
+      "MachineStorageDiskDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string",
+            "enum": [
+              "disk",
+              "cdrom",
+              "floppy",
+              "lun"
+            ]
+          },
+          "bus": {
+            "nullable": true,
+            "type": "string"
           },
           "source": {
+            "nullable": true,
             "allOf": [
               {
                 "$ref": "#/components/schemas/DiskSourceDto"
@@ -31367,8 +31413,71 @@
             ]
           },
           "format": {
+            "nullable": true,
+            "type": "string"
+          },
+          "readonly": {
+            "type": "boolean"
+          },
+          "capacityBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "allocationBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "physicalBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "backingChain": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackingImageDto"
+            }
+          },
+          "chainRevision": {
             "type": "string",
-            "nullable": true
+            "description": "Identifies the disk’s images and their order, for a job that names some of them."
+          },
+          "job": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BlockJobDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "target",
+          "device",
+          "bus",
+          "source",
+          "format",
+          "readonly",
+          "capacityBytes",
+          "allocationBytes",
+          "physicalBytes",
+          "backingChain",
+          "chainRevision",
+          "job"
+        ]
+      },
+      "BackingImageDto": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "nullable": true,
+            "type": "number"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DiskSourceDto"
+          },
+          "format": {
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -31413,103 +31522,6 @@
           "ready"
         ]
       },
-      "MachineStorageDiskDto": {
-        "type": "object",
-        "properties": {
-          "target": {
-            "type": "string"
-          },
-          "device": {
-            "type": "string",
-            "enum": [
-              "disk",
-              "cdrom",
-              "floppy",
-              "lun"
-            ]
-          },
-          "bus": {
-            "type": "string",
-            "nullable": true
-          },
-          "source": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DiskSourceDto"
-              }
-            ],
-            "nullable": true
-          },
-          "format": {
-            "type": "string",
-            "nullable": true
-          },
-          "readonly": {
-            "type": "boolean"
-          },
-          "capacityBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "allocationBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "physicalBytes": {
-            "type": "number",
-            "nullable": true
-          },
-          "backingChain": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BackingImageDto"
-            }
-          },
-          "chainRevision": {
-            "type": "string",
-            "description": "Identifies the disk’s images and their order, for a job that names some of them."
-          },
-          "job": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/BlockJobDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "target",
-          "device",
-          "bus",
-          "source",
-          "format",
-          "readonly",
-          "capacityBytes",
-          "allocationBytes",
-          "physicalBytes",
-          "backingChain",
-          "chainRevision",
-          "job"
-        ]
-      },
-      "CheckpointDiskDto": {
-        "type": "object",
-        "properties": {
-          "target": {
-            "type": "string"
-          },
-          "bitmap": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "target",
-          "bitmap"
-        ]
-      },
       "MachineCheckpointDto": {
         "type": "object",
         "properties": {
@@ -31517,16 +31529,16 @@
             "type": "string"
           },
           "description": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "createdAtMs": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "parent": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "disks": {
             "type": "array",
@@ -31541,6 +31553,22 @@
           "createdAtMs",
           "parent",
           "disks"
+        ]
+      },
+      "CheckpointDiskDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "bitmap": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "bitmap"
         ]
       },
       "MachineJobStatsDto": {
@@ -31574,48 +31602,48 @@
             ]
           },
           "timeElapsedMs": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "timeRemainingMs": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "dataTotalBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "dataProcessedBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "dataRemainingBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "memoryTotalBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "memoryProcessedBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "memoryRemainingBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "diskTotalBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "diskProcessedBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           },
           "diskRemainingBytes": {
-            "type": "number",
-            "nullable": true
+            "nullable": true,
+            "type": "number"
           }
         },
         "required": [
@@ -31634,31 +31662,6 @@
           "diskRemainingBytes"
         ]
       },
-      "BackupDiskDto": {
-        "type": "object",
-        "properties": {
-          "target": {
-            "type": "string"
-          },
-          "included": {
-            "type": "boolean"
-          },
-          "destination": {
-            "type": "string",
-            "nullable": true
-          },
-          "format": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "target",
-          "included",
-          "destination",
-          "format"
-        ]
-      },
       "MachineBackupDto": {
         "type": "object",
         "properties": {
@@ -31671,8 +31674,8 @@
             ]
           },
           "incremental": {
-            "type": "string",
-            "nullable": true
+            "nullable": true,
+            "type": "string"
           },
           "disks": {
             "type": "array",
@@ -31687,46 +31690,29 @@
           "disks"
         ]
       },
-      "MachineStorageDto": {
+      "BackupDiskDto": {
         "type": "object",
         "properties": {
-          "disks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MachineStorageDiskDto"
-            }
+          "target": {
+            "type": "string"
           },
-          "checkpoints": {
-            "nullable": true,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MachineCheckpointDto"
-            }
+          "included": {
+            "type": "boolean"
           },
-          "job": {
+          "destination": {
             "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineJobStatsDto"
-              }
-            ]
+            "type": "string"
           },
-          "backup": {
+          "format": {
             "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MachineBackupDto"
-              }
-            ]
+            "type": "string"
           }
         },
         "required": [
-          "disks",
-          "checkpoints",
-          "job",
-          "backup"
+          "target",
+          "included",
+          "destination",
+          "format"
         ]
       },
       "ResizeDiskDto": {
@@ -31831,7 +31817,6 @@
           "job": {
             "nullable": true,
             "description": "Null when the job already ended.",
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/BlockJobDto"
@@ -32465,18 +32450,18 @@
             }
           },
           "pools": {
-            "description": "The running pools.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/StoragePoolDto"
-            }
+            },
+            "description": "The running pools."
           },
           "volumes": {
-            "description": "The volumes of the running pools.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/VolumeDto"
-            }
+            },
+            "description": "The volumes of the running pools."
           },
           "networks": {
             "type": "array",

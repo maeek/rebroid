@@ -7912,6 +7912,10 @@ export interface components {
             disks: components["schemas"]["MachineDiskDto"][];
             interfaces: components["schemas"]["MachineInterfaceDto"][];
         };
+        StoragePoolListDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            pools: components["schemas"]["StoragePoolDto"][];
+        };
         StoragePoolDto: {
             hostId: string;
             uuid: string;
@@ -7927,19 +7931,6 @@ export interface components {
             path: string | null;
             warning?: components["schemas"]["InventoryWarningDto"];
         };
-        StoragePoolListDto: {
-            host: components["schemas"]["HostReadStatusDto"];
-            pools: components["schemas"]["StoragePoolDto"][];
-        };
-        VolumeDto: {
-            hostId: string;
-            poolUuid: string;
-            name: string;
-            format: string | null;
-            capacityBytes: number | null;
-            allocationBytes: number | null;
-            warning?: components["schemas"]["InventoryWarningDto"];
-        };
         VolumeListDto: {
             host: components["schemas"]["HostReadStatusDto"];
             poolUuid: string;
@@ -7949,6 +7940,15 @@ export interface components {
              * @description When these volumes were read from the host.
              */
             refreshedAt: string | null;
+        };
+        VolumeDto: {
+            hostId: string;
+            poolUuid: string;
+            name: string;
+            format: string | null;
+            capacityBytes: number | null;
+            allocationBytes: number | null;
+            warning?: components["schemas"]["InventoryWarningDto"];
         };
         CreateNetworkDto: {
             /** @example lab */
@@ -8195,6 +8195,30 @@ export interface components {
             /** Format: date-time */
             expiresAt: string | null;
         };
+        MachineTuningDto: {
+            running: boolean;
+            persistent: boolean;
+            host: components["schemas"]["HostTuningFactsDto"];
+            vcpus: components["schemas"]["VcpuCountsPairDto"];
+            vcpuPins: components["schemas"]["VcpuPinsPairDto"];
+            vcpuPlacement: components["schemas"]["VcpuPlacementDto"][] | null;
+            emulatorPin: components["schemas"]["CpuSetPairDto"];
+            iothreads: components["schemas"]["IothreadPinsPairDto"];
+            scheduler: components["schemas"]["MachineSchedulerDto"] | null;
+            memoryLimits: components["schemas"]["MemoryLimitsPairDto"];
+            balloon: components["schemas"]["BalloonPairDto"];
+            memoryStatsPeriod: components["schemas"]["NumberPairDto"];
+            numa: components["schemas"]["NumaPairDto"];
+            interfaces: components["schemas"]["InterfaceTuningDto"][];
+            disks: components["schemas"]["DiskTuningDto"][];
+            lifecycle: components["schemas"]["LifecyclePairDto"];
+        };
+        HostTuningFactsDto: {
+            cpuCount: number;
+            onlineCpus: number[];
+            numaCells: components["schemas"]["HostNumaCellDto"][];
+            hugePages: components["schemas"]["HostHugePagesDto"][] | null;
+        };
         HostNumaCellDto: {
             cell: number;
             freeBytes: number;
@@ -8203,27 +8227,21 @@ export interface components {
             sizeKib: number;
             freePages: number;
         };
-        HostTuningFactsDto: {
-            cpuCount: number;
-            onlineCpus: number[];
-            numaCells: components["schemas"]["HostNumaCellDto"][];
-            hugePages: components["schemas"]["HostHugePagesDto"][] | null;
+        VcpuCountsPairDto: {
+            live: components["schemas"]["VcpuCountsDto"] | null;
+            config: components["schemas"]["VcpuCountsDto"] | null;
         };
         VcpuCountsDto: {
             current: number;
             maximum: number;
         };
-        VcpuCountsPairDto: {
-            live: components["schemas"]["VcpuCountsDto"] | null;
-            config: components["schemas"]["VcpuCountsDto"] | null;
+        VcpuPinsPairDto: {
+            live: components["schemas"]["VcpuPinDto"][] | null;
+            config: components["schemas"]["VcpuPinDto"][] | null;
         };
         VcpuPinDto: {
             vcpu: number;
             cpus: number[];
-        };
-        VcpuPinsPairDto: {
-            live: components["schemas"]["VcpuPinDto"][] | null;
-            config: components["schemas"]["VcpuPinDto"][] | null;
         };
         VcpuPlacementDto: {
             vcpu: number;
@@ -8236,13 +8254,17 @@ export interface components {
             live: number[] | null;
             config: number[] | null;
         };
+        IothreadPinsPairDto: {
+            live: components["schemas"]["IothreadPinDto"][] | null;
+            config: components["schemas"]["IothreadPinDto"][] | null;
+        };
         IothreadPinDto: {
             id: number;
             cpus: number[];
         };
-        IothreadPinsPairDto: {
-            live: components["schemas"]["IothreadPinDto"][] | null;
-            config: components["schemas"]["IothreadPinDto"][] | null;
+        MachineSchedulerDto: {
+            type: string;
+            parameters: components["schemas"]["SchedulerPairDto"];
         };
         SchedulerPairDto: {
             live: {
@@ -8268,10 +8290,6 @@ export interface components {
                 iothreadQuota?: number;
             } | null;
         };
-        MachineSchedulerDto: {
-            type: string;
-            parameters: components["schemas"]["SchedulerPairDto"];
-        };
         MemoryLimitsPairDto: {
             live: {
                 hardLimitKib?: number | null;
@@ -8286,26 +8304,39 @@ export interface components {
                 minGuaranteeKib?: number | null;
             } | null;
         };
-        BalloonMemoryDto: {
-            currentKib: number;
-            maximumKib: number;
-        };
         BalloonPairDto: {
             live: components["schemas"]["BalloonMemoryDto"] | null;
             config: components["schemas"]["BalloonMemoryDto"] | null;
         };
+        BalloonMemoryDto: {
+            currentKib: number;
+            maximumKib: number;
+        };
         NumberPairDto: {
             live: number | null;
             config: number | null;
+        };
+        NumaPairDto: {
+            live: components["schemas"]["NumaTuningDto"] | null;
+            config: components["schemas"]["NumaTuningDto"] | null;
         };
         NumaTuningDto: {
             /** @enum {string|null} */
             mode: "strict" | "preferred" | "interleave" | "restrictive" | null;
             nodeset: number[] | null;
         };
-        NumaPairDto: {
-            live: components["schemas"]["NumaTuningDto"] | null;
-            config: components["schemas"]["NumaTuningDto"] | null;
+        InterfaceTuningDto: {
+            mac: string;
+            target: string | null;
+            bandwidth: components["schemas"]["InterfaceBandwidthPairDto"];
+        };
+        InterfaceBandwidthPairDto: {
+            live: components["schemas"]["InterfaceBandwidthDto"] | null;
+            config: components["schemas"]["InterfaceBandwidthDto"] | null;
+        };
+        InterfaceBandwidthDto: {
+            inbound: components["schemas"]["BandwidthLimitsDto"] | null;
+            outbound: components["schemas"]["BandwidthLimitsDto"] | null;
         };
         BandwidthLimitsDto: {
             /** @description Average rate in KiB/s; at least 1. */
@@ -8317,18 +8348,14 @@ export interface components {
             /** @description Inbound only: the guaranteed rate in KiB/s. */
             floor?: number;
         };
-        InterfaceBandwidthDto: {
-            inbound: components["schemas"]["BandwidthLimitsDto"] | null;
-            outbound: components["schemas"]["BandwidthLimitsDto"] | null;
+        DiskTuningDto: {
+            target: string;
+            device: string;
+            ioTune: components["schemas"]["BlockIoTunePairDto"];
         };
-        InterfaceBandwidthPairDto: {
-            live: components["schemas"]["InterfaceBandwidthDto"] | null;
-            config: components["schemas"]["InterfaceBandwidthDto"] | null;
-        };
-        InterfaceTuningDto: {
-            mac: string;
-            target: string | null;
-            bandwidth: components["schemas"]["InterfaceBandwidthPairDto"];
+        BlockIoTunePairDto: {
+            live: components["schemas"]["BlockIoTuneDto"] | null;
+            config: components["schemas"]["BlockIoTuneDto"] | null;
         };
         BlockIoTuneDto: {
             limits: {
@@ -8354,14 +8381,9 @@ export interface components {
             };
             groupName: string | null;
         };
-        BlockIoTunePairDto: {
-            live: components["schemas"]["BlockIoTuneDto"] | null;
-            config: components["schemas"]["BlockIoTuneDto"] | null;
-        };
-        DiskTuningDto: {
-            target: string;
-            device: string;
-            ioTune: components["schemas"]["BlockIoTunePairDto"];
+        LifecyclePairDto: {
+            live: components["schemas"]["LifecycleActionsDto"] | null;
+            config: components["schemas"]["LifecycleActionsDto"] | null;
         };
         LifecycleActionsDto: {
             /** @enum {string|null} */
@@ -8372,28 +8394,6 @@ export interface components {
             onCrash: "destroy" | "restart" | "rename-restart" | "preserve" | "coredump-destroy" | "coredump-restart" | null;
             /** @enum {string|null} */
             onLockfailure: "poweroff" | "restart" | "pause" | "ignore" | null;
-        };
-        LifecyclePairDto: {
-            live: components["schemas"]["LifecycleActionsDto"] | null;
-            config: components["schemas"]["LifecycleActionsDto"] | null;
-        };
-        MachineTuningDto: {
-            running: boolean;
-            persistent: boolean;
-            host: components["schemas"]["HostTuningFactsDto"];
-            vcpus: components["schemas"]["VcpuCountsPairDto"];
-            vcpuPins: components["schemas"]["VcpuPinsPairDto"];
-            vcpuPlacement: components["schemas"]["VcpuPlacementDto"][] | null;
-            emulatorPin: components["schemas"]["CpuSetPairDto"];
-            iothreads: components["schemas"]["IothreadPinsPairDto"];
-            scheduler: components["schemas"]["MachineSchedulerDto"] | null;
-            memoryLimits: components["schemas"]["MemoryLimitsPairDto"];
-            balloon: components["schemas"]["BalloonPairDto"];
-            memoryStatsPeriod: components["schemas"]["NumberPairDto"];
-            numa: components["schemas"]["NumaPairDto"];
-            interfaces: components["schemas"]["InterfaceTuningDto"][];
-            disks: components["schemas"]["DiskTuningDto"][];
-            lifecycle: components["schemas"]["LifecyclePairDto"];
         };
         UpdateMachineTuningDto: {
             /**
@@ -8510,19 +8510,11 @@ export interface components {
             /** @description How many parts of the change were applied. */
             applied: number;
         };
-        BackingImageDto: {
-            index: number | null;
-            source: components["schemas"]["DiskSourceDto"];
-            format: string | null;
-        };
-        BlockJobDto: {
-            /** @enum {string} */
-            kind: "pull" | "copy" | "commit" | "active-commit" | "backup" | "unknown";
-            current: number;
-            end: number;
-            bandwidthMiBs: number;
-            /** @description A copy or active commit waits to be ended with a pivot. */
-            ready: boolean;
+        MachineStorageDto: {
+            disks: components["schemas"]["MachineStorageDiskDto"][];
+            checkpoints: components["schemas"]["MachineCheckpointDto"][] | null;
+            job: components["schemas"]["MachineJobStatsDto"] | null;
+            backup: components["schemas"]["MachineBackupDto"] | null;
         };
         MachineStorageDiskDto: {
             target: string;
@@ -8540,9 +8532,19 @@ export interface components {
             chainRevision: string;
             job: components["schemas"]["BlockJobDto"] | null;
         };
-        CheckpointDiskDto: {
-            target: string;
-            bitmap: string | null;
+        BackingImageDto: {
+            index: number | null;
+            source: components["schemas"]["DiskSourceDto"];
+            format: string | null;
+        };
+        BlockJobDto: {
+            /** @enum {string} */
+            kind: "pull" | "copy" | "commit" | "active-commit" | "backup" | "unknown";
+            current: number;
+            end: number;
+            bandwidthMiBs: number;
+            /** @description A copy or active commit waits to be ended with a pivot. */
+            ready: boolean;
         };
         MachineCheckpointDto: {
             name: string;
@@ -8550,6 +8552,10 @@ export interface components {
             createdAtMs: number | null;
             parent: string | null;
             disks: components["schemas"]["CheckpointDiskDto"][];
+        };
+        CheckpointDiskDto: {
+            target: string;
+            bitmap: string | null;
         };
         MachineJobStatsDto: {
             /** @enum {string} */
@@ -8568,23 +8574,17 @@ export interface components {
             diskProcessedBytes: number | null;
             diskRemainingBytes: number | null;
         };
-        BackupDiskDto: {
-            target: string;
-            included: boolean;
-            destination: string | null;
-            format: string | null;
-        };
         MachineBackupDto: {
             /** @enum {string} */
             mode: "push" | "pull" | "unknown";
             incremental: string | null;
             disks: components["schemas"]["BackupDiskDto"][];
         };
-        MachineStorageDto: {
-            disks: components["schemas"]["MachineStorageDiskDto"][];
-            checkpoints: components["schemas"]["MachineCheckpointDto"][] | null;
-            job: components["schemas"]["MachineJobStatsDto"] | null;
-            backup: components["schemas"]["MachineBackupDto"] | null;
+        BackupDiskDto: {
+            target: string;
+            included: boolean;
+            destination: string | null;
+            format: string | null;
         };
         ResizeDiskDto: {
             /** @description The new size the guest sees, in bytes. Only growing is allowed. */
@@ -16482,7 +16482,7 @@ export interface operations {
             };
         };
         responses: {
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

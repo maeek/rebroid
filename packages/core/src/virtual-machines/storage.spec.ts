@@ -16,8 +16,11 @@ import {
   resizeDiskSchema,
   setStoragePoolAutostartSchema,
   startBlockJobSchema,
+  machineStorageSchema,
+  storagePoolListSchema,
+  volumeListSchema,
 } from "./storage";
-import { accepted, type Change } from "./testing/bodies";
+import { accepted, changed, type Change } from "./testing/bodies";
 
 const text = (length: number) => "x".repeat(length);
 const items = (count: number, item: unknown) =>
@@ -247,4 +250,86 @@ test("a freeze may name mount points", () => {
     ]),
     ["mountpoints", "mountpoints", "mountpoints.0"],
   );
+});
+
+const host = {
+  hostId: "a",
+  name: "A",
+  kind: "local",
+  state: "unreachable",
+  available: true,
+  stale: true,
+  refreshedAt: null,
+};
+
+test("pools and volumes made elsewhere are read, without what is not known", () => {
+  const pools = {
+    host,
+    pools: [
+      {
+        hostId: "a",
+        uuid: "p",
+        name: "made elsewhere/".repeat(10),
+        state: "inactive",
+        autostart: false,
+        capacityBytes: 0,
+        allocationBytes: 0,
+        availableBytes: 0,
+        type: null,
+        path: null,
+        warning: { code: "xml-unreadable", message: "m" },
+      },
+    ],
+  };
+  assert.deepEqual(
+    storagePoolListSchema.parse(changed(pools, ["pools.0.more", 1])),
+    pools,
+  );
+  const volumes = {
+    host,
+    poolUuid: "p",
+    volumes: [
+      {
+        hostId: "a",
+        poolUuid: "p",
+        name: " a/b ",
+        format: null,
+        capacityBytes: null,
+        allocationBytes: null,
+      },
+    ],
+    refreshedAt: null,
+  };
+  assert.deepEqual(
+    volumeListSchema.parse(changed(volumes, ["volumes.0.more", 1])),
+    volumes,
+  );
+});
+
+test("a machine's storage says null for what the host does not report, never nothing", () => {
+  const disk = {
+    target: "sda",
+    device: "cdrom",
+    bus: null,
+    source: null,
+    format: null,
+    readonly: true,
+    capacityBytes: null,
+    allocationBytes: null,
+    physicalBytes: null,
+    backingChain: [
+      { index: null, source: { kind: "network", name: null }, format: null },
+    ],
+    chainRevision: "r",
+    job: null,
+  };
+  const storage = { disks: [disk], checkpoints: null, job: null, backup: null };
+  assert.deepEqual(machineStorageSchema.parse(storage), storage);
+  const missing: Change[] = [
+    ...Object.keys(disk).map((key): Change => [`disks.0.${key}`, undefined]),
+    ["checkpoints", undefined],
+    ["job", undefined],
+    ["backup", undefined],
+  ];
+  assert.deepEqual(accepted(machineStorageSchema, storage, missing), []);
 });

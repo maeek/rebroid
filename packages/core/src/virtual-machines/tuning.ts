@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { request } from "../contracts/schema";
+import {
+  answerSide,
+  named,
+  request,
+  requestSide,
+  type Side,
+} from "../contracts/schema";
 import { diskTargetSchema } from "./storage";
 
 export const numaModes = [
@@ -60,34 +66,48 @@ export const blockIoLimitFields = [
 ] as const;
 
 /** Values by name, each of them optional. */
-const valuesOf = <Name extends string, Value extends z.ZodType>(
+const optionalFields = <Name extends string, Value extends z.ZodType>(
   names: readonly Name[],
   value: Value,
 ) =>
-  z.strictObject(
-    Object.fromEntries(names.map((name) => [name, value.optional()])) as Record<
-      Name,
-      z.ZodOptional<Value>
-    >,
-  );
+  Object.fromEntries(names.map((name) => [name, value.optional()])) as Record<
+    Name,
+    z.ZodOptional<Value>
+  >;
 
-const count = z.int().min(0);
-const threadId = z.int().min(1);
-/** The adapter compares the numbers with the CPUs of the host. */
-const cpus = z.array(count).max(4096);
-const lifecycleAction = z.enum(lifecycleActions).optional();
+/** The parts that are both read and changed. */
+const tuningParts = ({ object, int, list }: Side) => {
+  const { MAX_SAFE_INTEGER } = Number;
+  const count = int(0, MAX_SAFE_INTEGER);
+  const threadId = int(1, MAX_SAFE_INTEGER);
+  /** The adapter compares the numbers with the CPUs of the host. */
+  const cpus = list(count, 4096);
+  return {
+    count,
+    threadId,
+    cpus,
+    vcpuPin: object("VcpuPinDto", { vcpu: count, cpus }),
+    iothreadPin: object("IothreadPinDto", { id: threadId, cpus }),
+    bandwidthLimits: object("BandwidthLimitsDto", {
+      average: int(1, MAX_SAFE_INTEGER).meta({
+        description: "Average rate in KiB/s; at least 1.",
+      }),
+      peak: count.meta({ description: "Peak rate in KiB/s; 0 when not set." }),
+      burst: count.meta({ description: "Burst size in KiB; 0 when not set." }),
+      floor: count.optional().meta({
+        description: "Inbound only: the guaranteed rate in KiB/s.",
+      }),
+    }),
+  };
+};
+const answered = tuningParts(answerSide);
+const changed = tuningParts(requestSide);
 
-const bandwidthLimits = request("BandwidthLimitsInputDto", {
-  average: z
-    .int()
-    .min(1)
-    .meta({ description: "Average rate in KiB/s; at least 1." }),
-  peak: count.meta({ description: "Peak rate in KiB/s; 0 when not set." }),
-  burst: count.meta({ description: "Burst size in KiB; 0 when not set." }),
-  floor: count.optional().meta({
-    description: "Inbound only: the guaranteed rate in KiB/s.",
-  }),
-})
+// ---------- the request ----------
+
+const { count, cpus, threadId } = changed;
+const lifecycleAction = z.enum(lifecycleActions);
+const bandwidthChange = changed.bandwidthLimits
   .nullish()
   .meta({ description: "Null removes the limit." });
 
@@ -100,17 +120,11 @@ export const updateMachineTuningSchema = request("UpdateMachineTuningDto", {
   vcpus: z.int().min(1).optional().meta({
     description: "Virtual CPUs to enable, up to the maximum.",
   }),
-  vcpuPins: z
-    .array(request("VcpuPinInputDto", { vcpu: count, cpus }))
-    .max(512)
-    .optional(),
+  vcpuPins: z.array(changed.vcpuPin).max(512).optional(),
   emulatorPin: cpus.optional().meta({
     description: "Host CPUs for QEMU’s own threads.",
   }),
-  iothreadPins: z
-    .array(request("IothreadPinInputDto", { id: threadId, cpus }))
-    .max(512)
-    .optional(),
+  iothreadPins: z.array(changed.iothreadPin).max(512).optional(),
   addIothreads: z.array(threadId).max(64).optional().meta({
     description: "I/O thread ids to add.",
   }),
@@ -123,8 +137,11 @@ export const updateMachineTuningSchema = request("UpdateMachineTuningDto", {
   memoryStatsPeriod: count.optional().meta({
     description: "Seconds between guest memory statistics; 0 stops them.",
   }),
-  scheduler: valuesOf(schedulerFields, z.int()).optional(),
-  memoryLimits: valuesOf(memoryLimitFields, z.int().nullable())
+  scheduler: z
+    .strictObject(optionalFields(schedulerFields, z.int()))
+    .optional(),
+  memoryLimits: z
+    .strictObject(optionalFields(memoryLimitFields, z.int().nullable()))
     .optional()
     .meta({ description: "KiB; null is unlimited." }),
   numa: request("NumaTuningChangeDto", {
@@ -138,8 +155,8 @@ export const updateMachineTuningSchema = request("UpdateMachineTuningDto", {
           .string()
           .regex(/^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$/)
           .meta({ description: "The interface’s MAC address." }),
-        inbound: bandwidthLimits,
-        outbound: bandwidthLimits,
+        inbound: bandwidthChange,
+        outbound: bandwidthChange,
       }),
     )
     .max(64)
@@ -150,7 +167,8 @@ export const updateMachineTuningSchema = request("UpdateMachineTuningDto", {
         target: diskTargetSchema.meta({
           description: "The disk’s target, such as `vda`.",
         }),
-        limits: valuesOf(blockIoLimitFields, z.int())
+        limits: z
+          .strictObject(optionalFields(blockIoLimitFields, z.int()))
           .optional()
           .meta({ description: "Limits by name; 0 removes one." }),
         groupName: z.string().max(64).optional().meta({
@@ -161,9 +179,131 @@ export const updateMachineTuningSchema = request("UpdateMachineTuningDto", {
     .max(64)
     .optional(),
   lifecycle: request("LifecycleChangeDto", {
-    poweroff: lifecycleAction,
-    reboot: lifecycleAction,
-    crash: lifecycleAction,
+    poweroff: lifecycleAction.optional(),
+    reboot: lifecycleAction.optional(),
+    crash: lifecycleAction.optional(),
   }).optional(),
 });
 export type UpdateMachineTuning = z.output<typeof updateMachineTuningSchema>;
+
+// ---------- the answer ----------
+
+/** A value as the machine runs and as it starts next. Null where it does not apply. */
+const pair = <Value extends z.ZodType>(id: string, value: Value) =>
+  named(id, { live: value.nullable(), config: value.nullable() });
+
+/** The document names a whole number. */
+const wholeNumber = z.number().meta({ type: "integer" });
+
+const vcpuCounts = named("VcpuCountsDto", {
+  current: z.number(),
+  maximum: z.number(),
+});
+
+const lifecycle = named("LifecycleActionsDto", {
+  onPoweroff: lifecycleAction.nullable(),
+  onReboot: lifecycleAction.nullable(),
+  onCrash: lifecycleAction.nullable(),
+  onLockfailure: z.enum(["poweroff", "restart", "pause", "ignore"]).nullable(),
+});
+
+const interfaceBandwidth = named("InterfaceBandwidthDto", {
+  inbound: answered.bandwidthLimits.nullable(),
+  outbound: answered.bandwidthLimits.nullable(),
+});
+
+/** Everything that can be tuned on a machine: `live` as it runs, `config` as it starts next time. */
+export const machineTuningSchema = named("MachineTuningDto", {
+  running: z.boolean(),
+  persistent: z.boolean(),
+  host: named("HostTuningFactsDto", {
+    cpuCount: z.number(),
+    onlineCpus: answered.cpus,
+    numaCells: z.array(
+      named("HostNumaCellDto", { cell: z.number(), freeBytes: z.number() }),
+    ),
+    hugePages: z
+      .array(
+        named("HostHugePagesDto", {
+          sizeKib: z.number(),
+          freePages: z.number(),
+        }),
+      )
+      .nullable(),
+  }),
+  vcpus: pair("VcpuCountsPairDto", vcpuCounts),
+  vcpuPins: pair("VcpuPinsPairDto", z.array(answered.vcpuPin)),
+  vcpuPlacement: z
+    .array(
+      named("VcpuPlacementDto", {
+        vcpu: z.number(),
+        state: z.enum(["offline", "running", "blocked", "unknown"]),
+        cpu: z.number().nullable(),
+        cpuTimeNs: z.number(),
+      }),
+    )
+    .nullable(),
+  emulatorPin: pair("CpuSetPairDto", answered.cpus),
+  iothreads: pair("IothreadPinsPairDto", z.array(answered.iothreadPin)),
+  scheduler: named("MachineSchedulerDto", {
+    type: z.string(),
+    parameters: pair(
+      "SchedulerPairDto",
+      z.object(optionalFields(schedulerFields, wholeNumber)),
+    ),
+  }).nullable(),
+  memoryLimits: pair(
+    "MemoryLimitsPairDto",
+    z.object(optionalFields(memoryLimitFields, wholeNumber.nullable())),
+  ),
+  balloon: pair(
+    "BalloonPairDto",
+    named("BalloonMemoryDto", {
+      currentKib: z.number(),
+      maximumKib: z.number(),
+    }),
+  ),
+  memoryStatsPeriod: pair("NumberPairDto", z.number()),
+  numa: pair(
+    "NumaPairDto",
+    named("NumaTuningDto", {
+      mode: z.enum(numaModes).nullable(),
+      nodeset: z.array(z.number()).nullable(),
+    }),
+  ),
+  interfaces: z.array(
+    named("InterfaceTuningDto", {
+      mac: z.string(),
+      target: z.string().nullable(),
+      bandwidth: pair("InterfaceBandwidthPairDto", interfaceBandwidth),
+    }),
+  ),
+  disks: z.array(
+    named("DiskTuningDto", {
+      target: z.string(),
+      device: z.string(),
+      ioTune: pair(
+        "BlockIoTunePairDto",
+        named("BlockIoTuneDto", {
+          limits: z.object(optionalFields(blockIoLimitFields, wholeNumber)),
+          groupName: z.string().nullable(),
+        }),
+      ),
+    }),
+  ),
+  lifecycle: pair("LifecyclePairDto", lifecycle),
+});
+export type MachineTuning = z.output<typeof machineTuningSchema>;
+
+export const machineTuningUpdateResponseSchema = named(
+  "MachineTuningUpdateResponseDto",
+  {
+    tuning: machineTuningSchema,
+    applied: z.number().meta({
+      description: "How many parts of the change were applied.",
+    }),
+  },
+);
+export type MachineTuningUpdateResponse = z.output<
+  typeof machineTuningUpdateResponseSchema
+>;

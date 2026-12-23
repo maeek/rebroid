@@ -3,10 +3,11 @@ import { ApiCreatedResponse, ApiOperation } from '@nestjs/swagger';
 import {
   type CreateStoragePool,
   createStoragePoolSchema,
+  type StoragePoolActionResponse,
+  storagePoolActionResponseSchema,
 } from '@rebroid/core/virtual-machines/storage';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { storagePoolDto } from '../dto/host-inventory.dto';
-import { StoragePoolActionResponseDto } from '../dto/storage-pool-action.dto';
 import { StoragePoolLifecycleService } from '../lifecycle/storage-pool-lifecycle.service';
 import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
@@ -23,12 +24,12 @@ export class StoragePoolCreateController {
     summary:
       'Defines a directory storage pool on the host, builds its directory, and applies autostart and start as asked. Forbidden outside the `all` scope; 409 when the host already has a pool with the name.',
   })
-  @ApiCreatedResponse({ type: StoragePoolActionResponseDto })
+  @ApiCreatedResponse({ standardSchema: storagePoolActionResponseSchema })
   async create(
     @CallerParam() caller: Caller,
     @Param('hostId') hostId: string,
     @Body({ schema: createStoragePoolSchema }) dto: CreateStoragePool,
-  ): Promise<StoragePoolActionResponseDto> {
+  ): Promise<StoragePoolActionResponse> {
     const { host, pool } = await this.pools.create(caller, hostId, dto);
     return { host: hostReadStatusDto(host), pool: storagePoolDto(pool) };
   }

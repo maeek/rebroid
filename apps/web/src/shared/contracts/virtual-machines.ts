@@ -57,9 +57,18 @@ import type {
   BeginBackup,
   CreateCheckpoint,
   CreateStoragePool,
-  StartBlockJob
+  MachineCheckpoint,
+  MachineStorage,
+  StartBlockJob,
+  StoragePoolActionResponse,
+  StoragePoolList,
+  VolumeList
 } from '@rebroid/core/virtual-machines/storage'
-import type { UpdateMachineTuning } from '@rebroid/core/virtual-machines/tuning'
+import type {
+  MachineTuning,
+  MachineTuningUpdateResponse,
+  UpdateMachineTuning
+} from '@rebroid/core/virtual-machines/tuning'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
 export type VirtualMachineSummary = MachineSummary
@@ -122,15 +131,15 @@ export type VirtualMachineGuestInfo = MachineGuestInfo
 
 export type VirtualMachineSnapshot = MachineSnapshot
 /** Everything that can be tuned on a machine: `live` as it runs, `config` as it starts next. Administrators only. */
-export type VirtualMachineTuning = OrchestratorApiSchemas['MachineTuningDto']
+export type VirtualMachineTuning = MachineTuning
 /** Tuning changes applied together in one scope. */
 export type VirtualMachineTuningChange = UpdateMachineTuning
 export type VirtualMachineTuningScope = VirtualMachineTuningChange['scope']
-export type VirtualMachineTuningUpdate = OrchestratorApiSchemas['MachineTuningUpdateResponseDto']
+export type VirtualMachineTuningUpdate = MachineTuningUpdateResponse
 /** A machine's disks with backing chains and block jobs, checkpoints and the running job. Administrators only. */
-export type VirtualMachineStorage = OrchestratorApiSchemas['MachineStorageDto']
+export type VirtualMachineStorage = MachineStorage
 export type VirtualMachineStorageDisk = VirtualMachineStorage['disks'][number]
-export type VirtualMachineCheckpoint = OrchestratorApiSchemas['MachineCheckpointDto']
+export type VirtualMachineCheckpoint = MachineCheckpoint
 export type VirtualMachineBlockJobRequest = StartBlockJob
 export type VirtualMachineCheckpointRequest = CreateCheckpoint
 export type VirtualMachineBackupRequest = BeginBackup
@@ -170,13 +179,13 @@ export type VirtualMachineNetworkConfigChange = UpdateNetworkConfig
 /** A stored change: the definition read again and whether the running network took it. */
 export type VirtualMachineNetworkConfigUpdate = NetworkConfigUpdateResponse
 export type VirtualMachineNetworkDhcpLease = NetworkDhcpLeaseList['leases'][number]
-export type VirtualMachineStoragePoolList = OrchestratorApiSchemas['StoragePoolListDto']
+export type VirtualMachineStoragePoolList = StoragePoolList
 /** What activating, deactivating or changing the autostart of a pool returns: the pool read again. */
-export type VirtualMachineStoragePoolActionResponse = OrchestratorApiSchemas['StoragePoolActionResponseDto']
+export type VirtualMachineStoragePoolActionResponse = StoragePoolActionResponse
 /** What defining a pool takes. Only directory pools exist so far. */
 export type CreateStoragePoolInput = CreateStoragePool
 export type VirtualMachineStoragePoolAction = 'activate' | 'deactivate'
-export type VirtualMachineVolumeList = OrchestratorApiSchemas['VolumeListDto']
+export type VirtualMachineVolumeList = VolumeList
 export type VirtualMachineVolume = VirtualMachineVolumeList['volumes'][number]
 
 /** What a lifecycle action or an autostart change returns: the machine read again, with its host's freshness. */

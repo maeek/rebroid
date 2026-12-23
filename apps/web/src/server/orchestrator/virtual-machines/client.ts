@@ -41,6 +41,11 @@ import {
   machineStatsResponseSchema,
   pulsesResponseSchema
 } from '@rebroid/core/virtual-machines/stats'
+import {
+  storagePoolActionResponseSchema,
+  storagePoolListSchema,
+  volumeListSchema
+} from '@rebroid/core/virtual-machines/storage'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { groupDefinitionErrors } from '@/shared/model/virtual-machines/machine-definition-errors'
@@ -51,10 +56,7 @@ import {
   machineDefinitionPreviewSchema,
   machineDefinitionSchema,
   machineDefinitionUpdateSchema,
-  machineHostDevicesSchema,
-  storagePoolActionResponseSchema,
-  storagePoolListSchema,
-  volumeListSchema
+  machineHostDevicesSchema
 } from './schemas'
 import type {
   VirtualMachinePulsesRequest,

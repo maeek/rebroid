@@ -140,8 +140,10 @@ export type MachineActionResponse = z.output<
 
 // ---------- the machine's hardware ----------
 
+export const diskDevices = ["disk", "cdrom", "floppy", "lun"] as const;
+
 /** A disk source. Only the fields of its `kind` are set. */
-const diskSourceSchema = named("DiskSourceDto", {
+export const diskSourceSchema = named("DiskSourceDto", {
   kind: z.enum(["file", "block", "directory", "volume", "network", "other"]),
   path: z.string().optional(),
   pool: z.string().optional(),
@@ -154,7 +156,7 @@ export type DiskSource = z.output<typeof diskSourceSchema>;
 const machineDiskSchema = named("MachineDiskDto", {
   target: z.string(),
   bus: z.string().nullable(),
-  device: z.enum(["disk", "cdrom", "floppy", "lun"]),
+  device: z.enum(diskDevices),
   source: diskSourceSchema.nullable(),
 });
 export type MachineDisk = z.output<typeof machineDiskSchema>;
