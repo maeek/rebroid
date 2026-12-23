@@ -6388,7 +6388,6 @@ export interface components {
         AutomationsGridFacetsDto: {
             tags: string[];
             targetDeviceIds: string[];
-            targetVirtualMachines: components["schemas"]["ScheduledVirtualMachineDto"][];
         };
         AutomationsGridPageDto: {
             items: components["schemas"]["AutomationGridRowDto"][];
@@ -6625,7 +6624,6 @@ export interface components {
         AutomationTriggersGridFacetsDto: {
             tags: string[];
             targetDeviceIds: string[];
-            targetVirtualMachines: components["schemas"]["ScheduledVirtualMachineDto"][];
         };
         AutomationTriggersGridPageDto: {
             items: components["schemas"]["AutomationTriggerDto"][];

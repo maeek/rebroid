@@ -77,7 +77,7 @@ export function WorkflowStartSection({
         total: data.schedules.length,
         page: 1,
         pageSize: 20,
-        facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+        facets: { tags: [], targetDeviceIds: [] }
       }}
       gridQuery={{}}
       inline={

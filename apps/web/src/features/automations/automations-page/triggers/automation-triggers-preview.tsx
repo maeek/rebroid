@@ -93,7 +93,7 @@ export const AutomationTriggersPreview = ({
         total: items.length,
         page: 1,
         pageSize: 20,
-        facets: { tags: ['nightly', 'smoke'], targetDeviceIds: [applicationPreview.id], targetVirtualMachines: [] }
+        facets: { tags: ['nightly', 'smoke'], targetDeviceIds: [applicationPreview.id] }
       }}
       gridQuery={{}}
     />

@@ -31,7 +31,7 @@ export const AutomationsListPageSkeleton = ({
         total: 0,
         page: 1,
         pageSize: 20,
-        facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+        facets: { tags: [], targetDeviceIds: [] }
       }}
       gridQuery={{ q }}
       machineTypes={machineTypes}
@@ -55,7 +55,7 @@ export const AutomationTriggersPageSkeleton = () => {
         total: 0,
         page: 1,
         pageSize: 20,
-        facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+        facets: { tags: [], targetDeviceIds: [] }
       }}
       gridQuery={{ q }}
       loading

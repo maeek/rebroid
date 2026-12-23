@@ -69,7 +69,6 @@ export interface AutomationTriggersGridPage {
   facets: {
     tags: string[]
     targetDeviceIds: string[]
-    targetVirtualMachines: AutomationGridRow['targetVirtualMachines']
   }
 }
 

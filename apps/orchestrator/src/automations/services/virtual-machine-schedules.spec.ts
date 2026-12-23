@@ -399,10 +399,6 @@ describe('schedules on virtual machines', () => {
     const first = await world.schedule();
     await world.schedule({ target: elsewhere });
     await world.schedule({ target: elsewhere });
-    const both = [machine, elsewhere].map(({ hostId, uuid }) => ({
-      hostId,
-      uuid,
-    }));
     const ownerUserId = 'owner';
 
     const page = await world.service.listGrid({
@@ -411,11 +407,8 @@ describe('schedules on virtual machines', () => {
       targetHostId: machine.hostId,
     });
     expect(page.items.map(({ id }) => id)).toEqual([first.id]);
-    expect(page.facets).toMatchObject({ targetDeviceIds: [] });
-    expect(page.facets.targetVirtualMachines).toHaveLength(2);
-    expect(page.facets.targetVirtualMachines).toEqual(
-      expect.arrayContaining(both),
-    );
+    // Clients take every one of these for a device.
+    expect(page.facets.targetDeviceIds).toEqual([]);
     // A device with the same id is something else.
     await expect(
       world.service.listGrid({ ownerUserId, targetDeviceId: machine.uuid }),
@@ -429,6 +422,11 @@ describe('schedules on virtual machines', () => {
     expect(workflows.items).toHaveLength(1);
     expect(workflows.items[0].targetDeviceIds).toEqual([]);
     expect(workflows.items[0].targetVirtualMachines).toHaveLength(2);
+    expect(workflows.items[0].targetVirtualMachines).toEqual(
+      expect.arrayContaining(
+        [machine, elsewhere].map(({ hostId, uuid }) => ({ hostId, uuid })),
+      ),
+    );
     await expect(
       world.queries.listGrid({ ownerUserId, targetDeviceId: machine.uuid }),
     ).resolves.toMatchObject({ total: 0 });

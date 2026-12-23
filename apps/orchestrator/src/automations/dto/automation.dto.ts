@@ -295,9 +295,6 @@ export class AutomationsGridFacetsDto {
 
   @ApiProperty({ type: String, isArray: true })
   targetDeviceIds!: string[];
-
-  @ApiProperty({ type: ScheduledVirtualMachineDto, isArray: true })
-  targetVirtualMachines!: ScheduledVirtualMachineDto[];
 }
 
 export class AutomationsGridPageDto {

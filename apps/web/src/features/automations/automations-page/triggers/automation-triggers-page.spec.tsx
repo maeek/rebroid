@@ -60,7 +60,7 @@ const singleTargetPage = (
       total: 0,
       page: 1,
       pageSize: 20,
-      facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+      facets: { tags: [], targetDeviceIds: [] }
     }}
   />
 )
@@ -78,7 +78,7 @@ const twoSchedulesPage = (
       total: 2,
       page: 1,
       pageSize: 20,
-      facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+      facets: { tags: [], targetDeviceIds: [] }
     }}
   />
 )
@@ -201,7 +201,7 @@ describe('Triggers editor workflow', () => {
           total: 0,
           page: 1,
           pageSize: 20,
-          facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+          facets: { tags: [], targetDeviceIds: [] }
         }}
       />
     )
@@ -335,7 +335,7 @@ describe('Triggers editor workflow', () => {
           total: 1,
           page: 1,
           pageSize: 20,
-          facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+          facets: { tags: [], targetDeviceIds: [] }
         }}
         gridQuery={{}}
       />
@@ -364,7 +364,7 @@ describe('Triggers editor workflow', () => {
           total: 1,
           page: 1,
           pageSize: 20,
-          facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+          facets: { tags: [], targetDeviceIds: [] }
         }}
         gridQuery={{}}
       />
@@ -415,7 +415,7 @@ describe('Triggers editor workflow', () => {
           total: 0,
           page: 1,
           pageSize: 20,
-          facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+          facets: { tags: [], targetDeviceIds: [] }
         }}
         gridQuery={{}}
         {...props}
@@ -427,7 +427,7 @@ describe('Triggers editor workflow', () => {
         total: items.length,
         page: 1,
         pageSize: 20,
-        facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+        facets: { tags: [], targetDeviceIds: [] }
       }
     })
     const nightly: AutomationTrigger = {
@@ -598,7 +598,7 @@ describe('Triggers editor workflow', () => {
           total: 1,
           page: 1,
           pageSize: 20,
-          facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+          facets: { tags: [], targetDeviceIds: [] }
         }}
         gridQuery={{}}
       />
@@ -634,7 +634,7 @@ describe('Triggers editor workflow', () => {
           total: 1,
           page: 1,
           pageSize: 20,
-          facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+          facets: { tags: [], targetDeviceIds: [] }
         }}
         gridQuery={{}}
       />

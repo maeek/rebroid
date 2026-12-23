@@ -636,7 +636,7 @@ export default async function SkeletonContractPage({
             total: params.state === 'types' ? 2 : 1,
             page: 1,
             pageSize: 20,
-            facets: { tags: [], targetDeviceIds: [applicationPreview.id], targetVirtualMachines: [] }
+            facets: { tags: [], targetDeviceIds: [applicationPreview.id] }
           }}
           gridQuery={{}}
           machineTypes={['android']}

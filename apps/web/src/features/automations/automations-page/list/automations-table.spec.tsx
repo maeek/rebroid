@@ -38,7 +38,7 @@ const renderTable = (machineTypes: AvailableMachineType[], items = rows) =>
         total: items.length,
         page: 1,
         pageSize: 20,
-        facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+        facets: { tags: [], targetDeviceIds: [] }
       }}
       gridQuery={{}}
       machineTypes={machineTypes}

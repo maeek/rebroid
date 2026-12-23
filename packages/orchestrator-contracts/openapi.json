@@ -23131,18 +23131,11 @@
             "items": {
               "type": "string"
             }
-          },
-          "targetVirtualMachines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ScheduledVirtualMachineDto"
-            }
           }
         },
         "required": [
           "tags",
-          "targetDeviceIds",
-          "targetVirtualMachines"
+          "targetDeviceIds"
         ]
       },
       "AutomationsGridPageDto": {
@@ -24088,18 +24081,11 @@
             "items": {
               "type": "string"
             }
-          },
-          "targetVirtualMachines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ScheduledVirtualMachineDto"
-            }
           }
         },
         "required": [
           "tags",
-          "targetDeviceIds",
-          "targetVirtualMachines"
+          "targetDeviceIds"
         ]
       },
       "AutomationTriggersGridPageDto": {

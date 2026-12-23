@@ -187,13 +187,11 @@ export const readAutomationGridPage = async <T extends GridResource>(
   );
   const targetRows = await repository.manager
     .createQueryBuilder()
-    .select('target.targetHostId', 'hostId')
-    .addSelect('target.targetDeviceId', 'id')
-    .distinct()
+    .select('DISTINCT target.targetDeviceId', 'value')
     .from('automation_triggers', 'target')
     .where('target.ownerUserId = :ownerUserId', { ownerUserId })
-    .getRawMany<GridTargetRow>();
-  targetRows.sort((left, right) => left.id.localeCompare(right.id));
+    .andWhere('target.targetHostId = :deviceHostId', { deviceHostId })
+    .getRawMany<{ value: string }>();
 
   return {
     items,
@@ -202,7 +200,7 @@ export const readAutomationGridPage = async <T extends GridResource>(
     pageSize,
     facets: {
       tags: sortedStrings(tagRows),
-      ...gridTargets(targetRows),
+      targetDeviceIds: sortedStrings(targetRows),
     },
   };
 };

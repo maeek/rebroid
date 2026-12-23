@@ -52,7 +52,7 @@ it('forwards schedule pagination for the authenticated owner and bounds the requ
     total: 45,
     page: 2,
     pageSize: 20,
-    facets: { tags: [], targetDeviceIds: [], targetVirtualMachines: [] }
+    facets: { tags: [], targetDeviceIds: [] }
   }
   const list = vi.spyOn(orchestratorAutomationsClient, 'listTriggersGrid').mockResolvedValue(page)
   const operation = workflowOperations.find(op => op.method === 'GET' && op.path === '/schedules')!
