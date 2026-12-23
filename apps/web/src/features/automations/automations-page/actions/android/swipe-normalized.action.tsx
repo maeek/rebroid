@@ -2,8 +2,8 @@ import { IconArrowDown, IconArrowLeft, IconArrowRight, IconArrowUp } from '@tabl
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { NumberField } from '../shared/action-fields'
+import { GesturePreview, type RelativePoint } from '../shared/gesture-preview'
 import { numberInputValue } from '../shared/input-values'
-import { GesturePreview, type RelativePoint } from './gesture-preview'
 import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
 
 const directions = [
@@ -50,7 +50,7 @@ function SwipeNormalizedEditor({
       <div className='grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]'>
         <div className='grid min-w-0 content-start gap-4'>
           <fieldset className='grid min-w-0 gap-2'>
-            <legend className='mb-2 text-sm font-medium'>{t('swipeNormalized.fingerDirection')}</legend>
+            <legend className='mb-2 text-sm font-medium'>{t('swipeNormalized.direction')}</legend>
             <div className='flex flex-wrap gap-1'>
               {directions.map(({ id, icon: Icon, start: presetStart, end: presetEnd }) => (
                 <Button

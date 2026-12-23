@@ -14,7 +14,7 @@ import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useCopyAction } from '@/hooks/use-copy-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { useActionGroupLabel, useCatalogLabel } from '@/i18n/catalog'
+import { useActionGroupLabel } from '@/i18n/catalog'
 import { type Formatters } from '@/lib/formatters'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
@@ -42,6 +42,7 @@ import {
   getDefaultActionInput,
   summarizeActionInput
 } from '../automations-page/actions/action-registry'
+import { useStepCatalogLabel, WorkflowMachineTypeContext } from '../automations-page/steps/shared/workflow-machine-type'
 import { AutomationInputContext } from '../automations-page/steps/value-ref/automation-input-bindings'
 import {
   isFinishedStepRun,
@@ -59,7 +60,8 @@ import type { AutomationCommand, AutomationRun } from '@/shared/contracts/automa
 import type { WorkflowStepToolsTarget } from '@/shared/ui/automation/workflow-step-tools'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const preferredStep = 'screen.tap'
+/** What people try first: a tap on a device, a click on a desktop. */
+const preferredSteps = { android: 'screen.tap', 'virtual-machine': 'mouse.click' } as const
 const pollMs = 400
 const pollLimitMs = 6 * 60_000
 
@@ -68,7 +70,7 @@ type StepCommands = { ownerUserId: string; commands: AutomationCommand[] }
 /** The editor's own name and group for a step, so both list it the same way, in the active language. */
 const stepOption = (
   command: AutomationCommand,
-  label: ReturnType<typeof useCatalogLabel>,
+  label: ReturnType<typeof useStepCatalogLabel>,
   groupLabel: ReturnType<typeof useActionGroupLabel>,
   otherGroup: string
 ) => {
@@ -175,6 +177,14 @@ const trialOf = (machine: WorkflowStepToolsTarget) => {
 
 /** Tries one workflow step at a time on the machine, and turns the steps that worked into a workflow. */
 export function WorkflowStepTrial(machine: WorkflowStepToolsTarget) {
+  return (
+    <WorkflowMachineTypeContext.Provider value={trialOf(machine).type}>
+      <StepTrial {...machine} />
+    </WorkflowMachineTypeContext.Provider>
+  )
+}
+
+function StepTrial(machine: WorkflowStepToolsTarget) {
   const device = 'deviceId' in machine ? machine : undefined
   const deviceId = device?.deviceId
   const ready = device?.ready ?? true
@@ -194,7 +204,7 @@ export function WorkflowStepTrial(machine: WorkflowStepToolsTarget) {
     () => (commandsQuery.data?.commands ?? []).filter(({ uses }) => uses === 'flow.wait' || !uses.startsWith('flow.')),
     [commandsQuery.data]
   )
-  const catalogLabel = useCatalogLabel()
+  const catalogLabel = useStepCatalogLabel()
   const groupLabel = useActionGroupLabel()
   const options = useMemo(
     () =>
@@ -205,6 +215,7 @@ export function WorkflowStepTrial(machine: WorkflowStepToolsTarget) {
   )
   const tActions = useTranslations('automationActions')
   const [uses, setUses] = useState('')
+  const preferredStep = preferredSteps[trial.type]
   const selectedUses = uses || (commands.some(command => command.uses === preferredStep) ? preferredStep : '')
   const command = commands.find(item => item.uses === selectedUses)
   const [drafts, setDrafts] = useState<Record<string, { input: Record<string, unknown>; ui: Record<string, unknown> }>>(

@@ -381,7 +381,14 @@ export const ConsolePlayerPreview = ({
     automation: {
       active: state === 'automation' || state === 'automation-blocked',
       viewerInput: state === 'automation-blocked' ? 'block' : 'allow'
-    }
+    },
+    automationHref:
+      state === 'automation-blocked'
+        ? pagePath('/machines/vm/[hostId]/[uuid]/workflows', {
+            hostId: 'local',
+            uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
+          })
+        : undefined
   }
   let frameClassName = 'mx-auto max-w-5xl p-4'
   if (fullPage) frameClassName = 'h-dvh'

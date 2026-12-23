@@ -61,6 +61,7 @@ import {
   MachineXmlSection,
   MachineRecoverySection
 } from './machine-sections'
+import { isOwnMachine, machineWorkflowsHref } from './machine-views'
 import { MachineSnapshotsSection } from './recovery/machine-snapshots-section'
 import { useHostReturn } from './use-host-return'
 import { useLiveMachine } from './use-live-machine'
@@ -158,7 +159,8 @@ export const MachineFrame = ({
   const [ownerDialog, setOwnerDialog] = useState<'adopt' | 'transfer' | null>(null)
   const pinnedId = usePinnedConsole()?.pinnedId
   // Opening a console takes a session and is logged, so looking at someone else's machine does not open one.
-  const mine = !isAdmin || machine.ownerUserId === viewerUserId
+  const viewerAccount = { isAdmin, userId: viewerUserId }
+  const mine = isOwnMachine(machine, viewerAccount)
   const [consoleOpen, setConsoleOpen] = useState(false)
   // Once open it stays, whatever happens to the machine's owner or to a console restored from the mini-player.
   if (!consoleOpen && (mine || pinnedId === `vm:${machine.hostId}/${machine.uuid}`)) setConsoleOpen(true)
@@ -236,6 +238,8 @@ export const MachineFrame = ({
         abilities={abilities}
         fullPageHref={virtualMachineFullPageHref(machine.hostId, machine.uuid)}
         hostHref={hostHref}
+        workflowsHref={machineWorkflowsHref(machine, views, viewerAccount)}
+        canStopWorkflow={isAdmin}
         runner={runner}
         className='w-full'
       />

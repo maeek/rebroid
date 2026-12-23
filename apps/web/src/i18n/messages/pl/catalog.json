@@ -68,9 +68,16 @@
       "typeText": "Wpisz tekst",
       "capture": "Zrób zrzut ekranu"
     },
+    "mouse": {
+      "click": "Kliknij",
+      "scroll": "Przewiń"
+    },
+    "keyboard": {
+      "press": "Naciśnij klawisze"
+    },
     "clipboard": {
-      "read": "Odczytaj schowek Androida",
-      "write": "Ustaw schowek Androida"
+      "read": "Odczytaj schowek",
+      "write": "Ustaw schowek"
     },
     "container": {
       "exec": "Uruchom polecenie w kontenerze"
@@ -137,12 +144,19 @@
     "screen": {
       "tap": "Dotyka znormalizowanych współrzędnych ekranu od 0 do 1.",
       "swipe": "Przesuwa między punktem początkowym a końcowym w znormalizowanych współrzędnych ekranu od 0 do 1.",
-      "typeText": "Wpisuje tekst przez wejście Androida.",
+      "typeText": "Wpisuje tekst w aktywne pole na ekranie.",
       "capture": "Zapisuje zrzut ekranu PNG jako artefakt."
     },
+    "mouse": {
+      "click": "Klika przyciskiem myszy w punkcie ekranu podanym od 0 do 1.",
+      "scroll": "Obraca kółko myszy w punkcie ekranu podanym od 0 do 1."
+    },
+    "keyboard": {
+      "press": "Naciska klawisz lub kombinację, na przykład Enter, Ctrl+S albo Ctrl+Alt+Delete."
+    },
     "clipboard": {
-      "read": "Odczytuje tekst ze schowka Androida.",
-      "write": "Zapisuje tekst w schowku Androida."
+      "read": "Odczytuje tekst ze schowka.",
+      "write": "Zapisuje tekst w schowku."
     },
     "container": {
       "exec": "Uruchamia program z argumentami. Powłoka nie jest dodawana. Krok kończy się błędem, gdy kod wyjścia jest inny niż 0, a wynik jest zapisywany w uruchomieniu."
@@ -152,6 +166,7 @@
     "flowControl": "Sterowanie przepływem",
     "deviceApps": "Urządzenie i aplikacje",
     "touchGestures": "Dotyk i gesty",
+    "mouseKeyboard": "Mysz i klawiatura",
     "textClipboard": "Tekst i schowek",
     "timing": "Czas",
     "checks": "Sprawdzenia",
@@ -192,6 +207,12 @@
       "shutdown": "Zatrzymuje kontener. Silnik kończy go siłą, gdy minie czas na zatrzymanie.",
       "restart": "Uruchamia kontener ponownie, a wyłączony uruchamia.",
       "forceOff": "Kończy kontener natychmiast."
+    }
+  },
+  "virtualMachineActionDescription": {
+    "screen": {
+      "tap": "Klika lewym przyciskiem myszy w punkcie ekranu podanym od 0 do 1.",
+      "swipe": "Przeciąga lewym przyciskiem myszy od punktu początkowego do końcowego, podanych od 0 do 1."
     }
   }
 }

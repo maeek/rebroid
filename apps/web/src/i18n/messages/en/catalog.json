@@ -68,9 +68,16 @@
       "typeText": "Type text",
       "capture": "Capture screenshot"
     },
+    "mouse": {
+      "click": "Click",
+      "scroll": "Scroll"
+    },
+    "keyboard": {
+      "press": "Press keys"
+    },
     "clipboard": {
-      "read": "Read Android clipboard",
-      "write": "Set Android clipboard"
+      "read": "Read clipboard",
+      "write": "Set clipboard"
     },
     "container": {
       "exec": "Run command in container"
@@ -137,12 +144,19 @@
     "screen": {
       "tap": "Taps normalized screen coordinates from 0 to 1.",
       "swipe": "Swipes between start and end points with normalized screen coordinates from 0 to 1.",
-      "typeText": "Types text through Android input.",
+      "typeText": "Types text into the field that has the focus on the screen.",
       "capture": "Captures a PNG screenshot artifact."
     },
+    "mouse": {
+      "click": "Clicks a mouse button at a point of the screen, given from 0 to 1.",
+      "scroll": "Turns the mouse wheel at a point of the screen, given from 0 to 1."
+    },
+    "keyboard": {
+      "press": "Presses a key or a combination, such as Enter, Ctrl+S or Ctrl+Alt+Delete."
+    },
     "clipboard": {
-      "read": "Reads Android clipboard text.",
-      "write": "Writes Android clipboard text."
+      "read": "Reads the text on the clipboard.",
+      "write": "Writes text to the clipboard."
     },
     "container": {
       "exec": "Runs a program with its arguments. No shell is added. The step fails when the exit code is not 0, and the output is saved in the run."
@@ -152,6 +166,7 @@
     "flowControl": "Flow control",
     "deviceApps": "Device & apps",
     "touchGestures": "Touch & gestures",
+    "mouseKeyboard": "Mouse & keyboard",
     "textClipboard": "Text & clipboard",
     "timing": "Timing",
     "checks": "Checks",
@@ -192,6 +207,12 @@
       "shutdown": "Stops the container. The engine ends it by force when its stop time runs out.",
       "restart": "Restarts the container, or starts it when it is off.",
       "forceOff": "Ends the container at once."
+    }
+  },
+  "virtualMachineActionDescription": {
+    "screen": {
+      "tap": "Clicks the left mouse button at a point of the screen, given from 0 to 1.",
+      "swipe": "Drags with the left mouse button from a start point to an end point of the screen, given from 0 to 1."
     }
   }
 }

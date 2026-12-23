@@ -59,13 +59,13 @@
     "advanced": "Read timeout"
   },
   "clipboard": {
-    "get": "Returns clipboard text and whether the device supports clipboard reads.",
+    "get": "Returns the clipboard text and whether the clipboard can be read.",
     "setLabel": "Clipboard text",
-    "setDescription": "Replaces the Android clipboard contents."
+    "setDescription": "Replaces the contents of the clipboard."
   },
   "inputText": {
     "label": "Text to type",
-    "description": "Types into the focused Android field."
+    "description": "Types into the field that has the focus."
   },
   "key": {
     "label": "Key",
@@ -111,7 +111,7 @@
   },
   "swipeNormalized": {
     "summary": "{direction, select, up {Swipe up} down {Swipe down} left {Swipe left} right {Swipe right} other {Custom swipe}} · {duration, number} ms",
-    "fingerDirection": "Finger direction",
+    "direction": "Swipe direction",
     "up": "Up",
     "down": "Down",
     "left": "Left",
@@ -128,6 +128,36 @@
     "across": "Across",
     "down": "Down",
     "center": "Center"
+  },
+  "mouseClick": {
+    "button": "Button",
+    "left": "Left button",
+    "middle": "Middle button",
+    "right": "Right button",
+    "clicks": "Clicks",
+    "single": "Single click",
+    "double": "Double click",
+    "triple": "Triple click"
+  },
+  "mouseScroll": {
+    "summary": "{direction, select, up {Up} other {Down}}, {notches, plural, one {# notch} other {# notches}}",
+    "direction": "Direction",
+    "up": "Up",
+    "down": "Down",
+    "notches": "Wheel notches",
+    "position": "Pointer position"
+  },
+  "pressKeys": {
+    "keys": "Keys",
+    "custom": "Other keys",
+    "customLabel": "Key names",
+    "customDescription": "Names with a plus sign between them. All but the last are held down.",
+    "invalid": "Write keys with a plus sign between them, such as Ctrl+Alt+Delete, Win or F5.",
+    "repeat": "Repeat",
+    "times": "Presses",
+    "timesDescription": "How often the last key is pressed.",
+    "timesSummary": "{count, plural, one {# time} other {# times}}",
+    "summaryEmpty": "Choose keys"
   },
   "uiText": {
     "tapSummary": "“{text}” · {match, select, contains {contains text} other {exact label}}",

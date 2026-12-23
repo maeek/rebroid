@@ -8,6 +8,7 @@ import {
   IconDeviceMobile,
   IconFiles,
   IconHandFinger,
+  IconMouse,
   IconNetwork,
   IconPower,
   IconRoute,
@@ -43,6 +44,7 @@ export const STEP_DRAG_TYPE = 'application/x-rebroid-step'
 
 export const stepGroupIcons: Record<StepGroup, Icon> = {
   'Touch & gestures': IconHandFinger,
+  'Mouse & keyboard': IconMouse,
   'Text & clipboard': IconTypography,
   'Device & apps': IconDeviceMobile,
   Power: IconPower,
@@ -58,12 +60,21 @@ export const stepGroupIcons: Record<StepGroup, Icon> = {
   AI: IconSparkles
 }
 
+const machineGroups: readonly StepGroup[] = [
+  'Touch & gestures',
+  'Mouse & keyboard',
+  'Text & clipboard',
+  'Device & apps',
+  'Power',
+  'Snapshots',
+  'Container'
+]
+
 /** The tile behind a step's icon, coloured by what kind of step it is. */
 export const stepGroupToneClassName = (group: StepGroup) => {
   if (group === 'Flow control') return 'bg-info/12 text-info'
   if (group === 'Timing' || group === 'Checks') return 'bg-warning/12 text-warning'
-  if (['Touch & gestures', 'Text & clipboard', 'Device & apps', 'Power', 'Snapshots', 'Container'].includes(group))
-    return 'bg-primary/12 text-primary'
+  if (machineGroups.includes(group)) return 'bg-primary/12 text-primary'
   return 'bg-foreground/8 text-foreground-muted'
 }
 

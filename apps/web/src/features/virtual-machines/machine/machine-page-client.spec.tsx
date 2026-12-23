@@ -17,7 +17,7 @@ import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewAccounts, previewDetail, previewList } from '../admin/raw-machines-preview'
 import { MachineFrame, MachinePageClient, type MachinePageProps } from './machine-page-client'
-import { machineViewsFor } from './machine-page-entry'
+import { machineViewsFor } from './machine-views'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 
@@ -58,12 +58,13 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => 
 // The player has its own specs; here it only has to be on the page.
 const consoleMounted = vi.hoisted(() => vi.fn())
 vi.mock('../console/vm-console', () => ({
-  VmConsole: ({ fullPageHref }: { fullPageHref?: string }) => {
+  VmConsole: ({ fullPageHref, workflowsHref }: { fullPageHref?: string; workflowsHref?: string }) => {
     useEffect(() => consoleMounted(), [])
     return (
       <div
         data-testid='console'
         data-full-page={fullPageHref}
+        data-workflows={workflowsHref}
       />
     )
   }
@@ -154,6 +155,24 @@ describe('machine page frame', () => {
     // The phone breadcrumb and the page heading each carry the name; CSS shows one of them.
     expect(screen.getAllByRole('heading', { level: 1, name: 'Build server' })).toHaveLength(2)
     expect(screen.getAllByText('Running').length).toBeGreaterThan(0)
+  })
+
+  it('tells the console where the runs are, for the owner who has the Workflows tab', () => {
+    const workflowsOf = (ownerUserId: string, workflows: boolean) => {
+      const { unmount } = renderPage({
+        detail: { ...previewDetail, machine: { ...previewDetail.machine, ownerUserId } },
+        views: machineViewsFor(admin, true, workflows)
+      })
+      // An administrator opens the console of someone else's machine by hand.
+      const open = screen.queryAllByRole('button', { name: 'Open console' })[0]
+      if (open) fireEvent.click(open)
+      const href = screen.getByTestId('console').getAttribute('data-workflows')
+      unmount()
+      return href
+    }
+    expect(workflowsOf('ada', true)).toBe(`/machines/vm/${hostId}/${uuid}/workflows`)
+    expect(workflowsOf('ada', false)).toBeNull()
+    expect(workflowsOf('grace', true)).toBeNull()
   })
 
   it('links each section from the tabs, in order', () => {

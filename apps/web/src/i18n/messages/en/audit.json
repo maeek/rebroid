@@ -271,6 +271,7 @@
       "define": "Define virtual machine",
       "undefine": "Undefine virtual machine",
       "console_opened": "Open virtual machine console",
+      "workflow_stop": "Stop workflow on virtual machine",
       "create": "Create virtual machine",
       "delete": "Delete virtual machine",
       "network": {

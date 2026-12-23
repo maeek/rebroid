@@ -7,9 +7,11 @@ import {
   useEffectEvent,
   useRef,
   useState,
+  useTransition,
   useSyncExternalStore
 } from 'react'
 import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DiffuseTransition } from '@/components/ui/diffuse-transition'
@@ -117,6 +119,10 @@ export type ConsolePlayerProps = {
   /** What the account may do, for the toolbar before a session says. */
   capabilities: { control: boolean; clipboard: boolean }
   automation?: ConsoleAutomationState
+  /** Where the viewer can see and cancel what holds the console. Omit it for someone who has no such page. */
+  automationHref?: Route
+  /** Cancels what holds the console, for someone who needs it but has no such page. */
+  onStopAutomation?: () => Promise<void>
   /** The machine's icon key. Its emblem keeps a person company while the machine is off or starts. */
   icon?: string | null
   /** The guest's keyboard layout, for the text the on-screen keyboard types. */
@@ -150,6 +156,8 @@ export const ConsolePlayer = ({
   onRefreshClipboard,
   capabilities,
   automation,
+  automationHref,
+  onStopAutomation,
   icon,
   keyboardLayout = 'us',
   fullPageHref,
@@ -284,6 +292,7 @@ export const ConsolePlayer = ({
   const mood = consoleMood({ block: shownBlock, phase, starting, painted })
   /** From a machine that is off to the first picture after it started. */
   const [booting, setBooting] = useState(false)
+  const [stoppingAutomation, startStoppingAutomation] = useTransition()
   if (booting ? painted : mood === 'asleep') setBooting(!booting)
   const waiting = booting && phase.kind === 'connected' && !shownBlock
 
@@ -329,9 +338,44 @@ export const ConsolePlayer = ({
     if (connecting) return reconnecting ? 'reconnecting' : 'connecting'
     return phase.kind
   }
-  const notices: { key: string; text: string }[] = []
+  const automationAction = () => {
+    if (automationHref)
+      return (
+        <Button
+          asChild
+          size='sm'
+          variant='secondary'
+        >
+          <Link
+            href={automationHref}
+            onClick={() => {
+              // The console stays mounted on its machine's page, and in fullscreen it would cover what the link opens.
+              if (document.fullscreenElement) void document.exitFullscreen()
+            }}
+          >
+            {t('automation.viewRuns')}
+          </Link>
+        </Button>
+      )
+    if (!onStopAutomation) return undefined
+    return (
+      <Button
+        size='sm'
+        variant='secondary'
+        disabled={stoppingAutomation}
+        onClick={() => startStoppingAutomation(onStopAutomation)}
+      >
+        {t('automation.stop')}
+      </Button>
+    )
+  }
+  const notices: { key: string; text: string; action?: ReactNode }[] = []
   if (automation?.active)
-    notices.push({ key: 'automation', text: inputBlocked ? t('automation.blocked') : t('automation.active') })
+    notices.push({
+      key: 'automation',
+      text: inputBlocked ? t('automation.blocked') : t('automation.active'),
+      action: automationAction()
+    })
   if (pointerSession?.pointer === 'relative-only' && pointerSession.capabilities.control)
     notices.push({ key: 'pointer', text: t('relativePointer') })
   if (untyped?.characters && untyped.session === session)
@@ -384,13 +428,22 @@ export const ConsolePlayer = ({
             onPin={onPin}
           />
         )}
+        {mini && inputBlocked ? (
+          <p
+            role='status'
+            className='truncate bg-surface-band px-2 py-1 text-center text-xs text-foreground-muted'
+          >
+            {t('automation.mini')}
+          </p>
+        ) : null}
         {mini ? null : (
           <DiffuseTransition state={notices.map(notice => notice.key).join(' ')}>
-            {notices.map(({ key, text }) => (
+            {notices.map(({ key, text, action }) => (
               <Notice
                 key={key}
                 className='rounded-none border-x-0'
                 description={text}
+                actions={action}
               />
             ))}
           </DiffuseTransition>

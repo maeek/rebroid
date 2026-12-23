@@ -230,7 +230,13 @@
       "path": "Path",
       "threshold": "Threshold",
       "includeSystem": "Include system",
-      "requireSuccess": "Require success"
+      "requireSuccess": "Require success",
+      "button": "Button",
+      "clicks": "Clicks",
+      "direction": "Direction",
+      "notches": "Notches",
+      "keys": "Keys",
+      "times": "Presses"
     }
   },
   "editor": {

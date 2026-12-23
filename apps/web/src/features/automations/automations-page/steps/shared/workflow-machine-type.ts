@@ -14,15 +14,21 @@ export const useOfferedCommands = (commands: readonly AutomationCommand[]) => {
   return useMemo(() => commands.filter(({ needs }) => type === null || worksOnType(type, needs)), [commands, type])
 }
 
-/** Catalog labels for the workflow's type of machine: the steps that switch a machine do something else to a container. */
+/** Steps that do something else on these types: a container is switched another way, and a tap on a desktop is a click. */
+const descriptionsByType: Partial<Record<WorkflowMachineType, CatalogKind>> = {
+  docker: 'containerActionDescription',
+  'virtual-machine': 'virtualMachineActionDescription'
+}
+
+/** Catalog labels for the workflow's type of machine. */
 export const useStepCatalogLabel = () => {
   const type = useContext(WorkflowMachineTypeContext)
   const label = useCatalogLabel()
   return useCallback(
     (kind: CatalogKind, id: string, fallback: string) => {
       const general = label(kind, id, fallback)
-      if (kind !== 'actionDescription' || type !== 'docker') return general
-      return label('containerActionDescription', id, general)
+      const own = type && descriptionsByType[type]
+      return own && kind === 'actionDescription' ? label(own, id, general) : general
     },
     [label, type]
   )

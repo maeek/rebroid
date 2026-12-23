@@ -49,6 +49,36 @@ it('offers the snapshot steps to workflows for virtual machines only', () => {
   expect(snapshots('android')).toBeUndefined()
 })
 
+it('offers mouse and keyboard to workflows for virtual machines, right after the gestures', () => {
+  const commands = [
+    command('keyboard.press', ['desktop-input']),
+    command('mouse.click', ['pointer', 'desktop-input']),
+    command('screen.tap', ['pointer']),
+    command('ai.run', ['screen', 'ai'])
+  ]
+  const offered = (type: WorkflowMachineType) =>
+    groups(commands, type)
+      .filter(({ group }) => group !== 'Flow control')
+      .map(({ group, items }) => [group, items.map(({ label }) => label)])
+  expect(offered('virtual-machine')).toEqual([
+    ['Touch & gestures', ['Tap relative position']],
+    ['Mouse & keyboard', ['Click', 'Press keys']]
+  ])
+  expect(offered('android')).toEqual([
+    ['Touch & gestures', ['Tap relative position']],
+    ['AI', ['Run a device agent task']]
+  ])
+})
+
+it('says that a tap is a click on a virtual machine', () => {
+  const tap = (type: WorkflowMachineType) =>
+    groups([command('screen.tap', ['pointer'])], type)
+      .flatMap(({ items }) => items)
+      .find(({ choice }) => choice === 'screen.tap')?.description
+  expect(tap('virtual-machine')).toBe('Clicks the left mouse button at a point of the screen, given from 0 to 1.')
+  expect(tap('android')).toBe('Taps normalized screen coordinates from 0 to 1.')
+})
+
 it('says what a step does to a container, and falls back to the general text', () => {
   const commands = [command('machine.shutdown'), command('debug.log')]
   const descriptions = (type: WorkflowMachineType) =>

@@ -27,6 +27,9 @@ import { assertFileExistsAction } from './assertions/file-exists.action'
 import { textExistsAction, textMissingAction } from './assertions/text-assertions.action'
 import { runContainerCommandAction } from './container/run-command.action'
 import { logAction } from './debug/log.action'
+import { mouseClickAction } from './desktop/mouse-click.action'
+import { mouseScrollAction } from './desktop/mouse-scroll.action'
+import { pressKeysAction } from './desktop/press-keys.action'
 import { deleteFileAction } from './files/delete-file.action'
 import { fileExistsAction } from './files/file-exists.action'
 import { listFilesAction } from './files/list-files.action'
@@ -70,6 +73,9 @@ const actionDefinitions = [
   tapNormalizedAction,
   swipeAction,
   swipeNormalizedAction,
+  mouseClickAction,
+  mouseScrollAction,
+  pressKeysAction,
   inputTextAction,
   setClipboardAction,
   getClipboardAction,
@@ -113,6 +119,8 @@ const fallbackAppearance = (uses: string): Pick<AutomationActionDefinition, 'cat
   if (uses.startsWith('vision.')) return { category: 'Vision', iconKey: 'search' }
   if (uses.startsWith('android.network.')) return { category: 'Network', iconKey: 'network' }
   if (uses.startsWith('screen.')) return { category: 'Touch', iconKey: 'click' }
+  if (uses.startsWith('mouse.')) return { category: 'Desktop', iconKey: 'mouse' }
+  if (uses.startsWith('keyboard.')) return { category: 'Desktop', iconKey: 'keyboard' }
   if (uses.startsWith('clipboard.')) return { category: 'Text', iconKey: 'message' }
   if (uses.startsWith('assert.')) return { category: 'Assertions', iconKey: 'check' }
   if (uses.startsWith('flow.')) return { category: 'Flow', iconKey: 'route' }

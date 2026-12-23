@@ -297,7 +297,7 @@ The monitor-on-stand illustration on virtual machine tiles (`shared/ui/desktop-f
 
 ### Console player
 
-The screen of a virtual machine (`shared/ui/console-player`). Its blocked, connecting and closed states stand on the screen stage, with the words and actions of the standard `StateView` and no icon. A toolbar sits above the screen, and a splitter sets its height on the machine page. A machine that was just started stays on the stage until its first picture, with a button to look sooner. The `mini` variant shows the screen only. Toolbar panels open as popovers on desktop and as a bottom drawer on mobile. With no console to show, the desktop machine page starts with its heading: a stopped machine says so and starts there, and any other reason is a `Notice` under the tabs. Phones keep the message in the console's own pane.
+The screen of a virtual machine (`shared/ui/console-player`). Its blocked, connecting and closed states stand on the screen stage, with the words and actions of the standard `StateView` and no icon. A toolbar sits above the screen, and a splitter sets its height on the machine page. A machine that was just started stays on the stage until its first picture, with a button to look sooner. The `mini` variant shows the screen only, with one line above it while a workflow pauses the input. Toolbar panels open as popovers on desktop and as a bottom drawer on mobile. With no console to show, the desktop machine page starts with its heading: a stopped machine says so and starts there, and any other reason is a `Notice` under the tabs. Phones keep the message in the console's own pane.
 
 ### Screen stage (signature component)
 

@@ -230,7 +230,13 @@
       "path": "Ścieżka",
       "threshold": "Próg",
       "includeSystem": "Aplikacje systemowe",
-      "requireSuccess": "Wymagaj powodzenia"
+      "requireSuccess": "Wymagaj powodzenia",
+      "button": "Przycisk",
+      "clicks": "Kliknięcia",
+      "direction": "Kierunek",
+      "notches": "Skoki",
+      "keys": "Klawisze",
+      "times": "Naciśnięcia"
     }
   },
   "editor": {

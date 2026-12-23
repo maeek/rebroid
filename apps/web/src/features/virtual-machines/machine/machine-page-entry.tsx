@@ -2,55 +2,27 @@ import { cache, Suspense, type ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import { loadApplicationActivity } from '@/server/audit/application-activity-query'
 import { getCurrentUser } from '@/server/auth/authorization'
-import { loadFeatureFlags, requireFeature } from '@/server/orchestrator/features'
+import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
 import { listVirtualMachineAccounts } from '@/server/users/virtual-machine-owners'
-import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
-import {
-  virtualMachineViewHref,
-  virtualMachineViews,
-  type VirtualMachineView
-} from '@/shared/model/machines/virtual-machine-links'
+import { virtualMachineViewHref, type VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
 import { pagePath } from '@/shared/navigation/path'
-import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { canInspectWorkflowRuns, canViewFullWorkflowTrace } from '@/shared/permissions/workflows'
 import { loadMachineHardwareLinks } from '../hardware-links.server'
 import { loadMachineXml } from '../machine-xml.server'
 import { MachineFrame, MachinePageFailure, MachineSections, MachineTechnicalDetails } from './machine-page-client'
 import { MachinePageLoading } from './machine-page-loading'
+import { machineViewsFor } from './machine-views'
+import { mayRunWorkflows } from './machine-views.server'
 import type { AuditSearchParams } from '@/shared/contracts/audit'
-import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import type { Route } from 'next'
 
 type ActivityProps = Awaited<ReturnType<typeof loadApplicationActivity>> & {
   application: { id: string; name: string; href: Route; resourceType: string }
 }
-
-const mayRunWorkflows = async (permissions: PermissionMap) =>
-  hasPermission(permissions, 'automations:run') && isFeatureEffective(await loadFeatureFlags(), 'feature.workflows')
-
-/**
- * The sections an account may open. XML, Hardware, Health and Recovery need backend details; Snapshots its own
- * permission; Workflows the feature and the permission to run them.
- */
-export const machineViewsFor = (
-  abilities: VirtualMachineAbilities,
-  isAdmin: boolean,
-  workflows: boolean
-): VirtualMachineView[] =>
-  virtualMachineViews.filter(view => {
-    if (view === 'console') return abilities.openConsole || abilities.configureConsole
-    if (view === 'hardware' || view === 'xml' || view === 'recovery' || view === 'health') {
-      return abilities.viewBackendDetails
-    }
-    if (view === 'snapshots') return abilities.manageSnapshots
-    if (view === 'workflows') return workflows
-    if (view === 'activity') return isAdmin
-    return true
-  })
 
 /** One read of the machine per request, shared by its layout and the section below it. */
 const readMachinePage = cache(async (hostId: string, uuid: string) =>

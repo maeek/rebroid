@@ -3,11 +3,13 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { useFailureText } from '@/hooks/use-failure-text'
 import {
   useVirtualMachineActionRunner,
   type VirtualMachineActionRunner
 } from '@/hooks/use-virtual-machine-action-runner'
 import { sendBff } from '@/lib/http/bff'
+import { stopMachineWorkflowAction } from '@/server/orchestrator/virtual-machines/actions/machine-workflow-actions'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import {
   isVirtualMachineInactive,
@@ -44,6 +46,10 @@ type VmConsoleProps = {
   fullPageHref?: Route
   /** The host's page, which an administrator gets when the host refuses the console channel. */
   hostHref?: Route
+  /** Where the viewer finds the workflow run that holds the console. Omit it for someone who has no such page. */
+  workflowsHref?: Route
+  /** Whether the viewer may stop a workflow of someone else to get at the console. */
+  canStopWorkflow?: boolean
   fill?: boolean
   variant?: ConsolePlayerProps['variant']
   onPin?: () => void
@@ -82,6 +88,8 @@ const VmConsoleBody = ({
   abilities,
   fullPageHref,
   hostHref,
+  workflowsHref,
+  canStopWorkflow = false,
   fill,
   variant,
   onPin,
@@ -89,6 +97,7 @@ const VmConsoleBody = ({
   className
 }: Required<Pick<VmConsoleProps, 'runner'>> & Omit<VmConsoleProps, 'runner'>) => {
   const t = useTranslations('virtualMachines.console')
+  const failure = useFailureText()
   const powerLabel = useVirtualMachineActionLabels()
   const [confirming, setConfirming] = useState<ConfirmedVirtualMachineAction | null>(null)
   const target = useMemo(() => ({ hostId, uuid }), [hostId, uuid])
@@ -170,6 +179,12 @@ const VmConsoleBody = ({
     'forwarding-refused': hostHref ? [{ label: t('actions.host'), href: hostHref }] : []
   }
 
+  const stopWorkflow = async () => {
+    const result = await stopMachineWorkflowAction(hostId, uuid)
+    // The stream says when the console is free.
+    if (!result.ok) failure.toast(t('automation.stopFailed'), result.error)
+  }
+
   const reason = consoleInfo.vnc.reason
   return (
     <ConsolePlayer
@@ -182,6 +197,8 @@ const VmConsoleBody = ({
       onRefreshClipboard={refetchInfo}
       capabilities={abilities.console}
       automation={{ active: automationState.automation === 'active', viewerInput: automationState.viewerInput }}
+      automationHref={workflowsHref}
+      onStopAutomation={canStopWorkflow ? stopWorkflow : undefined}
       icon={machine.icon ?? machine.osIcon ?? 'desktop'}
       keyboardLayout={consoleInfo.keyboardLayout}
       fullPageHref={fullPageHref}

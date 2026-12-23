@@ -294,7 +294,7 @@
         "pointer": "Wskaźnik",
         "clipboard": "Schowek",
         "keyboardLayout": "Układ klawiatury",
-        "automation": "Automatyzacja",
+        "automation": "Przepływ pracy",
         "viewerInput": "Wejście podglądu",
         "vncState": {
           "ready": "Gotowe",
@@ -324,12 +324,12 @@
           "copypaste-off": "Schowek jest wyłączony w kanale."
         },
         "automationState": {
-          "idle": "Bezczynna",
-          "active": "Automatyzacja używa konsoli"
+          "idle": "Nie używa konsoli",
+          "active": "Przepływ pracy używa konsoli"
         },
         "viewerInputState": {
           "allow": "Dozwolone",
-          "block": "Zablokowane"
+          "block": "Wstrzymane"
         },
         "openConsole": "Otwórz konsolę"
       },
@@ -1523,7 +1523,7 @@
       "fit": "Dopasuj",
       "native": "1:1",
       "resize": "Zmień rozmiar gościa",
-      "resizeUnavailable": "Zmiana rozmiaru gościa jest niedostępna, gdy automatyzacja zajmuje rozdzielczość lub bez kontroli."
+      "resizeUnavailable": "Zmiana rozmiaru gościa jest niedostępna, gdy przepływ pracy używa konsoli lub bez kontroli."
     },
     "keys": {
       "ctrlAltDel": "Ctrl+Alt+Del",
@@ -1563,8 +1563,12 @@
       "label": "Wysokość konsoli"
     },
     "automation": {
-      "active": "Automatyzacja używa tej maszyny wirtualnej.",
-      "blocked": "Automatyzacja używa tej maszyny wirtualnej. Wejście z klawiatury i wskaźnika jest wstrzymane."
+      "active": "Przepływ pracy używa tej maszyny wirtualnej.",
+      "blocked": "Przepływ pracy używa tej maszyny wirtualnej. Klawiatura i wskaźnik są wstrzymane do końca jego uruchomienia.",
+      "mini": "Sterowanie wstrzymane przez przepływ pracy",
+      "viewRuns": "Zobacz uruchomienia",
+      "stop": "Zatrzymaj przepływ pracy",
+      "stopFailed": "Nie zatrzymano przepływu pracy"
     },
     "state": {
       "stopped": {
@@ -2207,7 +2211,7 @@
         "keyboard": "Klawiatura",
         "pointer": "Wskaźnik",
         "clipboard": "Schowek",
-        "automation": "Automatyzacja",
+        "automation": "Przepływ pracy",
         "viewerInput": "Sterowanie z podglądu"
       },
       "about": {
@@ -2215,8 +2219,8 @@
         "keyboard": "Klawisze wpisane w konsoli są wysyłane w tym układzie.",
         "pointer": "Wskaźnik tabletu dokładnie podąża za kursorem; wskaźnik względny przesuwa się o przesunięcia.",
         "clipboard": "Kopiuje tekst między przeglądarką a gościem przez agenta gościa.",
-        "automation": "Czy przepływ pracy steruje konsolą.",
-        "viewerInput": "Czy oglądający mogą pisać i klikać, gdy przepływ pracy steruje konsolą."
+        "automation": "Czy przepływ pracy używa konsoli.",
+        "viewerInput": "Czy można pisać i klikać w konsoli. Przepływ pracy, który jej używa, wstrzymuje sterowanie."
       }
     },
     "performance": {

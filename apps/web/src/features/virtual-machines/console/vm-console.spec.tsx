@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
+import { stopMachineWorkflowAction } from '@/server/orchestrator/virtual-machines/actions/machine-workflow-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { consoleAutomationQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { pagePath } from '@/shared/navigation/path'
@@ -19,6 +20,9 @@ const mocks = vi.hoisted(() => ({
   shutdownExpired: vi.fn()
 }))
 
+vi.mock('@/server/orchestrator/virtual-machines/actions/machine-workflow-actions', () => ({
+  stopMachineWorkflowAction: vi.fn()
+}))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 vi.mock('@/hooks/use-virtual-machine-action-runner', () => ({
   useVirtualMachineActionRunner: () => ({
@@ -200,6 +204,23 @@ describe('VmConsole', () => {
       [`${hostId}/${uuid}`]: { automation: 'active', viewerInput: 'block' }
     })
     expect(renderConsole(detail('running')).automation).toEqual({ active: true, viewerInput: 'block' })
+  })
+
+  it('passes the link to the workflow runs only when it has one', () => {
+    expect(renderConsole(detail('running')).automationHref).toBeUndefined()
+    const workflowsHref = pagePath('/machines/vm/[hostId]/[uuid]/workflows', { hostId, uuid })
+    expect(renderConsole(detail('running'), admin, { workflowsHref }).automationHref).toBe(workflowsHref)
+  })
+
+  it('lets only an administrator stop the workflow of someone else', async () => {
+    expect(renderConsole(detail('running')).onStopAutomation).toBeUndefined()
+    vi.mocked(stopMachineWorkflowAction).mockResolvedValue({
+      ok: true,
+      data: { stopped: true },
+      requestId: 'request-id'
+    })
+    await renderConsole(detail('running'), admin, { canStopWorkflow: true }).onStopAutomation?.()
+    expect(stopMachineWorkflowAction).toHaveBeenCalledWith(hostId, uuid)
   })
 
   it('passes the full page link to the player', () => {

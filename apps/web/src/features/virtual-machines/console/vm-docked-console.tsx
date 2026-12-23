@@ -35,6 +35,8 @@ const Dock = ({
   initial,
   abilities,
   hostHref,
+  workflowsHref,
+  canStopWorkflow,
   fullPageHref,
   className,
   runner
@@ -55,6 +57,8 @@ const Dock = ({
         initial={initial}
         abilities={abilities}
         hostHref={hostHref}
+        workflowsHref={workflowsHref}
+        canStopWorkflow={canStopWorkflow}
         fullPageHref={fullPageHref}
         variant={floating ? 'mini' : 'inline'}
         onPin={onPin}
@@ -63,7 +67,7 @@ const Dock = ({
         runner={floating ? undefined : runner}
       />
     ),
-    [hostId, uuid, initial, abilities, hostHref, fullPageHref, runner]
+    [hostId, uuid, initial, abilities, hostHref, workflowsHref, canStopWorkflow, fullPageHref, runner]
   )
   const closedLabel = useCallback((closure: ConsoleClosure) => tConsole(`closed.${closure}`), [tConsole])
 

@@ -59,13 +59,13 @@
     "advanced": "Limit czasu odczytu"
   },
   "clipboard": {
-    "get": "Zwraca tekst ze schowka i informację, czy urządzenie obsługuje odczyt schowka.",
+    "get": "Zwraca tekst ze schowka i informację, czy schowek można odczytać.",
     "setLabel": "Tekst schowka",
-    "setDescription": "Zastępuje zawartość schowka Androida."
+    "setDescription": "Zastępuje zawartość schowka."
   },
   "inputText": {
     "label": "Tekst do wpisania",
-    "description": "Wpisuje tekst w aktywne pole Androida."
+    "description": "Wpisuje tekst w aktywne pole."
   },
   "key": {
     "label": "Klawisz",
@@ -111,7 +111,7 @@
   },
   "swipeNormalized": {
     "summary": "{direction, select, up {Przesuń w górę} down {Przesuń w dół} left {Przesuń w lewo} right {Przesuń w prawo} other {Własne przesunięcie}} · {duration, number} ms",
-    "fingerDirection": "Kierunek palca",
+    "direction": "Kierunek przesunięcia",
     "up": "W górę",
     "down": "W dół",
     "left": "W lewo",
@@ -128,6 +128,36 @@
     "across": "W poziomie",
     "down": "W pionie",
     "center": "Środek"
+  },
+  "mouseClick": {
+    "button": "Przycisk",
+    "left": "Lewy przycisk",
+    "middle": "Środkowy przycisk",
+    "right": "Prawy przycisk",
+    "clicks": "Kliknięcia",
+    "single": "Pojedyncze kliknięcie",
+    "double": "Podwójne kliknięcie",
+    "triple": "Potrójne kliknięcie"
+  },
+  "mouseScroll": {
+    "summary": "{direction, select, up {W górę} other {W dół}}, {notches, plural, one {# skok} few {# skoki} many {# skoków} other {# skoku}}",
+    "direction": "Kierunek",
+    "up": "W górę",
+    "down": "W dół",
+    "notches": "Skoki kółka",
+    "position": "Pozycja wskaźnika"
+  },
+  "pressKeys": {
+    "keys": "Klawisze",
+    "custom": "Inne klawisze",
+    "customLabel": "Nazwy klawiszy",
+    "customDescription": "Nazwy połączone znakiem plus. Wszystkie oprócz ostatniej są przytrzymywane.",
+    "invalid": "Wpisz klawisze połączone znakiem plus, na przykład Ctrl+Alt+Delete, Win albo F5.",
+    "repeat": "Powtarzanie",
+    "times": "Naciśnięcia",
+    "timesDescription": "Ile razy naciskany jest ostatni klawisz.",
+    "timesSummary": "{count, plural, one {# raz} few {# razy} many {# razy} other {# razu}}",
+    "summaryEmpty": "Wybierz klawisze"
   },
   "uiText": {
     "tapSummary": "„{text}” · {match, select, contains {zawiera tekst} other {dokładna etykieta}}",

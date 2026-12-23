@@ -159,6 +159,23 @@ describe('WorkflowStepTrial', () => {
     expect(screen.queryByRole('button', { name: 'Pick on screen' })).toBeNull()
   })
 
+  it('starts with a click on a virtual machine, and says what the steps do there', async () => {
+    const commands = [tapCommand, { ...tapCommand, uses: 'mouse.click', needs: ['pointer', 'desktop-input'] }]
+    vi.mocked(getBff).mockResolvedValue({ ownerUserId: 'owner-1', commands })
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <WorkflowStepTrial
+          kind='virtual-machine'
+          hostId='lab'
+          uuid='web'
+        />
+      </QueryClientProvider>
+    )
+    expect(await screen.findByRole('combobox', { name: 'Clicks' })).toBeInTheDocument()
+    fireEvent.keyDown(screen.getAllByRole('combobox')[0], { key: 'ArrowDown' })
+    expect(await screen.findByText(/^Clicks the left mouse button/)).toBeInTheDocument()
+  })
+
   it('asks to start a stopped device before trying steps', async () => {
     renderTrial(false)
     expect(await screen.findByText('Start the device to try steps')).toBeVisible()

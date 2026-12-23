@@ -31,6 +31,7 @@ const commandLabels: Record<string, string> = {
 
 const previewNeeds = (uses: string): TargetCapability[] => {
   if (uses.startsWith('machine.')) return ['state']
+  if (uses.startsWith('mouse.') || uses.startsWith('keyboard.')) return ['desktop-input']
   return uses === 'flow.wait' || uses === 'debug.log' ? [] : ['android']
 }
 

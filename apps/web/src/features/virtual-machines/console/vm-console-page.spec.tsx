@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentUser } from '@/server/auth/authorization'
-import { requireFeature } from '@/server/orchestrator/features'
+import { loadFeatureFlags, requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { VmConsolePage } from './vm-console-page'
 
@@ -14,15 +14,25 @@ vi.mock('next-intl/server', () => ({
   getTranslations: () => Promise.resolve((key: string, values?: { name: string }) => `${key} ${values?.name ?? ''}`)
 }))
 vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn() }))
-vi.mock('@/server/orchestrator/features', () => ({ requireFeature: vi.fn() }))
+vi.mock('@/server/orchestrator/features', () => ({ requireFeature: vi.fn(), loadFeatureFlags: vi.fn() }))
 vi.mock('@/server/orchestrator/orchestrator-page-read', () => ({ readOrchestratorPage: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/reads', () => ({ readMachine: vi.fn() }))
 
 const params = Promise.resolve({ hostId: 'lab-1', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' })
-const detail = { host: {}, machine: { name: 'build', displayName: null }, console: {} }
+const detail = {
+  host: {},
+  machine: {
+    hostId: 'lab-1',
+    uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+    name: 'build',
+    displayName: null,
+    ownerUserId: 'ada'
+  },
+  console: {}
+}
 
-const signIn = (permissions: Record<string, boolean>, isPlatformAdmin = false) =>
-  vi.mocked(getCurrentUser).mockResolvedValue({ effectivePermissions: permissions, isPlatformAdmin } as never)
+const signIn = (permissions: Record<string, boolean>, isPlatformAdmin = false, id = 'ada') =>
+  vi.mocked(getCurrentUser).mockResolvedValue({ id, effectivePermissions: permissions, isPlatformAdmin } as never)
 
 const collect = (node: unknown, found: ReactElement[] = []): ReactElement[] => {
   if (Array.isArray(node)) node.forEach(child => collect(child, found))
@@ -82,5 +92,45 @@ describe('VmConsolePage', () => {
     const elements = collect(await VmConsolePage({ params }))
     const console = elements.find(element => (element.props as { hostId?: string }).hostId === 'lab-1')
     expect((console?.props as { hostHref?: string } | undefined)?.hostHref).toBeUndefined()
+  })
+
+  describe('links to the workflow runs of the machine', () => {
+    const workflowsHref = async () => {
+      const elements = collect(await VmConsolePage({ params }))
+      const console = elements.find(element => (element.props as { hostId?: string }).hostId === 'lab-1')
+      return (console?.props as { workflowsHref?: string } | undefined)?.workflowsHref
+    }
+    const runs = '/machines/vm/lab-1/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01/workflows'
+    const permissions = {
+      'virtual-machines:view': true,
+      'virtual-machines:open-console': true,
+      'automations:run': true
+    }
+
+    beforeEach(() =>
+      vi
+        .mocked(loadFeatureFlags)
+        .mockResolvedValue({ features: [{ key: 'feature.workflows', effective: true }] } as never)
+    )
+
+    it('for its owner', async () => {
+      signIn(permissions)
+      expect(await workflowsHref()).toBe(runs)
+      signIn(permissions, true)
+      expect(await workflowsHref()).toBe(runs)
+    })
+
+    it('not for an administrator who looks at the machine of someone else', async () => {
+      signIn(permissions, true, 'grace')
+      expect(await workflowsHref()).toBeUndefined()
+    })
+
+    it('not without the permission to run workflows, or while they are off', async () => {
+      signIn({ ...permissions, 'automations:run': false })
+      expect(await workflowsHref()).toBeUndefined()
+      signIn(permissions)
+      vi.mocked(loadFeatureFlags).mockResolvedValue({ features: [] } as never)
+      expect(await workflowsHref()).toBeUndefined()
+    })
   })
 })

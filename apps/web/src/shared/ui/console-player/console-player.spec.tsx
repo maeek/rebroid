@@ -546,10 +546,10 @@ describe('ConsolePlayer in fullscreen', () => {
 })
 
 describe('ConsolePlayer automation', () => {
-  it('tells that an automation is using the machine', async () => {
+  it('tells that a workflow uses the machine', async () => {
     const { player } = renderPlayer({ automation: { active: true, viewerInput: 'allow' } })
     await connected(player)
-    expect(screen.getByText('An automation is using this virtual machine.')).toBeInTheDocument()
+    expect(screen.getByText('A workflow uses this virtual machine.')).toBeInTheDocument()
     expect(screen.queryByText('View only')).not.toBeInTheDocument()
   })
 
@@ -557,16 +557,57 @@ describe('ConsolePlayer automation', () => {
     const { player } = renderPlayer({ automation: { active: true, viewerInput: 'block' } })
     await connected(player)
     expect(
-      screen.getByText('An automation is using this virtual machine. Keyboard and pointer input are paused.')
+      screen.getByText(
+        'A workflow uses this virtual machine. Keyboard and pointer input are paused until its run ends.'
+      )
     ).toBeInTheDocument()
     expect(screen.getByText('View only')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Send keys' })).toBeDisabled()
   })
 
+  it('links to the runs only for a viewer who has a page of them, and leaves fullscreen for it', async () => {
+    const automation = { active: true, viewerInput: 'block' } as const
+    const { player, unmount } = renderPlayer({ automation })
+    await connected(player)
+    expect(screen.queryByRole('link', { name: 'View runs' })).not.toBeInTheDocument()
+    unmount()
+
+    const onStopAutomation = vi.fn().mockResolvedValue(undefined)
+    const stoppable = renderPlayer({ automation, onStopAutomation })
+    await connected(stoppable.player)
+    fireEvent.click(screen.getByRole('button', { name: 'Stop workflow' }))
+    expect(onStopAutomation).toHaveBeenCalledOnce()
+    stoppable.unmount()
+
+    const automationHref = pagePath('/machines/vm/[hostId]/[uuid]/workflows', { hostId: 'lab', uuid: 'web' })
+    const linked = renderPlayer({ automation, automationHref })
+    await connected(linked.player)
+    const link = screen.getByRole('link', { name: 'View runs' })
+    expect(link).toHaveAttribute('href', '/machines/vm/lab/web/workflows')
+
+    const exitFullscreen = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: linked.player() })
+    Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exitFullscreen })
+    try {
+      link.addEventListener('click', event => event.preventDefault())
+      fireEvent.click(link)
+      expect(exitFullscreen).toHaveBeenCalledOnce()
+    } finally {
+      Reflect.deleteProperty(document, 'fullscreenElement')
+      Reflect.deleteProperty(document, 'exitFullscreen')
+    }
+  })
+
+  it('says in the mini-player why input does nothing', async () => {
+    const { player } = renderPlayer({ variant: 'mini', automation: { active: true, viewerInput: 'block' } })
+    await connected(player)
+    expect(screen.getByText('Input paused by a workflow')).toBeInTheDocument()
+  })
+
   it('shows no banner without an automation', async () => {
     const { player } = renderPlayer({ automation: { active: false, viewerInput: 'allow' } })
     await connected(player)
-    expect(screen.queryByText(/An automation is using/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/A workflow uses/)).not.toBeInTheDocument()
   })
 })
 

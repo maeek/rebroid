@@ -294,7 +294,7 @@
         "pointer": "Pointer",
         "clipboard": "Clipboard",
         "keyboardLayout": "Keyboard layout",
-        "automation": "Automation",
+        "automation": "Workflow",
         "viewerInput": "Viewer input",
         "vncState": {
           "ready": "Ready",
@@ -324,12 +324,12 @@
           "copypaste-off": "Clipboard is off in the channel."
         },
         "automationState": {
-          "idle": "Idle",
-          "active": "An automation uses the console"
+          "idle": "Does not use the console",
+          "active": "A workflow uses the console"
         },
         "viewerInputState": {
           "allow": "Allowed",
-          "block": "Blocked"
+          "block": "Paused"
         },
         "openConsole": "Open console"
       },
@@ -1523,7 +1523,7 @@
       "fit": "Fit",
       "native": "1:1",
       "resize": "Resize guest",
-      "resizeUnavailable": "Resizing the guest is unavailable while an automation holds the resolution or without control."
+      "resizeUnavailable": "Resizing the guest is unavailable while a workflow uses the console or without control."
     },
     "keys": {
       "ctrlAltDel": "Ctrl+Alt+Del",
@@ -1563,8 +1563,12 @@
       "label": "Console height"
     },
     "automation": {
-      "active": "An automation is using this virtual machine.",
-      "blocked": "An automation is using this virtual machine. Keyboard and pointer input are paused."
+      "active": "A workflow uses this virtual machine.",
+      "blocked": "A workflow uses this virtual machine. Keyboard and pointer input are paused until its run ends.",
+      "mini": "Input paused by a workflow",
+      "viewRuns": "View runs",
+      "stop": "Stop workflow",
+      "stopFailed": "The workflow was not stopped"
     },
     "state": {
       "stopped": {
@@ -2207,7 +2211,7 @@
         "keyboard": "Keyboard",
         "pointer": "Pointer",
         "clipboard": "Clipboard",
-        "automation": "Automation",
+        "automation": "Workflow",
         "viewerInput": "Viewer input"
       },
       "about": {
@@ -2215,8 +2219,8 @@
         "keyboard": "Keys typed in the console are sent in this layout.",
         "pointer": "A tablet pointer follows the cursor exactly; a relative pointer moves by offsets.",
         "clipboard": "Copies text between the browser and the guest through the guest agent.",
-        "automation": "Whether a workflow is driving the console.",
-        "viewerInput": "Whether viewers can type and click while a workflow drives the console."
+        "automation": "Whether a workflow uses the console.",
+        "viewerInput": "Whether people can type and click in the console. A workflow that uses it pauses their input."
       }
     },
     "performance": {

@@ -9,6 +9,8 @@ import { pagePath } from '@/shared/navigation/path'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { MachineDocumentIdentity } from '@/shared/ui/machine-icon/machine-document-identity'
 import { StateView } from '@/shared/ui/state-view'
+import { machineViewsFor, machineWorkflowsHref } from '../machine/machine-views'
+import { mayRunWorkflows } from '../machine/machine-views.server'
 import { VmConsole } from './vm-console'
 
 /** The full-page console of one virtual machine. It sits outside the shell chrome, like the device viewer. */
@@ -19,7 +21,10 @@ export const VmConsolePage = async ({ params }: { params: Promise<{ hostId: stri
   const abilities = virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin)
   if (!abilities.openConsole) notFound()
 
-  const read = await readOrchestratorPage(() => readMachine(hostId, uuid), { allowMissing: true })
+  const [read, workflows] = await Promise.all([
+    readOrchestratorPage(() => readMachine(hostId, uuid), { allowMissing: true }),
+    mayRunWorkflows(user.effectivePermissions)
+  ])
   if (!read.ok && read.failure.kind === 'missing') notFound()
   if (!read.ok) {
     const t = await getTranslations('shell.pageStates')
@@ -54,6 +59,11 @@ export const VmConsolePage = async ({ params }: { params: Promise<{ hostId: stri
           initial={read.data}
           abilities={abilities}
           hostHref={user.isPlatformAdmin ? pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId }) : undefined}
+          workflowsHref={machineWorkflowsHref(machine, machineViewsFor(abilities, user.isPlatformAdmin, workflows), {
+            isAdmin: user.isPlatformAdmin,
+            userId: user.id
+          })}
+          canStopWorkflow={user.isPlatformAdmin}
           className='min-h-0 flex-1 rounded-none border-0'
         />
       </TooltipProvider>

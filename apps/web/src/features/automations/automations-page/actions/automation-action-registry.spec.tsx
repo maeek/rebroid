@@ -28,6 +28,9 @@ const knownV1Uses = [
   'screen.tap',
   'android.swipe',
   'screen.swipe',
+  'mouse.click',
+  'mouse.scroll',
+  'keyboard.press',
   'screen.typeText',
   'android.key',
   'android.listPackages',
@@ -76,6 +79,8 @@ describe('automation action registry', () => {
     ['flow.newFile', 'Flow', 'route'],
     ['debug.newFile', 'Debug', 'debug'],
     ['screen.newFile', 'Touch', 'click'],
+    ['mouse.newFile', 'Desktop', 'mouse'],
+    ['keyboard.newFile', 'Desktop', 'keyboard'],
     ['clipboard.newFile', 'Text', 'message'],
     ['android.newFile', 'Files', 'file'],
     ['unknown', 'Device', 'device']
@@ -112,6 +117,26 @@ describe('automation action registry', () => {
     expect(summarizeActionInput(t, 'screen.typeText', { text: 'ab' })).toBe('2 znaki')
     expect(summarizeActionInput(t, 'flow.wait', { durationMs: 1500 })).toBe('Czekaj 1,5 s')
     expect(summarizeActionInput(t, 'debug.log', { message: 'Gotowe' })).toBe('6 znaków')
+  })
+
+  it('completes and summarizes the mouse and keyboard steps', () => {
+    const t = englishActionTranslator()
+    const summary = (uses: string, input: Record<string, unknown>) =>
+      summarizeActionInput(t, uses, normalizeActionInput(uses, input))
+    expect(normalizeActionInput('mouse.click', { x: 0.1, y: 0.2 })).toEqual({
+      x: 0.1,
+      y: 0.2,
+      button: 'left',
+      clicks: 1
+    })
+    expect(summary('mouse.click', { x: 0.1, y: 0.2 })).toBe('10% across, 20% down')
+    expect(summary('mouse.click', { x: 0.1, y: 0.2, button: 'right', clicks: 2 })).toBe(
+      'Right button · Double click · 10% across, 20% down'
+    )
+    expect(summary('mouse.scroll', {})).toBe('Down, 3 notches')
+    expect(summary('mouse.scroll', { direction: 'up', notches: 1, x: 0.25 })).toBe('Up, 1 notch · 25% across, 50% down')
+    expect(summary('keyboard.press', { keys: 'Alt+F4' })).toBe('Alt+F4')
+    expect(summary('keyboard.press', { keys: 'Tab', times: 4 })).toBe('Tab · 4 times')
   })
 
   it('completes and summarizes the wait for a machine', () => {
