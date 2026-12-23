@@ -114,6 +114,7 @@ export const libvirtOperations = {
   console: {
     getConsoleInfo: read([ref], results.consoleInfo),
     getRun: read([ref], results.machineRun.nullable()),
+    screenshot: read([ref], results.machineScreenshot),
     setUpConsole: change([ref], results.consoleSetup), // S
     openVnc: { kind: 'duplex', args: [ref, args.number], deadlineMs: 15_000 },
   },

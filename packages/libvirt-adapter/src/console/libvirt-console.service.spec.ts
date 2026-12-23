@@ -3,6 +3,7 @@ import {
   ErrorNumber,
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
+import { Readable } from 'node:stream';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -108,6 +109,15 @@ describe('LibvirtConsoleService', () => {
       },
     ),
   });
+  let picture = [
+    Buffer.from('P6\n2 1\n255\n'),
+    Buffer.from([1, 2, 3, 4, 5, 6]),
+  ];
+  const domainScreenshot = jest.fn(async (_args: object, _options: object) => ({
+    ret: { mime: 'image/x-portable-pixmap' },
+    stream: Readable.from(picture),
+  }));
+  Object.assign(client, { domainScreenshot });
   const calls = {
     call: jest.fn(async (_options: unknown, fn: HostCallFunction<unknown>) => {
       try {
@@ -145,6 +155,42 @@ describe('LibvirtConsoleService', () => {
     persistent = 1;
     connected.info = { libvirtVersion: '12.10.0', qemuVersion: '9.2.0' };
     jest.clearAllMocks();
+  });
+
+  describe('screenshot', () => {
+    it('reads the first screen on the slow lane', async () => {
+      expect(await service.screenshot(REF)).toEqual({
+        pngBase64: expect.stringMatching(/^iVBORw0KGgo/),
+        width: 2,
+        height: 1,
+      });
+      expect(calls.call).toHaveBeenCalledWith(
+        expect.objectContaining({ lane: 'slow', subject: expect.any(String) }),
+        expect.any(Function),
+      );
+      expect(domainScreenshot.mock.calls[0][0]).toMatchObject({ screen: 0 });
+    });
+
+    it('does not ask for the screen of a machine that is shut off', async () => {
+      domainId = -1;
+      await expect(service.screenshot(REF)).rejects.toMatchObject({
+        kind: 'InvalidState',
+      });
+      expect(domainScreenshot).not.toHaveBeenCalled();
+    });
+
+    it('stops reading a picture that never ends', async () => {
+      const before = picture;
+      // One buffer over and over, so the test itself needs no memory.
+      picture = Array(110).fill(Buffer.alloc(1024 * 1024));
+      try {
+        await expect(service.screenshot(REF)).rejects.toMatchObject({
+          kind: 'Unsupported',
+        });
+      } finally {
+        picture = before;
+      }
+    });
   });
 
   describe('setUpConsole', () => {

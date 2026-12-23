@@ -192,7 +192,8 @@ describe('recent machine kind glyph', () => {
           icon: 'ubuntu',
           state: 'running',
           stateReason: 'booted',
-          stale: false
+          stale: false,
+          canViewScreen: false
         }
       },
       'vm'
@@ -225,7 +226,8 @@ describe('recent virtual machine', () => {
       icon: 'windows',
       state: 'shutoff',
       stateReason: 'shutdown',
-      stale: false
+      stale: false,
+      canViewScreen: false
     }
   }
 

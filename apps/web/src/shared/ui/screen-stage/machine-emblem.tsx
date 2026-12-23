@@ -36,11 +36,11 @@ export const MachineEmblem = ({ icon, state }: { icon: string; state: EmblemStat
       if (!current || !canvas.current || !place.current) return
       const emblem = await Scene.open(canvas.current, context, place.current, icon, place.current.querySelector('svg'))
       if (!current) {
-        emblem?.dispose()
+        emblem.dispose()
         return
       }
       scene.current = emblem
-      setBuilt(emblem !== null)
+      setBuilt(true)
     }
     build()
       // Without the chunk, or a shape to build, the plain icon stays.

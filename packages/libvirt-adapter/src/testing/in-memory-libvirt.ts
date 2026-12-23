@@ -1,6 +1,7 @@
 import { restoreDomainSecrets } from '../xml/full-domain-xml';
 import { randomUUID } from 'node:crypto';
 import type { Duplex, Readable } from 'node:stream';
+import { encodePng } from '@rebroid/rfb';
 import { authenticateVnc } from '../console/vnc-security';
 import { deriveConsoleInfo, vdagentSupported } from '../console/console-info';
 import { isUnderDirs } from '../console/console-sockets';
@@ -10,6 +11,7 @@ import type {
   LibvirtConsolePort,
   MachineConsoleInfo,
   MachineRun,
+  MachineScreenshot,
   OpenedVnc,
 } from '../contracts/libvirt-console.port';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
@@ -95,6 +97,7 @@ export type InMemoryLibvirtCall =
   | 'getMachineStats'
   | 'getConsoleInfo'
   | 'getRun'
+  | 'screenshot'
   | 'setUpConsole'
   | 'getDefinition'
   | 'getInsights'
@@ -1162,6 +1165,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     return {
       getConsoleInfo: (ref, signal) => this.#consoleInfo(ref, signal),
       getRun: (ref, signal) => this.#getRun(ref, signal),
+      screenshot: (ref, signal) => this.#screenshot(ref, signal),
       setUpConsole: (ref, signal) => this.#setUpConsole(ref, signal),
       openVnc: (ref, runId, signal) => this.#openVnc(ref, runId, signal),
     };
@@ -1687,6 +1691,20 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       : undefined;
     if (!machine) return null;
     return { runId: machine.runId, state: machine.detail.state };
+  }
+
+  /** A plain blue screen. */
+  async #screenshot(
+    ref: MachineRef,
+    signal: AbortSignal | undefined,
+  ): Promise<MachineScreenshot> {
+    const host = await this.#read('screenshot', ref.hostId, ref.uuid, signal);
+    const machine = this.#storedMachine(host, ref.uuid);
+    if (machine.runId === null) throw new LibvirtAdapterError('InvalidState');
+    const [width, height] = [64, 40];
+    const rgb = Buffer.alloc(width * height * 3, Buffer.from([40, 90, 160]));
+    const png = await encodePng(width, height, rgb);
+    return { pngBase64: png.toString('base64'), width, height };
   }
 
   async #setUpConsole(

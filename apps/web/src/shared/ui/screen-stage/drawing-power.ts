@@ -1,54 +1,65 @@
-/** What one draw of the field may take. The rest of a frame belongs to the page. */
-const drawBudgetMs = 12
-/** Below this share of its pixels in each direction the field looks broken, and a still picture looks better. */
-const lowestScale = 0.5
-/** Above this an emblem is not worth loading: it has fewer pixels than the field, but each of them is lit. */
-const emblemMsPerMegapixel = 30
-const emblemBudgetMs = 16
+/** How the field is drawn: the share of its pixels in each direction, and the shortest time between two drawings. */
+type Quality = { scale: number; paceMs: number }
 
-/** A held picture has to be softened as well, which takes several times as long as the glyphs alone. */
-export type FieldKind = 'glyphs' | 'picture'
+/**
+ * From everything to the least. Below half of its pixels the field looks broken, so after that it draws less often and
+ * leaves the page time for its own work. It never stops: only reduced motion holds it still.
+ */
+const qualities: [Quality, ...Quality[]] = [
+  { scale: 1, paceMs: 0 },
+  { scale: 0.7, paceMs: 0 },
+  { scale: 0.5, paceMs: 0 },
+  { scale: 0.5, paceMs: 100 }
+]
+const fewestPixels = 2
+/** Slower than 25 frames a second is seen as stutter. */
+const slowFrameMs = 40
+const framesPerLook = 12
+/** A page that loads is slow for a moment. Only a field that stays slow gets less. */
+const looksBeforeLess = 4
 
-const known: Record<FieldKind, number | null> = { glyphs: null, picture: null }
-let emblems = true
-let tell: (msPerMegapixel: number) => void = () => undefined
-const measured = new Promise<number>(resolve => {
+let level = 0
+let tell: (quick: boolean) => void = () => undefined
+const quick = new Promise<boolean>(resolve => {
   tell = resolve
 })
 
-/**
- * How long this browser takes to draw a million pixels of the field, once one was measured. A browser without a
- * graphics card still offers WebGL, but draws it on the processor, up to a hundred times slower.
- */
-export const knownDrawCost = (kind: FieldKind) => known[kind]
-
-export const reportDrawCost = (kind: FieldKind, msPerMegapixel: number) => {
-  known[kind] = msPerMegapixel
-  if (kind === 'glyphs') tell(msPerMegapixel)
+const drawLess = (next: number) => {
+  tell(false)
+  if (next <= level || next >= qualities.length) return false
+  level = next
+  return true
 }
 
-/** The share of its pixels the field draws in each direction to stay smooth, or 0 when it had better not move. */
-export const fieldScale = (msPerMegapixel: number, pixels: number) => {
-  const drawMs = (msPerMegapixel * pixels) / 1e6
-  const scale = Math.min(1, Math.sqrt(drawBudgetMs / Math.max(drawMs, 0.001)))
-  return scale < lowestScale ? 0 : scale
-}
+/** The quality for every field of this page. */
+export const fieldQuality = () => qualities[level] ?? qualities[0]
 
-/** Resolves once the field knows whether this browser draws fast enough for an emblem. */
-export const canDrawEmblem = () => measured.then(cost => emblems && cost <= emblemMsPerMegapixel)
+/** A browser without a graphics card draws on the processor, up to a hundred times slower. */
+export const drawOnProcessor = () => drawLess(fewestPixels)
 
-/** Whether an emblem that took this long to draw may move. Once one may not, no other is loaded. */
-export const admitsEmblem = (drawMs: number) => {
-  if (drawMs > emblemBudgetMs) emblems = false
-  return emblems
-}
+/** Resolves once it is known whether this browser draws fast enough for an emblem as well. */
+export const canDrawEmblem = () => quick
 
-/**
- * Times a draw. Reading a pixel back waits for the drawing itself, so a page that is busy meanwhile does not count.
- */
-export const timeDraw = (gl: WebGL2RenderingContext, draw: () => void) => {
-  const from = performance.now()
-  draw()
-  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
-  return performance.now() - from
+/** Watches the frames of a field that moves, and has it draw less where they stay slow. */
+export class FrameWatch {
+  private frames: number[] = []
+  private slowLooks = 0
+
+  /** Takes the time since the last frame and says whether the quality has just changed. */
+  passed(ms: number) {
+    this.frames.push(ms)
+    if (this.frames.length < framesPerLook) return false
+    // The middle one, so that a single long frame does not count.
+    const usual = this.frames.toSorted((a, b) => a - b)[framesPerLook / 2] ?? 0
+    this.frames = []
+    if (usual <= slowFrameMs) {
+      this.slowLooks = 0
+      tell(true)
+      return false
+    }
+    this.slowLooks += 1
+    if (this.slowLooks < looksBeforeLess) return false
+    this.slowLooks = 0
+    return drawLess(level + 1)
+  }
 }

@@ -4,6 +4,7 @@ import type {
   ConsoleSetupResult,
   MachineConsoleInfo,
   MachineRun,
+  MachineScreenshot,
 } from '../contracts/libvirt-console.port';
 import type {
   HostId,
@@ -405,6 +406,14 @@ export const consoleInfo = schemaOf<MachineConsoleInfo>()(
 
 export const machineRun = schemaOf<MachineRun>()(
   z.object({ runId: maybeNumber, state: machineState }),
+);
+
+export const machineScreenshot = schemaOf<MachineScreenshot>()(
+  z.object({
+    pngBase64: z.base64().max(2 * 1024 * 1024),
+    width: z.number(),
+    height: z.number(),
+  }),
 );
 
 export const consoleSetup = schemaOf<ConsoleSetupResult>()(

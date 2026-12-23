@@ -125,6 +125,35 @@ describe('virtual machine console routes', () => {
     return rows[0]?.keyboardLayout;
   };
 
+  describe('GET console/screenshot', () => {
+    const screenshot = (ref: Ref, headers: Record<string, string> = admin) =>
+      server.inject({
+        method: 'GET',
+        url: `${base(ref)}/screenshot`,
+        headers,
+      });
+
+    it('answers with a picture of a running machine', async () => {
+      const response = await screenshot(machines.web);
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({
+        pngBase64: expect.stringMatching(/^iVBORw0KGgo/),
+        width: 64,
+        height: 40,
+      });
+    });
+
+    it('does not show the screen of a machine outside the scope', async () => {
+      expect((await screenshot(machines.ci, alice)).statusCode).toBe(404);
+      expect(world.fake.callCount('screenshot')).toBe(0);
+    });
+
+    it('answers 409 for a machine that is shut off', async () => {
+      await world.fake.lifecyclePort.forceOff(machines.web);
+      expect((await screenshot(machines.web)).statusCode).toBe(409);
+    });
+  });
+
   describe('GET console', () => {
     it('reports what the machine needs, without the socket path or the password', async () => {
       world.fake.configureConsole('a', machines.db.uuid, {
@@ -476,13 +505,14 @@ describe('virtual machine console routes', () => {
         },
       );
 
-    it('covers the info, setup and settings routes', () => {
+    it('covers the info, screenshot, setup and settings routes', () => {
       expect(
         routes()
           .map(({ method, url }) => `${method} ${url}`)
           .sort(),
       ).toEqual([
         `GET /virtual-machines/hosts/a/machines/${machines.db.uuid}/console`,
+        `GET /virtual-machines/hosts/a/machines/${machines.db.uuid}/console/screenshot`,
         `POST /virtual-machines/hosts/a/machines/${machines.db.uuid}/console/setup`,
         `PUT /virtual-machines/hosts/a/machines/${machines.db.uuid}/console/settings`,
       ]);

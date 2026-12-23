@@ -17,6 +17,7 @@ export function VirtualMachineTile({ name, vm }: { name: string; vm: NonNullable
         icon={vm.icon}
         statusText={text}
         tone={state.tone}
+        screen={vm.canViewScreen && !vm.stale ? { hostId: vm.hostId, uuid: vm.uuid, name } : null}
       />
       <span
         className='mt-2.5 line-clamp-2 w-full text-sm leading-5 font-medium [overflow-wrap:anywhere]'

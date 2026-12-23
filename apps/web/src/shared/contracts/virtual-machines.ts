@@ -4,7 +4,8 @@ import type {
   ConsoleSession,
   ConsoleSettings,
   ConsoleSetupResponse,
-  MachineConsoleInfo
+  MachineConsoleInfo,
+  MachineScreenshot
 } from '@rebroid/core/virtual-machines/console'
 import type {
   MachineDefinition,
@@ -93,6 +94,7 @@ export type VirtualMachineList = MachineList
 type VirtualMachineHardware = Pick<MachineDetail, 'disks' | 'interfaces' | 'graphics'>
 type VirtualMachineDetail = Omit<MachineDetail, keyof VirtualMachineHardware> & Partial<VirtualMachineHardware>
 export type VirtualMachineConsoleInfo = MachineConsoleInfo
+export type VirtualMachineScreenshot = MachineScreenshot
 
 /** What the machine page reads: the machine, its host's freshness and its console setup. */
 export type VirtualMachineDetailRead = {

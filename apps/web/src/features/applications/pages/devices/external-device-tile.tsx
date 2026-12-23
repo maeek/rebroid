@@ -15,8 +15,8 @@ import {
 } from '@/shared/contracts/external-device'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { rememberDeviceScreenRatio, useDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
-import { DeviceScreenImage, type DeviceScreenPreview } from '@/shared/ui/app-icon/app-gallery-tile'
 import { useDeviceGalleryItemProps } from '@/shared/ui/app-icon/device-gallery'
+import { DeviceScreenImage, type DeviceScreenPreview } from '@/shared/ui/app-icon/device-screen-image'
 import { useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import {
   DeviceFrameSlot,

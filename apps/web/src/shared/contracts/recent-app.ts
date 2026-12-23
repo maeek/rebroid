@@ -19,6 +19,8 @@ export type RecentApp = {
     state: VirtualMachineSummary['state']
     stateReason: VirtualMachineSummary['stateReason']
     stale: boolean
+    /** Whether the viewer may see what the machine's screen shows. */
+    canViewScreen: boolean
   }
   /** Configured or reported screen size, which sets the frame shape before a preview is captured. */
   displaySize?: { width: number; height: number } | null

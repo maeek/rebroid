@@ -234,6 +234,10 @@ export const operationSamples: OperationSamples = {
       },
     },
     getRun: { args: [ref], result: { runId: null, state: 'shutoff' } },
+    screenshot: {
+      args: [ref],
+      result: { pngBase64: 'iVBORw0KGgo=', width: 640, height: 400 },
+    },
     setUpConsole: { args: [ref], result: { appliesAt: 'next-start' } },
     openVnc: { args: [ref, 7], result: null },
   },

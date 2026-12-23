@@ -144,6 +144,30 @@ export const describeConsoleContract = (
       });
     });
 
+    describe('screenshot', () => {
+      it('is a PNG of the screen of a running machine', async () => {
+        const ref = await running(SOCKET);
+        const { pngBase64, width, height } =
+          await world.console.screenshot(ref);
+        const png = Buffer.from(pngBase64, 'base64');
+        expect(png.toString('latin1', 1, 4)).toBe('PNG');
+        expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
+          width,
+          height,
+        ]);
+        expect(Math.max(width, height)).toBeLessThanOrEqual(640);
+      });
+
+      it('is refused for a machine that is shut off or unknown', async () => {
+        const ref = await stopped(SOCKET);
+        await refusedAs(world.console.screenshot(ref), 'InvalidState');
+        await refusedAs(
+          world.console.screenshot(refOf(UNKNOWN_UUID)),
+          'NotFound',
+        );
+      });
+    });
+
     describe('getConsoleInfo', () => {
       it('echoes the machine and has no domain id while it is shut off', async () => {
         const ref = await stopped(SOCKET);

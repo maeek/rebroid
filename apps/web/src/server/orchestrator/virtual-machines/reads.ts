@@ -46,6 +46,12 @@ export const readMachineConsoleInfo = async (hostIdParam: string, uuidParam: str
   return client.getConsoleInfo(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
 }
 
+/** What the machine's screen shows. It is what a console shows, so it takes the console's permission. */
+export const readMachineScreenshot = async (hostIdParam: string, uuidParam: string, signal?: AbortSignal) => {
+  const { caller } = await authorizeVirtualMachines('openConsole')
+  return client.getScreenshot(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'), signal)
+}
+
 export const readMachineXml = async (hostIdParam: string, uuidParam: string) => {
   const { caller } = await authorizeVirtualMachines('viewBackendDetails')
   return client.getMachineXml(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))

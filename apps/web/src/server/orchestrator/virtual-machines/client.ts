@@ -3,7 +3,8 @@ import {
   consoleSessionSchema,
   consoleSettingsSchema,
   consoleSetupResponseSchema,
-  machineConsoleInfoSchema
+  machineConsoleInfoSchema,
+  machineScreenshotSchema
 } from '@rebroid/core/virtual-machines/console'
 import {
   machineDefinitionPreviewSchema,
@@ -101,6 +102,15 @@ export const orchestratorVirtualMachinesClient = {
 
   getConsoleInfo(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(`${machinePath(hostId, uuid)}/console`, machineConsoleInfoSchema, scoped(caller))
+  },
+
+  /** A small picture of the machine's screen. A host that is busy or away can take its time. */
+  getScreenshot(caller: VirtualMachineCaller, hostId: string, uuid: string, signal?: AbortSignal) {
+    return emptyRequest(
+      `${machinePath(hostId, uuid)}/console/screenshot`,
+      machineScreenshotSchema,
+      scoped(caller, signal)
+    )
   },
 
   getMachineXml(caller: VirtualMachineCaller, hostId: string, uuid: string) {

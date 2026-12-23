@@ -4,7 +4,7 @@ import type { HeldPicture } from './held-picture'
 const load = () => import('./signal-renderer')
 type Renderer = InstanceType<Awaited<ReturnType<typeof load>>['SignalRenderer']>
 
-let drawMs = 1
+let frameMs = 16
 let draws = 0
 let frames: FrameRequestCallback[] = []
 let now = 0
@@ -17,7 +17,6 @@ const gl = new Proxy(
       if (property === 'drawArrays')
         return () => {
           draws += 1
-          now += drawMs
         }
       // A uniform is known by its name here.
       if (property === 'getUniformLocation') return (_program: unknown, name: string) => name
@@ -32,7 +31,7 @@ const gl = new Proxy(
 
 const run = (count: number) => {
   for (let frame = 0; frame < count; frame++) {
-    now += 16
+    now += frameMs
     for (const callback of frames.splice(0)) callback(now)
   }
 }
@@ -58,7 +57,7 @@ beforeEach(() => {
   // What was measured lasts as long as the page.
   vi.resetModules()
   vi.spyOn(performance, 'now').mockImplementation(() => now)
-  drawMs = 1
+  frameMs = 16
   draws = 0
   frames = []
   now = 0
@@ -73,57 +72,53 @@ afterEach(() => {
 })
 
 describe('SignalRenderer', () => {
-  it('draws every pixel and keeps moving where drawing is quick', async () => {
+  it('draws every pixel and keeps moving', async () => {
     const { canvas } = await open()
-    run(10)
+    run(600)
     expect(canvas.width).toBe(1000)
     expect(frames).toHaveLength(1)
   })
 
-  it('draws fewer pixels where drawing is slow', async () => {
-    drawMs = 16
+  it('is not put off by a page that is slow while it loads', async () => {
     const { canvas } = await open()
-    run(10)
-    expect(canvas.width).toBeGreaterThanOrEqual(500)
-    expect(canvas.width).toBeLessThan(1000)
+    frameMs = 200
+    run(20)
+    frameMs = 16
+    run(200)
+    expect(canvas.width).toBe(1000)
+    expect(frames).toHaveLength(1)
+  })
+
+  it('draws fewer pixels where drawing stays slow, and then less often, but never stops', async () => {
+    const { canvas } = await open()
+    frameMs = 80
+    run(400)
+    expect(canvas.width).toBe(500)
+    expect(frames).toHaveLength(1)
+    draws = 0
+    run(20)
+    expect(draws).toBe(10)
+  })
+
+  it('starts with the fewest pixels without a graphics card', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((
+      _kind: string,
+      options?: WebGLContextAttributes
+    ) => (options?.failIfMajorPerformanceCaveat ? null : gl)) as never)
+    const { canvas } = await open()
+    run(100)
+    expect(canvas.width).toBe(500)
     expect(frames).toHaveLength(1)
   })
 
   it('keeps the glyphs about as large on the page with fewer pixels', async () => {
-    drawMs = 16
     const { canvas } = await open()
     expect(cell).toBe(16)
-    run(10)
+    frameMs = 80
+    run(52)
+    expect(canvas.width).toBe(700)
     expect(Number.isInteger(cell)).toBe(true)
     expect(Math.abs((cell * 1000) / canvas.width - 16)).toBeLessThan(2)
-  })
-
-  it('stops after two looks where drawing is far too slow, and then draws a still picture for each mood', async () => {
-    drawMs = 400
-    const { renderer, onOpened } = await open()
-    run(10)
-    expect(frames).toEqual([])
-    draws = 0
-    renderer.setMood('lost')
-    expect(draws).toBe(1)
-    // Twice more in the next frames, or Safari would go on showing the last mood.
-    run(10)
-    expect(draws).toBe(3)
-    renderer.setMood('live')
-    expect(onOpened).toHaveBeenCalled()
-  })
-
-  it('moves again once a picture that was too slow to soften is gone', async () => {
-    const { renderer } = await open()
-    run(10)
-    drawMs = 400
-    renderer.setPicture(picture)
-    renderer.resize()
-    run(10)
-    expect(frames).toEqual([])
-    renderer.setPicture(null)
-    renderer.resize()
-    expect(frames).toHaveLength(1)
   })
 
   it('lets go of the picture of a machine that was switched off once it is dark', async () => {
@@ -153,6 +148,11 @@ describe('SignalRenderer', () => {
     const { renderer, onOpened } = await open(true)
     run(2)
     expect(frames).toEqual([])
+    draws = 0
+    renderer.setMood('lost')
+    // Again in the next two frames, or Safari would go on showing the last mood.
+    run(10)
+    expect(draws).toBe(3)
     renderer.setMood('live')
     expect(onOpened).toHaveBeenCalledTimes(1)
   })

@@ -2987,6 +2987,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/screenshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A small picture of what the machine’s first screen shows, no side longer than 640 pixels. The hypervisor takes it, so it needs no console setup and no open console. Not found outside the caller’s scope; 409 when the machine is shut off. */
+        get: operations["VmConsoleController_screenshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/setup": {
         parameters: {
             query?: never;
@@ -7881,6 +7898,15 @@ export interface components {
              * @enum {string|null}
              */
             reason: "no-channel" | "spice-agent-channel" | "host-too-old" | "copypaste-off" | null;
+        };
+        MachineScreenshotDto: {
+            /**
+             * Format: base64
+             * @description A PNG, base64 encoded.
+             */
+            pngBase64: string;
+            width: number;
+            height: number;
         };
         ConsoleSetupResponseDto: {
             /**
@@ -16053,6 +16079,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineConsoleInfoDto"];
+                };
+            };
+        };
+    };
+    VmConsoleController_screenshot: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineScreenshotDto"];
                 };
             };
         };

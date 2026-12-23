@@ -1,0 +1,119 @@
+import { crc32, deflateSync, inflateSync } from 'node:zlib';
+import { PREVIEW_SIDE, previewOf } from './screen-picture';
+
+const ppm = (width: number, height: number, rgb: Buffer) =>
+  Buffer.concat([Buffer.from(`P6\n${width} ${height}\n255\n`), rgb]);
+
+const chunk = (type: string, data: Buffer) => {
+  const body = Buffer.concat([Buffer.from(type), data]);
+  const numbers = Buffer.alloc(8);
+  numbers.writeUInt32BE(data.length, 0);
+  numbers.writeUInt32BE(crc32(body), 4);
+  return Buffer.concat([numbers.subarray(0, 4), body, numbers.subarray(4)]);
+};
+
+/** A PNG with the given scanlines, each starting with its filter byte. */
+const png = (
+  width: number,
+  height: number,
+  scanlines: Buffer,
+  format = [8, 2, 0, 0, 0],
+) => {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set(format, 8);
+  const data = deflateSync(scanlines);
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', header),
+    chunk('tEXt', Buffer.from('Title\0screen')),
+    // libpng splits the data into several chunks.
+    chunk('IDAT', data.subarray(0, 5)),
+    chunk('IDAT', data.subarray(5)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+};
+
+/** The pixels of a preview, whose rows `encodePng` does not filter. */
+const pixelsOf = (preview: Awaited<ReturnType<typeof previewOf>>) => {
+  const bytes = Buffer.from(preview.pngBase64, 'base64');
+  const start = bytes.indexOf('IDAT') + 4;
+  const scanlines = inflateSync(bytes.subarray(start));
+  const row = preview.width * 3;
+  return Buffer.concat(
+    Array.from({ length: preview.height }, (_, y) =>
+      scanlines.subarray(y * (row + 1) + 1, (y + 1) * (row + 1)),
+    ),
+  );
+};
+
+const refused = (bytes: Buffer) =>
+  expect(previewOf(bytes)).rejects.toMatchObject({ kind: 'Unsupported' });
+
+describe('previewOf', () => {
+  it('reads a PPM', async () => {
+    const rgb = Buffer.from([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    const preview = await previewOf(ppm(2, 2, rgb));
+    expect(preview).toMatchObject({ width: 2, height: 2 });
+    expect(pixelsOf(preview)).toEqual(rgb);
+  });
+
+  it('undoes every row filter of a PNG', async () => {
+    const [width, height] = [4, 5];
+    const row = width * 3;
+    const rgb = Buffer.from(
+      Array.from({ length: row * height }, (_, i) => (i * 37 + i * i) % 256),
+    );
+    const at = (x: number, y: number) =>
+      x < 0 || y < 0 ? 0 : rgb[y * row + x];
+    const nearest = (a: number, b: number, c: number) =>
+      [a, b, c].reduce((best, next) =>
+        Math.abs(a + b - c - next) < Math.abs(a + b - c - best) ? next : best,
+      );
+    const guesses = [
+      () => 0,
+      (x: number, y: number) => at(x - 3, y),
+      (x: number, y: number) => at(x, y - 1),
+      (x: number, y: number) => Math.floor((at(x - 3, y) + at(x, y - 1)) / 2),
+      (x: number, y: number) =>
+        nearest(at(x - 3, y), at(x, y - 1), at(x - 3, y - 1)),
+    ];
+    const scanlines = Buffer.concat(
+      guesses.map((guess, y) =>
+        Buffer.from([
+          y,
+          ...Array.from(
+            { length: row },
+            (_, x) => (at(x, y) - guess(x, y)) & 255,
+          ),
+        ]),
+      ),
+    );
+    expect(pixelsOf(await previewOf(png(width, height, scanlines)))).toEqual(
+      rgb,
+    );
+  });
+
+  it('averages a large screen down to a preview', async () => {
+    const [width, height] = [1920, 1080];
+    const rgb = Buffer.alloc(width * height * 3);
+    for (let i = 0; i < rgb.length; i += 3)
+      rgb.fill((i / 3) % 3 ? 0 : 90, i, i + 3);
+    const preview = await previewOf(ppm(width, height, rgb));
+    expect(preview).toMatchObject({ width: PREVIEW_SIDE, height: 360 });
+    expect(pixelsOf(preview).every((value) => value === 30)).toBe(true);
+  });
+
+  it('refuses what is no picture, is cut short or is too large', async () => {
+    await refused(Buffer.alloc(0));
+    await refused(Buffer.from('GIF89a'));
+    await refused(ppm(2, 2, Buffer.alloc(11)));
+    await refused(ppm(100_000, 100_000, Buffer.alloc(0)));
+    await refused(png(2, 2, Buffer.alloc(13)));
+    await refused(png(2, 2, Buffer.alloc(15)));
+    await refused(png(2, 1, Buffer.from([9, 0, 0, 0, 0, 0, 0])));
+    await refused(png(2, 2, Buffer.alloc(14), [8, 6, 0, 0, 0]));
+    await refused(png(2, 2, Buffer.alloc(14)).subarray(0, 60));
+  });
+});

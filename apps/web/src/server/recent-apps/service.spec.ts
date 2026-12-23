@@ -215,7 +215,7 @@ describe('recent virtual machines', () => {
     const user = await getCurrentUserContext()
     vi.mocked(getCurrentUserContext).mockResolvedValue({
       ...user,
-      permissions: { 'virtual-machines:view': true }
+      permissions: { 'virtual-machines:view': true, 'virtual-machines:open-console': true }
     })
     vi.mocked(loadFeatureFlags).mockResolvedValue({
       revision: 1,
@@ -242,7 +242,7 @@ describe('recent virtual machines', () => {
       name: 'Build server',
       href: `/machines/vm/lab-2/${uuid}`,
       status: 'running',
-      vm: { hostId: 'lab-2', hostName: 'Lab 2', icon: 'ubuntu', state: 'running', stale: false }
+      vm: { hostId: 'lab-2', hostName: 'Lab 2', icon: 'ubuntu', state: 'running', stale: false, canViewScreen: true }
     })
     expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenCalledWith({
       userId: 'signed-in-user',
