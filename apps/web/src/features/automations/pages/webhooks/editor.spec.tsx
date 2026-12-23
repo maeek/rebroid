@@ -272,7 +272,7 @@ it('tells one UUID on two hosts apart and says why a machine took no run', () =>
     hostId,
     hostName: `Host ${hostId}`,
     id: 'uuid',
-    name: 'Build server',
+    name: `Build server (Host ${hostId})`,
     icon: null
   })
   const listener = (hostId: string) => ({
@@ -323,12 +323,17 @@ it('tells one UUID on two hosts apart and says why a machine took no run', () =>
   const listeners = within(screen.getByRole('region', { name: 'Listeners' }))
   for (const host of ['lab', 'attic']) {
     const row = within(listeners.getByRole('row', { name: new RegExp(`workflow-${host}`) }))
-    expect(row.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', `/machines/vm/${host}/uuid`)
-    expect(row.getByText(`Host ${host}`)).toBeVisible()
+    expect(row.getByRole('link', { name: `Build server (Host ${host})` })).toHaveAttribute(
+      'href',
+      `/machines/vm/${host}/uuid`
+    )
   }
   expect(within(listeners.getByRole('row', { name: /workflow-gone/ })).getByText('uuid')).toBeVisible()
   const deliveries = within(screen.getByRole('region', { name: 'Recent deliveries' }))
-  expect(deliveries.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/attic/uuid')
+  expect(deliveries.getByRole('link', { name: 'Build server (Host attic)' })).toHaveAttribute(
+    'href',
+    '/machines/vm/attic/uuid'
+  )
   expect(deliveries.getByText('The host of the virtual machine was not connected.')).toBeVisible()
   expect(deliveries.getByText(/^The virtual machine was deleted, or it no longer belongs to you\.$/)).toBeVisible()
 })

@@ -37,13 +37,6 @@ export function useOutcomeReason() {
   return ({ status, reason }: DeliveryOutcome) => (status === 'unavailable' && reason ? reasonText(reason) : null)
 }
 
-/** The host of a virtual machine, since two hosts can have machines with one name or UUID. */
-const targetHost = (machines: MachineByTarget, { target }: WebhookListener) => {
-  if (target.kind !== 'virtual-machine') return null
-  const machine = machines.get(workflowTargetKey(target))
-  return (machine?.kind === 'virtual-machine' && machine.hostName) || target.hostId
-}
-
 // The page reads its data again on live events. A cell written inside a grid is a new component each time, which would
 // close the dialog that is open in it, so the cells with dialogs stand here and read what they show from the grid.
 const ListenerActions = createContext<(listener: WebhookListener) => ReactNode>(() => null)
@@ -153,24 +146,18 @@ export function WebhookListenersGrid({
         showCompactLabel: true,
         skeleton: { kind: 'text' }
       },
-      cell: ({ row: { original } }) => {
-        const host = targetHost(machines, original)
-        return (
-          <div className='grid min-w-0 justify-items-start'>
-            <TargetMachineLink
-              target={original.target}
-              machines={machines}
-              className='wrap-anywhere'
-            />
-            {host && <span className='text-xs text-foreground-muted wrap-anywhere'>{host}</span>}
-          </div>
-        )
-      }
+      cell: ({ row: { original } }) => (
+        <TargetMachineLink
+          target={original.target}
+          machines={machines}
+          className='wrap-anywhere'
+        />
+      )
     },
     {
       id: 'mappings',
       header: t('listeners.mappings'),
-      size: 250,
+      size: 200,
       meta: {
         label: t('listeners.mappings'),
         compactSlot: 'details',
@@ -194,7 +181,7 @@ export function WebhookListenersGrid({
     {
       id: 'actions',
       header: t('listeners.actions'),
-      size: 136,
+      size: 232,
       enableHiding: false,
       enableResizing: false,
       meta: { label: t('listeners.actions'), compactSlot: 'control', skeleton: { kind: 'text', width: 'w-12' } },
