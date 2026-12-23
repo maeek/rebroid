@@ -105,9 +105,12 @@ export const HostOverviewSection = ({
     // The problem above the overview of the other kinds carries the reason.
     ...(isLocalHost(host) && reason ? [{ label: t('overview.reason'), value: reason, fullWidth: true }] : [])
   ]
+  if (fields.length === 0) return null
   return (
     <SettingsSection title={t('overview.title')}>
-      <SettingsBlock>{fields.length > 0 ? <DetailFields fields={fields} /> : null}</SettingsBlock>
+      <SettingsBlock>
+        <DetailFields fields={fields} />
+      </SettingsBlock>
     </SettingsSection>
   )
 }

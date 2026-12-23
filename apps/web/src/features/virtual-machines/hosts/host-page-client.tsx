@@ -12,6 +12,7 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { HostInventorySummary, type HostInventory } from './host-inventory-summary'
 import { isLocalHost } from './host-model'
+import { HostOffState } from './host-off-state'
 import { HostResourcesSection } from './host-resources-section'
 import {
   AgentConnectionProblem,
@@ -96,6 +97,8 @@ export const HostPageClient = ({
   if (!host) return null
   const local = isLocalHost(host)
   const ssh = host.kind === 'ssh'
+  // Deployment configuration decides about the local host, so this page cannot enable it.
+  const off = !local && !host.enabled
   const stateNotice = ssh ? (
     <SshStateNotice
       host={host}
@@ -103,7 +106,9 @@ export const HostPageClient = ({
     />
   ) : null
   const switchNotice = ssh ? <SshNotRecommendedNotice onSwitch={() => setSwitching(true)} /> : null
-  const overview = (
+  const overview = off ? (
+    <HostOffState host={host} />
+  ) : (
     <>
       {stateNotice}
       {ssh && host.state.state !== 'connected' ? <SshConnectionProblem host={host} /> : null}

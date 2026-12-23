@@ -314,9 +314,10 @@ describe('the connection checklist', () => {
     expect(connection()).toHaveTextContent('older than Rebroid supports')
   })
 
-  it('explains a disabled host and has no Try now', () => {
+  it('offers to enable a disabled host and has no Try now', () => {
     renderOverview(sshHost('lab-5', { state: 'disabled' }))
-    expect(connection()).toHaveTextContent('Turn on Enabled under Connection.')
+    expect(sections()).toEqual(['lab-5 is turned off'])
+    expect(screen.getByRole('button', { name: 'Enable' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Try now' })).toBeNull()
   })
 

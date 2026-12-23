@@ -1501,6 +1501,11 @@
       "not-enrolled": "{name} oczekuje na agenta",
       "unsupported": "{name} nie jest obsługiwany",
       "disabled": "Host {name} jest wyłączony"
+    },
+    "off": {
+      "description": "Rebroid nie łączy się z tym hostem i nie wyświetla jego maszyn. Maszyny już uruchomione na nim nadal działają.",
+      "enabling": "Włączanie…",
+      "enableFailed": "Nie udało się włączyć hosta"
     }
   },
   "console": {
