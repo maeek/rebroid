@@ -460,5 +460,9 @@
   "machineType": {
     "name": "{type, select, android {Android} docker {Docker} other {Virtual machine}}",
     "description": "{type, select, android {Runs on virtual Android devices and connected phones.} docker {Runs on Docker containers of this server. Only administrators can use it.} other {Runs on virtual machines of your hosts.}}"
+  },
+  "webhookNoDocker": {
+    "title": "Webhooks do not start workflows for Docker containers",
+    "description": "Administrators run them by hand, on a schedule or with a shortcut."
   }
 }

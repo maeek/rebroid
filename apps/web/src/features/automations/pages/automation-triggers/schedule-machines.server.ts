@@ -18,18 +18,20 @@ export type ScheduleMachines = {
   /** The other machines to choose from. */
   hostedMachines: WorkflowRunMachine[]
   missing: MissingMachines
-  /** What saved schedules can name. */
+  /** What saved schedules and webhook listeners can name. */
   machines: WorkflowMachine[]
 }
 
-/** The machines for the schedule form and for naming the ones that schedules have. */
+/** The machines for the form of a schedule or a webhook listener, and for naming the ones that they have. */
 export const loadScheduleMachines = async (
-  user: Awaited<ReturnType<typeof requireAutomationUser>>
+  user: Awaited<ReturnType<typeof requireAutomationUser>>,
+  /** Without containers a silent engine does not hold up the page. A webhook never runs on one. */
+  { containers = true }: { containers?: boolean } = {}
 ): Promise<ScheduleMachines> => {
   const [applications, external, hosted] = await Promise.all([
     listVisibleApplications(),
     listExternalWorkflowDevices(user),
-    readHostedMachines(user)
+    readHostedMachines(user, { containers })
   ])
   return {
     targetApps: [

@@ -146,7 +146,7 @@ export const WorkflowEditorPreview = ({
             unsupportedOn: next => unsupportedStepsFor(next, form.steps, previewCommands),
             starts: {
               schedules: { device: creating ? 0 : 1, 'virtual-machine': 0, container: 0 },
-              listeners: creating ? 0 : 1
+              listeners: { device: creating ? 0 : 1, 'virtual-machine': 0, container: 0 }
             },
             onChange: history.changeMachineType
           }}

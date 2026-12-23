@@ -38,7 +38,7 @@
     },
     "deliveryStatus": {
       "queued": "Run queued",
-      "target_busy": "Target busy",
+      "target_busy": "Machine busy",
       "invalid_inputs": "Invalid inputs",
       "workflow_changed": "Skipped because the workflow changed",
       "unavailable": "Unavailable"
@@ -157,18 +157,18 @@
       "listenerRemoved": "Listener removed",
       "workflowsDisabled": "Workflows are disabled",
       "runPermission": "Run workflows permission required to review",
-      "unavailable": "Workflow or target unavailable",
+      "unavailable": "Workflow unavailable",
       "devicePermission": "Device permissions required to review"
     },
     "listeners": {
       "workflow": "Workflow",
-      "target": "Target device",
+      "target": "Machine",
       "mappings": "Input mappings",
       "noMappings": "None",
       "actions": "Actions",
       "gridLabel": "Webhook listeners",
       "emptyTitle": "No listeners yet",
-      "emptyDescription": "Listeners connect this endpoint to workflows and target devices."
+      "emptyDescription": "Listeners connect this endpoint to workflows and machines."
     },
     "deliveries": {
       "received": "Received",
@@ -183,16 +183,15 @@
     "listener": {
       "add": "Add listener",
       "addDescription": "Choose what runs when this endpoint receives an event.",
-      "editTitle": "Edit listener bindings",
-      "editDescription": "Review the inputs for {workflow} on {device}. Save bindings for future deliveries.",
-      "editBindings": "Edit bindings",
+      "editTitle": "Edit listener",
+      "editDescription": "Machine and inputs of {workflow} for future deliveries.",
       "reviewInputs": "Review inputs",
       "reviewBindings": "Review bindings",
       "workflow": "Workflow",
       "chooseWorkflow": "Choose a workflow",
-      "summary": "When {endpoint} receives a request, run {workflow} on {device}.",
+      "summary": "When {endpoint} receives a request, run {workflow} on {machine}.",
       "saving": "Saving…",
-      "save": "Save bindings",
+      "save": "Save listener",
       "pointerIssue": "Fix the request body pointer for “{key}”.",
       "requiredIssue": "Choose a source for required input “{key}”."
     },
@@ -220,8 +219,6 @@
       "removing": "Removing…"
     },
     "target": {
-      "device": "Target device",
-      "choose": "Choose a device",
       "externalHint": "This device needs a verified connection when the delivery arrives, unless you let workflows connect it.",
       "start": "Start app if needed",
       "profile": "Choose a profile"

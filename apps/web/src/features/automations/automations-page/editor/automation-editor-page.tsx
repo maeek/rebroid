@@ -60,20 +60,18 @@ import type { Automation } from '@/shared/contracts/automation'
 import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
 /** The schedules and webhook listeners of a workflow. Null when they could not be read. */
 const countStarts = (starts: AutomationEditorPageProps['starts']): WorkflowStartCounts | null => {
   if (starts && !starts.ok) return null
   const { schedules, endpoints } = starts?.data ?? { schedules: [], endpoints: [] }
-  const onKind = (kind: WorkflowTargetKind) => schedules.filter(({ target }) => target.kind === kind).length
-  return {
-    schedules: {
-      device: onKind('device'),
-      'virtual-machine': onKind('virtual-machine'),
-      container: onKind('container')
-    },
-    listeners: endpoints.reduce((count, endpoint) => count + endpoint.listeners.length, 0)
+  const byKind = (items: readonly { target: WorkflowTargetRef }[]): Record<WorkflowTargetKind, number> => {
+    const counts = { device: 0, 'virtual-machine': 0, container: 0 }
+    for (const { target } of items) counts[target.kind] += 1
+    return counts
   }
+  return { schedules: byKind(schedules), listeners: byKind(endpoints.flatMap(({ listeners }) => listeners)) }
 }
 
 export function AutomationEditorPage({

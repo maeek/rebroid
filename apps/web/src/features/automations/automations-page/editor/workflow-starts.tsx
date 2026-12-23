@@ -15,13 +15,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
-import { isAndroidWorkflow, machinesByTarget } from '@/shared/model/workflows/workflow-machine'
+import { machinesByTarget, workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
-import { useDeliveryStatusLabel } from '../../pages/webhooks/editor-grids'
+import { useDeliveryStatusLabel, useOutcomeReason } from '../../pages/webhooks/editor-grids'
 import { RemoveListener } from '../../pages/webhooks/endpoint-actions'
 import { WebhookListenerDialog } from '../../pages/webhooks/listener-dialog'
 import { useWebhookStateLabel, useWebhookStatusTime, webhookState } from '../../pages/webhooks/webhook-status'
@@ -127,17 +127,11 @@ function WorkflowStartSummary({
   const now = useWebhookStatusTime(data.endpoints)
   const deliveryStatusLabel = useDeliveryStatusLabel()
   const webhookStateLabel = useWebhookStateLabel()
-  const { targets } = data
+  const outcomeReason = useOutcomeReason()
   const skipReason = useSkipReason()
   const machineByTarget = useMemo(() => machinesByTarget(data.machines), [data.machines])
-  const targetName = (id: string) => targets.find(item => item.id === id)?.name ?? id
-  const listenerProps = {
-    workflows: [workflow],
-    fixedWorkflow: workflow,
-    targets,
-    canStart: data.canStart,
-    canSwitchProfile: data.canSwitchProfile
-  }
+  const { targets, hostedMachines, missing, canStart, canSwitchProfile } = data
+  const listenerMachines = { targets, hostedMachines, missing, canStart, canSwitchProfile }
   const rows = [
     ...data.schedules.map(schedule => {
       const skipped = skipReason(schedule)
@@ -241,6 +235,7 @@ function WorkflowStartSummary({
       endpoint.listeners.map(listener => {
         const delivery = data.deliveries.find(item => item.outcomes.some(outcome => outcome.listenerId === listener.id))
         const outcome = delivery?.outcomes.find(item => item.listenerId === listener.id)
+        const reason = outcome && outcomeReason(outcome)
         return (
           <li
             id={'listener-' + listener.id}
@@ -257,7 +252,14 @@ function WorkflowStartSummary({
                 <span className='text-xs text-foreground-muted'>{webhookStateLabel(webhookState(endpoint, now))}</span>
               </div>
               <span className='text-xs text-foreground-muted'>
-                {t('incomingWebhook', { target: targetName(listener.targetDeviceId) })}
+                {t.rich('incomingWebhook', {
+                  target: () => (
+                    <TargetMachineLink
+                      target={listener.target}
+                      machines={machineByTarget}
+                    />
+                  )
+                })}
               </span>
               {Object.entries(listener.mappings).map(([key, path]) => (
                 <span
@@ -280,12 +282,15 @@ function WorkflowStartSummary({
                   })}
                 </span>
               )}
+              {reason && <span className='text-xs text-warning'>{reason}</span>}
               {listener.needsReview && <span className='text-xs text-warning'>{t('needsReview')}</span>}
               {/* Compact text actions, aligned with the row text above them. */}
               <div className='flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm lg:pointer-fine:-ml-2 lg:pointer-fine:gap-x-1 lg:pointer-fine:[&_button]:h-8 lg:pointer-fine:[&_button]:px-2'>
                 {canRun && (
                   <WebhookListenerDialog
-                    {...listenerProps}
+                    workflows={[workflow]}
+                    fixedWorkflow={workflow}
+                    machines={listenerMachines}
                     review
                     openInitially={reviewListener === listener.id}
                     endpointId={endpoint.id}
@@ -336,7 +341,7 @@ function WorkflowStartSummary({
         </Button>
         {rows.length === 0 && (
           <p className='col-span-full text-sm text-foreground-muted'>
-            {canRun && isAndroidWorkflow(workflow) ? t('emptyWithWebhook') : t('empty')}
+            {canRun && workflowMachineType(workflow) !== 'docker' ? t('emptyWithWebhook') : t('empty')}
           </p>
         )}
       </div>
@@ -348,9 +353,7 @@ function WorkflowStartSummary({
         onOpenChange={setWebhookOpen}
         workflow={workflow}
         endpoints={data.endpoints}
-        targets={targets}
-        canStart={data.canStart}
-        canSwitchProfile={data.canSwitchProfile}
+        machines={listenerMachines}
         dirty={dirty}
         onAdded={() => {
           setExpanded(true)

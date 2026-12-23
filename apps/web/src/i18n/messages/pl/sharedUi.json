@@ -460,5 +460,9 @@
   "machineType": {
     "name": "{type, select, android {Android} docker {Docker} other {Maszyna wirtualna}}",
     "description": "{type, select, android {Działa na wirtualnych urządzeniach z Androidem i podłączonych telefonach.} docker {Działa na kontenerach Dockera tego serwera. Dostępne tylko dla administratorów.} other {Działa na maszynach wirtualnych Twoich hostów.}}"
+  },
+  "webhookNoDocker": {
+    "title": "Webhooki nie uruchamiają przepływów dla kontenerów Dockera",
+    "description": "Administratorzy uruchamiają je ręcznie, według harmonogramu lub skrótem."
   }
 }

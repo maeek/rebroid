@@ -7,7 +7,9 @@ import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { machinesByTarget } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
+import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
 import { PageBackLink, PageBreadcrumbRow } from '@/shared/ui/page/page-breadcrumbs'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
@@ -19,18 +21,19 @@ import { WebhookDeliveriesGrid, WebhookListenersGrid } from './editor-grids'
 import { RemoveListener } from './endpoint-actions'
 import { WebhookListenerDialog } from './listener-dialog'
 import { useWebhookStateLabel, useWebhookStatusTime, webhookState } from './webhook-status'
-import type { TriggerApplication } from '../../automations-page/triggers/automation-trigger-resource-options'
-import type { AutomationOption } from '@/shared/contracts/automation'
+import type { ListenerMachines } from './listener-target'
+import type { AutomationOption, WorkflowMachine } from '@/shared/contracts/automation'
 import type { WebhookDelivery, WebhookEndpoint } from '@/shared/contracts/webhooks'
 
 type WebhookEditorData = {
   endpoint: WebhookEndpoint
   workflows: AutomationOption[]
-  targets: TriggerApplication[]
+  /** The machines to choose from. */
+  choices: ListenerMachines
+  /** What the listeners and deliveries can name. */
+  machines: WorkflowMachine[]
   deliveries: WebhookDelivery[]
   canRun: boolean
-  canStart: boolean
-  canSwitchProfile: boolean
   enabled: boolean
 }
 
@@ -38,21 +41,12 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
   const t = useTranslations('automationPages')
   const stateLabel = useWebhookStateLabel()
   const router = useRouter()
-  const {
-    endpoint,
-    workflows = [],
-    targets = [],
-    deliveries = [],
-    canRun = false,
-    canStart = false,
-    canSwitchProfile = false,
-    enabled = false
-  } = data ?? {}
+  const { endpoint, workflows = [], machines = [], deliveries = [], canRun = false, enabled = false } = data ?? {}
   const name = endpoint?.name
   const now = useWebhookStatusTime(endpoint ? [endpoint] : [])
   const status = endpoint && webhookState(endpoint, now)
   const workflowNames = new Map(workflows.map(item => [item.id, item.name]))
-  const targetNames = new Map(targets.map(item => [item.id, item.name]))
+  const machineByTarget = machinesByTarget(machines)
   const listenersById = new Map(endpoint?.listeners.map(listener => [listener.id, listener]))
   const onRename =
     endpoint && enabled
@@ -111,7 +105,8 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
                 canRun && (
                   <WebhookListenerDialog
                     endpointId={data.endpoint.id}
-                    {...{ workflows, targets, canStart, canSwitchProfile }}
+                    workflows={workflows}
+                    machines={data.choices}
                   />
                 )
               ) : (
@@ -122,22 +117,23 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
             <WebhookListenersGrid
               listeners={endpoint?.listeners ?? []}
               workflowNames={workflowNames}
-              targetNames={targetNames}
+              machines={machineByTarget}
               loading={!data}
               actions={listener =>
-                endpoint && (
+                data && (
                   <>
                     {canRun && (
                       <WebhookListenerDialog
                         review={listener.needsReview}
-                        endpointId={endpoint.id}
+                        endpointId={data.endpoint.id}
                         listener={listener}
-                        {...{ workflows, targets, canStart, canSwitchProfile }}
+                        workflows={workflows}
+                        machines={data.choices}
                       />
                     )}
                     <RemoveListener
                       compact
-                      endpointId={endpoint.id}
+                      endpointId={data.endpoint.id}
                       listenerId={listener.id}
                       name={workflowNames.get(listener.workflowId) ?? listener.workflowId}
                     />
@@ -161,34 +157,39 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
           >
             <WebhookDeliveriesGrid
               deliveries={deliveries}
-              targetNames={targetNames}
+              machines={machineByTarget}
               reviewBindings={outcome => {
                 const listener = listenersById.get(outcome.listenerId)
                 if (!listener || listener.workflowId !== outcome.workflowId) {
                   return <span className='text-xs text-foreground-muted'>{t('webhooks.review.listenerRemoved')}</span>
                 }
-                if (!endpoint || !enabled)
+                if (!data || !enabled)
                   return <span className='text-xs text-foreground-muted'>{t('webhooks.review.workflowsDisabled')}</span>
                 if (!canRun)
                   return <span className='text-xs text-foreground-muted'>{t('webhooks.review.runPermission')}</span>
                 const workflow = workflows.find(item => item.id === listener.workflowId)
-                const target = targets.find(item => item.id === listener.targetDeviceId)
-                if (workflow?.inputRevision === undefined || !target)
+                if (workflow?.inputRevision === undefined)
                   return <span className='text-xs text-foreground-muted'>{t('webhooks.review.unavailable')}</span>
                 if (
-                  (listener.startPolicy === 'start-if-needed' && !canStart) ||
-                  (listener.profileMode && !canSwitchProfile)
+                  (listener.startPolicy === 'start-if-needed' && !data.choices.canStart) ||
+                  (listener.profileMode && !data.choices.canSwitchProfile)
                 ) {
                   return <span className='text-xs text-foreground-muted'>{t('webhooks.review.devicePermission')}</span>
                 }
                 return (
                   <div className='grid justify-items-end'>
-                    <span className='text-xs text-foreground-muted'>{target.name}</span>
+                    <span className='text-xs text-foreground-muted'>
+                      <TargetMachineLink
+                        target={listener.target}
+                        machines={machineByTarget}
+                      />
+                    </span>
                     <WebhookListenerDialog
                       review
-                      endpointId={endpoint.id}
+                      endpointId={data.endpoint.id}
                       listener={listener}
-                      {...{ workflows, targets, canStart, canSwitchProfile }}
+                      workflows={workflows}
+                      machines={data.choices}
                     />
                   </div>
                 )

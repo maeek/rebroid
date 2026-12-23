@@ -175,7 +175,7 @@
     "pauseSchedule": "Pause schedule",
     "resumeSchedule": "Resume schedule",
     "removeSchedule": "Remove schedule",
-    "incomingWebhook": "Incoming webhook · {target}",
+    "incomingWebhook": "Incoming webhook · <target></target>",
     "latestDelivery": "Latest delivery · {status} · <time></time>",
     "needsReview": "Workflow changed. Review inputs before the next delivery.",
     "removeListener": "Remove from this workflow",
@@ -198,7 +198,6 @@
     "scheduleTileDescription": "Run at set times, such as every weekday at 9:00.",
     "webhookTile": "Incoming webhook",
     "webhookTileDescription": "Run when another service sends a request to a URL.",
-    "webhookDevicesOnly": "Incoming webhooks run workflows on devices. This workflow runs on {type, select, docker {Docker containers} other {virtual machines}}.",
     "addedTitle": "Webhook trigger added",
     "addedDescription": "Requests to this URL run {name}. Copy it into the sending service now: it is not shown again.",
     "copyUrl": "Copy URL",
@@ -215,7 +214,6 @@
     "nameDescription": "You get its URL after you add the trigger.",
     "requestOptions": "Request options",
     "requestSummary": "· {methods}{expires, select, true { · expires} other {}}",
-    "device": "Device",
     "back": "Back",
     "close": "Close",
     "cancel": "Cancel",
@@ -237,7 +235,8 @@
     "description": "Takes effect when you save the workflow.",
     "label": "Machine type",
     "schedules": "{count, plural, one {# schedule does not run until it has} other {# schedules do not run until they have}} {type, select, android {a device} docker {a container} other {a virtual machine}}.",
-    "listeners": "{count, plural, one {# webhook listener stops} other {# webhook listeners stop}} running this workflow. Webhook listeners run on devices.",
-    "startsUnknown": "{type, select, android {Schedules on other machines do not run until they have a device.} docker {Schedules on other machines do not run until they have a container. Webhook listeners stop running this workflow, because they run on devices.} other {Schedules on other machines do not run until they have a virtual machine. Webhook listeners stop running this workflow, because they run on devices.}}"
+    "listeners": "{count, plural, one {# webhook listener does not run until it has} other {# webhook listeners do not run until they have}} {type, select, android {a device} other {a virtual machine}}.",
+    "startsUnknown": "{type, select, android {Schedules and webhook listeners on other machines do not run until they have a device.} docker {Schedules on other machines do not run until they have a container. Webhook listeners stop running this workflow. Webhooks do not start workflows for Docker containers.} other {Schedules and webhook listeners on other machines do not run until they have a virtual machine.}}",
+    "listenersStop": "{count, plural, one {# webhook listener stops} other {# webhook listeners stop}} running this workflow. Webhooks do not start workflows for Docker containers."
   }
 }

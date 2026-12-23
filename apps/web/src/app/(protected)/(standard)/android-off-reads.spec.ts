@@ -163,7 +163,11 @@ it.each<[string, () => Promise<unknown>, unknown]>([
     () => loadWorkflowEditor('workflow'),
     expect.objectContaining({ data: expect.objectContaining({ starts: expect.objectContaining({ ok: true }) }) })
   ],
-  ['webhook editor', webhookEditor, expect.objectContaining({ enabled: true, targets: [] })],
+  [
+    'webhook editor',
+    webhookEditor,
+    expect.objectContaining({ enabled: true, machines: [], choices: expect.objectContaining({ targets: [] }) })
+  ],
   [
     'firewall page',
     () => loadFirewallPageData({ services: { docker: { ok: true } } } as OrchestratorHealth),

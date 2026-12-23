@@ -17,8 +17,7 @@ import type { UnsupportedUse } from './unsupported-steps'
 
 export type WorkflowStartCounts = {
   schedules: Record<WorkflowTargetKind, number>
-  /** They run on devices only. */
-  listeners: number
+  listeners: Record<WorkflowTargetKind, number>
 }
 
 export type ChangeTypeProps = {
@@ -26,7 +25,7 @@ export type ChangeTypeProps = {
   types: readonly WorkflowMachineType[]
   /** The steps of the workflow that do not work on a type, by what they use. */
   unsupportedOn: (type: WorkflowMachineType) => UnsupportedUse[]
-  /** The machines of the workflow's schedules, and its webhook listeners. Null when they could not be read. */
+  /** The machines of the workflow's schedules and webhook listeners. Null when they could not be read. */
   starts: WorkflowStartCounts | null
   onChange: (type: WorkflowMachineType) => void
   returnFocus: () => HTMLElement | null
@@ -39,19 +38,24 @@ const Body = ({ children }: { children: ReactNode }) => {
   return <div className='grid min-h-0 gap-4 overflow-y-auto px-4 pb-4'>{children}</div>
 }
 
-/** What a new type keeps from running: schedules with a machine of another kind, and webhook listeners off devices. */
+/** What a new type keeps from running: schedules and webhook listeners with a machine of another kind. */
 const StoppedStarts = ({ type, starts }: { type: WorkflowMachineType; starts: WorkflowStartCounts | null }) => {
   const t = useTranslations('automationEditor.changeType')
   if (!starts) return <Notice>{t('startsUnknown', { type })}</Notice>
-  const onDevices = type === 'android'
   const others = workflowTargetKinds.filter(kind => kind !== machineTypeTargets[type])
-  const schedules = others.reduce((count, kind) => count + starts.schedules[kind], 0)
-  const listeners = onDevices ? 0 : starts.listeners
+  const countOthers = (counts: Record<WorkflowTargetKind, number>) =>
+    others.reduce((count, kind) => count + counts[kind], 0)
+  const schedules = countOthers(starts.schedules)
+  const listeners = countOthers(starts.listeners)
   if (!schedules && !listeners) return null
   return (
     <Notice>
       {schedules > 0 && <p>{t('schedules', { count: schedules, type })}</p>}
-      {listeners > 0 && <p>{t('listeners', { count: listeners })}</p>}
+      {listeners > 0 && (
+        <p>
+          {type === 'docker' ? t('listenersStop', { count: listeners }) : t('listeners', { count: listeners, type })}
+        </p>
+      )}
     </Notice>
   )
 }

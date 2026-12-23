@@ -45,11 +45,11 @@ export interface WorkflowStarts {
   deliveries: Array<WebhookDelivery & { endpointId: string; endpointName: string }>
   /** The devices to choose from, for a schedule or a webhook. */
   targets: TriggerApplication[]
-  /** The other machines to choose from, for a schedule. */
+  /** The other machines to choose from, for a schedule or a webhook. */
   hostedMachines: WorkflowRunMachine[]
   /** The types whose machines could not be read. */
   missing: MissingMachines
-  /** What the schedules can name. */
+  /** What the schedules and webhook listeners can name. */
   machines: WorkflowMachine[]
   latest: WorkflowLastRun | null
   failedStep?: string

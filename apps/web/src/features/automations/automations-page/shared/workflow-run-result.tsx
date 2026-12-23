@@ -60,13 +60,21 @@ export const WorkflowRunDetailsLink = ({
   )
 }
 
-/** Why the last tick of a schedule started no run, in the active language. Null when it did. */
-export const useSkipReason = () => {
+/** Why a schedule or a webhook delivery started no run, in the active language when the reason is known. */
+export const useSkipReasonText = () => {
   const t = useTranslations('automationTriggers')
+  return (message: string) => {
+    const reason = scheduleSkipReason(message)
+    return reason ? t('skipReason', { reason }) : message
+  }
+}
+
+/** Why the last tick of a schedule started no run. Null when it did. */
+export const useSkipReason = () => {
+  const reasonText = useSkipReasonText()
   return ({ lastRunId, lastError }: Pick<AutomationTrigger, 'lastRunId' | 'lastError'>) => {
     if (lastRunId || !lastError) return null
-    const reason = scheduleSkipReason(lastError)
-    return reason ? t('skipReason', { reason }) : lastError
+    return reasonText(lastError)
   }
 }
 

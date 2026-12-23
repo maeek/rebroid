@@ -175,7 +175,7 @@
     "pauseSchedule": "Wstrzymaj harmonogram",
     "resumeSchedule": "Wznów harmonogram",
     "removeSchedule": "Usuń harmonogram",
-    "incomingWebhook": "Przychodzący webhook · {target}",
+    "incomingWebhook": "Przychodzący webhook · <target></target>",
     "latestDelivery": "Ostatnie dostarczenie · {status} · <time></time>",
     "needsReview": "Przepływ się zmienił. Sprawdź dane wejściowe przed następnym dostarczeniem.",
     "removeListener": "Usuń z tego przepływu",
@@ -198,7 +198,6 @@
     "scheduleTileDescription": "Uruchamiaj o ustalonych porach, na przykład w każdy dzień roboczy o 9:00.",
     "webhookTile": "Przychodzący webhook",
     "webhookTileDescription": "Uruchamiaj, gdy inna usługa wyśle żądanie na adres URL.",
-    "webhookDevicesOnly": "Przychodzące webhooki uruchamiają przepływy na urządzeniach. Ten przepływ działa na {type, select, docker {kontenerach Dockera} other {maszynach wirtualnych}}.",
     "addedTitle": "Dodano wyzwalacz webhook",
     "addedDescription": "Żądania na ten adres URL uruchamiają {name}. Skopiuj go teraz do usługi wysyłającej: nie zostanie pokazany ponownie.",
     "copyUrl": "Kopiuj URL",
@@ -215,7 +214,6 @@
     "nameDescription": "Adres URL otrzymasz po dodaniu wyzwalacza.",
     "requestOptions": "Opcje żądania",
     "requestSummary": "· {methods}{expires, select, true { · wygasa} other {}}",
-    "device": "Urządzenie",
     "back": "Wstecz",
     "close": "Zamknij",
     "cancel": "Anuluj",
@@ -237,7 +235,8 @@
     "description": "Zmiana zacznie obowiązywać po zapisaniu przepływu.",
     "label": "Typ maszyny",
     "schedules": "{count, plural, one {# harmonogram nie zadziała, dopóki nie otrzyma} few {# harmonogramy nie zadziałają, dopóki nie otrzymają} many {# harmonogramów nie zadziała, dopóki nie otrzyma} other {# harmonogramu nie zadziała, dopóki nie otrzyma}} {type, select, android {urządzenia} docker {kontenera} other {maszyny wirtualnej}}.",
-    "listeners": "{count, plural, one {# odbiornik webhooka przestanie} few {# odbiorniki webhooków przestaną} many {# odbiorników webhooków przestanie} other {# odbiornika webhooka przestanie}} uruchamiać ten przepływ. Odbiorniki webhooków działają na urządzeniach.",
-    "startsUnknown": "{type, select, android {Harmonogramy na innych maszynach nie zadziałają, dopóki nie otrzymają urządzenia.} docker {Harmonogramy na innych maszynach nie zadziałają, dopóki nie otrzymają kontenera. Odbiorniki webhooków przestaną uruchamiać ten przepływ, bo działają na urządzeniach.} other {Harmonogramy na innych maszynach nie zadziałają, dopóki nie otrzymają maszyny wirtualnej. Odbiorniki webhooków przestaną uruchamiać ten przepływ, bo działają na urządzeniach.}}"
+    "listeners": "{count, plural, one {# odbiornik webhooka nie zadziała, dopóki nie otrzyma} few {# odbiorniki webhooków nie zadziałają, dopóki nie otrzymają} many {# odbiorników webhooków nie zadziała, dopóki nie otrzyma} other {# odbiornika webhooka nie zadziała, dopóki nie otrzyma}} {type, select, android {urządzenia} other {maszyny wirtualnej}}.",
+    "startsUnknown": "{type, select, android {Harmonogramy i odbiorniki webhooków na innych maszynach nie zadziałają, dopóki nie otrzymają urządzenia.} docker {Harmonogramy na innych maszynach nie zadziałają, dopóki nie otrzymają kontenera. Odbiorniki webhooków przestaną uruchamiać ten przepływ. Webhooki nie uruchamiają przepływów dla kontenerów Dockera.} other {Harmonogramy i odbiorniki webhooków na innych maszynach nie zadziałają, dopóki nie otrzymają maszyny wirtualnej.}}",
+    "listenersStop": "{count, plural, one {# odbiornik webhooka przestanie} few {# odbiorniki webhooków przestaną} many {# odbiorników webhooków przestanie} other {# odbiornika webhooka przestanie}} uruchamiać ten przepływ. Webhooki nie uruchamiają przepływów dla kontenerów Dockera."
   }
 }

@@ -870,7 +870,7 @@ test('changes the type of a workflow once its steps allow it, and takes it back'
   await start.click()
   await chip.click()
   await expect(dialog.getByText('1 schedule does not run until it has a virtual machine.')).toBeVisible()
-  await expect(dialog.getByText(/^1 webhook listener stops running this workflow\./)).toBeVisible()
+  await expect(dialog.getByText('1 webhook listener does not run until it has a virtual machine.')).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('change-type.png'), animations: 'disabled' })
   await change.click()
   await expect(chip).toHaveText('Machine: Virtual machine')

@@ -44,7 +44,7 @@ const workflow = {
 }
 const schedule: AutomationTrigger = { ...previewTrigger, targetDeviceId: 'uuid', target }
 
-const section = (schedules: AutomationTrigger[]) => {
+const section = (schedules: AutomationTrigger[], webhooks: Partial<WorkflowStarts> = {}) => {
   const starts = {
     schedules,
     targets: [],
@@ -53,7 +53,8 @@ const section = (schedules: AutomationTrigger[]) => {
     missing: {},
     endpoints: [],
     deliveries: [],
-    latest: null
+    latest: null,
+    ...webhooks
   } as unknown as WorkflowStarts
   return render(
     <WorkflowStartSection
@@ -75,10 +76,40 @@ it('names the virtual machine of a schedule and says why its last tick was skipp
   expect(screen.getByText('Last run did not start. Another run was active on the virtual machine.')).toBeVisible()
 })
 
+it('names the virtual machine of a webhook listener and says why its last delivery started nothing', () => {
+  const listener = {
+    id: 'listener',
+    workflowId: workflow.id,
+    target,
+    targetDeviceId: 'uuid',
+    startPolicy: 'require-running' as const,
+    mappings: {},
+    revision: 1,
+    configuredSecrets: []
+  }
+  const outcome = {
+    listenerId: 'listener',
+    workflowId: workflow.id,
+    target,
+    targetDeviceId: 'uuid',
+    status: 'unavailable' as const,
+    reason: machineUnavailable.hostAway
+  }
+  const createdAt = '2026-11-08T09:00:00Z'
+  section([], {
+    endpoints: [
+      { id: 'hook', name: 'Release', enabled: true, allowedMethods: ['POST'], expiresAt: null, listeners: [listener] }
+    ],
+    deliveries: [{ id: 'delivery', endpointId: 'hook', endpointName: 'Release', createdAt, outcomes: [outcome] }]
+  })
+  expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/uuid')
+  expect(screen.getByText('The host of the virtual machine was not connected.')).toBeVisible()
+})
+
 it('adds a schedule on a virtual machine from the Start node', async () => {
   vi.mocked(createAutomationTriggerAction).mockResolvedValue(actionOk(schedule))
   section([])
-  expect(screen.getByText('Add a schedule to start this workflow automatically.')).toBeVisible()
+  expect(screen.getByText('Add a schedule or webhook to start this workflow automatically.')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Add trigger' }))
   const chooser = within(await screen.findByRole('dialog', { name: 'Add trigger' }))
   fireEvent.click(chooser.getByRole('button', { name: /^Schedule/ }))

@@ -64,3 +64,15 @@ it('keeps the other machines and says so when the virtual machines cannot be rea
     machines: [{ id: applicationPreview.id }, { id: 'db' }]
   })
 })
+
+it('leaves containers out for a webhook, without asking the engine', async () => {
+  vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockClear()
+  vi.mocked(orchestratorVirtualMachinesClient.listMachines, { partial: true, deep: true }).mockResolvedValue({
+    hosts: [],
+    machines: [{ ...machine, uuid: 'mine', ownerUserId: 'me' }]
+  })
+  const { hostedMachines, missing } = await loadScheduleMachines(administrator, { containers: false })
+  expect(hostedMachines.map(({ id }) => id)).toEqual(['mine'])
+  expect(missing).toEqual({})
+  expect(orchestratorPlatformClient.listWorkflowContainers).not.toHaveBeenCalled()
+})

@@ -26,7 +26,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
 import { addWebhookListenerAction, createWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { isAndroidWorkflow, workflowMachineType } from '@/shared/model/workflows/workflow-machine'
+import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
 import {
   bindingIssue,
@@ -34,9 +34,13 @@ import {
   ListenerInputs,
   useBindingIssueText
 } from '../../pages/webhooks/listener-inputs'
-import { ListenerTargetFields, useListenerTarget } from '../../pages/webhooks/listener-target'
+import {
+  ListenerTargetFields,
+  NoDockerWebhooks,
+  useListenerTarget,
+  type ListenerMachines
+} from '../../pages/webhooks/listener-target'
 import { WebhookExpiryField, WebhookMethodField } from '../../pages/webhooks/method-field'
-import type { TriggerApplication } from '../triggers/automation-trigger-resource-options'
 import type { AutomationOption } from '@/shared/contracts/automation'
 import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 import type { WebhookMethod } from '@rebroid/core/automation/webhook'
@@ -48,7 +52,7 @@ const hookUrl = (capability: string) => new URL('/hooks/' + encodeURIComponent(c
 
 /**
  * "Add trigger": choose a trigger type from two tiles. A webhook continues in
- * this dialog (pick or create the webhook, pick the device, then show the new
+ * this dialog (pick or create the webhook, pick the machine, then show the new
  * URL); a schedule hands off to the schedule form through `onSchedule`.
  * Remount it (change its key) each time it opens to start from a clean form.
  */
@@ -57,9 +61,7 @@ export function AddTriggerDialog({
   onOpenChange,
   workflow,
   endpoints,
-  targets,
-  canStart,
-  canSwitchProfile,
+  machines,
   dirty,
   canWebhook,
   onSchedule,
@@ -71,9 +73,7 @@ export function AddTriggerDialog({
   onOpenChange: (open: boolean) => void
   workflow: AutomationOption
   endpoints: EndpointRef[]
-  targets: TriggerApplication[]
-  canStart: boolean
-  canSwitchProfile: boolean
+  machines: ListenerMachines
   dirty: boolean
   onAdded: () => void
 }) {
@@ -82,7 +82,7 @@ export function AddTriggerDialog({
   const issueText = useBindingIssueText()
   const router = useRouter()
   const sourceId = useId()
-  const target = useListenerTarget(targets)
+  const target = useListenerTarget(machines, workflow)
   const [source, setSource] = useState<'new' | 'existing'>(endpoints.length ? 'existing' : 'new')
   const [endpointId, setEndpointId] = useState('')
   const [name, setName] = useState(() => t('defaultWebhookName', { name: workflow.name }))
@@ -102,11 +102,10 @@ export function AddTriggerDialog({
   }
 
   const creating = source === 'new' && !created
-  const devicesCanRun = isAndroidWorkflow(workflow)
+  const canStartByWebhook = workflowMachineType(workflow) !== 'docker'
   const ready =
-    devicesCanRun &&
     workflow.inputRevision !== undefined &&
-    Boolean(target.device) &&
+    target.ready &&
     (creating ? name.trim().length > 0 && methods.length > 0 : Boolean(created || endpointId))
 
   async function submit() {
@@ -172,7 +171,7 @@ export function AddTriggerDialog({
                   onSchedule()
                 }}
               />
-              {devicesCanRun && canWebhook && (
+              {canStartByWebhook && canWebhook && (
                 <TriggerTile
                   icon={IconWebhook}
                   title={t('webhookTile')}
@@ -181,9 +180,7 @@ export function AddTriggerDialog({
                 />
               )}
             </div>
-            {!devicesCanRun && canWebhook && (
-              <Notice>{t('webhookDevicesOnly', { type: workflowMachineType(workflow) })}</Notice>
-            )}
+            {!canStartByWebhook && canWebhook && <NoDockerWebhooks />}
           </>
         )}
         {step === 'webhook' && done && created && (
@@ -321,13 +318,7 @@ export function AddTriggerDialog({
                 className='grid gap-3'
                 disabled={pending}
               >
-                <legend className='mb-2 font-medium'>{t('device')}</legend>
-                <ListenerTargetFields
-                  target={target}
-                  targets={targets}
-                  canStart={canStart}
-                  canSwitchProfile={canSwitchProfile}
-                />
+                <ListenerTargetFields target={target} />
               </fieldset>
               <ListenerInputs
                 workflow={workflow}

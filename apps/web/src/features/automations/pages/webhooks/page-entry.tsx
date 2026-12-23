@@ -1,20 +1,15 @@
 import { notFound } from 'next/navigation'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
-import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import { AutomationPageUnavailable } from '../../automations-page/shared/automation-page-unavailable'
-import {
-  toTriggerApplication,
-  toTriggerExternalDevice
-} from '../../automations-page/triggers/automation-trigger-resource-options'
+import { loadScheduleMachines } from '../automation-triggers/schedule-machines.server'
 import { WebhookEditorPage } from './editor'
 import { WebhooksPage } from './page'
 
@@ -59,10 +54,9 @@ export async function WebhookEditorPageEntry({ params }: { params: Promise<{ id:
       ])
       const canRun = enabled && hasPermission(user.permissions, 'automations:run')
       const { canStart, canSwitchProfile } = resolveRunLaunchAccess(user.permissions)
-      const [workflows, managed, external, deliveries] = await Promise.all([
+      const [workflows, { targetApps, hostedMachines, missing, machines }, deliveries] = await Promise.all([
         enabled ? orchestratorAutomationsClient.listOptions(user.ownerUserId) : [],
-        canRun ? listVisibleApplications() : [],
-        canRun ? listExternalWorkflowDevices(user) : [],
+        loadScheduleMachines(user, { containers: false }),
         webhookClient.deliveries(user.ownerUserId, id)
       ])
       return {
@@ -71,12 +65,8 @@ export async function WebhookEditorPageEntry({ params }: { params: Promise<{ id:
         deliveries,
         workflows,
         canRun,
-        canStart,
-        canSwitchProfile,
-        targets: [
-          ...managed.filter(app => app.ownerUserId === user.ownerUserId).map(toTriggerApplication),
-          ...external.map(toTriggerExternalDevice)
-        ]
+        machines,
+        choices: { targets: targetApps, hostedMachines, missing, canStart, canSwitchProfile }
       }
     },
     { logLabel: 'Load webhook editor' }

@@ -38,7 +38,7 @@
     },
     "deliveryStatus": {
       "queued": "Uruchomienie w kolejce",
-      "target_busy": "Urządzenie docelowe zajęte",
+      "target_busy": "Maszyna zajęta",
       "invalid_inputs": "Nieprawidłowe dane wejściowe",
       "workflow_changed": "Pominięto, ponieważ przepływ pracy się zmienił",
       "unavailable": "Niedostępne"
@@ -157,18 +157,18 @@
       "listenerRemoved": "Odbiornik usunięty",
       "workflowsDisabled": "Przepływy pracy są wyłączone",
       "runPermission": "Przegląd wymaga uprawnienia do uruchamiania przepływów pracy",
-      "unavailable": "Przepływ pracy lub urządzenie docelowe jest niedostępne",
+      "unavailable": "Przepływ pracy jest niedostępny",
       "devicePermission": "Przegląd wymaga uprawnień do urządzenia"
     },
     "listeners": {
       "workflow": "Przepływ pracy",
-      "target": "Urządzenie docelowe",
+      "target": "Maszyna",
       "mappings": "Mapowania danych wejściowych",
       "noMappings": "Brak",
       "actions": "Akcje",
       "gridLabel": "Odbiorniki webhooka",
       "emptyTitle": "Brak odbiorników",
-      "emptyDescription": "Odbiorniki łączą ten punkt końcowy z przepływami pracy i urządzeniami docelowymi."
+      "emptyDescription": "Odbiorniki łączą ten punkt końcowy z przepływami pracy i maszynami."
     },
     "deliveries": {
       "received": "Odebrano",
@@ -183,16 +183,15 @@
     "listener": {
       "add": "Dodaj odbiornik",
       "addDescription": "Wybierz, co ma się uruchomić, gdy ten punkt końcowy odbierze zdarzenie.",
-      "editTitle": "Edytuj powiązania odbiornika",
-      "editDescription": "Sprawdź dane wejściowe przepływu pracy {workflow} na urządzeniu {device}. Zapisz powiązania dla przyszłych dostarczeń.",
-      "editBindings": "Edytuj powiązania",
+      "editTitle": "Edytuj odbiornik",
+      "editDescription": "Maszyna i dane wejściowe przepływu {workflow} dla przyszłych dostarczeń.",
       "reviewInputs": "Sprawdź dane wejściowe",
       "reviewBindings": "Sprawdź powiązania",
       "workflow": "Przepływ pracy",
       "chooseWorkflow": "Wybierz przepływ pracy",
-      "summary": "Gdy {endpoint} odbierze żądanie, uruchom {workflow} na urządzeniu {device}.",
+      "summary": "Gdy {endpoint} odbierze żądanie, uruchom {workflow}. Maszyna: {machine}.",
       "saving": "Zapisywanie…",
-      "save": "Zapisz powiązania",
+      "save": "Zapisz odbiornik",
       "pointerIssue": "Popraw wskaźnik treści żądania dla „{key}”.",
       "requiredIssue": "Wybierz źródło dla wymaganego pola „{key}”."
     },
@@ -220,8 +219,6 @@
       "removing": "Usuwanie…"
     },
     "target": {
-      "device": "Urządzenie docelowe",
-      "choose": "Wybierz urządzenie",
       "externalHint": "To urządzenie musi mieć zweryfikowane połączenie w chwili dostarczenia, chyba że pozwolisz przepływom pracy je połączyć.",
       "start": "Uruchom aplikację w razie potrzeby",
       "profile": "Wybierz profil"

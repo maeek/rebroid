@@ -57,7 +57,7 @@
     "enabled": "Enabled",
     "enabledDescription": "Run automatically on this schedule.",
     "targetMissing": "This machine is not available. Choose another machine.",
-    "targetWrongType": "This workflow now runs on {type, select, android {devices} docker {Docker containers} other {virtual machines}}. Choose {type, select, android {a device} docker {a container} other {a virtual machine}} for this schedule.",
+    "targetWrongType": "This workflow now runs on {type, select, android {devices} docker {Docker containers} other {virtual machines}}. Choose {type, select, android {a device} docker {a container} other {a virtual machine}}.",
     "containerByName": "The schedule uses the container that has this name when it runs.",
     "containerMissing": "No available container has this name now.",
     "externalNote": "The device needs a verified connection when the schedule runs, unless you let workflows connect it.",

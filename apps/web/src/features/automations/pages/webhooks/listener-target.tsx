@@ -1,121 +1,187 @@
 'use client'
 
 import { useState } from 'react'
+import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
-import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { Notice } from '@/components/ui/notice'
 import { Switch } from '@/components/ui/switch'
-import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
+import { isUnread } from '@/shared/model/workflows/missing-machines'
 import {
-  triggerApplicationOption,
-  type TriggerApplication
-} from '../../automations-page/triggers/automation-trigger-resource-options'
+  isDevice,
+  machinesByTarget,
+  machineTarget,
+  workflowMachineKey,
+  workflowMachineType,
+  workflowTargetKey
+} from '@/shared/model/workflows/workflow-machine'
+import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
+import { canRunOnMachine, NoMachines, WorkflowMachineField } from '@/shared/ui/automation/workflow-target-field'
 import {
   appProfileMode,
   appProfileName,
   appSavedProfiles
 } from '../../automations-page/triggers/automation-trigger-utils'
+import { scheduleMachines } from '../../automations-page/triggers/schedule-machines'
+import { useMachineIssue } from '../../automations-page/triggers/use-machine-issue'
+import type { TriggerApplication } from '../../automations-page/triggers/automation-trigger-resource-options'
+import type { ScheduleMachine } from '../../automations-page/triggers/automation-trigger-types'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
+import type { AutomationOption, MissingMachines, WorkflowRunMachine } from '@/shared/contracts/automation'
+import type { NewWebhookListener, WebhookListener } from '@/shared/contracts/webhooks'
 
-/** Device, start policy and profile choices for a new webhook listener. */
-export function useListenerTarget(targets: TriggerApplication[]) {
-  const [deviceId, setDeviceId] = useState('')
-  const [start, setStart] = useState(false)
-  const [pinProfile, setPinProfile] = useState(false)
-  const [mode, setMode] = useState<ApplicationProfileMode>('persistent')
-  const [name, setName] = useState('default')
-  const device = targets.find(item => item.id === deviceId)
-  const managed = Boolean(device && 'storage' in device)
-  function select(id: string) {
-    const target = targets.find(item => item.id === id)
-    setDeviceId(id)
-    setStart(false)
-    setPinProfile(false)
-    setMode(appProfileMode(target))
-    setName(appProfileName(target))
-  }
+/** What the machine of a listener is chosen from, and what the account may set on a device. */
+export type ListenerMachines = {
+  /** The devices of the account. */
+  targets: TriggerApplication[]
+  hostedMachines: WorkflowRunMachine[]
+  missing: MissingMachines
+  canStart: boolean
+  canSwitchProfile: boolean
+}
+
+type MachineChoice = {
+  key: string
+  start: boolean
+  pinProfile: boolean
+  mode: ApplicationProfileMode
+  name: string
+}
+
+const choiceOf = (machine?: ScheduleMachine, saved?: WebhookListener): MachineChoice => ({
+  key: machine ? workflowMachineKey(machine) : '',
+  start: saved?.startPolicy === 'start-if-needed',
+  pinProfile: Boolean(saved?.profileMode),
+  mode: saved?.profileMode ?? appProfileMode(machine?.app),
+  name: saved?.profileName ?? appProfileName(machine?.app)
+})
+
+/** The machine as a listener keeps it. Only a device has a start policy and a profile. */
+const machineRequest = (
+  machine: ScheduleMachine,
+  { start, pinProfile, mode, name }: MachineChoice
+): Pick<NewWebhookListener, 'target' | 'startPolicy' | 'profileMode' | 'profileName'> => {
+  const target = machineTarget(machine)
+  if (!isDevice(machine)) return { target }
+  const managed = machine.kind === 'managed'
   return {
-    deviceId,
-    device,
-    managed,
-    start,
-    setStart,
-    pinProfile,
-    setPinProfile,
-    mode,
-    setMode,
-    name,
-    setName,
-    select,
-    /** Fields the orchestrator expects for this target. */
-    request: () => ({
-      targetDeviceId: deviceId,
-      startPolicy: managed && start ? ('start-if-needed' as const) : ('require-running' as const),
-      ...(managed && pinProfile ? { profileMode: mode, ...(mode === 'persistent' ? { profileName: name } : {}) } : {})
-    })
+    target,
+    startPolicy: managed && start ? 'start-if-needed' : 'require-running',
+    ...(managed && pinProfile && { profileMode: mode, ...(mode === 'persistent' && { profileName: name }) })
   }
 }
 
-export type ListenerTarget = ReturnType<typeof useListenerTarget>
-
-export function ListenerTargetFields({
-  target,
-  targets,
-  canStart,
-  canSwitchProfile
-}: {
-  target: ListenerTarget
-  targets: TriggerApplication[]
-  canStart: boolean
-  canSwitchProfile: boolean
-}) {
-  const t = useTranslations('automationPages.webhooks.target')
+/** The machine of a new or saved webhook listener, among those that can run its workflow. */
+export function useListenerTarget(
+  { targets, hostedMachines, missing, canStart, canSwitchProfile }: ListenerMachines,
+  workflow: AutomationOption | undefined,
+  saved?: WebhookListener
+) {
   const tOptions = useTranslations('automationTriggers.options')
-  const { device, managed } = target
+  const [edited, setEdited] = useState<MachineChoice>()
+  const machines = scheduleMachines(tOptions, targets, hostedMachines)
+  const byKey = (key: string) => machines.find(machine => workflowMachineKey(machine) === key)
+  const savedMachine = saved && machinesByTarget(machines).get(workflowTargetKey(saved.target))
+  const kept = choiceOf(savedMachine, saved)
+  const choice = edited ?? kept
+  const type = workflow && workflowMachineType(workflow)
+  const chosen = byKey(choice.key)
+  const machine = chosen && canRunOnMachine(chosen, type) ? chosen : undefined
+  const request = machine && machineRequest(machine, choice)
+  const unchanged = savedMachine && fieldValuesEqual(request, machineRequest(savedMachine, kept))
+  // A list that could not be read says nothing about the saved machine, so the inputs can change without it.
+  const isUnreadMachine =
+    type !== undefined &&
+    saved !== undefined &&
+    machineTypeTargets[type] === saved.target.kind &&
+    !savedMachine &&
+    isUnread(missing[type])
+  return {
+    machines,
+    missing,
+    canStart,
+    canSwitchProfile,
+    type,
+    saved,
+    savedMachine,
+    machine,
+    choice,
+    change: (patch: Partial<MachineChoice>) => setEdited({ ...choice, ...patch }),
+    select: (key: string) => setEdited(choiceOf(byKey(key))),
+    reset: () => setEdited(undefined),
+    ready: type !== 'docker' && Boolean(machine || isUnreadMachine),
+    /** What to save about the machine. Nothing while a listener keeps the one it has. */
+    request: () => (unchanged ? undefined : request)
+  }
+}
+
+type ListenerTarget = ReturnType<typeof useListenerTarget>
+
+/** Says that a webhook cannot start this workflow. */
+export function NoDockerWebhooks() {
+  const t = useTranslations('sharedUi.webhookNoDocker')
+  return (
+    <Notice
+      title={t('title')}
+      description={t('description')}
+    />
+  )
+}
+
+export function ListenerTargetFields({ target }: { target: ListenerTarget }) {
+  const t = useTranslations('automationPages.webhooks.target')
+  const machineIssue = useMachineIssue()
+  const router = useRouter()
+  const { type, saved, machine, missing, choice, change } = target
+  if (type === 'docker') return <NoDockerWebhooks />
+  const app = machine?.app
+  const managed = machine?.kind === 'managed'
   return (
     <>
-      <FormField
-        layout='vertical'
-        label={t('device')}
-        required
-      >
-        <SingleSelectCombobox
-          options={targets.map(triggerApplicationOption(tOptions))}
-          value={target.deviceId}
-          onValueChange={target.select}
-          placeholder={t('choose')}
-        />
-      </FormField>
-      {device && !managed && <p className='text-sm text-foreground-muted'>{t('externalHint')}</p>}
-      {managed && canStart && (
+      <WorkflowMachineField
+        machines={target.machines}
+        type={type}
+        value={machine ? choice.key : ''}
+        onValueChange={target.select}
+        missing={missing}
+        onRetry={() => router.refresh()}
+        error={
+          machine ? undefined : machineIssue({ type, target: saved?.target, machine: target.savedMachine, missing })
+        }
+        empty={<NoMachines type={type} />}
+      />
+      {machine?.kind === 'external' && <p className='text-sm text-foreground-muted'>{t('externalHint')}</p>}
+      {managed && target.canStart && (
         <FormField
           layout='horizontal'
           label={t('start')}
         >
           <Switch
-            checked={target.start}
-            onCheckedChange={target.setStart}
+            checked={choice.start}
+            onCheckedChange={start => change({ start })}
           />
         </FormField>
       )}
-      {managed && canSwitchProfile && (
+      {managed && target.canSwitchProfile && (
         <FormField
           layout='horizontal'
           label={t('profile')}
         >
           <Switch
-            checked={target.pinProfile}
-            onCheckedChange={target.setPinProfile}
+            checked={choice.pinProfile}
+            onCheckedChange={pinProfile => change({ pinProfile })}
           />
         </FormField>
       )}
-      {device && managed && target.pinProfile && (
+      {app && managed && choice.pinProfile && (
         <ApplicationProfileSelect
-          mode={target.mode}
-          name={target.name}
-          savedProfiles={appSavedProfiles(device)}
-          onModeChange={target.setMode}
-          onNameChange={target.setName}
+          mode={choice.mode}
+          name={choice.name}
+          savedProfiles={appSavedProfiles(app)}
+          onModeChange={mode => change({ mode })}
+          onNameChange={name => change({ name })}
         />
       )}
     </>

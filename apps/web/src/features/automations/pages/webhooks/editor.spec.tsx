@@ -1,3 +1,4 @@
+import { machineUnavailable } from '@rebroid/core/automation/schedule-skips'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { renameWebhookAction, updateWebhookListenerAction } from '@/server/orchestrator/automations/webhook-actions'
@@ -12,6 +13,8 @@ vi.mock('@/server/orchestrator/automations/webhook-actions', () => ({
   updateWebhookListenerAction: vi.fn()
 }))
 
+const noChoices = { targets: [], hostedMachines: [], missing: {}, canStart: false, canSwitchProfile: false }
+
 it('renames from the page heading and preserves the draft on failure', async () => {
   const endpoint = {
     id: 'hook',
@@ -24,11 +27,10 @@ it('renames from the page heading and preserves the draft on failure', async () 
   const props = {
     endpoint,
     workflows: [],
-    targets: [],
+    choices: noChoices,
+    machines: [],
     deliveries: [],
-    canRun: false,
-    canStart: false,
-    canSwitchProfile: false
+    canRun: false
   }
   const { rerender } = render(
     <WebhookEditorPage
@@ -93,7 +95,8 @@ it('keeps listener actions, mappings and multiple delivery outcomes in their own
         ]
       }}
       workflows={[]}
-      targets={[]}
+      choices={noChoices}
+      machines={[]}
       deliveries={[
         {
           id: 'delivery-a',
@@ -106,8 +109,6 @@ it('keeps listener actions, mappings and multiple delivery outcomes in their own
         { id: 'delivery-b', createdAt: '2026-03-19T13:01:00Z', outcomes: [] }
       ]}
       canRun
-      canStart={false}
-      canSwitchProfile={false}
       enabled
     />
   )
@@ -117,13 +118,13 @@ it('keeps listener actions, mappings and multiple delivery outcomes in their own
   const listener = within(listeners.getByRole('row', { name: /workflow-a/ }))
   expect(listener.getByText('target-a')).toBeVisible()
   expect(listener.getByText('releaseName ← /release/tag')).toBeVisible()
-  expect(listener.getByRole('button', { name: 'Edit bindings' })).toBeVisible()
+  expect(listener.getByRole('button', { name: 'Edit listener' })).toBeVisible()
   expect(listener.getByRole('button', { name: 'Remove listener' })).toBeVisible()
   const deliveries = within(screen.getByRole('region', { name: 'Recent deliveries' }))
   expect(deliveries.getByRole('columnheader', { name: /Listener outcomes/ })).toBeVisible()
   expect(deliveries.getAllByRole('row')).toHaveLength(3)
   const first = within(deliveries.getByRole('row', { name: /delivery-a/ }))
-  expect(first.getByText('Target busy')).toBeVisible()
+  expect(first.getByText('Machine busy')).toBeVisible()
   expect(first.getByText('Run queued')).toBeVisible()
   expect(first.getByRole('link', { name: 'Open run' })).toHaveAttribute(
     'href',
@@ -152,11 +153,10 @@ it('uses the same two table headers during loading and renders compact empty sta
       }}
       deliveries={[]}
       workflows={[]}
-      targets={[]}
+      choices={noChoices}
+      machines={[]}
       enabled
       canRun={false}
-      canStart={false}
-      canSwitchProfile={false}
     />
   )
   expect(screen.getByRole('heading', { name: 'No listeners yet' })).toBeVisible()
@@ -164,7 +164,7 @@ it('uses the same two table headers during loading and renders compact empty sta
   expect(screen.getByRole('button', { name: 'Refresh deliveries' })).toBeEnabled()
 })
 
-it('reviews the exact skipped listener and requires access to the workflow and target', async () => {
+it('reviews the exact skipped listener, also when its machine is gone, and requires access to the workflow', async () => {
   const listener = (id: string, device: string) => ({
     id,
     workflowId: 'workflow',
@@ -197,7 +197,11 @@ it('reviews the exact skipped listener and requires access to the workflow and t
         inputs: [{ key: 'tag', type: 'text' as const }]
       }
     ],
-    targets: [{ id: 'tablet', name: 'Tablet', verified: true, transport: 'usb' as const }],
+    choices: {
+      ...noChoices,
+      targets: [{ id: 'tablet', name: 'Tablet', verified: true, transport: 'usb' as const }]
+    },
+    machines: [{ kind: 'external' as const, id: 'tablet', name: 'Tablet' }],
     deliveries: [
       {
         id: 'delivery',
@@ -209,17 +213,15 @@ it('reviews the exact skipped listener and requires access to the workflow and t
       }
     ],
     canRun: true,
-    canStart: false,
-    canSwitchProfile: false,
     enabled: true
   }
   vi.mocked(updateWebhookListenerAction).mockResolvedValue(actionOk(endpoint))
   const { rerender } = render(<WebhookEditorPage {...props} />)
   fireEvent.click(screen.getByRole('button', { name: 'Review bindings' }))
-  const dialog = within(screen.getByRole('dialog', { name: 'Edit listener bindings' }))
-  expect(dialog.getByText(/Deploy on Tablet/)).toBeVisible()
+  const dialog = within(screen.getByRole('dialog', { name: 'Edit listener' }))
+  expect(dialog.getByRole('combobox', { name: /^Machine/ })).toHaveValue('Tablet')
   expect(dialog.getByLabelText('tag JSON Pointer')).toHaveValue('/second')
-  fireEvent.click(dialog.getByRole('button', { name: 'Save bindings' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Save listener' }))
   await waitFor(() =>
     expect(updateWebhookListenerAction).toHaveBeenCalledWith(
       'hook',
@@ -238,8 +240,84 @@ it('reviews the exact skipped listener and requires access to the workflow and t
   rerender(
     <WebhookEditorPage
       {...props}
-      targets={[]}
+      choices={noChoices}
+      machines={[]}
+    />
+  )
+  expect(screen.getByRole('button', { name: 'Review bindings' })).toBeVisible()
+  rerender(
+    <WebhookEditorPage
+      {...props}
+      workflows={[]}
     />
   )
   expect(screen.queryByRole('button', { name: 'Review bindings' })).toBeNull()
+})
+
+it('tells one UUID on two hosts apart and says why a machine took no run', () => {
+  const target = (hostId: string) => ({ kind: 'virtual-machine' as const, hostId, uuid: 'uuid' })
+  const machine = (hostId: string) => ({
+    kind: 'virtual-machine' as const,
+    hostId,
+    hostName: `Host ${hostId}`,
+    id: 'uuid',
+    name: 'Build server',
+    icon: null
+  })
+  const listener = (hostId: string) => ({
+    id: `on-${hostId}`,
+    workflowId: `workflow-${hostId}`,
+    targetDeviceId: 'uuid',
+    target: target(hostId),
+    startPolicy: 'require-running' as const,
+    revision: 1,
+    mappings: {},
+    configuredSecrets: []
+  })
+  const outcome = (hostId: string, reason?: string) => ({
+    listenerId: `on-${hostId}`,
+    workflowId: `workflow-${hostId}`,
+    targetDeviceId: 'uuid',
+    target: target(hostId),
+    status: 'unavailable' as const,
+    reason
+  })
+  render(
+    <WebhookEditorPage
+      endpoint={{
+        id: 'hook',
+        name: 'Release',
+        enabled: true,
+        expiresAt: null,
+        allowedMethods: ['POST'],
+        listeners: ['lab', 'attic', 'gone'].map(listener)
+      }}
+      workflows={[]}
+      choices={noChoices}
+      machines={['lab', 'attic'].map(machine)}
+      deliveries={[
+        {
+          id: 'delivery',
+          createdAt: '2026-03-19T13:00:00Z',
+          outcomes: [
+            outcome('attic', machineUnavailable.hostAway),
+            outcome('gone', machineUnavailable.virtualMachineLost)
+          ]
+        }
+      ]}
+      canRun={false}
+      enabled
+    />
+  )
+  const listeners = within(screen.getByRole('region', { name: 'Listeners' }))
+  for (const host of ['lab', 'attic']) {
+    const row = within(listeners.getByRole('row', { name: new RegExp(`workflow-${host}`) }))
+    expect(row.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', `/machines/vm/${host}/uuid`)
+    expect(row.getByText(`Host ${host}`)).toBeVisible()
+  }
+  expect(within(listeners.getByRole('row', { name: /workflow-gone/ })).getByText('uuid')).toBeVisible()
+  const deliveries = within(screen.getByRole('region', { name: 'Recent deliveries' }))
+  expect(deliveries.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/attic/uuid')
+  expect(deliveries.getByText('The host of the virtual machine was not connected.')).toBeVisible()
+  expect(deliveries.getByText(/^The virtual machine was deleted, or it no longer belongs to you\.$/)).toBeVisible()
 })

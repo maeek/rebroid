@@ -3,15 +3,27 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { workflowTargetId, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
+import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
+import { useSkipReasonText } from '../../automations-page/shared/workflow-run-result'
+import type { WorkflowMachine } from '@/shared/contracts/automation'
 import type { WebhookDelivery, WebhookListener } from '@/shared/contracts/webhooks'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-type DeliveryStatus = WebhookDelivery['outcomes'][number]['status']
+type DeliveryOutcome = WebhookDelivery['outcomes'][number]
+type DeliveryStatus = DeliveryOutcome['status']
+
+/** By `workflowTargetKey`: a UUID alone does not tell two hosts apart. */
+type MachineByTarget = ReadonlyMap<string, WorkflowMachine>
+
+/** The machine of a delivery. Only one that is not a device is kept with its kind. */
+const outcomeTarget = ({ target, targetDeviceId }: DeliveryOutcome) =>
+  target ?? (targetDeviceId ? { kind: 'device' as const, id: targetDeviceId } : null)
 
 /** What a delivery did for one listener, in the active language. */
 export function useDeliveryStatusLabel() {
@@ -19,16 +31,29 @@ export function useDeliveryStatusLabel() {
   return (status: DeliveryStatus) => t(status)
 }
 
+/** Why a delivery started no run on the machine, in the active language. Null when nothing more is known. */
+export function useOutcomeReason() {
+  const reasonText = useSkipReasonText()
+  return ({ status, reason }: DeliveryOutcome) => (status === 'unavailable' && reason ? reasonText(reason) : null)
+}
+
+/** The host of a virtual machine, since two hosts can have machines with one name or UUID. */
+const targetHost = (machines: MachineByTarget, { target }: WebhookListener) => {
+  if (target.kind !== 'virtual-machine') return null
+  const machine = machines.get(workflowTargetKey(target))
+  return (machine?.kind === 'virtual-machine' && machine.hostName) || target.hostId
+}
+
 export function WebhookListenersGrid({
   listeners,
   workflowNames,
-  targetNames,
+  machines,
   actions,
   loading
 }: {
   listeners: WebhookListener[]
   workflowNames: ReadonlyMap<string, string>
-  targetNames: ReadonlyMap<string, string>
+  machines: MachineByTarget
   actions: (listener: WebhookListener) => ReactNode
   loading: boolean
 }) {
@@ -49,7 +74,7 @@ export function WebhookListenersGrid({
     },
     {
       id: 'target',
-      accessorFn: listener => targetNames.get(listener.targetDeviceId) ?? listener.targetDeviceId,
+      accessorFn: ({ target }) => machines.get(workflowTargetKey(target))?.name ?? workflowTargetId(target),
       header: t('listeners.target'),
       size: 200,
       meta: {
@@ -58,7 +83,19 @@ export function WebhookListenersGrid({
         showCompactLabel: true,
         skeleton: { kind: 'text' }
       },
-      cell: ({ getValue }) => <span className='[overflow-wrap:anywhere]'>{getValue<string>()}</span>
+      cell: ({ row: { original } }) => {
+        const host = targetHost(machines, original)
+        return (
+          <div className='grid min-w-0 justify-items-start'>
+            <TargetMachineLink
+              target={original.target}
+              machines={machines}
+              className='wrap-anywhere'
+            />
+            {host && <span className='text-xs text-foreground-muted wrap-anywhere'>{host}</span>}
+          </div>
+        )
+      }
     },
     {
       id: 'mappings',
@@ -117,12 +154,12 @@ export function WebhookListenersGrid({
 
 export function WebhookDeliveriesGrid({
   deliveries,
-  targetNames,
+  machines,
   workflowNames,
   reviewBindings,
   loading
 }: {
-  targetNames?: ReadonlyMap<string, string>
+  machines: MachineByTarget
   deliveries: WebhookDelivery[]
   reviewBindings: (outcome: WebhookDelivery['outcomes'][number]) => ReactNode
   workflowNames: ReadonlyMap<string, string>
@@ -130,6 +167,7 @@ export function WebhookDeliveriesGrid({
 }) {
   const t = useTranslations('automationPages.webhooks')
   const statusLabel = useDeliveryStatusLabel()
+  const outcomeReason = useOutcomeReason()
   const columns: DataGridColumnDef<WebhookDelivery>[] = [
     {
       accessorKey: 'createdAt',
@@ -161,32 +199,44 @@ export function WebhookDeliveriesGrid({
       cell: ({ row: { original } }) =>
         original.outcomes.length ? (
           <ul className='grid gap-1'>
-            {original.outcomes.map(outcome => (
-              <li
-                key={outcome.listenerId}
-                className='flex min-w-0 items-center justify-between gap-2'
-              >
-                <div className='grid min-w-0'>
-                  <span className='font-medium [overflow-wrap:anywhere]'>
-                    {workflowNames.get(outcome.workflowId) ?? outcome.workflowId}
-                  </span>
-                  <span className='text-xs text-foreground-muted'>
-                    {statusLabel(outcome.status)}
-                    {outcome.targetDeviceId &&
-                      ' · ' + (targetNames?.get(outcome.targetDeviceId) ?? outcome.targetDeviceId)}
-                  </span>
-                </div>
-                {outcome.status === 'workflow_changed' && reviewBindings(outcome)}
-                {outcome.runId && (
-                  <ResourceLink
-                    href={workflowTraceHref(outcome.workflowId, outcome.runId)}
-                    className='inline-flex min-h-11 shrink-0 items-center'
-                  >
-                    {t('deliveries.openRun')}
-                  </ResourceLink>
-                )}
-              </li>
-            ))}
+            {original.outcomes.map(outcome => {
+              const target = outcomeTarget(outcome)
+              const reason = outcomeReason(outcome)
+              return (
+                <li
+                  key={outcome.listenerId}
+                  className='flex min-w-0 items-center justify-between gap-2'
+                >
+                  <div className='grid min-w-0'>
+                    <span className='font-medium [overflow-wrap:anywhere]'>
+                      {workflowNames.get(outcome.workflowId) ?? outcome.workflowId}
+                    </span>
+                    <span className='text-xs text-foreground-muted'>
+                      {statusLabel(outcome.status)}
+                      {target && (
+                        <>
+                          {' · '}
+                          <TargetMachineLink
+                            target={target}
+                            machines={machines}
+                          />
+                        </>
+                      )}
+                    </span>
+                    {reason && <span className='text-xs text-foreground-muted wrap-anywhere'>{reason}</span>}
+                  </div>
+                  {outcome.status === 'workflow_changed' && reviewBindings(outcome)}
+                  {outcome.runId && (
+                    <ResourceLink
+                      href={workflowTraceHref(outcome.workflowId, outcome.runId)}
+                      className='inline-flex min-h-11 shrink-0 items-center'
+                    >
+                      {t('deliveries.openRun')}
+                    </ResourceLink>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         ) : (
           <span className='text-foreground-muted'>{t('deliveries.noListeners')}</span>

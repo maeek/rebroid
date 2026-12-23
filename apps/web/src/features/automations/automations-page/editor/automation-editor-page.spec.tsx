@@ -552,10 +552,19 @@ describe('changing the type', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Machine: / }))
     return within(await screen.findByRole('dialog', { name: 'Change type' }))
   }
+  const phone = { kind: 'device', id: 'phone' }
+  const server = { kind: 'virtual-machine', hostId: 'lab', uuid: 'uuid' }
   const starts = actionOk({
-    schedules: [{ name: 'Daily', enabled: true, target: { kind: 'device', id: 'phone' } }],
+    schedules: [{ name: 'Daily', enabled: true, target: phone }],
     endpoints: [
-      { name: 'Till', listeners: [{ id: 'one' }, { id: 'two' }, { id: 'three' }] },
+      {
+        name: 'Till',
+        listeners: [
+          { id: 'one', target: phone },
+          { id: 'two', target: phone },
+          { id: 'three', target: phone }
+        ]
+      },
       { name: 'Unused', listeners: [] }
     ],
     latest: null
@@ -566,7 +575,7 @@ describe('changing the type', () => {
     const dialog = await openDialog()
     expect(dialog.getByRole('radio', { name: 'Virtual machine' })).toBeChecked()
     expect(dialog.getByText('1 schedule does not run until it has a virtual machine.')).toBeVisible()
-    expect(dialog.getByText(/^3 webhook listeners stop running this workflow\./)).toBeVisible()
+    expect(dialog.getByText('3 webhook listeners do not run until they have a virtual machine.')).toBeVisible()
     fireEvent.click(dialog.getByRole('button', { name: 'Change type' }))
     expect(screen.getByText('Type: Virtual machine')).toBeVisible()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -580,7 +589,7 @@ describe('changing the type', () => {
     expect(screen.getByText('Starts: Daily, Till')).toBeVisible()
   })
 
-  it('counts only the schedules on virtual machines on the way back to Android', async () => {
+  it('counts only the schedules and listeners on virtual machines on the way back to Android', async () => {
     const machine = { key: 'machine', type: 'virtual-machine', required: true } as const
     const onMachines = { ...definition, spec: { ...definition.spec, inputs: [machine] } }
     const { unmount } = renderEditor({ ...savedWorkflow, definition: onMachines }, machineCommands, bothTypes, {
@@ -591,15 +600,23 @@ describe('changing the type', () => {
     expect(dialog.getByRole('button', { name: 'Change type' })).toBeEnabled()
     expect(dialog.queryByText(/run until|stop running/)).toBeNull()
     unmount()
-    const target = { kind: 'virtual-machine', hostId: 'lab', uuid: 'uuid' }
     const onLab = actionOk({
-      schedules: [{ target }, { target }],
-      endpoints: [],
+      schedules: [{ target: server }, { target: server }],
+      endpoints: [
+        {
+          name: 'Till',
+          listeners: [
+            { id: 'one', target: server },
+            { id: 'two', target: phone }
+          ]
+        }
+      ],
       latest: null
     } as unknown as WorkflowStarts)
     renderEditor({ ...savedWorkflow, definition: onMachines }, machineCommands, bothTypes, { starts: onLab })
     dialog = await openDialog()
     expect(dialog.getByText('2 schedules do not run until they have a device.')).toBeVisible()
+    expect(dialog.getByText('1 webhook listener does not run until it has a device.')).toBeVisible()
   })
 
   it('refuses a type that a step does not work on, and names the step', async () => {
@@ -620,7 +637,9 @@ describe('changing the type', () => {
     })
     const dialog = await openDialog()
     expect(
-      dialog.getByText(/^Schedules on other machines do not run until they have a virtual machine\./)
+      dialog.getByText(
+        'Schedules and webhook listeners on other machines do not run until they have a virtual machine.'
+      )
     ).toBeVisible()
   })
 

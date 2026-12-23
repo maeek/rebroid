@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -23,6 +22,7 @@ import { ScheduleEditor } from '@/shared/ui/schedule/schedule-editor'
 import { SavedSecretField } from '../editor/saved-secret-field'
 import { AutomationTriggerTagPicker } from './automation-trigger-tag-picker'
 import { appProfileMode, appProfileName, appSavedProfiles } from './automation-trigger-utils'
+import { useMachineIssue } from './use-machine-issue'
 import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
 import type { AutomationOption, MissingMachines } from '@/shared/contracts/automation'
 import type { AutomationTag } from '@rebroid/core/automation/definition'
@@ -79,17 +79,10 @@ export function TriggerTargetFields({
   onUpdateMachine: (machineKey: string) => void
 }) {
   const t = useTranslations('automationTriggers.fields')
-  const tField = useTranslations('automationWorkflows.targetField')
+  const machineIssue = useMachineIssue()
   const router = useRouter()
   const type = selectedWorkflow && workflowMachineType(selectedWorkflow)
   const fits = !selectedMachine || workflowMachineKinds[selectedMachine.kind].type === type
-  const targetError = () => {
-    if (!type || !form.target) return undefined
-    if (machineTypeTargets[type] !== form.target.kind) return t('targetWrongType', { type })
-    if (selectedMachine?.unowned) return tField('noOwner')
-    if (selectedMachine || missing[type]) return undefined
-    return t('targetMissing')
-  }
   const hint = () => {
     const isGone = type === 'docker' && fits && selectedMachine && !('containerId' in selectedMachine) && !missing[type]
     if (isGone) return `${t('containerMissing')} ${t('containerByName')}`
@@ -108,7 +101,7 @@ export function TriggerTargetFields({
         onRetry={() => router.refresh()}
         field='target'
         description={hint()}
-        error={targetError()}
+        error={machineIssue({ type, target: form.target, machine: selectedMachine, missing })}
         disabled={saving}
         empty={<NoMachines type={type} />}
       />

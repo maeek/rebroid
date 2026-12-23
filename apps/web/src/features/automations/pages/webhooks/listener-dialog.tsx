@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { IconPencil } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -23,23 +23,17 @@ import {
   updateWebhookListenerAction
 } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
-import { DevicesOnlyNotice } from '@/shared/ui/automation/devices-only-notice'
-import {
-  triggerWorkflowOption,
-  type TriggerApplication
-} from '../../automations-page/triggers/automation-trigger-resource-options'
+import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
+import { triggerWorkflowOption } from '../../automations-page/triggers/automation-trigger-resource-options'
 import { bindingIssue, listenerBindings, listenerDraft, ListenerInputs, useBindingIssueText } from './listener-inputs'
-import { ListenerTargetFields, useListenerTarget } from './listener-target'
+import { ListenerTargetFields, useListenerTarget, type ListenerMachines } from './listener-target'
 import type { AutomationOption } from '@/shared/contracts/automation'
 import type { WebhookListener } from '@/shared/contracts/webhooks'
 
 export const WebhookListenerDialog = ({
   endpointId,
   workflows,
-  targets,
-  canStart,
-  canSwitchProfile,
+  machines,
   listener,
   fixedWorkflow,
   endpointName,
@@ -53,9 +47,7 @@ export const WebhookListenerDialog = ({
   listener?: WebhookListener
   endpointId: string
   workflows: AutomationOption[]
-  targets: TriggerApplication[]
-  canStart: boolean
-  canSwitchProfile: boolean
+  machines: ListenerMachines
 }) => {
   const t = useTranslations('automationPages.webhooks.listener')
   const issueText = useBindingIssueText()
@@ -65,18 +57,17 @@ export const WebhookListenerDialog = ({
   const [open, setOpen] = useState(openInitially)
   const [editing, setEditing] = useState<WebhookListener | undefined>(openInitially ? listener : undefined)
   const [workflow, setWorkflow] = useState<AutomationOption | undefined>(openInitially ? fixedWorkflow : undefined)
-  const target = useListenerTarget(targets)
+  const target = useListenerTarget(machines, workflow, editing)
   const [bindings, setBindings] = useState(() => listenerDraft(listener))
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
-  const device = target.device ?? targets.find(item => item.id === listener?.targetDeviceId)
-  const runsOnDevices = Boolean(workflow && isAndroidWorkflow(workflow))
+  const content = useRef<HTMLDivElement>(null)
   function changeOpen(next: boolean) {
     if (pending) return
     if (next) {
       setEditing(listener)
       setWorkflow(fixedWorkflow ?? workflows.find(item => item.id === listener?.workflowId))
-      target.select(listener?.targetDeviceId ?? '')
+      target.reset()
       setBindings(listenerDraft(listener))
       setError('')
     } else setBindings({})
@@ -84,7 +75,7 @@ export const WebhookListenerDialog = ({
     setOpen(next)
   }
   async function submit() {
-    if (!endpointId || workflow?.inputRevision === undefined || (!listener && !target.device)) return
+    if (!endpointId || workflow?.inputRevision === undefined || !target.ready) return
     const issue = bindingIssue(workflow, bindings, editing)
     if (issue) {
       setError(issueText(issue))
@@ -99,6 +90,7 @@ export const WebhookListenerDialog = ({
           await updateWebhookListenerAction(endpointId, editing.id, {
             revision: editing.revision,
             workflowRevision: workflow.inputRevision,
+            ...target.request(),
             ...inputBindings
           })
         )
@@ -133,8 +125,8 @@ export const WebhookListenerDialog = ({
             variant='ghost'
             size={review ? 'sm' : 'icon-md'}
             className={review ? 'max-sm:min-h-11' : 'max-sm:size-11'}
-            aria-label={review ? undefined : t('editBindings')}
-            title={review ? undefined : t('editBindings')}
+            aria-label={review ? undefined : t('editTitle')}
+            title={review ? undefined : t('editTitle')}
           >
             {review ? reviewLabel : <IconPencil aria-hidden='true' />}
           </Button>
@@ -147,16 +139,16 @@ export const WebhookListenerDialog = ({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className='max-h-[85dvh] overflow-y-auto sm:max-w-xl'>
+      {/* Focus on the machine of a saved listener would open its list over the form. */}
+      <DialogContent
+        ref={content}
+        initialFocus={listener ? content : undefined}
+        className='max-h-[85dvh] overflow-y-auto sm:max-w-xl'
+      >
         <DialogHeader>
           <DialogTitle>{listener ? t('editTitle') : t('add')}</DialogTitle>
           <DialogDescription>
-            {listener
-              ? t('editDescription', {
-                  workflow: workflow?.name ?? listener.workflowId,
-                  device: device?.name ?? listener.targetDeviceId
-                })
-              : t('addDescription')}
+            {listener ? t('editDescription', { workflow: workflow?.name ?? listener.workflowId }) : t('addDescription')}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -166,34 +158,26 @@ export const WebhookListenerDialog = ({
             void submit()
           }}
         >
-          {!listener && (
-            <>
-              {!fixedWorkflow && (
-                <FormField
-                  layout='vertical'
-                  label={t('workflow')}
-                  required
-                >
-                  <SingleSelectCombobox
-                    options={workflows.map(triggerWorkflowOption(tOptions))}
-                    value={workflow?.id ?? ''}
-                    onValueChange={id => {
-                      setWorkflow(workflows.find(item => item.id === id))
-                      setBindings({})
-                    }}
-                    placeholder={t('chooseWorkflow')}
-                  />
-                </FormField>
-              )}
-              <ListenerTargetFields
-                target={target}
-                targets={targets}
-                canStart={canStart}
-                canSwitchProfile={canSwitchProfile}
+          {!listener && !fixedWorkflow && (
+            <FormField
+              layout='vertical'
+              label={t('workflow')}
+              required
+            >
+              <SingleSelectCombobox
+                options={workflows.map(triggerWorkflowOption(tOptions))}
+                value={workflow?.id ?? ''}
+                onValueChange={id => {
+                  const next = workflows.find(item => item.id === id)
+                  if (next && workflowMachineType(next) !== target.type) target.reset()
+                  setWorkflow(next)
+                  setBindings({})
+                }}
+                placeholder={t('chooseWorkflow')}
               />
-            </>
+            </FormField>
           )}
-          <DevicesOnlyNotice workflow={workflow} />
+          {(workflow || !listener) && <ListenerTargetFields target={target} />}
           {workflow && (
             <ListenerInputs
               workflow={workflow}
@@ -202,9 +186,9 @@ export const WebhookListenerDialog = ({
               onChange={setBindings}
             />
           )}
-          {!listener && workflow && target.device && endpointName && (
+          {!listener && workflow && target.machine && endpointName && (
             <p className='text-sm'>
-              {t('summary', { endpoint: endpointName, workflow: workflow.name, device: target.device.name })}
+              {t('summary', { endpoint: endpointName, workflow: workflow.name, machine: target.machine.name })}
             </p>
           )}
           {error && (
@@ -217,9 +201,7 @@ export const WebhookListenerDialog = ({
             onCancel={() => changeOpen(false)}
             pending={pending}
             pendingLabel={t('saving')}
-            disabled={
-              !endpointId || workflow?.inputRevision === undefined || !runsOnDevices || !(listener || target.device)
-            }
+            disabled={!endpointId || workflow?.inputRevision === undefined || !target.ready}
             submitLabel={listener ? t('save') : t('add')}
           />
         </form>
