@@ -17,6 +17,9 @@ import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 
+/** Web waits 30 s for an answer. A machine can take longer for work that was sent to it. */
+const cancellationAnswerMs = 20_000;
+
 /** One owned run: its detail, cancellation, shortcut viewer result and event reads. */
 @Injectable()
 export class AutomationRunDetailsService {
@@ -67,10 +70,21 @@ export class AutomationRunDetailsService {
     );
   }
 
+  /** Answers with the run as it is when its cancellation takes long. The run then ends later. */
   async cancelRun(ownerUserId: string, id: string) {
-    const canceled = await this.runner.cancel(ownerUserId, id);
+    const cancellation = this.runner.cancel(ownerUserId, id);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const patience = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => resolve(undefined), cancellationAnswerMs);
+    });
+    const canceled = await Promise.race([cancellation, patience]).finally(() =>
+      clearTimeout(timer),
+    );
+    // The runner logs and retries a cancellation that fails.
+    cancellation.catch(() => undefined);
     const run = await this.runs.findByOwnerAndId(ownerUserId, id);
-    return this.mapper.run(run ?? canceled);
+    if (run) return this.mapper.run(run);
+    return this.mapper.run(canceled ?? (await cancellation));
   }
 
   async listRunConversationEvents(
