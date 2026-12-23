@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
 import {
   LIBVIRT_MACHINE_INSIGHTS,
   type LibvirtMachineInsightsPort,
@@ -98,8 +99,7 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
   readonly kind = 'virtual-machine';
   readonly noun = 'a virtual machine';
   readonly feature = VIRTUAL_MACHINES_FEATURE;
-  readonly featureOffMessage =
-    'Virtual machines are turned off, so they cannot run workflows.';
+  readonly featureOffMessage = machineUnavailable.virtualMachinesOff;
 
   constructor(
     @Inject(WORKFLOW_TARGETS) registry: WorkflowTargetsPort,
@@ -326,19 +326,12 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
       this.assertUsable(machine);
     } catch (error) {
       if (!(error instanceof NotFoundException)) throw error;
-      throw new NotFoundException(
-        'The virtual machine was deleted, or it no longer belongs to the owner of this workflow.',
-      );
+      throw new NotFoundException(machineUnavailable.virtualMachineLost);
     }
     const host = this.hostOf(machine.ref);
-    if (!host)
-      throw new NotFoundException(
-        'The host of the virtual machine was removed from Rebroid.',
-      );
+    if (!host) throw new NotFoundException(machineUnavailable.hostRemoved);
     if (host.state !== 'connected')
-      throw new ConflictException(
-        'The host of the virtual machine is not connected.',
-      );
+      throw new ConflictException(machineUnavailable.hostAway);
   }
 
   private hostOf({ hostId }: MachineRef) {

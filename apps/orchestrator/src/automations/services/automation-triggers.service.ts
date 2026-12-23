@@ -22,6 +22,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
+import { featureOffSkip } from '@rebroid/core/automation/schedule-skips';
 import type {
   VirtualMachineTargetRef,
   WorkflowTargetRef,
@@ -620,7 +621,7 @@ export class AutomationTriggersService implements OnModuleInit {
           feature === provider.feature
             ? {
                 at: attemptedAt,
-                message: `Skipped (feature_disabled): ${provider.featureOffMessage}`,
+                message: featureOffSkip(provider.featureOffMessage),
               }
             : undefined,
         );

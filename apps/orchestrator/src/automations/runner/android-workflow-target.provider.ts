@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
+import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
 import {
   ANDROID_APPS_AUTOMATION,
   type AndroidAppsAutomationPort,
@@ -39,8 +40,7 @@ export class AndroidWorkflowTargetProvider implements WorkflowTargetProvider<Dev
   readonly kind = 'device';
   readonly noun = 'a device';
   readonly feature = 'feature.android';
-  readonly featureOffMessage =
-    'Android is turned off, so its devices cannot run workflows.';
+  readonly featureOffMessage = machineUnavailable.androidOff;
 
   constructor(
     @Inject(WORKFLOW_TARGETS) registry: WorkflowTargetsPort,

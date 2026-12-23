@@ -41,6 +41,10 @@ import {
   visitAutomationSteps,
 } from '@rebroid/core/automation/definition';
 import { hasActionInputBinding } from '@rebroid/core/automation/command-registry';
+import {
+  deviceBusy,
+  machineUnavailable,
+} from '@rebroid/core/automation/schedule-skips';
 import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import { workflowInputReference } from '../definition/workflow-inputs';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
@@ -337,10 +341,10 @@ export class AutomationRunnerService
           options.targetKind === 'virtual-machine'
             ? errorBody(
                 'workflow_machine_busy',
-                'An automation run is already active for this virtual machine.',
+                machineUnavailable.virtualMachineBusy,
                 { statusCode: 409 },
               )
-            : `An automation run is already active for target device "${targetDeviceId}".`,
+            : deviceBusy(targetDeviceId),
         );
       }
       throw error;
