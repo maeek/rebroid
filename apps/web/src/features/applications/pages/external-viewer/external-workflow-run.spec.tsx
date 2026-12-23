@@ -33,7 +33,8 @@ it('opens shortcut review on the selected external device with reusable text and
   }
   vi.mocked(getBff).mockResolvedValue({
     workflows: [option],
-    targets: [{ kind: 'external', id: 'phone', name: 'Lab phone' }]
+    targets: [{ kind: 'external', id: 'phone', name: 'Lab phone' }],
+    missing: {}
   })
   render(
     <ExternalWorkflowRun
@@ -48,7 +49,7 @@ it('opens shortcut review on the selected external device with reusable text and
   fireEvent.click(screen.getByRole('button', { name: 'Save as shortcut' }))
   const editor = within(await screen.findByRole('dialog', { name: 'New shortcut' }))
   expect(await editor.findByLabelText('city')).toHaveValue('Denver')
-  expect(editor.getByRole('combobox', { name: /^Device/ })).toHaveValue('Lab phone')
+  expect(editor.getByRole('combobox', { name: /^Machine/ })).toHaveValue('Lab phone')
   expect(editor.getByRole('switch', { name: 'Review inputs before each run' })).toBeChecked()
   expect(editor.queryByDisplayValue('one launch only')).not.toBeInTheDocument()
   expect(runAutomationAction).not.toHaveBeenCalled()

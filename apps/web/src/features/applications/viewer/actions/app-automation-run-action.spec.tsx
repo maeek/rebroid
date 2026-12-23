@@ -46,7 +46,8 @@ describe('App run workflow dialog', () => {
       .mockResolvedValueOnce([option])
       .mockResolvedValueOnce({
         workflows: [option],
-        targets: [{ kind: 'managed', id: previewApp.id, name: previewApp.name }]
+        targets: [{ kind: 'managed', id: previewApp.id, name: previewApp.name }],
+        missing: {}
       })
     render(<AppAutomationRunAction initialWorkflowId={option.id} />, { wrapper: QueryClientWrapper })
     const launcher = within(await screen.findByRole('dialog', { name: 'Run workflow' }))
