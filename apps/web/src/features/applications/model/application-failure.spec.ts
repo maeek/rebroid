@@ -57,7 +57,7 @@ describe('application failure presentation', () => {
       hasContainerCommand: true
     })
     expect(finished).toMatchObject({ title: 'App stopped right after starting', actions: ['edit_runtime'] })
-    expect(finished.description).toContain('Change the runtime arguments')
+    expect(finished.description).toContain('container security profile')
     expect(presentApplicationFailure(failure({ code: 'container_oom_killed' })).actions).toEqual([
       'start',
       'edit_resources'

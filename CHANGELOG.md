@@ -50,6 +50,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 ### Fixed
 
+- Android 16 devices start with the **Restricted** and **Hardened** container security profiles. They stopped right away with exit code 0. Both profiles now also give Android the host's loop devices. See [Android container profiles](docs/deployment.md#android-container-profiles).
 - Workflow runs, device screenshots and the audit log now show why an action was refused instead of a generic error.
 - A WebRTC screen keeps reconnecting after an interruption instead of giving up after three attempts.
 - Over WebSocket, a viewer on a slow connection skips to the newest picture instead of falling further behind.

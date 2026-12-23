@@ -1340,7 +1340,7 @@
         "container_exited": "Kontener zakończył działanie",
         "container_oom_killed": "Brak pamięci",
         "container_missing": "Brak kontenera",
-        "startup_command_finished": "Polecenie zakończyło się natychmiast",
+        "startup_command_finished": "Zakończono przed uruchomieniem Androida",
         "container_engine_unavailable": "Silnik kontenerów niedostępny",
         "operation_timed_out": "Przekroczono limit czasu",
         "lifecycle_interrupted": "Przerwane przez ponowne uruchomienie",
@@ -1356,8 +1356,8 @@
       },
       "startupFinished": {
         "title": "Aplikacja zatrzymała się zaraz po uruchomieniu",
-        "withCommand": "Polecenie kontenera zakończyło się natychmiast. Zarządzane aplikacje potrzebują długo działającego procesu głównego. Zmień argumenty uruchomieniowe, a potem uruchom aplikację ponownie.",
-        "withoutCommand": "Obraz środowiska natychmiast zakończył swoje domyślne polecenie. Zwykłe obrazy, np. ubuntu, potrzebują długo działającego polecenia, takiego jak \"sleep infinity\". Dodaj argumenty uruchomieniowe, a potem uruchom aplikację ponownie."
+        "withCommand": "Kontener zakończył pracę bez kodu błędu, zanim Android się uruchomił. Proces init Androida kończy się tak również wtedy, gdy nie powiedzie się krok uruchamiania, na przykład zablokowany przez profil zabezpieczeń kontenera. Sprawdź profil zabezpieczeń kontenera i argumenty uruchomieniowe, a potem uruchom aplikację ponownie.",
+        "withoutCommand": "Kontener zakończył pracę bez kodu błędu, zanim Android się uruchomił. Proces init Androida kończy się tak również wtedy, gdy nie powiedzie się krok uruchamiania, na przykład zablokowany przez profil zabezpieczeń kontenera. Zwykłe obrazy, np. ubuntu, potrzebują długo działającego polecenia, takiego jak \"sleep infinity\". Dodaj argumenty uruchomieniowe, a potem uruchom aplikację ponownie."
       },
       "containerMissing": {
         "title": "Brak kontenera aplikacji",

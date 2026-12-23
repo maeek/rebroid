@@ -63,8 +63,8 @@
       "title": "Container profile",
       "profiles": {
         "privileged": "Android containers start with --privileged. A process that gains root in Android has full access to the host.",
-        "restricted": "Android containers start without --privileged, but keep SYS_ADMIN without AppArmor confinement, access to every character device Android creates, and the host's /sys with the cgroup, BPF, debugfs and tracefs mounts beneath it. Root in Android can mount a devtmpfs and open any host device.",
-        "hardened": "Android containers start without --privileged, with only binder's character devices, the host's /sys without the mounts beneath it, and a seccomp filter that blocks opening files by handle. They still keep SYS_ADMIN without AppArmor confinement, and Android's init still changes kernel settings that apply to the whole host.",
+        "restricted": "Android containers start without --privileged, but keep SYS_ADMIN without AppArmor confinement, access to every character device Android creates and the host's loop devices, and the host's /sys with the cgroup, BPF, debugfs and tracefs mounts beneath it. Root in Android can mount a devtmpfs and open any host device.",
+        "hardened": "Android containers start without --privileged, with only binder's character devices and the host's loop devices, the host's /sys without the mounts beneath it, and a seccomp filter that blocks opening files by handle. They still keep SYS_ADMIN without AppArmor confinement, root in Android can read and change files the host has mounted through loop devices, and Android's init still changes kernel settings that apply to the whole host.",
         "unprivileged": "Android containers start without --privileged or added capabilities, set by the legacy REDROID_PRIVILEGED=false."
       },
       "change": "Choose Hardened under Container security in Android defaults, then stop and start a device. If Android does not finish booting, choose the previous profile."

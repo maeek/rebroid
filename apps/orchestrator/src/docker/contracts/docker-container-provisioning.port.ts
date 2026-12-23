@@ -9,4 +9,6 @@ export interface DockerContainerProvisioningPort {
   createApplicationContainer(
     spec: ApplicationContainerSpec,
   ): Promise<Dockerode.Container>;
+  /** The host's loop devices, or null when the engine runs on another host. */
+  hostLoopDevices(): Promise<string[] | null>;
 }

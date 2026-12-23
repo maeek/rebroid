@@ -40,11 +40,11 @@
         },
         "restricted": {
           "label": "Ograniczony",
-          "description": "Uruchamia Androida bez --privileged, z uprawnieniami potrzebnymi ReDroidowi, katalogiem /sys hosta z jego punktami montowania i dostępem do każdego urządzenia znakowego tworzonego przez Androida."
+          "description": "Uruchamia Androida bez --privileged, z uprawnieniami potrzebnymi ReDroidowi, katalogiem /sys hosta z jego punktami montowania oraz dostępem do każdego urządzenia znakowego tworzonego przez Androida i do urządzeń loop hosta."
         },
         "hardened": {
           "label": "Wzmocniony",
-          "description": "Ograniczony, ale tylko z urządzeniami znakowymi bindera, katalogiem /sys hosta bez zamontowanych w nim systemów plików i filtrem seccomp blokującym otwieranie plików przez uchwyt. Nie został jeszcze sprawdzony ze wszystkimi obrazami ReDroid; orkiestrator musi działać na tym samym hoście co silnik kontenerów."
+          "description": "Ograniczony, ale oprócz urządzeń loop tylko z urządzeniami znakowymi bindera, katalogiem /sys hosta bez zamontowanych w nim systemów plików i filtrem seccomp blokującym otwieranie plików przez uchwyt. Nie został jeszcze sprawdzony ze wszystkimi obrazami ReDroid; orkiestrator musi działać na tym samym hoście co silnik kontenerów."
         }
       },
       "cgroupns": {

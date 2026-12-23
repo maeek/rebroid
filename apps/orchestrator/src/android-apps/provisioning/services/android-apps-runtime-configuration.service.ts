@@ -13,11 +13,17 @@ import {
   type DockerContainerLifecyclePort,
 } from '../../../docker/contracts/docker-container-lifecycle.port';
 import {
+  DOCKER_CONTAINER_PROVISIONING,
+  type DockerContainerProvisioningPort,
+} from '../../../docker/contracts/docker-container-provisioning.port';
+import {
   dockerDeviceMappingKey,
   parseDockerDeviceMapping,
   type DockerDeviceMapping,
 } from '../../../docker/contracts/docker-device-mapping';
 import {
+  isReducedProfile,
+  loopDeviceDrift,
   redroidContainerProfileOf,
   runtimeDeviceMappingsMatch,
 } from '../../../docker/contracts/docker-container-profile';
@@ -25,6 +31,7 @@ import { NetworkPolicyService } from '../../../network-policy/services/network-p
 import { SettingsService } from '../../../settings/settings.service';
 import type { RedroidContainerProfile } from '../../../config/redroid-container-profile';
 import type { AndroidApplication } from '../../android-application.entity';
+import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 
 interface RuntimeConfiguration {
   containerArgs: string | string[] | null;
@@ -42,6 +49,8 @@ export class AndroidAppsRuntimeConfigurationService {
     @Inject(DOCKER_CONTAINER_LIFECYCLE)
     private readonly lifecycle: DockerContainerLifecyclePort,
     private readonly networkPolicy: NetworkPolicyService,
+    @Inject(DOCKER_CONTAINER_PROVISIONING)
+    private readonly containers: DockerContainerProvisioningPort,
   ) {}
 
   /** The saved profile, unless the deployment still uses the legacy `REDROID_PRIVILEGED=false`. */
@@ -133,7 +142,12 @@ export class AndroidAppsRuntimeConfigurationService {
           profile: configuration.security.profile,
         },
       ) &&
-      redroidContainerProfileOf(inspect) === configuration.security.profile
+      redroidContainerProfileOf(inspect) === configuration.security.profile &&
+      !(await this.hasOutdatedLoopDevices(
+        app,
+        (inspect.HostConfig.Devices ?? []) as DockerDeviceMapping[],
+        configuration.security.profile,
+      ))
     )
       return false;
 
@@ -149,6 +163,28 @@ export class AndroidAppsRuntimeConfigurationService {
     });
     await this.networkPolicy.remove(app, containerId);
     return true;
+  }
+
+  /**
+   * Whether a stopped container has to be replaced for the host's loop devices. A temporary profile
+   * lives in the container, so it is given up only when the engine could not start it anyway.
+   */
+  private async hasOutdatedLoopDevices(
+    app: AndroidApplication,
+    mapped: DockerDeviceMapping[],
+    profile: RedroidContainerProfile,
+  ) {
+    if (!isReducedProfile(profile)) return false;
+    const drift = loopDeviceDrift(
+      profile,
+      mapped,
+      await this.containers.hostLoopDevices(),
+    );
+    return (
+      drift === 'missing' ||
+      (drift === 'unmapped' &&
+        app.profileMode === ApplicationProfileMode.Persistent)
+    );
   }
 
   explainDeviceError(error: unknown, renderDevice: string | null | undefined) {
