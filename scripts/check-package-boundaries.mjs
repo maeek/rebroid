@@ -20,8 +20,13 @@ const standaloneProtocolPackages = new Map([
     new Set(["rebroid-orchestrator", "rebroid-host-agent"]),
   ],
   [
+    "@rebroid/engine-adapter",
+    new Set(["rebroid-orchestrator", "rebroid-host-agent"]),
+  ],
+  [
     "@rebroid/agent-protocol",
     new Set([
+      "@rebroid/engine-adapter",
       "@rebroid/libvirt-adapter",
       "rebroid-orchestrator",
       "rebroid-host-agent",

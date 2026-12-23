@@ -49,6 +49,11 @@
         "src/**/*.ts"
       ]
     },
+    "apps/stream-relay": {
+      "project": [
+        "src/**/*.ts"
+      ]
+    },
     "apps/host-agent": {
       "entry": [
         "src/**/*.spec.ts"
@@ -71,6 +76,14 @@
       ],
       "project": [
         "src/**/*.ts"
+      ]
+    },
+    "packages/engine-adapter": {
+      "project": [
+        "src/**/*.ts"
+      ],
+      "ignoreDependencies": [
+        "ts-node"
       ]
     },
     "packages/libvirt-adapter": {

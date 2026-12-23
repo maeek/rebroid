@@ -2,7 +2,9 @@ const webFeatureDomains = [
   "applications",
   "auth",
   "automations",
+  "container-workspaces",
   "help",
+  "machines",
   "platform",
   "settings",
   "shell",
@@ -24,6 +26,7 @@ const orchestratorDomains = [
   "apk",
   "automations",
   "container-images",
+  "container-workspaces",
   "docker",
   "docker-maintenance",
   "egress-gateways",
@@ -48,7 +51,7 @@ const deviceDomains = [
   "egress-gateways",
   "network-policy",
 ];
-const vmDomains = ["host-agents", "libvirt", "virtual-machines"];
+const vmDomains = ["libvirt", "virtual-machines"];
 const orchestratorDomainPath = (domains) =>
   `^apps/orchestrator/src/(?:${domains.join("|")})/`;
 const noDeviceVmImports = [
@@ -65,28 +68,14 @@ const noDeviceVmImports = [
     to: { path: orchestratorDomainPath(vmDomains) },
   },
 ];
-// virtual-machines uses libvirt, and libvirt uses host-agents.
-const vmDomainOrder = [
-  {
-    name: "orchestrator-virtual-machines-reach-agents-through-libvirt",
-    severity: "error",
-    from: { path: orchestratorDomainPath(["virtual-machines"]) },
-    to: { path: orchestratorDomainPath(["host-agents"]) },
-  },
-  {
-    name: "orchestrator-libvirt-does-not-import-virtual-machines",
-    severity: "error",
-    from: { path: orchestratorDomainPath(["libvirt"]) },
-    to: { path: orchestratorDomainPath(["virtual-machines"]) },
-  },
-  {
-    name: "orchestrator-host-agents-import-no-vm-domain",
-    severity: "error",
-    from: { path: orchestratorDomainPath(["host-agents"]) },
-    to: { path: orchestratorDomainPath(["libvirt", "virtual-machines"]) },
-  },
-];
-const vmPlatformModules = [
+const vmDomainOrder = {
+  // virtual-machines uses libvirt.
+  name: "orchestrator-libvirt-does-not-import-virtual-machines",
+  severity: "error",
+  from: { path: orchestratorDomainPath(["libvirt"]) },
+  to: { path: orchestratorDomainPath(["virtual-machines"]) },
+};
+const platformModules = [
   "browser-access",
   "browser-events",
   "common",
@@ -103,30 +92,153 @@ const vmPlatformModules = [
   "security-audit",
   "workflow-targets",
 ];
-const vmImportsOnlyPlatform = [
+const importsOnly = (from, to) => ({
+  from: { path: orchestratorDomainPath(from) },
+  to: {
+    path: "^apps/orchestrator/src/",
+    pathNot: orchestratorDomainPath([...from, ...to]),
+  },
+});
+const notFromSpecs = "(?:\\.spec\\.ts$|/testing/)";
+const standsBesideTheDomains = [
   {
     // The VM domain stands beside the other domains: it takes platform code
     // and nothing from another domain's internals.
     name: "orchestrator-vm-imports-only-platform-modules",
     severity: "error",
-    from: { path: orchestratorDomainPath(vmDomains) },
+    ...importsOnly(vmDomains, [
+      "console-sessions",
+      "host-agents",
+      "stream-relay",
+      ...platformModules,
+    ]),
+  },
+  {
+    // Host agents serve any domain with a host, so they know none of them.
+    name: "orchestrator-host-agents-import-only-platform-modules",
+    severity: "error",
+    ...importsOnly(["host-agents"], platformModules),
+  },
+  {
+    // The relay's client is shared by machine kinds and knows none of them.
+    name: "orchestrator-stream-relay-imports-only-platform-modules",
+    severity: "error",
+    ...importsOnly(["stream-relay"], platformModules),
+  },
+  {
+    // The bookkeeping of console sessions is plain code for any machine kind.
+    name: "orchestrator-console-sessions-import-only-common",
+    severity: "error",
+    ...importsOnly(["console-sessions"], ["common"]),
+  },
+  {
+    // Container workspaces are a kind of their own beside devices and machines.
+    name: "orchestrator-container-workspaces-import-no-other-kind",
+    severity: "error",
+    ...importsOnly(
+      ["container-workspaces"],
+      [
+        "console-sessions",
+        "docker",
+        "network-policy",
+        "stream-relay",
+        ...platformModules,
+      ],
+    ),
+  },
+  {
+    // The firewall's policy service has no port yet, so its file is allowed.
+    name: "orchestrator-container-workspaces-use-network-policy-contracts",
+    severity: "error",
+    from: {
+      path: orchestratorDomainPath(["container-workspaces"]),
+      pathNot: notFromSpecs,
+    },
     to: {
-      path: "^apps/orchestrator/src/",
-      pathNot: `^apps/orchestrator/src/(?:${[...vmDomains, ...vmPlatformModules].join("|")})/`,
+      path: "^apps/orchestrator/src/network-policy/(?!contracts/|services/network-policy\\.service\\.ts$|[^/]+\\.module\\.ts$)",
     },
   },
   {
     // Production code reaches the platform's services through their contracts.
     // Specs and test worlds may build the real ones.
-    name: "orchestrator-vm-uses-platform-contracts",
+    name: "orchestrator-platform-only-through-contracts",
     severity: "error",
     from: {
-      path: orchestratorDomainPath(vmDomains),
-      pathNot: "(?:\\.spec\\.ts$|/testing/)",
+      path: orchestratorDomainPath([
+        ...vmDomains,
+        "container-workspaces",
+        "host-agents",
+        "stream-relay",
+      ]),
+      pathNot: notFromSpecs,
     },
     to: {
       path: "^apps/orchestrator/src/(?:browser-events|health|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit|workflow-targets)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
     },
+  },
+];
+// Who may use a module that several domains share, and what of it.
+const sharedModuleConsumers = [
+  {
+    // A virtual machine reaches its host's agent through libvirt. The
+    // application's own spec checks the whole graph.
+    name: "orchestrator-host-agents-consumers",
+    severity: "error",
+    from: {
+      path: "^apps/orchestrator/src/(?!(?:docker|host-agents|libvirt)/|app\\.module\\.spec\\.ts$)",
+    },
+    to: { path: orchestratorDomainPath(["host-agents"]) },
+  },
+  {
+    // The link to the agents is theirs. Others get its port, specs its fakes.
+    name: "orchestrator-host-agents-only-through-public-surface",
+    severity: "error",
+    from: {
+      path: "^apps/orchestrator/src/(?!host-agents/)",
+      pathNot: notFromSpecs,
+    },
+    to: {
+      path: "^apps/orchestrator/src/host-agents/(?!contracts/|host-agents\\.module\\.ts$)",
+    },
+  },
+  {
+    // Only the kinds whose screens are streamed need the relay.
+    name: "orchestrator-stream-relay-consumers",
+    severity: "error",
+    from: {
+      path: "^apps/orchestrator/src/(?!(?:container-workspaces|libvirt|stream-relay|virtual-machines)/|app\\.module\\.(?:spec\\.)?ts$)",
+    },
+    to: { path: orchestratorDomainPath(["stream-relay"]) },
+  },
+  {
+    // The connection to the relay and its secret stay in the module.
+    name: "orchestrator-stream-relay-only-through-public-surface",
+    severity: "error",
+    from: {
+      path: "^apps/orchestrator/src/(?!stream-relay/)",
+      pathNot: notFromSpecs,
+    },
+    to: {
+      path: "^apps/orchestrator/src/stream-relay/(?!contracts/|stream-relay\\.module\\.ts$)",
+    },
+  },
+  {
+    // Only the kinds with console sessions need their bookkeeping.
+    name: "orchestrator-console-sessions-consumers",
+    severity: "error",
+    from: {
+      path: "^apps/orchestrator/src/(?!(?:console-sessions|container-workspaces|virtual-machines)/)",
+    },
+    to: { path: orchestratorDomainPath(["console-sessions"]) },
+  },
+  {
+    // The kind registers itself, so only the application module names it.
+    name: "orchestrator-container-workspaces-only-from-app-module",
+    severity: "error",
+    from: {
+      path: "^apps/orchestrator/src/(?!container-workspaces/|app\\.module\\.(?:spec\\.)?ts$)",
+    },
+    to: { path: orchestratorDomainPath(["container-workspaces"]) },
   },
 ];
 const backendModules = [
@@ -138,7 +250,12 @@ const backendModules = [
 ];
 // The modules of every machine kind.
 const anyKind = {
-  path: orchestratorDomainPath(["android-apps", "apk", "virtual-machines"]),
+  path: orchestratorDomainPath([
+    "android-apps",
+    "apk",
+    "container-workspaces",
+    "virtual-machines",
+  ]),
 };
 const kindsRegisterThemselves = [
   {
@@ -163,8 +280,6 @@ const kindsRegisterThemselves = [
         "system-resources",
         "workflow-targets",
       ]),
-      // Its imports bring the one implementer of the firewall's targets.
-      pathNot: "/network-policy/network-policy\\.module\\.ts$",
     },
     to: anyKind,
   },
@@ -287,10 +402,63 @@ module.exports = {
       },
     },
     {
+      // Only what owns the engines makes them. Everyone else gets their ports.
+      name: "engine-adapter-root-only-through-its-hosts",
+      severity: "error",
+      from: {
+        path: "^(?:apps/(?!orchestrator/src/docker/|host-agent/src/)|packages/(?!engine-adapter/))",
+      },
+      to: {
+        path: "^(?:packages/engine-adapter/src/(?!contracts/|testing/)|@rebroid/engine-adapter$)",
+      },
+    },
+    {
+      // Docker's pages and images speak its types, and common its errors.
+      name: "engine-adapter-contracts",
+      severity: "error",
+      from: {
+        path: "^(?:apps/(?!orchestrator/src/(?:common|container-images|docker|docker-maintenance)/|host-agent/src/)|packages/(?!engine-adapter/))",
+      },
+      to: {
+        path: "^(?:packages/engine-adapter/src/contracts/|@rebroid/engine-adapter/contracts$)",
+      },
+    },
+    {
+      // Whoever reads the contracts must not load the engine's client.
+      name: "engine-adapter-contracts-stand-alone",
+      severity: "error",
+      from: { path: "^packages/engine-adapter/src/contracts/" },
+      to: {
+        path: "(?:^packages/engine-adapter/src/(?!contracts/)|/node_modules/dockerode/)",
+      },
+    },
+    {
+      // The fakes load jest and no build contains them.
+      name: "engine-adapter-testing-only-from-specs",
+      severity: "error",
+      from: {
+        path: "^(?:apps|packages)/",
+        pathNot: "(?:\\.spec\\.ts$|/testing/)",
+      },
+      to: {
+        path: "^(?:packages/engine-adapter/src/testing/|@rebroid/engine-adapter/testing$)",
+      },
+    },
+    {
+      // Type-only imports are exempt. The engine's client stays with its adapter
+      // and the orchestrator's own Docker work.
+      name: "dockerode-only-through-the-engine-adapter",
+      severity: "error",
+      from: {
+        path: "^(?:apps/(?!orchestrator/src/docker/)|packages/(?!engine-adapter/))",
+      },
+      to: { path: "(?:/node_modules/dockerode/|^dockerode$)" },
+    },
+    {
       name: "agent-protocol-consumers",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/src/(?:host-agents|libvirt)/|host-agent/src/)|packages/(?!agent-protocol/|libvirt-adapter/))",
+        path: "^(?:apps/(?!orchestrator/src/(?:docker|host-agents|libvirt)/|host-agent/src/)|packages/(?!agent-protocol/|engine-adapter/|libvirt-adapter/))",
       },
       to: {
         path: "^(?:packages/agent-protocol/|@rebroid/agent-protocol(?:/|$))",
@@ -314,12 +482,13 @@ module.exports = {
       to: { path: "^packages/core/src/virtual-machines/(?!limits\\.ts$)" },
     },
     {
-      // zod and the schemas would grow the client bundle.
+      // zod and the schemas would grow the client bundle. Exempt are the
+      // files forms check with, and the error codes, which have no zod.
       name: "contract-helpers-only-through-the-servers",
       severity: "error",
       from: { path: "^apps/web/src/(?!server/)" },
       to: {
-        path: "^packages/core/src/(?:contracts/|automation/targets\\.ts$)",
+        path: "^packages/core/src/(?:contracts/(?!(?:settings-forms|backup-files|error-codes)\\.ts$)|automation/targets\\.ts$)",
       },
     },
     {
@@ -334,8 +503,9 @@ module.exports = {
     ...noCrossWebFeatureImports,
     ...noCrossOrchestratorPersistenceImports,
     ...noDeviceVmImports,
-    ...vmDomainOrder,
-    ...vmImportsOnlyPlatform,
+    vmDomainOrder,
+    ...standsBesideTheDomains,
+    ...sharedModuleConsumers,
     ...kindsRegisterThemselves,
     {
       name: "orchestrator-ports-do-not-import-adapters",
@@ -510,7 +680,9 @@ module.exports = {
   ],
   options: {
     tsConfig: { fileName: ".dependency-cruiser.tsconfig.json" },
-    exclude: "(^|/)(node_modules|\\.next|dist)(/|$)",
+    // Rules name these two packages, so imports of them stay in the graph.
+    exclude:
+      "(^|/)(node_modules(?!/(\\.pnpm/)?(dockerode|ssh2)[@/])|\\.next|dist)(/|$)",
     doNotFollow: { path: "node_modules" },
     enhancedResolveOptions: {
       exportsFields: ["exports"],

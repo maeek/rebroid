@@ -7,6 +7,9 @@ export const sidecarSecretHeader = "x-rebroid-sidecar-secret";
 /** Shared secret the orchestrator sends to the host firewall agent. */
 export const firewallAgentSecretHeader = "x-firewall-agent-secret";
 
+/** Shared secret the orchestrator sends to the stream relay. */
+export const streamRelaySecretHeader = "x-rebroid-stream-relay-secret";
+
 /** Whether the requesting account may allow broad internet egress (`true` or `false`). */
 export const allowBroadEgressHeader = "x-rebroid-allow-broad-egress";
 
@@ -26,9 +29,17 @@ export const vmConsoleAuthorizationHeaders = {
   machine: "x-rebroid-vm-console-machine",
 } as const;
 
+/** Session the orchestrator asks the web to authorize a container workspace for. */
+export const workspaceAuthorizationHeaders = {
+  user: "x-rebroid-workspace-user",
+  accountSession: "x-rebroid-workspace-account-session",
+  workspace: "x-rebroid-workspace-id",
+} as const;
+
 /** Headers that carry secrets and must be redacted from logs. */
 export const secretHeaders = [
   orchestratorSecretHeader,
   sidecarSecretHeader,
   firewallAgentSecretHeader,
+  streamRelaySecretHeader,
 ] as const;

@@ -2,7 +2,7 @@
   "name": "@rebroid/core",
   "license": "AGPL-3.0-or-later",
   "version": "0.1.0",
-  "description": "Framework-neutral access vocabulary, Android runtime, automation, firewall policy and virtual machine contracts shared by Rebroid applications.",
+  "description": "Framework-neutral access vocabulary, capability definitions, Android runtime, automation, firewall policy and virtual machine contracts shared by Rebroid applications.",
   "private": true,
   "sideEffects": false,
   "exports": {
@@ -49,6 +49,12 @@
       "@rebroid/source": "./src/virtual-machines/*.ts",
       "types": "./dist/virtual-machines/*.d.ts",
       "default": "./dist/virtual-machines/*.js"
+    },
+    "./capabilities/*.spec": null,
+    "./capabilities/*": {
+      "@rebroid/source": "./src/capabilities/*.ts",
+      "types": "./dist/capabilities/*.d.ts",
+      "default": "./dist/capabilities/*.js"
     },
     "./contracts/*.spec": null,
     "./contracts/*": {

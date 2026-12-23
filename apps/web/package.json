@@ -21,6 +21,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
+    "@devolutions/iron-remote-desktop": "catalog:",
+    "@devolutions/iron-remote-desktop-rdp": "catalog:",
     "@novnc/novnc": "catalog:",
     "@rebroid/core": "workspace:*",
     "@rebroid/orchestrator-contracts": "workspace:*",

@@ -14,6 +14,7 @@
   "dependencies": {
     "@rebroid/agent-protocol": "workspace:*",
     "@rebroid/core": "workspace:*",
+    "@rebroid/engine-adapter": "workspace:*",
     "@rebroid/libvirt-adapter": "workspace:*",
     "zod": "catalog:"
   },

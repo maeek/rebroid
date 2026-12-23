@@ -1,0 +1,47 @@
+{
+  "name": "@rebroid/engine-adapter",
+  "license": "AGPL-3.0-or-later",
+  "version": "0.1.0",
+  "description": "Rebroid's view of one host's container engine: the contracts, the adapter over the engine's API and its remote counterpart behind a host agent.",
+  "private": true,
+  "type": "commonjs",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@rebroid/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./contracts": {
+      "@rebroid/source": "./src/contracts/index.ts",
+      "types": "./dist/contracts/index.d.ts",
+      "default": "./dist/contracts/index.js"
+    },
+    "./testing": {
+      "@rebroid/source": "./src/testing/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "format:check": "prettier --check \"src/**/*.ts\"",
+    "lint": "oxlint src",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@rebroid/agent-protocol": "workspace:*",
+    "dockerode": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/dockerode": "catalog:",
+    "@types/jest": "^30.0.0",
+    "@types/node": "catalog:",
+    "jest": "^30.5.2",
+    "oxlint": "catalog:",
+    "prettier": "catalog:",
+    "ts-jest": "^29.4.15",
+    "ts-node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

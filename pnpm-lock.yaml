@@ -7,6 +7,12 @@ settings:
 
 catalogs:
   default:
+    '@devolutions/iron-remote-desktop':
+      specifier: 0.12.1
+      version: 0.12.1
+    '@devolutions/iron-remote-desktop-rdp':
+      specifier: 0.9.0
+      version: 0.9.0
     '@fastify/helmet':
       specifier: ^13.2.1
       version: 13.2.1
@@ -37,6 +43,9 @@ catalogs:
     '@tanstack/react-virtual':
       specifier: ^3.15.4
       version: 3.15.4
+    '@types/dockerode':
+      specifier: ^4.0.2
+      version: 4.0.2
     '@types/node':
       specifier: ^26.6.12
       version: 26.6.12
@@ -61,6 +70,9 @@ catalogs:
     better-sqlite3:
       specifier: 13.2.0
       version: 13.2.0
+    dockerode:
+      specifier: ^5.0.1
+      version: 5.0.1
     next-intl:
       specifier: ^4.17.4
       version: 4.17.4
@@ -269,6 +281,9 @@ importers:
       '@rebroid/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@rebroid/engine-adapter':
+        specifier: workspace:*
+        version: link:../../packages/engine-adapter
       '@rebroid/libvirt-adapter':
         specifier: workspace:*
         version: link:../../packages/libvirt-adapter
@@ -336,6 +351,9 @@ importers:
       '@rebroid/display-sidecar-contracts':
         specifier: workspace:*
         version: link:../../packages/display-sidecar-contracts
+      '@rebroid/engine-adapter':
+        specifier: workspace:*
+        version: link:../../packages/engine-adapter
       '@rebroid/libvirt-adapter':
         specifier: workspace:*
         version: link:../../packages/libvirt-adapter
@@ -358,7 +376,7 @@ importers:
         specifier: ^4.4.2
         version: 4.4.2
       dockerode:
-        specifier: ^5.0.1
+        specifier: 'catalog:'
         version: 5.0.1
       fastify:
         specifier: 5.12.10
@@ -384,6 +402,9 @@ importers:
       typeorm:
         specifier: ^1.1.4
         version: 1.1.4(better-sqlite3@13.2.0)(ts-node@10.9.2(@swc/core@1.16.31(@swc/helpers@0.5.24))(@types/node@26.6.12)(typescript@6.0.3))
+      ws:
+        specifier: 'catalog:'
+        version: 8.23.4
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -404,7 +425,7 @@ importers:
         specifier: ^1.5.5
         version: 1.5.5
       '@types/dockerode':
-        specifier: ^4.0.2
+        specifier: 'catalog:'
         version: 4.0.2
       '@types/jest':
         specifier: ^30.0.0
@@ -440,11 +461,48 @@ importers:
         specifier: 'catalog:'
         version: 6.0.3
 
+  apps/stream-relay:
+    dependencies:
+      '@rebroid/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      ws:
+        specifier: 'catalog:'
+        version: 8.23.4
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@types/ws':
+        specifier: 'catalog:'
+        version: 8.18.2
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
+      oxlint-tsgolint:
+        specifier: 'catalog:'
+        version: 7.1.2000
+      prettier:
+        specifier: 'catalog:'
+        version: 3.10.3
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
   apps/web:
     dependencies:
       '@base-ui/react':
         specifier: ^1.10.0
         version: 1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@devolutions/iron-remote-desktop':
+        specifier: 'catalog:'
+        version: 0.12.1
+      '@devolutions/iron-remote-desktop-rdp':
+        specifier: 'catalog:'
+        version: 0.9.0
       '@novnc/novnc':
         specifier: 'catalog:'
         version: 1.7.0-g20549ae
@@ -688,6 +746,46 @@ importers:
       prettier:
         specifier: 'catalog:'
         version: 3.10.3
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
+  packages/engine-adapter:
+    dependencies:
+      '@rebroid/agent-protocol':
+        specifier: workspace:*
+        version: link:../agent-protocol
+      dockerode:
+        specifier: 'catalog:'
+        version: 5.0.1
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/dockerode':
+        specifier: 'catalog:'
+        version: 4.0.2
+      '@types/jest':
+        specifier: ^30.0.0
+        version: 30.0.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      jest:
+        specifier: ^30.5.2
+        version: 30.5.2(@types/node@26.6.12)(ts-node@10.9.2(@swc/core@1.16.31(@swc/helpers@0.5.24))(@types/node@26.6.12)(typescript@6.0.3))
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.98.0(oxlint-tsgolint@7.1.2000)
+      prettier:
+        specifier: 'catalog:'
+        version: 3.10.3
+      ts-jest:
+        specifier: ^29.4.15
+        version: 29.4.15(@babel/core@7.29.19)(@jest/transform@30.5.2)(@jest/types@30.5.1)(babel-jest@30.5.2(@babel/core@7.29.19))(jest-util@30.5.1)(jest@30.5.2(@types/node@26.6.12)(ts-node@10.9.2(@swc/core@1.16.31(@swc/helpers@0.5.24))(@types/node@26.6.12)(typescript@6.0.3)))(typescript@6.0.3)
+      ts-node:
+        specifier: 'catalog:'
+        version: 10.9.2(@swc/core@1.16.31(@swc/helpers@0.5.24))(@types/node@26.6.12)(typescript@6.0.3)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -1038,6 +1136,12 @@ packages:
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
+
+  '@devolutions/iron-remote-desktop-rdp@0.9.0':
+    resolution: {integrity: sha512-m2yf+acRpUgat8JIkHpH9BRfKhdoxJPhti4JsT1S87JOUJBl0dLTbPpOgDgCy5zY5eBDLE+gZwAUAOvfbZwLbQ==}
+
+  '@devolutions/iron-remote-desktop@0.12.1':
+    resolution: {integrity: sha512-GH/OZDLjUiqC0PSCiv1j2iPQsa/vvkGwVMcyr1NI3KDydLS9j53Ssyvq85zc/FBxt69t3487UojOXR4fEurgPw==}
 
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
@@ -7765,6 +7869,10 @@ snapshots:
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
+
+  '@devolutions/iron-remote-desktop-rdp@0.9.0': {}
+
+  '@devolutions/iron-remote-desktop@0.12.1': {}
 
   '@dimforge/rapier3d-compat@0.12.0': {}
 

@@ -56,6 +56,10 @@
       "dependsOn": ["^build", "build"],
       "outputs": []
     },
+    "rebroid-stream-relay#test": {
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
     "rebroid-host-agent#test": {
       "dependsOn": ["^build", "build"],
       "outputs": []
