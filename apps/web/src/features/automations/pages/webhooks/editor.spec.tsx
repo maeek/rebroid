@@ -221,6 +221,11 @@ it('reviews the exact skipped listener, also when its machine is gone, and requi
   const dialog = within(screen.getByRole('dialog', { name: 'Edit listener' }))
   expect(dialog.getByRole('combobox', { name: /^Machine/ })).toHaveValue('Tablet')
   expect(dialog.getByLabelText('tag JSON Pointer')).toHaveValue('/second')
+  // The page reads its data again on live events. A form that somebody fills stays open.
+  fireEvent.change(dialog.getByLabelText('tag JSON Pointer'), { target: { value: '/changed' } })
+  rerender(<WebhookEditorPage {...structuredClone(props)} />)
+  expect(dialog.getByLabelText('tag JSON Pointer')).toHaveValue('/changed')
+  expect(screen.getByRole('dialog', { name: 'Edit listener' })).toBeVisible()
   fireEvent.click(dialog.getByRole('button', { name: 'Save listener' }))
   await waitFor(() =>
     expect(updateWebhookListenerAction).toHaveBeenCalledWith(
@@ -230,6 +235,12 @@ it('reviews the exact skipped listener, also when its machine is gone, and requi
     )
   )
   expect(screen.getByText('Listener removed')).toBeVisible()
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  fireEvent.click(screen.getAllByRole('button', { name: 'Edit listener' })[1])
+  rerender(<WebhookEditorPage {...structuredClone(props)} />)
+  expect(screen.getByRole('dialog', { name: 'Edit listener' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   rerender(
     <WebhookEditorPage
       {...props}

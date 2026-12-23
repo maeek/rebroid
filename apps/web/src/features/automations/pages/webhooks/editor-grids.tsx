@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { createContext, use, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { workflowTargetId, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
@@ -42,6 +42,76 @@ const targetHost = (machines: MachineByTarget, { target }: WebhookListener) => {
   if (target.kind !== 'virtual-machine') return null
   const machine = machines.get(workflowTargetKey(target))
   return (machine?.kind === 'virtual-machine' && machine.hostName) || target.hostId
+}
+
+// The page reads its data again on live events. A cell written inside a grid is a new component each time, which would
+// close the dialog that is open in it, so the cells with dialogs stand here and read what they show from the grid.
+const ListenerActions = createContext<(listener: WebhookListener) => ReactNode>(() => null)
+
+function ListenerActionsCell({ row: { original } }: { row: { original: WebhookListener } }) {
+  return <div className='inline-flex flex-wrap items-center gap-1'>{use(ListenerActions)(original)}</div>
+}
+
+type OutcomeDetails = {
+  machines: MachineByTarget
+  workflowNames: ReadonlyMap<string, string>
+  reviewBindings: (outcome: DeliveryOutcome) => ReactNode
+}
+
+const Outcomes = createContext<OutcomeDetails>({
+  machines: new Map(),
+  workflowNames: new Map(),
+  reviewBindings: () => null
+})
+
+function OutcomesCell({ row: { original } }: { row: { original: WebhookDelivery } }) {
+  const t = useTranslations('automationPages.webhooks')
+  const statusLabel = useDeliveryStatusLabel()
+  const outcomeReason = useOutcomeReason()
+  const { machines, workflowNames, reviewBindings } = use(Outcomes)
+  if (!original.outcomes.length) return <span className='text-foreground-muted'>{t('deliveries.noListeners')}</span>
+  return (
+    <ul className='grid gap-1'>
+      {original.outcomes.map(outcome => {
+        const target = outcomeTarget(outcome)
+        const reason = outcomeReason(outcome)
+        return (
+          <li
+            key={outcome.listenerId}
+            className='flex min-w-0 items-center justify-between gap-2'
+          >
+            <div className='grid min-w-0'>
+              <span className='font-medium [overflow-wrap:anywhere]'>
+                {workflowNames.get(outcome.workflowId) ?? outcome.workflowId}
+              </span>
+              <span className='text-xs text-foreground-muted'>
+                {statusLabel(outcome.status)}
+                {target && (
+                  <>
+                    {' · '}
+                    <TargetMachineLink
+                      target={target}
+                      machines={machines}
+                    />
+                  </>
+                )}
+              </span>
+              {reason && <span className='text-xs text-foreground-muted wrap-anywhere'>{reason}</span>}
+            </div>
+            {outcome.status === 'workflow_changed' && reviewBindings(outcome)}
+            {outcome.runId && (
+              <ResourceLink
+                href={workflowTraceHref(outcome.workflowId, outcome.runId)}
+                className='inline-flex min-h-11 shrink-0 items-center'
+              >
+                {t('deliveries.openRun')}
+              </ResourceLink>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
 }
 
 export function WebhookListenersGrid({
@@ -128,27 +198,29 @@ export function WebhookListenersGrid({
       enableHiding: false,
       enableResizing: false,
       meta: { label: t('listeners.actions'), compactSlot: 'control', skeleton: { kind: 'text', width: 'w-12' } },
-      cell: ({ row: { original } }) => <div className='inline-flex items-center gap-1'>{actions(original)}</div>
+      cell: ListenerActionsCell
     }
   ]
   return (
-    <DataGrid
-      columns={columns}
-      data={listeners}
-      getRowId={listener => listener.id}
-      virtualized={{ label: t('listeners.gridLabel') }}
-      loading={loading ? { rowCount: 2 } : false}
-      minWidth='44rem'
-      emptyState={
-        <StateView
-          scope='section'
-          kind='empty'
-          artwork='workflow'
-          title={t('listeners.emptyTitle')}
-          description={t('listeners.emptyDescription')}
-        />
-      }
-    />
+    <ListenerActions value={actions}>
+      <DataGrid
+        columns={columns}
+        data={listeners}
+        getRowId={listener => listener.id}
+        virtualized={{ label: t('listeners.gridLabel') }}
+        loading={loading ? { rowCount: 2 } : false}
+        minWidth='44rem'
+        emptyState={
+          <StateView
+            scope='section'
+            kind='empty'
+            artwork='workflow'
+            title={t('listeners.emptyTitle')}
+            description={t('listeners.emptyDescription')}
+          />
+        }
+      />
+    </ListenerActions>
   )
 }
 
@@ -166,8 +238,6 @@ export function WebhookDeliveriesGrid({
   loading: boolean
 }) {
   const t = useTranslations('automationPages.webhooks')
-  const statusLabel = useDeliveryStatusLabel()
-  const outcomeReason = useOutcomeReason()
   const columns: DataGridColumnDef<WebhookDelivery>[] = [
     {
       accessorKey: 'createdAt',
@@ -196,70 +266,28 @@ export function WebhookDeliveriesGrid({
         showCompactLabel: true,
         skeleton: { kind: 'stacked' }
       },
-      cell: ({ row: { original } }) =>
-        original.outcomes.length ? (
-          <ul className='grid gap-1'>
-            {original.outcomes.map(outcome => {
-              const target = outcomeTarget(outcome)
-              const reason = outcomeReason(outcome)
-              return (
-                <li
-                  key={outcome.listenerId}
-                  className='flex min-w-0 items-center justify-between gap-2'
-                >
-                  <div className='grid min-w-0'>
-                    <span className='font-medium [overflow-wrap:anywhere]'>
-                      {workflowNames.get(outcome.workflowId) ?? outcome.workflowId}
-                    </span>
-                    <span className='text-xs text-foreground-muted'>
-                      {statusLabel(outcome.status)}
-                      {target && (
-                        <>
-                          {' · '}
-                          <TargetMachineLink
-                            target={target}
-                            machines={machines}
-                          />
-                        </>
-                      )}
-                    </span>
-                    {reason && <span className='text-xs text-foreground-muted wrap-anywhere'>{reason}</span>}
-                  </div>
-                  {outcome.status === 'workflow_changed' && reviewBindings(outcome)}
-                  {outcome.runId && (
-                    <ResourceLink
-                      href={workflowTraceHref(outcome.workflowId, outcome.runId)}
-                      className='inline-flex min-h-11 shrink-0 items-center'
-                    >
-                      {t('deliveries.openRun')}
-                    </ResourceLink>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        ) : (
-          <span className='text-foreground-muted'>{t('deliveries.noListeners')}</span>
-        )
+      cell: OutcomesCell
     }
   ]
   return (
-    <DataGrid
-      columns={columns}
-      data={deliveries}
-      getRowId={delivery => delivery.id}
-      virtualized={{ label: t('deliveries.gridLabel') }}
-      loading={loading ? { rowCount: 2 } : false}
-      minWidth='44rem'
-      emptyState={
-        <StateView
-          scope='section'
-          kind='empty'
-          artwork='activity'
-          title={t('deliveries.emptyTitle')}
-          description={t('deliveries.emptyDescription')}
-        />
-      }
-    />
+    <Outcomes value={{ machines, workflowNames, reviewBindings }}>
+      <DataGrid
+        columns={columns}
+        data={deliveries}
+        getRowId={delivery => delivery.id}
+        virtualized={{ label: t('deliveries.gridLabel') }}
+        loading={loading ? { rowCount: 2 } : false}
+        minWidth='44rem'
+        emptyState={
+          <StateView
+            scope='section'
+            kind='empty'
+            artwork='activity'
+            title={t('deliveries.emptyTitle')}
+            description={t('deliveries.emptyDescription')}
+          />
+        }
+      />
+    </Outcomes>
   )
 }
