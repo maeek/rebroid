@@ -16,17 +16,23 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import {
+  dockerRemovalSchema,
+  dockerVolumeDetailsSchema,
+  dockerVolumeSchema,
+  dockerVolumeSizeCancelSchema,
+  dockerVolumeSizeRefreshSchema,
+  measureVolumeSizesSchema,
+  type DockerRemoval,
+  type DockerVolume,
+  type DockerVolumeSizeCancel,
+  type DockerVolumeSizeRefresh,
+  type MeasureVolumeSizes,
+} from '@rebroid/core/contracts/docker';
+import { z } from 'zod';
+import {
   DOCKER_VOLUME_SIZES,
   type DockerVolumeSizesPort,
 } from '../../../docker/contracts/docker-volume-sizes.port';
-import {
-  DockerPlatformVolumeDetailsDto,
-  DockerPlatformRemovalResponseDto,
-  DockerPlatformVolumeDto,
-  DockerVolumeSizeCancelResponseDto,
-  DockerVolumeSizeRefreshResponseDto,
-} from '../../dto/docker-maintenance-response.dto';
-import { MeasureVolumeSizesDto } from '../dto/measure-volume-sizes.dto';
 import { DockerMaintenanceVolumeQueryService } from '../services/docker-maintenance-volume-query.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
@@ -45,8 +51,8 @@ export class DockerMaintenanceVolumesController {
     summary:
       'List Docker volumes with their last measured sizes. Never measures.',
   })
-  @ApiOkResponse({ type: [DockerPlatformVolumeDto] })
-  listVolumes() {
+  @ApiOkResponse({ standardSchema: z.array(dockerVolumeSchema) })
+  listVolumes(): Promise<DockerVolume[]> {
     return this.volumes.listVolumes();
   }
 
@@ -56,10 +62,13 @@ export class DockerMaintenanceVolumesController {
     summary:
       'Measure the sizes of the given volumes, or of every volume, in the background without waiting. Responds 503 when no helper image is available.',
   })
-  @ApiBody({ type: MeasureVolumeSizesDto, required: false })
-  @ApiAcceptedResponse({ type: DockerVolumeSizeRefreshResponseDto })
-  refreshSizes(@Body() body: MeasureVolumeSizesDto = {}) {
-    return this.sizes.requestVolumeSizeMeasurement(body.volumeNames);
+  @ApiBody({ required: false })
+  @ApiAcceptedResponse({ standardSchema: dockerVolumeSizeRefreshSchema })
+  refreshSizes(
+    @Body({ schema: measureVolumeSizesSchema })
+    { volumeNames }: MeasureVolumeSizes,
+  ): Promise<DockerVolumeSizeRefresh> {
+    return this.sizes.requestVolumeSizeMeasurement(volumeNames);
   }
 
   @Post('sizes/cancel')
@@ -68,8 +77,8 @@ export class DockerMaintenanceVolumesController {
     summary:
       'Stop the running volume size measurement and drop the volumes waiting for it. Measured volumes keep their sizes.',
   })
-  @ApiOkResponse({ type: DockerVolumeSizeCancelResponseDto })
-  cancelSizes() {
+  @ApiOkResponse({ standardSchema: dockerVolumeSizeCancelSchema })
+  cancelSizes(): DockerVolumeSizeCancel {
     return this.sizes.cancelVolumeSizeMeasurement();
   }
 
@@ -78,7 +87,7 @@ export class DockerMaintenanceVolumesController {
     summary:
       'Read a Docker volume with its inspect output, last measured size and the containers that mount it.',
   })
-  @ApiOkResponse({ type: DockerPlatformVolumeDetailsDto })
+  @ApiOkResponse({ standardSchema: dockerVolumeDetailsSchema })
   getVolume(@Param('name') name: string) {
     return this.volumes.getVolume(name);
   }
@@ -88,8 +97,8 @@ export class DockerMaintenanceVolumesController {
     summary:
       "Remove a Docker volume and its data. Refuses a volume that holds an existing machine's data, that a container mounts, or whose size is being measured.",
   })
-  @ApiOkResponse({ type: DockerPlatformRemovalResponseDto })
-  removeVolume(@Param('name') name: string) {
+  @ApiOkResponse({ standardSchema: dockerRemovalSchema })
+  removeVolume(@Param('name') name: string): Promise<DockerRemoval> {
     return this.volumes.removeVolume(name);
   }
 }

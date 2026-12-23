@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
+import { zodToOpenApi } from '../../../common/zod-to-openapi';
 import { DOCKER_PLATFORM_IMAGES } from '../../../docker/contracts/docker-platform-images.port';
 import { DockerMaintenanceImageQueryService } from '../services/docker-maintenance-image-query.service';
 import { DockerMaintenanceImagesController } from './docker-maintenance-images.controller';
@@ -21,6 +22,7 @@ it('matches the committed OpenAPI contract for platform images', async () => {
     const generated = SwaggerModule.createDocument(
       app,
       new DocumentBuilder().build(),
+      { standardSchemaConverter: zodToOpenApi },
     );
     const committed = JSON.parse(
       readFileSync(

@@ -49,4 +49,31 @@ describe('orchestrator platform client', () => {
     expect(init.body).toBeUndefined()
     expect(init.headers).not.toHaveProperty('content-type')
   })
+
+  it('refuses a container whose ports have another shape and takes any state', async () => {
+    const container = {
+      id: 'a1b2c3d4e5f6a7b8',
+      shortId: 'a1b2c3d4e5f6',
+      names: ['database'],
+      image: 'postgres:18',
+      imageId: 'sha256:abc',
+      command: 'postgres',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      state: 'hibernating',
+      status: 'Hibernating',
+      labels: {},
+      managed: false,
+      orphaned: false,
+      applicationId: null,
+      component: null,
+      ports: [{ privatePort: 5432, publicPort: null, type: 'tcp', ip: null }],
+      networks: []
+    }
+    const fetchMock = global.fetch as MockedFunction<typeof fetch>
+    fetchMock.mockResolvedValueOnce(okResponse([container]))
+    await expect(orchestratorPlatformClient.listPlatformContainers()).resolves.toEqual([container])
+
+    fetchMock.mockResolvedValueOnce(okResponse([{ ...container, ports: ['5432/tcp'] }]))
+    await expect(orchestratorPlatformClient.listPlatformContainers()).rejects.toThrow()
+  })
 })

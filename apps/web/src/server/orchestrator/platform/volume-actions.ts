@@ -1,21 +1,19 @@
 'use server'
 
-import { z } from 'zod'
+import { measureVolumeSizesSchema } from '@rebroid/core/contracts/docker'
 import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { actionId, parseActionInput } from '@/server/actions/validated-action'
+import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
 import { platformResourceTarget } from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { runAuditedPlatformAction } from './platform-audit'
 
-const volumeNamesInput = z.array(actionId).min(1).max(1000).optional()
-
 /** Starts measuring the named volumes, or every volume, in the background. Returns before it runs. */
 export const measurePlatformVolumeSizesAction = async (volumeNames?: string[]) =>
   runSafeAction(
     async () => {
-      const names = parseActionInput(volumeNamesInput, volumeNames)
+      const names = parseActionInput(measureVolumeSizesSchema.shape.volumeNames, volumeNames)
       await requireAdmin()
       return orchestratorPlatformClient.measurePlatformVolumeSizes(names)
     },

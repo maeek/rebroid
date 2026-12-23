@@ -1,15 +1,19 @@
 import { Inject, Controller, Delete, Get, Param } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  dockerNetworkDetachSchema,
+  dockerNetworkDetailsSchema,
+  dockerNetworkSchema,
+  dockerRemovalSchema,
+  type DockerNetwork,
+  type DockerNetworkDetach,
+  type DockerRemoval,
+} from '@rebroid/core/contracts/docker';
+import { z } from 'zod';
+import {
   DOCKER_PLATFORM_NETWORKS,
   type DockerPlatformNetworksPort,
 } from '../../../docker/contracts/docker-platform-networks.port';
-import {
-  DockerPlatformNetworkDetachResponseDto,
-  DockerPlatformNetworkDetailsDto,
-  DockerPlatformNetworkDto,
-  DockerPlatformRemovalResponseDto,
-} from '../../dto/docker-maintenance-response.dto';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
@@ -23,14 +27,14 @@ export class DockerMaintenanceNetworksController {
 
   @Get()
   @ApiOperation({ summary: 'List Docker networks visible to the platform.' })
-  @ApiOkResponse({ type: [DockerPlatformNetworkDto] })
-  listNetworks() {
+  @ApiOkResponse({ standardSchema: z.array(dockerNetworkSchema) })
+  listNetworks(): Promise<DockerNetwork[]> {
     return this.networks.listPlatformNetworks();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Read Docker network details and relationships.' })
-  @ApiOkResponse({ type: DockerPlatformNetworkDetailsDto })
+  @ApiOkResponse({ standardSchema: dockerNetworkDetailsSchema })
   getNetwork(@Param('id') id: string) {
     return this.networks.getPlatformNetworkDetails(id);
   }
@@ -40,18 +44,18 @@ export class DockerMaintenanceNetworksController {
     summary:
       "Detach a container from a Docker network. Refuses Rebroid's device and egress networks and its own services.",
   })
-  @ApiOkResponse({ type: DockerPlatformNetworkDetachResponseDto })
+  @ApiOkResponse({ standardSchema: dockerNetworkDetachSchema })
   detachContainer(
     @Param('id') id: string,
     @Param('containerId') containerId: string,
-  ) {
+  ): Promise<DockerNetworkDetach> {
     return this.networks.detachPlatformNetworkContainer(id, containerId);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Remove a Docker network by id.' })
-  @ApiOkResponse({ type: DockerPlatformRemovalResponseDto })
-  removeNetwork(@Param('id') id: string) {
+  @ApiOkResponse({ standardSchema: dockerRemovalSchema })
+  removeNetwork(@Param('id') id: string): Promise<DockerRemoval> {
     return this.networks.removePlatformNetwork(id);
   }
 }

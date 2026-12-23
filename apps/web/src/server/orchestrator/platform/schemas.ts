@@ -6,24 +6,7 @@ import type {
   ContainerImageBuildJob,
   ContainerImageBuildRecipe,
   GappsBuildPresetsResponse,
-  PlatformContainer,
-  PlatformContainerDetails,
-  PlatformContainerLog,
-  PlatformContainerStats,
-  PlatformContainerSummary,
-  PlatformImage,
-  PlatformImageApplication,
-  PlatformImageDetails,
-  PlatformImagePull,
-  PlatformInventoryImage,
-  PlatformNetwork,
-  PlatformNetworkDetails,
-  PlatformVolume,
-  PlatformVolumeDetails,
-  PlatformVolumeSize,
-  PlatformVolumeSizeCancel,
-  PlatformVolumeSizeRefresh,
-  WorkflowContainer
+  PlatformImagePull
 } from '@/shared/contracts/platform'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
@@ -31,160 +14,10 @@ const runtimeKindSchema = z.enum(['redroid', 'generic'])
 const gmsModeSchema = z.enum(['none', 'microg', 'gapps'])
 const signatureSpoofingSchema = z.enum(['not_applicable', 'external_required', 'present_unverified', 'verified'])
 
-export const platformContainerSchema = contractObject<PlatformContainer>()({
-  id: z.string(),
-  shortId: z.string(),
-  names: z.array(z.string()),
-  image: z.string(),
-  imageId: z.string(),
-  command: z.string(),
-  createdAt: z.string(),
-  state: z.string(),
-  status: z.string(),
-  labels: jsonObject,
-  managed: z.boolean(),
-  orphaned: z.boolean(),
-  applicationId: z.string().nullable(),
-  component: z.string().nullable(),
-  ports: z.array(jsonObject),
-  networks: z.array(z.string()),
-  applicationName: z.string().nullable().optional()
-})
-
-export const workflowContainerSchema = contractObject<WorkflowContainer>()({
-  id: z.string(),
-  name: z.string(),
-  image: z.string(),
-  composeProject: z.string().nullable()
-})
-
-const platformImageShape = {
-  id: z.string(),
-  shortId: z.string(),
-  repoTags: z.array(z.string()),
-  repoDigests: z.array(z.string()),
-  sizeBytes: z.number(),
-  sharedSizeBytes: z.number(),
-  virtualSizeBytes: z.number(),
-  createdAt: z.string(),
-  labels: jsonObject,
-  managed: z.boolean(),
-  containers: z.number(),
-  runtimeMetadata: jsonObject.nullable(),
-  runtimeMetadataSource: z.enum(['stored', 'labels', 'name']).nullable()
-}
-
-const platformImageSchema = contractObject<PlatformImage>()(platformImageShape)
-
-const platformImageApplicationSchema = contractObject<PlatformImageApplication>()({
-  id: z.string(),
-  name: z.string()
-})
-
-export const platformInventoryImageSchema = contractObject<PlatformInventoryImage>()({
-  ...platformImageShape,
-  applications: z.array(platformImageApplicationSchema)
-})
-
-export const platformNetworkSchema = contractObject<PlatformNetwork>()({
-  id: z.string(),
-  shortId: z.string(),
-  name: z.string(),
-  driver: z.string(),
-  scope: z.string(),
-  createdAt: z.string().nullable(),
-  internal: z.boolean(),
-  attachable: z.boolean(),
-  ingress: z.boolean(),
-  labels: jsonObject,
-  managed: z.boolean(),
-  containers: z.array(z.string()),
-  subnets: z.array(z.string()),
-  gateways: z.array(z.string())
-})
-
-const platformVolumeSizeSchema = contractObject<PlatformVolumeSize>()({
-  volumeName: z.string(),
-  bytes: z.number().nullable(),
-  measuredAt: z.string().nullable(),
-  state: z.enum(['measured', 'measuring', 'failed', 'unavailable', 'unknown']),
-  failure: z.object({ reason: z.string(), failedAt: z.string() }).nullable()
-})
-
-export const platformVolumeSchema = contractObject<PlatformVolume>()({
-  name: z.string(),
-  driver: z.string(),
-  scope: z.string(),
-  createdAt: z.string().nullable(),
-  labels: jsonObject,
-  managed: z.boolean(),
-  applicationId: z.string().nullable(),
-  profile: z.string().nullable(),
-  orphaned: z.boolean(),
-  containers: z.array(z.object({ id: z.string(), name: z.string() })),
-  size: platformVolumeSizeSchema,
-  applicationName: z.string().nullable().optional()
-})
-
-export const platformVolumeSizeRefreshSchema = contractObject<PlatformVolumeSizeRefresh>()({
-  queued: z.literal(true),
-  volumeCount: z.number()
-})
-
-export const platformVolumeSizeCancelSchema = contractObject<PlatformVolumeSizeCancel>()({
-  cancelled: z.boolean(),
-  volumeCount: z.number()
-})
-
-export const platformVolumeDetailsSchema = contractObject<PlatformVolumeDetails>()({
-  volume: platformVolumeSchema,
-  inspect: jsonObject,
-  relatedContainers: z.array(platformContainerSchema)
-})
-
-export const platformContainerDetailsSchema = contractObject<PlatformContainerDetails>()({
-  container: platformContainerSchema,
-  inspect: jsonObject,
-  relatedImage: platformImageSchema.nullable(),
-  relatedNetworks: z.array(platformNetworkSchema)
-})
-
-export const platformContainerSummarySchema = contractObject<PlatformContainerSummary>()({
-  container: jsonObject,
-  startedAt: z.string().nullable()
-})
-
-export const platformContainerLogSchema = contractObject<PlatformContainerLog>()({
-  source: z.literal('container'),
-  collectedAt: z.string(),
-  entries: z.array(jsonObject)
-})
-
-export const platformContainerStatsSchema = contractObject<PlatformContainerStats>()({
-  cpuUsagePercent: z.number(),
-  memoryUsageBytes: z.number(),
-  memoryLimitBytes: z.number().nullable(),
-  networkRxBytes: z.number(),
-  networkTxBytes: z.number(),
-  collectedAt: z.string()
-})
-
 export const platformImagePullSchema = contractObject<PlatformImagePull>()({
   id: z.string(),
   image: z.string(),
   phase: z.enum(['queued', 'contacting-registry', 'transferring-layers', 'registering', 'pulled', 'failed'])
-})
-
-export const platformImageDetailsSchema = contractObject<PlatformImageDetails>()({
-  image: platformInventoryImageSchema,
-  inspect: jsonObject,
-  relatedContainers: z.array(platformContainerSchema)
-})
-
-export const platformNetworkDetailsSchema = contractObject<PlatformNetworkDetails>()({
-  network: platformNetworkSchema,
-  inspect: jsonObject,
-  relatedContainers: z.array(platformContainerSchema)
 })
 
 export const imageBuildContextFileSchema = contractObject<ContainerImageBuildContextFile>()({
@@ -271,31 +104,6 @@ export const gappsBuildPresetsSchema = contractObject<GappsBuildPresetsResponse>
     })
   ),
   resources: jsonObject
-})
-
-export const platformStartResponseSchema = contractObject<OrchestratorApiSchemas['DockerPlatformStartResponseDto']>()({
-  id: z.string(),
-  started: z.boolean()
-})
-
-export const platformStopResponseSchema = contractObject<OrchestratorApiSchemas['DockerPlatformStopResponseDto']>()({
-  id: z.string(),
-  stopped: z.boolean()
-})
-
-export const platformRemovalResponseSchema = contractObject<
-  OrchestratorApiSchemas['DockerPlatformRemovalResponseDto']
->()({
-  id: z.string(),
-  removed: z.boolean()
-})
-
-export const platformNetworkDetachResponseSchema = contractObject<
-  OrchestratorApiSchemas['DockerPlatformNetworkDetachResponseDto']
->()({
-  networkId: z.string(),
-  containerId: z.string(),
-  detached: z.boolean()
 })
 
 export const gappsCacheClearedSchema = contractObject<{ androidVersion: string; cleared: boolean }>()({

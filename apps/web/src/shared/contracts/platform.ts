@@ -1,49 +1,45 @@
+import type {
+  DockerContainer,
+  DockerContainerDetails,
+  DockerContainerLog,
+  DockerContainerStats,
+  DockerContainerSummary,
+  DockerImage,
+  DockerImageDetails,
+  DockerInventoryImage,
+  DockerNetwork,
+  DockerNetworkDetails,
+  DockerVolume,
+  DockerVolumeDetails,
+  DockerVolumeSize
+} from '@rebroid/core/contracts/docker'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
-export type PlatformContainer = OrchestratorApiSchemas['DockerPlatformContainerDto'] & {
+export type PlatformContainer = DockerContainer & {
   applicationName?: string | null
 }
-export type PlatformContainerDetails = Omit<
-  OrchestratorApiSchemas['DockerPlatformContainerDetailsDto'],
-  'container'
-> & {
+export type PlatformContainerDetails = Omit<DockerContainerDetails, 'container'> & {
   container: PlatformContainer
 }
-/** A container that workflows can run on. */
-export type WorkflowContainer = OrchestratorApiSchemas['WorkflowContainerDto']
-export type PlatformContainerLog = OrchestratorApiSchemas['DockerPlatformContainerLogDto']
-export type PlatformContainerSummary = OrchestratorApiSchemas['DockerPlatformContainerSummaryDto']
-export type PlatformContainerStats = OrchestratorApiSchemas['DockerPlatformContainerStatsDto']
+export type PlatformContainerLog = DockerContainerLog
+export type PlatformContainerSummary = DockerContainerSummary
+export type PlatformContainerStats = DockerContainerStats
 export type PlatformImagePull = OrchestratorApiSchemas['ContainerImagePullJobDto']
-export type PlatformImage = OrchestratorApiSchemas['DockerPlatformImageDto']
-/** A device configured to run an image, whether or not its container exists. */
-export type PlatformImageApplication = OrchestratorApiSchemas['DockerPlatformImageApplicationDto']
+export type PlatformImage = DockerImage
 /** An image in the Docker inventory, with the devices configured to run it. */
-export type PlatformInventoryImage = OrchestratorApiSchemas['DockerPlatformInventoryImageDto']
-export type PlatformImageDetails = Omit<
-  OrchestratorApiSchemas['DockerPlatformImageDetailsDto'],
-  'image' | 'relatedContainers'
-> & {
-  image: PlatformInventoryImage
+export type PlatformInventoryImage = DockerInventoryImage
+export type PlatformImageDetails = Omit<DockerImageDetails, 'relatedContainers'> & {
   relatedContainers: PlatformContainer[]
 }
-export type PlatformNetwork = OrchestratorApiSchemas['DockerPlatformNetworkDto']
-export type PlatformNetworkDetails = Omit<
-  OrchestratorApiSchemas['DockerPlatformNetworkDetailsDto'],
-  'relatedContainers'
-> & {
+export type PlatformNetwork = DockerNetwork
+export type PlatformNetworkDetails = Omit<DockerNetworkDetails, 'relatedContainers'> & {
   relatedContainers: PlatformContainer[]
 }
-export type PlatformVolumeSize = OrchestratorApiSchemas['DockerVolumeSizeEstimateDto']
-export type PlatformVolume = OrchestratorApiSchemas['DockerPlatformVolumeDto'] & {
+export type PlatformVolumeSize = DockerVolumeSize
+export type PlatformVolume = DockerVolume & {
   applicationName?: string | null
 }
-export type PlatformVolumeSizeRefresh = OrchestratorApiSchemas['DockerVolumeSizeRefreshResponseDto']
-export type PlatformVolumeSizeCancel = OrchestratorApiSchemas['DockerVolumeSizeCancelResponseDto']
-export type PlatformVolumeDetails = Omit<
-  OrchestratorApiSchemas['DockerPlatformVolumeDetailsDto'],
-  'volume' | 'relatedContainers'
-> & {
+export type PlatformVolumeDetails = Omit<DockerVolumeDetails, 'volume' | 'relatedContainers'> & {
   volume: PlatformVolume
   relatedContainers: PlatformContainer[]
 }

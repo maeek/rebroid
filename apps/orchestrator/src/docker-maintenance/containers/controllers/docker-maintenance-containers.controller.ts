@@ -9,19 +9,27 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  dockerContainerDetailsSchema,
+  dockerContainerLogSchema,
+  dockerContainerSchema,
+  dockerContainerStartSchema,
+  dockerContainerStatsSchema,
+  dockerContainerStopSchema,
+  dockerContainerSummarySchema,
+  dockerRemovalSchema,
+  type DockerContainer,
+  type DockerContainerLog,
+  type DockerContainerStart,
+  type DockerContainerStats,
+  type DockerContainerStop,
+  type DockerContainerSummary,
+  type DockerRemoval,
+} from '@rebroid/core/contracts/docker';
+import { z } from 'zod';
+import {
   DOCKER_PLATFORM_CONTAINERS,
   type DockerPlatformContainersPort,
 } from '../../../docker/contracts/docker-platform-containers.port';
-import {
-  DockerPlatformContainerDetailsDto,
-  DockerPlatformContainerDto,
-  DockerPlatformContainerLogDto,
-  DockerPlatformContainerStatsDto,
-  DockerPlatformContainerSummaryDto,
-  DockerPlatformRemovalResponseDto,
-  DockerPlatformStartResponseDto,
-  DockerPlatformStopResponseDto,
-} from '../../dto/docker-maintenance-response.dto';
 import {
   parsePlatformLogTail,
   parsePlatformLogWindow,
@@ -43,14 +51,14 @@ export class DockerMaintenanceContainersController {
 
   @Get()
   @ApiOperation({ summary: 'List Docker containers visible to the platform.' })
-  @ApiOkResponse({ type: [DockerPlatformContainerDto] })
-  async listContainers() {
+  @ApiOkResponse({ standardSchema: z.array(dockerContainerSchema) })
+  async listContainers(): Promise<DockerContainer[]> {
     return this.queries.listContainers();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Read Docker container details and relationships.' })
-  @ApiOkResponse({ type: DockerPlatformContainerDetailsDto })
+  @ApiOkResponse({ standardSchema: dockerContainerDetailsSchema })
   async getContainer(@Param('id') id: string) {
     return this.queries.getContainer(id);
   }
@@ -59,8 +67,10 @@ export class DockerMaintenanceContainersController {
   @ApiOperation({
     summary: 'Read a Docker container summary for logs and terminal views.',
   })
-  @ApiOkResponse({ type: DockerPlatformContainerSummaryDto })
-  getContainerSummary(@Param('id') id: string) {
+  @ApiOkResponse({ standardSchema: dockerContainerSummarySchema })
+  getContainerSummary(
+    @Param('id') id: string,
+  ): Promise<DockerContainerSummary> {
     return this.queries.getContainerSummary(id);
   }
 
@@ -68,12 +78,12 @@ export class DockerMaintenanceContainersController {
   @ApiOperation({
     summary: 'Read recent Docker logs for a platform container.',
   })
-  @ApiOkResponse({ type: DockerPlatformContainerLogDto })
+  @ApiOkResponse({ standardSchema: dockerContainerLogSchema })
   getContainerLogs(
     @Param('id') id: string,
     @Query('tail') tail?: string,
     @Query('sinceSeconds') sinceSeconds?: string,
-  ) {
+  ): Promise<DockerContainerLog> {
     return this.containers.getPlatformContainerLogs(
       id,
       parsePlatformLogTail(tail),
@@ -83,8 +93,8 @@ export class DockerMaintenanceContainersController {
 
   @Get(':id/stats')
   @ApiOperation({ summary: 'Read live Docker stats for a platform container.' })
-  @ApiOkResponse({ type: DockerPlatformContainerStatsDto })
-  getContainerStats(@Param('id') id: string) {
+  @ApiOkResponse({ standardSchema: dockerContainerStatsSchema })
+  getContainerStats(@Param('id') id: string): Promise<DockerContainerStats> {
     return this.containers.getPlatformContainerStats(id);
   }
 
@@ -93,22 +103,25 @@ export class DockerMaintenanceContainersController {
     summary:
       'Start a stopped platform Docker container. Device runtimes start from their device.',
   })
-  @ApiOkResponse({ type: DockerPlatformStartResponseDto })
-  startContainer(@Param('id') id: string) {
+  @ApiOkResponse({ standardSchema: dockerContainerStartSchema })
+  startContainer(@Param('id') id: string): Promise<DockerContainerStart> {
     return this.commands.start(id);
   }
 
   @Post(':id/stop')
   @ApiOperation({ summary: 'Stop a Docker container.' })
-  @ApiOkResponse({ type: DockerPlatformStopResponseDto })
-  stopContainer(@Param('id') id: string) {
+  @ApiOkResponse({ standardSchema: dockerContainerStopSchema })
+  stopContainer(@Param('id') id: string): Promise<DockerContainerStop> {
     return this.commands.stop(id);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Remove a Docker container.' })
-  @ApiOkResponse({ type: DockerPlatformRemovalResponseDto })
-  removeContainer(@Param('id') id: string, @Query('force') force?: string) {
+  @ApiOkResponse({ standardSchema: dockerRemovalSchema })
+  removeContainer(
+    @Param('id') id: string,
+    @Query('force') force?: string,
+  ): Promise<DockerRemoval> {
     return this.commands.remove(id, force === 'true');
   }
 }
