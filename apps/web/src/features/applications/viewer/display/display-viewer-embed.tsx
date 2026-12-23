@@ -3,7 +3,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/core/android/redroid-runtime'
-import { IconLoader2, IconPictureInPicture } from '@tabler/icons-react'
+import { IconPictureInPicture } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ViewerActionBar } from '@/features/applications/viewer/components/viewer-action-bar'
@@ -183,9 +183,7 @@ const EmbeddedViewerFallback = ({
               placeholder={{
                 title: t('opening'),
                 description: loadingDescription,
-                toneClassName: 'text-primary',
-                Icon: IconLoader2,
-                showSpinner: true,
+                mood: 'tuning',
                 showProgress: false
               }}
             />

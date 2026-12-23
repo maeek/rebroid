@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { IconDeviceDesktopOff } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { DiffuseTransition } from '@/components/ui/diffuse-transition'
 import { Notice } from '@/components/ui/notice'
 import { useRouteSection } from '@/hooks/use-route-section'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
@@ -29,7 +30,7 @@ import { useShellUser } from '@/shared/model/shell-user-context'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { usePinnedConsole } from '@/shared/ui/console-player/pinned-console-context'
-import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
+import { hostNoticeKind, HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
@@ -237,6 +238,10 @@ export const MachineFrame = ({
     ))
   )
 
+  const warned = isAdmin && Boolean(machine.warning)
+  const hostNotice = hostNoticeKind(host)
+  const notices = [hostNotice && `${hostNotice}-${host.state}`, warned && 'warning', stuck && 'stuck'].filter(Boolean)
+
   const frame: MachineFrameState = {
     detail,
     machine,
@@ -283,31 +288,38 @@ export const MachineFrame = ({
           </>
         }
       >
-        <HostReadStatusNotices hosts={[host]} />
-        {isAdmin && machine.warning ? (
-          <Notice
-            tone='warning'
-            title={tAdmin('machines.grid.warningLabel')}
-            description={tAdmin('machines.grid.warningMessage', { message: machine.warning.message })}
-          />
-        ) : null}
-        {stuck ? (
-          <Notice
-            tone='warning'
-            title={t('shutdownStuck.title')}
-            description={t('shutdownStuck.description')}
-            actions={
-              <Button
-                size='sm'
-                variant='secondary'
-                disabled={runner.blocks(machine, 'force-off')}
-                onClick={() => setConfirming('force-off')}
-              >
-                {actionLabel('force-off')}
-              </Button>
-            }
-          />
-        ) : null}
+        <DiffuseTransition
+          state={notices.join(' ') || null}
+          gap='1.5rem'
+        >
+          <div className='grid gap-6'>
+            <HostReadStatusNotices hosts={[host]} />
+            {isAdmin && machine.warning ? (
+              <Notice
+                tone='warning'
+                title={tAdmin('machines.grid.warningLabel')}
+                description={tAdmin('machines.grid.warningMessage', { message: machine.warning.message })}
+              />
+            ) : null}
+            {stuck ? (
+              <Notice
+                tone='warning'
+                title={t('shutdownStuck.title')}
+                description={t('shutdownStuck.description')}
+                actions={
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    disabled={runner.blocks(machine, 'force-off')}
+                    onClick={() => setConfirming('force-off')}
+                  >
+                    {actionLabel('force-off')}
+                  </Button>
+                }
+              />
+            ) : null}
+          </div>
+        </DiffuseTransition>
         {missing?.description && (view === 'overview' || view === 'console') ? (
           <Notice
             className='max-lg:hidden'

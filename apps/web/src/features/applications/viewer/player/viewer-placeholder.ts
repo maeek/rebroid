@@ -1,15 +1,12 @@
-import type { ComponentType } from 'react'
-import { IconAlertTriangle, IconLoader2, IconPlayerPlay } from '@tabler/icons-react'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { useApplicationFailureText } from '@/features/applications/model/application-failure'
 import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
+import type { SignalMood } from '@/shared/ui/screen-stage/signal-mood'
 
 export type ViewerPlaceholder = {
   title: string
   description: string
-  toneClassName: string
-  Icon: ComponentType<{ className?: string }>
-  showSpinner: boolean
+  mood: SignalMood
   showProgress: boolean
 }
 
@@ -20,50 +17,39 @@ type PlaceholderKey = 'fallback' | 'error' | 'provisioning' | 'removing' | 'stop
 /** Copy comes from `viewer.player.placeholder.<key>`. */
 type ViewerPlaceholderRule = {
   key: PlaceholderKey
-  toneClassName: string
-  Icon: ViewerPlaceholder['Icon']
-  showSpinner?: boolean
+  mood: SignalMood
   showProgress?: (app: AppDefinition) => boolean
 }
 
 const fallbackPlaceholder: ViewerPlaceholderRule = {
   key: 'fallback',
-  toneClassName: 'text-foreground-muted',
-  Icon: IconAlertTriangle
+  mood: 'adrift'
 }
 
 const statusPlaceholders: Partial<Record<AppDefinition['status'], ViewerPlaceholderRule>> = {
   error: {
     key: 'error',
-    toneClassName: 'text-danger',
-    Icon: IconAlertTriangle
+    mood: 'lost'
   },
   provisioning: {
     key: 'provisioning',
-    toneClassName: 'text-primary',
-    Icon: IconLoader2,
-    showSpinner: true,
+    mood: 'tuning',
     showProgress: app => app.lifecycleStage === 'image_pulling'
   },
   removing: {
     key: 'removing',
-    toneClassName: 'text-primary',
-    Icon: IconLoader2,
-    showSpinner: true
+    mood: 'tuning'
   },
   stopped: {
     key: 'stopped',
-    toneClassName: 'text-foreground-muted',
-    Icon: IconPlayerPlay
+    mood: 'asleep'
   }
 }
 
 const unloadedPlaceholder = (t: PlaceholderTranslator): ViewerPlaceholder => ({
   title: t('loading.title'),
   description: t('loading.description'),
-  toneClassName: 'text-foreground-muted',
-  Icon: IconPlayerPlay,
-  showSpinner: false,
+  mood: 'tuning',
   showProgress: false
 })
 
@@ -85,9 +71,7 @@ export const getViewerPlaceholder = (
     return {
       title: failure.title,
       description: failure.description,
-      toneClassName: rule.toneClassName,
-      Icon: rule.Icon,
-      showSpinner: false,
+      mood: rule.mood,
       showProgress: false
     }
   }
@@ -96,9 +80,7 @@ export const getViewerPlaceholder = (
     // The orchestrator's own status copy, when it sent some, is shown as received.
     title: app.statusDetail?.title ?? t(`${rule.key}.title`),
     description: app.statusDetail?.description ?? app.statusMessage ?? t(`${rule.key}.description`),
-    toneClassName: rule.toneClassName,
-    Icon: rule.Icon,
-    showSpinner: rule.showSpinner ?? false,
+    mood: rule.mood,
     showProgress: getPlaceholderProgress(app, rule)
   }
 }

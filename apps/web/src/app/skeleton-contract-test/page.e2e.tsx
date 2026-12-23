@@ -126,6 +126,7 @@ import { ResourceNavigationPreview } from '@/shared/testing/resource-navigation-
 import { SearchMenuLogPreview } from '@/shared/testing/search-menu-log-preview'
 import { BackupsPreview } from './backups-preview'
 import { ConsolePlayerPreview } from './console-player-preview'
+import { DeviceStagePreview } from './device-stage-preview'
 import { InteractionPolishPreview } from './interaction-polish-preview'
 import {
   AppActivityPreview,
@@ -161,7 +162,10 @@ const consolePreviewStates = [
   'stopped',
   'setup',
   'idle',
-  'revoked'
+  'revoked',
+  'boot',
+  'drop',
+  'failed'
 ] as const
 
 const consolePreviewState = (value: string | undefined) =>
@@ -182,6 +186,7 @@ export default async function SkeletonContractPage({
     state?: string
     abilities?: string
     host?: string
+    icon?: string
   }>
 }) {
   if (process.env.ENABLE_SKELETON_CONTRACT_ROUTE !== '1') notFound()
@@ -232,6 +237,7 @@ export default async function SkeletonContractPage({
     return (
       <ConsolePlayerPreview
         state={consolePreviewState(params.view)}
+        icon={params.icon}
         fullPage={display === 'full'}
       />
     )
@@ -830,6 +836,12 @@ export default async function SkeletonContractPage({
           unowned={params.state === 'unowned'}
           loading={editor === 'vm-machine-loading'}
         />
+      </ConsoleShellPreview>
+    )
+  if (editor === 'device-stage')
+    return (
+      <ConsoleShellPreview>
+        <DeviceStagePreview view={params.view} />
       </ConsoleShellPreview>
     )
   if (editor === 'vm-mini-player') return <VmMiniPlayerPreview abilities={params.abilities} />

@@ -17,6 +17,7 @@ import { MobileDeviceActionSlot, MobileDeviceViewerButton } from '@/shared/ui/de
 import { MachineDocumentIdentity } from '@/shared/ui/machine-icon/machine-document-identity'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
+import { ScreenMorph } from '@/shared/ui/screen-morph'
 import { MachineViewNavigation } from './machine-view-navigation'
 
 export type MachineIdentity = {
@@ -128,7 +129,8 @@ export const MachineLayout = ({
   viewerOnDesktop,
   children,
   initialPane = 'section',
-  loading = false
+  loading = false,
+  screen
 }: {
   identity?: MachineIdentity
   actions?: ReactNode
@@ -140,6 +142,8 @@ export const MachineLayout = ({
   children: ReactNode
   initialPane?: 'device' | 'section'
   loading?: boolean
+  /** The machine whose page loads, before its identity is known. */
+  screen?: { hostId: string; uuid: string }
 }) => {
   const t = useTranslations('virtualMachines.machine.layout')
   const tViews = useTranslations('virtualMachines.machine.views')
@@ -176,7 +180,11 @@ export const MachineLayout = ({
             }
           : undefined
       }
-      viewer={<div className='w-full min-w-0'>{viewer}</div>}
+      viewer={
+        <ScreenMorph machine={screen ?? identity ?? null}>
+          <div className='w-full min-w-0'>{viewer}</div>
+        </ScreenMorph>
+      }
     >
       {identity ? (
         <MachineDocumentIdentity

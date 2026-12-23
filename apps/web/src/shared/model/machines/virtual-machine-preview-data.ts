@@ -38,6 +38,8 @@ export const inventoryPreviewVirtualMachines: VirtualMachineList = {
   hosts: [previewHost('local'), previewHost('lab-2', { state: 'unreachable', stale: true })],
   machines: [
     previewMachine(1, {
+      // The machine the page previews open, so its tile and its page are one machine.
+      uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
       name: 'ci-runner-01',
       displayName: 'Build server',
       icon: 'ubuntu',

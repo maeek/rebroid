@@ -44,6 +44,10 @@ export const consoleClosureOf = (reason: string): ConsoleClosure => (isCloseReas
 /** Whether the closed state offers Reconnect: a revoked or denied console stays closed until the page reloads. */
 export const closureOffersReconnect = (closure: ConsoleClosure) => closure !== 'revoked' && closure !== 'denied'
 
+/** Whether a failed mint says the account may not see this console, or no longer. */
+export const isAccessRefusal = (error: unknown) =>
+  error instanceof ActionResultError && (error.failure.status === 401 || error.failure.status === 403)
+
 /** Closures that say nothing against a new session, so the player opens one by itself. */
 const passingClosures: readonly ConsoleClosure[] = ['lost', 'closed', 'upstream_failed', 'slow_client', 'unverified']
 
