@@ -1,5 +1,9 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { containerCommandUses } from '@rebroid/core/automation/command-registry';
+import {
+  commandTimeoutMessage,
+  containerFailures,
+} from '@rebroid/core/automation/container-failures';
 import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
 import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
 import type { ContainerCommandsPort } from '../../docker/contracts/container-commands.port';
@@ -38,7 +42,6 @@ import {
 import {
   containerOperationFailure,
   containerRefusal,
-  containerReplaced,
 } from './container-failure';
 import { waitForContainerState } from './container-state-wait';
 
@@ -89,7 +92,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
     this.assertFeatureOn();
     const { id } = await this.containers.find(name).catch(rethrowRefusal);
     if (pickedId && pickedId !== id)
-      throw new ConflictException(containerReplaced);
+      throw new ConflictException(containerFailures.replaced);
     return {
       targetKind: this.kind,
       targetHostId: containerEngineHostId,
@@ -124,7 +127,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
     const { canUseInternet, defaultAiCapabilities } = await authorize(signal);
     await authorization.assertWebhookGrant();
     assertHeld(signal);
-    if (!id) throw new ConflictException(containerReplaced);
+    if (!id) throw new ConflictException(containerFailures.replaced);
     const { removedWhenOff } = await this.containers
       .read({ id, name }, signal)
       .catch(rethrowRefusal);
@@ -305,9 +308,7 @@ const rethrowRefusal = (error: unknown): never => {
 
 const commandFailure = (error: unknown, timeoutMs: number) =>
   error instanceof WorkloadContainerError && error.reason === 'timeout'
-    ? new TargetOperationError(
-        `The command timed out after ${timeoutMs / 1_000} s. It may still be running in the container.`,
-        'uncertain',
-        { cause: error },
-      )
+    ? new TargetOperationError(commandTimeoutMessage(timeoutMs), 'uncertain', {
+        cause: error,
+      })
     : containerOperationFailure('The command', error);

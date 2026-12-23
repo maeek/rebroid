@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import { containerCommandUses } from '@rebroid/core/automation/command-registry'
 import { IconFileText, IconListCheck, IconListDetails, IconPlayerStop } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -9,9 +10,9 @@ import { Notice } from '@/components/ui/notice'
 import { TabsList, TabsPanel, TabsRoot, TabsTrigger } from '@/components/ui/tabs'
 import { useWorkflowStepLabel } from '@/i18n/catalog'
 import { useFormatters } from '@/lib/use-formatters'
-import { workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
 import { AutomationRunEventsPanel } from '@/shared/ui/automation/automation-run-live-events'
 import { useRunAuthorizationFailure } from '@/shared/ui/automation/use-run-authorization-failure'
+import { useRunFailureText } from '@/shared/ui/automation/use-run-failure-text'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
@@ -21,9 +22,23 @@ import type { AutomationRun } from '@/shared/contracts/automation'
 
 type TraceTranslator = ReturnType<typeof useTranslations<'automationRuns.trace'>>
 
+const targetIdLabels = {
+  managed: 'targetDeviceId',
+  external: 'targetDeviceId',
+  'virtual-machine': 'targetMachineId',
+  container: 'targetContainer'
+} as const satisfies Record<AutomationRun['targetKind'], string>
+
 /** The trigger of a run, or the draft label when it tested unsaved editor changes. */
 const runSourceLabel = (t: TraceTranslator, run: { trigger: string; draft?: boolean }) =>
   run.draft ? t('draftTrigger') : t('trigger', { trigger: run.trigger })
+
+/** Whether the last step of a run is a command that has no result: Rebroid stopped waiting, the command did not stop. */
+const leftCommandRunning = ({ events, hasLoadedEvents }: ReturnType<typeof useWorkflowRunUpdates>['feed']) => {
+  if (!hasLoadedEvents) return false
+  const step = events.findLast(({ type }) => type.startsWith('step.'))
+  return step?.type === 'step.started' && step.data.uses === containerCommandUses
+}
 
 const runDuration = (format: ReturnType<typeof useFormatters>, start: string | null, end: string | null) => {
   const ms = elapsedMs(start, end)
@@ -41,11 +56,18 @@ export function AutomationRunTrace({
 }) {
   const t = useTranslations('automationRuns.trace')
   const stepLabel = useWorkflowStepLabel()
+  const failureText = useRunFailureText()
   const format = useFormatters()
   const [tab, setTab] = useState('summary')
   const [ocrStep, setOcrStep] = useState<{ stepId: string; path?: string | null }>()
   const [jumpToFailure, setJumpToFailure] = useState(false)
-  const { feed, active, stopping, stop, stopError } = useWorkflowRunUpdates(run, tab === 'events', refresh)
+  // Events are the only record of a step that a run left without a result.
+  const mayHaveLeftCommand = run.targetKind === 'container' && (run.status === 'canceled' || run.status === 'failed')
+  const { feed, active, stopping, stop, stopError } = useWorkflowRunUpdates(
+    run,
+    tab === 'events' || mayHaveLeftCommand,
+    refresh
+  )
   const failureIndex = run.stepResults.findIndex(step => step.status === 'failed')
   const failedStep = run.stepResults[failureIndex]
   const authorizationFailure = useRunAuthorizationFailure(run.failureCode, run.targetKind)
@@ -116,13 +138,13 @@ export function AutomationRunTrace({
             streamError={feed.streamError}
           />
         ) : null}
+        {mayHaveLeftCommand && leftCommandRunning(feed) ? <Notice tone='warning'>{t('commandMayRun')}</Notice> : null}
         {run.status === 'failed' ? (
           <Notice
             tone='danger'
             title={authorizationFailure?.title ?? t('failed')}
             description={
-              authorizationFailure?.description ??
-              workflowRunFailureMessage(failedStep?.error ?? run.error, run.startedAt)
+              authorizationFailure?.description ?? failureText(failedStep?.error ?? run.error, run.startedAt)
             }
             actions={
               failedStep ? (
@@ -161,10 +183,19 @@ export function AutomationRunTrace({
             ...(showTargetId
               ? [
                   {
-                    label:
-                      run.targetKind === 'virtual-machine' ? t('fields.targetMachineId') : t('fields.targetDeviceId'),
+                    label: t(`fields.${targetIdLabels[run.targetKind]}`),
                     value: run.targetDeviceId,
                     copyValue: run.targetDeviceId,
+                    code: true
+                  }
+                ]
+              : []),
+            ...(run.targetContainerId
+              ? [
+                  {
+                    label: t('fields.targetContainerId'),
+                    value: run.targetContainerId,
+                    copyValue: run.targetContainerId,
                     code: true
                   }
                 ]

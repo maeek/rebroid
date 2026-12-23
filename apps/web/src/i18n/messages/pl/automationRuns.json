@@ -22,7 +22,19 @@
     "ocrEvents": "Zdarzenia OCR",
     "emptyTitle": "Brak zarejestrowanych kroków",
     "emptyDescription": "Zarejestrowana aktywność wykonania pojawia się w zakładce Zdarzenia.",
-    "gridLabel": "Kroki przepływu"
+    "gridLabel": "Kroki przepływu",
+    "commandOutput": {
+      "open": "Pokaż wynik",
+      "openFor": "Pokaż wynik kroku {step}",
+      "title": "Wynik polecenia",
+      "exitCode": "Kod wyjścia: {code}",
+      "stdout": "Standardowe wyjście",
+      "stderr": "Wyjście błędów",
+      "format": "tekst",
+      "empty": "Polecenie nic nie wypisało.",
+      "truncated": "Pominięto starszą część wyniku.",
+      "notText": "Wynik nie jest tekstem i nie jest wyświetlany."
+    }
   },
   "trace": {
     "tabsLabel": "Szczegóły uruchomienia",
@@ -37,6 +49,7 @@
     "failed": "Uruchomienie przepływu nie powiodło się",
     "viewFailedStep": "Pokaż nieudany krok",
     "failedStep": "Nieudany krok {number, number, ::group-off} · {label}",
+    "commandMayRun": "Rebroid przestał czekać. Polecenie może nadal działać w kontenerze.",
     "fields": {
       "runId": "ID uruchomienia",
       "requestId": "ID żądania",

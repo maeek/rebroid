@@ -290,7 +290,8 @@
   "runFailure": {
     "machineDenied": "Workflow access was denied",
     "machineDeniedDescription": "The workflow may not use this virtual machine or one of its commands. The virtual machine and the workflow must have the same owner.",
-    "containerDeniedDescription": "Only administrators can run workflows on Docker containers."
+    "containerDeniedDescription": "Only administrators can run workflows on Docker containers.",
+    "container": "{reason, select, lost {There is no container with this name.} protected {This container belongs to Rebroid, so workflows cannot use it.} unidentified {Rebroid cannot tell which containers are its own, so workflows cannot use containers.} engineAway {The container engine does not answer.} dockerOff {Docker is turned off or not available, so containers cannot run workflows.} replaced {The container was recreated or renamed after it was chosen.} hostAccess {Commands cannot run in this container because it has access to the host or to Rebroid’s data.} paused {The container is paused.} notRunning {The container is not running.} tooMany {Too many container commands are running.} exitCode {The command ended with exit code {value, number, ::group-off}.} timeout {The command timed out after {value, number} s. It may still be running in the container.} other {The answer of the container engine was lost, so the change may have run. Rebroid does not repeat it.}}"
   },
   "runEvents": {
     "toolStarted": "Using {tool}",

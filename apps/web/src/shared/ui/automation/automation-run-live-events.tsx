@@ -7,13 +7,13 @@ import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/u
 import { Notice } from '@/components/ui/notice'
 import { cn } from '@/lib/utils'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
-import { workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
 import { WorkflowOcrExchangeDetails } from '@/shared/ui/automation/workflow-ocr-exchange-details'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { JsonViewer } from '@/shared/ui/json-viewer'
 import { StateView } from '@/shared/ui/state-view'
 import { VirtualCardGrid, virtualCardGridThreshold } from '@/shared/ui/virtual-card-grid'
 import { useRunAuthorizationFailure } from './use-run-authorization-failure'
+import { useRunFailureText } from './use-run-failure-text'
 import type { useAutomationRunEvents } from './use-automation-run-events'
 import type { AutomationRun, AutomationRunEvent } from '@/shared/contracts/automation'
 
@@ -84,11 +84,14 @@ const ExpandableRunEvent = ({
   onToggle: (id: string, open: boolean) => void
 }) => {
   const t = useTranslations('sharedUi.runEvents')
+  const failureText = useRunFailureText()
   const failed = event.type === 'run.failed'
   const authorizationFailure = useRunAuthorizationFailure(failed ? event.data.code : undefined, run.targetKind)
   const label =
     authorizationFailure?.title ??
-    (failed ? workflowRunFailureMessage(event.message, run.startedAt) : eventLabel(t, event))
+    (failed || (event.type === 'step.failed' && event.message)
+      ? failureText(event.message, run.startedAt)
+      : eventLabel(t, event))
   return (
     <Disclosure
       className='group border-b border-surface-border/50'

@@ -22,7 +22,19 @@
     "ocrEvents": "OCR events",
     "emptyTitle": "No recorded steps",
     "emptyDescription": "Any recorded execution activity appears under Events.",
-    "gridLabel": "Workflow steps"
+    "gridLabel": "Workflow steps",
+    "commandOutput": {
+      "open": "Show output",
+      "openFor": "Show output of {step}",
+      "title": "Command output",
+      "exitCode": "Exit code: {code}",
+      "stdout": "Standard output",
+      "stderr": "Error output",
+      "format": "text",
+      "empty": "The command printed nothing.",
+      "truncated": "Older output was left out.",
+      "notText": "The output is not text and is not shown."
+    }
   },
   "trace": {
     "tabsLabel": "Run details",
@@ -37,6 +49,7 @@
     "failed": "Workflow run failed",
     "viewFailedStep": "View failed step",
     "failedStep": "Failed step {number, number, ::group-off} · {label}",
+    "commandMayRun": "Rebroid stopped waiting. The command may still be running in the container.",
     "fields": {
       "runId": "Run ID",
       "requestId": "Request ID",

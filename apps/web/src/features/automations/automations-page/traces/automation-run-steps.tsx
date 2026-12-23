@@ -1,14 +1,16 @@
 import { useCallback, useMemo, useState } from 'react'
+import { containerCommandUses } from '@rebroid/core/automation/command-registry'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { useWorkflowStepLabel } from '@/i18n/catalog'
 import { useFormatters } from '@/lib/use-formatters'
-import { workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
+import { useRunFailureText } from '@/shared/ui/automation/use-run-failure-text'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { StateView } from '@/shared/ui/state-view'
+import { CommandOutputDialog } from './command-output-dialog'
 import type { AutomationStepResult } from '@/shared/contracts/automation'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -62,6 +64,7 @@ export const AutomationRunSteps = ({
 }) => {
   const t = useTranslations('automationRuns.steps')
   const stepLabel = useWorkflowStepLabel()
+  const failureText = useRunFailureText()
   const format = useFormatters()
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set())
   const setIdentifiersOpen = useCallback((index: number, open: boolean) => {
@@ -120,8 +123,9 @@ export const AutomationRunSteps = ({
               />
             </Disclosure>
             {step.error ? (
-              <p className='mt-1 [overflow-wrap:anywhere]'>{workflowRunFailureMessage(step.error, step.startedAt)}</p>
+              <p className='mt-1 [overflow-wrap:anywhere]'>{failureText(step.error, step.startedAt)}</p>
             ) : null}
+            {step.uses === containerCommandUses ? <CommandOutputDialog step={step} /> : null}
             {ocrStepCommands.has(step.uses) ? (
               <Button
                 variant='ghost'
@@ -161,7 +165,7 @@ export const AutomationRunSteps = ({
         }
       }
     ],
-    [format, onShowOcrEvents, setIdentifiersOpen, stepLabel, t]
+    [failureText, format, onShowOcrEvents, setIdentifiersOpen, stepLabel, t]
   )
   if (!rows.length) {
     return (

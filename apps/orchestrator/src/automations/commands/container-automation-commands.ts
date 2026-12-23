@@ -1,4 +1,5 @@
 import { containerCommandUses } from '@rebroid/core/automation/command-registry';
+import { commandExitMessage } from '@rebroid/core/automation/container-failures';
 import { z } from 'zod';
 import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import {
@@ -101,11 +102,11 @@ export const createContainerAutomationCommands =
         const data = { ...output };
         if (output.exitCode !== 0)
           throw new TargetOperationError(
-            `The command ended with exit code ${output.exitCode}.`,
+            commandExitMessage(output.exitCode),
             'failed',
             { data },
           );
-        return { summary: 'The command ended with exit code 0.', data };
+        return { summary: commandExitMessage(0), data };
       },
     }),
   ];

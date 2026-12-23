@@ -3,7 +3,10 @@ import {
   HttpException,
   NotFoundException,
 } from '@nestjs/common';
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
+import {
+  containerChangeUncertain,
+  containerFailures,
+} from '@rebroid/core/automation/container-failures';
 import {
   WorkloadContainerError,
   type WorkloadContainerFailure,
@@ -13,9 +16,6 @@ import {
   type TargetFailureOutcome,
 } from '../../workflow-targets/contracts/machine-ports';
 
-export const containerReplaced =
-  'The container was recreated or renamed after it was chosen.';
-
 /** Failures that say the same whatever was asked of the container. */
 const fixed: Partial<
   Record<
@@ -23,28 +23,28 @@ const fixed: Partial<
     { text: string; outcome: TargetFailureOutcome }
   >
 > = {
-  'not-found': { text: machineUnavailable.containerLost, outcome: 'not_found' },
-  replaced: { text: containerReplaced, outcome: 'not_found' },
+  'not-found': { text: containerFailures.lost, outcome: 'not_found' },
+  replaced: { text: containerFailures.replaced, outcome: 'not_found' },
   protected: {
-    text: machineUnavailable.containerProtected,
+    text: containerFailures.protected,
     outcome: 'unsupported',
   },
   unidentified: {
-    text: machineUnavailable.containersUnidentified,
+    text: containerFailures.unidentified,
     outcome: 'failed',
   },
   'host-access': {
-    text: "Commands cannot run in this container because it has access to the host or to Rebroid's data.",
+    text: containerFailures.hostAccess,
     outcome: 'unsupported',
   },
-  paused: { text: 'The container is paused.', outcome: 'failed' },
-  'not-running': { text: 'The container is not running.', outcome: 'failed' },
+  paused: { text: containerFailures.paused, outcome: 'failed' },
+  'not-running': { text: containerFailures.notRunning, outcome: 'failed' },
   'too-many': {
-    text: 'Too many container commands are running.',
+    text: containerFailures.tooMany,
     outcome: 'failed',
   },
   'engine-away': {
-    text: machineUnavailable.containerEngineAway,
+    text: containerFailures.engineAway,
     outcome: 'failed',
   },
 };
@@ -79,7 +79,7 @@ export const containerOperationFailure = (
   if (!(error instanceof WorkloadContainerError)) return error;
   if (error.reason === 'uncertain')
     return new TargetOperationError(
-      `${subject} may have run: the answer of the container engine was lost. Rebroid does not repeat it.`,
+      containerChangeUncertain(subject),
       'uncertain',
       { cause: error },
     );
