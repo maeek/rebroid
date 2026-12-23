@@ -45,7 +45,7 @@ export const runContainerCommand = async (
         ? new WorkloadContainerError('engine-away', { cause: error })
         : commandFailure(failure);
     });
-  assertAllowed();
+  await assertAllowed(signal);
   onSent?.();
 
   const limit = AbortSignal.timeout(timeoutMs);

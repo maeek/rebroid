@@ -1,3 +1,4 @@
+import type { DockerMutation } from '../../contracts/docker-operation-options';
 import type { DockerNetworkAttachmentTimings } from '../../contracts/docker-network-runtime.port';
 import { OperationDeadline } from '../../../common/operation-deadline';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
@@ -63,9 +64,9 @@ describe('DockerNetworkRuntimeService', () => {
     jest.useFakeTimers();
     try {
       const engine = createEngine();
-      engine.mutate = async <T>(operation: () => Promise<T>) => {
+      engine.mutate = async <T>(operation: DockerMutation<T>) => {
         await new Promise((resolve) => setTimeout(resolve, 200));
-        return operation();
+        return operation(() => undefined);
       };
       const connect = jest.fn(
         () => new Promise((resolve) => setTimeout(resolve, 700)),
@@ -142,10 +143,10 @@ describe('DockerNetworkRuntimeService', () => {
           networkConnectMs: 0,
           networkConvergenceMs: 0,
         };
-        engine.mutate = async <T>(operation: () => Promise<T>) => {
+        engine.mutate = async <T>(operation: DockerMutation<T>) => {
           await new Promise((resolve) => setTimeout(resolve, 200));
           if (!dispatchCallback) deadline.throwIfExpired();
-          return operation();
+          return operation(() => undefined);
         };
         const connect = jest.fn();
         const inspect = jest.fn();
@@ -173,9 +174,9 @@ describe('DockerNetworkRuntimeService', () => {
     const reason = Object.assign(new Error('socket hang up'), {
       code: 'ECONNRESET',
     });
-    engine.mutate = async <T>(operation: () => Promise<T>) => {
+    engine.mutate = async <T>(operation: DockerMutation<T>) => {
       controller.abort(reason);
-      return operation();
+      return operation(() => undefined);
     };
     const connect = jest.fn();
     const inspect = jest.fn();

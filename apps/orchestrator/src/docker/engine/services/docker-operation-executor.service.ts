@@ -12,6 +12,7 @@ import {
 } from '../../../common/operation-deadline';
 import type { DockerOperationLimits } from '../../contracts/docker-operation-limits';
 import type {
+  DockerMutation,
   DockerMutationOptions,
   DockerOperationOptions,
 } from '../../contracts/docker-operation-options';
@@ -166,7 +167,7 @@ export class DockerOperationExecutor {
    * and runs alone.
    */
   async mutate<T>(
-    operation: () => Promise<T>,
+    operation: DockerMutation<T>,
     description = 'Docker mutation',
     options?: DockerMutationOptions,
   ) {
@@ -177,16 +178,13 @@ export class DockerOperationExecutor {
     try {
       return await this.mutationQueue.run(
         options?.resources,
-        () => {
+        (freePlace) => {
           queued = false;
           this.metrics.queueDockerOperation('mutation', -1);
           this.notifyDispatched(options);
           // Once dispatched, mutation ownership lasts until Docker settles.
-          return this.observe(
-            'mutation',
-            operationName,
-            description,
-            operation,
+          return this.observe('mutation', operationName, description, () =>
+            operation(freePlace),
           );
         },
         options,

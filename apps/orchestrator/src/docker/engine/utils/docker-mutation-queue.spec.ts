@@ -103,6 +103,79 @@ describe('DockerMutationQueue', () => {
     expect(started).toEqual(['a', 'prune', 'b']);
   });
 
+  describe('with a mutation that freed its place', () => {
+    const open = () => {
+      const queue = new DockerMutationQueue(1);
+      const started: string[] = [];
+      const answer = deferred();
+      const stop = queue.run(
+        ['db'],
+        async (freePlace) => {
+          started.push('stop');
+          freePlace();
+          await answer.done;
+        },
+        { lastingResources: ['switch'] },
+      );
+      const add = (
+        name: string,
+        resources?: string[],
+        lastingResources?: string[],
+      ) =>
+        queue.run(resources, async () => void started.push(name), {
+          lastingResources,
+        });
+      return { started, answer, stop, add };
+    };
+
+    it('goes on with others, also while a host-wide one waits for it', async () => {
+      const { started, answer, stop, add } = open();
+      const prune = add('prune');
+      const device = add('device', ['phone']);
+      const kill = add('kill', ['db']);
+      await Promise.all([device, kill]);
+      expect(started).toEqual(['stop', 'device', 'kill']);
+      answer.release();
+      await Promise.all([stop, prune]);
+      expect(started.at(-1)).toBe('prune');
+    });
+
+    it('keeps its lasting resources, and lets others pass those that wait for them', async () => {
+      const { started, answer, stop, add } = open();
+      const start = add('start', ['db'], ['switch']);
+      const again = add('again', ['db'], ['switch']);
+      await add('kill', ['db']);
+      expect(started).toEqual(['stop', 'kill']);
+      answer.release();
+      await Promise.all([stop, start, again]);
+      expect(started).toEqual(['stop', 'kill', 'start', 'again']);
+    });
+
+    it('counts places right after it ended or failed', async () => {
+      const queue = new DockerMutationQueue(1);
+      await expect(
+        queue.run(['a'], async (freePlace) => {
+          freePlace();
+          freePlace();
+          throw new Error('lost');
+        }),
+      ).rejects.toThrow('lost');
+      const gate = deferred();
+      const started: string[] = [];
+      const first = queue.run(['a'], async () => {
+        started.push('first');
+        await gate.done;
+      });
+      const second = queue.run(['b'], async () => void started.push('second'));
+      await flush();
+      expect(started).toEqual(['first']);
+      gate.release();
+      await Promise.all([first, second]);
+      await queue.run(undefined, async () => void started.push('prune'));
+      expect(started).toEqual(['first', 'second', 'prune']);
+    });
+  });
+
   it('caps concurrent mutations', async () => {
     const queue = new DockerMutationQueue(2);
     const started: string[] = [];

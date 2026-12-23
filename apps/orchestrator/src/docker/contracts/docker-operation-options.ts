@@ -14,4 +14,13 @@ export interface DockerMutationOptions extends DockerOperationOptions {
    * which then run alone.
    */
   resources?: readonly string[];
+  /** Lock keys that the mutation keeps until it ends, also after it freed its place. */
+  lastingResources?: readonly string[];
 }
+
+/**
+ * A mutation, which may free its place once its request was sent and only the
+ * answer is missing. Other mutations then go on, except host-wide ones and
+ * those that share one of its lasting resources.
+ */
+export type DockerMutation<T> = (freePlace: () => void) => Promise<T>;

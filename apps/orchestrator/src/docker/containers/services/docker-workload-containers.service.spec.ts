@@ -10,7 +10,9 @@ import {
   randomContainerId,
 } from '../../testing/fake-container-engine';
 import { openWorkloadContainers } from '../../testing/workload-containers';
+import { DockerPlatformPruneService } from '../../prune/services/docker-platform-prune.service';
 import { answerLimitMs } from '../utils/workload-container';
+import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
 import { ownSurroundings } from './docker-rebroid-identity.service';
 
 const openWorld = async () => {
@@ -317,6 +319,89 @@ describe('workload containers', () => {
       answer();
       await expect(stopped).resolves.toEqual({ changed: true });
       await expect(next).resolves.toEqual({ changed: true });
+    });
+
+    describe('while a slow one is not answered', () => {
+      /** Sends a change whose answer the test gives. */
+      const slow = async (
+        ref: { id: string; name: string },
+        action: 'stop' | 'restart',
+      ) => {
+        let answer = () => undefined as void;
+        const asked = new Promise<void>((resolve) =>
+          world.on(
+            new RegExp(`/${ref.id}/${action}$`),
+            (_request, response) => {
+              answer = () => void response.writeHead(204).end();
+              resolve();
+            },
+          ),
+        );
+        const changed = world.change(ref, action);
+        await asked;
+        return { changed, answer: () => answer() };
+      };
+
+      it('lets devices start, also with a prune waiting behind it', async () => {
+        world.on(/prune$/, (_request, response) => response.end('{}'));
+        const lifecycle = new DockerContainerLifecycleService(world.engine);
+        const phone = world.put({ name: 'phone', state: { Running: false } });
+        const stops = await Promise.all(
+          Array.from({ length: 9 }, (_, index) =>
+            slow(refOf(world.put({ name: `db${index}` })), 'stop'),
+          ),
+        );
+        const pruned = new DockerPlatformPruneService(
+          world.engine,
+        ).pruneImages();
+        await lifecycle.startContainer(phone.Id);
+        expect(world.changes().at(-1)).toBe(
+          `POST /containers/${phone.Id}/start`,
+        );
+
+        for (const { answer } of stops) answer();
+        await Promise.all([pruned, ...stops.map(({ changed }) => changed)]);
+        expect(world.changes().at(-1)).toMatch(/prune/);
+      });
+
+      it('forces a container off that does not stop', async () => {
+        const ref = refOf(world.put());
+        const stop = await slow(ref, 'stop');
+        await expect(world.change(ref, 'kill')).resolves.toEqual({
+          changed: true,
+        });
+        stop.answer();
+        await stop.changed;
+      });
+
+      it('lets the Docker pages stop it at once', async () => {
+        const ref = refOf(world.put());
+        const restart = await slow(ref, 'restart');
+        const next = world.change(ref, 'start');
+        await new DockerContainerLifecycleService(world.engine).stopContainer(
+          ref.id,
+        );
+        expect(world.changes()).toHaveLength(2);
+        restart.answer();
+        await Promise.all([restart.changed, next]);
+      });
+
+      it('forces off what a restart starts after the kill', async () => {
+        const ref = refOf(world.put());
+        const restart = await slow(ref, 'restart');
+        const killed = world.change(ref, 'kill');
+        while (world.changes().length < 2)
+          await new Promise((resolve) => setImmediate(resolve));
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        Object.assign(world.containers[0].State, {
+          Running: true,
+          Status: 'running',
+        });
+        restart.answer();
+        await expect(killed).resolves.toEqual({ changed: true });
+        expect(world.containers[0].State.Running).toBe(false);
+        expect(world.changes()).toHaveLength(3);
+      });
     });
 
     it.each([

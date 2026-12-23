@@ -15,6 +15,7 @@ import { DockerVolumeHolds } from '../utils/docker-volume-holds';
 import type { DockerEnginePort } from '../docker-engine.port';
 import type { DockerOperationLimits } from '../../contracts/docker-operation-limits';
 import type {
+  DockerMutation,
   DockerMutationOptions,
   DockerOperationOptions,
 } from '../../contracts/docker-operation-options';
@@ -138,12 +139,12 @@ export class DockerEngineService implements DockerEnginePort {
   }
 
   mutate<T>(
-    operation: () => Promise<T>,
+    operation: DockerMutation<T>,
     description = 'Docker mutation',
     options?: DockerMutationOptions,
   ) {
     return this.executor.mutate(
-      () => this.trackInventoryMutation(operation),
+      (freePlace) => this.trackInventoryMutation(() => operation(freePlace)),
       description,
       options,
     );

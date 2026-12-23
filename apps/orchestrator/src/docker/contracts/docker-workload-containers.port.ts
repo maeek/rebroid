@@ -64,9 +64,9 @@ export type WorkloadContainerAction = 'start' | 'stop' | 'kill' | 'restart';
 export interface WorkloadContainerChangeOptions {
   /** Withdraws a change that was not sent. One that was sent is waited for. */
   signal?: AbortSignal;
-  /** Asked when the change has its turn, before the container is checked again. */
-  assertAllowed: () => void;
-  /** Called once, right before the request that changes the container or starts the command. */
+  /** Asked when the change has its turn, before the container is checked again. Throws to refuse it. */
+  assertAllowed: (signal?: AbortSignal) => void | Promise<void>;
+  /** Called right before a request that changes the container or starts the command. */
   onSent?: () => void;
 }
 
@@ -98,7 +98,11 @@ export interface DockerWorkloadContainersPort {
     ref: WorkloadContainerRef,
     signal?: AbortSignal,
   ): Promise<WorkloadContainer>;
-  /** `changed` is false when the container was in that state already. Nothing is sent twice. */
+  /**
+   * `changed` is false when the container was in that state already. Nothing is
+   * sent twice, except a kill that found a restart under way: it is sent again
+   * to what the restart started. A kill does not wait for an earlier stop.
+   */
   change(
     ref: WorkloadContainerRef,
     action: WorkloadContainerAction,

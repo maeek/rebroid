@@ -59,6 +59,8 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
   private readonly logger = new Logger(DockerWorkloadContainersService.name);
   /** Commands have places of their own, so a long one cannot hold up a device. */
   private commands = 0;
+  /** The containers whose restart was sent and not answered. */
+  private readonly restarting = new Set<string>();
 
   constructor(
     private readonly engine: DockerEngineService,
@@ -106,31 +108,62 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
     return workloadContainerOf(await this.checked(ref, signal));
   }
 
-  change(
+  async change(
+    ref: WorkloadContainerRef,
+    action: WorkloadContainerAction,
+    options: WorkloadContainerChangeOptions,
+  ) {
+    const { changed, restarting } = await this.turn(ref, action, options);
+    if (action !== 'kill' || !restarting) return { changed };
+    // The engine starts a container again that is killed while it restarts.
+    const again = await this.turn(ref, action, options, true);
+    return { changed: changed || again.changed };
+  }
+
+  /**
+   * Checks and changes a container when it has its turn. A stop or restart can
+   * take minutes, so it frees its place once it was sent. Later changes from
+   * workflows wait for its answer, except a kill.
+   */
+  private turn(
     ref: WorkloadContainerRef,
     action: WorkloadContainerAction,
     { signal, assertAllowed, onSent }: WorkloadContainerChangeOptions,
+    waitsForAnswers = action !== 'kill',
   ) {
+    const stops = action === 'stop' || action === 'restart';
     return this.engine.mutate(
-      async () => {
-        assertAllowed();
+      async (freePlace) => {
+        const restarting = this.restarting.has(ref.id);
+        await assertAllowed(signal);
         const inspect = await this.checked(ref, signal);
         const state = stateOfInspect(inspect);
         const starts = action === 'start' || action === 'restart';
         if (state === 'paused' && starts)
           throw new WorkloadContainerError('paused');
-        if (action === 'start' && state === 'running')
-          return { changed: false };
-        if (!starts && state === 'off') return { changed: false };
+        if (
+          (action === 'start' && state === 'running') ||
+          (!starts && state === 'off')
+        )
+          return { changed: false, restarting };
         onSent?.();
-        return this.send(
-          ref.id,
-          action,
-          answerLimitMs(inspect, action === 'stop' || action === 'restart'),
-        );
+        if (action === 'restart') this.restarting.add(ref.id);
+        try {
+          const sent = this.send(ref.id, action, answerLimitMs(inspect, stops));
+          if (stops) freePlace();
+          return { changed: await sent, restarting };
+        } finally {
+          if (action === 'restart') this.restarting.delete(ref.id);
+        }
       },
       `Workflow ${action} of container ${ref.id.slice(0, 12)}`,
-      { signal, resources: [dockerResource.container(ref.id)] },
+      {
+        signal,
+        resources: [dockerResource.container(ref.id)],
+        ...(waitsForAnswers && {
+          lastingResources: [dockerResource.containerSwitch(ref.id)],
+        }),
+      },
     );
   }
 
@@ -149,7 +182,7 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
     this.commands += 1;
     try {
       signal?.throwIfAborted();
-      assertAllowed();
+      await assertAllowed(signal);
       const inspect = await this.checked(ref, signal);
       const state = stateOfInspect(inspect);
       if (state !== 'running')
@@ -174,7 +207,7 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
     }
   }
 
-  /** Sends one change. From here on it is waited for, and never sent again. */
+  /** Sends one change and tells whether it changed something. From here on it is waited for, and never sent again. */
   private async send(
     id: string,
     action: WorkloadContainerAction,
@@ -184,9 +217,9 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
     const abortSignal = AbortSignal.timeout(limitMs);
     try {
       await requests[action](container, abortSignal);
-      return { changed: true };
+      return true;
     } catch (error) {
-      if (this.engine.isDockerNotModified(error)) return { changed: false };
+      if (this.engine.isDockerNotModified(error)) return false;
       throw this.logged(failureAfterSending(error));
     }
   }
