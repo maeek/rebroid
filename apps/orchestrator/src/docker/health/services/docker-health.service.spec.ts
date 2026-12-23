@@ -67,6 +67,7 @@ it('reports a Docker probe that misses its deadline as busy rather than offline'
   const health = new DockerHealthService(
     {
       ping: () => Promise.reject(new OperationDeadlineExceededError()),
+      readForPage: (read: () => Promise<unknown>) => read(),
       errorMessage: () => 'unreachable',
     } as never,
     {} as never,
@@ -75,4 +76,23 @@ it('reports a Docker probe that misses its deadline as busy rather than offline'
     ok: false,
     status: 'unhealthy',
   });
+});
+
+it('does not ask an engine again that is known to be silent', async () => {
+  const ping = jest.fn();
+  const health = new DockerHealthService(
+    {
+      ping,
+      readForPage: () =>
+        Promise.reject(new Error('The container engine does not answer.')),
+      errorMessage: (error: Error) => error.message,
+    } as never,
+    {} as never,
+  );
+  await expect(health.dockerHealth()).resolves.toEqual({
+    ok: false,
+    status: 'offline',
+    message: 'The container engine does not answer.',
+  });
+  expect(ping).not.toHaveBeenCalled();
 });

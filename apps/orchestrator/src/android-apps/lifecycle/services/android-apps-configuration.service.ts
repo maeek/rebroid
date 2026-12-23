@@ -46,6 +46,10 @@ import {
   appNameKey,
 } from '../utils/application-names';
 import { errorBody } from '../../../common/errors/error-body';
+import {
+  ENGINE_PAGE_READS,
+  type EnginePageReadsPort,
+} from '../../../docker/contracts/engine-page-reads.port';
 import { assertContainerArgsAccess } from '../utils/application-container-args-access';
 import {
   EGRESS_GATEWAYS,
@@ -88,6 +92,8 @@ export class AndroidAppsConfigurationService {
     private readonly redroidConfig: RedroidRuntimeConfigService,
     @Inject(EGRESS_GATEWAYS)
     private readonly gateways: Pick<EgressGatewaysPort, 'describeGateways'>,
+    @Inject(ENGINE_PAGE_READS)
+    private readonly engine: EnginePageReadsPort,
   ) {}
 
   async defaultImagePlayServices() {
@@ -99,8 +105,9 @@ export class AndroidAppsConfigurationService {
     );
     return {
       image: defaultContainerImage,
-      includesGooglePlay:
-        await this.runtimeImages.includesGooglePlay(reference),
+      includesGooglePlay: await this.engine.readForPage(() =>
+        this.runtimeImages.includesGooglePlay(reference),
+      ),
     };
   }
 
@@ -183,8 +190,16 @@ export class AndroidAppsConfigurationService {
     if (uploadedApk) {
       this.applicationFactory.applyUploadedApk(app, uploadedApk);
     }
+    const reserve = () => this.transitions.createProvisionJob(app, maxOpenApps);
     await this.backgroundJobs.submit(
-      this.transitions.createProvisionJob(app, maxOpenApps),
+      // Turning the features off checks for routed devices and writes in one step; a device with a
+      // gateway is saved before that check or sees the features off.
+      app.egressGatewayId
+        ? this.features.runWithStableFlags(async () => {
+            assertEgressRoutingEnabled(this.features);
+            return reserve();
+          })
+        : reserve(),
       (reservation) => this.provisioning.provision(reservation),
     );
     await this.logs.append(app.id, 'Application record created', {

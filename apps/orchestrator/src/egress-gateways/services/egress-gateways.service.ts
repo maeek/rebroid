@@ -21,6 +21,10 @@ import {
   EgressRouteConflictError,
   type DockerEgressNetworksPort,
 } from '../../docker/contracts/docker-egress-networks.port';
+import {
+  ENGINE_PAGE_READS,
+  type EnginePageReadsPort,
+} from '../../docker/contracts/engine-page-reads.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type {
   EgressGatewayAttachPlan,
@@ -153,11 +157,13 @@ export class EgressGatewaysService implements EgressGatewaysPort {
     private readonly networks: DockerEgressNetworksPort,
     @Inject(DOCKER_EGRESS_ADAPTER)
     private readonly adapter: DockerEgressAdapterPort,
+    @Inject(ENGINE_PAGE_READS)
+    private readonly engine: EnginePageReadsPort,
   ) {}
 
   async list(): Promise<EgressGatewayList> {
     const [availability, gateways, counts] = await Promise.all([
-      this.availability.availability(),
+      this.availability.availabilityForList(),
       this.gateways.list(),
       this.devices.countRouted(),
     ]);
@@ -198,7 +204,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
   async listCandidates(): Promise<EgressGatewayCandidate[]> {
     this.features.assertEnabled('feature.egress-gateways');
     const [containers, gateways] = await Promise.all([
-      this.networks.listCandidateContainers(),
+      this.engine.readForPage(() => this.networks.listCandidateContainers()),
       this.gateways.list(),
     ]);
     const used = new Set(gateways.map(({ containerName }) => containerName));

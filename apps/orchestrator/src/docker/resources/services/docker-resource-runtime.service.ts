@@ -57,7 +57,7 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
   }
 
   async engineSummary() {
-    const info = await this.engine.info();
+    const info = await this.engine.readForPage(() => this.engine.info());
     return {
       id: info.ID,
       name: info.Name,
@@ -82,7 +82,7 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
   }
 
   private async collectHostCapacity() {
-    const info = await this.engine.info();
+    const info = await this.engine.readForPage(() => this.engine.info());
 
     return {
       memoryBytes: typeof info.MemTotal === 'number' ? info.MemTotal : null,
@@ -171,7 +171,9 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
   }
 
   listManagedContainers() {
-    return this.inventory.listManagedContainers();
+    return this.engine.readForPage(() =>
+      this.inventory.listManagedContainers(),
+    );
   }
 
   getContainerResourceUsage(

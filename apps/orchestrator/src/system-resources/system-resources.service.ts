@@ -49,13 +49,14 @@ export class SystemResourcesService {
   }
 
   private async collectUsage() {
-    const { data, unavailable } = await readEngine(this.features, () =>
-      Promise.all([
-        this.docker.hostCapacity(),
-        this.docker.listManagedContainers(),
-      ]),
-    );
-    const [hostCapacity, containers] = data ?? [unknownCapacity, []];
+    // Read apart: the capacity stays known while the engine does not answer.
+    const [capacity, inventory] = await Promise.all([
+      readEngine(this.features, () => this.docker.hostCapacity()),
+      readEngine(this.features, () => this.docker.listManagedContainers()),
+    ]);
+    const hostCapacity = capacity.data ?? unknownCapacity;
+    const containers = inventory.data ?? [];
+    const unavailable = inventory.unavailable ?? capacity.unavailable;
     const running = containers.filter(
       (container) => container.state === 'running',
     ).length;

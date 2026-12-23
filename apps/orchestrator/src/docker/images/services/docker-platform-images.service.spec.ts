@@ -83,6 +83,7 @@ describe('DockerPlatformImagesService', () => {
           getImage: jest.fn().mockReturnValue({ inspect: inspectImage }),
         },
         read: jest.fn((operation: () => Promise<unknown>) => operation()),
+        readForPage: (read: () => Promise<unknown>) => read(),
       };
       const metadata = {
         enrichPlatformImage: jest.fn(async (image: unknown) => image),

@@ -39,7 +39,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
   ) {}
 
   listPlatformContainers(): Promise<PlatformContainer[]> {
-    return this.inventory.listContainers();
+    return this.engine.readForPage(() => this.inventory.listContainers());
   }
 
   async getPlatformContainerDetails(

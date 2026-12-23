@@ -74,15 +74,17 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
     const rows = await this.checking(
       undefined,
       ({ deadline }) =>
-        this.engine.coalesceRead(
-          'workload-containers',
-          (signal) =>
-            this.engine.docker.listContainers({
-              all: true,
-              abortSignal: signal,
-            }),
-          'List containers for workflows',
-          { deadline },
+        this.engine.readForPage(() =>
+          this.engine.coalesceRead(
+            'workload-containers',
+            (signal) =>
+              this.engine.docker.listContainers({
+                all: true,
+                abortSignal: signal,
+              }),
+            'List containers for workflows',
+            { deadline },
+          ),
         ),
       listTimeoutMs,
     );

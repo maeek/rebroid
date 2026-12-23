@@ -18,7 +18,9 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
   ) {}
 
   async listPlatformImages(): Promise<PlatformImage[]> {
-    const { images, managedImageIds } = await this.loadInventory();
+    const { images, managedImageIds } = await this.engine.readForPage(() =>
+      this.loadInventory(),
+    );
     return this.metadata.enrichPlatformImages(
       images.map((image) => this.withManagedStatus(image, managedImageIds)),
     );

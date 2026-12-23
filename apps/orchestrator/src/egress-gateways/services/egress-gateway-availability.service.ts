@@ -5,6 +5,11 @@ import {
 } from '../../device-runtime/contracts/runtime-host-capabilities.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { FirewallAgentClientService } from '../../network-policy/services/firewall-agent-client.service';
+import {
+  ENGINE_PAGE_READS,
+  type EnginePageReadsPort,
+} from '../../docker/contracts/engine-page-reads.port';
+import { isEngineUnavailable } from '../../common/errors/engine-unavailable';
 import type { EgressGatewaysAvailability } from '../contracts/egress-gateways.port';
 
 const unavailable = (reason: string): EgressGatewaysAvailability => ({
@@ -62,6 +67,8 @@ export class EgressGatewayAvailabilityService {
     @Inject(HOST_BRIDGE_NETWORKING)
     private readonly bridgeNetworking: HostBridgeNetworkingPort,
     private readonly firewallAgent: FirewallAgentClientService,
+    @Inject(ENGINE_PAGE_READS)
+    private readonly engine: EnginePageReadsPort,
   ) {}
 
   // The gateway list, pickers and create all ask; reading the engine and the
@@ -75,12 +82,30 @@ export class EgressGatewayAvailabilityService {
     () => SHORT_TTL_MS,
   );
 
-  async availability(): Promise<EgressGatewaysAvailability> {
+  /** For the gateway list, which names an engine that does not answer instead of waiting for it. */
+  async availabilityForList(): Promise<EgressGatewaysAvailability> {
+    try {
+      return await this.assess(() =>
+        this.engine.readForPage(() => this.bridge.get()),
+      );
+    } catch (error) {
+      if (!isEngineUnavailable(error)) throw error;
+      return unavailable('The container engine does not answer.');
+    }
+  }
+
+  availability(): Promise<EgressGatewaysAvailability> {
+    return this.assess(() => this.bridge.get());
+  }
+
+  private async assess(
+    readBridge: () => ReturnType<HostBridgeNetworkingPort['bridgeNetworking']>,
+  ): Promise<EgressGatewaysAvailability> {
     if (!this.features.isEnabled('feature.firewall'))
       return unavailable('Firewall enforcement is turned off.');
     if (!this.features.isEnabled('feature.egress-gateways'))
       return unavailable('Egress gateways are turned off.');
-    const bridge = await this.bridge.get();
+    const bridge = await readBridge();
     if (!bridge.available)
       return unavailable(
         bridge.reason ?? 'The container engine has no bridge networking.',

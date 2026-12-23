@@ -431,6 +431,7 @@ describe('EgressGatewaysService', () => {
       sweeper,
       {
         availability: async () => availability,
+        availabilityForList: async () => availability,
       } as EgressGatewayAvailabilityService,
       devices,
       features,
@@ -439,6 +440,7 @@ describe('EgressGatewaysService', () => {
       } as unknown as ConfigService,
       engine.networksPort,
       engine.adapterPort,
+      { readForPage: (read) => read() },
     );
     service.registerRouteReapplier(reapply);
     const deviceRows = (where: string, values: unknown[] = []) =>

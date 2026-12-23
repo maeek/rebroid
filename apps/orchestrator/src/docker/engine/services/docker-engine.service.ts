@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Dockerode from 'dockerode';
 import { hostname } from 'node:os';
@@ -12,8 +12,10 @@ import { DockerErrorClassifier } from './docker-error-classifier.service';
 import { DockerMetricsObserver } from './docker-metrics-observer.service';
 import { DockerOperationExecutor } from './docker-operation-executor.service';
 import { DockerVolumeHolds } from '../utils/docker-volume-holds';
+import { EnginePageReads } from '../utils/engine-page-reads';
 import type { DockerEnginePort } from '../docker-engine.port';
 import type { DockerOperationLimits } from '../../contracts/docker-operation-limits';
+import type { EnginePageReadsPort } from '../../contracts/engine-page-reads.port';
 import type {
   DockerMutation,
   DockerMutationOptions,
@@ -21,7 +23,9 @@ import type {
 } from '../../contracts/docker-operation-options';
 
 @Injectable()
-export class DockerEngineService implements DockerEnginePort {
+export class DockerEngineService
+  implements DockerEnginePort, EnginePageReadsPort, OnModuleDestroy
+{
   readonly docker: Dockerode;
   readonly streamDocker: Dockerode;
   readonly resourcePrefix: string;
@@ -33,6 +37,14 @@ export class DockerEngineService implements DockerEnginePort {
   private readonly socketPath: string | null;
   private readonly remoteRequestTimeoutMs: number;
   private inventoryRevision = 0;
+  // Dockerode forwards abortSignal but its published ping options omit it.
+  private readonly pageReads = new EnginePageReads((abortSignal) =>
+    (
+      this.docker.ping as (options: {
+        abortSignal: AbortSignal;
+      }) => Promise<unknown>
+    ).call(this.docker, { abortSignal }),
+  );
 
   constructor(
     config: ConfigService,
@@ -72,6 +84,14 @@ export class DockerEngineService implements DockerEnginePort {
       longOperationTimeoutMs,
     };
     this.setOperationLimits(this.operationLimits);
+  }
+
+  onModuleDestroy() {
+    this.pageReads.stop();
+  }
+
+  readForPage<T>(read: () => Promise<T>) {
+    return this.pageReads.read(read);
   }
 
   /** The local socket the engine is reached through, or null for a remote `DOCKER_HOST`. */

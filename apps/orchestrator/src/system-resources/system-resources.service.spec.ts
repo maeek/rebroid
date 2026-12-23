@@ -151,6 +151,21 @@ describe('SystemResourcesService', () => {
     await expect(capacity).resolves.toEqual({ ...noCapacity, unavailable });
   });
 
+  it('keeps the capacity it knows while the engine does not answer', async () => {
+    const silent = new Error('silent');
+    markEngineUnavailable(silent);
+    const service = createService({
+      ...baseDocker,
+      listManagedContainers: jest.fn().mockRejectedValue(silent),
+    });
+    await expect(service.getUsage()).resolves.toEqual({
+      ...noUsage,
+      hostMemoryBytes: 1024,
+      hostCpuCores: 2,
+      unavailable: 'container_engine_unavailable',
+    });
+  });
+
   it('still fails when the engine answers with an error', async () => {
     const service = createService({
       ...baseDocker,

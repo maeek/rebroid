@@ -51,6 +51,7 @@ it('checks Play support for the same registry-qualified image used during creati
       }),
     },
     runtimeImages: { includesGooglePlay },
+    engine: { readForPage: (read: () => Promise<unknown>) => read() },
   });
   await expect(service.defaultImagePlayServices()).resolves.toEqual({
     image: 'redroid/android:14',
@@ -476,4 +477,86 @@ describe('creating a device with an internet route', () => {
       expect(provision).not.toHaveBeenCalled();
     },
   );
+
+  describe('while the features are being turned off', () => {
+    const setupProvision = () => {
+      const { service } = setup();
+      const enabled = new Set(['feature.firewall', 'feature.egress-gateways']);
+      const events: string[] = [];
+      const createProvisionJob = jest.fn(async () => {
+        events.push('saved');
+        return null;
+      });
+      // Remove the stub of setup(), so the real provisioning path runs.
+      delete (service as unknown as { provision?: unknown }).provision;
+      Object.assign(service, {
+        features: {
+          assertEnabled: (key: string) => {
+            if (!enabled.has(key)) throw new Error(`${key} is disabled`);
+          },
+          runWithStableFlags: async (operation: () => Promise<unknown>) => {
+            events.push('flags held');
+            try {
+              return await operation();
+            } finally {
+              events.push('flags released');
+            }
+          },
+        },
+        applications: {
+          findOwnerAppNames: async () => [],
+          create: (fields: object) => ({ ...fields }),
+        },
+        runtimeImages: {
+          resolveKind: jest.fn(async () => 'redroid'),
+        },
+        applicationFactory: {
+          initialFields: (dto: { egressGatewayId?: string }) => ({
+            egressGatewayId: dto.egressGatewayId ?? null,
+          }),
+          assignGeneratedNames: jest.fn(),
+        },
+        transitions: { createProvisionJob },
+        backgroundJobs: {
+          submit: (reservation: Promise<unknown>) => reservation,
+        },
+        logs: { append: jest.fn() },
+        queries: { decorate: (app: unknown) => app },
+      });
+      return { service, enabled, events, createProvisionJob };
+    };
+
+    it('saves a device with a gateway while no flag write is in progress', async () => {
+      const { service, events } = setupProvision();
+
+      await service.create({ name: 'Routed', egressGatewayId: 'gateway-nl' });
+
+      expect(events).toEqual(['flags held', 'saved', 'flags released']);
+    });
+
+    it('saves nothing when a feature was turned off after the first check', async () => {
+      const { service, enabled, createProvisionJob } = setupProvision();
+      Object.assign(service, {
+        runtimeImages: {
+          resolveKind: async () => {
+            enabled.delete('feature.egress-gateways');
+            return 'redroid';
+          },
+        },
+      });
+
+      await expect(
+        service.create({ name: 'Routed', egressGatewayId: 'gateway-nl' }),
+      ).rejects.toThrow('feature.egress-gateways is disabled');
+      expect(createProvisionJob).not.toHaveBeenCalled();
+    });
+
+    it('does not hold the flags for a device with a direct route', async () => {
+      const { service, events } = setupProvision();
+
+      await service.create({ name: 'Direct' });
+
+      expect(events).toEqual(['saved']);
+    });
+  });
 });

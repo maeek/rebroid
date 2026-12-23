@@ -77,6 +77,7 @@ function fixture() {
       },
     }),
   );
+  jest.spyOn(engine.docker, 'ping').mockResolvedValue('OK');
   const listContainers = jest
     .spyOn(engine.docker, 'listContainers')
     .mockResolvedValue([container]);

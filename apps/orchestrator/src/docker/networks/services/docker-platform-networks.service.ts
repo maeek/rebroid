@@ -22,7 +22,7 @@ export class DockerPlatformNetworksService implements DockerPlatformNetworksPort
   ) {}
 
   listPlatformNetworks(): Promise<PlatformNetwork[]> {
-    return this.inventory.listNetworks();
+    return this.engine.readForPage(() => this.inventory.listNetworks());
   }
 
   async removePlatformNetwork(networkId: string) {

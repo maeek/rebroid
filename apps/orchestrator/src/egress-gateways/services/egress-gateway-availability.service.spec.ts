@@ -1,3 +1,4 @@
+import { markEngineUnavailable } from '../../common/errors/engine-unavailable';
 import type { HostBridgeNetworkingPort } from '../../device-runtime/contracts/runtime-host-capabilities.port';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type {
@@ -5,6 +6,8 @@ import type {
   FirewallAgentResponse,
 } from '../../network-policy/services/firewall-agent-client.service';
 import { EgressGatewayAvailabilityService } from './egress-gateway-availability.service';
+
+const answering = { readForPage: <T>(read: () => Promise<T>) => read() };
 
 describe('EgressGatewayAvailabilityService', () => {
   const setup = ({
@@ -15,7 +18,9 @@ describe('EgressGatewayAvailabilityService', () => {
       adapter: 'iptables',
       egressRouting: { supported: true, reason: null },
     }),
+    engine = answering,
   }: {
+    engine?: typeof answering;
     enabled?: string[];
     bridge?: { available: boolean; reason: string | null };
     health?: () => Promise<FirewallAgentResponse>;
@@ -26,6 +31,7 @@ describe('EgressGatewayAvailabilityService', () => {
       } as unknown as FeatureFlagsService,
       { bridgeNetworking: async () => bridge } as HostBridgeNetworkingPort,
       { health } as unknown as FirewallAgentClientService,
+      engine,
     );
 
   it('is available with both features, bridge networking and a supporting agent', async () => {
@@ -86,6 +92,27 @@ describe('EgressGatewayAvailabilityService', () => {
     });
   });
 
+  it('names an engine that does not answer in the list, and only once the features are on', async () => {
+    const silent = new Error('connect ECONNREFUSED');
+    markEngineUnavailable(silent);
+    const engine = { readForPage: () => Promise.reject(silent) };
+    await expect(setup({ engine }).availabilityForList()).resolves.toEqual({
+      available: false,
+      reason: 'The container engine does not answer.',
+    });
+    await expect(
+      setup({ engine, enabled: [] }).availabilityForList(),
+    ).resolves.toEqual({
+      available: false,
+      reason: 'Firewall enforcement is turned off.',
+    });
+    // A create asks the engine itself.
+    await expect(setup({ engine }).availability()).resolves.toEqual({
+      available: true,
+      reason: null,
+    });
+  });
+
   describe('caching', () => {
     let now = 1_000_000;
     beforeEach(() => {
@@ -120,6 +147,7 @@ describe('EgressGatewayAvailabilityService', () => {
             };
           },
         } as unknown as FirewallAgentClientService,
+        answering,
       );
       return { service, calls };
     };

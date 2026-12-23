@@ -24,6 +24,7 @@ describe('Docker resource inventory and stats', () => {
     const listContainers = jest.fn().mockResolvedValue(containers);
     const stats = jest.fn().mockResolvedValue({ memory_stats: { usage: 4 } });
     const engine = {
+      readForPage: <T>(read: () => Promise<T>) => read(),
       info,
       docker: { listContainers, getContainer: () => ({ stats }) },
       read: <T>(operation: () => Promise<T>) => operation(),
@@ -91,6 +92,7 @@ describe('Docker resource inventory and stats', () => {
       .mockResolvedValueOnce(sample(300, 1000))
       .mockResolvedValueOnce(sample(400, 2000));
     const engine = {
+      readForPage: <T>(read: () => Promise<T>) => read(),
       docker: { getContainer: () => ({ stats }) },
       readStats: <T>(operation: (signal: AbortSignal) => Promise<T>) =>
         operation(new AbortController().signal),
@@ -119,7 +121,10 @@ describe('Docker resource inventory and stats', () => {
       .fn()
       .mockRejectedValueOnce(new Error('Docker unavailable'))
       .mockResolvedValue({ NCPU: 4 });
-    const engine = { info } as unknown as DockerEngineService;
+    const engine = {
+      info,
+      readForPage: <T>(read: () => Promise<T>) => read(),
+    } as unknown as DockerEngineService;
     const resources = new DockerResourceRuntimeService(
       engine,
       new DockerInventoryService(engine),
@@ -152,6 +157,7 @@ describe('Docker resource inventory and stats', () => {
     }));
     const visited: string[] = [];
     const engine = {
+      readForPage: <T>(read: () => Promise<T>) => read(),
       docker: {
         getContainer: (id: string) => ({
           stats: () => {
@@ -208,6 +214,7 @@ describe('Docker resource inventory and stats', () => {
       .mockReturnValue(blocked)
       .mockResolvedValueOnce({ memory_stats: { usage: 4 } });
     const engine = {
+      readForPage: <T>(read: () => Promise<T>) => read(),
       info: async () => ({}),
       docker: {
         listContainers: async () => containers,
@@ -242,6 +249,7 @@ describe('Docker resource inventory and stats', () => {
     const createVolume = jest.fn(async (options: unknown) => options);
     let listed: { Name: string; Labels: Record<string, string> }[] = [];
     const engine = {
+      readForPage: <T>(read: () => Promise<T>) => read(),
       docker: {
         createVolume,
         listVolumes: async () => ({ Volumes: listed }),
@@ -299,6 +307,7 @@ describe('Docker volume removal', () => {
     const remove = jest.fn().mockResolvedValue(undefined);
     const volumeHolds = new DockerVolumeHolds();
     const engine = {
+      readForPage: <T>(read: () => Promise<T>) => read(),
       docker: { getVolume: () => ({ remove }) },
       mutate: <T>(operation: () => Promise<T>) => operation(),
       volumeHolds,

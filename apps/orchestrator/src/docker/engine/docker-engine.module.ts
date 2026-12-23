@@ -10,6 +10,7 @@ import { DockerErrorClassifier } from './services/docker-error-classifier.servic
 import { DockerMetricsObserver } from './services/docker-metrics-observer.service';
 import { DockerOperationExecutor } from './services/docker-operation-executor.service';
 import { DOCKER_ENGINE } from './docker-engine.port';
+import { ENGINE_PAGE_READS } from '../contracts/engine-page-reads.port';
 import { RUNTIME_ERROR_CLASSIFIER } from '../../device-runtime/contracts/runtime-error-classifier.port';
 import { DockerRuntimeErrorClassifier } from './services/docker-runtime-error-classifier.service';
 
@@ -25,11 +26,17 @@ import { DockerRuntimeErrorClassifier } from './services/docker-runtime-error-cl
     DockerOperationSettingsService,
     DockerRuntimeErrorClassifier,
     { provide: DOCKER_ENGINE, useExisting: DockerEngineService },
+    { provide: ENGINE_PAGE_READS, useExisting: DockerEngineService },
     {
       provide: RUNTIME_ERROR_CLASSIFIER,
       useExisting: DockerRuntimeErrorClassifier,
     },
   ],
-  exports: [DockerEngineService, DOCKER_ENGINE, RUNTIME_ERROR_CLASSIFIER],
+  exports: [
+    DockerEngineService,
+    DOCKER_ENGINE,
+    ENGINE_PAGE_READS,
+    RUNTIME_ERROR_CLASSIFIER,
+  ],
 })
 export class DockerEngineModule {}

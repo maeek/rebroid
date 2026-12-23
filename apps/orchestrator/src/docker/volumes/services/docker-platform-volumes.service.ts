@@ -20,7 +20,9 @@ export class DockerPlatformVolumesService implements DockerPlatformVolumesPort {
   ) {}
 
   async listPlatformVolumes(): Promise<PlatformVolume[]> {
-    const volumes = await this.inventory.listVolumes();
+    const volumes = await this.engine.readForPage(() =>
+      this.inventory.listVolumes(),
+    );
     const sizes = await this.sizes.getCachedVolumeSizes(
       volumes.map(({ name }) => name),
     );
