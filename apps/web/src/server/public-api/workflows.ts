@@ -1,5 +1,6 @@
 import { createHash, createHmac } from 'node:crypto'
 import { workflowMachineTypes } from '@rebroid/core/automation/machine-types'
+import { workflowTargetSchema } from '@rebroid/core/automation/targets'
 import { maxWorkflowInputValueLength, workflowInputKeyPattern } from '@rebroid/core/automation/workflow-inputs'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -105,7 +106,10 @@ const scheduleView = z.object({
   id: z.string(),
   name: z.string(),
   automationId: z.string(),
-  targetDeviceId: z.string(),
+  target: workflowTargetSchema.meta({
+    description: 'The machine of the schedule. A virtual machine is its host and its UUID.'
+  }),
+  targetDeviceId: z.string().meta({ description: 'The id of the machine, without its kind and host.' }),
   enabled: z.boolean(),
   triggerConfig: schedule.shape.triggerConfig,
   profileName: z.string().nullable(),

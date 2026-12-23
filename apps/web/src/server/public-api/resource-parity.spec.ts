@@ -8,6 +8,7 @@ import { applicationOperations } from './applications'
 import { integrationOperations } from './integrations'
 import { publicApiDocument } from './openapi'
 import { workflowOperations } from './workflows'
+import type { AutomationTrigger } from '@/shared/contracts/automation'
 
 const contextFor = (url: URL, params: Record<string, string> = {}) => ({
   actor: {
@@ -62,6 +63,27 @@ it('forwards schedule pagination for the authenticated owner and bounds the requ
   url.searchParams.set('pageSize', '101')
   await expect(operation.execute(context, undefined)).rejects.toThrow('Invalid schedule pagination.')
   expect(list).toHaveBeenCalledTimes(1)
+})
+
+it('names the machine of a schedule with its kind, and the host of a virtual machine', async () => {
+  const target = { kind: 'virtual-machine' as const, hostId: 'lab', uuid: '7f0c6d4e-2f3b-4c1d-9a5e-0b1c2d3e4f50' }
+  const schedule = {
+    id: 'schedule',
+    name: 'Nightly restart',
+    automationId: 'workflow',
+    target,
+    targetDeviceId: target.uuid,
+    enabled: true,
+    triggerConfig: { cronExpression: '0 3 * * *' },
+    profileName: null,
+    profileMode: null,
+    nextRunAt: null,
+    lastRunAt: null
+  }
+  vi.spyOn(orchestratorAutomationsClient, 'getTrigger').mockResolvedValue(schedule as unknown as AutomationTrigger)
+  const read = workflowOperations.find(op => op.method === 'GET' && op.path === '/schedules/{id}')!
+  const context = contextFor(new URL('https://rebroid.example/api/public/v1/schedules/schedule'), { id: 'schedule' })
+  expect(await read.execute(context, undefined)).toEqual(schedule)
 })
 
 it('leaves the profile removal policy to the deletion action', async () => {
