@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
 import { Notice } from '@/components/ui/notice'
+import { useWorkflowStepLabel } from '@/i18n/catalog'
 import { cn } from '@/lib/utils'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { WorkflowOcrExchangeDetails } from '@/shared/ui/automation/workflow-ocr-exchange-details'
@@ -14,6 +15,7 @@ import { StateView } from '@/shared/ui/state-view'
 import { VirtualCardGrid, virtualCardGridThreshold } from '@/shared/ui/virtual-card-grid'
 import { useRunAuthorizationFailure } from './use-run-authorization-failure'
 import { useRunFailureText } from './use-run-failure-text'
+import { preparationMessage } from './workflow-run-progress'
 import type { useAutomationRunEvents } from './use-automation-run-events'
 import type { AutomationRun, AutomationRunEvent } from '@/shared/contracts/automation'
 
@@ -26,19 +28,62 @@ const eventMarkerColor = (type: AutomationRunEvent['type']) => {
 
 const textValue = (value: unknown) => (typeof value === 'string' ? value : '')
 
-type RunEventsTranslator = ReturnType<typeof useTranslations<'sharedUi.runEvents'>>
-
-const eventLabel = (t: RunEventsTranslator, event: AutomationRunEvent) => {
-  if (event.type === 'ai.tool.started') return t('toolStarted', { tool: textValue(event.data.uses) || event.message })
-  if (event.type === 'ai.tool.arguments')
-    return t('toolPrepared', { tool: textValue(event.data.uses) || event.message })
-  if (event.type === 'ai.tool.completed') {
-    const tool = textValue(event.data.uses)
-    return tool ? t('toolCompleted', { tool }) : t('toolActionCompleted')
-  }
-  if (event.type === 'step.started') return event.stepId ? t('step', { step: event.stepId }) : event.message
-  return event.message || event.type
+const ocrLabel = (t: ReturnType<typeof useTranslations<'sharedUi.runEvents'>>, response: unknown) => {
+  const { status, detectionCount } = { ...(response as { status?: unknown; detectionCount?: unknown } | undefined) }
+  if (status === 'canceled') return t('ocrCanceled')
+  if (status === 'available' && typeof detectionCount === 'number') return t('ocrReturned', { count: detectionCount })
+  return status === 'failed' ? t('ocrFailed') : undefined
 }
+
+/** What an event says in the active language. Text a person or a model wrote stays as it is. */
+const useEventLabel = () => {
+  const t = useTranslations('sharedUi.runEvents')
+  const tProgress = useTranslations('sharedUi.runProgress')
+  const stepLabel = useWorkflowStepLabel()
+  const fixedLabel = (event: AutomationRunEvent) => {
+    const uses = textValue(event.data.uses)
+    switch (event.type) {
+      case 'run.queued':
+        return t('queued')
+      case 'run.preparing': {
+        const phase = preparationMessage(event)
+        return phase && tProgress(phase)
+      }
+      case 'run.started':
+        return t('started')
+      case 'run.completed':
+        return t('completed')
+      case 'run.canceled':
+        return t('canceled')
+      case 'step.started':
+        return event.stepId ? t('step', { step: event.stepId }) : undefined
+      case 'step.completed':
+        return uses && uses !== 'debug.log' ? t('stepCompleted', { step: stepLabel(uses) }) : undefined
+      case 'vision.ocr.exchange':
+        return ocrLabel(t, event.data.response)
+      case 'ai.model.started':
+        return t('agentStarted')
+      case 'ai.model.completed':
+        return t('modelAnswered')
+      case 'ai.perception.observed':
+        return t('screenObserved')
+      case 'ai.perception.summary':
+        return t('screenDescribed')
+      case 'ai.tool.started':
+        return t('toolStarted', { tool: uses || event.message })
+      case 'ai.tool.arguments':
+        return t('toolPrepared', { tool: uses || event.message })
+      case 'ai.tool.completed':
+        return uses ? t('toolCompleted', { tool: uses }) : t('toolActionCompleted')
+      default:
+        return undefined
+    }
+  }
+  return (event: AutomationRunEvent) => fixedLabel(event) ?? (event.message || event.type)
+}
+
+/** Events whose recorded text says more than their label. */
+const eventsWithRecordedText = new Set<AutomationRunEvent['type']>(['step.completed', 'ai.perception.observed'])
 
 const RunEventDetails = ({
   event,
@@ -84,6 +129,7 @@ const ExpandableRunEvent = ({
   onToggle: (id: string, open: boolean) => void
 }) => {
   const t = useTranslations('sharedUi.runEvents')
+  const eventLabel = useEventLabel()
   const failureText = useRunFailureText()
   const failed = event.type === 'run.failed'
   const authorizationFailure = useRunAuthorizationFailure(failed ? event.data.code : undefined, run.targetKind)
@@ -91,7 +137,7 @@ const ExpandableRunEvent = ({
     authorizationFailure?.title ??
     (failed || (event.type === 'step.failed' && event.message)
       ? failureText(event.message, run.startedAt)
-      : eventLabel(t, event))
+      : eventLabel(event))
   return (
     <Disclosure
       className='group border-b border-surface-border/50'
@@ -135,6 +181,9 @@ const ExpandableRunEvent = ({
               />
             </span>
           </div>
+          {eventsWithRecordedText.has(event.type) && event.message && event.message !== label ? (
+            <p className='text-sm text-foreground-muted [overflow-wrap:anywhere]'>{event.message}</p>
+          ) : null}
           <RunEventDetails
             event={event}
             authorizationFailure={authorizationFailure}

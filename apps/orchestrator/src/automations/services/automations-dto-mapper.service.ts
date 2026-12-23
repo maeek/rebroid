@@ -171,6 +171,14 @@ export const targetKindOf = ({
 const toIso = (value: Date | string | null | undefined) =>
   value ? new Date(value).toISOString() : null;
 
+const lastStatusOf: Record<AutomationRunStatus, AutomationLastStatus> = {
+  [AutomationRunStatus.Queued]: AutomationLastStatus.Running,
+  [AutomationRunStatus.Running]: AutomationLastStatus.Running,
+  [AutomationRunStatus.Success]: AutomationLastStatus.Success,
+  [AutomationRunStatus.Failed]: AutomationLastStatus.Failed,
+  [AutomationRunStatus.Canceled]: AutomationLastStatus.Canceled,
+};
+
 const runSummary = (
   run?: AutomationRun,
   trigger?: Pick<
@@ -200,15 +208,7 @@ const runSummary = (
       lastError: null,
     };
 
-  let lastStatus = AutomationLastStatus.Running;
-  if (run.status === AutomationRunStatus.Success)
-    lastStatus = AutomationLastStatus.Success;
-  if (
-    run.status === AutomationRunStatus.Failed ||
-    run.status === AutomationRunStatus.Canceled
-  ) {
-    lastStatus = AutomationLastStatus.Failed;
-  }
+  const lastStatus = lastStatusOf[run.status];
   return {
     lastRunId: run.id,
     lastRunAt,

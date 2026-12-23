@@ -9,14 +9,26 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import { AutomationOwnerDto } from './automation-request-target.dto';
+import { IsWorkflowTarget, workflowTargetOpenApi } from './workflow-target';
 
-/** One workflow step tried on a running device, without a stored workflow. */
+/** One workflow step tried on a machine, without a stored workflow. */
 export class RunAutomationStepDto extends AutomationOwnerDto {
-  @ApiProperty({ example: '98a530d6-a45d-466a-9cb4-c023067c4971' })
+  @ApiPropertyOptional({ example: '98a530d6-a45d-466a-9cb4-c023067c4971' })
+  @IsOptional()
   @IsString()
   @MaxLength(120)
-  targetDeviceId!: string;
+  targetDeviceId?: string;
+
+  @ApiPropertyOptional({
+    ...workflowTargetOpenApi,
+    description:
+      'The machine to try the step on, instead of targetDeviceId. Containers are refused. attachmentId is for devices only.',
+  })
+  @IsOptional()
+  @IsWorkflowTarget()
+  target?: WorkflowTargetRef;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()

@@ -35,6 +35,9 @@ const adHocRunKind = `(run.automationId LIKE '${adHocAutomationIdPrefix}%')`;
 const historyBatchSize = 250;
 /** The host stored for a device. Every other kind has one. */
 export const deviceHostId = '';
+
+/** The same UUID on two hosts is two machines. */
+type MachineColumns = Pick<AutomationRun, 'targetHostId' | 'targetDeviceId'>;
 // This expression and predicate match the retention index in the initial schema.
 // Retention covers workflow runs and ad hoc AI conversation runs alike.
 const finishTime =
@@ -299,13 +302,13 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
 
   async listApplicationWorkflows(
     ownerUserId: string,
-    targetDeviceId: string,
+    target: MachineColumns,
     page: number,
     pageSize: number,
     search: string,
     automationId?: string,
   ) {
-    const query = this.applicationWorkflows(ownerUserId, targetDeviceId);
+    const query = this.applicationWorkflows(ownerUserId, target);
     if (automationId) {
       query.andWhere('run.automationId = :automationId', { automationId });
     }
@@ -347,13 +350,13 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
 
   async findApplicationWorkflow(
     ownerUserId: string,
-    targetDeviceId: string,
+    target: MachineColumns,
     runId: string,
   ) {
     const {
       entities: [run],
       raw,
-    } = await this.applicationWorkflows(ownerUserId, targetDeviceId)
+    } = await this.applicationWorkflows(ownerUserId, target)
       .andWhere('run.id = :runId', { runId })
       .addSelect('run.stepResultsJson')
       .addSelect('workflow.name', 'automationName')
@@ -361,9 +364,13 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
     return run ? { run, automationName: raw[0]?.automationName ?? null } : null;
   }
 
-  private applicationWorkflows(ownerUserId: string, targetDeviceId: string) {
+  private applicationWorkflows(ownerUserId: string, target: MachineColumns) {
     return this.runsWithWorkflow()
-      .where({ ownerUserId, targetDeviceId, targetHostId: deviceHostId })
+      .where({
+        ownerUserId,
+        targetDeviceId: target.targetDeviceId,
+        targetHostId: target.targetHostId,
+      })
       .andWhere(`${adHocRunKind} = 0`);
   }
 

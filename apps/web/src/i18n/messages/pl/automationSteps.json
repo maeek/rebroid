@@ -214,7 +214,24 @@
     "noSettings": "Brak ustawień",
     "brokenReference": "Nieprawidłowe odwołanie",
     "goBackTo": "Wróć do <mono>{target}</mono>",
-    "max": "Maks."
+    "max": "Maks.",
+    "settings": {
+      "timeoutMs": "Limit czasu",
+      "durationMs": "Czas trwania",
+      "intervalMs": "Odstęp",
+      "maxResults": "Maks. liczba wyników",
+      "maxActions": "Maks. liczba akcji",
+      "maxDetections": "Maks. liczba wykryć",
+      "query": "Zapytanie",
+      "state": "Stan",
+      "match": "Dopasowanie",
+      "text": "Tekst",
+      "key": "Klucz",
+      "path": "Ścieżka",
+      "threshold": "Próg",
+      "includeSystem": "Aplikacje systemowe",
+      "requireSuccess": "Wymagaj powodzenia"
+    }
   },
   "editor": {
     "brokenReferences": "{count, plural, one {# krok ma nieprawidłowe odwołania} few {# kroki mają nieprawidłowe odwołania} many {# kroków ma nieprawidłowe odwołania} other {# kroku ma nieprawidłowe odwołania}}",

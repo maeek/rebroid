@@ -10,7 +10,7 @@ import type {
 
 export type WorkflowGridSearchParams = Record<string, string | string[] | undefined>
 
-const statuses = new Set<AutomationLastStatus>(['never_run', 'running', 'success', 'failed'])
+const statuses = new Set<AutomationLastStatus>(['never_run', 'running', 'success', 'failed', 'canceled'])
 const lastRuns = new Set<NonNullable<AutomationsGridQuery['lastRun']>>(['all', 'never', '7d', '30d', '90d'])
 
 export const workflowGridQueryFromSearchParams = (searchParams: WorkflowGridSearchParams) =>

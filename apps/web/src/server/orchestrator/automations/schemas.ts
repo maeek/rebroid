@@ -28,7 +28,7 @@ import type {
 } from '@/shared/contracts/automation'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
-const lastStatusSchema = z.enum(['never_run', 'success', 'failed', 'running'])
+const lastStatusSchema = z.enum(['never_run', 'success', 'failed', 'canceled', 'running'])
 const runStatusSchema = z.enum(['queued', 'running', 'success', 'failed', 'canceled'])
 const runTriggerSchema = z.enum(['manual', 'api', 'schedule', 'webhook'])
 const targetKindSchema = z.enum(['managed', 'external', 'virtual-machine', 'container'])

@@ -214,7 +214,10 @@ export interface WorkflowTargetProvider<
   /** Throws when the owner's run cannot have this target, before the run is stored. */
   admit(request: AdmitTarget<Target>): Promise<AdmittedTarget>;
   prepare(request: PrepareTarget<Target>): Promise<PreparedTarget>;
-  /** Looks a target up outside a run. Throws not found unless the account owns it. */
+  /**
+   * Looks a target up outside a run, such as for its run history. Throws not
+   * found unless the account owns it. A kind without owners leaves this out.
+   */
   find?(target: Target, ownerUserId: string): Promise<FoundTarget>;
   /** Reads the attachment to bind a run to, in the transaction that stores the run. */
   readAttachment?(

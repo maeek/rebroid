@@ -33,6 +33,7 @@ import {
   WORKFLOW_TARGETS,
   type AdmitTarget,
   type AdmittedTarget,
+  type FoundTarget,
   type PreparedTarget,
   type PrepareTarget,
   type TargetAdapters,
@@ -121,6 +122,15 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     private readonly snapshots: MachineSnapshotsService,
   ) {
     registry.register(this);
+  }
+
+  async find(
+    target: VirtualMachineTarget,
+    ownerUserId: string,
+  ): Promise<FoundTarget> {
+    const ref = lowerCased(target);
+    this.assertUsable({ ref, ownerUserId, transient: false });
+    return { offer: this.kind };
   }
 
   async admit({

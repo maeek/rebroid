@@ -2,6 +2,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import { describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
+import { renderWithLocale } from '@/test/i18n'
 import { AutomationRunEventsPanel } from './automation-run-live-events'
 import { AutomationRunStatusBadge } from './automation-run-status-badge'
 import { useAutomationRunEvents } from './use-automation-run-events'
@@ -197,11 +198,58 @@ describe('AutomationRunEventsPanel', () => {
   })
   it('preserves the recorded terminal status while replaying earlier events', async () => {
     vi.mocked(getBff).mockResolvedValue({
-      events: [{ ...failedEvent, type: 'run.started', message: 'Earlier start event' }],
+      events: [{ ...failedEvent, type: 'run.started', message: 'Automation started.' }],
       nextAfter: null
     })
     render(<RunEvents run={{ ...run, status: 'failed' }} />)
-    expect(await screen.findByText('Earlier start event')).toBeTruthy()
+    expect(await screen.findByText('Workflow started')).toBeTruthy()
     expect(screen.getByText('Failed')).toBeTruthy()
+  })
+  it('says what happened in the active language and keeps text that a person wrote', async () => {
+    const event = (sequence: number, patch: Partial<AutomationRunEvent>) => ({
+      ...failedEvent,
+      id: `event-${sequence}`,
+      sequence,
+      ...patch
+    })
+    vi.mocked(getBff).mockResolvedValue({
+      events: [
+        event(1, { type: 'run.queued', message: 'Automation queued.' }),
+        event(2, {
+          type: 'run.preparing',
+          message: 'Checking the virtual machine.',
+          data: { phase: 'checking-virtual-machine' }
+        }),
+        event(3, { type: 'run.started', message: 'Automation started.' }),
+        event(4, {
+          type: 'step.completed',
+          stepId: 'boot',
+          message: 'The machine already runs.',
+          data: { uses: 'machine.start' }
+        }),
+        event(5, { type: 'step.completed', stepId: 'note', message: 'My own note', data: { uses: 'debug.log' } }),
+        event(6, {
+          type: 'vision.ocr.exchange',
+          message: 'OCR returned 2 text box(es).',
+          data: { response: { status: 'available', detectionCount: 2 } }
+        }),
+        event(7, { type: 'run.canceled', message: 'Automation canceled.' })
+      ],
+      nextAfter: null
+    })
+    renderWithLocale(<RunEvents run={{ ...run, status: 'canceled' }} />, 'pl')
+
+    const step = await screen.findByText('Ukończono: Uruchom maszynę')
+    expect(screen.getByText('Przepływ pracy w kolejce')).toBeVisible()
+    expect(screen.getByText('Sprawdzanie maszyny wirtualnej…')).toBeVisible()
+    expect(screen.getByText('Przepływ pracy uruchomiony')).toBeVisible()
+    expect(screen.getByText('My own note')).toBeVisible()
+    expect(screen.getByText('OCR zwróciło 2 pola tekstowe')).toBeVisible()
+    expect(screen.getByText('Przepływ pracy anulowany')).toBeVisible()
+    expect(screen.queryByText(/Automation|Checking/)).toBeNull()
+
+    expect(screen.queryByText('The machine already runs.')).toBeNull()
+    fireEvent.click(step)
+    expect(screen.getByText('The machine already runs.')).toBeVisible()
   })
 })

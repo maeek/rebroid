@@ -12,7 +12,7 @@
     "status": "Status",
     "lastResult": "Ostatni wynik",
     "anyResult": "Dowolny wynik",
-    "lastResultValue": "{value, select, never_run {Nigdy nie uruchomiono} running {W toku} success {Sukces} failed {Błąd} other {{value}}}",
+    "lastResultValue": "{value, select, never_run {Nigdy nie uruchomiono} running {W toku} success {Sukces} failed {Błąd} canceled {Anulowano} other {{value}}}",
     "lastRun": "Ostatnie uruchomienie",
     "anyRun": "Dowolne uruchomienie",
     "lastRunValue": "{value, select, never {Nigdy nie uruchomiono} 7d {Ostatnie 7 dni} 30d {Ostatnie 30 dni} 90d {Ostatnie 90 dni} other {{value}}}",
@@ -36,7 +36,7 @@
     "remove": "Usuń tag"
   },
   "runResult": {
-    "status": "{status, select, never_run {Nigdy nie uruchomiono} success {Sukces} running {W toku} other {Błąd}}",
+    "status": "{status, select, never_run {Nigdy nie uruchomiono} success {Sukces} running {W toku} canceled {Anulowano} other {Błąd}}",
     "skipped": "Pominięto",
     "openHistory": "Otwórz historię uruchomień",
     "viewFailure": "Pokaż błąd",

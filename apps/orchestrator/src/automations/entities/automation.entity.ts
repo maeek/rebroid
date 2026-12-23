@@ -10,6 +10,7 @@ export enum AutomationLastStatus {
   NeverRun = 'never_run',
   Success = 'success',
   Failed = 'failed',
+  Canceled = 'canceled',
   Running = 'running',
 }
 

@@ -34,6 +34,7 @@ export function ShortcutList({
   scope,
   ownerId,
   initial,
+  hasDevices = true,
   canRunWorkflows = true,
   canStart,
   canPinProfile,
@@ -42,6 +43,8 @@ export function ShortcutList({
   scope: ShortcutScope
   ownerId: string
   initial: ActionResult<SavedShortcut[]>
+  /** False when the account has no device that a shortcut could open. */
+  hasDevices?: boolean
   canRunWorkflows?: boolean
   canStart: boolean
   canPinProfile: boolean
@@ -66,7 +69,7 @@ export function ShortcutList({
   const removeTrigger = useRef<HTMLElement | null>(null)
   const addButton = useRef<HTMLButtonElement>(null)
   if (denied) return null
-  const hint = !items.length && !error ? t(`empty.${scope}`) : undefined
+  const hint = !items.length && !error ? t(`empty.${hasDevices ? scope : 'workflows'}`) : undefined
   const visible = expanded ? items : items.slice(0, limit)
   const selected = visible.filter(item => selectedIds.has(item.id))
   const selecting = selected.length > 0

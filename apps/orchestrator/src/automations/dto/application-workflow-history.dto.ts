@@ -20,6 +20,17 @@ export class ApplicationWorkflowScopeDto extends ListActiveAutomationRunsQueryDt
   @MinLength(1)
   @MaxLength(128)
   targetDeviceId!: string;
+
+  @ApiPropertyOptional({
+    maxLength: 64,
+    description:
+      'The libvirt host of a virtual machine, whose UUID is in targetDeviceId. Left out for a device.',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  targetHostId?: string;
 }
 
 export class ListApplicationWorkflowRunsDto extends ApplicationWorkflowScopeDto {

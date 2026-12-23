@@ -360,6 +360,31 @@ describe('workflow run summaries', () => {
     ).resolves.toMatchObject({ total: 1, items: [summary] });
   });
 
+  it('tells a canceled run from a failed one', async () => {
+    await db.getRepository(AutomationRun).save({
+      automationId: 'workflow',
+      ownerUserId: 'owner',
+      targetDeviceId: 'app-1',
+      trigger: AutomationRunTrigger.Manual,
+      status: AutomationRunStatus.Canceled,
+      error: 'Canceled by user.',
+      completedAt: new Date('2026-01-02T00:00:02Z'),
+    });
+    const canceled = {
+      lastStatus: AutomationLastStatus.Canceled,
+      lastError: null,
+    };
+    const filteredBy = (status: AutomationLastStatus) =>
+      queries.listGrid({ ownerUserId: 'owner', status });
+
+    await expect(
+      filteredBy(AutomationLastStatus.Canceled),
+    ).resolves.toMatchObject({ total: 1, items: [canceled] });
+    await expect(
+      filteredBy(AutomationLastStatus.Failed),
+    ).resolves.toMatchObject({ total: 0 });
+  });
+
   it('shows scheduled rejection separately from recorded runs until a later run is queued', async () => {
     const triggers = new AutomationTriggersRepository(
       db.getRepository(AutomationTrigger),

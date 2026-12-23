@@ -67,6 +67,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - Where the Docker socket is missing, Rebroid no longer keeps trying to reach the container engine and the display sidecar. It uses them again within about a minute after the socket appears.
 - The audit log records disabling a webhook as such. It used to say that the webhook was enabled.
 - When starting, stopping or deleting an Android device fails, the device list shows its current state at once instead of at the next refresh.
+- A canceled run is shown as **Canceled** in the lists of workflows and schedules, not as **Failed**, and has its own value in the **Last result** filter.
 
 ## v0.8.0 - 2026-12-16
 

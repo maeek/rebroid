@@ -84,6 +84,64 @@ describe('AdHocStepRunsService', () => {
     expect(runner.enqueueStepTrial).not.toHaveBeenCalled();
   });
 
+  it('tries a step on a virtual machine as a workflow for virtual machines', async () => {
+    const { service, runner, definitions, targets } = setup({ offer: 'virtual-machine' });
+    const machine = { hostId: 'lab', uuid: 'uuid' };
+
+    await service.run({
+      ownerUserId: 'owner',
+      target: { kind: 'virtual-machine', ...machine },
+      uses: 'machine.start',
+      with: {},
+    });
+
+    expect(definitions.normalize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        spec: expect.objectContaining({
+          inputs: [{ key: 'machine', type: 'virtual-machine', required: true }],
+        }),
+      }),
+    );
+    // The provider checks who owns the machine when the run is admitted.
+    expect(targets.assertOwnerAccess).not.toHaveBeenCalled();
+    expect(runner.enqueueStepTrial).toHaveBeenCalledWith(
+      'owner',
+      expect.anything(),
+      {
+        targetKind: 'virtual-machine',
+        targetHostId: 'lab',
+        targetDeviceId: 'uuid',
+      },
+    );
+  });
+
+  it.each([
+    ['no machine', {}],
+    ['a container', { target: { kind: 'container', name: 'web' } }],
+    [
+      'two machines',
+      { targetDeviceId: 'device', target: { kind: 'device', id: 'other' } },
+    ],
+    [
+      'a virtual machine with an attachment',
+      {
+        target: { kind: 'virtual-machine', hostId: 'lab', uuid: 'uuid' },
+        attachmentId: 'attachment-1',
+      },
+    ],
+  ] as const)('refuses %s', async (_name, target) => {
+    const { service, runner } = setup({ offer: 'device' });
+    await expect(
+      service.run({
+        ownerUserId: 'owner',
+        ...target,
+        uses: 'machine.start',
+        with: {},
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(runner.enqueueStepTrial).not.toHaveBeenCalled();
+  });
+
   it('starts nothing when the step does not validate', async () => {
     const { service, runner, definitions } = setup({ offer: 'device' });
     definitions.normalize.mockImplementation(() => {

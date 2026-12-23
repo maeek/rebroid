@@ -205,6 +205,21 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       );
     });
 
+    it('finds a machine for its owner only, by host and UUID in any case', async () => {
+      const find = ({ hostId, uuid }: MachineRef, ownerUserId = 'alice') =>
+        provider().find!(
+          { kind: 'virtual-machine', hostId, uuid: uuid.toUpperCase() },
+          ownerUserId,
+        );
+      await expect(find(machines.db)).resolves.toEqual({
+        offer: 'virtual-machine',
+      });
+      await expect(find(machines.db, 'bob')).rejects.toThrow('was not found');
+      await expect(find({ ...machines.db, hostId: 'b' })).rejects.toThrow(
+        'was not found',
+      );
+    });
+
     it('stops at the next operation once the machine has another owner', async () => {
       const target = await prepare(machines.web);
       await world.own(machines.web, 'bob');
