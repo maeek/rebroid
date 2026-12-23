@@ -2,10 +2,11 @@ import { cache, Suspense, type ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import { loadApplicationActivity } from '@/server/audit/application-activity-query'
 import { getCurrentUser } from '@/server/auth/authorization'
-import { requireFeature } from '@/server/orchestrator/features'
+import { loadFeatureFlags, requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
 import { listVirtualMachineAccounts } from '@/server/users/virtual-machine-owners'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import {
   virtualMachineViewHref,
@@ -13,7 +14,9 @@ import {
   type VirtualMachineView
 } from '@/shared/model/machines/virtual-machine-links'
 import { pagePath } from '@/shared/navigation/path'
+import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import { canInspectWorkflowRuns, canViewFullWorkflowTrace } from '@/shared/permissions/workflows'
 import { loadMachineHardwareLinks } from '../hardware-links.server'
 import { loadMachineXml } from '../machine-xml.server'
 import { MachineFrame, MachinePageFailure, MachineSections, MachineTechnicalDetails } from './machine-page-client'
@@ -26,14 +29,25 @@ type ActivityProps = Awaited<ReturnType<typeof loadApplicationActivity>> & {
   application: { id: string; name: string; href: Route; resourceType: string }
 }
 
-/** The sections an account may open. XML, Hardware, Health and Recovery need backend details; Snapshots its own permission. */
-export const machineViewsFor = (abilities: VirtualMachineAbilities, isAdmin: boolean): VirtualMachineView[] =>
+const mayRunWorkflows = async (permissions: PermissionMap) =>
+  hasPermission(permissions, 'automations:run') && isFeatureEffective(await loadFeatureFlags(), 'feature.workflows')
+
+/**
+ * The sections an account may open. XML, Hardware, Health and Recovery need backend details; Snapshots its own
+ * permission; Workflows the feature and the permission to run them.
+ */
+export const machineViewsFor = (
+  abilities: VirtualMachineAbilities,
+  isAdmin: boolean,
+  workflows: boolean
+): VirtualMachineView[] =>
   virtualMachineViews.filter(view => {
     if (view === 'console') return abilities.openConsole || abilities.configureConsole
     if (view === 'hardware' || view === 'xml' || view === 'recovery' || view === 'health') {
       return abilities.viewBackendDetails
     }
     if (view === 'snapshots') return abilities.manageSnapshots
+    if (view === 'workflows') return workflows
     if (view === 'activity') return isAdmin
     return true
   })
@@ -50,9 +64,10 @@ const FrameContent = async ({ params, children }: { params: MachineRouteParams; 
   const [{ hostId, uuid }, user] = await Promise.all([params, getCurrentUser()])
   const abilities = virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin)
   if (!abilities.view) notFound()
-  const [read, accounts] = await Promise.all([
+  const [read, accounts, workflows] = await Promise.all([
     readMachinePage(hostId, uuid),
-    user.isPlatformAdmin ? listVirtualMachineAccounts() : undefined
+    user.isPlatformAdmin ? listVirtualMachineAccounts() : undefined,
+    mayRunWorkflows(user.effectivePermissions)
   ])
   if (!read.ok && read.failure.kind === 'missing') notFound()
   if (!read.ok)
@@ -66,7 +81,7 @@ const FrameContent = async ({ params, children }: { params: MachineRouteParams; 
     <MachineFrame
       detail={read.data}
       abilities={abilities}
-      views={machineViewsFor(abilities, user.isPlatformAdmin)}
+      views={machineViewsFor(abilities, user.isPlatformAdmin, workflows)}
       isAdmin={user.isPlatformAdmin}
       viewerUserId={user.id}
       accounts={accounts}
@@ -106,7 +121,8 @@ export const machineSectionPage =
     const [{ hostId, uuid }, search, user] = await Promise.all([params, searchParams, getCurrentUser()])
     const abilities = virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin)
     // A section the account cannot use has no page.
-    if (!abilities.view || !machineViewsFor(abilities, user.isPlatformAdmin).includes(view)) notFound()
+    const workflows = view === 'workflows' && (await mayRunWorkflows(user.effectivePermissions))
+    if (!abilities.view || !machineViewsFor(abilities, user.isPlatformAdmin, workflows).includes(view)) notFound()
 
     const administersHardware = user.isPlatformAdmin && (view === 'hardware' || view === 'xml')
     const needsMachine = administersHardware || view === 'activity'
@@ -136,6 +152,10 @@ export const machineSectionPage =
         xml={xml}
         links={links}
         activity={activity}
+        workflows={{
+          canViewFullTrace: canViewFullWorkflowTrace(user.effectivePermissions),
+          canTrySteps: canInspectWorkflowRuns(user.effectivePermissions)
+        }}
         technical={
           user.isPlatformAdmin && view === 'overview' ? (
             <Suspense fallback={<MachineTechnicalDetails />}>

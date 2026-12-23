@@ -2,6 +2,7 @@ import { AUTOMATION_API_VERSION, AUTOMATION_KIND } from '@rebroid/core/automatio
 import { stringify } from 'yaml'
 import type { AutomationRun } from '@/shared/contracts/automation'
 import type { ViewerPoint } from '@/shared/model/viewer-point-hint'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export type TriedStep = {
   id: string
@@ -65,13 +66,17 @@ const workflowSteps = (steps: WorkflowStepDraft[]) =>
 /** The steps as the `steps:` list of a workflow, in their order. */
 export const triedStepsYaml = (steps: WorkflowStepDraft[]) => stringify({ steps: workflowSteps(steps) })
 
-export const triedStepsWorkflowYaml = (steps: WorkflowStepDraft[], name: string) =>
+export const triedStepsWorkflowYaml = (
+  steps: WorkflowStepDraft[],
+  name: string,
+  type: WorkflowMachineType = 'android'
+) =>
   stringify({
     apiVersion: AUTOMATION_API_VERSION,
     kind: AUTOMATION_KIND,
     metadata: { name },
     spec: {
-      inputs: [{ key: 'machine', type: 'android', required: true }],
+      inputs: [{ key: 'machine', type, required: true }],
       steps: workflowSteps(steps)
     }
   })

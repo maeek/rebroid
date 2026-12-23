@@ -64,6 +64,7 @@ import {
 import { MachineSnapshotsSection } from './recovery/machine-snapshots-section'
 import { useHostReturn } from './use-host-return'
 import { useLiveMachine } from './use-live-machine'
+import { MachineWorkflows, type MachineWorkflowAccess } from './workflows/machine-workflows'
 import type { MachineHardwareLinks } from '../admin/hardware-links'
 import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
@@ -87,6 +88,8 @@ type MachineFrameState = {
   runner: VirtualMachineActionRunner
   abilities: VirtualMachineAbilities
   isAdmin: boolean
+  /** The machine is the account's own. */
+  mine: boolean
   accounts: readonly VirtualMachineAccount[]
   editDetails: () => void
   changeOwner: (mode: 'adopt' | 'transfer') => void
@@ -250,6 +253,7 @@ export const MachineFrame = ({
     runner,
     abilities,
     isAdmin,
+    mine,
     accounts,
     editDetails: () => setEditing(true),
     changeOwner: setOwnerDialog,
@@ -403,10 +407,19 @@ export type MachineSectionsProps = {
   activity?: ReactNode
   /** The overview's technical details, for administrators. */
   technical?: ReactNode
+  /** Set for accounts that may run workflows. */
+  workflows?: MachineWorkflowAccess
 }
 
 /** The open section of a machine's page, inside its frame. */
-export const MachineSections = ({ view, xml = { failed: true }, links, activity, technical }: MachineSectionsProps) => {
+export const MachineSections = ({
+  view,
+  xml = { failed: true },
+  links,
+  activity,
+  technical,
+  workflows
+}: MachineSectionsProps) => {
   const {
     detail,
     machine,
@@ -414,6 +427,7 @@ export const MachineSections = ({ view, xml = { failed: true }, links, activity,
     runner,
     abilities,
     isAdmin,
+    mine,
     accounts,
     editDetails,
     changeOwner,
@@ -465,6 +479,14 @@ export const MachineSections = ({ view, xml = { failed: true }, links, activity,
         />
       ) : null}
       {view === 'snapshots' && abilities.manageSnapshots ? <MachineSnapshotsSection machine={machine} /> : null}
+      {view === 'workflows' && workflows ? (
+        <MachineWorkflows
+          machine={machine}
+          mine={mine}
+          access={workflows}
+          onAdopt={() => changeOwner('adopt')}
+        />
+      ) : null}
       {view === 'health' ? <MachineHealthSection machine={machine} /> : null}
       {view === 'hardware' || (view === 'xml' && isAdmin && editable) ? (
         <MachineDevicesSection
@@ -499,6 +521,7 @@ export const MachinePageClient = ({
   links,
   activity,
   technical = <MachineTechnicalDetails xml={xml} />,
+  workflows,
   ...frame
 }: MachinePageProps) => (
   <MachineFrame
@@ -511,6 +534,7 @@ export const MachinePageClient = ({
       links={links}
       activity={activity}
       technical={technical}
+      workflows={workflows}
     />
   </MachineFrame>
 )

@@ -10,6 +10,7 @@ export const virtualMachineViews = [
   'hardware',
   'health',
   'snapshots',
+  'workflows',
   'recovery',
   'console',
   'activity',

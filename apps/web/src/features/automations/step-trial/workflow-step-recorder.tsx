@@ -22,7 +22,7 @@ import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { appendRecordedInput, recordedPauseMs, type RecordedStep, type RecordedSummary } from './recorded-steps'
 import { triedStepsWorkflowYaml, triedStepsYaml } from './step-trial-model'
 import type { AutomationCommand } from '@/shared/contracts/automation'
-import type { WorkflowStepToolsTarget } from '@/shared/ui/automation/workflow-step-tools'
+import type { WorkflowStepToolsDevice } from '@/shared/ui/automation/workflow-step-tools'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { RecordedPoint } from '@rebroid/core/android/viewer-input-recording'
 
@@ -88,7 +88,7 @@ const recordedStepColumns = (
 ]
 
 /** Turns taps, swipes, typed text and device buttons on the live screen into workflow steps. */
-export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStepToolsTarget) {
+export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStepToolsDevice) {
   const t = useTranslations('automationPages.recorder')
   const ts = useTranslations('automationPages.stepTrial')
   const formatters = useFormatters()
@@ -96,10 +96,10 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
   const stepLabel = useWorkflowStepLabel()
   const router = useRouter()
   const owner = useQuery({
-    queryKey: ['workflow-step-commands', external],
+    queryKey: ['workflow-step-commands', external ? 'external-device' : 'device'],
     queryFn: ({ signal }) =>
       getBff<{ ownerUserId: string; commands: AutomationCommand[] }>(
-        `/api/bff/automations/step-commands${external ? '?external=1' : ''}`,
+        `/api/bff/automations/step-commands?on=${external ? 'external-device' : 'device'}`,
         signal
       ),
     staleTime: 5 * 60_000

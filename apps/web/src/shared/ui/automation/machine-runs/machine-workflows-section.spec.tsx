@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
-import { AppWorkflowsSection } from './app-workflows-section'
+import { MachineWorkflowsSection } from './machine-workflows-section'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
 
 vi.mock('next/navigation', async importOriginal => ({
@@ -37,10 +37,9 @@ it.each([true, false])('shows an external run with trace permission %s', async c
   vi.mocked(getBff).mockResolvedValue(run)
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <AppWorkflowsSection
-        appId='device-id'
+      <MachineWorkflowsSection
+        endpoint='/api/bff/devices/device-id/workflow-runs'
         canViewFullTrace={canViewFullTrace}
-        launch={null}
       />
     </QueryClientProvider>
   )

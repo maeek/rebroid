@@ -20,6 +20,7 @@ import { externalDeviceHref } from '@/shared/model/applications/external-device-
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
 import { isDeviceShortcutTarget } from '@/shared/model/shortcut-target'
+import { deviceWorkflowRunsPath } from '@/shared/model/workflows/machine-runs-path'
 import { useAutomationRunEvents } from '@/shared/ui/automation/use-automation-run-events'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
@@ -38,7 +39,7 @@ type Invocation = { key: string; runId?: string; viewerHref?: Route | null; runH
 const runEndpoint = (target: WorkflowShortcut['target'], runId: string) => {
   const run = encodeURIComponent(runId)
   return isDeviceShortcutTarget(target)
-    ? `/api/bff/devices/${encodeURIComponent(target.targetDeviceId)}/workflow-runs/${run}`
+    ? `${deviceWorkflowRunsPath(target.targetDeviceId)}/${run}`
     : `/api/bff/automations/runs/${run}/status`
 }
 

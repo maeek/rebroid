@@ -13,11 +13,15 @@ import { Section } from '@/components/ui/section'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useCopyAction } from '@/hooks/use-copy-action'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { toast } from '@/hooks/use-toast'
 import { useActionGroupLabel, useCatalogLabel } from '@/i18n/catalog'
 import { type Formatters } from '@/lib/formatters'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
-import { runAutomationStepAction } from '@/server/orchestrator/automations/automation-run-actions'
+import {
+  cancelAutomationRunAction,
+  runAutomationStepAction
+} from '@/server/orchestrator/automations/automation-run-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import {
@@ -84,8 +88,12 @@ const groupOrder = (uses: string) => {
   return index === -1 ? automationActionGroups.length : index
 }
 
-const waitForStepRun = async (run: AutomationRun, onUpdate: (run: AutomationRun) => void) => {
-  const deadline = Date.now() + pollLimitMs
+/** How long to follow a step that waits by itself, with a minute for the machine to answer. */
+const stepWaitMs = ({ timeoutMs }: Record<string, unknown>) =>
+  Math.max(pollLimitMs, typeof timeoutMs === 'number' ? timeoutMs + 60_000 : 0)
+
+const waitForStepRun = async (run: AutomationRun, limitMs: number, onUpdate: (run: AutomationRun) => void) => {
+  const deadline = Date.now() + limitMs
   let current = run
   while (!isFinishedStepRun(current) && Date.now() < deadline) {
     await new Promise(resolve => setTimeout(resolve, pollMs))
@@ -147,17 +155,38 @@ const triedStepColumns = (t: StepTrialText, formatters: Formatters): DataGridCol
   }
 ]
 
-/** Tries one workflow step at a time on the device, and turns the steps that worked into a workflow. */
-export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: WorkflowStepToolsTarget) {
+/** What offers the steps, how a run names it, and the type of workflow its steps become. */
+const trialOf = (machine: WorkflowStepToolsTarget) => {
+  if ('deviceId' in machine) {
+    const { deviceId, attachmentId, external } = machine
+    return {
+      type: 'android',
+      on: external ? 'external-device' : 'device',
+      target: { targetDeviceId: deviceId, ...(attachmentId && { attachmentId }) }
+    } as const
+  }
+  const { hostId, uuid } = machine
+  return {
+    type: 'virtual-machine',
+    on: 'virtual-machine',
+    target: { target: { kind: 'virtual-machine', hostId, uuid } }
+  } as const
+}
+
+/** Tries one workflow step at a time on the machine, and turns the steps that worked into a workflow. */
+export function WorkflowStepTrial(machine: WorkflowStepToolsTarget) {
+  const device = 'deviceId' in machine ? machine : undefined
+  const deviceId = device?.deviceId
+  const ready = device?.ready ?? true
+  const trial = trialOf(machine)
   const t = useTranslations('automationPages.stepTrial')
   const formatters = useFormatters()
   const columns = useMemo(() => triedStepColumns(t, formatters), [t, formatters])
   const failureText = useFailureText()
   const router = useRouter()
   const commandsQuery = useQuery({
-    queryKey: ['workflow-step-commands', external],
-    queryFn: ({ signal }) =>
-      getBff<StepCommands>(`/api/bff/automations/step-commands${external ? '?external=1' : ''}`, signal),
+    queryKey: ['workflow-step-commands', trial.on],
+    queryFn: ({ signal }) => getBff<StepCommands>(`/api/bff/automations/step-commands?on=${trial.on}`, signal),
     staleTime: 5 * 60_000
   })
   // Flow steps other than a wait only make sense inside a workflow.
@@ -195,10 +224,12 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
   const pointY = point?.y ?? null
 
   useEffect(() => {
-    showViewerPointHint(deviceId, pointX === null || pointY === null ? null : { x: pointX, y: pointY })
+    if (deviceId) showViewerPointHint(deviceId, pointX === null || pointY === null ? null : { x: pointX, y: pointY })
   }, [deviceId, pointX, pointY])
 
-  useEffect(() => () => clearViewerPointHint(deviceId), [deviceId])
+  useEffect(() => {
+    if (deviceId) return () => clearViewerPointHint(deviceId)
+  }, [deviceId])
 
   const setDraft = (next: { input: Record<string, unknown>; ui: Record<string, unknown> }) =>
     setDrafts(current => ({ ...current, [selectedUses]: next }))
@@ -227,14 +258,13 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
     try {
       const run = unwrapActionResult(
         await runAutomationStepAction({
-          targetDeviceId: deviceId,
-          ...(attachmentId && { attachmentId }),
+          ...trial.target,
           uses: selectedUses,
           with: input
         })
       )
       updateStep(id, { run })
-      const finished = await waitForStepRun(run, next => updateStep(id, { run: next }))
+      const finished = await waitForStepRun(run, stepWaitMs(input), next => updateStep(id, { run: next }))
       updateStep(id, { run: finished })
     } catch (error) {
       updateStep(id, { error: failureText.message(error) })
@@ -244,13 +274,26 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
     }
   }
 
-  const pickPoint = async () => {
+  // The newest step is the one that runs. A step that waits can hold the machine for half an hour.
+  const activeRun = running ? tried[0]?.run : undefined
+  const [stoppingRunId, setStoppingRunId] = useState<string>()
+  const stopStep = async (runId: string) => {
+    setStoppingRunId(runId)
+    try {
+      unwrapActionResult(await cancelAutomationRunAction(runId))
+    } catch (error) {
+      setStoppingRunId(undefined)
+      toast({ title: t('stopFailed'), ...failureText.toastFields(error), variant: 'danger' })
+    }
+  }
+
+  const pickPoint = async (onDevice: string) => {
     if (picking) {
       cancelViewerPointPick()
       return
     }
     setPicking(true)
-    const picked = await requestViewerPointPick(deviceId)
+    const picked = await requestViewerPointPick(onDevice)
     setPicking(false)
     if (picked) setDraft({ input: { ...draft.input, x: picked.x, y: picked.y }, ui: draft.ui })
   }
@@ -265,11 +308,11 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
     const sourceRunId = selectedSteps.findLast(step => step.run)?.run?.id
     if (!ownerUserId || !sourceRunId) return
     storePendingAutomationDraft({
-      yaml: triedStepsWorkflowYaml(selectedSteps, t('workflowName')),
+      yaml: triedStepsWorkflowYaml(selectedSteps, t('workflowName'), trial.type),
       ownerUserId,
       sourceRunId
     })
-    router.push(withQuery(pagePath('/automations/workflows/new'), { type: 'android' }))
+    router.push(withQuery(pagePath('/automations/workflows/new'), { type: trial.type }))
   }
 
   if (commandsQuery.error) {
@@ -293,8 +336,8 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
   if (!ready) {
     notReady = (
       <Notice
-        title={external ? t('connectTitle') : t('startTitle')}
-        description={external ? t('connectDescription') : t('startDescription')}
+        title={device?.external ? t('connectTitle') : t('startTitle')}
+        description={device?.external ? t('connectDescription') : t('startDescription')}
       />
     )
   }
@@ -305,7 +348,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
       <Section
         surface='panel'
         title={t('title')}
-        description={t('description')}
+        description={t(device ? 'description' : 'machineDescription')}
         headingSpacing='compact'
         contentClassName='grid gap-4'
       >
@@ -351,12 +394,22 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
             <IconPlayerPlay />
             {t('run')}
           </MutationButton>
-          {stepTakesPoint(selectedUses) ? (
+          {activeRun && !isFinishedStepRun(activeRun) ? (
+            <MutationButton
+              variant='secondary'
+              pending={stoppingRunId === activeRun.id}
+              pendingLabel={t('stopping')}
+              onClick={() => void stopStep(activeRun.id)}
+            >
+              {t('stop')}
+            </MutationButton>
+          ) : null}
+          {deviceId && stepTakesPoint(selectedUses) ? (
             <Button
               variant='secondary'
               aria-pressed={picking}
               disabled={!ready}
-              onClick={() => void pickPoint()}
+              onClick={() => void pickPoint(deviceId)}
             >
               <IconCrosshair />
               {picking ? t('picking') : t('pick')}

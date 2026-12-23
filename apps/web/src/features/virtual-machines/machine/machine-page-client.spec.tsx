@@ -84,7 +84,7 @@ const renderPage = (props: Partial<MachinePageProps> & { abilities?: VirtualMach
     <MachinePageClient
       detail={previewDetail}
       abilities={abilities}
-      views={machineViewsFor(abilities, abilities === admin)}
+      views={machineViewsFor(abilities, abilities === admin, false)}
       view='overview'
       isAdmin={abilities === admin}
       viewerUserId='ada'
@@ -102,11 +102,12 @@ const withState = (state: VirtualMachineDetailRead['machine']['state']): Virtual
 
 describe('machine views by ability', () => {
   it('lists every section for an administrator', () => {
-    expect(machineViewsFor(admin, true)).toEqual([
+    expect(machineViewsFor(admin, true, true)).toEqual([
       'overview',
       'hardware',
       'health',
       'snapshots',
+      'workflows',
       'recovery',
       'console',
       'activity',
@@ -115,7 +116,11 @@ describe('machine views by ability', () => {
   })
 
   it('lists only the overview for an account that may only view', () => {
-    expect(machineViewsFor(viewerOnly, false)).toEqual(['overview'])
+    expect(machineViewsFor(viewerOnly, false, false)).toEqual(['overview'])
+  })
+
+  it('adds Workflows for an account that may run them', () => {
+    expect(machineViewsFor(viewerOnly, false, true)).toEqual(['overview', 'workflows'])
   })
 
   it('adds the sections each permission opens', () => {
@@ -128,7 +133,14 @@ describe('machine views by ability', () => {
       },
       false
     )
-    expect(machineViewsFor(abilities, false)).toEqual(['overview', 'hardware', 'health', 'recovery', 'console', 'xml'])
+    expect(machineViewsFor(abilities, false, false)).toEqual([
+      'overview',
+      'hardware',
+      'health',
+      'recovery',
+      'console',
+      'xml'
+    ])
   })
 })
 
@@ -172,7 +184,7 @@ describe('machine page frame', () => {
       <MachineFrame
         detail={previewDetail}
         abilities={admin}
-        views={machineViewsFor(admin, true)}
+        views={machineViewsFor(admin, true, false)}
         isAdmin
         viewerUserId='ada'
       >

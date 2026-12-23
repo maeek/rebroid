@@ -19,12 +19,12 @@ import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-u
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
-import { AppWorkflowRunSummary, useRecentWorkflowRuns } from './app-workflow-run-summary'
-import { AppWorkflowRunDetailsLoading } from './app-workflows-loading'
+import { MachineRunSummary, useRecentWorkflowRuns } from './machine-run-summary'
+import { MachineRunDetailsLoading } from './machine-workflows-loading'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
 import type { Route } from 'next'
 
-export function AppWorkflowRunDetails({
+export function MachineRunDetails({
   endpoint,
   runId,
   canViewFullTrace,
@@ -42,7 +42,7 @@ export function AppWorkflowRunDetails({
   /** Opens the run dialog for the same workflow; omitted where this tab cannot start runs. */
   onRunAgain?: (workflowId: string) => void
 }) {
-  const t = useTranslations('viewer.workflows')
+  const t = useTranslations('sharedUi.machineRuns')
   const [tab, setTab] = useState('summary')
   const query = useQuery({
     queryKey: ['application-workflow-run', endpoint, runId],
@@ -70,7 +70,7 @@ export function AppWorkflowRunDetails({
         actions={unavailable ? undefined : [{ label: t('details.retry'), onClick: () => void query.refetch() }]}
       />
     ) : (
-      <AppWorkflowRunDetailsLoading />
+      <MachineRunDetailsLoading />
     )
   }
 
@@ -173,7 +173,7 @@ export function AppWorkflowRunDetails({
               streamError={feed.streamError}
             />
           ) : null}
-          <AppWorkflowRunSummary
+          <MachineRunSummary
             run={{ ...run, status: feed.status }}
             recent={recent.data?.items}
             canViewFullTrace={canViewFullTrace}

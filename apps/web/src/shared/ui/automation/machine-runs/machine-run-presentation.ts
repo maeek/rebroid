@@ -1,11 +1,11 @@
 import { sourceLocale, type Locale } from '@/i18n/locales'
 import { formatDuration } from '@/lib/format-duration'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
-import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
 import type { AutomationRunTrigger } from '@/shared/contracts/automation'
+import type { useTranslations } from 'next-intl'
 
-export type WorkflowTranslator = ViewerTranslator<'viewer.workflows'>
+export type WorkflowTranslator = ReturnType<typeof useTranslations<'sharedUi.machineRuns'>>
 
 export const workflowRunTriggerLabels = (t: WorkflowTranslator): Record<AutomationRunTrigger, string> => ({
   webhook: t('trigger.webhook'),
@@ -102,7 +102,7 @@ export const workflowRunOutcome = (
   }
 }
 
-/** One line on the workflow's recent runs on this device, newest first. */
+/** One line on the workflow's recent runs on this machine, newest first. */
 export const recentRunsLabel = (
   runs: (TimedRun & { id: string })[],
   currentId: string,

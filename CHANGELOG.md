@@ -14,7 +14,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 - Virtual machines on libvirt hosts. A host connects through a Rebroid agent, whose start command **Add host** shows. The agent connects to Rebroid, so the host opens no port and can be behind NAT. SSH works for hosts where the agent cannot run, but is not recommended. See [Virtual machine hosts](docs/deployment.md#virtual-machine-hosts).
 - The `host-agent` image, which runs on those hosts.
-- Workflows for virtual machines. A workflow has a machine type, and you pick the machine for each run and schedule. **Power** steps start, shut down, restart and force off a virtual machine. **Snapshots** steps take a snapshot and revert to one.
+- Workflows for virtual machines. A workflow has a machine type, and you pick the machine for each run and schedule. **Power** steps start, shut down, restart and force off a virtual machine. **Snapshots** steps take a snapshot and revert to one. The **Workflows** tab of a virtual machine shows its runs, starts a workflow on it and tries single steps.
 - Workflows for Docker containers, for administrators. Steps start, stop, restart and force off a container, wait for its state and run a command in it. Rebroid's own containers cannot be chosen.
 - Webhooks and shortcuts also run workflows on virtual machines. Administrators can save shortcuts for Docker containers too.
 - The public API starts and schedules workflows on virtual machines, connects them to webhooks and lists the machines you own. API tokens need the new scope `virtual-machines:use` for it; existing tokens do not have it.
@@ -26,6 +26,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - **Overview** offers virtual machines where the account may add them.
 - Every tab of a device or virtual machine has its own address, for example `/machines/android/<id>/files`. A virtual machine's **Devices** tab is now **Hardware**.
 - Administration pages moved under `/admin`. For example, Docker containers are at `/admin/docker/containers` and virtual machine hosts at `/admin/virtual-machines/hosts`. Workflows moved to `/automations/workflows`, schedules to `/automations/schedules`, and account pages to `/account`. The old addresses, and earlier ones such as `/apps`, `/devices` and `/apks`, no longer open or redirect.
+- The step library says which steps run on virtual devices only, and a tried step can be stopped.
 - **Save screenshot in run** and **Capture screenshot** are one step, which also works on connected phones.
 - Live screens now bundle scrcpy 5.1 and its adb 37.0.4.
 - WebRTC video no longer retries for several seconds when the containers resolve the console's host name slowly. If the name does not resolve at all, set `DISPLAY_WEBRTC_ICE_HOST`.

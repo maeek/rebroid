@@ -11,9 +11,11 @@ import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
-import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
 import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { isDevice, runMachine } from '@/shared/model/workflows/workflow-machine'
+import { useRunAuthorizationFailure } from '@/shared/ui/automation/use-run-authorization-failure'
+import { useRunFailureText } from '@/shared/ui/automation/use-run-failure-text'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import {
@@ -22,7 +24,7 @@ import {
   stepElapsed,
   workflowRunOutcome,
   workflowRunTriggerLabels
-} from './app-workflow-run-presentation'
+} from './machine-run-presentation'
 import type {
   ApplicationWorkflowRun,
   ApplicationWorkflowRunPage,
@@ -47,8 +49,16 @@ export const useRecentWorkflowRuns = (endpoint: string, workflowId: string, enab
 const plainClick = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
+const profileLabel = (
+  t: WorkflowTranslator,
+  { targetProfileMode, targetProfileName }: Pick<ApplicationWorkflowRun, 'targetProfileMode' | 'targetProfileName'>
+) =>
+  targetProfileMode === 'temporary'
+    ? t('summary.profile.temporary')
+    : t('summary.profile.named', { name: targetProfileName ?? t('summary.profile.default') })
+
 /** How the run went: its result, every step it ran with its time, and how it compares with recent runs. */
-export const AppWorkflowRunSummary = ({
+export const MachineRunSummary = ({
   run,
   recent,
   canViewFullTrace,
@@ -61,18 +71,16 @@ export const AppWorkflowRunSummary = ({
   href: (runId: string) => Route
   onOpenRun: (runId: string) => void
 }) => {
-  const t = useTranslations('viewer.workflows')
+  const t = useTranslations('sharedUi.machineRuns')
   const formatters = useFormatters()
   const stepLabel = useWorkflowStepLabel()
   const others = (recent ?? []).filter(item => item.id !== run.id)
   const outcome = workflowRunOutcome(run, others, t, formatters.locale)
   const failedStep = run.stepResults[outcome.failedIndex]
-  const authorizationFailure = workflowAuthorizationFailure(run.failureCode)
+  const authorizationFailure = useRunAuthorizationFailure(run.failureCode, run.targetKind)
+  const failureText = useRunFailureText()
   const active = isActiveRunStatus(run.status)
-  const profile =
-    run.targetProfileMode === 'temporary'
-      ? t('summary.profile.temporary')
-      : t('summary.profile.named', { name: run.targetProfileName ?? t('summary.profile.default') })
+  const profile = isDevice(runMachine(run)) ? profileLabel(t, run) : null
   const recentLabel = recent ? recentRunsLabel(recent, run.id, t, formatters.locale) : null
 
   return (
@@ -89,10 +97,7 @@ export const AppWorkflowRunSummary = ({
             authorizationFailure?.title ??
             (failedStep ? t('summary.stepFailed', { step: stepLabel(failedStep.uses) }) : t('summary.couldNotStart'))
           }
-          description={
-            authorizationFailure?.description ??
-            workflowRunFailureMessage(failedStep?.error ?? run.error, run.startedAt)
-          }
+          description={authorizationFailure?.description ?? failureText(failedStep?.error ?? run.error, run.startedAt)}
           tone='danger'
         >
           {run.failureRequestId ? (
@@ -188,8 +193,12 @@ export const AppWorkflowRunSummary = ({
         <span aria-hidden>{'·'}</span>
         <span>{runTriggerLabel(run, workflowRunTriggerLabels(t))}</span>
         <span aria-hidden>{'·'}</span>
-        <span>{profile}</span>
-        <span aria-hidden>{'·'}</span>
+        {profile ? (
+          <>
+            <span>{profile}</span>
+            <span aria-hidden>{'·'}</span>
+          </>
+        ) : null}
         <DateTimeValue
           value={run.startedAt ?? run.createdAt}
           compact
@@ -235,7 +244,7 @@ const runStatusBarClassName = (status: string) => {
 }
 
 const StepStatusIcon = ({ status }: { status: string }) => {
-  const t = useTranslations('viewer.workflows')
+  const t = useTranslations('sharedUi.machineRuns')
   const className = 'mt-0.5 size-4 shrink-0'
   if (status === 'success')
     return (

@@ -1667,7 +1667,8 @@
       "activity": "Activity",
       "recovery": "Recovery",
       "health": "Health",
-      "snapshots": "Snapshots"
+      "snapshots": "Snapshots",
+      "workflows": "Workflows"
     },
     "recovery": {
       "definition": "Domain definition",
@@ -2685,6 +2686,28 @@
           "description": "Programs in the guest that write to disk wait until you thaw it.",
           "pending": "Freezing…"
         }
+      }
+    },
+    "workflows": {
+      "run": "Run workflow",
+      "description": "Runs one of your workflows for virtual machines on this machine.",
+      "workflow": "Workflow",
+      "search": "Search workflows",
+      "loading": "Loading workflows…",
+      "loadFailed": "Could not load workflows.",
+      "retry": "Retry",
+      "empty": "You have no workflows for virtual machines.",
+      "unavailable": "The requested workflow is unavailable. Choose another workflow.",
+      "queuing": "Queuing…",
+      "failed": "Could not run workflow",
+      "failedFallback": "Check run history before starting the workflow again.",
+      "noOwner": {
+        "title": "This machine has no owner",
+        "description": "Workflows run only on machines that belong to the owner of the workflow."
+      },
+      "otherOwner": {
+        "title": "This machine belongs to another account",
+        "description": "Workflows run only on machines that belong to the owner of the workflow."
       }
     }
   },

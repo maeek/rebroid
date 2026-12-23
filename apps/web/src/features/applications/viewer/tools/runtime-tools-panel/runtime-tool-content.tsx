@@ -11,9 +11,7 @@ import type { PermissionMap } from '@/shared/permissions/permissions'
 const AiAgentToolsSection = dynamic(() =>
   import('./ai-agent/ai-agent-tools-section').then(module => module.AiAgentToolsSection)
 )
-const AppWorkflowsSection = dynamic(() =>
-  import('./workflows/app-workflows-section').then(module => module.AppWorkflowsSection)
-)
+const AppWorkflowsSection = dynamic(() => import('./app-workflows-section').then(module => module.AppWorkflowsSection))
 
 export const RuntimeToolContent = ({
   app,
@@ -59,9 +57,8 @@ export const RuntimeToolContent = ({
         key={app.id}
         appId={app.id}
         canViewFullTrace={canViewFullWorkflowTrace(permissions)}
-        stepTarget={
-          canInspectWorkflowRuns(permissions) ? { external: false, ready: app.status === 'running' } : undefined
-        }
+        canTrySteps={canInspectWorkflowRuns(permissions)}
+        running={app.status === 'running'}
       />
     )
   }

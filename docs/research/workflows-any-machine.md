@@ -1,6 +1,6 @@
 # Workflows on any machine
 
-2026-12-23. Steps 1 to 4, 6, 11 and 12 are built: a person can run or schedule a workflow that starts, stops, waits for or takes and reverts to snapshots of one of their virtual machines, webhooks, shortcuts and the public API can start one, and a workflow in format v3 declares its machine type. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7). The other decisions are open, also whether webhooks and API tokens may start workflows on containers (decision 9). Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
+2026-12-23. Steps 1 to 6, 9, 11 and 12 are built: a person can run or schedule a workflow that starts, stops, waits for or takes and reverts to snapshots of one of their virtual machines, also from the machine's own page, webhooks, shortcuts and the public API can start one, and a workflow in format v3 declares its machine type. Left are 7, 8 and 10, in this order: the screen of a virtual machine, finding text on it, and AI. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7), and that webhooks and API tokens start nothing on containers (decision 9). Decisions 3, 4 and 5 belong to the steps that are left; the answers below are recommendations. Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
 
 Short paths: `O` is `apps/orchestrator/src`, `W` is `apps/web/src`, `C` is `packages/core/src`.
 
@@ -281,7 +281,7 @@ Measured on 2026-12-23 on an Apple silicon Mac that was busy with other work: a 
 
 **8. Find text on any screen** (medium, after 7). The three OCR steps, and `screen.typeSecret` for login screens (see Decisions). Secret inputs are allowed only in the two UI tree assertions today, and every step with one reports "Private text assertion succeeded"; both change here.
 
-**9. Workflows tab on the VM page** (medium, after 1; can come right after it). Runs of this machine, run a workflow here, try one step. The VM page is where people will look first, and power steps are enough to make the tab useful; screen steps appear in it with step 7. The run list and its details sit in `features/applications`, which the VM pages may not import, so they move to shared UI. The history endpoints check the owner through Android and need the provider's `find` instead.
+**9. Workflows tab on the VM page** (medium, after 1; built). Runs of this machine, run a workflow here, try one step. The VM page is where people will look first, and power steps are enough to make the tab useful; screen steps appear in it with step 7. The run list and its details sit in `features/applications`, which the VM pages may not import, so they moved to shared UI. The history endpoints ask the provider's `find` for the owner, for every kind. A tried step can be stopped, because waiting for a state can take half an hour. On a machine without an owner, or of another account, an administrator is told why nothing runs there.
 
 **10. AI on a VM** (large, after 8). As above. The AI agent tab on the VM page comes with it.
 
@@ -328,7 +328,7 @@ Workspaces are not a step. When they exist, they register a provider that offers
 6. **Who may use containers as targets?** Administrators only, because containers have no owner.
 7. **May an administrator run a workflow on a VM without an owner?** No, set an owner first. The scheduled power tasks can use such machines today, so this is stricter. Allowing it would need an exception to the rule that owner of workflow and target are the same.
 8. **Commands inside a VM through the guest agent?** Not in this plan. It needs new protocol code, runs as root or SYSTEM, and works only where the guest has the agent.
-9. **May webhooks and API tokens start workflows on containers?** Open; refused today. Whoever finds a webhook URL or a token is not an administrator, but would act as one for that workflow. If somebody needs it: webhooks only, where an administrator picks one workflow and one container, only with power steps and waiting, checked again at each delivery. Tokens and commands stay refused, because a token is not bound to one workflow or container.
+9. **May webhooks and API tokens start workflows on containers?** No, decided on 2026-12-23. Whoever finds a webhook URL or a token is not an administrator, but would act as one for that workflow. If somebody needs it later: webhooks only, where an administrator picks one workflow and one container, only with power steps and waiting, checked again at each delivery. Tokens and commands stay refused, because a token is not bound to one workflow or container.
 
 ## Risks
 

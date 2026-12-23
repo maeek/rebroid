@@ -1,9 +1,14 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
-import { createViewerTranslator } from '@/features/applications/viewer/viewer-translator.testing'
-import { formatElapsed, recentRunsLabel, workflowRunOutcome } from './app-workflow-run-presentation'
+import { loadMessages } from '@/i18n/load-messages'
+import { formatElapsed, recentRunsLabel, workflowRunOutcome, type WorkflowTranslator } from './machine-run-presentation'
+import type { Locale } from '@/i18n/locales'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
 
-const t = createViewerTranslator('viewer.workflows')
+const translator = (locale: Locale) =>
+  createTranslator({ locale, messages: loadMessages(locale), namespace: 'sharedUi.machineRuns' }) as WorkflowTranslator
+
+const t = translator('en')
 
 const at = (seconds: number) => new Date(Date.UTC(2026, 11, 14, 10, 0, 0) + seconds * 1000).toISOString()
 const timed = (id: string, status: string, seconds: number) => ({
@@ -88,7 +93,7 @@ describe('recent runs label', () => {
 
 describe('workflow run outcome in Polish', () => {
   it('uses the Polish plural form for step counts', () => {
-    const pl = createViewerTranslator('viewer.workflows', 'pl')
+    const pl = translator('pl')
     const stepsOf = (count: number) => Array.from({ length: count }, (_, index) => step('success', index, index + 1))
     expect(workflowRunOutcome(run({ stepResults: stepsOf(5) }), [], pl).headline).toBe(
       'Wszystkie 5 kroków zaliczone w 2.1 s'

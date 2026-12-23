@@ -1667,7 +1667,8 @@
       "activity": "Aktywność",
       "recovery": "Odzyskiwanie",
       "health": "Kondycja",
-      "snapshots": "Migawki"
+      "snapshots": "Migawki",
+      "workflows": "Przepływy pracy"
     },
     "recovery": {
       "definition": "Definicja domeny",
@@ -2685,6 +2686,28 @@
           "description": "Programy w gościu, które zapisują na dysk, poczekają, aż go odmrozisz.",
           "pending": "Zamrażanie…"
         }
+      }
+    },
+    "workflows": {
+      "run": "Uruchom przepływ pracy",
+      "description": "Uruchamia na tej maszynie jeden z twoich przepływów pracy dla maszyn wirtualnych.",
+      "workflow": "Przepływ pracy",
+      "search": "Szukaj przepływów pracy",
+      "loading": "Wczytywanie przepływów pracy…",
+      "loadFailed": "Nie udało się wczytać przepływów pracy.",
+      "retry": "Spróbuj ponownie",
+      "empty": "Nie masz przepływów pracy dla maszyn wirtualnych.",
+      "unavailable": "Żądany przepływ pracy jest niedostępny. Wybierz inny.",
+      "queuing": "Dodawanie do kolejki…",
+      "failed": "Nie udało się uruchomić przepływu pracy",
+      "failedFallback": "Sprawdź historię uruchomień, zanim ponownie uruchomisz przepływ pracy.",
+      "noOwner": {
+        "title": "Ta maszyna nie ma właściciela",
+        "description": "Przepływy pracy działają tylko na maszynach, które należą do właściciela przepływu."
+      },
+      "otherOwner": {
+        "title": "Ta maszyna należy do innego konta",
+        "description": "Przepływy pracy działają tylko na maszynach, które należą do właściciela przepływu."
       }
     }
   },

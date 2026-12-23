@@ -3,11 +3,11 @@ import { IconArrowLeft } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 
-/** Returns from a run's details to the device's run history. */
+/** Returns from a run's details to the machine's run history. */
 export const RunHistoryBackButton = (
   props: Omit<ComponentProps<typeof Button>, 'children' | 'variant' | 'size' | 'className'>
 ) => {
-  const t = useTranslations('viewer.workflows')
+  const t = useTranslations('sharedUi.machineRuns')
   return (
     <Button
       variant='ghost'

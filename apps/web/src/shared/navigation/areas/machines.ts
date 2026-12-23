@@ -48,6 +48,7 @@ export const machinesArea = defineArea({
     '/machines/vm/[hostId]/[uuid]/hardware': { ...virtual, title: 'hardware' },
     '/machines/vm/[hostId]/[uuid]/health': { ...virtual, title: 'machineHealth' },
     '/machines/vm/[hostId]/[uuid]/snapshots': { ...virtual, title: 'snapshots' },
+    '/machines/vm/[hostId]/[uuid]/workflows': { ...virtual, title: 'workflows' },
     '/machines/vm/[hostId]/[uuid]/recovery': { ...virtual, title: 'recovery' },
     '/machines/vm/[hostId]/[uuid]/console': { ...virtual, title: 'console' },
     '/machines/vm/[hostId]/[uuid]/activity': { ...virtual, title: 'activity' },

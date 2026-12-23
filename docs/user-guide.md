@@ -111,11 +111,11 @@ The canvas follows the run as it goes. **Run history** lists earlier runs with t
 
 A run stays with the container it was started for. A schedule uses the container that has the chosen name at that time, so it goes on after Compose recreates it. So does a shortcut. Webhooks and API tokens do not start these workflows. Rebroid's own containers, and all others in its Compose project, are not offered. Commands are refused in containers with access to the host, such as privileged ones or those with the engine's socket, a disk or a system folder of the host.
 
-**On a device.** A device's **Workflows** tab has three views:
+**On the machine's page.** The **Workflows** tab of a device or a virtual machine runs a workflow on that machine and has these views:
 
-- **Runs** lists the workflow runs on that device. A run shows each step with its time, where a failed run stopped, and how the last 10 runs of the same workflow went.
-- **Try steps** runs one step at a time on the running or connected device. **Pick on screen** takes a tap's position from a click on the live screen. Tried steps are not saved and don't appear in run history. Select the steps that worked to copy them as YAML or open them as a new workflow.
-- **Record** turns what you do on the live screen into steps: taps, long presses, swipes, typed text and the device buttons. Typed text is saved as typed, so don't type passwords while recording.
+- **Run history** lists the workflow runs on that machine. A run shows each step with its time, where a failed run stopped, and how the last 10 runs of the same workflow went.
+- **Try a step** runs one step at a time. A device must be running or connected; a virtual machine can be off. **Stop** ends a step that is still running. **Pick on screen** takes a tap's position from a click on the live screen of a device. Tried steps are not saved and don't appear in run history. Select the steps that worked to copy them as YAML or open them as a new workflow.
+- **Record steps**, on devices only, turns what you do on the live screen into steps: taps, long presses, swipes, typed text and the device buttons. Typed text is saved as typed, so don't type passwords while recording.
 
 **Common steps.** `android.waitForText` and `android.tapText` wait for and tap an on-screen label (exact match by default; set `match: contains` for partial matches). `vision.locate` finds text drawn on screen; only tap its coordinates when the outcome is `found`.
 

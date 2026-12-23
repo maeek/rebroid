@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
-import { AppWorkflowRunHistory } from './app-workflow-run-history'
+import { MachineRunHistory } from './machine-run-history'
 import type { Route } from 'next'
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
@@ -33,7 +33,7 @@ it.each([
   const client = new QueryClient()
   render(
     <QueryClientProvider client={client}>
-      <AppWorkflowRunHistory
+      <MachineRunHistory
         endpoint='/api/bff/devices/phone/workflow-runs'
         launch={null}
         href={() => '/' as Route}

@@ -1,18 +1,18 @@
 import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AiPromptComposer } from '@/shared/ui/ai/ai-prompt-composer'
+import { MachineWorkflowsLoading } from '@/shared/ui/automation/machine-runs/machine-workflows-loading'
 import { AiAgentConversationLayout, AiAgentConversationToolbar } from './ai-agent/ai-agent-conversation-layout'
 import { AiAgentTranscriptLayout, AiAgentTranscriptSkeleton } from './ai-agent/ai-agent-transcript-layout'
 import { DownloadsToolsLoading } from './files/downloads-tools-loading'
 import { RuntimeToolPanelLayout } from './runtime-tool-panel-layout'
-import { AppWorkflowsLoading } from './workflows/app-workflows-loading'
 import type { RuntimeToolId } from './runtime-tool-definitions'
 
 const noop = () => undefined
 
 export const RuntimeToolLoadingContent = ({ toolId }: { toolId: RuntimeToolId }) => {
   if (toolId === 'files') return <DownloadsToolsLoading />
-  if (toolId === 'workflows') return <AppWorkflowsLoading />
+  if (toolId === 'workflows') return <MachineWorkflowsLoading />
   return <AiAgentLoadingContent />
 }
 

@@ -6,7 +6,6 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { ExternalWorkflowRun } from '@/features/applications/pages/external-viewer/external-workflow-run'
-import { AppWorkflowsSection } from '@/features/applications/viewer/tools/runtime-tools-panel/workflows/app-workflows-section'
 import { loadApplicationActivity } from '@/server/audit/application-activity-query'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -18,6 +17,7 @@ import { externalDeviceHref, linkedAttachment } from '@/shared/model/application
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { runSelectorPattern } from '@/shared/model/input-limits'
 import { firstSearchParamValue } from '@/shared/model/search-params'
+import { deviceWorkflowRunsPath } from '@/shared/model/workflows/machine-runs-path'
 import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { hasPermission } from '@/shared/permissions/permissions'
 import {
@@ -26,6 +26,7 @@ import {
   canSaveAgentWorkflow,
   canViewFullWorkflowTrace
 } from '@/shared/permissions/workflows'
+import { MachineWorkflowsSection } from '@/shared/ui/automation/machine-runs/machine-workflows-section'
 import { AvailabilityNotice } from './availability-notice'
 import { DeviceDetails, ExternalDeviceFrame, FrameFollowsDevice } from './device-detail-layout'
 import {
@@ -196,13 +197,12 @@ export const externalDeviceSectionPage =
         return (
           <>
             {workflowRun}
-            <AppWorkflowsSection
-              appId={id}
+            <MachineWorkflowsSection
+              endpoint={deviceWorkflowRunsPath(id)}
               canViewFullTrace={canViewFullWorkflowTrace(user.permissions)}
-              launch={null}
               stepTarget={
                 canInspectWorkflowRuns(user.permissions)
-                  ? { external: true, attachmentId: attachment ?? undefined, ready: Boolean(attachment) }
+                  ? { deviceId: id, external: true, attachmentId: attachment ?? undefined, ready: Boolean(attachment) }
                   : undefined
               }
             />

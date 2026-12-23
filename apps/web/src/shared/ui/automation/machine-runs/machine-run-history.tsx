@@ -23,7 +23,7 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useAppendedPages } from '@/shared/ui/data-grid/use-appended-pages'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
-import { workflowRunDuration, workflowRunTriggerLabels, type WorkflowTranslator } from './app-workflow-run-presentation'
+import { workflowRunDuration, workflowRunTriggerLabels, type WorkflowTranslator } from './machine-run-presentation'
 import type { Locale } from '@/i18n/locales'
 import type {
   ApplicationWorkflowRunPage,
@@ -114,7 +114,7 @@ const runColumns = (
   }
 ]
 
-export function AppWorkflowRunHistory({
+export function MachineRunHistory({
   endpoint,
   enabled = true,
   loading = false,
@@ -132,7 +132,7 @@ export function AppWorkflowRunHistory({
   href: (id: string) => Route
   onOpen: (id: string) => void
 }) {
-  const t = useTranslations('viewer.workflows')
+  const t = useTranslations('sharedUi.machineRuns')
   const formatters = useFormatters()
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')

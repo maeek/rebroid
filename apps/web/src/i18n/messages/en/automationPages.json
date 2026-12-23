@@ -227,6 +227,7 @@
   "stepTrial": {
     "title": "Try a step",
     "description": "Runs one step on this device now. Nothing is saved, and it does not appear in run history.",
+    "machineDescription": "Runs one step on this virtual machine now. Nothing is saved, and it does not appear in run history.",
     "columns": {
       "step": "Step",
       "status": "Status",
@@ -245,6 +246,9 @@
     "startDescription": "Steps run on the device as it is now, without starting it or changing its profile.",
     "run": "Run step",
     "running": "Running…",
+    "stop": "Stop",
+    "stopping": "Stopping…",
+    "stopFailed": "Could not stop the step",
     "pick": "Pick on screen",
     "picking": "Click the live screen…",
     "tried": "Tried steps",

@@ -433,7 +433,7 @@
       "auditLog": "Audit log",
       "containers": "Containers",
       "deviceActivity": "Device activity",
-      "deviceRunHistory": "Device run history",
+      "deviceRunHistory": "Machine run history",
       "devices": "Devices",
       "folder": "This folder",
       "gateways": "Gateways",
@@ -472,5 +472,107 @@
   "webhookNoDocker": {
     "title": "Webhooks do not start workflows for Docker containers",
     "description": "Administrators run them by hand, on a schedule or with a shortcut."
+  },
+  "machineRuns": {
+    "deletedWorkflow": "Deleted workflow",
+    "launch": "Run workflow",
+    "details": {
+      "label": "Run details",
+      "notFound": "Workflow run not found",
+      "loadFailed": "Could not load workflow run",
+      "notFoundDescription": "This run is unavailable for this machine.",
+      "retry": "Retry",
+      "runAgain": "Run again",
+      "fixInEditor": "Fix in editor",
+      "openInEditor": "Open in editor",
+      "stopping": "Stopping…",
+      "stopRun": "Stop run",
+      "refreshFailed": "Could not refresh workflow run",
+      "stopFailed": "Could not stop workflow run",
+      "summary": "Summary",
+      "events": "Events"
+    },
+    "fields": {
+      "runId": "Run ID",
+      "created": "Created",
+      "started": "Started",
+      "finished": "Finished",
+      "duration": "Duration",
+      "trigger": "Trigger"
+    },
+    "history": {
+      "title": "Run history",
+      "columns": {
+        "workflow": "Workflow",
+        "status": "Status",
+        "time": "Time",
+        "trigger": "Trigger",
+        "duration": "Duration"
+      },
+      "run": "Run {id}",
+      "searchPlaceholder": "Search workflows or run IDs",
+      "searchDetail": "Run {id} · {status}",
+      "refreshFailed": "Could not refresh workflow runs",
+      "loadFailed": "Could not load workflow runs",
+      "emptyTitle": "No workflow runs yet",
+      "emptyDescription": "Run a workflow on this machine to see it here.",
+      "itemLabel": "runs"
+    },
+    "trigger": {
+      "webhook": "Webhook",
+      "api": "API",
+      "manual": "Manual",
+      "schedule": "Scheduled"
+    },
+    "outcome": {
+      "steps": "{count, plural, one {# step} other {# steps}}",
+      "allPassed": "All {steps} passed in {duration}",
+      "finishedIn": "Finished in {duration}",
+      "failedBeforeFirst": "Failed before the first step",
+      "failedAtStep": "Failed at step {step, number, ::group-off}",
+      "passedStoppedAfter": "{passed} passed · stopped after {duration}",
+      "stoppedAfterStep": "Stopped after step {count, number}",
+      "stoppedBeforeFirst": "Stopped before the first step",
+      "passed": "{passed} passed",
+      "doneSoFar": "{steps} done so far",
+      "starting": "Starting",
+      "slowerThanUsual": "slower than usual ({usual})",
+      "fasterThanUsual": "faster than usual ({usual})",
+      "aboutAsFast": "about as fast as usual",
+      "firstFailureAfter": "First failure after {passes, plural, one {# pass} other {# passes}}",
+      "passedOfTotal": "{passed, number} of {total, number} passed",
+      "median": " · median {duration}"
+    },
+    "summary": {
+      "profile": {
+        "temporary": "temporary profile",
+        "named": "{name} profile",
+        "default": "default"
+      },
+      "stepFailed": "{step} failed",
+      "couldNotStart": "The workflow could not start",
+      "requestId": "Request ID",
+      "copyRequestId": "Copy request ID",
+      "steps": "Steps",
+      "skipped": "Skipped",
+      "lastRuns": "Last {count, number} runs",
+      "recentAria": "Last {count, number} runs, oldest first",
+      "recentRunAria": "{status} run from {date}",
+      "run": "Run",
+      "copyRunId": "Copy run ID",
+      "openTrace": "Open full trace",
+      "fullTrace": "Full trace",
+      "status": {
+        "passed": "Passed",
+        "failed": "Failed",
+        "stopped": "Stopped",
+        "running": "Running",
+        "queued": "Queued"
+      }
+    },
+    "stepTools": {
+      "record": "Record steps",
+      "try": "Try a step"
+    }
   }
 }

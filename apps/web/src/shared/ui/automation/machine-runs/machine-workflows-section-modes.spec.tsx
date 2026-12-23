@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
-import { WorkflowStepToolsContext } from '@/shared/ui/automation/workflow-step-tools'
-import { AppWorkflowsSection } from './app-workflows-section'
+import { WorkflowStepToolsContext, type WorkflowStepToolsTarget } from '@/shared/ui/automation/workflow-step-tools'
+import { MachineWorkflowsSection } from './machine-workflows-section'
 
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
@@ -12,20 +12,17 @@ vi.mock('next/navigation', async importOriginal => ({
 }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 
-const TrySteps = vi.fn(({ deviceId, ready }: { deviceId: string; ready: boolean }) => (
-  <p>
-    Trying steps on {deviceId} {ready ? 'now' : 'later'}
-  </p>
-))
+const TrySteps = (machine: WorkflowStepToolsTarget) => (
+  <p>Trying steps on {'deviceId' in machine ? machine.deviceId : machine.uuid}</p>
+)
 
-const renderSection = (stepTarget?: { external: boolean; ready: boolean }) =>
+const renderSection = (stepTarget?: WorkflowStepToolsTarget) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <WorkflowStepToolsContext.Provider value={{ TrySteps, RecordSteps: () => <p>Recording steps</p> }}>
-        <AppWorkflowsSection
-          appId='reports'
+        <MachineWorkflowsSection
+          endpoint='/api/bff/devices/reports/workflow-runs'
           canViewFullTrace
-          launch={null}
           stepTarget={stepTarget}
         />
       </WorkflowStepToolsContext.Provider>
@@ -34,18 +31,18 @@ const renderSection = (stepTarget?: { external: boolean; ready: boolean }) =>
 
 it('lands on run history and opens the step tools from its icon buttons', async () => {
   vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
-  renderSection({ external: false, ready: true })
+  renderSection({ deviceId: 'reports', external: false, ready: true })
 
   expect(screen.getByRole('heading', { name: 'Run history' })).toBeVisible()
   expect(screen.queryByRole('radio')).toBeNull()
 
   const tryStep = screen.getByRole('button', { name: 'Try a step' })
   fireEvent.click(tryStep)
-  expect(screen.getByText('Trying steps on reports now')).toBeVisible()
+  expect(screen.getByText('Trying steps on reports')).toBeVisible()
   expect(screen.queryByRole('heading', { name: 'Run history' })).toBeNull()
 
   fireEvent.click(screen.getByRole('button', { name: 'Run history' }))
-  expect(screen.queryByText('Trying steps on reports now')).toBeNull()
+  expect(screen.queryByText('Trying steps on reports')).toBeNull()
   expect(screen.getByRole('heading', { name: 'Run history' })).toBeVisible()
   await waitFor(() => expect(tryStep).toHaveFocus())
 
@@ -60,4 +57,13 @@ it('keeps only run history for accounts that may not edit workflows', () => {
 
   expect(screen.queryByRole('button', { name: 'Try a step' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Record steps' })).toBeNull()
+})
+
+it('offers to try steps on a virtual machine, but not to record them', () => {
+  vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
+  renderSection({ kind: 'virtual-machine', hostId: 'lab', uuid: 'web' })
+
+  expect(screen.queryByRole('button', { name: 'Record steps' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Try a step' }))
+  expect(screen.getByText('Trying steps on web')).toBeVisible()
 })

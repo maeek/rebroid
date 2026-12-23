@@ -165,9 +165,21 @@ export const runOnMachineAction = async (workflowId: string, request: RunOnMachi
     { fallbackMessage: 'Workflow could not be started.', logLabel: 'Run workflow on a machine failed' }
   )
 
+/** What a step is tried on, once the account may use it. The orchestrator checks who owns a virtual machine. */
+const stepTrialTarget = async (user: AutomationUser, input: z.infer<typeof runAutomationStepInput>) => {
+  if ('target' in input) {
+    assertAutomationPermission(user, 'virtual-machines:view')
+    return input.target.kind
+  }
+  const external = await assertTargetApplication(input.targetDeviceId)
+  assertCurrentExternalAttachment(external, input.attachmentId)
+  return external ? 'external-device' : 'device'
+}
+
 /**
- * Tries one workflow step on a running device. Like a draft test run it needs editing as well as running, and the step
- * is checked against the account's command permissions; it never starts the device or picks a profile.
+ * Tries one workflow step on a running device or on a virtual machine. Like a draft test run it needs editing as well
+ * as running, and the step is checked against the account's command permissions; it never starts the device or picks a
+ * profile.
  */
 export const runAutomationStepAction = async (request: RunAutomationStepInput) =>
   runSafeAction(
@@ -175,26 +187,26 @@ export const runAutomationStepAction = async (request: RunAutomationStepInput) =
       const input = parseActionInput(runAutomationStepInput, request)
       const user = await requireAutomationUser('automations:run')
       assertAutomationPermission(user, 'automations:manage')
-      const external = await assertTargetApplication(input.targetDeviceId)
-      assertCurrentExternalAttachment(external, input.attachmentId)
+      const target = await stepTrialTarget(user, input)
+      const type = target === 'virtual-machine' ? target : 'android'
       const definition: AutomationDefinition = {
         apiVersion: AUTOMATION_API_VERSION,
         kind: AUTOMATION_KIND,
         metadata: { name: 'Step trial' },
         spec: {
-          inputs: [{ key: 'machine', type: 'android', required: true }],
+          inputs: [{ key: 'machine', type, required: true }],
           steps: [{ id: 'step', uses: input.uses, with: input.with }]
         }
       }
       if (input.uses === 'ai.run') {
         throw new PublicActionError('Try AI steps from the device agent instead.', { code: 'validation' })
       }
-      await assertDefinitionPermissions(user, definition, external ? 'external-device' : 'device')
+      await assertDefinitionPermissions(user, definition, target)
       const run = await orchestratorAutomationsClient.runStep(user.ownerUserId, input)
       recordAutomationAudit(user.ownerUserId, 'automation.step.run', run.automationId, 'Step trial', {
         runId: run.id,
         uses: input.uses,
-        targetDeviceId: run.targetDeviceId
+        ...('target' in input ? await targetAuditDetails(user, input.target) : { targetDeviceId: run.targetDeviceId })
       })
       return run
     },

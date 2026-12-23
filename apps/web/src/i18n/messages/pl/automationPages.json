@@ -227,6 +227,7 @@
   "stepTrial": {
     "title": "Wypróbuj krok",
     "description": "Wykonuje teraz jeden krok na tym urządzeniu. Nic nie jest zapisywane i krok nie pojawi się w historii uruchomień.",
+    "machineDescription": "Wykonuje teraz jeden krok na tej maszynie wirtualnej. Nic nie jest zapisywane i krok nie pojawi się w historii uruchomień.",
     "columns": {
       "step": "Krok",
       "status": "Stan",
@@ -245,6 +246,9 @@
     "startDescription": "Kroki są wykonywane na urządzeniu w obecnym stanie, bez uruchamiania go i bez zmiany profilu.",
     "run": "Uruchom krok",
     "running": "Wykonywanie…",
+    "stop": "Zatrzymaj",
+    "stopping": "Zatrzymywanie…",
+    "stopFailed": "Nie udało się zatrzymać kroku",
     "pick": "Wskaż na ekranie",
     "picking": "Kliknij ekran na żywo…",
     "tried": "Wypróbowane kroki",

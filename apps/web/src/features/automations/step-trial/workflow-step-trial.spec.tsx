@@ -2,7 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
-import { runAutomationStepAction } from '@/server/orchestrator/automations/automation-run-actions'
+import {
+  cancelAutomationRunAction,
+  runAutomationStepAction
+} from '@/server/orchestrator/automations/automation-run-actions'
 import { actionOk } from '@/shared/actions/action-result'
 import { readPendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import { completeViewerPointPick, getViewerPointHint } from '@/shared/model/viewer-point-hint'
@@ -13,7 +16,10 @@ import type { AutomationCommand, AutomationRun } from '@/shared/contracts/automa
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
-vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({ runAutomationStepAction: vi.fn() }))
+vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({
+  cancelAutomationRunAction: vi.fn(),
+  runAutomationStepAction: vi.fn()
+}))
 
 const tapCommand: AutomationCommand = {
   uses: 'screen.tap',
@@ -119,6 +125,38 @@ describe('WorkflowStepTrial', () => {
 
     await waitFor(() => expect(getViewerPointHint()).toMatchObject({ point: { x: 0.05, y: 0.05 }, picking: false }))
     expect(screen.getByLabelText('Across')).toHaveValue(5)
+  })
+
+  it('runs a step on a virtual machine and stops it while it waits', async () => {
+    const wait = { ...tapCommand, uses: 'machine.waitForState', needs: ['state'] }
+    let status: AutomationRun['status'] = 'running'
+    vi.mocked(getBff).mockImplementation(async (url: string) =>
+      url.startsWith('/api/bff/automations/step-commands') ? { ownerUserId: 'owner-1', commands: [wait] } : run(status)
+    )
+    vi.mocked(runAutomationStepAction).mockResolvedValue(actionOk(run('running')))
+    vi.mocked(cancelAutomationRunAction).mockImplementation(async () => {
+      status = 'canceled'
+      return actionOk(run('canceled'))
+    })
+    const target = { kind: 'virtual-machine', hostId: 'lab', uuid: 'web' } as const
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <WorkflowStepTrial {...target} />
+      </QueryClientProvider>
+    )
+    const step = screen.getByRole('combobox')
+    await waitFor(() => expect(step).toBeEnabled())
+    await act(async () => step.focus())
+    fireEvent.keyDown(step, { key: 'ArrowDown' })
+    fireEvent.click(await screen.findByRole('option'))
+    fireEvent.click(screen.getByRole('button', { name: 'Run step' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Stop/ })).toBeNull(), { timeout: 4000 })
+    expect(getBff).toHaveBeenCalledWith('/api/bff/automations/step-commands?on=virtual-machine', expect.anything())
+    expect(vi.mocked(runAutomationStepAction).mock.lastCall?.[0]).toMatchObject({ target, uses: wait.uses })
+    expect(cancelAutomationRunAction).toHaveBeenCalledWith('run-1')
+    expect(screen.queryByRole('button', { name: 'Pick on screen' })).toBeNull()
   })
 
   it('asks to start a stopped device before trying steps', async () => {

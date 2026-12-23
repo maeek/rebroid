@@ -146,16 +146,20 @@ export const runAdHocAiInput = z.strictObject({
   timeoutMs: z.int().min(1000).max(AUTOMATION_AI_RUN_MAX_TIMEOUT_MS).optional()
 }) satisfies z.ZodType<RunAdHocAiAutomationInput>
 
-export const runAutomationStepInput = z.strictObject({
-  targetDeviceId: automationId,
-  attachmentId: attachmentId.optional(),
+const stepInput = z.strictObject({
   uses: z
     .string()
     .max(120)
     .regex(/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/i),
   with: z.record(z.string(), z.unknown()),
   timeoutMs: z.int().min(1000).max(300_000).optional()
-}) satisfies z.ZodType<RunAutomationStepInput>
+})
+
+/** One step on a device, or on a virtual machine in `target`, which takes no attachment. */
+export const runAutomationStepInput = z.union([
+  stepInput.extend({ targetDeviceId: automationId, attachmentId: attachmentId.optional() }),
+  stepInput.extend({ target: virtualMachineTargetSchema })
+]) satisfies z.ZodType<RunAutomationStepInput>
 
 export const suggestAdHocAiPromptsInput = z.strictObject({
   ...runTarget,
