@@ -2,7 +2,7 @@
 
 Status: needs-triage
 
-Design only. Nothing here is implemented.
+Parked by the owner on 2026-12-23: do not build it until they ask. Design only. Nothing here is implemented.
 
 ## Goal
 
