@@ -28,12 +28,15 @@ export const workflowGridQueryFromSearchParams = (searchParams: WorkflowGridSear
 const runStatuses = new Set<AutomationRunStatus>(['queued', 'running', 'success', 'failed', 'canceled'])
 const runSources = new Set<AutomationRunTrigger>(['manual', 'schedule', 'webhook', 'api'])
 
+/** The longest name a container can have. The ids of other machines are shorter. */
+export const maxTargetIdLength = 255
+
 // Run history loads further pages by cursor, so the server always renders the first page.
 export const historyQueryFromSearchParams = (params: WorkflowGridSearchParams): WorkflowRunHistoryQuery => ({
   pageSize: paginationFromSearchParams({ ...params, pageSize: params.pageSize ?? '50' }).pageSize,
   q: cutText(firstSearchParamValue(params.q)?.trim() ?? '', 200) || undefined,
   sort: firstSearchParamValue(params.sort)?.slice(0, 200) || undefined,
-  targetDeviceId: firstSearchParamValue(params.targetDeviceId)?.slice(0, 120) || undefined,
+  targetDeviceId: firstSearchParamValue(params.targetDeviceId)?.slice(0, maxTargetIdLength) || undefined,
   targetHostId: firstSearchParamValue(params.targetHostId)?.slice(0, 128) || undefined,
   status: validatedSearchParam(params.status, runStatuses),
   trigger: validatedSearchParam(params.trigger, runSources)

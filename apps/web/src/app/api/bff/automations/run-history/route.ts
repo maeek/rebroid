@@ -4,6 +4,7 @@ import { parseRouteQuery, routeResourceId } from '@/server/http/route-input'
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
 import { requireFeature } from '@/server/orchestrator/features'
+import { maxTargetIdLength } from '@/shared/model/workflow-grid-query'
 
 const querySchema = z.object({
   workflowId: routeResourceId.optional(),
@@ -14,7 +15,7 @@ const querySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(50),
   q: z.string().trim().max(200).optional(),
   sort: z.string().max(200).optional(),
-  targetDeviceId: z.string().max(120).optional(),
+  targetDeviceId: z.string().max(maxTargetIdLength).optional(),
   targetHostId: z.string().max(128).optional(),
   status: z.enum(['queued', 'running', 'success', 'failed', 'canceled']).optional(),
   trigger: z.enum(['manual', 'schedule', 'webhook', 'api']).optional()
