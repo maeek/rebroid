@@ -1039,12 +1039,15 @@ test('external devices use the device workspace and request only the visible ver
     })
   await expect(pane.getByRole('heading', { name: 'Live display paused' })).toBeVisible()
   await expect(pane.getByRole('alert')).toContainText('The connection to the device screen was interrupted.')
-  expect(
-    await pane.getByRole('alert').evaluate(alert => {
-      const backdrop = getComputedStyle(alert.parentElement!).backgroundColor
-      return backdrop !== 'rgba(0, 0, 0, 0)' && backdrop !== getComputedStyle(document.body).backgroundColor
-    })
-  ).toBe(true)
+  // The stage draws its own picture under the words, over all of the stopped display.
+  const stage = pane.locator('[data-slot="screen-stage"]')
+  await expect(stage).toHaveAttribute('data-mood', 'lost')
+  const stopped = (await pane.locator('iframe').boundingBox())!
+  const cover = (await stage.locator('> :first-child').boundingBox())!
+  expect(cover.x).toBeLessThanOrEqual(stopped.x + 1)
+  expect(cover.y).toBeLessThanOrEqual(stopped.y + 1)
+  expect(cover.x + cover.width).toBeGreaterThanOrEqual(stopped.x + stopped.width - 1)
+  expect(cover.y + cover.height).toBeGreaterThanOrEqual(stopped.y + stopped.height - 1)
   await pane.getByRole('button', { name: 'Retry display' }).click()
   await expect(pane.locator('iframe')).toBeVisible()
   await expect.poll(() => requests).toBe(2)

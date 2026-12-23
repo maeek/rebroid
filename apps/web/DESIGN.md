@@ -112,7 +112,7 @@ The system is soft and restrained. Text is compact Ubuntu at 12–14px, surfaces
 - Superellipse corners (`corner-shape: superellipse(1.35)`) on every rounded surface.
 - Pill-shaped buttons, softly rounded fields and panels.
 - Touch targets grow to 44px on touch screens, except wide ones that also have a mouse or trackpad; the phone layout is a first-class path.
-- Motion is short (75–200ms), fades with a slight blur, and stops under reduced motion.
+- Motion is short (75–200ms), fades with a slight blur, and stops under reduced motion. Only a screen without a picture puts on a show ([Screen stage](#screen-stage-signature-component)).
 
 ## Colors
 
@@ -293,11 +293,24 @@ The phone illustration on device tiles (`shared/ui/device-frame`). It draws phys
 
 ### Desktop frame
 
-The monitor-on-stand illustration on virtual machine tiles (`shared/ui/desktop-frame`). Like the phone frame it draws hardware, so it keeps a fixed dark palette in every theme and uses plain boxes with container units only, with no Chromium-only CSS, so it renders the same in Firefox. It is the second deliberate exception to the token and radius rules. Its status chip follows the phone frame's, with an extra muted tone for stale states.
+The monitor-on-stand illustration on virtual machine tiles (`shared/ui/desktop-frame`). Like the phone frame it draws hardware, so it keeps a fixed dark palette in every theme and uses plain boxes with container units only, with no Chromium-only CSS, so it renders the same in Firefox. It is the second deliberate exception to the token and radius rules. A running machine's screen is lit and shows its operating system; when the state changes, the light comes up or goes down. Opening a machine grows the tile's monitor into the console of its page (`ScreenMorph`), in browsers with view transitions. Its status chip follows the phone frame's, with an extra muted tone for stale states.
 
 ### Console player
 
-The screen of a virtual machine (`shared/ui/console-player`). It uses theme tokens and the standard `StateView` for its blocked and closed states, with a toolbar above the screen and a splitter that sets its height on the machine page. The `mini` variant shows the screen only. Toolbar panels open as popovers on desktop and as a bottom drawer on mobile. With no console to show, the desktop machine page starts with its heading: a stopped machine says so and starts there, and any other reason is a `Notice` under the tabs. Phones keep the message in the console's own pane.
+The screen of a virtual machine (`shared/ui/console-player`). Its blocked, connecting and closed states stand on the screen stage, with the words and actions of the standard `StateView` and no icon. A toolbar sits above the screen, and a splitter sets its height on the machine page. A machine that was just started stays on the stage until its first picture, with a button to look sooner. The `mini` variant shows the screen only. Toolbar panels open as popovers on desktop and as a bottom drawer on mobile. With no console to show, the desktop machine page starts with its heading: a stopped machine says so and starts there, and any other reason is a `Notice` under the tabs. Phones keep the message in the console's own pane.
+
+### Screen stage (signature component)
+
+What a screen shows while it has no live picture (`shared/ui/screen-stage`): a virtual machine's console and an Android display alike. It is the one place that moves for show. Everything else stays quiet.
+
+- **A muted terminal.** A pattern flows through a grid of glyphs, and each of them grows from a dot over a cross to a block as it passes. It is a background: mostly grey with a little of the accent, see-through, and never flickering. The pointer leaves a short trail. Nothing on the stage is built around its middle: no rings, no round openings, no wipes and no curved screen. A change scatters over all glyphs at once.
+- **Moods, not scenes.** One shader draws every mood, so a change of mood eases and never cuts: `asleep` (off), `tuning` (a picture is on its way), `adrift` (nothing is wrong and nothing is coming), `lost` (it failed: the glyphs turn to a dull error color and single rows slip sideways) and `live` (the glyphs give way to the picture). `tuning` is the liveliest and `asleep` hardly moves. A stage that is not on screen draws nothing.
+- **The last picture stays.** When a connection drops, the last frame softens under the glyphs, loses its color and keeps swaying. The glyphs are larger where it is bright, so it seems to go on. The accent, or the error color, is the only color left on the stage, and it stays dim. The first picture of a new connection clears from under the glyphs the same way. The picture is dropped at once when access was withdrawn.
+- **The emblem.** The logo of a machine that is off or starting is a small object that leans towards the pointer, spins when dragged and comes apart on a click. It says nothing the words do not, so the keyboard and screen readers skip it. Mini-players have none.
+- **Words over glyphs.** The words carry a dark halo that hides the glyphs right around the letters. A field starts with its bright patches beside the words.
+- **The screen comes first.** The stage takes no clicks outside its own words and emblem, clears with the first picture and leaves the moment a person types or clicks into the screen.
+- **It is drawn in full.** A graphics card draws every pixel at the screen's own rate. Only a browser without one gets less: the first draws are timed, and a slow one gets fewer pixels, a slower one a still picture for each mood and the plain icon, and one without WebGL a plain dark screen. three.js loads only for an emblem that will run smoothly. Reduced motion gets the still pictures too.
+- It always stands on the dark theme, like the screen it covers, and uses the user's accent and `danger`.
 
 ### Console mini-player
 
@@ -345,7 +358,8 @@ A value that means "off" or "never" gets its own switch. Never ask for `-1` or `
 - **Do** use the `rounded-*` utilities so every corner gets the superellipse.
 - **Do** add `touch-control` to anything tappable so it reaches 44px on touch screens.
 - **Do** check light, dark and OLED, and at least one non-default accent, before calling UI work done.
-- **Do** keep motion between 75ms and 200ms with ease-out, and wrap it in `motion-safe` or a reduced-motion guard. Toasts, progress, the success pulse and the theme reveal are the existing exceptions.
+- **Do** keep motion between 75ms and 200ms with ease-out, and wrap it in `motion-safe` or a reduced-motion guard. Toasts, progress, the success pulse, the theme reveal, the screen stage and a tile that opens its page are the existing exceptions.
+- **Do** wrap content that appears, changes or leaves and moves the page with it, such as the notices above a page, in `DiffuseTransition`: the old content blurs away while the page glides to its new place. The new content works from its first frame.
 - **Do** give the live screen room first; fit lists and forms around it.
 
 ### Don't:

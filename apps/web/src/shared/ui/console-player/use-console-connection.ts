@@ -28,7 +28,7 @@ const stepLimitMs = 15_000
 /** The player opens another session by itself. `closure` is why the last one ended, or null when none opened. */
 type Reconnecting = { kind: 'reconnecting'; closure: ConsoleClosure | null }
 
-type ConsolePhase =
+export type ConsolePhase =
   | { kind: 'minting'; after: Reconnecting | null }
   | { kind: 'connecting'; session: ConsoleSession; after: Reconnecting | null }
   | { kind: 'connected'; session: ConsoleSession }

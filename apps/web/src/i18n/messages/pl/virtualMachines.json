@@ -1585,6 +1585,12 @@
       "session-limit": {
         "title": "Zbyt wiele otwartych konsol."
       },
+      "starting": {
+        "title": "Uruchamianie maszyny wirtualnej"
+      },
+      "waiting": {
+        "title": "Oczekiwanie na pierwszy obraz"
+      },
       "connecting": {
         "title": "Łączenie z konsolą"
       },
@@ -1631,6 +1637,7 @@
       "reconnect": "Połącz ponownie",
       "reconnectNow": "Połącz teraz",
       "connect": "Połącz",
+      "showScreen": "Pokaż ekran",
       "cancel": "Anuluj"
     },
     "page": {

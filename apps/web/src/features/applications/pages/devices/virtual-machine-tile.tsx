@@ -74,9 +74,10 @@ export function VirtualMachineInventoryTile({
     <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
       <VirtualMachineMonitor
         state={machine.state}
-        icon={machine.icon}
+        icon={machine.icon ?? machine.osIcon}
         statusText={status.text}
         tone={state.tone}
+        morph={machine}
       />
       <span
         className='mt-2.5 line-clamp-2 w-full text-sm leading-5 font-medium [overflow-wrap:anywhere]'

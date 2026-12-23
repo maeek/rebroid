@@ -94,6 +94,7 @@ export const StateView = ({
   description?: ReactNode
   detail?: ReactNode
   headingLevel?: 1 | 2 | 3
+  /** Replaces the kind's icon. Null leaves the words alone, also where the kind has an illustration. */
   icon?: ReactNode
   kind: StateViewKind
   requestId?: string | null
@@ -105,7 +106,7 @@ export const StateView = ({
   const dangerous = kind === 'error' || kind === 'unavailable'
   const compact = scope === 'section'
   const illustrationKind =
-    kind === 'loading' || kind === 'not-applicable' ? undefined : (artwork ?? defaultArtwork[kind])
+    icon === null || kind === 'loading' || kind === 'not-applicable' ? undefined : (artwork ?? defaultArtwork[kind])
   const size = artworkSize ?? ({ page: 'page', immersive: 'page', section: 'inline', grid: 'panel' } as const)[scope]
   const prominent = Boolean(illustrationKind) && size === 'page'
   const statusIcon = kind === 'loading' ? <IconLoader2 className='motion-safe:animate-spin' /> : <IconInfinity />
@@ -134,22 +135,24 @@ export const StateView = ({
           prominent && 'gap-6'
         )}
       >
-        <div
-          aria-hidden='true'
-          className={cn('max-w-full shrink-0 text-foreground-muted', !illustrationKind && '[&>svg]:size-6', {
-            'mt-0.5': compact
-          })}
-        >
-          {illustrationKind ? (
-            <StateIllustration
-              kind={illustrationKind}
-              size={size}
-              align={compact ? 'start' : 'center'}
-            />
-          ) : (
-            (icon ?? statusIcon)
-          )}
-        </div>
+        {icon === null ? null : (
+          <div
+            aria-hidden='true'
+            className={cn('max-w-full shrink-0 text-foreground-muted', !illustrationKind && '[&>svg]:size-6', {
+              'mt-0.5': compact
+            })}
+          >
+            {illustrationKind ? (
+              <StateIllustration
+                kind={illustrationKind}
+                size={size}
+                align={compact ? 'start' : 'center'}
+              />
+            ) : (
+              (icon ?? statusIcon)
+            )}
+          </div>
+        )}
         <div className={cn('grid min-w-0 gap-3', !compact && 'justify-items-center')}>
           <div className='grid min-w-0 gap-1 [overflow-wrap:anywhere]'>
             <Heading className={cn('font-medium', scope === 'immersive' || prominent ? 'text-xl' : 'text-sm')}>

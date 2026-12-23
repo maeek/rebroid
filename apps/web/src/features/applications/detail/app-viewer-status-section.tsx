@@ -1,11 +1,11 @@
 import { useTranslations } from 'next-intl'
+import { DiffuseTransition } from '@/components/ui/diffuse-transition'
 import { Notice } from '@/components/ui/notice'
 import { ImagePullProgress } from '@/features/applications/viewer/components/image-pull-progress'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { ApplicationFailureNotice } from './app-failure-notice'
-import { AppStatusNoticeTransition } from './app-status-notice-transition'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
 /** An app has failed when its status says so, or when an operation on a running app failed. */
@@ -59,9 +59,9 @@ export const AppViewerStatusSection = ({
   else if (inProgress) tone = 'info'
 
   return (
-    <AppStatusNoticeTransition
+    <DiffuseTransition
       key={app.id}
-      tone={tone}
+      state={tone}
     >
       {tone || app.recreateContainerOnNextStart ? (
         <div className='grid gap-3 pt-6'>
@@ -82,6 +82,6 @@ export const AppViewerStatusSection = ({
           ) : null}
         </div>
       ) : null}
-    </AppStatusNoticeTransition>
+    </DiffuseTransition>
   )
 }

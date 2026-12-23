@@ -12,7 +12,7 @@ const noticeTone = (host: HostReadStatus): NoticeTone => {
 }
 
 /** What a host's read state says about its machines, or null when there is nothing to say. */
-const noticeKind = (host: HostReadStatus): NoticeKind | null => {
+export const hostNoticeKind = (host: HostReadStatus): NoticeKind | null => {
   if (host.state === 'disabled') return null
   if (!host.available) return 'unknown'
   return host.stale ? 'stale' : null
@@ -23,7 +23,7 @@ export const HostReadStatusNotices = ({ hosts }: { hosts: readonly HostReadStatu
   const t = useTranslations('virtualMachines.hostNotice')
   const format = useFormatter()
   const notices = hosts.flatMap(host => {
-    const kind = noticeKind(host)
+    const kind = hostNoticeKind(host)
     return kind ? [{ host, kind }] : []
   })
   if (notices.length === 0) return null
