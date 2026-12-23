@@ -85,6 +85,7 @@ export class LibvirtHostsService
   >();
   /** Loading hosts and starting or stopping them happens one step at a time. */
   private readonly queue = new SerialQueue();
+  private loaded = false;
   private unsubscribeFeatures: (() => void) | undefined;
 
   /** The changes of every host. */
@@ -145,6 +146,10 @@ export class LibvirtHostsService
           a.id.localeCompare(b.id),
       )
       .map((record) => this.summaryOf(record));
+  }
+
+  isLoaded(): boolean {
+    return this.loaded;
   }
 
   subscribe(listener: (hostId: HostId, state: HostState) => void) {
@@ -292,6 +297,7 @@ export class LibvirtHostsService
       const previous = new Map(this.records);
       this.records.clear();
       for (const record of stored) this.records.set(record.id, record);
+      this.loaded = true;
       // Removed hosts are forgotten by now: whoever hears of the disconnect must already see them gone.
       for (const id of removed) {
         this.leaveAgent(id);

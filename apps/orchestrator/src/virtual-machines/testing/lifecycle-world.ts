@@ -64,8 +64,9 @@ export const openLifecycleWorld = async (
     [],
   );
   await store.onModuleInit();
+  const hosts = inMemoryHostsPort(fake);
   const model = new InventoryReadModel(
-    inMemoryHostsPort(fake),
+    hosts,
     fake.inventoryPort,
     fake.eventsPort,
     store,
@@ -81,7 +82,7 @@ export const openLifecycleWorld = async (
     ledger,
     features as never,
     model,
-    inMemoryHostsPort(fake),
+    hosts,
     fake.eventsPort,
   );
   const admission = new InstanceAdmissionService();
@@ -103,6 +104,7 @@ export const openLifecycleWorld = async (
   const world = {
     database,
     fake,
+    hosts,
     store,
     metadata,
     model,

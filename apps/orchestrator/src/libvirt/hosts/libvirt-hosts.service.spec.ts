@@ -163,6 +163,16 @@ describe('LibvirtHostsService', () => {
     await service.onModuleDestroy();
   });
 
+  it('says whether its hosts were read, because the list is empty before', async () => {
+    const { service, boot } = setup();
+    expect(service.list()).toEqual([]);
+    expect(service.isLoaded()).toBe(false);
+    await boot();
+    expect(service.list()).toHaveLength(1);
+    expect(service.isLoaded()).toBe(true);
+    await service.onModuleDestroy();
+  });
+
   it('connects every enabled host when the feature is on and reports the state changes', async () => {
     const { service, boot, setFeature } = setup();
     await boot();

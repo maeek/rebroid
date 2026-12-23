@@ -39,12 +39,13 @@ describe('the inventory of hosts behind agents', () => {
       [changeHost(fake.hostView('a')), fake.hostView('b')],
       asAgent,
     );
-    const hosts: Pick<LibvirtHostsPort, 'list' | 'subscribe'> = {
+    const hosts: Pick<LibvirtHostsPort, 'list' | 'isLoaded' | 'subscribe'> = {
       list: () =>
         fake.list().map((host) => ({
           ...host,
           state: loopback.remote(host.id).state(),
         })),
+      isLoaded: () => true,
       subscribe: (listener) => {
         const stops = ['a', 'b'].map((hostId) =>
           loopback.remote(hostId).subscribe((event) => {

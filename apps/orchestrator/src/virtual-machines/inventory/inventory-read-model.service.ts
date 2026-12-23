@@ -139,7 +139,7 @@ const objectKey = (change: { kind: string; uuid: string }) =>
  * `all` only. Detail and XML are read from libvirt on request.
  *
  * Public surface: `listMachines`, `getMachine`, `getMachineXml`, `readFresh`, `listNetworks`,
- * `listStoragePools`, `listVolumes`, `hostStatuses`, `subscribe`, and for the
+ * `listStoragePools`, `listVolumes`, `hostStatuses`, `hostsLoaded`, `subscribe`, and for the
  * metadata service `annotationOf`, `snapshotOf`, `liveHostIds` and
  * `refreshMachineView`.
  */
@@ -160,7 +160,10 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     @Inject(LIBVIRT_HOSTS)
-    private readonly hosts: Pick<LibvirtHostsPort, 'list' | 'subscribe'>,
+    private readonly hosts: Pick<
+      LibvirtHostsPort,
+      'list' | 'isLoaded' | 'subscribe'
+    >,
     @Inject(LIBVIRT_INVENTORY)
     private readonly inventory: LibvirtInventoryPort,
     @Inject(LIBVIRT_INVENTORY_EVENTS)
@@ -193,6 +196,11 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
   /** The state and freshness of every host. */
   hostStatuses(): HostReadStatus[] {
     return this.hosts.list().map((host) => this.statusOf(host));
+  }
+
+  /** Whether a host that is not in `hostStatuses` is really gone. */
+  hostsLoaded(): boolean {
+    return this.hosts.isLoaded();
   }
 
   /** The caller's machines on every host, with each host's freshness. */

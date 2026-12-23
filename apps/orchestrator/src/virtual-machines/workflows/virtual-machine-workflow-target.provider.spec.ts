@@ -235,6 +235,14 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       world.metadata.onModuleDestroy();
     });
 
+    it('does not say that a host was removed before the hosts were read', async () => {
+      jest.spyOn(world.hosts, 'list').mockReturnValue([]);
+      jest.spyOn(world.hosts, 'isLoaded').mockReturnValue(false);
+      await expect(tick()).rejects.toThrow(
+        'The host of the virtual machine is not connected.',
+      );
+    });
+
     it('says first that virtual machines are turned off', async () => {
       fake.drop('a');
       world.enabled.delete('feature.virtual-machines');

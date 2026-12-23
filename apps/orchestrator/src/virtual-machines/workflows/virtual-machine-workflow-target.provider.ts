@@ -331,7 +331,9 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
   private assertReachable(machine: Parameters<typeof this.assertUsable>[0]) {
     this.assertFeatureOn();
     const host = this.hostOf(machine.ref);
-    if (!host) throw new NotFoundException(machineUnavailable.hostRemoved);
+    if (!host && this.model.hostsLoaded())
+      throw new NotFoundException(machineUnavailable.hostRemoved);
+    if (!host) throw new ConflictException(machineUnavailable.hostAway);
     try {
       this.assertUsable(machine);
     } catch (error) {

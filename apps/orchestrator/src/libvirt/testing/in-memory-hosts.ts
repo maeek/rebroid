@@ -8,6 +8,7 @@ const unsupported = () =>
 /** The `LIBVIRT_HOSTS` view of the fake. */
 export const inMemoryHostsPort = (fake: InMemoryLibvirt): LibvirtHostsPort => ({
   list: () => fake.list(),
+  isLoaded: () => true,
   subscribe: (listener) => fake.subscribeStates(listener),
   consoleStatus: (hostId) => fake.consoleStatus(hostId),
   // The fake's hosts are given, so nothing enrols or connects here.

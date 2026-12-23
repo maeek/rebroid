@@ -33,6 +33,8 @@ export type HostUpdate = Partial<SshHostInput> & { enabled?: boolean };
 export interface LibvirtHostsPort {
   /** Every host with its current state, from memory. Never touches a host. */
   list(): HostSummary[];
+  /** False while the orchestrator starts and has not read its hosts: `list` is empty then. */
+  isLoaded(): boolean;
   /**
    * Notifies on every state change of any host, including a host turning
    * `disabled` when the feature is turned off. Returns a function that stops it.
