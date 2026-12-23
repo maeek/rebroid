@@ -12,6 +12,7 @@ import { VmConsole } from './vm-console'
 import type { VirtualMachineConsoleInfo, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
 
+const toast = vi.hoisted(() => vi.fn())
 const mocks = vi.hoisted(() => ({
   props: [] as unknown[],
   run: vi.fn(),
@@ -22,6 +23,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/server/orchestrator/virtual-machines/actions/machine-workflow-actions', () => ({
   stopMachineWorkflowAction: vi.fn()
+}))
+vi.mock('@/hooks/use-failure-text', () => ({
+  useFailureText: () => ({ toast: (title: string, error: unknown) => toast({ title, error }) })
 }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 vi.mock('@/hooks/use-virtual-machine-action-runner', () => ({
@@ -221,6 +225,14 @@ describe('VmConsole', () => {
     })
     await renderConsole(detail('running'), admin, { canStopWorkflow: true }).onStopAutomation?.()
     expect(stopMachineWorkflowAction).toHaveBeenCalledWith(hostId, uuid)
+  })
+
+  it('says when the workflow could not be stopped, also when the web app does not answer', async () => {
+    vi.mocked(stopMachineWorkflowAction).mockRejectedValue(new TypeError('Failed to fetch'))
+    await expect(
+      renderConsole(detail('running'), admin, { canStopWorkflow: true }).onStopAutomation?.()
+    ).resolves.toBeUndefined()
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'The workflow was not stopped' }))
   })
 
   it('passes the full page link to the player', () => {

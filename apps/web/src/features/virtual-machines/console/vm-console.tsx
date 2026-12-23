@@ -10,6 +10,7 @@ import {
 } from '@/hooks/use-virtual-machine-action-runner'
 import { sendBff } from '@/lib/http/bff'
 import { stopMachineWorkflowAction } from '@/server/orchestrator/virtual-machines/actions/machine-workflow-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import {
   isVirtualMachineInactive,
@@ -180,9 +181,12 @@ const VmConsoleBody = ({
   }
 
   const stopWorkflow = async () => {
-    const result = await stopMachineWorkflowAction(hostId, uuid)
-    // The stream says when the console is free.
-    if (!result.ok) failure.toast(t('automation.stopFailed'), result.error)
+    try {
+      // The stream says when the console is free.
+      unwrapActionResult(await stopMachineWorkflowAction(hostId, uuid))
+    } catch (error) {
+      failure.toast(t('automation.stopFailed'), error)
+    }
   }
 
   const reason = consoleInfo.vnc.reason

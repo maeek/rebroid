@@ -111,7 +111,7 @@ The canvas follows the run as it goes. **Run history** lists earlier runs with t
 
 - From the first of these steps until the run ends, nobody can type, click or paste in the console. The console says so. The owner can stop the run on the **Workflows** tab, and an administrator with **Stop workflow** in the console.
 - Steps always see the screen at 1280×800. The guest's screen changes to this size during the run when it can. Otherwise the picture is scaled.
-- **Type text** and **Press keys** use the keyboard layout set for the machine. For characters without a key there, write the text with **Write clipboard** and press `Ctrl+V`. The clipboard steps need the clipboard agent in the guest.
+- **Type text** and **Press keys** use the keyboard layout set for the machine. For characters without a key there, write the text with **Set clipboard** and press `Ctrl+V`. The clipboard steps need the clipboard agent in the guest.
 - When somebody else stopped the machine during the run, the next of these steps fails. A restart from the guest or the machine's page is not noticed.
 - The steps need the permissions to open and control the console, and the clipboard steps the one for the clipboard.
 

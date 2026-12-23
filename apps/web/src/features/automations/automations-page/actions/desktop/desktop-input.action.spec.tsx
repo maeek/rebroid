@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { defaultStep, type AutomationActionStepForm } from '../../editor/builder-utils'
 import { AutomationStepEditor } from '../../steps/editors/automation-step-editor'
+import { AdvancedActionFields } from '../shared/advanced-action-fields'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 const outputs = [{ key: 'x', label: 'X', type: 'number' as const, description: '' }]
@@ -118,4 +119,21 @@ it('leaves keys from a workflow input to the binding', () => {
   showEditor('keyboard.press', { keys: { $input: 'shortcut' }, times: 1 }, { keys: { type: 'string' } })
   expect(screen.getByText('shortcut')).toBeInTheDocument()
   expect(screen.queryByRole('textbox', { name: 'Key names' })).toBeNull()
+})
+
+it('keeps a section open when the linked value in it becomes a fixed one again', () => {
+  const Section = ({ linked }: { linked: boolean }) => (
+    <AdvancedActionFields
+      label='Repeat'
+      open={linked}
+    >
+      <input aria-label='Presses' />
+    </AdvancedActionFields>
+  )
+  const { rerender } = render(<Section linked={false} />)
+  const section = screen.getByRole('group')
+  expect(section).not.toHaveAttribute('open')
+  rerender(<Section linked />)
+  rerender(<Section linked={false} />)
+  expect(section).toHaveAttribute('open')
 })

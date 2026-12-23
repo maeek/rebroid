@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   Disclosure,
   DisclosureChevron,
@@ -15,10 +15,13 @@ export function AdvancedActionFields({
   children: ReactNode
   label: string
   summary?: string
+  /** Opens the section. It stays open when this turns false, because the field in use is in it. */
   open?: boolean
 }) {
+  const [opened, setOpened] = useState(Boolean(open))
+  if (open && !opened) setOpened(true)
   return (
-    <Disclosure open={open || undefined}>
+    <Disclosure open={opened || undefined}>
       <DisclosureSummary className='flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 rounded-control px-2 py-2 text-sm font-medium hover:bg-surface-band/50'>
         <DisclosureChevron
           direction='right'
