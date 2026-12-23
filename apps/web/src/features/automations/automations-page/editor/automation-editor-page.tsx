@@ -53,18 +53,23 @@ import { downloadWorkflowYaml, useAutomationWorkflowFiles } from './use-automati
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
 import { WorkflowInputsProvider } from './workflow-input-settings'
 import { WorkflowStartSection } from './workflow-starts'
+import type { WorkflowStartCounts } from './change-type-dialog'
 import type { AutomationEditorPageProps, WorkflowLastRun } from './types'
 import type { WorkflowStartChip } from '../steps/canvas/workflow-canvas-model'
 import type { Automation } from '@/shared/contracts/automation'
 import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
 /** The schedules and webhook listeners of a workflow. Null when they could not be read. */
-const countStarts = (starts: AutomationEditorPageProps['starts']) => {
-  if (!starts) return 0
-  if (!starts.ok) return null
-  const { schedules, endpoints } = starts.data
-  return schedules.length + endpoints.reduce((count, endpoint) => count + endpoint.listeners.length, 0)
+const countStarts = (starts: AutomationEditorPageProps['starts']): WorkflowStartCounts | null => {
+  if (starts && !starts.ok) return null
+  const { schedules, endpoints } = starts?.data ?? { schedules: [], endpoints: [] }
+  const onKind = (kind: WorkflowTargetKind) => schedules.filter(({ target }) => target.kind === kind).length
+  return {
+    schedules: { device: onKind('device'), 'virtual-machine': onKind('virtual-machine') },
+    listeners: endpoints.reduce((count, endpoint) => count + endpoint.listeners.length, 0)
+  }
 }
 
 export function AutomationEditorPage({
@@ -483,7 +488,7 @@ export function AutomationEditorPage({
               changeType={{
                 types: machineTypes,
                 unsupportedOn: type => unsupportedStepsFor(type, form.steps, initialCommands),
-                startCount: countStarts(starts),
+                starts: countStarts(starts),
                 onChange: history.changeMachineType
               }}
               configured={automation?.configuredSecrets ?? []}

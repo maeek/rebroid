@@ -197,6 +197,7 @@
     "scheduleTileDescription": "Run at set times, such as every weekday at 9:00.",
     "webhookTile": "Incoming webhook",
     "webhookTileDescription": "Run when another service sends a request to a URL.",
+    "webhookDevicesOnly": "Incoming webhooks run workflows on devices. This workflow runs on virtual machines.",
     "addedTitle": "Webhook trigger added",
     "addedDescription": "Requests to this URL run {name}. Copy it into the sending service now: it is not shown again.",
     "copyUrl": "Copy URL",
@@ -233,7 +234,8 @@
     "title": "Change type",
     "description": "Takes effect when you save the workflow.",
     "label": "Machine type",
-    "starts": "{count, plural, one {# schedule or webhook listener stops} other {# schedules and webhook listeners stop}} running this workflow. Schedules and webhook listeners run on devices.",
-    "startsUnknown": "Schedules and webhook listeners of this workflow stop running it. Schedules and webhook listeners run on devices."
+    "schedules": "{count, plural, one {# schedule does not run until it has} other {# schedules do not run until they have}} {type, select, android {a device} other {a virtual machine}}.",
+    "listeners": "{count, plural, one {# webhook listener stops} other {# webhook listeners stop}} running this workflow. Webhook listeners run on devices.",
+    "startsUnknown": "{type, select, android {Schedules on virtual machines do not run until they have a device.} other {Schedules on devices do not run until they have a virtual machine. Webhook listeners stop running this workflow, because they run on devices.}}"
   }
 }

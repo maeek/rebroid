@@ -452,7 +452,7 @@
   },
   "devicesOnly": {
     "title": "Ten przepływ działa tylko na maszynach wirtualnych",
-    "description": "Harmonogramy, webhooki i skróty uruchamiają przepływy na urządzeniach."
+    "description": "Webhooki i skróty uruchamiają przepływy na urządzeniach. Harmonogramy uruchamiają je także na maszynach wirtualnych."
   },
   "machineType": {
     "name": "{type, select, android {Android} docker {Docker} other {Maszyna wirtualna}}",

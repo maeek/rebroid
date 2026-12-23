@@ -197,6 +197,7 @@
     "scheduleTileDescription": "Uruchamiaj o ustalonych porach, na przykład w każdy dzień roboczy o 9:00.",
     "webhookTile": "Przychodzący webhook",
     "webhookTileDescription": "Uruchamiaj, gdy inna usługa wyśle żądanie na adres URL.",
+    "webhookDevicesOnly": "Przychodzące webhooki uruchamiają przepływy na urządzeniach. Ten przepływ działa na maszynach wirtualnych.",
     "addedTitle": "Dodano wyzwalacz webhook",
     "addedDescription": "Żądania na ten adres URL uruchamiają {name}. Skopiuj go teraz do usługi wysyłającej: nie zostanie pokazany ponownie.",
     "copyUrl": "Kopiuj URL",
@@ -233,7 +234,8 @@
     "title": "Zmień typ",
     "description": "Zmiana zacznie obowiązywać po zapisaniu przepływu.",
     "label": "Typ maszyny",
-    "starts": "{count, plural, one {# harmonogram lub odbiornik webhooka przestanie} few {# harmonogramy i odbiorniki webhooków przestaną} many {# harmonogramów i odbiorników webhooków przestanie} other {# harmonogramu lub odbiornika webhooka przestanie}} uruchamiać ten przepływ. Harmonogramy i odbiorniki webhooków działają na urządzeniach.",
-    "startsUnknown": "Harmonogramy i odbiorniki webhooków tego przepływu przestaną go uruchamiać. Harmonogramy i odbiorniki webhooków działają na urządzeniach."
+    "schedules": "{count, plural, one {# harmonogram nie zadziała, dopóki nie otrzyma} few {# harmonogramy nie zadziałają, dopóki nie otrzymają} many {# harmonogramów nie zadziała, dopóki nie otrzyma} other {# harmonogramu nie zadziała, dopóki nie otrzyma}} {type, select, android {urządzenia} other {maszyny wirtualnej}}.",
+    "listeners": "{count, plural, one {# odbiornik webhooka przestanie} few {# odbiorniki webhooków przestaną} many {# odbiorników webhooków przestanie} other {# odbiornika webhooka przestanie}} uruchamiać ten przepływ. Odbiorniki webhooków działają na urządzeniach.",
+    "startsUnknown": "{type, select, android {Harmonogramy na maszynach wirtualnych nie zadziałają, dopóki nie otrzymają urządzenia.} other {Harmonogramy na urządzeniach nie zadziałają, dopóki nie otrzymają maszyny wirtualnej. Odbiorniki webhooków przestaną uruchamiać ten przepływ, bo działają na urządzeniach.}}"
   }
 }

@@ -73,3 +73,18 @@ it('names the virtual machine of a schedule and says why its last tick was skipp
   expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/uuid')
   expect(screen.getByText('Last run did not start. Another run was active on the virtual machine.')).toBeVisible()
 })
+
+it('adds a schedule on a virtual machine from the Start node', async () => {
+  vi.mocked(createAutomationTriggerAction).mockResolvedValue(actionOk(schedule))
+  section([])
+  expect(screen.getByText('Add a schedule to start this workflow automatically.')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Add trigger' }))
+  const chooser = within(await screen.findByRole('dialog', { name: 'Add trigger' }))
+  fireEvent.click(chooser.getByRole('button', { name: /^Schedule/ }))
+  const form = within(await screen.findByRole('dialog', { name: 'New schedule' }))
+  // The only machine of the workflow's type is chosen already.
+  expect(form.getByRole('combobox', { name: /^Machine/ })).toHaveValue('Build server')
+  fireEvent.click(form.getByRole('button', { name: 'Create schedule' }))
+  await waitFor(() => expect(createAutomationTriggerAction).toHaveBeenCalledOnce())
+  expect(createAutomationTriggerAction).toHaveBeenCalledWith(expect.objectContaining({ target }))
+})

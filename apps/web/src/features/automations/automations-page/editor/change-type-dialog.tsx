@@ -13,14 +13,21 @@ import {
 import { UnsupportedStepsNotice } from './unsupported-steps-notice'
 import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
+
+export type WorkflowStartCounts = {
+  schedules: Record<WorkflowTargetKind, number>
+  /** They run on devices only. */
+  listeners: number
+}
 
 export type ChangeTypeProps = {
   current: WorkflowMachineType
   types: readonly AvailableMachineType[]
   /** The steps of the workflow that do not work on a type, by what they use. */
   unsupportedOn: (type: AvailableMachineType) => string[]
-  /** Schedules and webhook listeners of the workflow, which run on devices only. Null when they could not be read. */
-  startCount: number | null
+  /** The machines of the workflow's schedules, and its webhook listeners. Null when they could not be read. */
+  starts: WorkflowStartCounts | null
   onChange: (type: AvailableMachineType) => void
   returnFocus: () => HTMLElement | null
   onClose: () => void
@@ -32,12 +39,28 @@ const Body = ({ children }: { children: ReactNode }) => {
   return <div className='grid min-h-0 gap-4 overflow-y-auto px-4 pb-4'>{children}</div>
 }
 
+/** What a new type keeps from running: schedules with a machine of another kind, and webhook listeners off devices. */
+const StoppedStarts = ({ type, starts }: { type: AvailableMachineType; starts: WorkflowStartCounts | null }) => {
+  const t = useTranslations('automationEditor.changeType')
+  if (!starts) return <Notice>{t('startsUnknown', { type })}</Notice>
+  const onDevices = type === 'android'
+  const schedules = starts.schedules[onDevices ? 'virtual-machine' : 'device']
+  const listeners = onDevices ? 0 : starts.listeners
+  if (!schedules && !listeners) return null
+  return (
+    <Notice>
+      {schedules > 0 && <p>{t('schedules', { count: schedules, type })}</p>}
+      {listeners > 0 && <p>{t('listeners', { count: listeners })}</p>}
+    </Notice>
+  )
+}
+
 /** Changes what a workflow runs on. The form keeps the change until it is saved, so undo takes it back. */
 export const ChangeTypeDialog = ({
   current,
   types,
   unsupportedOn,
-  startCount,
+  starts,
   onChange,
   returnFocus,
   onClose
@@ -48,8 +71,6 @@ export const ChangeTypeDialog = ({
   const [open, setOpen] = useState(true)
   const [chosen, setChosen] = useState(() => types.find(type => type !== current))
   const unsupported = chosen && chosen !== current ? unsupportedOn(chosen) : []
-  const stops =
-    chosen !== undefined && chosen !== current && chosen !== 'android' && startCount !== 0 && unsupported.length === 0
   return (
     <ResponsiveDialog
       open={open}
@@ -94,8 +115,11 @@ export const ChangeTypeDialog = ({
                 tone='warning'
               />
             ) : null}
-            {stops ? (
-              <Notice>{startCount === null ? t('startsUnknown') : t('starts', { count: startCount })}</Notice>
+            {chosen && chosen !== current && unsupported.length === 0 ? (
+              <StoppedStarts
+                type={chosen}
+                starts={starts}
+              />
             ) : null}
             <DialogActions
               cancelVariant='ghost'
