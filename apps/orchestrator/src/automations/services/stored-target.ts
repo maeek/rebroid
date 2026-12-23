@@ -1,19 +1,22 @@
 import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
-import type { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { deviceHostId } from '../persistence/automation-runs.repository';
 
-type TargetColumns = Pick<
-  AutomationTrigger,
-  'targetKind' | 'targetHostId' | 'targetDeviceId'
->;
+/** How a table keeps the machine that something starts a workflow on. */
+export interface StoredTarget {
+  /** Null for a device: whether it is managed or external is read when it is used. */
+  targetKind: 'virtual-machine' | 'container' | null;
+  /** The libvirt host of a virtual machine, or `containerEngineHostId`. Empty for a device. */
+  targetHostId: string;
+  targetDeviceId: string;
+}
 
-/** The machine a trigger runs on. A device comes without its own kind. */
-export const triggerTargetOf = ({
+/** The machine in the columns. A device comes without its own kind. */
+export const storedTargetOf = ({
   targetKind,
   targetHostId,
   targetDeviceId,
-}: TargetColumns): WorkflowTargetRef => {
+}: StoredTarget): WorkflowTargetRef => {
   if (targetKind === 'virtual-machine')
     return { kind: targetKind, hostId: targetHostId, uuid: targetDeviceId };
   if (targetKind === 'container')
@@ -21,10 +24,10 @@ export const triggerTargetOf = ({
   return { kind: 'device', id: targetDeviceId };
 };
 
-/** A container is kept by its name only, so the trigger follows it to a recreated one. */
-export const triggerTargetColumns = (
+/** A container is kept by its name only, so it is found again once it was recreated. */
+export const storedTargetColumns = (
   target: WorkflowTargetRef,
-): TargetColumns => {
+): StoredTarget => {
   switch (target.kind) {
     case 'virtual-machine':
       return {
@@ -49,7 +52,7 @@ export const triggerTargetColumns = (
 
 /** The same UUID on two hosts is two machines. */
 export const isSameTarget = (a: WorkflowTargetRef, b: WorkflowTargetRef) => {
-  const [left, right] = [triggerTargetColumns(a), triggerTargetColumns(b)];
+  const [left, right] = [storedTargetColumns(a), storedTargetColumns(b)];
   return (
     left.targetKind === right.targetKind &&
     left.targetHostId === right.targetHostId &&

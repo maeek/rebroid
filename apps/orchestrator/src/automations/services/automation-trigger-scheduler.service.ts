@@ -12,7 +12,7 @@ import {
   AutomationTrigger,
   AutomationTriggerType,
 } from '../entities/automation-trigger.entity';
-import { triggerTargetOf } from './trigger-target';
+import { storedTargetOf } from './stored-target';
 import { AutomationCronRegistryService } from '../scheduler/automation-cron-registry.service';
 
 export interface ScheduleTriggerConfig {
@@ -76,7 +76,7 @@ export class AutomationTriggerSchedulerService {
     return this.normalizeConfig(
       AutomationTriggerType.Schedule,
       readStoredTriggerConfig(trigger.triggerConfigJson),
-      triggerTargetOf(trigger).kind,
+      storedTargetOf(trigger).kind,
     );
   }
 

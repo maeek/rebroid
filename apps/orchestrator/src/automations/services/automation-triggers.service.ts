@@ -58,9 +58,9 @@ import { AutomationsQueryService } from './automations-query.service';
 import { requestedTarget } from './requested-target';
 import {
   isSameTarget,
-  triggerTargetColumns,
-  triggerTargetOf,
-} from './trigger-target';
+  storedTargetColumns,
+  storedTargetOf,
+} from './stored-target';
 
 const bindingFor = (
   trigger: Pick<
@@ -90,7 +90,7 @@ const runTargetOptions = (
   trigger: AutomationTrigger,
   { startPolicy }: ScheduleTriggerConfig,
 ): AutomationRunTargetOptions => {
-  const target = triggerTargetOf(trigger);
+  const target = storedTargetOf(trigger);
   if (target.kind !== 'device') return machineRunOptions(target);
   return {
     targetDeviceId: target.id,
@@ -211,7 +211,7 @@ export class AutomationTriggersService implements OnModuleInit {
       name: dto.name.trim(),
       description: dto.description?.trim() || null,
       automationId: dto.automationId,
-      ...triggerTargetColumns(target),
+      ...storedTargetColumns(target),
       profileMode: dto.profileMode ?? null,
       profileName: dto.profileName?.trim() || null,
       enabled: dto.enabled !== false,
@@ -243,7 +243,7 @@ export class AutomationTriggersService implements OnModuleInit {
     dto: UpdateAutomationTriggerDto,
   ) {
     const existing = await this.getEntity(ownerUserId, id);
-    const stored = triggerTargetOf(existing);
+    const stored = storedTargetOf(existing);
     const target = requestedTarget(dto) ?? stored;
     const isStored = isSameTarget(target, stored);
     if (target.kind !== 'device') assertNoDeviceOptions(target.kind, dto);
@@ -317,7 +317,7 @@ export class AutomationTriggersService implements OnModuleInit {
     },
   ) {
     if (
-      !isSameTarget(triggerTargetOf(current), triggerTargetOf(existing)) ||
+      !isSameTarget(storedTargetOf(current), storedTargetOf(existing)) ||
       current.automationId !== existing.automationId
     ) {
       throw new ConflictException(
@@ -353,7 +353,7 @@ export class AutomationTriggersService implements OnModuleInit {
           ? undefined
           : dto.description?.trim() || null,
       automationId: dto.automationId,
-      ...triggerTargetColumns(target),
+      ...storedTargetColumns(target),
       ...(target.kind === 'device'
         ? {
             profileMode: dto.profileMode,
@@ -386,7 +386,7 @@ export class AutomationTriggersService implements OnModuleInit {
     const updatesConfig =
       dto.triggerConfig !== undefined ||
       dto.triggerType !== undefined ||
-      targetKind !== triggerTargetOf(current).kind;
+      targetKind !== storedTargetOf(current).kind;
     const triggerConfig = updatesConfig
       ? this.triggerScheduler.normalizeConfig(
           triggerType,
@@ -610,7 +610,7 @@ export class AutomationTriggersService implements OnModuleInit {
       if (error instanceof FeatureDisabledException) {
         // The target cannot run while its kind is off: the skip and its reason stay on the trigger.
         const feature = (error.getResponse() as { feature?: string }).feature;
-        const provider = this.targets.providerOf(triggerTargetOf(trigger).kind);
+        const provider = this.targets.providerOf(storedTargetOf(trigger).kind);
         await this.recordSchedule(
           trigger,
           config,

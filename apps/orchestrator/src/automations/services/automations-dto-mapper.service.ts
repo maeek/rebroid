@@ -25,7 +25,7 @@ import {
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { AutomationStepResult } from '../runner/automation-runner.types';
 import { parseAutomationTagsJson } from '../tags/automation-tags';
-import { triggerTargetOf } from './trigger-target';
+import { storedTargetOf } from './stored-target';
 
 @Injectable()
 export class AutomationsDtoMapper {
@@ -129,7 +129,7 @@ export class AutomationsDtoMapper {
       description: trigger.description,
       automationId: trigger.automationId,
       targetDeviceId: trigger.targetDeviceId,
-      target: triggerTargetOf(trigger),
+      target: storedTargetOf(trigger),
       profileMode: trigger.profileMode,
       profileName: trigger.profileName,
       enabled: trigger.enabled,
