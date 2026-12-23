@@ -1,13 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { stableStepId } from '@rebroid/core/automation/definition-upgrade';
 
-const controlTypes = new Set(['condition', 'switch', 'repeat', 'ref']);
-
-export const isControlStepType = (
-  value: unknown,
-): value is 'condition' | 'switch' | 'repeat' | 'ref' =>
-  typeof value === 'string' && controlTypes.has(value);
-
 export const normalizeStepId = (
   rawId: unknown,
   rawBase: unknown,

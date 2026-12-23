@@ -42,3 +42,16 @@ export const machineTypeOf = ({
   spec,
 }: Pick<AutomationDefinition, "spec">): WorkflowMachineType =>
   machineInputs(spec.inputs)[0].type;
+
+/** Why these values cannot go with a run: one is under the key of its machine. Null when none is. */
+export const machineKeyIssue = (
+  inputs: Inputs,
+  values: object,
+): string | null => {
+  const machine = machineInputs(inputs).find(({ key }) =>
+    Object.hasOwn(values, key),
+  );
+  return machine
+    ? `"${machine.key}" is the machine of the run. Send it as target or targetDeviceId, not in inputs.`
+    : null;
+};

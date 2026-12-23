@@ -53,12 +53,12 @@ export const stableStepId = (base: string, index: number) =>
 const isRecord = (value: unknown): value is Document =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const controlStepTypes = new Set<unknown>([
-  "condition",
-  "switch",
-  "repeat",
-  "ref",
-]);
+const controlStepTypes = ["condition", "switch", "repeat", "ref"] as const;
+
+export const isControlStepType = (
+  value: unknown,
+): value is (typeof controlStepTypes)[number] =>
+  controlStepTypes.some((type) => type === value);
 
 const upgradeCapabilities = (input: Document) => {
   const capabilities: unknown = input.capabilities;
@@ -133,7 +133,7 @@ const upgradeStep = (
   lists: UpgradedLists,
 ): unknown => {
   if (!isRecord(raw)) return raw;
-  const control = controlStepTypes.has(raw.type);
+  const control = isControlStepType(raw.type);
   const step: Document = { ...raw };
   // The id comes from the old name, which other steps may refer to.
   if (typeof raw.id !== "string" || !raw.id.trim()) {

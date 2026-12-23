@@ -17,6 +17,7 @@ import {
 import {
   isWorkflowInputKey,
   machineInputs,
+  machineKeyIssue,
   maxWorkflowInputs,
   maxWorkflowInputValueLength,
   valueInputs,
@@ -110,13 +111,8 @@ export function refuseMachineKeys(
   values: unknown,
 ) {
   if (!isRecord(values)) return;
-  const machine = machineInputs(definition.spec.inputs).find(({ key }) =>
-    Object.hasOwn(values, key),
-  );
-  if (machine)
-    throw new BadRequestException(
-      `"${machine.key}" is the machine of the run. Send it as target or targetDeviceId, not in inputs.`,
-    );
+  const issue = machineKeyIssue(definition.spec.inputs, values);
+  if (issue) throw new BadRequestException(issue);
 }
 
 export function workflowInputReference(value: unknown): string | undefined {

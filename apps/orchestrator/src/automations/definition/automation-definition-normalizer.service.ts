@@ -34,6 +34,7 @@ import {
   automationDefinitionFormat,
   automationDefinitionKinds,
   currentStepName,
+  isControlStepType,
   upgradeAutomationDefinition,
 } from '@rebroid/core/automation/definition-upgrade';
 import { controlStepOutputs } from '@rebroid/core/automation/metadata';
@@ -50,7 +51,6 @@ import { namedSteps } from './named-steps';
 import { currentAutomationDefinitionFormat } from './stored-automation-definition';
 import { normalizeAutomationTags } from '../tags/automation-tags';
 import {
-  isControlStepType,
   normalizePositiveInteger,
   normalizeStepId,
 } from './automation-definition-normalizer.utils';

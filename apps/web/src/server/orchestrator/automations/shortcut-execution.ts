@@ -1,4 +1,4 @@
-import { machineInputs, valueInputs } from '@rebroid/core/automation/workflow-inputs'
+import { machineKeyIssue, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
@@ -87,14 +87,8 @@ export async function validateShortcutExecution(user: ShortcutUser, shortcut: Wo
         code: 'conflict',
         status: 409
       })
-    const machine = machineInputs(workflow.definition.spec.inputs).find(({ key }) =>
-      Object.hasOwn(settings.textValues, key)
-    )
-    if (machine)
-      throw new PublicActionError(
-        `"${machine.key}" is the machine of the run. Send it as target or targetDeviceId, not in inputs.`,
-        { code: 'validation' }
-      )
+    const machineIssue = machineKeyIssue(workflow.definition.spec.inputs, settings.textValues)
+    if (machineIssue) throw new PublicActionError(machineIssue, { code: 'validation' })
     const textKeys = new Set(
       valueInputs(workflow.definition.spec.inputs)
         .filter(input => input.type === 'text')

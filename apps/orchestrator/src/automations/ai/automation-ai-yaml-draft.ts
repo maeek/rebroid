@@ -6,7 +6,10 @@ import {
   visitAutomationSteps,
   type AutomationDefinition,
 } from '@rebroid/core/automation/definition';
-import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
+import {
+  machineTypeNouns,
+  type WorkflowMachineType,
+} from '@rebroid/core/automation/machine-types';
 import { runContextOutputs } from '@rebroid/core/automation/metadata';
 import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs';
 import { AutomationCommandDto } from '../dto/automation-command.dto';
@@ -30,12 +33,6 @@ const androidGuidance = [
   'If a package name is unknown, do not guess it; draft discovery or checks using available package/text/vision commands instead.',
 ];
 
-const machineNames: Record<WorkflowMachineType, string> = {
-  android: 'Android devices',
-  docker: 'Docker containers',
-  'virtual-machine': 'virtual machines',
-};
-
 export const buildYamlDraftMessages = ({
   prompt,
   machineType,
@@ -52,7 +49,7 @@ export const buildYamlDraftMessages = ({
   {
     role: 'system',
     content: [
-      `You generate Rebroid workflow YAML drafts for ${machineNames[machineType]}.`,
+      `You generate Rebroid workflow YAML drafts for ${machineTypeNouns[machineType]}.`,
       'Return one complete automation definition by calling submitAutomationYaml.',
       `If one missing detail blocks a runnable draft, ask exactly one concise question by calling ${REQUEST_CLARIFICATION_TOOL_NAME}. Do not ask broad preference questions.`,
       `Use apiVersion ${AUTOMATION_API_VERSION} and kind ${AUTOMATION_KIND}.`,

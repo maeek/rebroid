@@ -1,7 +1,12 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 import type { WorkflowInputDeclaration } from "./definition";
-import { machineInputs, machineTypeOf, valueInputs } from "./workflow-inputs";
+import {
+  machineKeyIssue,
+  machineInputs,
+  machineTypeOf,
+  valueInputs,
+} from "./workflow-inputs";
 
 const machine = {
   key: "machine",
@@ -23,5 +28,15 @@ describe("workflow inputs", () => {
       [valueInputs(undefined), machineInputs(undefined)],
       [[], []],
     );
+  });
+
+  it("refuses a value under the machine's key only", () => {
+    const inputs = [machine, ...values];
+    assert.match(
+      machineKeyIssue(inputs, { title: "a", machine: "b" }) ?? "",
+      /^"machine" is the machine of the run\./,
+    );
+    assert.equal(machineKeyIssue(inputs, { title: "a" }), null);
+    assert.equal(machineKeyIssue(inputs, Object.create({ machine: 1 })), null);
   });
 });

@@ -47,7 +47,8 @@ export const isWorkflowMachineType = (
 ): value is WorkflowMachineType =>
   workflowMachineTypes.some((type) => type === value);
 
-const machineTypeNouns: Readonly<Record<WorkflowMachineType, string>> = {
+/** What a type is called in the plural, in English messages and prompts. */
+export const machineTypeNouns: Readonly<Record<WorkflowMachineType, string>> = {
   android: "Android",
   docker: "Docker containers",
   "virtual-machine": "virtual machines",

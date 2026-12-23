@@ -2,6 +2,7 @@ import { machineTypeIssue, machineTypeTargets } from '@rebroid/core/automation/m
 import {
   targetCapabilities,
   targetCapabilityPermissions,
+  workflowTargetKinds,
   type TargetCapability,
   type WorkflowTargetKind
 } from '@rebroid/core/automation/target-capabilities'
@@ -58,7 +59,7 @@ export const mayRunOnKind = (
 
 /** Whether the account may use a command that belongs to no workflow yet: on at least one kind that can run it. */
 export const mayRunOnSomeKind = (permissions: Permissions, command: Pick<CommandNeeds, 'needs'>) =>
-  (Object.keys(targetCapabilities) as WorkflowTargetKind[]).some(kind => mayRunOnKind(permissions, kind, command))
+  workflowTargetKinds.some(kind => mayRunOnKind(permissions, kind, command))
 
 /** Refuses a command that the kind lacks, or that the account may not use there. */
 export const assertMayRunOnKind = (permissions: Permissions, kind: WorkflowTargetKind, command: CommandNeeds) => {
