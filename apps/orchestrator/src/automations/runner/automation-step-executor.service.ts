@@ -423,6 +423,8 @@ export class AutomationStepExecutorService {
     if ('error' in outcome) {
       const { error } = outcome;
       const failure = automationPublicFailure(error);
+      const operation =
+        error instanceof TargetOperationError ? error : undefined;
       if (failure.redacted) {
         this.logger.warn(
           `Step ${occurrence.stepId} of automation run ${run.id} failed: ${getErrorMessage(error)}`,
@@ -433,7 +435,8 @@ export class AutomationStepExecutorService {
         state,
         occurrence,
         failure.message,
-        error instanceof TargetOperationError ? error.outcome : undefined,
+        operation?.outcome,
+        ...(operation?.data ? [operation.data] : []),
       );
       if (!saved) return undefined;
       return { ending: outcome.timedOut ? 'timeout' : 'failure', stop: false };

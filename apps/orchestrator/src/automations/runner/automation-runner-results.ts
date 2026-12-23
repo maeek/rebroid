@@ -36,6 +36,8 @@ export const buildFailedStepResult = (
   options: StepResultOptions,
   error: string,
   outcome?: AutomationCommandOutcome,
+  /** What the step found out before it failed. */
+  data?: Record<string, unknown>,
 ): AutomationStepResult => ({
   stepId: options.stepId,
   uses: options.uses,
@@ -44,7 +46,7 @@ export const buildFailedStepResult = (
   status: 'failed',
   startedAt: options.startedAt,
   completedAt: options.completedAt,
-  output: outcome ? { summary: error, commandOutcome: outcome } : null,
+  output: outcome ? { ...data, summary: error, commandOutcome: outcome } : null,
   error,
 });
 

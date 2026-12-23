@@ -154,6 +154,11 @@ export interface WorkflowTargetProvider<
   readonly feature: FeatureFlagKey;
   /** Why a schedule was skipped while the feature is off. */
   readonly featureOffMessage: string;
+  /**
+   * Set by a kind whose targets may not even be looked up for everybody: the
+   * account is authorized before `admit`, and gets this text when it is refused.
+   */
+  readonly authorizeBeforeAdmission?: { refused: string };
   /** Throws when the owner's run cannot have this target, before the run is stored. */
   admit(request: AdmitTarget<Target>): Promise<AdmittedTarget>;
   prepare(request: PrepareTarget<Target>): Promise<PreparedTarget>;

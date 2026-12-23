@@ -147,6 +147,10 @@ export const openVirtualMachineRunWorld = async () => {
     },
   });
   const commands = commandRegistry();
+  /** The web service, which knows the account of a run. */
+  const authorization = {
+    assertAllowed: jest.fn(async () => ({ canUseInternet: false })),
+  };
   /** The workflow as it is stored now, which a queued run reads again. */
   const saved = { workflow: new Automation() };
   const egress = {
@@ -178,7 +182,7 @@ export const openVirtualMachineRunWorld = async () => {
     metrics,
     features as never,
     egress as never,
-    {} as never,
+    authorization as never,
     commands,
   );
   const runner = new AutomationRunnerService(
@@ -193,6 +197,7 @@ export const openVirtualMachineRunWorld = async () => {
     new InstanceAdmissionService(),
     egress as never,
     targets,
+    authorization as never,
   );
   const workflowOf = (
     steps: AutomationDefinitionStep[],
@@ -224,6 +229,7 @@ export const openVirtualMachineRunWorld = async () => {
     power,
     state,
     reauthorize,
+    authorization,
     finished,
     edit: workflowOf,
     start: (steps: AutomationDefinitionStep[], target = machine) =>

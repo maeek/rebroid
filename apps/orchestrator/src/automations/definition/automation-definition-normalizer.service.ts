@@ -26,7 +26,7 @@ import {
 } from '../condition/automation-condition.service';
 import { acceptsWorkflowInput } from '@rebroid/core/automation/command-registry';
 import {
-  machineTypeOffers,
+  machineTypeTargets,
   machineTypePurpose,
 } from '@rebroid/core/automation/machine-types';
 import { unsupportedSteps } from '@rebroid/core/automation/target-capabilities';
@@ -123,7 +123,7 @@ export class AutomationDefinitionNormalizerService {
     const steps = unsupportedSteps(
       definition,
       (uses) => this.registry.needsOf(uses),
-      machineTypeOffers(type),
+      machineTypeTargets[type],
     );
     if (steps.length === 0) return;
     throw new BadRequestException(

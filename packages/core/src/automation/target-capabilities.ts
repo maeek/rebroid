@@ -34,6 +34,27 @@ export const targetCapabilityPermissions: Readonly<
 };
 
 /**
+ * The states a workflow can wait for on each kind. `guest-agent`: the agent
+ * inside the guest answers.
+ */
+export const awaitedStates = {
+  device: [],
+  "virtual-machine": ["running", "shut-off", "guest-agent"],
+} as const satisfies Record<WorkflowTargetKind, readonly string[]>;
+
+export type AwaitedMachineState =
+  (typeof awaitedStates)[WorkflowTargetKind][number];
+
+/** The states of all kinds together, each once. */
+export const awaitedMachineStates = [
+  ...new Set<AwaitedMachineState>(Object.values(awaitedStates).flat()),
+];
+
+/** Whether machines of a kind can be in this state. */
+export const isAwaitedState = (kind: WorkflowTargetKind, state: unknown) =>
+  awaitedStates[kind].some((awaited) => awaited === state);
+
+/**
  * Kinds only an administrator may use. Being an administrator is not a
  * permission, so no group can grant it.
  */
@@ -47,16 +68,31 @@ export interface UnsupportedStep {
   uses: string;
 }
 
-/** The steps of a workflow that a target offering `offers` cannot run. */
+/** Whether a step waits for a state that machines of the kind never reach. */
+const waitsInVain = (
+  kind: WorkflowTargetKind,
+  { uses, with: input }: { uses: string; with: Record<string, unknown> },
+) =>
+  uses === "machine.waitForState" &&
+  // A value from another step is only known when the step runs.
+  typeof input.state === "string" &&
+  !isAwaitedState(kind, input.state);
+
+/** The steps of a workflow that a kind of target cannot run. No kind runs any that needs one. */
 export const unsupportedSteps = (
   definition: AutomationDefinition,
   needsOf: (uses: string) => readonly TargetCapability[],
-  offers: readonly TargetCapability[],
+  kind: WorkflowTargetKind | null,
 ): UnsupportedStep[] => {
+  const offers = kind ? targetCapabilities[kind] : [];
   const unsupported: UnsupportedStep[] = [];
   visitAutomationSteps(definition.spec.steps, (step) => {
     if (!("uses" in step)) return;
-    if (needsOf(step.uses).every((need) => offers.includes(need))) return;
+    if (
+      needsOf(step.uses).every((need) => offers.includes(need)) &&
+      !(kind && waitsInVain(kind, step))
+    )
+      return;
     unsupported.push({ id: step.id, uses: step.uses });
   });
   return unsupported;

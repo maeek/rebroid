@@ -1,10 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { machineTypeIssue } from '@rebroid/core/automation/machine-types';
-import {
-  targetCapabilities,
-  unsupportedSteps,
-} from '@rebroid/core/automation/target-capabilities';
+import { unsupportedSteps } from '@rebroid/core/automation/target-capabilities';
 import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs';
 import type { WorkflowTargetProvider } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
@@ -22,7 +19,7 @@ export const assertTargetRuns = (
   const steps = unsupportedSteps(
     definition,
     (uses) => commands.needsOf(uses),
-    targetCapabilities[target.kind],
+    target.kind,
   );
   if (steps.length === 0) return;
   throw new BadRequestException(

@@ -55,10 +55,13 @@ import { getErrorMessage } from '../../common/error-message';
 import { errorBody } from '../../common/errors/error-body';
 import {
   WORKFLOW_TARGETS,
+  type AdmitTarget,
   type WorkflowTarget,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
+import { admitWorkflowTarget } from './admit-workflow-target';
 import { assertTargetRuns } from './assert-target-runs';
+import { AutomationRunAuthorizationService } from './automation-run-authorization.service';
 import { workflowTargetOf } from './automation-target-request';
 import {
   INSTANCE_ADMISSION,
@@ -105,6 +108,7 @@ export class AutomationRunnerService
     private readonly egressRoutes: AutomationEgressRoutesService,
     @Inject(WORKFLOW_TARGETS)
     private readonly targets: WorkflowTargetsPort,
+    private readonly authorization: AutomationRunAuthorizationService,
   ) {}
 
   async onApplicationBootstrap() {
@@ -133,6 +137,16 @@ export class AutomationRunnerService
   /** Refuses a workflow that a kind of target cannot run. */
   assertRunsOn(kind: WorkflowTarget['kind'], definition: AutomationDefinition) {
     assertTargetRuns(this.targets.providerOf(kind), definition, this.commands);
+  }
+
+  /** Has the target checked as for a run by hand, without queueing one. */
+  async assertHasTarget(request: Omit<AdmitTarget, 'unattended'>) {
+    await admitWorkflowTarget(
+      this.targets.providerOf(request.target.kind),
+      this.authorization,
+      request,
+      {},
+    );
   }
 
   validateBoundFields(
@@ -282,12 +296,19 @@ export class AutomationRunnerService
       const target = workflowTargetOf(targetDeviceId, options);
       const provider = this.targets.providerOf(target.kind);
       this.features.assertEnabled(provider.feature);
-      const admitted = await provider.admit({
-        target,
-        ownerUserId: runnable.entity.ownerUserId,
-        definition: runnable.definition,
-        ...(trigger === AutomationRunTrigger.Schedule && { unattended: true }),
-      });
+      const admitted = await admitWorkflowTarget(
+        provider,
+        this.authorization,
+        {
+          target,
+          ownerUserId: runnable.entity.ownerUserId,
+          definition: runnable.definition,
+          ...(trigger === AutomationRunTrigger.Schedule && {
+            unattended: true,
+          }),
+        },
+        options,
+      );
       assertTargetRuns(provider, runnable.definition, this.commands);
       run = await this.events.enqueueRun(
         {

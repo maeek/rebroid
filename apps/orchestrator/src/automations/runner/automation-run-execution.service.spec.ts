@@ -601,6 +601,7 @@ describe('AutomationRunExecutionService', () => {
       new InstanceAdmissionService(),
       egressRoutesFake() as never,
       androidWorkflowTargets(),
+      {} as never,
     );
     const executionFinished = deferred<void>();
     ephemeral.delete.mockImplementation(() => executionFinished.resolve());

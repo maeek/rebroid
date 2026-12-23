@@ -42,18 +42,31 @@ describe("target capabilities", () => {
         steps: [{ id: "log", uses: "debug.log", with: {} }],
       },
     ]);
-    assert.deepEqual(
-      unsupportedSteps(
-        definition,
-        needsOf,
-        targetCapabilities["virtual-machine"],
-      ),
-      [{ id: "tap", uses: "android.tap" }],
-    );
-    assert.deepEqual(
-      unsupportedSteps(definition, needsOf, targetCapabilities.device),
-      [{ id: "start", uses: "machine.start" }],
-    );
+    assert.deepEqual(unsupportedSteps(definition, needsOf, "virtual-machine"), [
+      { id: "tap", uses: "android.tap" },
+    ]);
+    assert.deepEqual(unsupportedSteps(definition, needsOf, "device"), [
+      { id: "start", uses: "machine.start" },
+    ]);
+  });
+
+  it("names a step that waits for a state the kind never has", () => {
+    const wait = (id: string, state?: unknown) => ({
+      id,
+      uses: "machine.waitForState",
+      with: state === undefined ? {} : { state },
+    });
+    const definition = workflow([
+      wait("default"),
+      wait("off", "shut-off"),
+      wait("typo", "sleeping"),
+      wait("bound", { $ref: { source: "stepOutput" } }),
+    ]);
+    assert.deepEqual(unsupportedSteps(definition, needsOf, "virtual-machine"), [
+      { id: "typo", uses: "machine.waitForState" },
+    ]);
+    assert.equal(unsupportedSteps(definition, needsOf, "device").length, 4);
+    assert.equal(unsupportedSteps(definition, needsOf, null).length, 4);
   });
 
   it("has a permission for everything a virtual machine offers", () => {

@@ -1,9 +1,9 @@
 import { ConflictException } from '@nestjs/common';
-import { z } from 'zod';
 import {
   awaitedMachineStates,
   type AwaitedMachineState,
-} from '../../workflow-targets/contracts/machine-ports';
+} from '@rebroid/core/automation/target-capabilities';
+import { z } from 'zod';
 import {
   type AutomationCommandDefinition,
   defineAutomationCommand,

@@ -150,6 +150,7 @@ export class AutomationRunnerRecorderService {
     step: StepOccurrence,
     message: string,
     outcome?: AutomationCommandOutcome,
+    data?: Record<string, unknown>,
   ) {
     return this.recordOutcome(
       run,
@@ -161,6 +162,7 @@ export class AutomationRunnerRecorderService {
         },
         message,
         outcome,
+        data,
       ),
       message,
     );

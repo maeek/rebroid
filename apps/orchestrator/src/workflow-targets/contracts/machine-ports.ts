@@ -1,18 +1,27 @@
+import type { AwaitedMachineState } from '@rebroid/core/automation/target-capabilities';
+
 /** How work on a target ended when it did not succeed. */
 export type TargetFailureOutcome =
   'not_found' | 'unsupported' | 'failed' | 'uncertain';
 
 /**
  * Work on a target that failed. The message is safe to show. `uncertain` means
- * that the work was sent and may have been done: nobody repeats it.
+ * that the work was sent and may have been done: nobody repeats it. `data` is
+ * what the step still found out, and is kept in its result.
  */
 export class TargetOperationError extends Error {
+  readonly data?: Record<string, unknown>;
+
   constructor(
     message: string,
     readonly outcome: TargetFailureOutcome,
-    options?: ErrorOptions,
+    {
+      data,
+      ...options
+    }: ErrorOptions & { data?: Record<string, unknown> } = {},
   ) {
     super(message, options);
+    this.data = data;
   }
 }
 
@@ -29,14 +38,6 @@ export interface MachinePowerPort {
   /** Asks the guest to restart. Returns when the request was accepted. */
   restart(signal?: AbortSignal): Promise<void>;
 }
-
-/** The states a workflow can wait for. `guest-agent`: the agent inside the guest answers. */
-export const awaitedMachineStates = [
-  'running',
-  'shut-off',
-  'guest-agent',
-] as const;
-export type AwaitedMachineState = (typeof awaitedMachineStates)[number];
 
 export interface MachineStatePort {
   /** Returns once the machine was seen in the state. Fails when `timeoutMs` passes first. */

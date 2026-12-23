@@ -469,7 +469,7 @@ export class AutomationTriggersService implements OnModuleInit {
     target: VirtualMachineTargetRef,
     { definitionJson }: Automation,
   ) {
-    await this.targets.providerOf(target.kind).admit({
+    await this.runner.assertHasTarget({
       target,
       ownerUserId,
       definition: readStoredAutomationDefinition(definitionJson),

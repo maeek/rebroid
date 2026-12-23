@@ -1,6 +1,5 @@
 import {
   targetCapabilities,
-  type TargetCapability,
   type WorkflowTargetKind,
 } from "./target-capabilities";
 
@@ -25,20 +24,13 @@ export const availableMachineTypes = workflowMachineTypes.filter(
   (type) => machineTypeTargets[type] !== null,
 );
 
-/** What a step can use on a machine of a type. */
-export const machineTypeOffers = (
-  type: WorkflowMachineType,
-): readonly TargetCapability[] => {
-  const kind = machineTypeTargets[type];
-  return kind ? targetCapabilities[kind] : [];
-};
-
 /** Whether a command with these needs works on a type. */
 export const worksOnType = (
   type: WorkflowMachineType,
   needs: readonly string[],
 ) => {
-  const offers: readonly string[] = machineTypeOffers(type);
+  const kind = machineTypeTargets[type];
+  const offers: readonly string[] = kind ? targetCapabilities[kind] : [];
   return needs.every((need) => offers.includes(need));
 };
 

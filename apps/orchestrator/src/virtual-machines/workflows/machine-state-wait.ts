@@ -4,11 +4,9 @@ import {
   type MachineRef,
   type MachineState,
 } from '@rebroid/libvirt-adapter/contracts';
+import type { AwaitedMachineState } from '@rebroid/core/automation/target-capabilities';
 import { waitForOperation } from '../../common/wait-for-operation';
-import {
-  type AwaitedMachineState,
-  TargetOperationError,
-} from '../../workflow-targets/contracts/machine-ports';
+import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { machineOperationFailure } from './machine-operation-failure';
 

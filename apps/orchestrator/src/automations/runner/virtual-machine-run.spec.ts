@@ -82,6 +82,64 @@ describe('a workflow run on a virtual machine', () => {
     expect(world.power.shutdown).not.toHaveBeenCalled();
   });
 
+  it('keeps what a failed step found out, for its result and for later steps', async () => {
+    world.power.start.mockRejectedValue(
+      new TargetOperationError('The start failed.', 'failed', {
+        data: { exitCode: 3 },
+      }),
+    );
+    const { id } = await world.start([
+      step('machine.start', {
+        onFailure: {
+          steps: [
+            step('debug.log', {
+              with: {
+                message: {
+                  $ref: {
+                    source: 'stepOutput',
+                    stepId: 'machine-start',
+                    outputKey: 'summary',
+                  },
+                },
+              },
+            }),
+          ],
+        },
+      }),
+    ]);
+    await world.finished(id);
+
+    expect((await world.results(id))[0]).toMatchObject({
+      status: 'failed',
+      error: 'The start failed.',
+      output: {
+        exitCode: 3,
+        summary: 'The start failed.',
+        commandOutcome: 'failed',
+      },
+    });
+  });
+
+  it('does not ask the web service before it looks for the machine', async () => {
+    await expect(
+      world.start([step('machine.start')], {
+        ...machine,
+        uuid: 'a0000000-0000-4000-8000-000000000009' as never,
+      }),
+    ).rejects.toThrow('Virtual machine was not found.');
+    expect(world.authorization.assertAllowed).not.toHaveBeenCalled();
+  });
+
+  it('refuses a workflow that waits for a state no virtual machine has', async () => {
+    await expect(
+      world.start([
+        step('machine.waitForState', { with: { state: 'sleeping' } }),
+      ]),
+    ).rejects.toThrow(
+      'This workflow cannot run on a virtual machine because of its steps "machine-waitForState" (machine.waitForState).',
+    );
+  });
+
   it('follows onTimeout when a wait reaches its own limit', async () => {
     world.state.waitFor.mockRejectedValue(
       new TargetOperationError(
