@@ -12,7 +12,7 @@ import { allPermissionIds, hasPermission, type PermissionId } from '@/shared/per
 import { requireOwnedRuntimeContext, ownedRuntimeControlMessage } from '../applications/actions/common/action-helpers'
 import { externalDeviceClient } from '../external-devices/client'
 import { requireFeature } from '../features'
-import { OrchestratorRequestError } from '../request'
+import { isFeatureOffError, OrchestratorRequestError } from '../request'
 import { orchestratorAutomationsClient } from './client'
 import {
   assertMayRunOnKind,
@@ -243,6 +243,12 @@ export const assertRunProfilePermission = (
   }
 }
 
+/** The device was removed, its feature is off, or the account may no longer use it. */
+const isLostTarget = (error: unknown) =>
+  isFeatureOffError(error) ||
+  ((error instanceof OrchestratorRequestError || error instanceof PublicActionError) &&
+    (error.status === 403 || error.status === 404))
+
 export const requireRunnableWorkflow = async (
   user: CurrentAutomationUser & { ownerUserId: string },
   automationId: string,
@@ -251,7 +257,7 @@ export const requireRunnableWorkflow = async (
     manualRun?: true
     unattended?: true
     definition?: AutomationDefinition
-    /** The schedule already has this workflow and this device, and only the rest of it changes. */
+    /** A schedule that already has this workflow and this device, also one that can no longer run. */
     stored?: boolean
   }
 ) => {
@@ -259,7 +265,10 @@ export const requireRunnableWorkflow = async (
     assertAutomationPermission(user, 'applications:start')
   }
   assertRunProfilePermission(user, target)
-  const external = await assertTargetApplication(target.targetDeviceId)
+  const external = await assertTargetApplication(target.targetDeviceId).catch((error: unknown) => {
+    if (options?.stored && isLostTarget(error)) return undefined
+    throw error
+  })
   // An API run may omit the attachment when the owner lets workflows connect the device.
   const connectsForRun = options?.unattended && external?.unattendedConnect && target.attachmentId === undefined
   if (options?.manualRun && !connectsForRun) assertCurrentExternalAttachment(external, target.attachmentId)

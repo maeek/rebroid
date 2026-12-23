@@ -50,6 +50,8 @@ export interface AutomationsGridQuery {
   q?: string
   tag?: string
   targetDeviceId?: string
+  /** The host of the virtual machine whose UUID is `targetDeviceId`. Without it that is a device. */
+  targetHostId?: string
   status?: AutomationLastStatus
   lastRun?: AutomationsGridLastRunFilter
   sort?: string
@@ -236,7 +238,9 @@ export interface SaveAutomationTriggerInput {
   name: string
   description?: string | null
   automationId: string
-  targetDeviceId: string
+  /** The machine it runs on. The public API names a device by `targetDeviceId` instead. */
+  target?: WorkflowTargetRef
+  targetDeviceId?: string
   profileMode?: string | null
   profileName?: string | null
   enabled?: boolean

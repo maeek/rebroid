@@ -99,6 +99,7 @@ it('requires startup permission on manual starts and permits attaching to the cu
   })
   expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
   vi.mocked(orchestratorAutomationsClient.getTrigger).mockResolvedValue({
+    target: { kind: 'device', id: 'target' },
     triggerConfig: { startPolicy: 'start-if-needed' }
   } as never)
   await expect(runAutomationTriggerAction('trigger')).resolves.toMatchObject({ ok: false, error: { status: 403 } })

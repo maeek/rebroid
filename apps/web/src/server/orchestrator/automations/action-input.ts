@@ -1,5 +1,5 @@
 import { AUTOMATION_AI_RUN_MAX_TIMEOUT_MS } from '@rebroid/core/automation/ai-run'
-import { virtualMachineTargetSchema } from '@rebroid/core/automation/targets'
+import { virtualMachineTargetSchema, workflowTargetSchema } from '@rebroid/core/automation/targets'
 import {
   isWorkflowInputKey,
   maxWorkflowInputs,
@@ -51,26 +51,36 @@ const scheduleConfig = z.strictObject({
   startPolicy: startPolicy.optional()
 })
 
-export const createTriggerInput = z.strictObject({
+const triggerInput = z.strictObject({
   inputRevision: workflowRevision.optional(),
   secretChanges: workflowSecretChanges.optional(),
   name: displayNameSchema,
   description: z.string().max(2000).nullable().optional(),
   automationId,
-  targetDeviceId: automationId,
+  target: workflowTargetSchema.optional(),
+  targetDeviceId: automationId.optional(),
   profileMode: profileMode.nullable().optional(),
   profileName: profileName.nullable().optional(),
   enabled: z.boolean().optional(),
   tags: automationTags.optional(),
   triggerType: z.literal('schedule'),
   triggerConfig: scheduleConfig
-}) satisfies z.ZodType<SaveAutomationTriggerInput>
+})
+
+type TriggerTarget = Pick<SaveAutomationTriggerInput, 'target' | 'targetDeviceId'>
+const oneTarget = { path: ['target'], message: 'Name one machine, as target or as targetDeviceId.' }
+
+export const createTriggerInput = triggerInput.refine(
+  ({ target, targetDeviceId }: TriggerTarget) => Boolean(target) !== Boolean(targetDeviceId),
+  oneTarget
+) satisfies z.ZodType<SaveAutomationTriggerInput>
 
 /** Omitted fields, including omitted schedule settings, keep their saved values. */
-export const updateTriggerInput = createTriggerInput
+export const updateTriggerInput = triggerInput
   .omit({ triggerConfig: true })
   .partial()
-  .extend({ triggerConfig: scheduleConfig.partial().optional() }) satisfies z.ZodType<
+  .extend({ triggerConfig: scheduleConfig.partial().optional() })
+  .refine(({ target, targetDeviceId }: TriggerTarget) => !target || !targetDeviceId, oneTarget) satisfies z.ZodType<
   Partial<SaveAutomationTriggerInput>
 >
 

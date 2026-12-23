@@ -1,7 +1,8 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
+import { OrchestratorRequestError } from '../request'
 import {
   createAutomationTriggerAction,
   runAutomationTriggersAction,
@@ -9,17 +10,20 @@ import {
   updateAutomationTriggerAction
 } from './automation-trigger-actions'
 import { orchestratorAutomationsClient } from './client'
+import { readVisibleVirtualMachines } from './workflow-device-options'
 import type {
   Automation,
   AutomationRun,
   AutomationTrigger,
   SaveAutomationTriggerInput
 } from '@/shared/contracts/automation'
+import type { PermissionId } from '@/shared/permissions/permissions'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../applications/catalog-client', () => ({ orchestratorAppCatalogClient: { getViewerRuntime: vi.fn() } }))
+vi.mock('./workflow-device-options', () => ({ readVisibleVirtualMachines: vi.fn() }))
 vi.mock('./client', () => ({
   orchestratorAutomationsClient: {
     getTrigger: vi.fn(),
@@ -41,6 +45,7 @@ beforeEach(() => {
     id: 'trigger',
     automationId: 'workflow',
     targetDeviceId: 'app',
+    target: { kind: 'device', id: 'app' },
     profileName: 'saved',
     profileMode: 'persistent'
   } as AutomationTrigger)
@@ -68,7 +73,8 @@ it('preserves explicit profile clears and audits only fields sent to the orchest
   vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
   vi.mocked(orchestratorAutomationsClient.updateTrigger).mockResolvedValue({
     id: 'trigger',
-    name: 'Daily'
+    name: 'Daily',
+    target: { kind: 'device', id: 'app' }
   } as AutomationTrigger)
   await updateAutomationTriggerAction('trigger', { profileMode: null, profileName: null, description: undefined })
   expect(orchestratorAutomationsClient.updateTrigger).toHaveBeenCalledWith('owner', 'trigger', {
@@ -121,6 +127,7 @@ it('runs the other schedules when one needs a permission the account lacks', asy
       id,
       automationId: 'workflow',
       targetDeviceId: 'app',
+      target: { kind: 'device', id: 'app' },
       triggerConfig: { startPolicy: id === 'starts-device' ? 'start-if-needed' : 'require-running' }
     } as unknown as AutomationTrigger)
   )
@@ -146,7 +153,8 @@ it('runs the other schedules when one needs a permission the account lacks', asy
 it('changes only the enabled state of the chosen schedules', async () => {
   vi.mocked(orchestratorAutomationsClient.getTrigger).mockResolvedValue({
     automationId: 'workflow',
-    targetDeviceId: 'app'
+    targetDeviceId: 'app',
+    target: { kind: 'device', id: 'app' }
   } as AutomationTrigger)
   vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
     machineInputs: [{ key: 'machine', type: 'android' }],
@@ -154,7 +162,7 @@ it('changes only the enabled state of the chosen schedules', async () => {
   } as unknown as Automation)
   vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
   vi.mocked(orchestratorAutomationsClient.updateTrigger).mockImplementation((_, id) =>
-    Promise.resolve({ id, name: id } as AutomationTrigger)
+    Promise.resolve({ id, name: id, target: { kind: 'device', id: 'app' } } as AutomationTrigger)
   )
   await expect(setAutomationTriggersEnabledAction(['first', 'last'], false)).resolves.toMatchObject({
     ok: true,
@@ -172,10 +180,14 @@ it('still pauses and renames a schedule whose workflow is now for virtual machin
     definition: { spec: { inputs: [{ key: 'machine', type: 'virtual-machine', required: true }], steps: [] } }
   } as unknown as Automation)
   vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
-  vi.mocked(orchestratorAutomationsClient.updateTrigger).mockResolvedValue({ id: 'trigger' } as AutomationTrigger)
+  vi.mocked(orchestratorAutomationsClient.updateTrigger).mockResolvedValue({
+    id: 'trigger',
+    target: { kind: 'device', id: 'app' }
+  } as AutomationTrigger)
   vi.mocked(orchestratorAutomationsClient.getTrigger).mockResolvedValue({
     automationId: 'workflow',
-    targetDeviceId: 'app'
+    targetDeviceId: 'app',
+    target: { kind: 'device', id: 'app' }
   } as AutomationTrigger)
   await expect(updateAutomationTriggerAction('trigger', { name: 'Paused', enabled: false })).resolves.toMatchObject({
     ok: true
@@ -185,5 +197,141 @@ it('still pauses and renames a schedule whose workflow is now for virtual machin
       ok: false,
       error: { message: 'This workflow is for virtual machines and cannot run on a device.' }
     })
+  expect(orchestratorAutomationsClient.updateTrigger).toHaveBeenCalledTimes(1)
+})
+
+describe('on a virtual machine', () => {
+  const uuid = '1b671a64-40d5-491e-99b0-da01ff1f3341'
+  const target = { kind: 'virtual-machine', hostId: 'lab', uuid } as const
+  const stored = {
+    id: 'trigger',
+    name: 'Nightly',
+    automationId: 'workflow',
+    targetDeviceId: uuid,
+    target,
+    profileMode: null,
+    profileName: null,
+    triggerConfig: { cronExpression: '0 2 * * *' }
+  } as unknown as AutomationTrigger
+  const input: SaveAutomationTriggerInput = {
+    name: 'Nightly',
+    automationId: 'workflow',
+    target,
+    triggerType: 'schedule',
+    triggerConfig: { cronExpression: '0 2 * * *' }
+  }
+  const signIn = (...granted: PermissionId[]) =>
+    vi.mocked(getCurrentUserContext).mockResolvedValue({
+      ownerUserId: 'owner',
+      permissions: Object.fromEntries(granted.map(permission => [permission, true]))
+    } as unknown as Awaited<ReturnType<typeof getCurrentUserContext>>)
+  const workflowFor = (type: 'android' | 'virtual-machine', uses = 'machine.start') =>
+    vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
+      machineInputs: [{ key: 'machine', type }],
+      definition: { spec: { inputs: [{ key: 'machine', type, required: true }], steps: [{ id: 'a', uses, with: {} }] } }
+    } as unknown as Automation)
+  const details = {
+    targetKind: 'virtual-machine',
+    targetHostId: 'lab',
+    targetDeviceId: uuid,
+    targetName: 'Build server'
+  }
+
+  beforeEach(() => {
+    signIn('automations:manage', 'automations:run', 'virtual-machines:view', 'virtual-machines:start')
+    workflowFor('virtual-machine')
+    vi.mocked(orchestratorAutomationsClient.listCommands, { partial: true, deep: true }).mockResolvedValue([
+      { uses: 'machine.start', needs: ['start'], requiredPermissions: [], administratorOnly: false }
+    ])
+    vi.mocked(readVisibleVirtualMachines, { partial: true, deep: true }).mockResolvedValue({
+      machines: [
+        { hostId: 'attic', uuid, name: 'copy' },
+        { hostId: 'lab', uuid, name: 'vm-1', displayName: 'Build server' }
+      ]
+    })
+    vi.mocked(orchestratorAutomationsClient.getTrigger).mockResolvedValue(stored)
+    vi.mocked(orchestratorAutomationsClient.createTrigger).mockResolvedValue(stored)
+    vi.mocked(orchestratorAutomationsClient.updateTrigger).mockResolvedValue(stored)
+    vi.mocked(orchestratorAutomationsClient.runTrigger).mockResolvedValue({
+      id: 'run',
+      automationId: 'workflow',
+      targetDeviceId: uuid
+    } as AutomationRun)
+  })
+
+  it('creates and runs a schedule without asking about a device, and records the machine', async () => {
+    await expect(createAutomationTriggerAction(input)).resolves.toMatchObject({ ok: true })
+    expect(orchestratorAutomationsClient.createTrigger).toHaveBeenCalledExactlyOnceWith('owner', input)
+    await expect(runAutomationTriggersAction(['trigger'])).resolves.toMatchObject({ data: [{ ok: true }] })
+    expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
+    expect(vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event.details)).toEqual([
+      { automationId: 'workflow', ...details },
+      { runId: 'run', ...details }
+    ])
+  })
+
+  it('needs the permission for the machine and for each step, as a manual run does', async () => {
+    const refused = { ok: false, error: { status: 403 } }
+    signIn('automations:manage', 'virtual-machines:start')
+    await expect(createAutomationTriggerAction(input)).resolves.toMatchObject(refused)
+    signIn('automations:manage', 'virtual-machines:view')
+    await expect(createAutomationTriggerAction(input)).resolves.toMatchObject(refused)
+    await expect(updateAutomationTriggerAction('trigger', { enabled: true })).resolves.toMatchObject(refused)
+    expect(orchestratorAutomationsClient.createTrigger).not.toHaveBeenCalled()
+    expect(orchestratorAutomationsClient.updateTrigger).not.toHaveBeenCalled()
+  })
+
+  it('refuses a request that names two machines or none', async () => {
+    const { target: _, ...untargeted } = input
+    const refused = { ok: false, error: { code: 'validation' } }
+    await expect(createAutomationTriggerAction({ ...input, targetDeviceId: 'app' })).resolves.toMatchObject(refused)
+    await expect(createAutomationTriggerAction(untargeted)).resolves.toMatchObject(refused)
+    await expect(updateAutomationTriggerAction('trigger', { target, targetDeviceId: 'app' })).resolves.toMatchObject(
+      refused
+    )
+    expect(getCurrentUserContext).not.toHaveBeenCalled()
+  })
+
+  it('keeps a schedule editable after its workflow changed type, but not on another host or workflow', async () => {
+    workflowFor('android')
+    await expect(updateAutomationTriggerAction('trigger', { name: 'Renamed' })).resolves.toMatchObject({ ok: true })
+    for (const changed of [{ target: { ...target, hostId: 'attic' } }, { automationId: 'another' }])
+      await expect(updateAutomationTriggerAction('trigger', changed)).resolves.toMatchObject({
+        ok: false,
+        error: { message: 'This workflow is for Android and cannot run on a virtual machine.' }
+      })
+    expect(orchestratorAutomationsClient.updateTrigger).toHaveBeenCalledTimes(1)
+  })
+
+  it('pauses a schedule that the account may no longer run', async () => {
+    signIn('automations:manage')
+    await expect(updateAutomationTriggerAction('trigger', { enabled: false })).resolves.toMatchObject({ ok: true })
+    expect(orchestratorAutomationsClient.get).not.toHaveBeenCalled()
+  })
+})
+
+it('edits a schedule whose device is gone, and refuses a new device that does not exist', async () => {
+  vi.mocked(orchestratorAutomationsClient.getTrigger).mockResolvedValue({
+    automationId: 'workflow',
+    targetDeviceId: 'app',
+    target: { kind: 'device', id: 'app' }
+  } as AutomationTrigger)
+  vi.mocked(orchestratorAutomationsClient.get).mockResolvedValue({
+    machineInputs: [{ key: 'machine', type: 'android' }],
+    definition: { spec: { inputs: [{ key: 'machine', type: 'android', required: true }], steps: [] } }
+  } as unknown as Automation)
+  vi.mocked(orchestratorAutomationsClient.listCommands).mockResolvedValue([])
+  vi.mocked(orchestratorAutomationsClient.updateTrigger).mockResolvedValue({
+    id: 'trigger',
+    target: { kind: 'device', id: 'app' }
+  } as AutomationTrigger)
+  const edit = () => updateAutomationTriggerAction('trigger', { name: 'Renamed' })
+  vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValue(new OrchestratorRequestError('Gone', 404))
+  await expect(edit()).resolves.toMatchObject({ ok: true })
+  await expect(
+    updateAutomationTriggerAction('trigger', { target: { kind: 'device', id: 'other' } })
+  ).resolves.toMatchObject({ ok: false })
+  vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValue(new OrchestratorRequestError('Away', 503))
+  await expect(edit()).resolves.toMatchObject({ ok: false })
   expect(orchestratorAutomationsClient.updateTrigger).toHaveBeenCalledTimes(1)
 })

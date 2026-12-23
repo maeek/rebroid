@@ -8,6 +8,7 @@ import { hasPermission, type PermissionMap } from '@/shared/permissions/permissi
 import { workflowTargetPermissions } from '@/shared/permissions/workflows'
 import type { AutomationRun, WorkflowMachine, WorkflowMachineRef } from '@/shared/contracts/automation'
 import type { FeatureCheck } from '@/shared/navigation/area'
+import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
 type RunTarget = Pick<AutomationRun, 'targetKind' | 'targetDeviceId' | 'targetHostId'>
 
@@ -22,6 +23,16 @@ export const workflowMachineKey = (machine: WorkflowMachineRef) =>
   machine.kind === 'virtual-machine'
     ? `${machine.kind}:${machine.hostId}:${machine.id}`
     : `${machine.kind}:${machine.id}`
+
+/** The machine as schedules and run requests name it. */
+export const machineTarget = (machine: WorkflowMachineRef): WorkflowTargetRef =>
+  machine.kind === 'virtual-machine'
+    ? { kind: machine.kind, hostId: machine.hostId, uuid: machine.id }
+    : { kind: 'device', id: machine.id }
+
+/** One text per target. A schedule does not say whether its device is managed or external. */
+export const workflowTargetKey = (target: WorkflowTargetRef) =>
+  target.kind === 'virtual-machine' ? `${target.kind}:${target.hostId}:${target.uuid}` : `${target.kind}:${target.id}`
 
 /** Finds the machine of a run among those an account can see. */
 export const workflowMachineLookup = (machines: readonly WorkflowMachine[]) => {
