@@ -16,7 +16,7 @@ import {
 } from '@/server/orchestrator/automations/webhook-actions'
 import { saveShortcutAction, deleteWorkflowShortcutAction } from '@/server/shortcuts/actions'
 import { readWorkflowShortcuts } from '@/server/shortcuts/queries'
-import { workflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
+import { workflowShortcutInput } from '@/server/shortcuts/schemas'
 import { actionData, resource } from './operation'
 import {
   assertNoDeviceOptions,

@@ -1,39 +1,12 @@
-import { containerTargetSchema, virtualMachineTargetSchema } from '@rebroid/core/automation/targets'
-import {
-  isWorkflowInputKey,
-  maxWorkflowInputs,
-  maxWorkflowInputValueLength
-} from '@rebroid/core/automation/workflow-inputs'
-import { z } from 'zod'
 import type { RunnableAutomationOption } from './automation'
+import type { ContainerTargetRef, VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
 import type { Route } from 'next'
 
-const resourceId = z.string().min(1).max(120).regex(/^\S+$/)
-const label = (limit: number) =>
-  z
-    .string()
-    .trim()
-    .min(1)
-    .max(limit)
-    .regex(/^[^\p{Cc}]+$/u)
-const profile = z.discriminatedUnion('binding', [
-  z.strictObject({ binding: z.literal('current') }),
-  z.strictObject({
-    binding: z.literal('pinned'),
-    profileMode: z.enum(['persistent', 'temporary']),
-    profileName: label(64)
-  })
-])
-
-const inputValues = z
-  .record(z.string().refine(isWorkflowInputKey), z.string().min(1).max(maxWorkflowInputValueLength))
-  .refine(values => Object.keys(values).length <= maxWorkflowInputs)
-export const reviewedShortcutInputs = z.strictObject({
-  inputRevision: z.int().nonnegative(),
-  attachmentId: resourceId.optional(),
-  values: inputValues
-})
-export type ReviewedShortcutInputs = z.infer<typeof reviewedShortcutInputs>
+export interface ReviewedShortcutInputs {
+  inputRevision: number
+  attachmentId?: string
+  values: Record<string, string>
+}
 export interface ShortcutInputReview {
   workflow: RunnableAutomationOption
   values: Record<string, string>
@@ -48,36 +21,31 @@ export type ShortcutRunResult =
       runHref?: Route | null
     }
 
-export const workflowShortcutInput = z.strictObject({
-  name: label(60),
-  automationId: resourceId,
-  presentation: z.enum(['stay-here', 'open-viewer-on-success']),
-  inputSettings: z
-    .strictObject({
-      revision: z.int().nonnegative(),
-      textValues: inputValues,
-      askBeforeRun: z.boolean()
-    })
-    .optional(),
-  target: z.discriminatedUnion('kind', [
-    z.strictObject({
-      kind: z.literal('managed'),
-      targetDeviceId: resourceId,
-      startPolicy: z.enum(['require-running', 'start-if-needed']),
-      profile
-    }),
-    z.strictObject({ kind: z.literal('external'), targetDeviceId: resourceId }),
-    virtualMachineTargetSchema,
-    // The id says which container was picked. It is compared once, and the shortcut keeps the name.
-    containerTargetSchema
-  ])
-})
+type ShortcutProfile =
+  { binding: 'current' } | { binding: 'pinned'; profileMode: 'persistent' | 'temporary'; profileName: string }
 
-export const shortcutScope = z.enum(['all', 'managed', 'external'])
-export const shortcutIdentity = z.strictObject({ id: z.uuid(), revision: z.int().positive() })
-export type ShortcutScope = z.infer<typeof shortcutScope>
-export type WorkflowShortcutInput = z.infer<typeof workflowShortcutInput>
-export type ShortcutIdentity = z.infer<typeof shortcutIdentity>
+export interface WorkflowShortcutInput {
+  name: string
+  automationId: string
+  presentation: 'stay-here' | 'open-viewer-on-success'
+  inputSettings?: { revision: number; textValues: Record<string, string>; askBeforeRun: boolean }
+  target:
+    | {
+        kind: 'managed'
+        targetDeviceId: string
+        startPolicy: 'require-running' | 'start-if-needed'
+        profile: ShortcutProfile
+      }
+    | { kind: 'external'; targetDeviceId: string }
+    | VirtualMachineTargetRef
+    | ContainerTargetRef
+}
+
+export type ShortcutScope = 'all' | 'managed' | 'external'
+export interface ShortcutIdentity {
+  id: string
+  revision: number
+}
 
 export interface WorkflowShortcut extends WorkflowShortcutInput, ShortcutIdentity {
   kind?: 'workflow'
@@ -88,12 +56,11 @@ export interface WorkflowShortcut extends WorkflowShortcutInput, ShortcutIdentit
   workflowName: string
 }
 
-export const deviceShortcutInput = z.strictObject({
-  kind: z.literal('device'),
-  name: label(60),
-  target: z.strictObject({ kind: z.enum(['managed', 'external']), targetDeviceId: resourceId })
-})
-export type DeviceShortcutInput = z.infer<typeof deviceShortcutInput>
+export interface DeviceShortcutInput {
+  kind: 'device'
+  name: string
+  target: { kind: 'managed' | 'external'; targetDeviceId: string }
+}
 export interface DeviceShortcut extends DeviceShortcutInput, ShortcutIdentity {
   schemaVersion: 1
   createdAt: string

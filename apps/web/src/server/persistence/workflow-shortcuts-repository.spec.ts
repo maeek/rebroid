@@ -2,12 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import {
-  deviceShortcutInput,
-  workflowShortcutInput,
-  type DeviceShortcutInput,
-  type WorkflowShortcutInput
-} from '@/shared/contracts/workflow-shortcut'
+import { deviceShortcutInput, workflowShortcutInput } from '@/server/shortcuts/schemas'
 import { getDatabase, resetDatabaseForTests } from './database'
 import {
   deleteShortcuts,
@@ -16,6 +11,7 @@ import {
   saveDeviceShortcut,
   saveShortcut
 } from './workflow-shortcuts-repository'
+import type { DeviceShortcutInput, WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
 
 const settings: WorkflowShortcutInput = {
   name: 'Show shop card',

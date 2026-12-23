@@ -4,13 +4,13 @@ import { orchestratorAutomationsClient } from '@/server/orchestrator/automations
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { readWhileOn } from '@/server/orchestrator/features'
 import { listShortcuts } from '@/server/persistence/workflow-shortcuts-repository'
-import {
-  type ShortcutOptions,
-  type ShortcutScope,
-  type SavedShortcut,
-  type ShortcutDeviceOption
-} from '@/shared/contracts/workflow-shortcut'
 import { shortcutUser, personalShortcutUser, readableExternalDeviceOptions } from './access'
+import type {
+  SavedShortcut,
+  ShortcutDeviceOption,
+  ShortcutOptions,
+  ShortcutScope
+} from '@/shared/contracts/workflow-shortcut'
 
 type PersonalUser = Awaited<ReturnType<typeof personalShortcutUser>>
 

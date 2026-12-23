@@ -1,17 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import {
-  workflowShortcutInput,
-  deviceShortcutInput,
-  type SavedShortcut,
-  type DeviceShortcutInput,
-  type ShortcutIdentity,
-  type ShortcutScope,
-  type WorkflowShortcut,
-  type WorkflowShortcutInput
-} from '@/shared/contracts/workflow-shortcut'
+import { deviceShortcutInput, workflowShortcutInput } from '@/server/shortcuts/schemas'
 import { getDatabase } from './database'
+import type {
+  DeviceShortcutInput,
+  SavedShortcut,
+  ShortcutIdentity,
+  ShortcutScope,
+  WorkflowShortcut,
+  WorkflowShortcutInput
+} from '@/shared/contracts/workflow-shortcut'
 import type Database from 'better-sqlite3'
 
 interface ShortcutRow {

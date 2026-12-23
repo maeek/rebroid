@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { runRouteHandler } from '@/server/http/route-handler'
 import { parseRouteInput } from '@/server/http/route-input'
 import { readShortcuts } from '@/server/shortcuts/queries'
-import { shortcutScope } from '@/shared/contracts/workflow-shortcut'
+import { shortcutScope } from '@/server/shortcuts/schemas'
 
 export const GET = (request: Request) =>
   runRouteHandler(() => {

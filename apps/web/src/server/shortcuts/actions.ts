@@ -13,19 +13,16 @@ import {
   saveShortcut,
   saveDeviceShortcut
 } from '@/server/persistence/workflow-shortcuts-repository'
-import {
-  deviceShortcutInput,
-  type DeviceShortcutInput,
-  shortcutIdentity,
-  reviewedShortcutInputs,
-  type ReviewedShortcutInputs,
-  workflowShortcutInput,
-  type ShortcutIdentity,
-  type WorkflowShortcutInput
-} from '@/shared/contracts/workflow-shortcut'
 import { shortcutTargetKind } from '@/shared/model/shortcut-target'
 import { personalShortcutUser, shortcutUser } from './access'
 import { listShortcutDeviceOptions } from './queries'
+import { deviceShortcutInput, reviewedShortcutInputs, shortcutIdentity, workflowShortcutInput } from './schemas'
+import type {
+  DeviceShortcutInput,
+  ReviewedShortcutInputs,
+  ShortcutIdentity,
+  WorkflowShortcutInput
+} from '@/shared/contracts/workflow-shortcut'
 
 /** A container is kept by its name, so the shortcut follows it when Compose creates it again. */
 const withoutContainerId = ({ target, ...settings }: WorkflowShortcutInput): WorkflowShortcutInput => ({
