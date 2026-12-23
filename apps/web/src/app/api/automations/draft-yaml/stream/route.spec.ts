@@ -5,6 +5,7 @@ import { openWorkflowDraft } from '@/server/orchestrator/automations/workflow-dr
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { allPermissionIds } from '@/shared/permissions/permissions'
 import { POST } from './route'
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities'
 
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
@@ -13,7 +14,12 @@ vi.mock('@/server/orchestrator/automations/client', () => ({
   orchestratorAutomationsClient: { listCommands: vi.fn() }
 }))
 
-const command = (uses: string, needs: string[]) => ({ uses, needs, requiredPermissions: [], administratorOnly: false })
+const command = (uses: string, needs: TargetCapability[]) => ({
+  uses,
+  needs,
+  requiredPermissions: [],
+  administratorOnly: false
+})
 
 const draft = (input: object) =>
   POST(

@@ -1,3 +1,5 @@
+import { managedPorts } from '../../android-apps/testing/android-ports';
+import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import sharp from 'sharp';
 import { createAndroidInputAutomationCommands } from './android-input-automation-commands';
 import type { AutomationCommandContext } from './automation-command.types';
@@ -13,10 +15,9 @@ describe('normalized Android input commands', () => {
   const screenshot = jest.fn();
   const tap = jest.fn();
   const swipe = jest.fn();
-  const context = {
-    app,
+  const context: AutomationCommandContext & TargetAdapters = managedPorts(app, {
     adb: { screenshot, tap, swipe },
-  } as unknown as AutomationCommandContext;
+  });
 
   beforeEach(() => jest.resetAllMocks());
 
@@ -67,7 +68,7 @@ describe('normalized Android input commands', () => {
     await command.execute({ x: 0.25, y: 0.5 }, {
       ...context,
       visionSnapshot: { aiImage: { width: 1080, height: 2400 } },
-    } as unknown as AutomationCommandContext);
+    } as never);
 
     expect(screenshot).not.toHaveBeenCalled();
     expect(tap).toHaveBeenCalledWith(app, 270, 1200, undefined);

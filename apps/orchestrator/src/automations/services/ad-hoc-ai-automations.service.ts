@@ -92,7 +92,7 @@ export class AdHocAiAutomationsService {
         'Open the verified attachment before requesting device-agent suggestions.',
       );
     }
-    return this.aiSuggestions.suggest(dto, device.attachment !== undefined);
+    return this.aiSuggestions.suggest(dto, device.offer);
   }
 
   async listAdHocAiRuns(

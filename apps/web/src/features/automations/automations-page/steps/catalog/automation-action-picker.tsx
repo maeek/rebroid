@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useActionGroupLabel } from '@/i18n/catalog'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
-import { useOfferedCommands, useStepCatalogLabel } from '../shared/workflow-machine-type'
+import { useOfferedCommands, useStepCatalogLabel, useStepDescription } from '../shared/workflow-machine-type'
 import type { CatalogLabelFn, StepsTranslator } from '../shared/automation-step-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -28,6 +28,7 @@ export function AutomationActionPicker({
 }) {
   const t = useTranslations('automationSteps')
   const label = useStepCatalogLabel()
+  const describe = useStepDescription()
   const groupLabel = useActionGroupLabel()
   const offered = useOfferedCommands(commands)
   // A step that does not work on the type keeps its own name while it is the chosen one.
@@ -41,7 +42,7 @@ export function AutomationActionPicker({
     return {
       value: command.uses,
       label: translated,
-      description: label('actionDescription', command.uses, command.description),
+      description: describe(command),
       group,
       keywords: [command.uses, command.label, englishLabel, keywords ?? '']
     }

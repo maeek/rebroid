@@ -4,6 +4,7 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { loadWorkflowEditor } from './page-data.server'
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities'
 
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/client', () => ({
@@ -77,7 +78,7 @@ it.each([
         'virtual-machines:start': true
       }
     })
-    const command = (uses: string, needs: string[]) => ({
+    const command = (uses: string, needs: TargetCapability[]) => ({
       uses,
       needs,
       requiredPermissions: [],

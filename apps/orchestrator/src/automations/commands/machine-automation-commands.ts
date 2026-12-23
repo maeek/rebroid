@@ -7,7 +7,6 @@ import {
   type AutomationCommandDefinition,
   defineAutomationCommand,
 } from './automation-command.types';
-import { given } from './target-port';
 
 const minWaitMs = 1_000;
 const maxWaitMs = 1_800_000;
@@ -43,7 +42,7 @@ export const createMachineAutomationCommands =
         },
       ],
       execute: async (_input, { power, abortSignal }) => {
-        const { alreadyRunning } = await given(power).start(abortSignal);
+        const { alreadyRunning } = await power.start(abortSignal);
         return {
           summary: alreadyRunning
             ? 'The machine already runs.'
@@ -62,7 +61,7 @@ export const createMachineAutomationCommands =
       editor: { category: 'Power' },
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
-        await given(power).shutdown(abortSignal);
+        await power.shutdown(abortSignal);
         return { summary: 'Asked the machine to shut down.' };
       },
     }),
@@ -76,7 +75,7 @@ export const createMachineAutomationCommands =
       editor: { category: 'Power' },
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
-        await given(power).forceOff(abortSignal);
+        await power.forceOff(abortSignal);
         return { summary: 'Turned the machine off.' };
       },
     }),
@@ -90,7 +89,7 @@ export const createMachineAutomationCommands =
       editor: { category: 'Power' },
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
-        await given(power).restart(abortSignal);
+        await power.restart(abortSignal);
         return { summary: 'Asked the machine to restart.' };
       },
     }),
@@ -115,7 +114,7 @@ export const createMachineAutomationCommands =
         { state, timeoutMs },
         { state: machine, abortSignal },
       ) => {
-        await given(machine).waitFor(state, {
+        await machine.waitFor(state, {
           timeoutMs,
           signal: abortSignal,
         });

@@ -16,10 +16,11 @@ import {
   StepTimeLimitError,
   TargetOperationError,
 } from '../../workflow-targets/contracts/machine-ports';
+import { hasPortsFor } from '../commands/target-ports';
 import type {
   AutomationCommandExecutor,
   AutomationCommandResult,
-  AutomationCommandRunContext,
+  AutomationCommandContext,
 } from '../commands/automation-command.types';
 import { adHocAutomationIdPrefix } from '../contracts/automation-run-kind';
 import { AutomationConditionService } from '../condition/automation-condition.service';
@@ -27,9 +28,8 @@ import { workflowInputReference } from '../definition/workflow-inputs';
 import { resolveActionInputBindings } from '../definition/automation-action-input-bindings';
 import { AutomationRun } from '../entities/automation-run.entity';
 import {
-  capturesScreen,
-  commandAdapters,
   createStepCommandDispatch,
+  readsScreenItself,
 } from './automation-step-command-dispatch';
 import { AutomationRunnerRecorderService } from './automation-runner-recorder.service';
 import { automationPublicFailure } from './automation-public-failure';
@@ -203,7 +203,7 @@ export class AutomationStepExecutorService {
       state,
       options,
       step.uses,
-      (uses) => this.registry.needsOf(uses),
+      this.registry.needsOf,
     );
     const ocrExchanges =
       run.automationId && !run.automationId.startsWith(adHocAutomationIdPrefix)
@@ -322,15 +322,11 @@ export class AutomationStepExecutorService {
         { dispatch, withTarget },
       );
       const commandInput = this.actionCommandInput(step, state);
-      const execute = async (adapters: TargetAdapters) => {
+      const execute = async (ports: TargetAdapters) => {
         if (usesSecret) await state.assertSecretAccess?.();
         return this.registry.execute(step.uses, commandInput, {
           ...commandContext,
-          ...commandAdapters(
-            adapters,
-            step.uses,
-            this.registry.needsOf(step.uses),
-          ),
+          ...ports,
           aiHarness: this.aiHarness,
           runId: state.runId,
           ownerUserId: run.ownerUserId,
@@ -340,10 +336,12 @@ export class AutomationStepExecutorService {
           abortSignal: options.abortSignal,
           deadline,
           executeCommand,
-          withTarget:
-            step.uses === 'ai.run' || capturesScreen(step.uses)
-              ? withTarget
-              : undefined,
+          canExecute: (uses) =>
+            hasPortsFor(
+              state.target.adapters(state),
+              this.registry.needsOf(uses),
+            ),
+          withTarget: readsScreenItself(step.uses) ? withTarget : undefined,
         });
       };
       const result = await untilAborted(
@@ -366,7 +364,7 @@ export class AutomationStepExecutorService {
   /** Lets an AI step's device agent run further commands on the same target. */
   private nestedCommandExecutor(
     commandContext: Pick<
-      AutomationCommandRunContext,
+      AutomationCommandContext,
       'privateTextAssertion' | 'recordOcrExchange' | 'runId'
     >,
     options: AutomationStepExecutionOptions,
@@ -386,15 +384,15 @@ export class AutomationStepExecutorService {
       if (options.abortSignal.aborted) {
         throw new ConflictException('Automation run was canceled.');
       }
-      const execute = async (adapters: TargetAdapters) =>
+      const execute = async (ports: TargetAdapters) =>
         this.registry.execute(uses, input, {
           ...commandContext,
-          ...commandAdapters(adapters, uses, this.registry.needsOf(uses)),
+          ...ports,
           aiDriven: true,
           abortSignal: signal,
           deadline,
           visionSnapshot,
-          withTarget: capturesScreen(uses) ? withTarget : undefined,
+          withTarget: readsScreenItself(uses) ? withTarget : undefined,
         });
       return dispatch(uses, signal, execute);
     };

@@ -1,5 +1,6 @@
 import {
-  targetCapabilities,
+  offersAll,
+  type TargetCapability,
   type WorkflowTargetKind,
 } from "./target-capabilities";
 
@@ -23,12 +24,8 @@ export const machineTypeTargets: Readonly<
 /** Whether a command with these needs works on a type. */
 export const worksOnType = (
   type: WorkflowMachineType,
-  needs: readonly string[],
-) => {
-  const offers: readonly string[] =
-    targetCapabilities[machineTypeTargets[type]];
-  return needs.every((need) => offers.includes(need));
-};
+  needs: readonly TargetCapability[],
+) => offersAll(machineTypeTargets[type], needs);
 
 export const isWorkflowMachineType = (
   value: unknown,

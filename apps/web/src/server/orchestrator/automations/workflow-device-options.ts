@@ -19,9 +19,9 @@ type WorkflowUser = Parameters<typeof listApplicationNames>[0] & { permissions: 
 const externalDevicesOn = () =>
   readWhileOn('feature.android', async () => (await externalDeviceClient.availability()).enabled, false)
 
-export const listExternalWorkflowDevices = async (user: WorkflowUser, includeDisabled = false) => {
+export const listExternalWorkflowDevices = async (user: WorkflowUser) => {
   if (!externalDevicesConfigured() || !hasPermission(user.permissions, 'devices:use-external')) return []
-  if (!includeDisabled && !(await externalDevicesOn())) return []
+  if (!(await externalDevicesOn())) return []
   const devices = await externalDeviceClient.list({ userId: user.ownerUserId, administrator: user.isPlatformAdmin })
   return devices.filter(device => device.ownerUserId === user.ownerUserId)
 }

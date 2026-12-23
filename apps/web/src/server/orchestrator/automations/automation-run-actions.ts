@@ -189,7 +189,7 @@ export const runAutomationStepAction = async (request: RunAutomationStepInput) =
       if (input.uses === 'ai.run') {
         throw new PublicActionError('Try AI steps from the device agent instead.', { code: 'validation' })
       }
-      await assertDefinitionPermissions(user, definition, external ? 'external' : 'device')
+      await assertDefinitionPermissions(user, definition, external ? 'external-device' : 'device')
       const run = await orchestratorAutomationsClient.runStep(user.ownerUserId, input)
       recordAutomationAudit(user.ownerUserId, 'automation.step.run', run.automationId, 'Step trial', {
         runId: run.id,
@@ -216,7 +216,7 @@ export const runAdHocAiAutomationAction = async (request: RunAdHocAiAutomationIn
       const external = await assertTargetApplication(input.targetDeviceId)
       assertCurrentExternalAttachment(external, input.attachmentId)
       if (external) {
-        assertExternalCommandPermission(user, 'ai.run')
+        await assertExternalCommandPermission(user, 'ai.run')
         if (
           input.startPolicy === 'start-if-needed' ||
           input.profileMode ||
@@ -228,9 +228,7 @@ export const runAdHocAiAutomationAction = async (request: RunAdHocAiAutomationIn
           })
         }
       }
-      const capabilities = external
-        ? await listPermittedDefaultAiCapabilities(user, true)
-        : await listPermittedDefaultAiCapabilities(user)
+      const capabilities = await listPermittedDefaultAiCapabilities(user, external ? 'external-device' : 'device')
       const run = await orchestratorAutomationsClient.runAdHocAi(user.ownerUserId, {
         ...input,
         capabilities,
@@ -256,13 +254,11 @@ export const suggestAdHocAiPromptsAction = async (request: SuggestAdHocAiPrompts
       const external = await assertTargetApplication(input.targetDeviceId)
       assertCurrentExternalAttachment(external, input.attachmentId)
       if (external) {
-        assertExternalCommandPermission(user, 'ai.run')
+        await assertExternalCommandPermission(user, 'ai.run')
       }
       return orchestratorAutomationsClient.suggestAdHocAiPrompts(user.ownerUserId, {
         ...input,
-        allowedTools: external
-          ? await listPermittedDefaultAiCapabilities(user, true)
-          : await listPermittedDefaultAiCapabilities(user)
+        allowedTools: await listPermittedDefaultAiCapabilities(user, external ? 'external-device' : 'device')
       })
     },
     { fallbackMessage: 'Prompt suggestions could not be generated.', logLabel: 'Suggest AI prompts failed' }

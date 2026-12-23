@@ -11,6 +11,7 @@ import {
   AutomationCommandDefinition,
   defineAutomationCommand,
 } from './automation-command.types';
+import type { PortsFor } from './target-ports';
 
 export const createAndroidDevicePackageTextAutomationCommands =
   (): AutomationCommandDefinition[] => [
@@ -20,6 +21,7 @@ export const createAndroidDevicePackageTextAutomationCommands =
       description:
         'Lists installed Android packages, optionally filtered by package-name text.',
       requiredPermissions: ['automations:run'],
+      needs: ['android-system', 'shell'],
       schema: listPackagesSchema,
       outputs: [
         {
@@ -43,23 +45,13 @@ export const createAndroidDevicePackageTextAutomationCommands =
       ],
       execute: async (
         { includeSystem, maxResults, query, timeoutMs },
-        { app, adb, abortSignal, deadline },
+        { shell, abortSignal: signal, deadline },
       ) => {
-        let result = await adb.shell(
-          app,
-          `pm list packages${includeSystem ? '' : ' -3'}`,
-          timeoutMs,
-          abortSignal,
-          deadline,
-        );
+        const limits = { timeoutMs, signal, deadline };
+        const scope = includeSystem ? '' : ' -3';
+        let result = await shell.run(`pm list packages${scope}`, limits);
         if (result.exitCode !== 0) {
-          result = await adb.shell(
-            app,
-            `cmd package list packages${includeSystem ? '' : ' -3'}`,
-            timeoutMs,
-            abortSignal,
-            deadline,
-          );
+          result = await shell.run(`cmd package list packages${scope}`, limits);
         }
         if (result.exitCode !== 0) {
           return {
@@ -106,6 +98,7 @@ export const createAndroidDevicePackageTextAutomationCommands =
       description:
         'Opens the Android system Settings main screen using typed, internally managed Android intent routes.',
       requiredPermissions: ['automations:run-adb-shell'],
+      needs: ['android-system', 'shell'],
       schema: openSystemSettingsSchema,
       outputs: [
         {
@@ -121,20 +114,18 @@ export const createAndroidDevicePackageTextAutomationCommands =
           description: 'Sanitized Settings launch routes attempted.',
         },
       ],
-      execute: async ({ timeoutMs }, { app, adb, abortSignal, deadline }) => {
+      execute: async ({ timeoutMs }, { shell, abortSignal, deadline }) => {
         const attempts = [];
         for (const command of [
           'monkey -p com.android.settings -c android.intent.category.LAUNCHER 1',
           'cmd activity start-activity -a android.settings.SETTINGS',
           'am start -a android.settings.SETTINGS',
         ]) {
-          const result = await adb.shell(
-            app,
-            command,
+          const result = await shell.run(command, {
             timeoutMs,
-            abortSignal,
+            signal: abortSignal,
             deadline,
-          );
+          });
           attempts.push({
             command,
             exitCode: result.exitCode,
@@ -167,6 +158,7 @@ export const createAndroidDevicePackageTextAutomationCommands =
       description:
         'Launches an installed Android package. Enable requireSuccess to fail the step if Android cannot launch it.',
       requiredPermissions: ['automations:run'],
+      needs: ['android'],
       schema: packageNameSchema,
       outputs: [
         {
@@ -190,106 +182,33 @@ export const createAndroidDevicePackageTextAutomationCommands =
       ],
       execute: async (
         { packageName, timeoutMs, requireSuccess },
-        { app, adb, abortSignal, deadline },
+        { android, abortSignal, deadline },
       ) => {
-        if (adb.launchPackage) {
-          const timeout = AbortSignal.timeout(
-            Math.max(
-              0,
-              Math.min(timeoutMs, (deadline ?? Infinity) - Date.now()),
-            ),
-          );
-          const signal = abortSignal
-            ? AbortSignal.any([abortSignal, timeout])
-            : timeout;
-          const result = await adb.launchPackage(app, packageName, signal);
-          const reason = !result.installed
-            ? 'Package is not installed.'
-            : 'Launcher activity failed.';
-          if (!result.launched && requireSuccess)
-            throw new Error(`${packageName}: ${reason}`);
-          return {
-            summary: result.launched
-              ? `Launched ${packageName}.`
-              : `${packageName}: ${reason}`,
-            outcome: result.launched ? 'succeeded' : 'failed',
-            data: {
-              packageName,
-              ...result,
-              reason: result.launched ? null : reason,
-            },
-          };
-        }
-        const installCheck = await checkPackageInstalled(
-          app,
-          adb,
-          packageName,
-          timeoutMs,
-          abortSignal,
-          deadline,
-        );
-        if (!installCheck.installed) {
-          if (requireSuccess) {
-            throw new Error(`Package ${packageName} is not installed.`);
-          }
-          return {
-            summary: `Package ${packageName} is not installed. Ask the user to install it or choose another route.`,
-            outcome: 'failed',
-            data: {
-              packageName,
-              installed: false,
-              launched: false,
-              reason: installCheck.reason,
-            },
-          };
-        }
-
-        const launchResult = await adb.shell(
-          app,
-          `monkey -p ${packageName} -c android.intent.category.LAUNCHER 1`,
-          timeoutMs,
-          abortSignal,
-          deadline,
-        );
-        let output = [launchResult.stdout, launchResult.stderr]
-          .map((part) => part.trim())
-          .filter(Boolean)
-          .join('\n');
-        let launched = launchResult.exitCode === 0;
-        let exitCode = launchResult.exitCode;
-
-        if (!launched && packageName === 'com.android.settings') {
-          const settingsResult = await adb.shell(
-            app,
-            'cmd activity start-activity -a android.settings.SETTINGS',
+        const { installed, launched, reason, exitCode } =
+          await android.launchPackage(packageName, {
             timeoutMs,
-            abortSignal,
+            signal: abortSignal,
             deadline,
-          );
-          output = [settingsResult.stdout, settingsResult.stderr]
-            .map((part) => part.trim())
-            .filter(Boolean)
-            .join('\n');
-          launched = settingsResult.exitCode === 0;
-          exitCode = settingsResult.exitCode;
-        }
-
-        if (!launched && requireSuccess) {
+          });
+        const exit = exitCode === undefined ? '' : ` (exit code ${exitCode})`;
+        if (!launched && requireSuccess)
           throw new Error(
-            `Android could not launch package ${packageName} (exit code ${exitCode}).`,
+            installed
+              ? `Android could not launch package ${packageName}${exit}.`
+              : `Package ${packageName} is not installed.`,
           );
-        }
+        const refusal = installed
+          ? `Package ${packageName} could not be launched.`
+          : `Package ${packageName} is not installed. Ask the user to install it or choose another route.`;
         return {
-          summary: launched
-            ? `Launched ${packageName}.`
-            : `Package ${packageName} could not be launched.`,
+          summary: launched ? `Launched ${packageName}.` : refusal,
           outcome: launched ? 'succeeded' : 'failed',
           data: {
             packageName,
-            installed: true,
+            installed,
             launched,
-            exitCode,
-            reason: launched ? null : output || 'Launcher activity failed.',
+            ...(exitCode !== undefined && { exitCode }),
+            reason,
           },
         };
       },
@@ -299,6 +218,7 @@ export const createAndroidDevicePackageTextAutomationCommands =
       label: 'Wait for text',
       description: 'Waits for a visible, tappable Android label.',
       requiredPermissions: ['automations:run'],
+      needs: ['android-ui'],
       schema: textWaitSchema,
       execute: async (input, context) => {
         await runTextOperation('wait', input, context);
@@ -310,6 +230,7 @@ export const createAndroidDevicePackageTextAutomationCommands =
       label: 'Tap text',
       description: 'Finds visible UI text and taps its bounds center.',
       requiredPermissions: ['automations:run'],
+      needs: ['android-ui'],
       schema: textWaitSchema,
       outputs: [
         {
@@ -335,7 +256,7 @@ export const createAndroidDevicePackageTextAutomationCommands =
 async function runTextOperation(
   operation: 'wait' | 'tap',
   input: z.output<typeof textWaitSchema>,
-  { app, adb, abortSignal }: AutomationCommandContext,
+  { androidUi, abortSignal }: AutomationCommandContext & PortsFor<'android-ui'>,
 ) {
   const { text, timeoutMs } = input;
   const timeoutMessage =
@@ -343,7 +264,10 @@ async function runTextOperation(
       ? `Could not confirm a tap on "${text}" within ${timeoutMs}ms.`
       : `Timed out waiting for tappable text "${text}" after ${timeoutMs}ms.`;
   try {
-    const result = await adb.uiText(app, { ...input, operation }, abortSignal);
+    const result = await androidUi.findText(
+      { ...input, operation },
+      abortSignal,
+    );
     switch (result.status) {
       case 'found':
         return result;
@@ -375,54 +299,6 @@ async function runTextOperation(
     throw error;
   }
 }
-
-const checkPackageInstalled = async (
-  app: AutomationCommandContext['app'],
-  adb: AutomationCommandContext['adb'],
-  packageName: string,
-  timeoutMs: number,
-  abortSignal?: AbortSignal,
-  deadline?: number,
-) => {
-  const pathResult = await adb.shell(
-    app,
-    `pm path ${packageName}`,
-    timeoutMs,
-    abortSignal,
-    deadline,
-  );
-  if (pathResult.exitCode === 0 && pathResult.stdout.trim()) {
-    return { installed: true, reason: null };
-  }
-
-  for (const command of [
-    `pm list packages ${packageName}`,
-    `cmd package list packages ${packageName}`,
-  ]) {
-    const listResult = await adb.shell(
-      app,
-      command,
-      timeoutMs,
-      abortSignal,
-      deadline,
-    );
-    if (
-      listResult.exitCode === 0 &&
-      listResult.stdout
-        .split(/\r?\n/)
-        .map((line) => line.trim().replace(/^package:/, ''))
-        .includes(packageName)
-    ) {
-      return { installed: true, reason: null };
-    }
-  }
-
-  return {
-    installed: false,
-    reason:
-      (pathResult.stderr || pathResult.stdout).trim() || 'Package not found.',
-  };
-};
 
 const compactShellOutput = (stdout: string, stderr: string) => {
   const output = [stdout, stderr]

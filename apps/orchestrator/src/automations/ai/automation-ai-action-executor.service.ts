@@ -146,7 +146,7 @@ export class AutomationAiActionExecutor {
       );
       return null;
     }
-    assertTargetSession(state.target, context.app);
+    assertTargetSession(state.target, context.screen);
     const resolved = resolveActionCommand(
       decision.action,
       state.observationForAction(),
@@ -327,7 +327,7 @@ export class AutomationAiActionExecutor {
     }
 
     context.abortSignal?.throwIfAborted();
-    assertTargetSession(state.target, context.app);
+    assertTargetSession(state.target, context.screen);
     const uses = 'android.adbShell';
     const commandInput = { command, timeoutMs: 10_000 };
     state.beginAction();

@@ -1,3 +1,4 @@
+import { managedPorts } from '../../android-apps/testing/android-ports';
 import { BadRequestException } from '@nestjs/common';
 import { AiAutomationCommandsService } from '../commands/ai-automation-commands.service';
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
@@ -261,9 +262,14 @@ spec:
     const path = '/sdcard/source.txt';
     const data = { path, contentBase64: 'YQ==', sizeBytes: 1 };
     await expect(
-      registry.execute('android.pullFile', { path }, {
-        adb: { pullFile: jest.fn().mockResolvedValue(data) },
-      } as never),
+      registry.execute(
+        'android.pullFile',
+        { path },
+        managedPorts(
+          {},
+          { adb: { pullFile: jest.fn().mockResolvedValue(data) } },
+        ),
+      ),
     ).resolves.toMatchObject({ data });
     expect(
       registry.outputsFor('android.pullFile').map(({ key }) => key),
@@ -275,10 +281,11 @@ spec:
       'sizeBytes',
     ]);
     const pushFile = jest.fn().mockResolvedValue({ pushed: true });
-    await registry.execute('android.pushFile', { path, contentBase64: '' }, {
-      app: {},
-      adb: { pushFile },
-    } as never);
+    await registry.execute(
+      'android.pushFile',
+      { path, contentBase64: '' },
+      managedPorts({}, { adb: { pushFile } }),
+    );
     expect(pushFile).toHaveBeenCalledWith({}, path, '', undefined);
   });
 

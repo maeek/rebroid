@@ -15,7 +15,7 @@ import {
   assertAutomationPermission,
   assertDefinitionPermissions,
   assertExternalCommandPermission,
-  listPermittedDraftCommands,
+  listCommandsFor,
   recordAutomationAudit,
   requireAutomationUser,
   validatePermittedWorkflowYaml
@@ -117,7 +117,8 @@ export const draftWorkflowFromAdHocRunAction = async (request: {
   assertAutomationPermission(user, 'automations:run-ai')
   const run = await orchestratorAutomationsClient.getRun(user.ownerUserId, runId)
   const external = run.targetKind === 'external'
-  if (external) assertExternalCommandPermission(user, 'ai.run')
+  const on = external ? 'external-device' : 'device'
+  if (external) await assertExternalCommandPermission(user, 'ai.run')
   if (run.status !== 'success') {
     throw new Error('Only successful AI runs can be saved as workflow drafts.')
   }
@@ -141,9 +142,9 @@ export const draftWorkflowFromAdHocRunAction = async (request: {
     modelId,
     visionProviderId,
     visionModelId,
-    allowedTools: await listPermittedDraftCommands(user, { external })
+    allowedTools: (await listCommandsFor(user, on)).map(command => command.uses)
   })
-  await assertDefinitionPermissions(user, draft.definition, external ? 'external' : 'device')
+  await assertDefinitionPermissions(user, draft.definition, on)
   recordAutomationAudit(user.ownerUserId, 'automation.ai.draft-from-run', run.automationId, 'Ad-hoc AI automation', {
     runId
   })

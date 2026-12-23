@@ -56,6 +56,7 @@ import { errorBody } from '../../common/errors/error-body';
 import {
   WORKFLOW_TARGETS,
   type AdmitTarget,
+  type FoundTarget,
   type WorkflowTarget,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
@@ -81,6 +82,8 @@ type ActiveRun = {
   abortController: AbortController;
   pendingTargetWork: Set<Promise<unknown>>;
 };
+
+type TargetRequest = Pick<AdmitTarget, 'target' | 'ownerUserId' | 'definition'>;
 
 @Injectable()
 export class AutomationRunnerService
@@ -140,20 +143,35 @@ export class AutomationRunnerService
   }
 
   /** Has the target checked as for a run by hand, without queueing one. */
-  async assertHasTarget(request: Omit<AdmitTarget, 'unattended'>) {
+  async assertHasTarget(request: TargetRequest) {
     await this.assertTarget(request);
   }
 
   /** Also refuses a target that cannot be reached now, and says why, as for a schedule. */
-  async assertReachableTarget(request: Omit<AdmitTarget, 'unattended'>) {
+  async assertReachableTarget(request: TargetRequest) {
     await this.assertTarget({ ...request, unattended: true });
   }
 
-  private async assertTarget(request: AdmitTarget) {
+  /** Why this device cannot take such a run, although others can. */
+  refusalOf(
+    device: FoundTarget,
+    request: Pick<AdmitTarget, 'target' | 'definition'>,
+  ) {
+    return device.refusalOf?.({ ...request, needsOf: this.commands.needsOf });
+  }
+
+  private async assertTarget(
+    request: TargetRequest & Pick<AdmitTarget, 'unattended'>,
+  ) {
     const provider = this.targets.providerOf(request.target.kind);
     if (!provider.authorizeBeforeAdmission)
       this.features.assertEnabled(provider.feature);
-    await admitWorkflowTarget(provider, this.authorization, request, {});
+    await admitWorkflowTarget(
+      provider,
+      this.authorization,
+      { ...request, needsOf: this.commands.needsOf },
+      {},
+    );
   }
 
   validateBoundFields(
@@ -311,6 +329,7 @@ export class AutomationRunnerService
           target,
           ownerUserId: runnable.entity.ownerUserId,
           definition: runnable.definition,
+          needsOf: this.commands.needsOf,
           ...(trigger === AutomationRunTrigger.Schedule && {
             unattended: true,
           }),

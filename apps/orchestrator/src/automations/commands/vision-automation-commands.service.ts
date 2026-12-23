@@ -54,6 +54,7 @@ export class VisionAutomationCommandsService {
         description:
           'Captures the current screen and returns normalized detected elements.',
         requiredPermissions: ['automations:run'],
+        needs: ['screen'],
         schema: observeSchema,
         outputs: [
           {
@@ -153,6 +154,7 @@ export class VisionAutomationCommandsService {
         description:
           'Finds visible UI elements by text, label, role, or description.',
         requiredPermissions: ['automations:run'],
+        needs: ['screen'],
         schema: locateSchema,
         outputs: [
           {

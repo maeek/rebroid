@@ -12,7 +12,6 @@ import {
   upgradeAutomationDefinition,
   upgradeDefinitionV2,
 } from "./definition-upgrade";
-import { externalDeviceSteps } from "./device-capabilities";
 
 type Step = Record<string, unknown>;
 type Upgraded = {
@@ -343,7 +342,6 @@ describe("the current format", () => {
   it("has no old step name in the lists both apps share", () => {
     for (const old of renamedSteps.keys()) {
       assert.ok(!aiCapabilities.includes(old), old);
-      assert.ok(!externalDeviceSteps.includes(old), old);
       assert.ok(!acceptsWorkflowInput(old, "text", "secret"), old);
     }
   });

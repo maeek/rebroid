@@ -480,8 +480,8 @@ export class AutomationTriggersService implements OnModuleInit {
     profileName: string | null | undefined,
     { startPolicy }: ScheduleTriggerConfig | Record<string, unknown>,
   ) {
-    if (target.kind !== 'device') return;
-    const refusal = device?.refusalOf?.({
+    if (target.kind !== 'device' || !device) return;
+    const refusal = this.runner.refusalOf(device, {
       target: {
         ...target,
         profileMode,

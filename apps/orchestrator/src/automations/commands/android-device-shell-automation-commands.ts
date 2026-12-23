@@ -15,6 +15,7 @@ export const createAndroidDeviceShellAutomationCommands =
       description:
         'Reads one Android setting with settings get <namespace> <key>.',
       requiredPermissions: ['automations:run-adb-shell'],
+      needs: ['android-system', 'shell'],
       schema: androidSettingSchema,
       outputs: [
         {
@@ -26,15 +27,13 @@ export const createAndroidDeviceShellAutomationCommands =
       ],
       execute: async (
         { key, namespace, timeoutMs },
-        { app, adb, abortSignal, deadline },
+        { shell, abortSignal, deadline },
       ) => {
-        const result = await adb.shell(
-          app,
-          `settings get ${namespace} ${key}`,
+        const result = await shell.run(`settings get ${namespace} ${key}`, {
           timeoutMs,
-          abortSignal,
+          signal: abortSignal,
           deadline,
-        );
+        });
         if (result.exitCode !== 0) {
           throw new Error(
             `settings get ${namespace} ${key} failed with exit code ${result.exitCode}: ${result.stderr || result.stdout}`,
@@ -52,6 +51,7 @@ export const createAndroidDeviceShellAutomationCommands =
       label: 'ADB shell',
       description: 'Runs an Android device shell command.',
       requiredPermissions: ['automations:run-adb-shell'],
+      needs: ['shell'],
       schema: shellSchema,
       outputs: [
         {
@@ -75,15 +75,13 @@ export const createAndroidDeviceShellAutomationCommands =
       ],
       execute: async (
         { command, timeoutMs },
-        { app, adb, abortSignal, deadline },
+        { shell, abortSignal, deadline },
       ) => {
-        const result = await adb.shell(
-          app,
-          command,
+        const result = await shell.run(command, {
           timeoutMs,
-          abortSignal,
+          signal: abortSignal,
           deadline,
-        );
+        });
         const stdout = result.stdout.trim();
         const stderr = result.stderr.trim();
         const helpOutput = looksLikeShellHelp(stdout || stderr);

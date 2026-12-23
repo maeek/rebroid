@@ -1,6 +1,7 @@
 import type { AutomationCommandEditorMetadata } from '@rebroid/core/automation/command-registry'
 import type { AutomationCommandOutput, AutomationDefinition, AutomationTag } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities'
 import type { ContainerTargetRef, VirtualMachineTargetRef, WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
@@ -86,7 +87,7 @@ export interface AutomationCommand {
   requiredPermissions: string[]
   administratorOnly: boolean
   /** What the command uses of its target. See `@rebroid/core/automation/target-capabilities`. */
-  needs: string[]
+  needs: TargetCapability[]
   inputSchema: Record<string, unknown>
   outputs: AutomationCommandOutput[]
   editor: AutomationCommandEditorMetadata

@@ -1,7 +1,7 @@
 import { aiCapabilities } from '@rebroid/core/automation/ai-run';
 import { acceptsWorkflowInput } from '@rebroid/core/automation/command-registry';
 import { renamedSteps } from '@rebroid/core/automation/definition-upgrade';
-import { externalDeviceSteps } from '@rebroid/core/automation/device-capabilities';
+import { offersAll } from '@rebroid/core/automation/target-capabilities';
 import {
   permittedActionPrompt,
   resolveActionCommand,
@@ -9,12 +9,8 @@ import {
 import type { DeviceAgentAction } from '../ai/core/device-decision';
 import { setEgressGatewayCommand } from '../egress/automation-egress-routes.service';
 import { commandRegistry } from '../testing/command-registry';
-import { VisionAutomationCommandsService } from './vision-automation-commands.service';
 
 const registry = commandRegistry();
-registry.register(
-  new VisionAutomationCommandsService({} as never, {} as never).list(),
-);
 const registered = registry.listCommands().map(({ uses }) => uses);
 
 const point = { x: 0, y: 0 };
@@ -36,7 +32,6 @@ describe('step names', () => {
     expect(registered).toEqual(
       expect.arrayContaining([
         ...aiCapabilities,
-        ...externalDeviceSteps,
         ...renamedSteps.values(),
         setEgressGatewayCommand,
       ]),
@@ -63,5 +58,45 @@ describe('step names', () => {
 
   it('knows no step by the name an older format gave it', () => {
     expect(registered.filter((uses) => renamedSteps.has(uses))).toEqual([]);
+  });
+
+  it('gives connected devices the steps that never needed a managed one', () => {
+    expect(
+      registered.filter((uses) =>
+        offersAll('external-device', registry.needsOf(uses)),
+      ),
+    ).toEqual([
+      'ai.run',
+      'android.collapsePanels',
+      'android.expandQuickSettings',
+      'android.key',
+      'android.launchPackage',
+      'android.swipe',
+      'android.tap',
+      'android.viewerCommand',
+      'clipboard.read',
+      'clipboard.write',
+      'debug.log',
+      'flow.fail',
+      'flow.stop',
+      'flow.wait',
+      'screen.capture',
+      'screen.swipe',
+      'screen.tap',
+      'screen.typeText',
+      'vision.locate',
+      'vision.observe',
+    ]);
+  });
+
+  it('offers a command it does not know on managed devices only', () => {
+    const needs = registry.needsOf('android.removedLongAgo');
+    expect(offersAll('device', needs)).toBe(true);
+    for (const other of [
+      'external-device',
+      'virtual-machine',
+      'container',
+    ] as const)
+      expect(offersAll(other, needs)).toBe(false);
   });
 });

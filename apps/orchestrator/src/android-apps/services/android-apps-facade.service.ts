@@ -103,11 +103,7 @@ export class AndroidAppsFacadeService implements AndroidAppsAutomationPort {
     };
   }
 
-  automationAdapters(
-    canUseInternet: boolean,
-    device?: AndroidAutomationApplication,
-  ): AndroidAutomationAdapters {
-    if (device?.kind === 'external') return this.externalAutomation!.adapters();
+  automationAdapters(canUseInternet: boolean): AndroidAutomationAdapters {
     return {
       adb: this.adb,
       display: this.display,
@@ -118,6 +114,12 @@ export class AndroidAppsFacadeService implements AndroidAppsAutomationPort {
           this.network.changeAllowedCidr(id, change, canUseInternet),
       },
     };
+  }
+
+  connectedDeviceAdapters() {
+    if (!this.externalAutomation)
+      throw new ConflictException('External devices are unavailable.');
+    return this.externalAutomation.adapters();
   }
 
   connectExternalUnattended(

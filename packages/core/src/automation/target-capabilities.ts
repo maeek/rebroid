@@ -6,38 +6,82 @@ export type WorkflowTargetKind = "device" | "virtual-machine" | "container";
 /** The host stored for a container. Rebroid drives one engine. Never empty, which means a device. */
 export const containerEngineHostId = "container-engine";
 
-export type TargetCapability =
-  "state" | "start" | "stop" | "restart" | "exec" | "android";
+/** Connected devices are of the `device` kind and offer less than managed ones. */
+export type WorkflowTargetOffer = WorkflowTargetKind | "external-device";
 
-/** What a workflow step can use on each kind of target. */
-export const targetCapabilities: Readonly<
-  Record<WorkflowTargetKind, readonly TargetCapability[]>
-> = {
-  device: ["android"],
-  "virtual-machine": ["state", "start", "stop", "restart"],
-  container: ["state", "start", "stop", "restart", "exec"],
-};
+export const targetCapabilities = [
+  "state",
+  "start",
+  "stop",
+  "restart",
+  "screen",
+  "pointer",
+  "text",
+  "clipboard",
+  "exec",
+  "shell",
+  "files",
+  "network",
+  "android",
+  "android-ui",
+  "android-system",
+] as const;
+
+export type TargetCapability = (typeof targetCapabilities)[number];
 
 /**
- * The permission a capability needs on each kind, besides what the command
- * itself requires. Android's commands list all of theirs.
+ * What a workflow step can use on each kind of target, and the permissions
+ * that takes besides the ones the command itself requires.
  */
-export const targetCapabilityPermissions: Readonly<
+const offeredCapabilities: Readonly<
   Record<
-    WorkflowTargetKind,
-    Readonly<Partial<Record<TargetCapability, PermissionId>>>
+    WorkflowTargetOffer,
+    Readonly<Partial<Record<TargetCapability, readonly PermissionId[]>>>
   >
 > = {
-  device: {},
+  // The commands for a managed device list every permission they need.
+  device: {
+    screen: [],
+    pointer: [],
+    text: [],
+    clipboard: [],
+    shell: [],
+    files: [],
+    network: [],
+    android: [],
+    "android-ui": [],
+    "android-system": [],
+  },
+  "external-device": {
+    screen: ["applications:capture-screenshot"],
+    pointer: ["applications:control-viewer"],
+    text: ["applications:control-viewer"],
+    clipboard: ["applications:sync-clipboard"],
+    android: ["applications:control-viewer"],
+  },
   "virtual-machine": {
-    state: "virtual-machines:view",
-    start: "virtual-machines:start",
-    stop: "virtual-machines:stop",
-    restart: "virtual-machines:restart",
+    state: ["virtual-machines:view"],
+    start: ["virtual-machines:start"],
+    stop: ["virtual-machines:stop"],
+    restart: ["virtual-machines:restart"],
   },
   // `administratorOnlyTargets` guards containers: no permission stands for them.
-  container: {},
+  container: { state: [], start: [], stop: [], restart: [], exec: [] },
 };
+
+/** Whether a command with these needs works there. */
+export const offersAll = (
+  on: WorkflowTargetOffer,
+  needs: readonly TargetCapability[],
+) => needs.every((need) => offeredCapabilities[on][need] !== undefined);
+
+/** The permissions that these needs take there, besides the command's own. */
+export const permissionsFor = (
+  on: WorkflowTargetOffer,
+  needs: readonly TargetCapability[],
+): PermissionId[] => [
+  ...new Set(needs.flatMap((need) => offeredCapabilities[on][need] ?? [])),
+];
 
 /**
  * The states a workflow can wait for on each kind. `guest-agent`: the agent
@@ -72,9 +116,6 @@ export const administratorOnlyTargets: readonly WorkflowTargetKind[] = [
   "container",
 ];
 
-/** What a command needs when it declares nothing. */
-export const undeclaredNeeds: readonly TargetCapability[] = ["android"];
-
 export interface UnsupportedStep {
   id: string;
   uses: string;
@@ -92,25 +133,65 @@ export const waitsInVain = (
   typeof input.state === "string" &&
   !isAwaitedState(kind, input.state);
 
+type NeedsOf = (uses: string) => readonly TargetCapability[];
+
 /** The steps of a workflow that a kind of target cannot run. */
 export const unsupportedSteps = (
   definition: AutomationDefinition,
-  needsOf: (uses: string) => readonly TargetCapability[],
+  needsOf: NeedsOf,
   kind: WorkflowTargetKind,
 ): UnsupportedStep[] => {
-  const offers = targetCapabilities[kind];
   const unsupported: UnsupportedStep[] = [];
   visitAutomationSteps(definition.spec.steps, (step) => {
     if (!("uses" in step)) return;
     const { id, uses } = step;
-    if (!needsOf(uses).every((need) => offers.includes(need)))
-      unsupported.push({ id, uses });
+    if (!offersAll(kind, needsOf(uses))) unsupported.push({ id, uses });
     else if (waitsInVain(kind, step))
       unsupported.push({ id, uses, state: String(step.with.state) });
   });
   return unsupported;
 };
 
-export const workflowTargetKinds = Object.keys(
-  targetCapabilities,
-) as WorkflowTargetKind[];
+/** Why a connected device does not take a step, by what it needs and by its values. */
+const externalStepIssue = (
+  { uses, with: input }: { uses: string; with: Record<string, unknown> },
+  needsOf: NeedsOf,
+) => {
+  const isSupported = (command: unknown) =>
+    typeof command === "string" &&
+    offersAll("external-device", needsOf(command));
+  if (!isSupported(uses))
+    return `uses "${uses}", which this external device does not support.`;
+  if (uses === "android.launchPackage" && typeof input.packageName !== "string")
+    return "needs an explicit Android package name for an external device.";
+  if (uses === "android.viewerCommand" && input.command === "rotate")
+    return "requests display rotation, which external devices do not support.";
+  if (uses !== "ai.run") return undefined;
+  if (input.rawShellPolicy === "allowlisted")
+    return "requests ADB shell access, which external devices do not support.";
+  if (
+    Array.isArray(input.capabilities) &&
+    !input.capabilities.every(isSupported)
+  )
+    return "requests an AI capability unavailable on external devices.";
+};
+
+/** Why a workflow cannot run on a connected device, by its first such step. */
+export const externalDefinitionIssue = (
+  definition: AutomationDefinition,
+  needsOf: NeedsOf,
+): string | undefined => {
+  let issue: string | undefined;
+  visitAutomationSteps(definition.spec.steps, (step) => {
+    if (issue || !("uses" in step)) return;
+    const reason = externalStepIssue(step, needsOf);
+    if (reason) issue = `Step "${step.id}" ${reason}`;
+  });
+  return issue;
+};
+
+export const workflowTargetKinds = [
+  "device",
+  "virtual-machine",
+  "container",
+] as const satisfies readonly WorkflowTargetKind[];

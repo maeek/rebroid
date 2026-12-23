@@ -199,7 +199,7 @@ it('reviews the exact skipped listener, also when its machine is gone, and requi
     ],
     choices: {
       ...noChoices,
-      targets: [{ id: 'tablet', name: 'Tablet', verified: true, transport: 'usb' as const }]
+      targets: [{ kind: 'external' as const, id: 'tablet', name: 'Tablet', verified: true, transport: 'usb' as const }]
     },
     machines: [{ kind: 'external' as const, id: 'tablet', name: 'Tablet' }],
     deliveries: [

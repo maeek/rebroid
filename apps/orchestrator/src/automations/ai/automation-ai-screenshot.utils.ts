@@ -1,6 +1,9 @@
 import sharp from 'sharp';
+import {
+  imagePixelLimit,
+  parseImageDataUrl,
+} from '../../common/image-data-url';
 
-const DATA_URL_PATTERN = /^data:([^;,]+);base64,([\s\S]+)$/;
 const AI_SCREENSHOT_MAX_DIMENSION = 720;
 const AI_SCREENSHOT_JPEG_QUALITY = 68;
 
@@ -28,14 +31,14 @@ interface MarkedScreenshotCandidate {
 export const optimizeAiScreenshot = async (
   screenshot: AiScreenshot,
 ): Promise<OptimizedAiScreenshot> => {
-  const parsed = parseAiScreenshotDataUrl(screenshot.dataUrl);
+  const parsed = parseImageDataUrl(screenshot.dataUrl);
   if (!parsed) {
     return fallbackScreenshot(screenshot, 0, null, null);
   }
 
   try {
     const image = sharp(parsed.buffer, {
-      limitInputPixels: 4096 * 4096,
+      limitInputPixels: imagePixelLimit,
     }).rotate();
     const metadata = await image.metadata();
     const output = await image
@@ -72,7 +75,7 @@ export const createMarkedAiScreenshot = async (
   image: OptimizedAiScreenshot,
   candidates: MarkedScreenshotCandidate[],
 ): Promise<OptimizedAiScreenshot> => {
-  const parsed = parseAiScreenshotDataUrl(image.dataUrl);
+  const parsed = parseImageDataUrl(image.dataUrl);
   const width = image.renderedWidth ?? image.width;
   const height = image.renderedHeight ?? image.height;
   if (!parsed || !width || !height) return image;
@@ -113,33 +116,6 @@ export const createMarkedAiScreenshot = async (
   } catch {
     return image;
   }
-};
-
-export const readAiScreenshotMetadata = async (screenshot: AiScreenshot) => {
-  const parsed = parseAiScreenshotDataUrl(screenshot.dataUrl);
-  if (!parsed) return { width: null, height: null };
-  try {
-    const metadata = await sharp(parsed.buffer, {
-      limitInputPixels: 4096 * 4096,
-    })
-      .rotate()
-      .metadata();
-    return {
-      width: metadata.width ?? null,
-      height: metadata.height ?? null,
-    };
-  } catch {
-    return { width: null, height: null };
-  }
-};
-
-export const parseAiScreenshotDataUrl = (dataUrl: string) => {
-  const match = dataUrl.match(DATA_URL_PATTERN);
-  if (!match) return null;
-  return {
-    mimeType: match[1],
-    buffer: Buffer.from(match[2], 'base64'),
-  };
 };
 
 const fallbackScreenshot = (

@@ -256,7 +256,7 @@ spec:
   })
 
   it('marks a step that does not work on the declared type, also in an older format', () => {
-    const power = { ...commands[0], uses: 'machine.start', needs: ['start'], inputSchema: {} }
+    const power = { ...commands[0], uses: 'machine.start', needs: ['start' as const], inputSchema: {} }
     const marks = (value: string) =>
       validate(value, automationSchema, [...commands, power]).map(({ message, startLineNumber, startColumn }) => [
         message,
@@ -283,7 +283,7 @@ spec:
     const wait = {
       ...commands[0],
       uses: 'machine.waitForState',
-      needs: ['state'],
+      needs: ['state' as const],
       inputSchema: {
         type: 'object',
         properties: { state: { type: 'string', enum: ['running', 'shut-off', 'guest-agent', 'healthy'] } }

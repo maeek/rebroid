@@ -1,3 +1,4 @@
+import { managedPorts } from '../../android-apps/testing/android-ports';
 import { createAndroidDevicePackageTextAutomationCommands } from './android-device-package-text-automation-commands';
 
 describe('android package automation commands', () => {
@@ -25,7 +26,7 @@ describe('android package automation commands', () => {
           packageName: 'com.example.app',
           requireSuccess,
         }),
-        { app: { id: 'app_1' }, adb: { shell } } as never,
+        managedPorts({ id: 'app_1' }, { adb: { shell } }),
       );
 
       if (requireSuccess) {
@@ -70,7 +71,7 @@ describe('android package automation commands', () => {
     await expect(
       launchPackage?.execute(
         { packageName: 'com.android.settings', timeoutMs: 10_000 },
-        { app: { id: 'app_1' }, adb: { shell } } as never,
+        managedPorts({ id: 'app_1' }, { adb: { shell } }),
       ),
     ).resolves.toMatchObject({
       data: {
@@ -123,7 +124,7 @@ describe('android package automation commands', () => {
     await expect(
       launchPackage?.execute(
         { packageName: 'com.android.settings', timeoutMs: 10_000 },
-        { app: { id: 'app_1' }, adb: { shell } } as never,
+        managedPorts({ id: 'app_1' }, { adb: { shell } }),
       ),
     ).resolves.toMatchObject({
       data: {
@@ -154,10 +155,10 @@ describe('android package automation commands', () => {
       );
 
     await expect(
-      openSystemSettings?.execute({ screen: 'main', timeoutMs: 10_000 }, {
-        app: { id: 'app_1' },
-        adb: { shell },
-      } as never),
+      openSystemSettings?.execute(
+        { screen: 'main', timeoutMs: 10_000 },
+        managedPorts({ id: 'app_1' }, { adb: { shell } }),
+      ),
     ).resolves.toMatchObject({
       summary: 'Opened Android Settings.',
       data: {
@@ -193,10 +194,10 @@ describe('android package automation commands', () => {
       );
 
     await expect(
-      openSystemSettings?.execute({ screen: 'main', timeoutMs: 10_000 }, {
-        app: { id: 'app_1' },
-        adb: { shell },
-      } as never),
+      openSystemSettings?.execute(
+        { screen: 'main', timeoutMs: 10_000 },
+        managedPorts({ id: 'app_1' }, { adb: { shell } }),
+      ),
     ).resolves.toMatchObject({
       summary: 'Opened Android Settings.',
       data: {
@@ -227,9 +228,13 @@ describe('android text automation commands', () => {
       )!;
       const input = command.schema.parse({ text: 'Żappka' });
       await expect(
-        command.execute(input, {
-          adb: { uiText: jest.fn().mockResolvedValue({ status }) },
-        } as never),
+        command.execute(
+          input,
+          managedPorts(
+            {},
+            { adb: { uiText: jest.fn().mockResolvedValue({ status }) } },
+          ),
+        ),
       ).rejects.toMatchObject({ outcome });
     },
   );
@@ -254,10 +259,9 @@ describe('android text automation commands', () => {
         intervalMs: 500,
       });
       const result = await command.execute(input, {
-        app,
-        adb: { uiText },
+        ...managedPorts(app, { adb: { uiText } }),
         abortSignal,
-      } as never);
+      });
 
       expect(uiText).toHaveBeenCalledWith(
         app,

@@ -34,7 +34,12 @@ const device = (id = 'app-1', name = 'Pixel 9', storage: Storage = {}): Schedule
     kind: 'managed',
     id,
     name,
-    app: { id, name, storage: { profileMode: 'persistent', profileName: 'default', savedProfiles: [], ...storage } }
+    app: {
+      kind: 'managed',
+      id,
+      name,
+      storage: { profileMode: 'persistent', profileName: 'default', savedProfiles: [], ...storage }
+    }
   }) as unknown as ScheduleMachine
 
 const trigger = (id = 'trigger-1', overrides: Partial<AutomationTrigger> = {}): AutomationTrigger =>

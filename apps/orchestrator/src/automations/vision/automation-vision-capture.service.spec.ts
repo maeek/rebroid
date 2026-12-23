@@ -1,6 +1,9 @@
 import { AutomationVisionCaptureService } from './automation-vision-capture.service';
 import type { AutomationOcrPort } from './automation-ocr.port';
-import type { AutomationCommandContext } from '../commands/automation-command.types';
+import type {
+  ScreenPort,
+  ScreenUiTree,
+} from '../../workflow-targets/contracts/screen-ports';
 
 describe('AutomationVisionCaptureService', () => {
   const ocr = { recognize: jest.fn() } as unknown as AutomationOcrPort;
@@ -9,44 +12,57 @@ describe('AutomationVisionCaptureService', () => {
   it('keeps the target until the UI dump settles when the screenshot fails', async () => {
     let finishDump!: () => void;
     const dumpSettled = jest.fn();
-    const adb = {
-      screenshot: jest.fn().mockRejectedValue(new Error('screencap failed')),
-      dumpUi: jest.fn(
-        () =>
-          new Promise((resolve) => {
-            finishDump = () => {
-              dumpSettled();
-              resolve({ status: 'available', xml: '<hierarchy/>' });
-            };
-          }),
-      ),
+    const readUi = jest.fn(
+      () =>
+        new Promise<ScreenUiTree>((resolve) => {
+          finishDump = () => {
+            dumpSettled();
+            resolve({ status: 'available', xml: '<hierarchy/>' });
+          };
+        }),
+    );
+    const screen: ScreenPort = {
+      capture: jest.fn().mockRejectedValue(new Error('screencap failed')),
+      readUi,
+      identity: () => 'run-1',
     };
     let released = false;
     const withTarget = async <T>(
       _signal: AbortSignal | undefined,
-      operation: (app: AutomationCommandContext['app']) => Promise<T>,
+      operation: (screen: ScreenPort) => Promise<T>,
     ) => {
       try {
-        return await operation({
-          id: 'app-1',
-        } as AutomationCommandContext['app']);
+        return await operation(screen);
       } finally {
         released = true;
       }
     };
 
-    const capture = service.capture({
-      app: { id: 'app-1' },
-      adb,
-      withTarget,
-    } as unknown as AutomationCommandContext);
+    const capture = service.capture({ screen, withTarget });
     await new Promise((resolve) => setImmediate(resolve));
-    expect(adb.dumpUi).toHaveBeenCalled();
+    expect(readUi).toHaveBeenCalled();
     expect(released).toBe(false);
 
     finishDump();
     await expect(capture).rejects.toThrow('screencap failed');
     expect(dumpSettled).toHaveBeenCalled();
     expect(released).toBe(true);
+  });
+
+  it('takes a picture of a machine that has no UI tree', async () => {
+    const screenshot = {
+      mimeType: 'image/png',
+      dataUrl: '',
+      capturedAt: 'now',
+    };
+    jest.mocked(ocr.recognize).mockResolvedValue({
+      result: { status: 'available', detections: [] },
+    } as never);
+
+    await expect(
+      service.capture({
+        screen: { capture: async () => screenshot, identity: () => 'run-1' },
+      }),
+    ).resolves.toMatchObject({ screenshot, ui: { status: 'failed' } });
   });
 });

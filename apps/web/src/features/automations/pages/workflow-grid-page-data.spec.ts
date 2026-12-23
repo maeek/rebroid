@@ -67,6 +67,7 @@ it('sends visible names to the grid and profile options only for owned targets',
   )
   expect(result.data.targetApps).toEqual([
     {
+      kind: 'managed',
       id: applicationPreview.id,
       name: applicationPreview.name,
       runtime: { image: applicationPreview.runtime.image },

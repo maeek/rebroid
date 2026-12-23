@@ -2,10 +2,10 @@ import { isRecord } from '../../common/object-record';
 import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { z, ZodError, toJSONSchema } from 'zod';
 import { AutomationCommandDto } from '../dto/automation-command.dto';
+import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import {
   AutomationCommandContext,
   AutomationCommandDefinition,
-  AutomationCommandRunContext,
 } from './automation-command.types';
 import {
   buildCommandEditorMetadata,
@@ -22,14 +22,14 @@ import { ContainerNetworkAutomationCommandsService } from './container-network-a
 import { GenericAutomationCommandsService } from './generic-automation-commands.service';
 import { RedroidRuntimeConfigService } from '../../config/redroid-runtime-config.service';
 import type { PermissionId } from '@rebroid/core/access/permissions';
-import {
-  undeclaredNeeds,
-  type TargetCapability,
-} from '@rebroid/core/automation/target-capabilities';
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
 import { createMachineAutomationCommands } from './machine-automation-commands';
 
 // Free-form Android shell runs as root in the device. In a privileged container that reaches the host.
 const deviceRootPermission: PermissionId = 'automations:run-adb-shell';
+
+/** A command that is no longer known was one of managed Android devices. */
+const unknownCommandNeeds: readonly TargetCapability[] = ['android-system'];
 
 @Injectable()
 export class AutomationCommandRegistryService implements OnModuleInit {
@@ -75,7 +75,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
           label,
           description,
           requiredPermissions,
-          needs = undeclaredNeeds,
+          needs,
           outputs,
           editor,
         }) => {
@@ -134,10 +134,9 @@ export class AutomationCommandRegistryService implements OnModuleInit {
     }
   }
 
-  /** What a command uses of its target. A command that is no longer known was Android's. */
-  needsOf(uses: string): readonly TargetCapability[] {
-    return this.commands.get(uses)?.needs ?? undeclaredNeeds;
-  }
+  /** What a command uses of its target. */
+  readonly needsOf = (uses: string): readonly TargetCapability[] =>
+    this.commands.get(uses)?.needs ?? unknownCommandNeeds;
 
   outputsFor(uses: string) {
     return normalizeCommandOutputs(this.get(uses).outputs);
@@ -146,14 +145,10 @@ export class AutomationCommandRegistryService implements OnModuleInit {
   async execute(
     uses: string,
     input: Record<string, unknown>,
-    context: AutomationCommandRunContext,
+    context: AutomationCommandContext & TargetAdapters,
   ) {
     const command = this.get(uses);
-    // The step executor refuses a command on a target without the ports it needs.
-    return command.execute(
-      command.schema.parse(input),
-      context as AutomationCommandContext,
-    );
+    return command.execute(command.schema.parse(input), context);
   }
 
   private get(uses: string) {

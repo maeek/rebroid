@@ -1,3 +1,4 @@
+import { managedPorts } from '../../android-apps/testing/android-ports';
 import { AutomationEgressRoutesService } from '../egress/automation-egress-routes.service';
 import { ContainerNetworkAutomationCommandsService } from './container-network-automation-commands.service';
 import type { AutomationCommandContext } from './automation-command.types';
@@ -16,16 +17,19 @@ const setup = () => {
   const command = service
     .list()
     .find(({ uses }) => uses === 'android.network.setEgressGateway')!;
-  const app = { id: 'phone', egressGatewayId: null };
+  const app: { id: string; egressGatewayId: string | null } = {
+    id: 'phone',
+    egressGatewayId: null,
+  };
   const run = (
     input: Record<string, unknown>,
     context: Partial<AutomationCommandContext> = {},
   ) =>
     command.execute(command.schema.parse(input), {
-      app,
+      ...managedPorts(app),
       runId: 'run-1',
       ...context,
-    } as AutomationCommandContext);
+    });
   return { command, setRunRoute, app, run };
 };
 
@@ -79,17 +83,9 @@ describe('android.network.setEgressGateway', () => {
     ).toThrow('Waiting for a new exit IP needs an egress gateway.');
   });
 
-  it('refuses external devices and switches outside a run', async () => {
+  it('refuses switches outside a run', async () => {
     const { run, setRunRoute } = setup();
 
-    await expect(
-      run({ gateway: 'Netherlands' }, { app: { kind: 'external' } as never }),
-    ).rejects.toMatchObject({
-      response: {
-        code: 'conflict',
-        message: expect.stringContaining('requires a managed device'),
-      },
-    });
     await expect(
       run({ gateway: 'Netherlands' }, { runId: undefined }),
     ).rejects.toMatchObject({
@@ -100,4 +96,29 @@ describe('android.network.setEgressGateway', () => {
     });
     expect(setRunRoute).not.toHaveBeenCalled();
   });
+});
+
+it('shows the changed policy to the conditions of later steps', async () => {
+  const app = { id: 'phone', networkPolicyEnabled: false };
+  const stored = {
+    networkPolicyEnabled: true,
+    networkPolicyAllowCidrs: '[]',
+    networkPolicyAllowInternet: false,
+  };
+  const updateNetworkPolicy = jest.fn().mockResolvedValue(stored);
+  const reset = new ContainerNetworkAutomationCommandsService()
+    .list()
+    .find(({ uses }) => uses === 'android.network.resetPolicy')!;
+
+  await reset.execute(
+    {},
+    managedPorts(app, { networkPolicy: { updateNetworkPolicy } }),
+  );
+
+  expect(updateNetworkPolicy).toHaveBeenCalledWith('phone', {
+    networkPolicyEnabled: true,
+    networkPolicyAllowCidrs: [],
+    networkPolicyAllowInternet: false,
+  });
+  expect(app).toEqual({ id: 'phone', ...stored });
 });

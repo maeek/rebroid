@@ -1,13 +1,17 @@
 import { actionOk } from '@/shared/actions/action-result'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { previewWorkflow } from '@/shared/testing/automation-preview'
+import { toTriggerApplication } from '../triggers/automation-trigger-resource-options'
 import { previewTrigger } from '../triggers/automation-triggers-preview'
 import { AutomationEditorPage } from './automation-editor-page'
 import type { WorkflowStarts } from './types'
 
 const previewWorkflowStarts: WorkflowStarts = {
   schedules: [{ ...previewTrigger, nextRunAt: '2026-11-08T08:00:00Z' }],
-  targets: [applicationPreview, { id: 'lab-phone', name: 'Lab B', transport: 'tcp', verified: true }],
+  targets: [
+    toTriggerApplication(applicationPreview),
+    { kind: 'external', id: 'lab-phone', name: 'Lab B', transport: 'tcp', verified: true }
+  ],
   hostedMachines: [],
   missing: {},
   machines: [{ kind: 'managed', id: applicationPreview.id, name: applicationPreview.name }],

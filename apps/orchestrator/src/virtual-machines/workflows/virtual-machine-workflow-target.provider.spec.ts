@@ -82,6 +82,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
   });
 
   const definition = { spec: { steps: [] } } as never;
+  const needsOf = () => [];
   const provider = () => targets.providerOf('virtual-machine');
   const admit = (
     ref: MachineRef,
@@ -92,6 +93,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       target: { kind: 'virtual-machine', ...ref },
       ownerUserId,
       definition,
+      needsOf,
       unattended,
     });
   const prepare = (
@@ -103,6 +105,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       target: { kind: 'virtual-machine', ...ref },
       ownerUserId,
       definition,
+      needsOf,
       runId: 'run-1',
       workflowName,
       authorization,
@@ -124,6 +127,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       target: { kind: 'virtual-machine', ...machines.db },
       ownerUserId: 'alice',
       definition,
+      needsOf,
       runId: 'run-1',
       workflowName: 'Nightly',
       authorization,

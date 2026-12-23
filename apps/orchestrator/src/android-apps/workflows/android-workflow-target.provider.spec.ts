@@ -1,3 +1,4 @@
+import { needsOf } from '../../automations/testing/command-registry';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AndroidApplicationStatus } from '../contracts/android-application-status';
 import { ApplicationProfileMode } from '../contracts/application-profile-mode';
@@ -40,6 +41,7 @@ const createWorld = (apps: object) => {
       ownerUserId: 'owner',
       target: { kind: 'device', ...target },
       definition,
+      needsOf,
       authorization: {
         authorize,
         assertWebhookGrant: () => Promise.resolve(),
@@ -97,9 +99,10 @@ describe('AndroidWorkflowTargetProvider', () => {
   });
 
   it('gives conditions and commands the device as the last command found it', async () => {
+    const tap = jest.fn();
     const { prepare } = createWorld({
       get: () => Promise.resolve(managed),
-      automationAdapters: () => ({}),
+      automationAdapters: () => ({ adb: { tap } }),
       withAutomationTarget: (
         target: object,
         _signal: unknown,
@@ -119,7 +122,8 @@ describe('AndroidWorkflowTargetProvider', () => {
       target: { id: 'device-1', name: 'Pixel', kind: 'device' },
       device: seen,
     });
-    expect(target.adapters(target.grant).android?.app).toEqual(seen);
+    await target.adapters(target.grant).pointer?.tap(1, 2);
+    expect(tap).toHaveBeenCalledWith(seen, 1, 2, undefined);
   });
 
   it('confirms an external device by authorizing the run and checking its attachment again', async () => {

@@ -16,8 +16,12 @@ import { AutomationRunsRepository } from '../persistence/automation-runs.reposit
 import { AutomationTriggersRepository } from '../persistence/automation-triggers.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
-import { WORKFLOW_TARGETS } from '../../workflow-targets/contracts/workflow-targets.port';
+import {
+  WORKFLOW_TARGETS,
+  type FoundTarget,
+} from '../../workflow-targets/contracts/workflow-targets.port';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
+import { needsOf } from '../testing/command-registry';
 import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
@@ -80,7 +84,13 @@ describe('trigger configuration', () => {
         },
         {
           provide: AutomationRunnerService,
-          useValue: { enqueue, assertRunsOn, validateBoundFields: jest.fn() },
+          useValue: {
+            enqueue,
+            assertRunsOn,
+            validateBoundFields: jest.fn(),
+            refusalOf: (device: FoundTarget, request: object) =>
+              device.refusalOf?.({ ...request, needsOf } as never),
+          },
         },
         {
           provide: AutomationRunsRepository,

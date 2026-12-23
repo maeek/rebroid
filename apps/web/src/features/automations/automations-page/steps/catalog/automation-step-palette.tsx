@@ -17,7 +17,7 @@ import {
 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
-import { useOfferedCommands, useStepCatalogLabel } from '../shared/workflow-machine-type'
+import { useOfferedCommands, useStepCatalogLabel, useStepDescription } from '../shared/workflow-machine-type'
 import { blockOptions } from './automation-action-picker'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { CatalogLabelFn, StepsTranslator } from '../shared/automation-step-utils'
@@ -86,7 +86,11 @@ const presentationRank = (uses: string) => {
  * Every step people can add, grouped in the catalog's order. Within a group the common steps come first: the blocks
  * lead Flow control, and actions follow the presentation table's order.
  */
-const stepPaletteGroups = (commands: readonly AutomationCommand[], text: StepPaletteText) => {
+const stepPaletteGroups = (
+  commands: readonly AutomationCommand[],
+  text: StepPaletteText,
+  describe: (command: AutomationCommand) => string
+) => {
   const { label } = text
   const items: StepPaletteItem[] = [
     ...blockOptions(text).map(option => ({
@@ -107,7 +111,7 @@ const stepPaletteGroups = (commands: readonly AutomationCommand[], text: StepPal
         return {
           choice: command.uses,
           label: label('action', command.uses, englishLabel),
-          description: label('actionDescription', command.uses, command.description || ''),
+          description: describe(command),
           keywords: `${command.uses} ${englishLabel} ${keywords ?? ''}`,
           group
         }
@@ -122,6 +126,7 @@ const stepPaletteGroups = (commands: readonly AutomationCommand[], text: StepPal
 export const useStepPaletteGroups = (commands: readonly AutomationCommand[]) => {
   const t = useTranslations('automationSteps')
   const label = useStepCatalogLabel()
+  const describe = useStepDescription()
   const offered = useOfferedCommands(commands)
-  return useMemo(() => stepPaletteGroups(offered, { t, label }), [offered, label, t])
+  return useMemo(() => stepPaletteGroups(offered, { t, label }, describe), [offered, label, t, describe])
 }

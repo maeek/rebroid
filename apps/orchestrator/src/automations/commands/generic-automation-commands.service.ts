@@ -10,6 +10,7 @@ import {
   AutomationCommandDefinition,
   defineAutomationCommand,
 } from './automation-command.types';
+import type { PortsFor } from './target-ports';
 
 const textSchema = z.object({
   text: z
@@ -21,12 +22,10 @@ const textSchema = z.object({
   source: z.enum(['label', 'xml']).default('label'),
 });
 
-const readUiXml = async ({
-  app,
-  adb,
-  abortSignal,
-}: AutomationCommandContext) => {
-  const dump = await adb.dumpUi(app, abortSignal);
+type UiTextContext = AutomationCommandContext & PortsFor<'android-ui'>;
+
+const readUiXml = async ({ androidUi, abortSignal }: UiTextContext) => {
+  const dump = await androidUi.dump(abortSignal);
   abortSignal?.throwIfAborted();
   if (
     dump.status !== 'available' ||
@@ -42,7 +41,7 @@ const assertText =
   (present: boolean) =>
   async (
     { text, match = 'exact', source = 'label' }: z.output<typeof textSchema>,
-    context: AutomationCommandContext,
+    context: UiTextContext,
   ) => {
     const xml = await readUiXml(context);
     const found =
@@ -77,6 +76,7 @@ export class GenericAutomationCommandsService {
         description:
           'Fails unless a visible label matches in the current Android UI hierarchy.',
         requiredPermissions: ['automations:run'],
+        needs: ['android-ui'],
         schema: textSchema,
         execute: assertText(true),
       }),
@@ -86,6 +86,7 @@ export class GenericAutomationCommandsService {
         description:
           'Fails when a visible label matches in the current Android UI hierarchy.',
         requiredPermissions: ['automations:run'],
+        needs: ['android-ui'],
         schema: textSchema,
         execute: assertText(false),
       }),
@@ -94,9 +95,10 @@ export class GenericAutomationCommandsService {
         label: 'Assert file exists',
         description: 'Fails unless a device file exists.',
         requiredPermissions: ['automations:run'],
+        needs: ['files'],
         schema: fileSchema,
-        execute: async ({ path }, { app, adb, abortSignal }) => {
-          if (!(await adb.fileExists(app, path, abortSignal))) {
+        execute: async ({ path }, { files, abortSignal }) => {
+          if (!(await files.exists(path, abortSignal))) {
             throw new Error(`File "${path}" was not found.`);
           }
           return { summary: `File "${path}" exists.` };

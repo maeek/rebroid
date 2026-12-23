@@ -1,3 +1,4 @@
+import { managedPorts } from '../../android-apps/testing/android-ports';
 import { createAndroidDeviceControlAutomationCommands } from './android-device-control-automation-commands';
 
 describe('android device control automation commands', () => {
@@ -11,10 +12,10 @@ describe('android device control automation commands', () => {
     );
 
     await expect(
-      command?.execute({}, {
-        app: { id: 'app_1' },
-        display: { viewerControl },
-      } as never),
+      command?.execute(
+        {},
+        managedPorts({ id: 'app_1' }, { display: { viewerControl } }),
+      ),
     ).resolves.toEqual({
       summary: expect.any(String),
     });

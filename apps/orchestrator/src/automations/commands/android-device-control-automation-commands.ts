@@ -30,9 +30,10 @@ export const createAndroidDeviceControlAutomationCommands =
       label: 'Viewer command',
       description: 'Sends a supported viewer control command.',
       requiredPermissions: ['automations:run'],
+      needs: ['android'],
       schema: viewerCommandSchema,
-      execute: async ({ command }, { app, display, abortSignal }) => {
-        await display.viewerControl(app, command, abortSignal);
+      execute: async ({ command }, { android, abortSignal }) => {
+        await android.viewerControl(command, abortSignal);
         return { summary: `Sent ${command}.` };
       },
     }),
@@ -42,9 +43,10 @@ export const createAndroidDeviceControlAutomationCommands =
       description:
         'Opens the Android quick settings panel using the native status bar/viewer control. Use this for quick settings tiles instead of screen.swipe.',
       requiredPermissions: ['automations:run'],
+      needs: ['android'],
       schema: emptyInputSchema,
-      execute: async (_input, { app, display, abortSignal }) => {
-        await display.viewerControl(app, 'expand-settings', abortSignal);
+      execute: async (_input, { android, abortSignal }) => {
+        await android.viewerControl('expand-settings', abortSignal);
         return { summary: 'Expanded quick settings.' };
       },
     }),
@@ -53,9 +55,10 @@ export const createAndroidDeviceControlAutomationCommands =
       label: 'Collapse panels',
       description: 'Closes the open Android system panel.',
       requiredPermissions: ['automations:run'],
+      needs: ['android'],
       schema: emptyInputSchema,
-      execute: async (_input, { app, display, abortSignal }) => {
-        await display.viewerControl(app, 'collapse-panels', abortSignal);
+      execute: async (_input, { android, abortSignal }) => {
+        await android.viewerControl('collapse-panels', abortSignal);
         return { summary: 'Collapsed system panels.' };
       },
     }),
@@ -64,9 +67,10 @@ export const createAndroidDeviceControlAutomationCommands =
       label: 'Rotate display',
       description: 'Sets the Android display orientation.',
       requiredPermissions: ['automations:run'],
+      needs: ['android-system'],
       schema: rotateSchema,
-      execute: async ({ orientation }, { app, adb, abortSignal }) => {
-        await adb.rotateDisplay(app, orientation, abortSignal);
+      execute: async ({ orientation }, { androidSystem, abortSignal }) => {
+        await androidSystem.rotateDisplay(orientation, abortSignal);
         return { summary: `Set display orientation to ${orientation}.` };
       },
     }),
@@ -75,6 +79,7 @@ export const createAndroidDeviceControlAutomationCommands =
       label: 'Screenshot',
       description: 'Captures a PNG screenshot artifact.',
       requiredPermissions: ['automations:run'],
+      needs: ['screen'],
       schema: screenshotSchema,
       outputs: [
         {
@@ -97,11 +102,9 @@ export const createAndroidDeviceControlAutomationCommands =
           description: 'Screenshot encoded as a data URL.',
         },
       ],
-      execute: async (_input, { app, adb, abortSignal }) => {
-        const { mimeType, capturedAt, dataUrl } = await adb.screenshot(
-          app,
-          abortSignal,
-        );
+      execute: async (_input, { screen, abortSignal }) => {
+        const { mimeType, capturedAt, dataUrl } =
+          await screen.capture(abortSignal);
         return {
           summary: 'Screenshot captured.',
           data: { mimeType, capturedAt, dataUrl },

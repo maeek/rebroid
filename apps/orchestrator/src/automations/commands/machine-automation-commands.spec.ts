@@ -37,7 +37,7 @@ describe('machine commands', () => {
   );
 });
 
-it('lets the steps that touch no machine run anywhere, and leaves every other one to Android', () => {
+it('lets the steps that touch no machine run anywhere, and leaves a removed one to managed devices', () => {
   const everywhere = registry
     .listCommands()
     .filter(({ needs }) => needs.length === 0)
@@ -49,7 +49,6 @@ it('lets the steps that touch no machine run anywhere, and leaves every other on
     'flow.stop',
     'flow.wait',
   ]);
-  expect(registry.needsOf('android.tap')).toEqual(['android']);
   // A saved workflow can name a command that no longer exists.
-  expect(registry.needsOf('android.retired')).toEqual(['android']);
+  expect(registry.needsOf('android.retired')).toEqual(['android-system']);
 });

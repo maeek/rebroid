@@ -7,7 +7,6 @@ import {
   setEgressGatewayCommand,
 } from '../egress/automation-egress-routes.service';
 import {
-  AutomationCommandContext,
   AutomationCommandDefinition,
   defineAutomationCommand,
 } from './automation-command.types';
@@ -55,16 +54,6 @@ const egressGatewaySchema = z
     path: ['waitForExitIpChange'],
   });
 
-const requireManagedApp = (app: AutomationCommandContext['app']) => {
-  if (app.kind === 'external')
-    throw new ConflictException(
-      errorBody('conflict', 'This operation requires a managed device.', {
-        statusCode: 409,
-      }),
-    );
-  return app;
-};
-
 @Injectable()
 export class ContainerNetworkAutomationCommandsService {
   constructor(
@@ -80,14 +69,10 @@ export class ContainerNetworkAutomationCommandsService {
         description:
           'Adds a CIDR to the selected app container network allowlist.',
         requiredPermissions: ['automations:manage-network'],
+        needs: ['network'],
         schema: cidrSchema,
-        execute: async ({ cidr }, { app, networkPolicy }) => {
-          const managed = requireManagedApp(app);
-          const updated = await networkPolicy.changeAllowedCidr(app.id, {
-            operation: 'add',
-            cidr,
-          });
-          managed.networkPolicyAllowCidrs = updated.networkPolicyAllowCidrs;
+        execute: async ({ cidr }, { network }) => {
+          await network.changeAllowedCidr({ operation: 'add', cidr });
           return { summary: `Allowed ${cidr}.` };
         },
       }),
@@ -97,14 +82,10 @@ export class ContainerNetworkAutomationCommandsService {
         description:
           'Removes a CIDR from the selected app container network allowlist.',
         requiredPermissions: ['automations:manage-network'],
+        needs: ['network'],
         schema: cidrSchema,
-        execute: async ({ cidr }, { app, networkPolicy }) => {
-          const managed = requireManagedApp(app);
-          const updated = await networkPolicy.changeAllowedCidr(app.id, {
-            operation: 'remove',
-            cidr,
-          });
-          managed.networkPolicyAllowCidrs = updated.networkPolicyAllowCidrs;
+        execute: async ({ cidr }, { network }) => {
+          await network.changeAllowedCidr({ operation: 'remove', cidr });
           return { summary: `Removed allowed CIDR ${cidr}.` };
         },
       }),
@@ -114,13 +95,10 @@ export class ContainerNetworkAutomationCommandsService {
         description:
           'Clears all custom CIDRs from the selected app container network allowlist.',
         requiredPermissions: ['automations:manage-network'],
+        needs: ['network'],
         schema: z.object({}),
-        execute: async (_input, { app, networkPolicy }) => {
-          const managed = requireManagedApp(app);
-          await networkPolicy.updateNetworkPolicy(app.id, {
-            networkPolicyAllowCidrs: [],
-          });
-          managed.networkPolicyAllowCidrs = '[]';
+        execute: async (_input, { network }) => {
+          await network.updatePolicy({ networkPolicyAllowCidrs: [] });
           return { summary: 'Cleared allowed CIDRs.' };
         },
       }),
@@ -130,13 +108,10 @@ export class ContainerNetworkAutomationCommandsService {
         description:
           'Enables or disables Rebroid network restrictions for the selected app container.',
         requiredPermissions: ['automations:manage-network'],
+        needs: ['network'],
         schema: restrictionsSchema,
-        execute: async ({ enabled }, { app, networkPolicy }) => {
-          const managed = requireManagedApp(app);
-          await networkPolicy.updateNetworkPolicy(app.id, {
-            networkPolicyEnabled: enabled,
-          });
-          managed.networkPolicyEnabled = enabled;
+        execute: async ({ enabled }, { network }) => {
+          await network.updatePolicy({ networkPolicyEnabled: enabled });
           return {
             summary: `Network restrictions ${enabled ? 'enabled' : 'disabled'}.`,
           };
@@ -148,17 +123,14 @@ export class ContainerNetworkAutomationCommandsService {
         description:
           'Restricts the app to approved destinations and clears custom allowlist CIDRs.',
         requiredPermissions: ['automations:manage-network'],
+        needs: ['network'],
         schema: z.object({}),
-        execute: async (_input, { app, networkPolicy }) => {
-          const managed = requireManagedApp(app);
-          await networkPolicy.updateNetworkPolicy(app.id, {
+        execute: async (_input, { network }) => {
+          await network.updatePolicy({
             networkPolicyEnabled: true,
             networkPolicyAllowCidrs: [],
             networkPolicyAllowInternet: false,
           });
-          managed.networkPolicyEnabled = true;
-          managed.networkPolicyAllowCidrs = '[]';
-          managed.networkPolicyAllowInternet = false;
           return { summary: 'Network policy reset.' };
         },
       }),
@@ -171,6 +143,7 @@ export class ContainerNetworkAutomationCommandsService {
           'automations:manage-network',
           'applications:use-egress-gateways',
         ],
+        needs: ['network'],
         schema: egressGatewaySchema,
         outputs: [
           {
@@ -192,9 +165,8 @@ export class ContainerNetworkAutomationCommandsService {
         },
         execute: async (
           { gateway, waitForExitIpChange },
-          { app, runId, abortSignal, aiDriven },
+          { network, runId, abortSignal, aiDriven },
         ) => {
-          const managed = requireManagedApp(app);
           if (!this.egressRoutes || !runId)
             throw new ConflictException(
               errorBody(
@@ -205,13 +177,13 @@ export class ContainerNetworkAutomationCommandsService {
             );
           const route = await this.egressRoutes.setRunRoute({
             runId,
-            deviceId: managed.id,
+            deviceId: network.deviceId,
             gateway,
             waitForExitIpChange,
             aiDriven: aiDriven === true,
             signal: abortSignal,
           });
-          managed.egressGatewayId = route.gatewayId;
+          network.noteEgressGateway(route.gatewayId);
           const exit = route.exitIp
             ? ` Exit IP ${route.exitIp}${route.exitCountry ? ` (${route.exitCountry})` : ''}.`
             : '';

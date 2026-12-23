@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useMemo } from 'react'
 import { worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import { offersAll } from '@rebroid/core/automation/target-capabilities'
+import { useTranslations } from 'next-intl'
 import { useCatalogLabel, type CatalogKind } from '@/i18n/catalog'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -23,5 +25,20 @@ export const useStepCatalogLabel = () => {
       return label('containerActionDescription', id, general)
     },
     [label, type]
+  )
+}
+
+/** What a step does, and that it needs a virtual device where a connected one cannot run it. */
+export const useStepDescription = () => {
+  const type = useContext(WorkflowMachineTypeContext)
+  const label = useStepCatalogLabel()
+  const t = useTranslations('automationSteps.library')
+  return useCallback(
+    ({ uses, description, needs }: AutomationCommand) => {
+      const text = label('actionDescription', uses, description || '')
+      if (type !== 'android' || offersAll('external-device', needs)) return text
+      return `${text} ${t('virtualDevicesOnly')}`.trim()
+    },
+    [label, t, type]
   )
 }

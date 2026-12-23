@@ -61,7 +61,7 @@ describe('AutomationActionPicker', () => {
   })
 
   it('lists a step that does not work on the type only while it is the chosen one', async () => {
-    const listed = [commands[1], { ...commands[0], uses: 'machine.start', needs: ['start'] }]
+    const listed = [commands[1], { ...commands[0], uses: 'machine.start', needs: ['start' as const] }]
     const picker = (value: string) => (
       <WorkflowMachineTypeContext.Provider value='android'>
         <AutomationActionPicker

@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
 import type {
   AutomationCommandEditorMetadata,
   AutomationCommandOutputMetadata,
@@ -29,7 +30,7 @@ export class AutomationCommandDto {
     description:
       'What the command uses of its target. A target that lacks one of these cannot run it.',
   })
-  needs!: string[];
+  needs!: TargetCapability[];
 
   @ApiProperty({ type: Object })
   inputSchema!: Record<string, unknown>;

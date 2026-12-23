@@ -21,6 +21,7 @@ import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
 import { WorkflowInputsProvider } from './workflow-input-settings'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities'
 
 const commandLabels: Record<string, string> = {
   'android.viewerCommand': 'Viewer command',
@@ -28,7 +29,7 @@ const commandLabels: Record<string, string> = {
   'debug.log': 'Log message'
 }
 
-const previewNeeds = (uses: string) => {
+const previewNeeds = (uses: string): TargetCapability[] => {
   if (uses.startsWith('machine.')) return ['state']
   return uses === 'flow.wait' || uses === 'debug.log' ? [] : ['android']
 }

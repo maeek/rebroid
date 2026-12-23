@@ -14,9 +14,10 @@ export const createAndroidFileAutomationCommands =
       label: 'Push file',
       description: 'Writes base64 content to a device file.',
       requiredPermissions: ['automations:run'],
+      needs: ['files'],
       schema: filePushSchema,
-      execute: async ({ path, contentBase64 }, { app, adb, abortSignal }) => {
-        await adb.pushFile(app, path, contentBase64, abortSignal);
+      execute: async ({ path, contentBase64 }, { files, abortSignal }) => {
+        await files.push(path, contentBase64, abortSignal);
         return { summary: `Pushed file to ${path}.` };
       },
     }),
@@ -25,6 +26,7 @@ export const createAndroidFileAutomationCommands =
       label: 'Pull file',
       description: 'Reads a device file as base64 content.',
       requiredPermissions: ['automations:run'],
+      needs: ['files'],
       schema: fileSchema,
       outputs: [
         {
@@ -46,8 +48,8 @@ export const createAndroidFileAutomationCommands =
           description: 'Pulled file size in bytes.',
         },
       ],
-      execute: async ({ path }, { app, adb, abortSignal }) => {
-        const result = await adb.pullFile(app, path, abortSignal);
+      execute: async ({ path }, { files, abortSignal }) => {
+        const result = await files.pull(path, abortSignal);
         return { summary: `Pulled file ${path}.`, data: result };
       },
     }),
@@ -56,9 +58,10 @@ export const createAndroidFileAutomationCommands =
       label: 'Delete file',
       description: 'Deletes a device file.',
       requiredPermissions: ['automations:run'],
+      needs: ['files'],
       schema: fileSchema,
-      execute: async ({ path }, { app, adb, abortSignal }) => {
-        await adb.deleteFile(app, path, abortSignal);
+      execute: async ({ path }, { files, abortSignal }) => {
+        await files.delete(path, abortSignal);
         return { summary: `Deleted ${path}.` };
       },
     }),
@@ -67,6 +70,7 @@ export const createAndroidFileAutomationCommands =
       label: 'File exists',
       description: 'Checks whether a device file exists.',
       requiredPermissions: ['automations:run'],
+      needs: ['files'],
       schema: fileSchema,
       outputs: [
         {
@@ -76,8 +80,8 @@ export const createAndroidFileAutomationCommands =
           description: 'Whether the file exists.',
         },
       ],
-      execute: async ({ path }, { app, adb, abortSignal }) => {
-        const exists = await adb.fileExists(app, path, abortSignal);
+      execute: async ({ path }, { files, abortSignal }) => {
+        const exists = await files.exists(path, abortSignal);
         return {
           summary: exists ? `${path} exists.` : `${path} does not exist.`,
           outcome: exists ? 'succeeded' : 'not_found',
@@ -90,6 +94,7 @@ export const createAndroidFileAutomationCommands =
       label: 'List files',
       description: 'Lists device files under a directory.',
       requiredPermissions: ['automations:run'],
+      needs: ['files'],
       schema: fileSchema,
       outputs: [
         {
@@ -99,11 +104,11 @@ export const createAndroidFileAutomationCommands =
           description: 'Files listed under the requested directory.',
         },
       ],
-      execute: async ({ path }, { app, adb, abortSignal }) => {
-        const files = await adb.listFiles(app, path, abortSignal);
+      execute: async ({ path }, { files, abortSignal }) => {
+        const paths = await files.list(path, abortSignal);
         return {
-          summary: `Listed ${files.length} file(s).`,
-          data: { files },
+          summary: `Listed ${paths.length} file(s).`,
+          data: { files: paths },
         };
       },
     }),

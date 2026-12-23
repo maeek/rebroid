@@ -6,7 +6,7 @@ import { allPermissionIds } from '@/shared/permissions/permissions'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
 import { externalDeviceClient } from '../external-devices/client'
 import { OrchestratorRequestError } from '../request'
-import { listPermittedAutomationCommands, listPermittedDraftCommands, listStepTrialCommands } from './action-helpers'
+import { listPermittedAutomationCommands, listCommandsFor } from './action-helpers'
 import { deleteAutomationAction, saveAutomationAction } from './automation-management-actions'
 import { runAutomationFromEditorAction, runOnMachineAction } from './automation-run-actions'
 import {
@@ -171,8 +171,8 @@ it('offers the command step to administrators only, and never for a trial on a d
     const user = signIn(account)
     return {
       commands: (await listPermittedAutomationCommands(user)).map(item => item.uses),
-      draft: await listPermittedDraftCommands(user, { machineType: 'docker' }),
-      trial: (await listStepTrialCommands(user, false)).map(item => item.uses)
+      draft: (await listCommandsFor(user, 'container')).map(item => item.uses),
+      trial: (await listCommandsFor(user, 'device')).map(item => item.uses)
     }
   }
   await expect(uses('administrator')).resolves.toEqual({

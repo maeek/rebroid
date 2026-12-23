@@ -9,16 +9,10 @@ import {
   assertExternalCommandPermission,
   assertRunProfilePermission
 } from '@/server/orchestrator/automations/action-helpers'
-import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
-import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { hasPermission } from '@/shared/permissions/permissions'
-import type { AutomationRun } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 import type { ContainerTargetRef, VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
-
-const isOnDevice = ({ targetKind }: Pick<AutomationRun, 'targetKind'>) =>
-  targetKind !== 'virtual-machine' && targetKind !== 'container'
 
 interface ExecutionGrant {
   maxOpenApps: number | null
@@ -61,7 +55,7 @@ export const authorizeAutomationExecution = async (input: {
   const defaultAiCapabilities = await assertDefinitionPermissions(
     user,
     input.definition,
-    external ? 'external' : 'device'
+    external ? 'external-device' : 'device'
   )
   if (input.attachmentId) {
     if (input.operation !== 'attach' || input.profileMode || input.profileName) {
@@ -70,7 +64,7 @@ export const authorizeAutomationExecution = async (input: {
         status: 403
       })
     }
-    if (input.command) assertExternalCommandPermission(user, input.command)
+    if (input.command) await assertExternalCommandPermission(user, input.command)
     await externalDeviceClient.attachment(targetDeviceId, input.attachmentId, {
       userId: account.id,
       administrator: account.isPlatformAdmin
@@ -85,27 +79,7 @@ export const authorizeAutomationExecution = async (input: {
     throw new PublicActionError('Application not found.', { code: 'not_found', status: 404 })
   if (input.operation === 'start') {
     assertAutomationPermission(user, 'applications:start')
-    const quotas = await enforceRuntimeQuotas(app.runtime, user.quotas)
-    const limit = quotas.maxOpenApps
-    if (limit !== null) {
-      const [apps, runs, externalDevices] = await Promise.all([
-        orchestratorAppCatalogClient.listApplicationGallery(account.id),
-        orchestratorAutomationsClient.listActiveRuns(account.id),
-        listExternalWorkflowDevices({ ...user, isPlatformAdmin: account.isPlatformAdmin }, true)
-      ])
-      // A virtual machine that a workflow switches counts in the ledger once it is on, and a container never does.
-      const reserved = new Set(runs.filter(isOnDevice).map(run => run.targetDeviceId))
-      for (const item of apps) {
-        if (item.ownerUserId === account.id && (item.status === 'running' || item.status === 'provisioning'))
-          reserved.add(item.id)
-      }
-      for (const device of externalDevices) {
-        if (device.connection.attemptId) reserved.add(device.id)
-      }
-      reserved.add(app.id)
-      if (reserved.size > limit)
-        throw new PublicActionError('Open application quota exceeded.', { code: 'forbidden', status: 403 })
-    }
+    await enforceRuntimeQuotas(app.runtime, user.quotas)
   }
   return {
     maxOpenApps: user.quotas.maxOpenApps,

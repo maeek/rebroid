@@ -1,4 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type {
+  ScreenPicture,
+  ScreenPort,
+  ScreenUiTree,
+} from '../../workflow-targets/contracts/screen-ports';
 import type { AutomationCommandContext } from '../commands/automation-command.types';
 import { optimizeAiScreenshot } from '../ai/automation-ai-screenshot.utils';
 import {
@@ -8,22 +13,26 @@ import {
 } from './automation-ocr.port';
 
 export interface AutomationVisionCapture {
-  screenshot: {
-    mimeType: string;
-    dataUrl: string;
-    capturedAt: string;
-  };
+  screenshot: ScreenPicture;
   aiImage: Awaited<ReturnType<typeof optimizeAiScreenshot>>;
-  ui: {
-    status: 'available' | 'failed';
-    xml?: string;
-    error?: string;
-    diagnostics?: {
-      rawNodeCount: number;
-    };
-  };
+  ui: ScreenUiTree;
   ocr: AutomationOcrResult;
 }
+
+const readUi = async (
+  screen: ScreenPort,
+  signal?: AbortSignal,
+): Promise<ScreenUiTree> => {
+  try {
+    return (await screen.readUi?.(signal)) ?? { status: 'failed' };
+  } catch (error) {
+    return {
+      status: 'failed',
+      error:
+        error instanceof Error ? error.message : 'UI hierarchy dump failed.',
+    };
+  }
+};
 
 @Injectable()
 export class AutomationVisionCaptureService {
@@ -34,24 +43,18 @@ export class AutomationVisionCaptureService {
   async capture(
     context: Pick<
       AutomationCommandContext,
-      'adb' | 'app' | 'abortSignal' | 'recordOcrExchange' | 'withTarget'
-    >,
+      'abortSignal' | 'recordOcrExchange' | 'withTarget'
+    > & { screen: ScreenPort },
     deadline?: number,
   ): Promise<AutomationVisionCapture> {
-    const { abortSignal, adb, withTarget, recordOcrExchange } = context;
+    const { abortSignal, withTarget, recordOcrExchange } = context;
     abortSignal?.throwIfAborted();
     // Capturing both together keeps the image and hierarchy close in time.
     // Both settle before the target is released, even when one fails.
-    const readScreen = async (app: AutomationCommandContext['app']) => {
+    const readScreen = async (screen: ScreenPort) => {
       const [screenshot, ui] = await Promise.allSettled([
-        adb.screenshot(app, abortSignal),
-        adb.dumpUi(app, abortSignal).catch((error: unknown) => ({
-          status: 'failed' as const,
-          error:
-            error instanceof Error
-              ? error.message
-              : 'UI hierarchy dump failed.',
-        })),
+        screen.capture(abortSignal),
+        readUi(screen, abortSignal),
       ]);
       if (screenshot.status === 'rejected') throw screenshot.reason;
       if (ui.status === 'rejected') throw ui.reason;
@@ -59,7 +62,7 @@ export class AutomationVisionCaptureService {
     };
     const { screenshot, ui } = await (withTarget
       ? withTarget(abortSignal, readScreen)
-      : readScreen(context.app));
+      : readScreen(context.screen));
     abortSignal?.throwIfAborted();
     const [aiImage, { result: ocr, trace }] = await Promise.all([
       optimizeAiScreenshot(screenshot),

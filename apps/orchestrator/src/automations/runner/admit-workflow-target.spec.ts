@@ -1,11 +1,17 @@
 import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import type { WorkflowTargetProvider } from '../../workflow-targets/contracts/workflow-targets.port';
+import { needsOf } from '../testing/command-registry';
 import { machine } from '../testing/virtual-machine-run-world';
 import { admitWorkflowTarget } from './admit-workflow-target';
 import { AutomationAuthorizationError } from './automation-run-authorization.service';
 
 const definition = { spec: { steps: [] } } as never;
-const request = { target: machine, ownerUserId: 'owner', definition };
+const request = {
+  target: machine,
+  ownerUserId: 'owner',
+  definition,
+  needsOf,
+};
 
 const admission = (
   authorizeBeforeAdmission: WorkflowTargetProvider['authorizeBeforeAdmission'],

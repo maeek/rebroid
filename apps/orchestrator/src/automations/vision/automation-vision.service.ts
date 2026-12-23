@@ -5,6 +5,7 @@ import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
 } from '../../ai-provider/contracts/ai-provider';
+import type { ScreenPort } from '../../workflow-targets/contracts/screen-ports';
 import type { AutomationCommandContext } from '../commands/automation-command.types';
 import { AutomationVisionCaptureService } from './automation-vision-capture.service';
 import { AutomationVisionFusionService } from './automation-vision-fusion.service';
@@ -24,13 +25,8 @@ interface VisionModelSelection {
 
 type VisionContext = Pick<
   AutomationCommandContext,
-  | 'adb'
-  | 'app'
-  | 'abortSignal'
-  | 'visionSnapshot'
-  | 'recordOcrExchange'
-  | 'withTarget'
->;
+  'abortSignal' | 'visionSnapshot' | 'recordOcrExchange' | 'withTarget'
+> & { screen: ScreenPort };
 
 @Injectable()
 export class AutomationVisionService {

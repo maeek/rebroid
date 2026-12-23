@@ -15,6 +15,7 @@ import { runAutomationTriggerAction } from './automation-trigger-actions'
 import { orchestratorAutomationsClient } from './client'
 import { readVisibleVirtualMachines } from './workflow-device-options'
 import type { PermissionMap } from '@/shared/permissions/permissions'
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
@@ -226,7 +227,7 @@ const uuid = '7d1c0c5e-0000-4000-8000-000000000001'
 const onVirtualMachine = { target: { kind: 'virtual-machine' as const, hostId: 'lab', uuid } }
 
 it('runs on a virtual machine only a workflow for them, with the permission of every step', async () => {
-  const command = (uses: string, needs: string[]) => ({
+  const command = (uses: string, needs: TargetCapability[]) => ({
     uses,
     needs,
     requiredPermissions: [],

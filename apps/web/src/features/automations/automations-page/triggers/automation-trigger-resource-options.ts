@@ -20,6 +20,7 @@ export const triggerWorkflowOption = (t: TriggerOptionsTranslator) => (workflow:
 }
 
 export const toTriggerApplication = ({ id, name, apk, runtime, storage }: AndroidApplication) => ({
+  kind: 'managed' as const,
   id,
   name,
   apk: { packageName: apk.packageName },
@@ -31,6 +32,7 @@ export const toTriggerApplication = ({ id, name, apk, runtime, storage }: Androi
   }
 })
 export const toTriggerExternalDevice = (device: ExternalDevice) => ({
+  kind: 'external' as const,
   id: device.id,
   name: device.name,
   transport: device.transport,
@@ -42,11 +44,11 @@ export type TriggerApplication = ReturnType<typeof toTriggerApplication> | Retur
 /** `targets.map(triggerApplicationOption(t))`: a target device as a combobox option. */
 export const triggerApplicationOption = (t: TriggerOptionsTranslator) => (application: TriggerApplication) => {
   return {
-    Artwork: 'transport' in application ? ExternalDeviceArtwork : undefined,
+    Artwork: application.kind === 'external' ? ExternalDeviceArtwork : undefined,
     value: application.id,
     label: application.name,
     description:
-      'transport' in application
+      application.kind === 'external'
         ? `${application.transport.toUpperCase()} · ${workflowConnectionText(t, application)}`
         : [application.apk.packageName, application.runtime.image, application.id].filter(Boolean).join(' · ')
   }

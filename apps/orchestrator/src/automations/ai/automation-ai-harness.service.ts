@@ -3,7 +3,6 @@ import {
   Injectable,
   RequestTimeoutException,
 } from '@nestjs/common';
-import { externalAutomationCapability } from '@rebroid/core/automation/device-capabilities';
 import type { DeviceAgentDecision } from './core/device-decision';
 import { providerProtocol } from '../../ai-provider/ai-provider-request';
 import type { AutomationAiRunInput } from './automation-ai.types';
@@ -84,7 +83,7 @@ export class AutomationAiHarnessService {
         reason: 'initial',
       });
       state = new DeviceAgentRunState(
-        createTargetSession(context.app),
+        createTargetSession(context.screen),
         observed,
       );
       outcome = await this.runDecisions({
@@ -124,12 +123,10 @@ export class AutomationAiHarnessService {
       input.modelId,
       'controller',
     );
-    const commands = this.registry.listCommands();
     const capabilities = routeCapabilities({
-      commands:
-        context.app.kind === 'external'
-          ? commands.filter(({ uses }) => externalAutomationCapability(uses))
-          : commands,
+      commands: this.registry
+        .listCommands()
+        .filter(({ uses }) => context.canExecute(uses)),
       goal: input.prompt,
       input,
     });

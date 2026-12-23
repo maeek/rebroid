@@ -1,4 +1,5 @@
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
+import { needsOf } from '../testing/command-registry';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { AutomationTargetApplicationService } from './automation-target-application.service';
 import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
@@ -61,11 +62,13 @@ it('tells the engine what a connected phone needs of a run', async () => {
   );
   const device = await service.assertOwnerAccess('owner', 'phone');
   expect(device).toMatchObject({
+    offer: 'external-device',
     feature: 'feature.external-devices',
     attachment: { id: null, connectsForRuns: true },
   });
   const refusal = (profileName?: string, uses = 'screen.tap') =>
     device.refusalOf?.({
+      needsOf,
       target: { kind: 'device', id: 'phone', profileName },
       definition: readStoredAutomationDefinition(
         storedDefinitionJson({

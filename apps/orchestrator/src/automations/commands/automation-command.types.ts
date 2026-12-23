@@ -1,8 +1,4 @@
 import { z } from 'zod';
-import type {
-  AndroidAutomationApplication,
-  AndroidWorkflowAdapters,
-} from '../../android-apps/contracts/android-apps-automation.port';
 import type { AutomationAiHarnessService } from '../ai/automation-ai-harness.service';
 import type { AutomationScreenObservation } from '../vision/automation-vision.types';
 import type { VisionDetection } from '../vision/vision-observation';
@@ -14,13 +10,12 @@ import type {
 } from '@rebroid/core/automation/command-registry';
 import type { PermissionId } from '@rebroid/core/access/permissions';
 import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
-import type {} from '../../docker/contracts/container-commands.port';
+import type { ScreenPort } from '../../workflow-targets/contracts/screen-ports';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
+import type { PortsFor } from './target-ports';
 
-export interface AutomationCommandContext
-  extends
-    AndroidWorkflowAdapters,
-    Pick<TargetAdapters, 'power' | 'state' | 'commands'> {
+/** What the engine tells every command, besides the ports of its target. */
+export interface AutomationCommandContext {
   aiHarness?: AutomationAiHarnessService;
   runId?: string;
   ownerUserId?: string;
@@ -33,21 +28,17 @@ export interface AutomationCommandContext
   privateTextAssertion?: boolean;
   recordOcrExchange?: AutomationOcrExchangeRecorder;
   executeCommand?: AutomationCommandExecutor;
+  /** Whether the target of an AI step has what this command needs. */
+  canExecute?: (uses: string) => boolean;
   withTarget?: AutomationTargetExecutor;
   /** The device agent of an AI step chose this command. */
   aiDriven?: boolean;
 }
 
-/** The context the engine runs a command with. Only an Android target brings Android's ports. */
-export type AutomationCommandRunContext = Omit<
-  AutomationCommandContext,
-  keyof AndroidWorkflowAdapters
-> &
-  Partial<AndroidWorkflowAdapters>;
-
+/** Reads the screen while the target is held, for commands that go on without it. */
 export type AutomationTargetExecutor = <T>(
   signal: AbortSignal | undefined,
-  operation: (app: AndroidAutomationApplication) => Promise<T>,
+  operation: (screen: ScreenPort) => Promise<T>,
 ) => Promise<T>;
 
 export type AutomationCommandExecutor = (request: {
@@ -68,30 +59,42 @@ export interface AutomationCommandResult {
 type AutomationCommandEditorMetadataOverride =
   Partial<AutomationCommandEditorMetadata>;
 
-export interface AutomationCommandDefinition<
-  Input extends z.ZodType = z.ZodType,
-> {
+interface CommandDescription {
   uses: string;
   label: string;
   description: string;
   requiredPermissions: PermissionId[];
-  /** What the command uses of its target. Without it the command is Android's. */
-  needs?: readonly TargetCapability[];
-  schema: Input;
   outputs?: AutomationCommandOutputMetadata[];
   editor?: AutomationCommandEditorMetadataOverride;
+}
+
+export interface AutomationCommandDefinition extends CommandDescription {
+  /** What the command uses of its target. Empty when it does not touch it. */
+  needs: readonly TargetCapability[];
+  schema: z.ZodType;
   execute: (
-    input: z.output<Input>,
-    context: AutomationCommandContext,
+    input: unknown,
+    context: AutomationCommandContext & TargetAdapters,
   ) => Promise<AutomationCommandResult>;
 }
 
 /**
- * Checks a command's `execute` input against its schema and widens it for the
- * registry. The registry parses input with `schema` before calling `execute`.
+ * Checks a command's `execute` against its schema and its needs, and widens it
+ * for the registry. The registry parses the input with `schema`, and the step
+ * executor hands over the ports of `needs`, before `execute` is called.
  */
-export const defineAutomationCommand = <Input extends z.ZodType>(
-  definition: AutomationCommandDefinition<Input>,
+export const defineAutomationCommand = <
+  Input extends z.ZodType,
+  const Needs extends readonly TargetCapability[],
+>(
+  definition: CommandDescription & {
+    needs: Needs;
+    schema: Input;
+    execute: (
+      input: z.output<Input>,
+      context: AutomationCommandContext & PortsFor<Needs[number]>,
+    ) => Promise<AutomationCommandResult>;
+  },
 ): AutomationCommandDefinition => ({
   ...definition,
   execute: definition.execute as AutomationCommandDefinition['execute'],

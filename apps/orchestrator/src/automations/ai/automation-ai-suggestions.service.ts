@@ -1,8 +1,12 @@
 import { asRecord } from '../../common/object-record';
 import { Injectable, Logger } from '@nestjs/common';
 import { cutText } from '@rebroid/core/text/cut-text';
-import { externalAutomationCapability } from '@rebroid/core/automation/device-capabilities';
+import {
+  offersAll,
+  type WorkflowTargetOffer,
+} from '@rebroid/core/automation/target-capabilities';
 import type { ChatMessage } from '../../ai-provider/ai-provider-request';
+import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationAiProviderService } from './automation-ai-provider.service';
 import { AutomationAiChatClientService } from './automation-ai-chat-client.service';
 import { sanitizeAiText } from './automation-ai-observation.utils';
@@ -19,15 +23,20 @@ export class AutomationAiSuggestionsService {
   constructor(
     private readonly providers: AutomationAiProviderService,
     private readonly chatClient: AutomationAiChatClientService,
+    private readonly registry: AutomationCommandRegistryService,
   ) {}
 
-  async suggest(dto: SuggestAdHocAiPromptsDto, external = false) {
-    dto = external
-      ? {
-          ...dto,
-          allowedTools: dto.allowedTools?.filter(externalAutomationCapability),
-        }
-      : dto;
+  async suggest(
+    { allowedTools, ...request }: SuggestAdHocAiPromptsDto,
+    offer: WorkflowTargetOffer,
+  ) {
+    const external = offer === 'external-device';
+    const dto = {
+      ...request,
+      allowedTools: allowedTools?.filter((uses) =>
+        offersAll(offer, this.registry.needsOf(uses)),
+      ),
+    };
     const fallback = external
       ? [
           {

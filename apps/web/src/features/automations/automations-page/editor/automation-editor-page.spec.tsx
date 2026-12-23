@@ -16,6 +16,7 @@ import type { AutomationEditorPageProps, WorkflowStarts } from './types'
 import type { Automation, AutomationCommand, AutomationValidation } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -515,7 +516,7 @@ it('tests unsaved changes on a device without saving or leaving the editor', asy
   expect(screen.getByRole('heading', { name })).toBeVisible()
 })
 
-const command = (uses: string, needs: string[]): AutomationCommand => ({
+const command = (uses: string, needs: TargetCapability[]): AutomationCommand => ({
   uses,
   label: uses,
   description: '',

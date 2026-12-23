@@ -1,7 +1,7 @@
 import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
 import { setTimeout } from 'node:timers/promises';
-import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
+import { externalDefinitionIssue } from '@rebroid/core/automation/target-capabilities';
 import { AndroidApplicationStatus } from '../contracts/android-application-status';
 import { ApplicationProfileMode } from '../contracts/application-profile-mode';
 import {
@@ -90,7 +90,7 @@ export class AndroidTargetPreparationService {
       let attachmentId = target.attachmentId;
       let release: (() => Promise<void>) | undefined;
       let reread = false;
-      const issue = externalDefinitionIssue(definition);
+      const issue = externalDefinitionIssue(definition, input.needsOf);
       if (
         initial.kind === 'external' &&
         initial.ownerUserId === ownerUserId &&

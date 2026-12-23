@@ -177,7 +177,7 @@ describe('automation YAML completions', () => {
   })
 
   it('suggests the steps that work on the declared type', () => {
-    const available = [...commands, { ...commands[0], uses: 'machine.start', needs: ['start'] }]
+    const available = [...commands, { ...commands[0], uses: 'machine.start', needs: ['start' as const] }]
     const labels = (type: string, step: string) => {
       const value = `spec:\n  inputs:\n    - { key: machine, type: ${type}, required: true }\n  steps:\n    - ${step}`
       return complete(value, 5, value.split('\n')[4].length + 1, available).map(({ label }) => label)

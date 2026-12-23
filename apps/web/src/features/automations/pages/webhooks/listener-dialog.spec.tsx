@@ -38,7 +38,7 @@ const listener: WebhookListener = {
   mappings: { release: '/tag' },
   configuredSecrets: ['signingKey']
 }
-const phone = { id: 'd', name: 'Shop phone', transport: 'tcp' as const, verified: true }
+const phone = { kind: 'external' as const, id: 'd', name: 'Shop phone', transport: 'tcp' as const, verified: true }
 const server = (hostId: string, name: string, extra?: { unowned: boolean }): WorkflowRunMachine => ({
   kind: 'virtual-machine',
   hostId,

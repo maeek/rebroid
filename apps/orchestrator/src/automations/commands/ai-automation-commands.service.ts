@@ -54,6 +54,7 @@ export class AiAutomationCommandsService {
         description:
           'Runs an AI harness that can call permitted automation tools to satisfy a prompt.',
         requiredPermissions: ['automations:run-ai'],
+        needs: ['screen'],
         schema: aiRunSchema,
         outputs: [
           {
@@ -131,13 +132,14 @@ export class AiAutomationCommandsService {
             !context.stepId ||
             !context.path ||
             !context.executeCommand ||
+            !context.canExecute ||
             !context.withTarget
           ) {
             throw new Error('AI harness context is incomplete.');
           }
           return context.aiHarness.run(input, {
-            app: context.app,
-            adb: context.adb,
+            screen: context.screen,
+            canExecute: context.canExecute,
             abortSignal: context.abortSignal,
             recordOcrExchange: context.recordOcrExchange,
             runId: context.runId,

@@ -1,3 +1,4 @@
+import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationCommandContext } from '../commands/automation-command.types';
 import { needsOf } from '../testing/command-registry';
 import { AutomationConditionService } from '../condition/automation-condition.service';
@@ -70,6 +71,7 @@ const createState = ({
       withAutomationTarget: withTarget,
       automationAdapters: () =>
         ({ adb, display: {}, networkPolicy: {} }) as never,
+      connectedDeviceAdapters: () => ({ adb, display: {} }) as never,
     },
     { target: device as never, canUseInternet: false },
   ),
@@ -603,7 +605,7 @@ describe('AutomationStepExecutorService', () => {
     },
   );
 
-  describe('on a target without Android ports', () => {
+  describe('on a target without ports', () => {
     const bareState = (use = jest.fn()): AutomationExecutionState => ({
       ...createState(),
       target: {
@@ -637,7 +639,7 @@ describe('AutomationStepExecutorService', () => {
         'flow.wait',
         'debug.log',
       ]);
-      expect(registryExecute.mock.calls[0][2]).not.toHaveProperty('app');
+      expect(registryExecute.mock.calls[0][2]).not.toHaveProperty('screen');
       expect(use).not.toHaveBeenCalled();
     });
 
@@ -660,7 +662,7 @@ describe('AutomationStepExecutorService', () => {
           expect.any(Object),
           expect.any(Object),
           expect.objectContaining({ stepId: 'step' }),
-          `Command "${uses}" requires an Android device.`,
+          `Command "${uses}" is not available on this machine.`,
           undefined,
         );
       },
@@ -675,7 +677,7 @@ describe('AutomationStepExecutorService', () => {
       attachmentId: 'attachment-1',
     };
 
-    it('authorizes each command, also a wait, right before it runs on the device', async () => {
+    it('authorizes each command that touches the device right before it runs', async () => {
       const calls: string[] = [];
       const { service } = createService({
         registryExecute: jest.fn((uses: string) => {
@@ -685,7 +687,8 @@ describe('AutomationStepExecutorService', () => {
       });
       const target = androidWorkflowTarget(
         {
-          automationAdapters: () => ({}) as never,
+          automationAdapters: jest.fn(),
+          connectedDeviceAdapters: () => ({ adb: {}, display: {} }) as never,
           withAutomationTarget: (app, _signal, operation) => {
             calls.push('check device');
             return operation(app);
@@ -714,8 +717,6 @@ describe('AutomationStepExecutorService', () => {
 
       expect(calls).toEqual([
         'run debug.log',
-        'authorize flow.wait',
-        'check device',
         'run flow.wait',
         'authorize android.tap',
         'check device',
@@ -726,7 +727,11 @@ describe('AutomationStepExecutorService', () => {
     it('refuses a command that only managed devices support', async () => {
       const { service, registryExecute, recordStepFailed } = createService();
       const target = androidWorkflowTarget(
-        { automationAdapters: jest.fn(), withAutomationTarget: jest.fn() },
+        {
+          automationAdapters: jest.fn(),
+          connectedDeviceAdapters: () => ({ adb: {}, display: {} }) as never,
+          withAutomationTarget: jest.fn(),
+        },
         { target: phone, canUseInternet: false },
       );
 
@@ -742,7 +747,7 @@ describe('AutomationStepExecutorService', () => {
         expect.any(Object),
         expect.any(Object),
         expect.objectContaining({ stepId: 'shell' }),
-        'Command "android.adbShell" requires a managed device.',
+        'Command "android.adbShell" is not available on this machine.',
         undefined,
       );
     });
@@ -770,7 +775,8 @@ describe('AutomationStepExecutorService', () => {
       'android.tap',
       { x: 1, y: 2 },
       expect.objectContaining({
-        app: device,
+        android: expect.any(Object),
+        pointer: expect.any(Object),
         runId: state.runId,
         ownerUserId: 'user-1',
         stepId: 'tap',
@@ -788,6 +794,36 @@ describe('AutomationStepExecutorService', () => {
       summary: 'Tapped.',
       data: { touched: true },
     });
+  });
+
+  it('hands a command only the ports that it declares', async () => {
+    const registryExecute = jest.fn().mockResolvedValue({ summary: 'Done.' });
+    const { service } = createService({ registryExecute });
+
+    await service.executeSteps(
+      [
+        { id: 'type', uses: 'screen.typeText', with: { text: 'a' } },
+        { id: 'log', uses: 'debug.log', with: { message: 'Hi' } },
+      ],
+      createState(),
+      createRun(),
+      stepOptions,
+    );
+
+    const ports = [
+      'screen',
+      'pointer',
+      'text',
+      'clipboard',
+      'android',
+      'shell',
+      'files',
+      'network',
+    ];
+    const given = registryExecute.mock.calls.map(([, , context]) =>
+      ports.filter((port) => port in (context as object)),
+    );
+    expect(given).toEqual([['text'], []]);
   });
 
   it('dispatches fresh AI defaults and preserves explicit capability lists', async () => {
@@ -887,7 +923,7 @@ describe('AutomationStepExecutorService', () => {
       'vision.locate',
       request.input,
       expect.objectContaining({
-        app: device,
+        screen: expect.any(Object),
         abortSignal: signal,
         visionSnapshot,
         recordOcrExchange,
@@ -918,8 +954,11 @@ describe('AutomationStepExecutorService', () => {
         .find((command) => command.uses === uses)!;
       const tap = jest.fn();
       const registryExecute = jest.fn(
-        (name: string, input: unknown, context: AutomationCommandContext) =>
-          name === uses ? command.execute(input, context) : tap(),
+        (
+          name: string,
+          input: unknown,
+          context: AutomationCommandContext & TargetAdapters,
+        ) => (name === uses ? command.execute(input, context) : tap()),
       );
       const adb = {
         screenshot: jest.fn().mockResolvedValue({

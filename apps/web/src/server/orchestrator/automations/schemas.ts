@@ -1,4 +1,5 @@
 import { workflowMachineTypes } from '@rebroid/core/automation/machine-types'
+import { targetCapabilities } from '@rebroid/core/automation/target-capabilities'
 import { workflowTargetSchema } from '@rebroid/core/automation/targets'
 import { z } from 'zod'
 import { contractObject, jsonObject } from '../response-schema'
@@ -67,7 +68,7 @@ export const automationCommandSchema = contractObject<AutomationCommand>()({
   description: z.string(),
   requiredPermissions: z.array(z.string()),
   administratorOnly: z.boolean(),
-  needs: z.array(z.string()),
+  needs: z.array(z.enum(targetCapabilities)),
   inputSchema: jsonObject,
   outputs: z.array(jsonObject),
   editor: jsonObject

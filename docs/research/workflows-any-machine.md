@@ -267,7 +267,7 @@ Every step lands alone, leaves the app working and brings its tests, both langua
 
 **4. Format v3 with neutral step names** (medium, no dependency; built). As described above. It also adds the machine type as a required input. It should land before the first release that contains step 1, so that no released VM workflow says `AndroidAutomation`.
 
-**5. Capabilities replace the external allowlist** (medium, after 1; easier after 4). `needs` on every command, typed adapters, the Android provider moves into `android-apps`, most deletions. Android's commands and its egress routes stay in `automations` and use Android's contract; the runner, persistence and triggers no longer do. To see: the save screenshot step works on connected phones, and the library says what each step runs on.
+**5. Capabilities replace the external allowlist** (medium, after 1; easier after 4; built). `needs` on every command, typed adapters, the Android provider moves into `android-apps`, most deletions. Android's commands and its egress routes stay in `automations` and use Android's contract; the runner, persistence and triggers no longer do. To see: the save screenshot step works on connected phones, and the library says what each step runs on.
 
 **6. Make the console lease safe for steps** (small, no dependency)
 - A picture after an input waits for a newer frame, with a short limit. Today it can return the old one on a quiet screen.

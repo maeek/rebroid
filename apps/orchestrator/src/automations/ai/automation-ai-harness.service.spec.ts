@@ -205,14 +205,8 @@ const context = (executeCommand = jest.fn()): AutomationAiHarnessContext => ({
   runId: 'run-1',
   ownerUserId: 'owner-1',
   stepId: 'ai-run',
-  app: {
-    id: 'app-1',
-    containerId: 'container-1',
-    containerName: 'rebroid-app-1',
-    networkName: 'rebroid-network-1',
-    adbPort: 5555,
-  } as never,
-  adb: {} as never,
+  screen: { identity: () => 'app-1|container-1' } as never,
+  canExecute: () => true,
   executeCommand,
   withTarget: jest.fn(),
 });

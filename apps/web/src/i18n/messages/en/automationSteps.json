@@ -81,6 +81,7 @@
     "goBack": "Loop back to an earlier step, up to a set number of times. You can also drag from a step to an earlier one."
   },
   "library": {
+    "virtualDevicesOnly": "Virtual devices only.",
     "addItem": "Add {step}",
     "dragHint": "Drag it onto the canvas, or click to add it after the selected step.",
     "search": "Search steps",

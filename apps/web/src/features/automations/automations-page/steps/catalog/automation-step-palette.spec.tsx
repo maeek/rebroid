@@ -5,8 +5,9 @@ import { WorkflowMachineTypeContext } from '../shared/workflow-machine-type'
 import { useStepPaletteGroups } from './automation-step-palette'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities'
 
-const command = (uses: string, needs: string[] = []): AutomationCommand => ({
+const command = (uses: string, needs: TargetCapability[] = []): AutomationCommand => ({
   uses,
   label: uses,
   description: '',
@@ -52,4 +53,14 @@ it('says what a step does to a container, and falls back to the general text', (
     'Asks the guest to shut down and does not wait until the machine is off.',
     log
   ])
+})
+
+it('says which steps a connected device cannot run, in workflows for Android', () => {
+  const commands = [command('screen.tap', ['screen', 'pointer']), command('android.adbShell', ['shell'])]
+  const marked = (type: WorkflowMachineType | null) =>
+    groups(commands, type).flatMap(({ items }) =>
+      items.filter(({ description }) => description.endsWith('Virtual devices only.')).map(({ choice }) => choice)
+    )
+  expect(marked('android')).toEqual(['android.adbShell'])
+  expect(marked(null)).toEqual([])
 })

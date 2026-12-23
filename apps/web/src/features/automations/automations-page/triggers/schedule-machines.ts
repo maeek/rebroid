@@ -13,7 +13,7 @@ export const scheduleMachines = (
   hostedMachines: readonly WorkflowRunMachine[]
 ): ScheduleMachine[] => [
   ...devices.map(app => ({
-    kind: 'transport' in app ? ('external' as const) : ('managed' as const),
+    kind: app.kind,
     id: app.id,
     name: app.name,
     description: triggerApplicationOption(t)(app).description,

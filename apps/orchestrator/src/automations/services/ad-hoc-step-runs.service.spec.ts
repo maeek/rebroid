@@ -27,7 +27,7 @@ const setup = (device: FoundTarget) => {
 
 describe('AdHocStepRunsService', () => {
   it('runs one validated step on the running device and its current profile', async () => {
-    const { service, runner, definitions } = setup({});
+    const { service, runner, definitions } = setup({ offer: 'device' });
 
     await expect(
       service.run({
@@ -68,6 +68,7 @@ describe('AdHocStepRunsService', () => {
 
   it('requires the current attachment of an external device', async () => {
     const { service, runner } = setup({
+      offer: 'external-device',
       attachment: { id: 'attachment-2', connectsForRuns: false },
     });
 
@@ -84,7 +85,7 @@ describe('AdHocStepRunsService', () => {
   });
 
   it('starts nothing when the step does not validate', async () => {
-    const { service, runner, definitions } = setup({});
+    const { service, runner, definitions } = setup({ offer: 'device' });
     definitions.normalize.mockImplementation(() => {
       throw new BadRequestException('Unknown command.');
     });

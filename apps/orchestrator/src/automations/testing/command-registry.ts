@@ -2,8 +2,9 @@ import { AiAutomationCommandsService } from '../commands/ai-automation-commands.
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { ContainerNetworkAutomationCommandsService } from '../commands/container-network-automation-commands.service';
 import { GenericAutomationCommandsService } from '../commands/generic-automation-commands.service';
+import { VisionAutomationCommandsService } from '../commands/vision-automation-commands.service';
 
-/** The real registry. The vision commands register themselves elsewhere. */
+/** The real registry with every command. */
 export const commandRegistry = () => {
   const registry = new AutomationCommandRegistryService(
     new ContainerNetworkAutomationCommandsService(),
@@ -12,6 +13,9 @@ export const commandRegistry = () => {
     { privileged: false } as never,
   );
   registry.onModuleInit();
+  registry.register(
+    new VisionAutomationCommandsService({} as never, {} as never).list(),
+  );
   return registry;
 };
 

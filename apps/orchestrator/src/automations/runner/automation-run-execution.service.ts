@@ -215,6 +215,7 @@ export class AutomationRunExecutionService {
       ownerUserId,
       target,
       definition,
+      needsOf: this.commands.needsOf,
       authorization: targetAuthorizationOf(
         this.authorization,
         { ownerUserId, target, definition },

@@ -4,10 +4,7 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { runResponseRouteHandler } from '@/server/http/route-handler'
 import { parseBoundedRouteJson } from '@/server/http/route-input'
-import {
-  assertAutomationPermission,
-  listPermittedDraftCommands
-} from '@/server/orchestrator/automations/action-helpers'
+import { assertAutomationPermission, listCommandsFor } from '@/server/orchestrator/automations/action-helpers'
 import { assertMayUseKind } from '@/server/orchestrator/automations/target-permissions'
 import { openWorkflowDraft } from '@/server/orchestrator/automations/workflow-draft'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -38,10 +35,12 @@ export const POST = (request: NextRequest) =>
       tooLargeMessage: 'The workflow draft request is too large.',
       invalidMessage: `Enter a prompt of up to ${AUTOMATION_DRAFT_PROMPT_MAX_LENGTH} characters and valid settings.`
     })
-    assertMayUseKind(user, machineTypeTargets[input.machineType])
+    const kind = machineTypeTargets[input.machineType]
+    assertMayUseKind(user, kind)
+    const commands = await listCommandsFor(user, kind)
     const body = await openWorkflowDraft(
       user.ownerUserId,
-      { ...input, allowedTools: await listPermittedDraftCommands(user, { machineType: input.machineType }) },
+      { ...input, allowedTools: commands.map(command => command.uses) },
       request.signal
     )
     return new Response(body, {

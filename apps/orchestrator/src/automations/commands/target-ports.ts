@@ -1,0 +1,50 @@
+import { ConflictException } from '@nestjs/common';
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
+import type {} from '../../android-apps/contracts/android-apps-automation.port';
+import type {} from '../../docker/contracts/container-commands.port';
+import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
+
+/** The port that brings a capability. */
+const portOf = {
+  state: 'state',
+  start: 'power',
+  stop: 'power',
+  restart: 'power',
+  screen: 'screen',
+  pointer: 'pointer',
+  text: 'text',
+  clipboard: 'clipboard',
+  exec: 'commands',
+  shell: 'shell',
+  files: 'files',
+  network: 'network',
+  android: 'android',
+  'android-ui': 'androidUi',
+  'android-system': 'androidSystem',
+} as const satisfies Record<TargetCapability, keyof TargetAdapters>;
+
+/** The ports that a command with these needs gets. */
+export type PortsFor<Need extends TargetCapability> = Required<
+  Pick<TargetAdapters, (typeof portOf)[Need]>
+>;
+
+/** Whether the target has a port for each of these needs. */
+export const hasPortsFor = (
+  adapters: TargetAdapters,
+  needs: readonly TargetCapability[],
+) => needs.every((need) => adapters[portOf[need]] !== undefined);
+
+/** Hands a command the ports it declared, and refuses it on a target without them. */
+export const portsFor = <Need extends TargetCapability>(
+  adapters: TargetAdapters,
+  uses: string,
+  needs: readonly Need[],
+): PortsFor<Need> => {
+  if (!hasPortsFor(adapters, needs))
+    throw new ConflictException(
+      `Command "${uses}" is not available on this machine.`,
+    );
+  return Object.fromEntries(
+    needs.map((need) => [portOf[need], adapters[portOf[need]]]),
+  ) as PortsFor<Need>;
+};

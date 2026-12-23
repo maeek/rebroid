@@ -1,7 +1,17 @@
 import type { EntityManager } from 'typeorm';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
+import type {
+  TargetCapability,
+  WorkflowTargetOffer,
+} from '@rebroid/core/automation/target-capabilities';
 import type { MachinePowerPort, MachineStatePort } from './machine-ports';
+import type {
+  ClipboardPort,
+  PointerPort,
+  ScreenPort,
+  TextPort,
+} from './screen-ports';
 
 export const WORKFLOW_TARGETS = Symbol('WORKFLOW_TARGETS');
 
@@ -46,6 +56,10 @@ export type WorkflowTarget =
 export interface TargetAdapters {
   power?: MachinePowerPort;
   state?: MachineStatePort;
+  screen?: ScreenPort;
+  pointer?: PointerPort;
+  text?: TextPort;
+  clipboard?: ClipboardPort;
 }
 
 /** What the account may do on the target, from the last authorization. */
@@ -89,12 +103,15 @@ export interface AdmitTarget<Target extends WorkflowTarget = WorkflowTarget> {
   target: Target;
   ownerUserId: string;
   definition: AutomationDefinition;
+  /** What each command of the definition uses of its target. */
+  needsOf: (uses: string) => readonly TargetCapability[];
   /** A schedule asks. It is told what is wrong instead of queueing a run that cannot reach its target. */
   unattended?: boolean;
 }
 
 /** A target as its owner sees it, before anything asks for a run on it. */
 export interface FoundTarget {
+  offer: WorkflowTargetOffer;
   /** A feature that this target needs besides the one of its kind. */
   feature?: FeatureFlagKey;
   /** Set by a machine that a run reaches over a verified connection. The run is bound to that one. */
@@ -106,7 +123,7 @@ export interface FoundTarget {
   };
   /** Why this target cannot take such a run, although others of its kind can. */
   refusalOf?: (
-    request: Pick<AdmitTarget, 'target' | 'definition'>,
+    request: Pick<AdmitTarget, 'target' | 'definition' | 'needsOf'>,
   ) => string | undefined;
 }
 
@@ -149,8 +166,6 @@ export interface PreparedTarget {
   conditionValues: () => Record<string, unknown>;
   /** The ports on the target as it was last seen. Work on the target goes through `use`. */
   adapters: (grant: TargetGrant) => TargetAdapters;
-  /** Throws when the target cannot run the command. */
-  assertSupports?: (command: string) => void;
   /** Whether a command that does no work on the target still runs inside `use`, to notice a lost target. */
   holdsDuring?: (command: string) => boolean;
   /** Authorizes the run also before steps without a command, such as a condition. */

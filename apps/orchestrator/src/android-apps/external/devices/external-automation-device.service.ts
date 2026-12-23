@@ -8,10 +8,8 @@ import type { ExternalAutomationOperation } from '@rebroid/core/android/android-
 import { z } from 'zod';
 import { MetricsService } from '../../../metrics/metrics.service';
 import type {
-  AndroidAutomationAdapters,
-  AndroidAutomationAdbPort,
   AndroidAutomationApplication,
-  AndroidAutomationNetworkPolicyPort,
+  AndroidConnectedAdapters,
   ExternalAutomationApplication,
 } from '../../contracts/android-apps-automation.port';
 import { ExternalAdbBrokerClient } from './external-adb-broker.client';
@@ -25,37 +23,6 @@ const unavailable = () =>
     message:
       'This workflow requires the external attachment that was verified when it was queued.',
   });
-const unsupported = () =>
-  Promise.reject(
-    new ConflictException('This operation requires a managed device.'),
-  );
-
-/**
- * ADB operations the broker does not offer for external devices: no shell,
- * files, rotation or UI text search. Every other ADB operation is supported.
- */
-const managedOnlyAdb = {
-  uiText: unsupported,
-  rotateDisplay: unsupported,
-  shell: unsupported,
-  pushFile: unsupported,
-  pullFile: unsupported,
-  deleteFile: unsupported,
-  fileExists: unsupported,
-  listFiles: unsupported,
-} satisfies Partial<AndroidAutomationAdbPort>;
-
-/** The ADB operations an external device supports through the broker. */
-type ExternalAdbOperations = Omit<
-  AndroidAutomationAdbPort,
-  keyof typeof managedOnlyAdb
->;
-
-/** External devices have no Rebroid network policy. */
-const managedOnlyNetworkPolicy: AndroidAutomationNetworkPolicyPort = {
-  updateNetworkPolicy: unsupported,
-  changeAllowedCidr: unsupported,
-};
 const executed = z.object({ executed: z.literal(true) });
 const clipboard = z.object({ text: z.string(), supported: z.boolean() });
 
@@ -133,7 +100,7 @@ export class ExternalAutomationDeviceService {
     return { ...expected, attachmentId: expected.attachmentId };
   }
 
-  adapters(): AndroidAutomationAdapters {
+  adapters(): AndroidConnectedAdapters {
     const attachment = (app: AndroidAutomationApplication) => {
       if (app.kind !== 'external' || !app.attachmentId) throw unavailable();
       return app.attachmentId;
@@ -144,7 +111,7 @@ export class ExternalAutomationDeviceService {
       schema: z.ZodType<T>,
       signal?: AbortSignal,
     ) => this.broker.automate(app.id, attachment(app), input, schema, signal);
-    const supported: ExternalAdbOperations = {
+    const adb: AndroidConnectedAdapters['adb'] = {
       tap: (app, x, y, signal) =>
         send(app, { operation: 'tap', x, y }, executed, signal),
       swipe: (app, points, signal) =>
@@ -193,13 +160,12 @@ export class ExternalAutomationDeviceService {
       }),
     };
     return {
-      adb: { ...managedOnlyAdb, ...supported },
+      adb,
       display: {
         viewerControl: async (app, command, signal) => {
           await send(app, { operation: 'viewer', command }, executed, signal);
         },
       },
-      networkPolicy: managedOnlyNetworkPolicy,
     };
   }
 }

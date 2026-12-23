@@ -1,5 +1,3 @@
-import { ConflictException } from '@nestjs/common';
-import { externalAutomationCapability } from '@rebroid/core/automation/device-capabilities';
 import type {
   AndroidAppsAutomationPort,
   AndroidAutomationApplication,
@@ -10,6 +8,10 @@ import type {
   TargetBinding,
   TargetGrant,
 } from '../../workflow-targets/contracts/workflow-targets.port';
+import {
+  connectedDeviceAdapters,
+  managedDeviceAdapters,
+} from './android-adapters';
 import type { PreparedAutomationTarget } from './android-target-preparation.service';
 import { managedRuntimeKey } from './managed-runtime-key';
 
@@ -26,16 +28,17 @@ export const deviceConditionValues = (app: AndroidAutomationApplication) => ({
 export function androidWorkflowTarget(
   apps: Pick<
     AndroidAppsAutomationPort,
-    'automationAdapters' | 'withAutomationTarget'
+    'automationAdapters' | 'connectedDeviceAdapters' | 'withAutomationTarget'
   >,
   { target, authorizeTarget, release, ...grant }: PreparedAutomationTarget,
   admittedAttachmentId?: string | null,
 ): PreparedTarget {
   // The device as the last operation found it.
   let app: AndroidAutomationApplication = target;
-  const adapters = ({ canUseInternet }: TargetGrant) => ({
-    android: { ...apps.automationAdapters(canUseInternet, target), app },
-  });
+  const adapters = ({ canUseInternet }: TargetGrant) =>
+    app.kind === 'external'
+      ? connectedDeviceAdapters(app, apps.connectedDeviceAdapters())
+      : managedDeviceAdapters(app, apps.automationAdapters(canUseInternet));
   const use = <T>(
     currentGrant: TargetGrant,
     signal: AbortSignal | undefined,
@@ -73,12 +76,5 @@ export function androidWorkflowTarget(
     ...common,
     binding,
     reauthorize: authorizeTarget,
-    assertSupports: (command) => {
-      if (!externalAutomationCapability(command))
-        throw new ConflictException(
-          `Command "${command}" requires a managed device.`,
-        );
-    },
-    holdsDuring: (command) => command === 'flow.wait',
   };
 }

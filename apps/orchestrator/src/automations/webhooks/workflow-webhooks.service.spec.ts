@@ -77,6 +77,7 @@ const fixture = async ({
   const runner = {
     dispatchCommittedRun: jest.fn(),
     validateBoundFields: jest.fn(),
+    refusalOf: () => undefined,
     assertRunsOn: (kind: 'device', definition: AutomationDefinition) =>
       assertTargetRuns({ kind, noun: 'a device' }, definition, { needsOf }),
   };
@@ -84,7 +85,7 @@ const fixture = async ({
   const service = new WorkflowWebhooksService(
     repo,
     workflows,
-    { assertOwnerAccess: async () => ({}) } as never,
+    { assertOwnerAccess: async () => ({ offer: 'device' }) } as never,
     auth as never,
     features as never,
     writer,

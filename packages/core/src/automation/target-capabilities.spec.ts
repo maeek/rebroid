@@ -6,9 +6,9 @@ import type {
 } from "./definition";
 import {
   administratorOnlyTargets,
-  targetCapabilities,
-  targetCapabilityPermissions,
-  undeclaredNeeds,
+  externalDefinitionIssue,
+  offersAll,
+  permissionsFor,
   unsupportedSteps,
   type TargetCapability,
   type WorkflowTargetKind,
@@ -18,8 +18,13 @@ const needs: Record<string, readonly TargetCapability[]> = {
   "machine.start": ["start"],
   "machine.waitForState": ["state"],
   "debug.log": [],
+  "screen.capture": ["screen"],
+  "android.tap": ["android"],
+  "ai.run": ["screen"],
+  "android.viewerCommand": ["android"],
+  "android.launchPackage": ["android"],
 };
-const needsOf = (uses: string) => needs[uses] ?? undeclaredNeeds;
+const needsOf = (uses: string) => needs[uses] ?? ["android-system"];
 
 const workflow = (steps: AutomationDefinitionStep[]) =>
   ({
@@ -83,11 +88,95 @@ describe("target capabilities", () => {
 
   it("leaves containers to administrators, as no permission stands for them", () => {
     assert.deepEqual(administratorOnlyTargets, ["container"]);
-    assert.deepEqual(targetCapabilityPermissions.container, {});
+    assert.deepEqual(
+      permissionsFor("container", [
+        "state",
+        "start",
+        "stop",
+        "restart",
+        "exec",
+      ]),
+      [],
+    );
   });
 
-  it("has a permission for everything a virtual machine offers", () => {
-    for (const capability of targetCapabilities["virtual-machine"])
-      assert.ok(targetCapabilityPermissions["virtual-machine"][capability]);
+  it("asks for a permission for everything a virtual machine offers", () => {
+    for (const capability of ["state", "start", "stop", "restart"] as const) {
+      assert.ok(offersAll("virtual-machine", [capability]));
+      assert.equal(permissionsFor("virtual-machine", [capability]).length, 1);
+    }
+  });
+
+  it("asks for the viewer's permissions on a connected device only", () => {
+    const everything = ["screen", "pointer", "text", "clipboard", "android"];
+    const all = everything as TargetCapability[];
+    assert.ok(offersAll("device", all));
+    assert.ok(offersAll("external-device", all));
+    assert.deepEqual(permissionsFor("device", all), []);
+    assert.deepEqual(permissionsFor("external-device", all), [
+      "applications:capture-screenshot",
+      "applications:control-viewer",
+      "applications:sync-clipboard",
+    ]);
+    for (const managedOnly of [
+      "shell",
+      "files",
+      "network",
+      "android-ui",
+      "android-system",
+    ] as const) {
+      assert.ok(offersAll("device", [managedOnly]));
+      assert.equal(offersAll("external-device", [managedOnly]), false);
+    }
+  });
+});
+
+describe("a workflow for a connected device", () => {
+  const issue = (uses: string, input: Record<string, unknown> = {}) =>
+    externalDefinitionIssue(
+      workflow([
+        { id: "log", uses: "debug.log", with: {} },
+        {
+          id: "loop",
+          type: "repeat",
+          count: 1,
+          maxIterations: 1,
+          steps: [{ id: "step", uses, with: input }],
+        },
+      ]),
+      needsOf,
+    );
+
+  it("names the first step the device does not support", () => {
+    assert.equal(issue("screen.capture"), undefined);
+    assert.equal(
+      issue("android.adbShell"),
+      'Step "step" uses "android.adbShell", which this external device does not support.',
+    );
+  });
+
+  it("refuses the values that need more than the device gives", () => {
+    assert.match(issue("android.launchPackage") ?? "", /explicit Android/);
+    assert.equal(
+      issue("android.launchPackage", { packageName: "com.example" }),
+      undefined,
+    );
+    assert.match(
+      issue("android.viewerCommand", { command: "rotate" }) ?? "",
+      /display rotation/,
+    );
+    assert.match(
+      issue("ai.run", { rawShellPolicy: "allowlisted" }) ?? "",
+      /ADB shell access/,
+    );
+    assert.match(
+      issue("ai.run", { capabilities: ["screen.capture", "machine.start"] }) ??
+        "",
+      /AI capability/,
+    );
+    assert.equal(
+      issue("ai.run", { capabilities: ["screen.capture"] }),
+      undefined,
+    );
   });
 });

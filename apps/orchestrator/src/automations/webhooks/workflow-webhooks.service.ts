@@ -306,7 +306,7 @@ export class WorkflowWebhooksService {
     } as const;
     if (
       (attachment && !attachment.id && !attachment.connectsForRuns) ||
-      device.refusalOf?.({ target, definition })
+      this.runner.refusalOf(device, { target, definition })
     )
       throw new ConflictException(
         'External device is unavailable for this workflow.',

@@ -3,11 +3,9 @@ import {
   type OcrSidecarTrace,
 } from '../../ocr-sidecar/ocr-sidecar.protocol';
 import sharp from 'sharp';
+import { parseImageDataUrl } from '../../common/image-data-url';
 import { sanitizeAiText } from '../ai/automation-ai-observation.utils';
-import {
-  parseAiScreenshotDataUrl,
-  type AiScreenshot,
-} from '../ai/automation-ai-screenshot.utils';
+import type { AiScreenshot } from '../ai/automation-ai-screenshot.utils';
 import type { AutomationOcrResult } from '../vision/automation-ocr.port';
 
 const maxLoggedDetections = 30;
@@ -140,7 +138,7 @@ function projectOcrResponse(
 
 export async function createOcrInputPreview(image: AiScreenshot) {
   try {
-    const source = parseAiScreenshotDataUrl(image.dataUrl);
+    const source = parseImageDataUrl(image.dataUrl);
     if (!source) return null;
     const { data, info } = await sharp(source.buffer, {
       limitInputPixels: 4096 * 4096,

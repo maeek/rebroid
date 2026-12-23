@@ -195,11 +195,11 @@ it('opens the webhook editor without asking for workflows while they are off', a
   expect(orchestratorAutomationsClient.listOptions).not.toHaveBeenCalled()
 })
 
-it.each([
-  ['the public API', () => listApplicationGallery(user)],
-  ['workflow authorisation', () => listExternalWorkflowDevices(user, true)]
-])('keeps the refusal for %s', async (_name, read) => {
-  await expect(read()).rejects.toMatchObject({ status: 409, details: { code: 'feature_disabled' } })
+it('keeps the refusal for the public API', async () => {
+  await expect(listApplicationGallery(user)).rejects.toMatchObject({
+    status: 409,
+    details: { code: 'feature_disabled' }
+  })
 })
 
 it('still fails when Android is on and the device list cannot be read', async () => {

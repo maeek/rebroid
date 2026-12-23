@@ -6,7 +6,6 @@ import {
   type AutomationCommandDefinition,
   defineAutomationCommand,
 } from './automation-command.types';
-import { given } from './target-port';
 
 const maxCommandBytes = 16 * 1024;
 const accountPart = '[a-zA-Z0-9_][a-zA-Z0-9_.-]*';
@@ -95,7 +94,7 @@ export const createContainerAutomationCommands =
         },
       ],
       execute: async ({ timeoutMs, ...command }, { commands, abortSignal }) => {
-        const output = await given(commands).run(command, {
+        const output = await commands.run(command, {
           timeoutMs,
           signal: abortSignal,
         });

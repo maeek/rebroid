@@ -123,7 +123,7 @@ async function resolveShortcut(user: ShortcutUser, shortcut: WorkflowShortcutInp
   await assertDefinitionPermissions(
     user,
     workflow.definition,
-    shortcut.target.kind === 'external' ? 'external' : shortcutTargetKind(shortcut.target)
+    shortcut.target.kind === 'external' ? 'external-device' : shortcutTargetKind(shortcut.target)
   )
   return { workflow, ...target }
 }

@@ -5,13 +5,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
-import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
 import {
   ANDROID_APPS_AUTOMATION,
   type AndroidAppsAutomationPort,
 } from '../contracts/android-apps-automation.port';
+import { externalDefinitionIssue } from '@rebroid/core/automation/target-capabilities';
 import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs';
 import type { EntityManager } from 'typeorm';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -44,15 +43,16 @@ const preparationMessages: Record<AutomationTargetPreparationPhase, string> = {
 const externalDevicesFeature = 'feature.external-devices';
 
 /** Why an external device cannot take a run that a managed one could. */
-const externalRefusal = (
-  { profileName, profileMode, startIfNeeded }: DeviceTarget,
-  definition: AutomationDefinition,
-) => {
+const externalRefusal = ({
+  target: { profileName, profileMode, startIfNeeded },
+  definition,
+  needsOf,
+}: Pick<AdmitTarget<DeviceTarget>, 'target' | 'definition' | 'needsOf'>) => {
   if (profileName || profileMode || startIfNeeded)
     return 'External devices require a verified connection and do not accept startup or profile options.';
   // The engine refuses a workflow for another type of machine, and says so.
   return machineTypeOf(definition) === 'android'
-    ? externalDefinitionIssue(definition)
+    ? externalDefinitionIssue(definition, needsOf)
     : undefined;
 };
 
@@ -75,17 +75,14 @@ export class AndroidWorkflowTargetProvider implements WorkflowTargetProvider<Dev
     registry.register(this);
   }
 
-  async admit({
-    target,
-    ownerUserId,
-    definition,
-  }: AdmitTarget<DeviceTarget>): Promise<AdmittedTarget> {
+  async admit(request: AdmitTarget<DeviceTarget>): Promise<AdmittedTarget> {
+    const { target, ownerUserId } = request;
     const device = await this.apps.getAutomationDevice?.(target.id);
     if (device?.kind !== 'external') return {};
     this.features.assertEnabled(externalDevicesFeature);
     if (device.ownerUserId !== ownerUserId)
       throw new NotFoundException('Target device was not found.');
-    const refusal = externalRefusal(target, definition);
+    const refusal = externalRefusal(request);
     if (refusal) throw new BadRequestException(refusal);
     return {
       targetKind: 'external',
@@ -125,16 +122,17 @@ export class AndroidWorkflowTargetProvider implements WorkflowTargetProvider<Dev
 
   async find({ id }: DeviceTarget, ownerUserId: string): Promise<FoundTarget> {
     const device = await this.owned(id, ownerUserId);
-    if (device.kind !== 'external') return {};
+    if (device.kind !== 'external') return { offer: 'device' };
     return {
+      offer: 'external-device',
       feature: externalDevicesFeature,
       attachment: {
         id: device.attachmentId,
         connectsForRuns: device.unattendedConnect === true,
       },
-      refusalOf: ({ target, definition }) =>
+      refusalOf: ({ target, ...request }) =>
         target.kind === 'device'
-          ? externalRefusal(target, definition)
+          ? externalRefusal({ target, ...request })
           : undefined,
     };
   }

@@ -16,11 +16,7 @@ export const assertTargetRuns = (
   const issue = machineTypeIssue(machineTypeOf(definition), target);
   if (issue) throw new BadRequestException(issue);
   // A saved workflow was checked, but what a kind offers can change with a release.
-  const steps = unsupportedSteps(
-    definition,
-    (uses) => commands.needsOf(uses),
-    target.kind,
-  );
+  const steps = unsupportedSteps(definition, commands.needsOf, target.kind);
   if (steps.length === 0) return;
   throw new BadRequestException(
     `This workflow cannot run on ${target.noun} because of its steps ${namedSteps(steps)}.`,

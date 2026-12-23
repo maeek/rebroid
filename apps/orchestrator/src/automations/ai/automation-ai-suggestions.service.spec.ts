@@ -1,3 +1,4 @@
+import { needsOf } from '../testing/command-registry';
 import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
@@ -44,14 +45,18 @@ describe('AutomationAiSuggestionsService', () => {
           ],
         })),
       } as never,
+      { needsOf } as never,
     );
 
     await expect(
-      service.suggest({
-        ownerUserId: 'owner',
-        targetDeviceId: 'app',
-        appName: 'Android 14',
-      }),
+      service.suggest(
+        {
+          ownerUserId: 'owner',
+          targetDeviceId: 'app',
+          appName: 'Android 14',
+        },
+        'device',
+      ),
     ).resolves.toEqual({
       suggestions: [
         {
@@ -88,14 +93,18 @@ describe('AutomationAiSuggestionsService', () => {
           ],
         })),
       } as never,
+      { needsOf } as never,
     );
 
     await expect(
-      service.suggest({
-        ownerUserId: 'owner',
-        targetDeviceId: 'app',
-        appName: 'Android 14',
-      }),
+      service.suggest(
+        {
+          ownerUserId: 'owner',
+          targetDeviceId: 'app',
+          appName: 'Android 14',
+        },
+        'device',
+      ),
     ).resolves.toMatchObject({
       suggestions: [
         {
@@ -115,15 +124,49 @@ describe('AutomationAiSuggestionsService', () => {
           choices: [{ message: { role: 'assistant', content: 'not json' } }],
         })),
       } as never,
+      { needsOf } as never,
     );
 
-    const result = await service.suggest({
-      ownerUserId: 'owner',
-      targetDeviceId: 'app',
-      appName: 'Android 14',
-    });
+    const result = await service.suggest(
+      {
+        ownerUserId: 'owner',
+        targetDeviceId: 'app',
+        appName: 'Android 14',
+      },
+      'device',
+    );
 
     expect(result.suggestions.length).toBeGreaterThan(0);
     expect(result.suggestions[0]?.label).toBe('Inspect screen');
   });
+
+  it.each([
+    ['device', ['android.pullFile', 'screen.tap']],
+    ['external-device', ['screen.tap']],
+  ] as const)(
+    'tells the model only the tools of a %s',
+    async (offer, tools) => {
+      const chat = jest.fn().mockResolvedValue({ choices: [] });
+      const service = new AutomationAiSuggestionsService(
+        { getProvider: async () => ({ provider, model }) } as never,
+        { chat } as never,
+        { needsOf } as never,
+      );
+
+      await service.suggest(
+        {
+          ownerUserId: 'owner',
+          targetDeviceId: 'app',
+          appName: 'Phone',
+          allowedTools: ['android.pullFile', 'screen.tap', 'machine.start'],
+        },
+        offer,
+      );
+
+      const [{ messages }] = chat.mock.calls[0];
+      expect(JSON.parse(messages[1].content)).toMatchObject({
+        allowedTools: tools,
+      });
+    },
+  );
 });

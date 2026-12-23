@@ -1,11 +1,11 @@
 import { machineTypeIssue, machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import {
   administratorOnlyTargets,
-  targetCapabilities,
-  targetCapabilityPermissions,
+  offersAll,
+  permissionsFor,
   workflowTargetKinds,
-  type TargetCapability,
-  type WorkflowTargetKind
+  type WorkflowTargetKind,
+  type WorkflowTargetOffer
 } from '@rebroid/core/automation/target-capabilities'
 import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs'
 import 'server-only'
@@ -69,40 +69,34 @@ export const assertMayUseKind = (account: ActingAccount, kind: WorkflowTargetKin
   }
 }
 
-const isOffered = (kind: WorkflowTargetKind, need: string): need is TargetCapability =>
-  targetCapabilities[kind].some(capability => capability === need)
+/** The kind of a machine. A connected device is a device that offers less. */
+export const kindOf = (on: WorkflowTargetOffer): WorkflowTargetKind => (on === 'external-device' ? 'device' : on)
 
-/** Whether a machine of this kind has what the command uses. */
-export const runsOnKind = (kind: WorkflowTargetKind, { needs }: Pick<CommandNeeds, 'needs'>) =>
-  needs.every(need => isOffered(kind, need))
-
-/** Whether the account may use what the command needs on this kind. False when the kind lacks it. */
-export const mayRunOnKind = (
-  account: WorkflowAccount,
-  kind: WorkflowTargetKind,
-  { needs }: Pick<CommandNeeds, 'needs'>
-) =>
-  mayUseTargetKind(account, kind) &&
-  needs.every(need => {
-    if (!isOffered(kind, need)) return false
-    if (need === 'exec' && !hasDockerTerminalPrivilege(account, dockerOpenTerminal)) return false
-    const permission = targetCapabilityPermissions[kind][need]
-    return !permission || hasPermission(account.permissions, permission)
-  })
+/** Whether the account may use what the command needs there. False when the machine lacks it. */
+export const mayRunOn = (account: WorkflowAccount, on: WorkflowTargetOffer, { needs }: Pick<CommandNeeds, 'needs'>) =>
+  mayUseTargetKind(account, kindOf(on)) &&
+  offersAll(on, needs) &&
+  permissionsFor(on, needs).every(permission => hasPermission(account.permissions, permission)) &&
+  (!needs.includes('exec') || hasDockerTerminalPrivilege(account, dockerOpenTerminal))
 
 /** Whether the account may use a command that belongs to no workflow yet: on at least one kind that can run it. */
 export const mayRunOnSomeKind = (account: WorkflowAccount, command: Pick<CommandNeeds, 'needs'>) =>
-  workflowTargetKinds.some(kind => mayRunOnKind(account, kind, command))
+  workflowTargetKinds.some(kind => mayRunOn(account, kind, command))
 
-/** Refuses a command that the kind lacks, or that the account may not use there. */
-export const assertMayRunOnKind = (account: WorkflowAccount, kind: WorkflowTargetKind, command: CommandNeeds) => {
-  if (!runsOnKind(kind, command)) {
-    throw new PublicActionError(`Command "${command.uses}" cannot run on ${targetNouns[kind]}.`, { code: 'validation' })
-  }
-  if (!mayRunOnKind(account, kind, command)) {
-    throw new PublicActionError(`You do not have permission to run "${command.uses}" on ${targetNouns[kind]}.`, {
+/** Refuses a command that the machine lacks, or that the account may not use there. */
+export const assertMayRunOn = (account: WorkflowAccount, on: WorkflowTargetOffer, command: CommandNeeds) => {
+  if (mayRunOn(account, on, command)) return
+  if (on === 'external-device') {
+    throw new PublicActionError(`Command "${command.uses}" is unavailable for this external device or account.`, {
       code: 'forbidden',
       status: 403
     })
   }
+  if (!offersAll(on, command.needs)) {
+    throw new PublicActionError(`Command "${command.uses}" cannot run on ${targetNouns[on]}.`, { code: 'validation' })
+  }
+  throw new PublicActionError(`You do not have permission to run "${command.uses}" on ${targetNouns[on]}.`, {
+    code: 'forbidden',
+    status: 403
+  })
 }

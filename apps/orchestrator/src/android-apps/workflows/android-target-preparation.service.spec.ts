@@ -1,3 +1,4 @@
+import { needsOf } from '../../automations/testing/command-registry';
 import { ConflictException, Logger } from '@nestjs/common';
 import type { DeviceTarget } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
@@ -79,6 +80,7 @@ const prepare = (
   };
   return service.prepareTarget({
     ...run,
+    needsOf,
     runId: 'run-1',
     target: workflowTargetOf('device-1', options) as DeviceTarget,
     authorization: targetAuthorizationOf(

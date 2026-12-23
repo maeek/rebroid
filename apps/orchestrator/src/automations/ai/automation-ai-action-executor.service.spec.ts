@@ -14,7 +14,7 @@ type EmittedEvent = {
   data: Record<string, unknown>;
 };
 
-const app = { kind: 'external', id: 'app-1', attachmentId: 'attach-1' };
+const screenOf = (run: string) => ({ identity: () => run });
 
 const screen = (
   snapshotId: string,
@@ -62,11 +62,11 @@ const actDecision = (
 const setup = ({
   executeCommand = jest.fn().mockResolvedValue({ summary: 'ok' }),
   observe = jest.fn().mockResolvedValue(screen('screen-2')),
-  contextApp = app,
+  shownRun = 'run-1',
 }: {
   executeCommand?: jest.Mock;
   observe?: jest.Mock;
-  contextApp?: Record<string, unknown>;
+  shownRun?: string;
 } = {}) => {
   const emitted: EmittedEvent[] = [];
   const events = {
@@ -83,12 +83,12 @@ const setup = ({
     runId: 'run-1',
     ownerUserId: 'user-1',
     stepId: 'step-1',
-    app: contextApp,
+    screen: screenOf(shownRun),
     executeCommand,
     withTarget: jest.fn(),
   } as unknown as AutomationAiHarnessContext;
   const state = new DeviceAgentRunState(
-    createTargetSession(app as never),
+    createTargetSession(screenOf('run-1')),
     screen('screen-1'),
   );
   return { executor, context, state, emitted, executeCommand, observe };
@@ -181,7 +181,7 @@ describe('AutomationAiActionExecutor', () => {
 
     it('throws when the target application changed since the run started', async () => {
       const { executor, context, state, executeCommand } = setup({
-        contextApp: { ...app, attachmentId: 'attach-2' },
+        shownRun: 'run-2',
       });
 
       await expect(

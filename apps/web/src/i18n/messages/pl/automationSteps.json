@@ -81,6 +81,7 @@
     "goBack": "Wróć do wcześniejszego kroku, maksymalnie określoną liczbę razy. Możesz też przeciągnąć od kroku do wcześniejszego."
   },
   "library": {
+    "virtualDevicesOnly": "Tylko na urządzeniach wirtualnych.",
     "addItem": "Dodaj: {step}",
     "dragHint": "Przeciągnij na kanwę albo kliknij, aby dodać po wybranym kroku.",
     "search": "Szukaj kroków",
