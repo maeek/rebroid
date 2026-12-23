@@ -98,6 +98,7 @@ describe('waiting for a container', () => {
   it.each<[WorkloadContainerFailure, string]>([
     ['not-found', 'There is no container with this name.'],
     ['replaced', 'The container was recreated or renamed after it was chosen.'],
+    ['renamed', 'The container was recreated or renamed after it was chosen.'],
     [
       'protected',
       'This container belongs to Rebroid, so workflows cannot use it.',
@@ -112,6 +113,10 @@ describe('waiting for a container', () => {
     const options = { removedWhenOff: true } as const;
     await waiting(['not-found'], { ...options, state: 'shut-off' }).wait;
     await waiting(['replaced'], { ...options, state: 'shut-off' }).wait;
+    // It still exists, so nobody knows that it is off.
+    await expect(
+      waiting(['renamed'], { ...options, state: 'shut-off' }).wait,
+    ).rejects.toThrow('recreated or renamed');
     await expect(waiting(['not-found'], options).wait).rejects.toThrow(
       'There is no container with this name.',
     );

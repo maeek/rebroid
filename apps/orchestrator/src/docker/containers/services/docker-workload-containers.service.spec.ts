@@ -126,7 +126,7 @@ describe('workload containers', () => {
 
       const second = refOf(world.put({ name: 'web' }));
       world.containers.find(({ Id }) => Id === second.id)!.Name = '/web-old';
-      await expect(failure(world.port.read(second))).resolves.toBe('replaced');
+      await expect(failure(world.port.read(second))).resolves.toBe('renamed');
 
       world.containers.length = 0;
       await expect(failure(world.port.read(second))).resolves.toBe('not-found');
@@ -233,7 +233,7 @@ describe('workload containers', () => {
       ],
       [
         'was renamed',
-        'replaced',
+        'renamed',
         () => Object.assign(world.containers[0], { Name: '/old' }),
       ],
       [

@@ -25,6 +25,7 @@ const fixed: Partial<
 > = {
   'not-found': { text: containerFailures.lost, outcome: 'not_found' },
   replaced: { text: containerFailures.replaced, outcome: 'not_found' },
+  renamed: { text: containerFailures.replaced, outcome: 'not_found' },
   protected: {
     text: containerFailures.protected,
     outcome: 'unsupported',

@@ -27,8 +27,10 @@ export type WorkloadContainerListing = Omit<
 
 export type WorkloadContainerFailure =
   | 'not-found'
-  /** Another container has the name by now, or the container has another name. */
+  /** The container is gone and another one has its name. */
   | 'replaced'
+  /** The container is still there, under another name. */
+  | 'renamed'
   /** The container belongs to Rebroid. */
   | 'protected'
   /** Rebroid cannot tell which containers are its own. */

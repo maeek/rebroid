@@ -232,8 +232,8 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
         (await this.byName(ref.name, signal)) ? 'replaced' : 'not-found',
       );
     const facts = factsOfInspect(inspect);
-    if (facts.id !== ref.id || facts.name !== ref.name)
-      throw new WorkloadContainerError('replaced');
+    if (facts.id !== ref.id) throw new WorkloadContainerError('replaced');
+    if (facts.name !== ref.name) throw new WorkloadContainerError('renamed');
     const rebroid = await this.identity(signal);
     const protection = await protectionOf(facts, rebroid, async (reference) => {
       const joined = await this.inspect(reference, signal);
