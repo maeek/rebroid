@@ -6189,7 +6189,7 @@ export interface components {
              * @description What the drafted workflow runs on. Defaults to android.
              * @enum {string}
              */
-            machineType?: "android" | "virtual-machine";
+            machineType?: "android" | "docker" | "virtual-machine";
             /**
              * @example [
              *       "screen.tap",

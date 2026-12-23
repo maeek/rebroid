@@ -4,6 +4,7 @@ import { AutomationEditorPageEntry } from '@/features/automations/pages/automati
 import { NewWorkflowTypeEntry } from '@/features/automations/pages/automation-editor/type-entry'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { allPermissionIds } from '@/shared/permissions/permissions'
 import CreateAutomationRoute from './page'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
@@ -22,8 +23,8 @@ const open = async (on: string[], query: Record<string, string | string[]> = {})
 }
 const both = ['feature.android', 'feature.virtual-machines']
 
-const signIn = (permissions: PermissionMap) =>
-  vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ permissions })
+const signIn = (permissions: PermissionMap, isPlatformAdmin = false) =>
+  vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ permissions, isPlatformAdmin })
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -55,4 +56,26 @@ it('asks nothing of an account that cannot use virtual machines', async () => {
   const editor = { type: AutomationEditorPageEntry, props: { newType: 'android' } }
   expect(await open(both)).toEqual(editor)
   expect(await open(both, { type: 'virtual-machine' })).toEqual(editor)
+})
+
+it('offers containers to administrators while Docker is on, whatever the groups grant', async () => {
+  const all = [...both, 'feature.docker']
+  const everything = Object.fromEntries(allPermissionIds.map(id => [id, true]))
+  signIn(everything)
+  expect(await open(all, { type: 'docker' })).toEqual({
+    type: NewWorkflowTypeEntry,
+    props: { types: ['android', 'virtual-machine'] }
+  })
+  signIn(everything, true)
+  expect(await open(all)).toEqual({
+    type: NewWorkflowTypeEntry,
+    props: { types: ['android', 'docker', 'virtual-machine'] }
+  })
+  const editor = { type: AutomationEditorPageEntry, props: { newType: 'docker' } }
+  expect(await open(all, { type: 'docker' })).toEqual(editor)
+  expect(await open(['feature.docker'])).toEqual(editor)
+  expect(await open(both, { type: 'docker' })).toEqual({
+    type: NewWorkflowTypeEntry,
+    props: { types: ['android', 'virtual-machine'] }
+  })
 })

@@ -29,3 +29,20 @@ it('offers the model exactly the run context keys that validation accepts and a 
     ).not.toThrow();
   }
 });
+
+it('says how to write a command only to a draft for containers', () => {
+  const system = (machineType: 'android' | 'docker' | 'virtual-machine') =>
+    String(
+      buildYamlDraftMessages({
+        prompt: 'Back up.',
+        machineType,
+        commands: [],
+      })[0].content,
+    );
+  expect(system('docker')).toContain('drafts for Docker containers');
+  expect(system('docker')).toContain('type: docker, required: true');
+  expect(system('docker')).toContain('container.exec takes the program');
+  expect(system('docker')).not.toContain('android.adbShell');
+  expect(system('virtual-machine')).not.toContain('container.exec');
+  expect(system('android')).not.toContain('container.exec');
+});

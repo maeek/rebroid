@@ -1,4 +1,3 @@
-import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -96,8 +95,6 @@ const changes = [
 
 beforeEach(() => {
   vi.resetAllMocks()
-  // The type is not offered yet.
-  vi.spyOn(machineTypeTargets, 'docker', 'get').mockReturnValue('container')
   workflowFor('docker', command)
   vi.mocked(client.listCommands, { partial: true, deep: true }).mockResolvedValue([
     { uses: 'container.exec', needs: ['exec'], requiredPermissions: ['automations:run'], administratorOnly: false },
@@ -172,7 +169,7 @@ it('offers the command step to administrators only, and never for a trial on a d
     const user = signIn(account)
     return {
       commands: (await listPermittedAutomationCommands(user)).map(item => item.uses),
-      draft: await listPermittedDraftCommands(user, { machineType: 'docker' as never }),
+      draft: await listPermittedDraftCommands(user, { machineType: 'docker' }),
       trial: (await listStepTrialCommands(user, false)).map(item => item.uses)
     }
   }

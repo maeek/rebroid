@@ -22438,6 +22438,7 @@
             "type": "string",
             "enum": [
               "android",
+              "docker",
               "virtual-machine"
             ],
             "description": "What the drafted workflow runs on. Defaults to android."

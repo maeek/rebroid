@@ -1,3 +1,4 @@
+import { machineTypeTargets, workflowMachineTypes } from '@rebroid/core/automation/machine-types'
 import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH } from '@rebroid/core/automation/yaml-draft'
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
@@ -7,6 +8,7 @@ import {
   assertAutomationPermission,
   listPermittedDraftCommands
 } from '@/server/orchestrator/automations/action-helpers'
+import { assertMayUseKind } from '@/server/orchestrator/automations/target-permissions'
 import { openWorkflowDraft } from '@/server/orchestrator/automations/workflow-draft'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 
@@ -15,7 +17,7 @@ export const dynamic = 'force-dynamic'
 const modelSelection = z.string().max(200).optional()
 const draftInput = z.object({
   prompt: z.string().trim().min(1).max(AUTOMATION_DRAFT_PROMPT_MAX_LENGTH),
-  machineType: z.enum(['android', 'virtual-machine']).default('android'),
+  machineType: z.enum(workflowMachineTypes).default('android'),
   providerId: modelSelection,
   modelId: modelSelection,
   visionProviderId: modelSelection,
@@ -36,6 +38,7 @@ export const POST = (request: NextRequest) =>
       tooLargeMessage: 'The workflow draft request is too large.',
       invalidMessage: `Enter a prompt of up to ${AUTOMATION_DRAFT_PROMPT_MAX_LENGTH} characters and valid settings.`
     })
+    assertMayUseKind(user, machineTypeTargets[input.machineType])
     const body = await openWorkflowDraft(
       user.ownerUserId,
       { ...input, allowedTools: await listPermittedDraftCommands(user, { machineType: input.machineType }) },

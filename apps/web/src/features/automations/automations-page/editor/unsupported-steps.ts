@@ -17,7 +17,7 @@ export const unsupportedStepsFor = (
   const unsupported = new Set(commands.filter(({ needs }) => !worksOnType(type, needs)).map(({ uses }) => uses))
   const kind = machineTypeTargets[type]
   const isUnsupported = (uses: string, step: AutomationStepForm) =>
-    unsupported.has(uses) || (kind !== null && waitsInVain(kind, { uses, with: parseStepInput(step) }))
+    unsupported.has(uses) || waitsInVain(kind, { uses, with: parseStepInput(step) })
   const found = new Set<string>()
   visitStepScopes(steps, step => {
     if (step.kind === 'action' && isUnsupported(step.uses, step)) found.add(step.uses)

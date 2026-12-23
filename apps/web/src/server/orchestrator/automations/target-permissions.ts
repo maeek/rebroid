@@ -24,12 +24,8 @@ const targetNouns: Record<WorkflowTargetKind, string> = {
   container: 'a container'
 }
 
-/** The kind of target a workflow runs on. Refuses a type that this release cannot run. */
-export const targetKindOf = (definition: AutomationDefinition): WorkflowTargetKind => {
-  const kind = machineTypeTargets[machineTypeOf(definition)]
-  if (!kind) throw new PublicActionError('This type of workflow is not available.', { code: 'validation' })
-  return kind
-}
+/** The kind of target a workflow runs on. */
+export const targetKindOf = (definition: AutomationDefinition) => machineTypeTargets[machineTypeOf(definition)]
 
 /** Refuses a workflow that is for another type of machine. */
 export const assertWorkflowType = (definition: AutomationDefinition, kind: WorkflowTargetKind) => {

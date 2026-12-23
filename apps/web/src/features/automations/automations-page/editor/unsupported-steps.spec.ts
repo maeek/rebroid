@@ -6,7 +6,9 @@ import type { AutomationCommand } from '@/shared/contracts/automation'
 const commands = [
   { uses: 'machine.start', needs: ['start'] },
   { uses: 'android.tap', needs: ['android'] },
-  { uses: 'debug.log', needs: [] }
+  { uses: 'debug.log', needs: [] },
+  { uses: 'machine.waitForState', needs: ['state'] },
+  { uses: 'container.exec', needs: ['exec'] }
 ] as unknown as AutomationCommand[]
 
 it('names each step that does not work on the type once, in branches too', () => {
@@ -26,4 +28,14 @@ it('names a step whose own settings are not valid yet, and none that the account
     'machine.start'
   ])
   expect(unsupportedStepsFor('android', [defaultStep('machine.forceOff')], commands)).toEqual([])
+})
+
+it('names a wait for a state that the type never reaches, and a command where none can run', () => {
+  const awaiting = (state: string) => ({ ...defaultStep('machine.waitForState'), withJson: JSON.stringify({ state }) })
+  const steps = [awaiting('healthy'), defaultStep('container.exec')]
+  expect(unsupportedStepsFor('docker', steps, commands)).toEqual([])
+  expect(unsupportedStepsFor('virtual-machine', steps, commands)).toEqual(['machine.waitForState', 'container.exec'])
+  expect(unsupportedStepsFor('docker', [awaiting('guest-agent'), awaiting('running')], commands)).toEqual([
+    'machine.waitForState'
+  ])
 })

@@ -49,7 +49,7 @@ One zod schema in `C/automation/targets.ts`, used by the orchestrator for valida
 ```ts
 { kind: 'device', id }                        // the Android module says managed or external
 { kind: 'virtual-machine', hostId, uuid }     // uuid in lower case
-{ kind: 'container', name }                   // step 11
+{ kind: 'container', name, id? }              // a run also sends the id it was picked with
 ```
 
 `device` is the glossary word for managed and external Android. The options of a kind stay in its branch: profile, start policy and attachment belong to `device` only.
@@ -96,7 +96,7 @@ What the engine hands to a provider, and what a provider must do:
 
 | Capability | What it is | Managed Android | External Android | Virtual machine | Docker container | Workspace (later) |
 | --- | --- | --- | --- | --- | --- | --- |
-| `state` | wait for a state | – (1) | – | yes | yes | yes |
+| `state` | wait for a state, on a container also for its health check | – (1) | – | yes | yes | yes |
 | `start`, `stop`, `restart` | power | – (1) | – | yes | yes | yes |
 | `snapshots` | create, revert | – | – | yes | – | – |
 | `screen` | take a picture | yes | yes | yes | – | yes |
@@ -104,7 +104,7 @@ What the engine hands to a provider, and what a provider must do:
 | `text` | type text | yes | yes | yes | – | yes |
 | `desktop-input` | right and double click, wheel, key combinations, typing a secret by keys | – | – | yes | – | yes |
 | `clipboard` | read, write | yes | yes | yes (2) | – | yes |
-| `shell` | run a command | yes (ADB) | – | – (3) | yes | yes |
+| `shell`, on containers `exec` | run a command | yes (ADB) | – | – (3) | yes | yes |
 | `files` | push, pull, list | yes | – | – (3) | later | later |
 | `network` | policy, egress route | yes | – | – | – | later |
 | `android` | keys, launch app, panels | yes | yes | – | – | – |
@@ -279,7 +279,13 @@ Every step lands alone, leaves the app working and brings its tests, both langua
 
 **10. AI on a VM** (large, after 8). As above. The AI agent tab on the VM page comes with it.
 
-**11. Docker containers for administrators** (medium, after 5 and 2). `machine.start`, `machine.shutdown`, `machine.restart`, `machine.waitForState` and `container.exec`. Bound to container id and start time during a run, chosen by name, because a recreated container gets a new id. Device containers and Rebroid's own are refused. Needs `feature.docker`.
+**11. Docker containers for administrators** (medium, after 5 and 2; built). `machine.start`, `machine.shutdown`, `machine.restart`, `machine.waitForState` and `container.exec`. Chosen by name, because a recreated container gets a new id. Device containers and Rebroid's own are refused, with every other container of its Compose project. Needs `feature.docker`. What differs from the first plan:
+- A run is bound to the container's id only, not to its start time, because its own steps restart it.
+- `machine.forceOff` and the state `healthy` were added.
+- A command is a list of arguments without a shell. The editor makes the list from one line. The run saves the newest 16 KiB of each output, and the exit code decides whether the step succeeded.
+- Commands are refused in containers with access to the host or to Rebroid's data. The power steps work on them.
+- Being an administrator is checked before each step and after a command. API tokens cannot create, change or run these workflows.
+- Webhooks, shortcuts and the public API stay with step 3.
 
 **12. Snapshots as steps** (small, after 1). `machine.createSnapshot` and `machine.revertSnapshot`, through the existing service with its claims and hardware rules.
 

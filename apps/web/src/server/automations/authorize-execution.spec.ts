@@ -1,5 +1,4 @@
-import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { userService } from '@/server/auth/user'
 import { orchestratorAppCatalogClient as apps } from '@/server/orchestrator/applications/catalog-client'
 import {
@@ -368,7 +367,7 @@ describe('execution authorization', () => {
       await expect(checking(user, 'virtual-machine', 'machine.waitForState')).resolves.toBeUndefined()
       await expect(checking(user, 'android', 'android.key')).resolves.toBeUndefined()
       await expect(checking(user, 'android', 'machine.waitForState')).rejects.toThrow('cannot run on a device')
-      await expect(checking(user, 'docker', 'debug.log')).rejects.toMatchObject({ code: 'validation' })
+      await expect(checking(user, 'docker', 'debug.log')).rejects.toMatchObject({ code: 'forbidden' })
     })
     it('refuses a workflow for virtual machines on every device, whatever its steps are', async () => {
       const user = withPermissions('virtual-machines:view')
@@ -400,9 +399,6 @@ describe('execution authorization', () => {
     const command = { id: 'dump', uses: 'container.exec', with: { command: ['id'] } }
 
     beforeEach(() => {
-      // The type is not offered yet.
-      const offered = vi.spyOn(machineTypeTargets, 'docker', 'get').mockReturnValue('container')
-      onTestFinished(() => offered.mockRestore())
       vi.mocked(workflows.listCommands).mockResolvedValue([
         { uses: 'container.exec', requiredPermissions: ['automations:run'], needs: ['exec'] },
         { uses: 'android.key', requiredPermissions: [], needs: ['android'] }

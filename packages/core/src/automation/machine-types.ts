@@ -11,26 +11,22 @@ export const workflowMachineTypes = [
 
 export type WorkflowMachineType = (typeof workflowMachineTypes)[number];
 
-/** The kind of target each type runs on. Null: not available yet. */
+/** The kind of target each type runs on. */
 export const machineTypeTargets: Readonly<
-  Record<WorkflowMachineType, WorkflowTargetKind | null>
+  Record<WorkflowMachineType, WorkflowTargetKind>
 > = {
   android: "device",
-  docker: null,
+  docker: "container",
   "virtual-machine": "virtual-machine",
 };
-
-export const availableMachineTypes = workflowMachineTypes.filter(
-  (type) => machineTypeTargets[type] !== null,
-);
 
 /** Whether a command with these needs works on a type. */
 export const worksOnType = (
   type: WorkflowMachineType,
   needs: readonly string[],
 ) => {
-  const kind = machineTypeTargets[type];
-  const offers: readonly string[] = kind ? targetCapabilities[kind] : [];
+  const offers: readonly string[] =
+    targetCapabilities[machineTypeTargets[type]];
   return needs.every((need) => offers.includes(need));
 };
 

@@ -10,8 +10,8 @@ import type {
   WorkflowMachineInput,
 } from '@rebroid/core/automation/definition';
 import {
-  availableMachineTypes,
   isWorkflowMachineType,
+  workflowMachineTypes,
   type WorkflowMachineType,
 } from '@rebroid/core/automation/machine-types';
 import {
@@ -24,8 +24,6 @@ import {
 } from '@rebroid/core/automation/workflow-inputs';
 import { isRecord } from '../../common/object-record';
 import type { Automation } from '../entities/automation.entity';
-
-const typeChoice = availableMachineTypes.join(' or ');
 
 const tooManyInputs = () =>
   new BadRequestException('Declare at most 32 workflow inputs.');
@@ -43,10 +41,6 @@ const machineInputDeclaration = (
   type: WorkflowMachineType,
   entry: Record<string, unknown>,
 ): WorkflowMachineInput => {
-  if (!availableMachineTypes.includes(type))
-    throw new BadRequestException(
-      `Workflows on Docker containers are not available in this version. Use the type ${typeChoice}.`,
-    );
   if (entry.default !== undefined || (entry.required ?? true) !== true)
     throw new BadRequestException(
       `The machine input "${key}" is always required and has no default.`,
@@ -96,7 +90,7 @@ export function workflowInputDeclarations(
   const [machine, another] = machineInputs(declared);
   if (!machine)
     throw new BadRequestException(
-      `This workflow does not say what it runs on. Add an input with the key "machine" and the type ${typeChoice}.`,
+      `This workflow does not say what it runs on. Add an input with the key "machine" and one of the types ${workflowMachineTypes.join(', ')}.`,
     );
   if (another)
     throw new BadRequestException(

@@ -189,6 +189,31 @@ describe('automation YAML completions', () => {
     expect(labels('nothing', 'uses: ')).toEqual(available.map(({ uses }) => uses))
   })
 
+  it('suggests the states that the declared type can reach', () => {
+    const wait: AutomationCommand = {
+      ...commands[0],
+      uses: 'machine.waitForState',
+      needs: ['state'],
+      inputSchema: {
+        type: 'object',
+        properties: { state: { type: 'string', enum: ['running', 'shut-off', 'guest-agent', 'healthy'] } }
+      }
+    }
+    const states = (type: string) => {
+      const value = `spec:
+  inputs:
+    - { key: machine, type: ${type}, required: true }
+  steps:
+    - uses: machine.waitForState
+      with:
+        state: `
+      return complete(value, 7, value.split('\n')[6].length + 1, [wait]).map(({ label }) => label)
+    }
+    expect(states('docker')).toEqual(['running', 'shut-off', 'healthy'])
+    expect(states('virtual-machine')).toEqual(['running', 'shut-off', 'guest-agent'])
+    expect(states('nothing')).toHaveLength(4)
+  })
+
   it('suggests every step while text in an older format has a broken alias', () => {
     const value = 'apiVersion: rebroid.io/automation/v2\nmetadata: { name: *bold* }\nspec:\n  steps:\n    - uses: '
     expect(complete(value, 5, value.split('\n')[4].length + 1, commands)).toHaveLength(commands.length)

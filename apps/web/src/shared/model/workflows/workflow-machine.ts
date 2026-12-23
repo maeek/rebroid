@@ -108,15 +108,10 @@ export const workflowMachineKinds: Record<
   'virtual-machine': { feature: 'feature.virtual-machines', type: 'virtual-machine' }
 }
 
-const mayUseType = (account: WorkflowAccount, type: WorkflowMachineType) => {
-  const kind = machineTypeTargets[type]
-  return kind !== null && mayUseTargetKind(account, kind)
-}
-
 /** The types an account can give a workflow: with a kind of machine that is on and that it may use. Android when none is. */
 export const availableTypes = (account: WorkflowAccount, enabled: FeatureCheck): WorkflowMachineType[] => {
   const types = Object.values(workflowMachineKinds)
-    .filter(({ feature, type }) => enabled(feature) && mayUseType(account, type))
+    .filter(({ feature, type }) => enabled(feature) && mayUseTargetKind(account, machineTypeTargets[type]))
     .map(({ type }) => type)
   return types.length ? [...new Set(types)] : ['android']
 }

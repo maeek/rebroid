@@ -479,15 +479,11 @@ describe('AutomationDefinitionNormalizerService', () => {
     it.each([
       [
         [],
-        'This workflow does not say what it runs on. Add an input with the key "machine" and the type android or virtual-machine.',
+        'This workflow does not say what it runs on. Add an input with the key "machine" and one of the types android, docker, virtual-machine.',
       ],
       [
         [machine, { key: 'phone', type: 'android' }],
         'A workflow runs on one machine. Remove the input "phone".',
-      ],
-      [
-        [{ key: 'machine', type: 'docker', required: true }],
-        'Workflows on Docker containers are not available in this version. Use the type android or virtual-machine.',
       ],
       [
         [{ ...machine, required: false }],

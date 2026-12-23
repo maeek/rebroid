@@ -36,6 +36,10 @@ The operating system inside a **Virtual machine** or a **Runtime**.
 **Machine record**:
 Rebroid's own data about a **Virtual machine**, keyed by host and libvirt UUID: owner, display name, icon, tags, note and console settings. A VM appears on the Machines page once its record has an **Owner**. Removing a host keeps its records for the grace period and makes those machines administrator-only. A host added again is a new host.
 
+**Workload container**:
+A Docker container that does not belong to Rebroid. Its own services, sidecars and workers, the containers of managed devices and the rest of its Compose project are not workload containers.
+_Avoid_: Platform container, user container
+
 **Container workspace**:
 A Docker container with a desktop or an app that Rebroid streams to the browser. Planned as another kind of **Machine** (ADR-0009); nothing is built yet.
 _Avoid_: Workspace (alone), Kasm workspace, container device
@@ -80,11 +84,11 @@ One user's permission to open the **Console** of one **Virtual machine** in its 
 _Avoid_: Connection, terminal session
 
 **Workflow target**:
-What a workflow run works on: a **Device** or a **Virtual machine**. Later kinds are planned (ADR-0011).
+What a workflow run works on: a **Device**, a **Virtual machine** or a **Workload container**. Later kinds are planned (ADR-0011).
 _Avoid_: Target device (when other kinds count too)
 
 **Machine type**:
-What kind of machine a workflow is for: Android, Docker or virtual machine. Declared in the workflow as a required input. Docker is not offered yet. Android covers managed and external devices. The machine itself is the **Workflow target**, picked for each run.
+What kind of machine a workflow is for: Android, Docker or virtual machine. Declared in the workflow as a required input. Docker is for administrators. Android covers managed and external devices. The machine itself is the **Workflow target**, picked for each run.
 _Avoid_: Target kind (that is the technical name in requests), platform
 
 **Target capability**:

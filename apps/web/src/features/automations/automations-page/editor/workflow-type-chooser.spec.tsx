@@ -15,10 +15,15 @@ vi.mock('next/navigation', () => ({
 }))
 
 it('links each type to the editor for it', () => {
-  render(<WorkflowTypeChooser types={['android', 'virtual-machine']} />, { wrapper: withIntl('en') })
+  render(<WorkflowTypeChooser types={['android', 'docker', 'virtual-machine']} />, { wrapper: withIntl('en') })
   expect(
-    screen.getAllByRole('link', { name: /^(Android|Virtual machine)$/ }).map(link => link.getAttribute('href'))
-  ).toEqual(['/automations/workflows/new?type=android', '/automations/workflows/new?type=virtual-machine'])
+    screen.getAllByRole('link', { name: /^(Android|Docker|Virtual machine)$/ }).map(link => link.getAttribute('href'))
+  ).toEqual([
+    '/automations/workflows/new?type=android',
+    '/automations/workflows/new?type=docker',
+    '/automations/workflows/new?type=virtual-machine'
+  ])
+  expect(screen.getByText('Runs on Docker containers of this server. Only administrators can use it.')).toBeVisible()
   expect(screen.getByText('You pick the machine for each run and schedule.')).toBeVisible()
 })
 

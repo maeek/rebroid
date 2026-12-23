@@ -33,6 +33,17 @@ const androidGuidance = [
   'If a package name is unknown, do not guess it; draft discovery or checks using available package/text/vision commands instead.',
 ];
 
+/** Without it a model writes a shell line, which the container takes for the name of a program. */
+const containerGuidance = [
+  'container.exec takes the program and its arguments as a list, for example command: [pg_dump, -U, postgres, shop]. No shell is added: variables, pipes, redirects and wildcards only work when the list starts a shell, for example [sh, -c, "ls /data | wc -l"].',
+  'Do not write passwords or other secrets into a command, and do not guess container names. The container is chosen when the workflow runs.',
+];
+
+const guidance: Partial<Record<WorkflowMachineType, string[]>> = {
+  android: androidGuidance,
+  docker: containerGuidance,
+};
+
 export const buildYamlDraftMessages = ({
   prompt,
   machineType,
@@ -55,7 +66,7 @@ export const buildYamlDraftMessages = ({
       `Use apiVersion ${AUTOMATION_API_VERSION} and kind ${AUTOMATION_KIND}.`,
       `Declare exactly this input first in spec.inputs: {key: machine, type: ${machineType}, required: true}. It names the kind of machine; never use it as a value.`,
       'Use concrete available command steps and control steps; do not use ai.run.',
-      ...(machineType === 'android' ? androidGuidance : []),
+      ...(guidance[machineType] ?? []),
       'Every action step must use one of the available command uses and satisfy its input schema.',
       'Control steps are available as type: condition, type: switch, type: repeat, and type: ref (jump back to an earlier step or enclosing block by target, at most maxJumps times, then continue).',
       'Condition expressions use groups[].conditions[] with value refs: {source: literal, value}, {source: runContext, key}, or {source: stepOutput, stepId, outputKey}.',

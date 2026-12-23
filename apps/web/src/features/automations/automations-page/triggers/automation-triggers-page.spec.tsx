@@ -568,6 +568,67 @@ describe('Triggers editor workflow', () => {
     })
   })
 
+  describe('on containers', () => {
+    const onContainers = { ...previewWorkflowOption, machineInputs: [{ key: 'machine', type: 'docker' as const }] }
+    const container = { kind: 'container' as const, id: 'db', containerId: 'c1', name: 'db' }
+    const nightly: AutomationTrigger = {
+      ...previewTrigger,
+      targetDeviceId: 'db',
+      target: { kind: 'container', name: 'db' },
+      profileMode: null,
+      profileName: null,
+      triggerConfig: { cronExpression: '0 9 * * *' }
+    }
+    const page = (props: Partial<Parameters<typeof AutomationTriggersPage>[0]>) => (
+      <AutomationTriggersPage
+        machines={[container]}
+        targetApps={[]}
+        hostedMachines={[{ ...container, description: 'postgres:18' }]}
+        initialAutomations={[onContainers]}
+        triggersPage={{
+          items: [nightly],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+          facets: { tags: [], targetDeviceIds: [] }
+        }}
+        gridQuery={{}}
+        {...props}
+      />
+    )
+    const openForm = async (name: string, title: string) => {
+      fireEvent.click(screen.getByRole('button', { name }))
+      return within(await screen.findByRole('dialog', { name: title }))
+    }
+
+    it('names the container, not the one that has the name today, and takes nothing of a device', async () => {
+      vi.mocked(createAutomationTriggerAction).mockResolvedValue(actionOk(nightly))
+      render(page({}))
+      const dialog = await openForm('New schedule', 'New schedule')
+      const field = dialog.getByRole('combobox', { name: /^Machine/ })
+      fireEvent.click(field)
+      fireEvent.click(await screen.findByRole('option', { name: /^db/ }))
+      expect(field).toHaveAccessibleDescription('The schedule uses the container that has this name when it runs.')
+      expect(dialog.queryByRole('combobox', { name: 'Profile' })).toBeNull()
+      fireEvent.click(dialog.getByRole('button', { name: 'Create schedule' }))
+      await waitFor(() => expect(createAutomationTriggerAction).toHaveBeenCalledOnce())
+      const [created] = vi.mocked(createAutomationTriggerAction).mock.calls[0]
+      expect(created).toMatchObject({ target: { kind: 'container', name: 'db' } })
+      expect(created).not.toHaveProperty('target.id')
+    })
+
+    it('keeps a stored name that no container has now', async () => {
+      render(page({ machines: [], hostedMachines: [] }))
+      const dialog = await openForm('Morning inventory', 'Edit schedule')
+      const field = dialog.getByRole('combobox', { name: /^Machine/ })
+      expect(field).toHaveValue('db')
+      expect(field).toHaveAccessibleDescription(
+        'No available container has this name now. The schedule uses the container that has this name when it runs.'
+      )
+      expect(dialog.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+    })
+  })
+
   it.each([true, false])('repairs obsolete overrides with current text inputs present: %s', async hasTextInput => {
     const trigger = {
       ...previewTrigger,

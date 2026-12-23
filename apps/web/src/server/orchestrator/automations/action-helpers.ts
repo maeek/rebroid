@@ -206,7 +206,6 @@ export const listPermittedDraftCommands = async (
     .filter(
       command =>
         command.uses !== 'ai.run' &&
-        kind !== null &&
         mayRunOnKind(user, kind, command) &&
         (!external || allowsExternalCommand(user, command.uses))
     )

@@ -99,13 +99,17 @@ Reviewers with the relevant permissions can inspect every APK, delete unused fil
 
 ![Visual editor showing a workflow’s step sequence and the settings for one step](images/workflow-editor.webp)
 
-1. Open **Workflows → New workflow** and choose what it runs on: Android or a virtual machine. With only one of them turned on and available to your account, the editor opens at once.
+1. Open **Workflows → New workflow** and choose what it runs on: Android, Docker or a virtual machine. With only one of them turned on and available to your account, the editor opens at once.
 2. In **Visual editor**, pick steps from the step library, or search it. The library shows the steps that work on the workflow's type. Select a step to configure it; drag to reorder. Switch to **YAML** to edit the same workflow as text.
 3. Choose **Test draft** (or **Run…** when everything is saved) and pick a machine. The run uses your unsaved changes without saving them, and the editor stays open. On a desktop, a virtual device opens in the mini player.
 
 The canvas follows the run as it goes. **Run history** lists earlier runs with their step results, OCR previews and errors.
 
 **On a virtual machine.** The **Power** steps start, shut down, force off or restart a virtual machine and wait until it reaches a state. The editor's header shows the type of machine. To change it, select **Start** and then the machine under **Workflow inputs**. All steps must work on the new type. A schedule then needs a machine of the new type before it runs again, and webhook listeners stop running a workflow that is no longer for Android. The dialog says how many of each. A workflow uses only machines of its own owner, so an administrator first [gives a machine without an owner one](#virtual-machines). You can also [schedule it](#schedules). Webhooks, shortcuts and the public API run workflows on devices only.
+
+**On a Docker container.** Administrators can make workflows for Docker containers. The **Power** steps start, stop, restart or force off a container and wait until it runs, is off or passes its health check. **Run command in container** runs a program with its arguments and saves its exit code and output in the run, up to the newest 16 KiB of each output. The step fails when the exit code is not 0. No shell is added, so a line with variables or pipes has to start one, for example `sh -c 'ls /data | wc -l'`. When the time limit passes or you stop the run, Rebroid stops waiting, but the command may go on in the container.
+
+A run stays with the container it was started for. A schedule uses the container that has the chosen name at that time, so it goes on after Compose recreates it. Rebroid's own containers, and all others in its Compose project, are not offered. Commands are refused in containers with access to the host, such as privileged ones or those with the engine's socket or a host folder.
 
 **On a device.** A device's **Workflows** tab has three views:
 
@@ -129,9 +133,9 @@ The canvas follows the run as it goes. **Run history** lists earlier runs with t
 
 Open **Schedules → New schedule**, or **More workflow actions → Schedule workflow…** from a workflow, and pick the workflow, the machine and the time. The form offers your own machines of the workflow's type. A workflow can have many schedules on different machines.
 
-On a device, **Start app if needed** starts a stopped virtual device before the run. External devices must be connected and verified when the run starts, unless you [let workflows connect them](#external-android-devices). A virtual machine is started by a **Start machine** step in the workflow.
+On a device, **Start app if needed** starts a stopped virtual device before the run. External devices must be connected and verified when the run starts, unless you [let workflows connect them](#external-android-devices). A virtual machine or a container is started by a **Start machine** step in the workflow.
 
-When a schedule cannot run at its time, for example because the machine is busy, was deleted or its host is not connected, that run is skipped and not repeated. **Last run** says why. You can still edit, pause and delete the schedule.
+When a schedule cannot run at its time, for example because the machine is busy, was deleted, its host is not connected or the container engine does not answer, that run is skipped and not repeated. **Last run** says why. You can still edit, pause and delete the schedule.
 
 ### Incoming webhooks
 

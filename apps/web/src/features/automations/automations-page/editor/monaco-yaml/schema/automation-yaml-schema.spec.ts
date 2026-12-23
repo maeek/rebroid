@@ -63,7 +63,7 @@ describe('automation YAML schema', () => {
     )
   })
 
-  it('declares format v3 with its machine types, and does not suggest the one that is not available', () => {
+  it('declares format v3 with its machine types', () => {
     type InputSchema = { properties: { type: unknown }; allOf: unknown[] }
     const { properties } = buildAutomationYamlSchema(commands) as unknown as {
       properties: {
@@ -80,7 +80,7 @@ describe('automation YAML schema', () => {
     expect(properties.spec.required).toContain('inputs')
     expect(inputs.maxItems).toBe(33)
     expect(inputs.items.properties.type).toEqual({
-      anyOf: [{ enum: ['text', 'secret', 'android', 'virtual-machine'] }, { enum: ['docker'], doNotSuggest: true }]
+      enum: ['text', 'secret', 'android', 'docker', 'virtual-machine']
     })
     expect(inputs.items.allOf).toContainEqual({
       if: { properties: { type: { enum: ['android', 'docker', 'virtual-machine'] } } },

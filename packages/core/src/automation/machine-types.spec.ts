@@ -1,7 +1,6 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 import {
-  availableMachineTypes,
   isWorkflowMachineType,
   machineTypeIssue,
   machineTypeTargets,
@@ -11,11 +10,10 @@ import {
 import { workflowTargetKinds } from "./target-capabilities";
 
 describe("workflow machine types", () => {
-  it("offers every kind of target once, and containers not yet", () => {
-    assert.deepEqual(availableMachineTypes, ["android", "virtual-machine"]);
+  it("has one type for every kind of target", () => {
     assert.deepEqual(
-      availableMachineTypes.map((type) => machineTypeTargets[type]),
-      workflowTargetKinds.filter((kind) => kind !== "container"),
+      workflowMachineTypes.map((type) => machineTypeTargets[type]).sort(),
+      [...workflowTargetKinds].sort(),
     );
   });
 
@@ -38,7 +36,9 @@ describe("workflow machine types", () => {
     for (const type of workflowMachineTypes) assert.ok(worksOnType(type, []));
     assert.equal(worksOnType("android", ["start"]), false);
     assert.equal(worksOnType("virtual-machine", ["android", "start"]), false);
+    assert.ok(worksOnType("docker", ["exec", "restart"]));
     assert.equal(worksOnType("docker", ["android"]), false);
+    assert.equal(worksOnType("virtual-machine", ["exec"]), false);
   });
 
   it("knows its own names only", () => {

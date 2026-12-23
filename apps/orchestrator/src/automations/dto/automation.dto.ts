@@ -1,5 +1,5 @@
 import {
-  availableMachineTypes,
+  workflowMachineTypes,
   type WorkflowMachineType,
 } from '@rebroid/core/automation/machine-types';
 import { AUTOMATION_DRAFT_PROMPT_MAX_LENGTH } from '@rebroid/core/automation/yaml-draft';
@@ -95,11 +95,11 @@ export class DraftAutomationYamlDto extends AutomationAiModelSelectionDto {
   prompt!: string;
 
   @ApiPropertyOptional({
-    enum: availableMachineTypes,
+    enum: workflowMachineTypes,
     description: 'What the drafted workflow runs on. Defaults to android.',
   })
   @IsOptional()
-  @IsIn(availableMachineTypes)
+  @IsIn(workflowMachineTypes)
   machineType?: WorkflowMachineType;
 
   @ApiPropertyOptional({

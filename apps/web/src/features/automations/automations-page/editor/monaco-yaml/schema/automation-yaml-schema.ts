@@ -5,7 +5,7 @@ import {
   AUTOMATION_STEP_TIMEOUT_MAX_MS,
   AUTOMATION_STEP_TIMEOUT_MIN_MS
 } from '@rebroid/core/automation/definition'
-import { availableMachineTypes, workflowMachineTypes } from '@rebroid/core/automation/machine-types'
+import { workflowMachineTypes } from '@rebroid/core/automation/machine-types'
 import {
   conditionOperators,
   retiredRunContextKeys,
@@ -248,13 +248,7 @@ export const buildAutomationYamlSchema = (commands: AutomationCommand[]): JsonSc
               properties: {
                 key: { type: 'string', pattern: workflowInputKeyPattern.source },
                 type: {
-                  anyOf: [
-                    { enum: ['text', 'secret', ...availableMachineTypes] },
-                    {
-                      enum: workflowMachineTypes.filter(type => !availableMachineTypes.includes(type)),
-                      doNotSuggest: true
-                    }
-                  ]
+                  enum: ['text', 'secret', ...workflowMachineTypes]
                 },
                 required: { type: 'boolean' },
                 default: { type: 'string', maxLength: maxWorkflowInputValueLength }

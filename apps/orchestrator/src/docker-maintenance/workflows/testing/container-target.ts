@@ -1,5 +1,4 @@
 import { Logger } from '@nestjs/common';
-import { machineTypeTargets } from '@rebroid/core/automation/machine-types';
 import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
 import type { ContainerActivity } from '../container-activity.service';
 import { openWorkloadContainers } from '../../../docker/testing/workload-containers';
@@ -15,12 +14,6 @@ export const openContainerTarget = async (
   const world = await openWorkloadContainers();
   jest.spyOn(Logger.prototype, 'warn').mockReturnValue();
   jest.spyOn(Logger.prototype, 'error').mockReturnValue();
-  // Docker is offered as a type once web has its screens.
-  jest.replaceProperty(
-    machineTypeTargets as { docker: 'container' | null },
-    'docker',
-    'container',
-  );
   const activity = jest.fn<void, [ContainerActivity]>();
   new ContainerWorkflowTargetProvider(
     targets,

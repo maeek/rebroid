@@ -130,7 +130,7 @@ export const useAutomationAiDraft = ({
       await consumeDraftStream(
         {
           prompt,
-          ...(machineType && machineType !== 'docker' && { machineType }),
+          ...(machineType && { machineType }),
           providerId: selectedAiDraftProvider.id,
           modelId: selectedAiDraftModel.id,
           clarifications: nextClarifications

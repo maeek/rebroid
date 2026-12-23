@@ -2,7 +2,7 @@
 
 Status: accepted on 2026-12-22. It is built in steps. The steps and the decisions that are still open are in the [plan](../research/workflows-any-machine.md). It adds to ADR-0002 and ADR-0003.
 
-A workflow runs on one **Workflow target**: a **Device**, a **Virtual machine**, and later a Docker container or a container workspace. There is one workflow engine. Each kind of target registers a provider with it and says which **Target capabilities** it offers, such as power, screen, pointer, text or shell. Each step says which it needs. A workflow declares the type of machine it is for, and all its steps must work on that type.
+A workflow runs on one **Workflow target**: a **Device**, a **Virtual machine** or a **Workload container**, and later a container workspace. There is one workflow engine. Each kind of target registers a provider with it and says which **Target capabilities** it offers, such as power, screen, pointer, text or shell. Each step says which it needs. A workflow declares the type of machine it is for, and all its steps must work on that type.
 
 ## Why
 
@@ -16,15 +16,15 @@ The idea is already in the code. An external device runs a workflow only when ev
 
 **Capabilities are small ports, not a machine type.** A prepared target holds only the ports its kind has. A command gets only those it declared, and the compiler checks this. Android's own abilities (packages, UI tree, ADB) are capabilities that only Android offers.
 
-**A target is a union by kind.** A device has an id. A virtual machine has a host id and a UUID, stored in two columns. One target has at most one active run, across both columns.
+**A target is a union by kind.** A device has an id. A virtual machine has a host id and a UUID, stored in two columns. A container is named by its name; a run is bound to the id it had when the run was queued. One target has at most one active run, across both columns.
 
-**A definition names a machine type, never a machine.** The type (Android, Docker or virtual machine) is a required input of the workflow. The machine itself is picked for each run, schedule, webhook listener and shortcut, so one workflow can have many of them on different machines. The declared type decides, and the steps are checked against it. There is one such input now; the format can hold more. Docker is part of the format, but refused until a container can be a target. This changes the first version of this decision, in which the steps alone decided. Definitions get this input, a neutral `kind` and neutral step names once, in format v3. Older ones are upgraded to Android when they are read or imported, never rewritten in bulk.
+**A definition names a machine type, never a machine.** The type (Android, Docker or virtual machine) is a required input of the workflow. The machine itself is picked for each run, schedule, webhook listener and shortcut, so one workflow can have many of them on different machines. The declared type decides, and the steps are checked against it. There is one such input now; the format can hold more. Docker containers can be used by administrators only. This changes the first version of this decision, in which the steps alone decided. Definitions get this input, a neutral `kind` and neutral step names once, in format v3. Older ones are upgraded to Android when they are read or imported, never rewritten in bulk.
 
 **Power is a step.** A run does not start a virtual machine by itself. A power step goes through the machine's lifecycle service, with its queue, open-machine limit and activity log. A start reads the owner's limit just before it runs. It is never retried; a lost answer is reported as uncertain.
 
 **Screens of virtual machines go over VNC**, through the console lease. A workspace will offer the same capabilities through its stream process.
 
-**Permissions stay with the kind.** A capability maps to that kind's permission: input on a virtual machine needs console control, not only the right to run workflows. Managed Android devices keep needing only the right to run workflows, so existing schedules go on. A workflow can be saved when the account could run its steps on the declared type; the run checks the real target. The account, the steps and the target are authorized again before each command that touches a virtual machine or an external device.
+**Permissions stay with the kind.** A capability maps to that kind's permission: input on a virtual machine needs console control, not only the right to run workflows. Managed Android devices keep needing only the right to run workflows, so existing schedules go on. Being an administrator is not a permission that a group can grant, so a kind can ask for it. A workflow can be saved when the account could run its steps on the declared type; the run checks the real target. The account, the steps and the target are authorized again before each command that touches a virtual machine or an external device.
 
 **The engine keeps its guarantees.** Runs keep their identity and order through cancellation, replay and restart. A run that a restart interrupts fails and does not resume. An AI action is bound to the latest picture of the same run of the same machine.
 
@@ -44,5 +44,7 @@ The idea is already in the code. An external device runs a workflow only when ev
 - Virtual machines have no UI tree. Finding text there depends on OCR, which is less exact, so those steps have their own names.
 - Nothing is installed in guests. Commands and files inside a virtual machine are not offered.
 - Docker containers have no owner, so only administrators can use them as targets.
+- Rebroid's own containers are never a target. This is checked in the same turn as each change.
+- A command in a container is a list of arguments, and is refused where the container has access to the host.
 - A virtual machine needs an owner before a workflow can use it. Machines that existed before Rebroid have none until somebody sets one.
 - An older Rebroid refuses definitions in format v3, as `docs/compatibility.md` says.
