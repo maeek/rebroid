@@ -94,6 +94,7 @@ Decisions are in `docs/adr/`. The [platform redesign](docs/research/platform-red
 
 - The declared machine type decides where a workflow runs. Upgrade a definition in an older format when it is read or sent, never in bulk, and keep reading every released format.
 - Preserve the identity and ordering of workflow runs and events through cancellation, replay and restart. Reauthorize the account, commands and target before preparation. Bind mutating AI actions to fresh evidence. Raw AI shell access needs its own permission, stays on the read-only command allowlist and is refused in unattended runs.
+- Reach containers from a workflow only through `DOCKER_WORKLOAD_CONTAINERS`, which refuses Rebroid's own at the turn of each change. Only administrators may use them, and that is not a permission a group can grant.
 
 ## Documentation
 
