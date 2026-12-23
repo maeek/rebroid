@@ -1,14 +1,5 @@
 export const EGRESS_GATEWAYS = Symbol('EGRESS_GATEWAYS');
 
-export const egressGatewayStates = [
-  'connected',
-  'reconnecting',
-  'container-stopped',
-  'tunnel-down',
-  'setup-required',
-  'failed',
-] as const;
-
 /**
  * `connected`: the VPN container runs and its adapter is healthy.
  * `reconnecting`: the adapter is starting, or unhealthy for less than 30 s.
@@ -18,7 +9,13 @@ export const egressGatewayStates = [
  * can attach it, such as declaring the egress network in its compose file.
  * `failed`: Rebroid could not set the gateway up; it retries with backoff.
  */
-export type EgressGatewayState = (typeof egressGatewayStates)[number];
+export type EgressGatewayState =
+  | 'connected'
+  | 'reconnecting'
+  | 'container-stopped'
+  | 'tunnel-down'
+  | 'setup-required'
+  | 'failed';
 
 /** How orchestrator messages name each state. */
 export const egressGatewayStateLabels: Record<EgressGatewayState, string> = {
@@ -31,15 +28,11 @@ export const egressGatewayStateLabels: Record<EgressGatewayState, string> = {
 };
 
 /** Why Rebroid cannot attach the egress network to the running VPN container. */
-export const egressGatewayProblemCodes = [
-  /** The VPN's routes cover every subnet: Docker refuses any new interface while the tunnel is up. */
-  'route-conflict',
-  /** Rebroid could not put back the tunnel routes it moved aside to attach the network; restart the container. */
-  'routes-not-restored',
-] as const;
-
 export type EgressGatewayProblemCode =
-  (typeof egressGatewayProblemCodes)[number];
+  /** The VPN's routes cover every subnet: Docker refuses any new interface while the tunnel is up. */
+  | 'route-conflict'
+  /** Rebroid could not put back the tunnel routes it moved aside to attach the network; restart the container. */
+  | 'routes-not-restored';
 
 export interface EgressGatewayView {
   id: string;

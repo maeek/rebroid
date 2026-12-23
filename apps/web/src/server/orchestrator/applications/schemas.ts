@@ -1,5 +1,5 @@
+import { egressGatewayStateSchema } from '@rebroid/core/contracts/shared-answers'
 import { z } from 'zod'
-import { egressGatewayStateSchema } from '../egress-gateways/schemas'
 import { contractObject, jsonObject } from '../response-schema'
 import type { ApkChoice, ApkLibraryEntry, ApkLibraryMutationResult } from '@/shared/contracts/apk-library'
 import type {

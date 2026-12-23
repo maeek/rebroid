@@ -1,5 +1,3 @@
-import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, request, requestVoid } from '../request'
 import {
   egressGatewayAttachPlanSchema,
   egressGatewayAttachResultSchema,
@@ -7,7 +5,9 @@ import {
   egressGatewayExitIpTestSchema,
   egressGatewayListSchema,
   egressGatewaySchema
-} from './schemas'
+} from '@rebroid/core/contracts/egress-gateways'
+import { encodePathSegment } from '../path-segment'
+import { emptyRequest, jsonRequest, request, requestVoid } from '../request'
 import type {
   AttachEgressGatewayInput,
   CreateEgressGatewayInput,

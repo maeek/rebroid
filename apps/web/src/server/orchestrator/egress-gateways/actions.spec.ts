@@ -18,7 +18,7 @@ import {
   updateEgressGatewayAction
 } from './actions'
 import { orchestratorEgressGatewaysClient } from './client'
-import type { EgressGateway } from '@/shared/contracts/egress-gateways'
+import type { EgressGateway, UpdateEgressGatewayInput } from '@/shared/contracts/egress-gateways'
 
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: vi.fn(() => Promise.resolve('request-1')) }))
 vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn() }))
@@ -97,8 +97,27 @@ describe('egress gateway actions', () => {
 
   it('rejects a blank name before calling the orchestrator', async () => {
     const result = await createEgressGatewayAction({ name: '  ', containerName: 'gluetun' })
-    expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'validation', fieldErrors: { name: ['Enter a name of up to 64 characters.'] } }
+    })
     expect(client.create).not.toHaveBeenCalled()
+  })
+
+  it('names the container field when its value is not a container name', async () => {
+    const result = await createEgressGatewayAction({ name: 'VPN', containerName: '/gluetun' })
+    expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
+    expect(!result.ok && Object.keys(result.error.fieldErrors ?? {})).toEqual(['containerName'])
+    expect(client.create).not.toHaveBeenCalled()
+  })
+
+  it('refuses a change of nothing and null for an optional setting', async () => {
+    for (const request of [{}, { keepAttached: null }] as UpdateEgressGatewayInput[])
+      expect(await updateEgressGatewayAction('gw-1', request)).toMatchObject({
+        ok: false,
+        error: { code: 'validation' }
+      })
+    expect(client.update).not.toHaveBeenCalled()
   })
 
   it('refuses non-administrators without calling the orchestrator', async () => {

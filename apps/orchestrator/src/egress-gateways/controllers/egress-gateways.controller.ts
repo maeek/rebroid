@@ -19,23 +19,33 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import {
+  attachEgressGatewaySchema,
+  createEgressGatewaySchema,
+  egressGatewayAttachPlanSchema,
+  egressGatewayAttachResultSchema,
+  egressGatewayCandidatesSchema,
+  egressGatewayExitIpTestSchema,
+  egressGatewayListSchema,
+  egressGatewaySchema,
+  rebuildEgressGatewaySchema,
+  updateEgressGatewaySchema,
+  type AttachEgressGateway,
+  type CreateEgressGateway,
+  type EgressGateway,
+  type EgressGatewayAttachPlan,
+  type EgressGatewayAttachResult,
+  type EgressGatewayCandidates,
+  type EgressGatewayExitIpTest,
+  type EgressGatewayList,
+  type RebuildEgressGateway,
+  type UpdateEgressGateway,
+} from '@rebroid/core/contracts/egress-gateways';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import {
   EGRESS_GATEWAYS,
   type EgressGatewaysPort,
 } from '../contracts/egress-gateways.port';
-import {
-  AttachEgressGatewayDto,
-  CreateEgressGatewayDto,
-  EgressGatewayAttachPlanDto,
-  EgressGatewayAttachResultDto,
-  EgressGatewayCandidatesDto,
-  EgressGatewayDto,
-  EgressGatewayExitIpTestDto,
-  EgressGatewayListDto,
-  RebuildEgressGatewayDto,
-  UpdateEgressGatewayDto,
-} from '../dto/egress-gateway.dto';
 
 /** Platform-admin only; web authorizes the caller. */
 @ApiTags('egress-gateways')
@@ -49,8 +59,8 @@ export class EgressGatewaysController {
   @ApiOperation({
     summary: 'List egress gateways with their state and device counts.',
   })
-  @ApiOkResponse({ type: EgressGatewayListDto })
-  list(): Promise<EgressGatewayListDto> {
+  @ApiOkResponse({ standardSchema: egressGatewayListSchema })
+  list(): Promise<EgressGatewayList> {
     return this.gateways.list();
   }
 
@@ -60,8 +70,8 @@ export class EgressGatewaysController {
     summary:
       'List running containers that can become egress gateways, excluding Rebroid containers and containers already used.',
   })
-  @ApiOkResponse({ type: EgressGatewayCandidatesDto })
-  async candidates(): Promise<EgressGatewayCandidatesDto> {
+  @ApiOkResponse({ standardSchema: egressGatewayCandidatesSchema })
+  async candidates(): Promise<EgressGatewayCandidates> {
     return { containers: await this.gateways.listCandidates() };
   }
 
@@ -71,14 +81,16 @@ export class EgressGatewaysController {
     summary:
       'Register a running container as an egress gateway: attach it to a new egress network and start its adapter.',
   })
-  @ApiCreatedResponse({ type: EgressGatewayDto })
+  @ApiCreatedResponse({ standardSchema: egressGatewaySchema })
   @ApiConflictResponse({
     description: 'The name or container is already used.',
   })
   @ApiServiceUnavailableResponse({
     description: 'Egress gateways are unavailable on this host.',
   })
-  create(@Body() dto: CreateEgressGatewayDto): Promise<EgressGatewayDto> {
+  create(
+    @Body({ schema: createEgressGatewaySchema }) dto: CreateEgressGateway,
+  ): Promise<EgressGateway> {
     return this.gateways.create(dto);
   }
 
@@ -87,20 +99,16 @@ export class EgressGatewaysController {
     summary:
       'Rename an egress gateway or move it to another VPN container. A move detaches the previous container and attaches the new one with the same address.',
   })
-  @ApiOkResponse({ type: EgressGatewayDto })
+  @ApiOkResponse({ standardSchema: egressGatewaySchema })
   @ApiNotFoundResponse({ description: 'No such egress gateway.' })
   @ApiConflictResponse({
     description: 'Another gateway has the name or uses the container.',
   })
   update(
     @Param('id') id: string,
-    @Body() dto: UpdateEgressGatewayDto,
-  ): Promise<EgressGatewayDto> {
-    return this.gateways.update(id, {
-      name: dto.name,
-      containerName: dto.containerName,
-      keepAttached: dto.keepAttached,
-    });
+    @Body({ schema: updateEgressGatewaySchema }) dto: UpdateEgressGateway,
+  ): Promise<EgressGateway> {
+    return this.gateways.update(id, dto);
   }
 
   @Get(':id/attach-plan')
@@ -109,9 +117,9 @@ export class EgressGatewaysController {
     summary:
       'What attaching or rebuilding does to the VPN container: whether it restarts, and the containers that share its network.',
   })
-  @ApiOkResponse({ type: EgressGatewayAttachPlanDto })
+  @ApiOkResponse({ standardSchema: egressGatewayAttachPlanSchema })
   @ApiNotFoundResponse({ description: 'No such egress gateway.' })
-  attachPlan(@Param('id') id: string): Promise<EgressGatewayAttachPlanDto> {
+  attachPlan(@Param('id') id: string): Promise<EgressGatewayAttachPlan> {
     return this.gateways.getAttachPlan(id);
   }
 
@@ -122,7 +130,7 @@ export class EgressGatewaysController {
     summary:
       "Attach the egress network to the VPN container, then start the adapter. By default Rebroid moves the tunnel's covering routes aside for a moment and restarts nothing; with `restart` it stops the container, attaches the network, starts it and restarts the containers that share its network.",
   })
-  @ApiOkResponse({ type: EgressGatewayAttachResultDto })
+  @ApiOkResponse({ standardSchema: egressGatewayAttachResultSchema })
   @ApiNotFoundResponse({ description: 'No such egress gateway.' })
   @ApiConflictResponse({
     description:
@@ -134,12 +142,9 @@ export class EgressGatewaysController {
   })
   attach(
     @Param('id') id: string,
-    @Body() dto: AttachEgressGatewayDto,
-  ): Promise<EgressGatewayAttachResultDto> {
-    return this.gateways.attach(id, {
-      keepAttached: dto.keepAttached,
-      restart: dto.restart,
-    });
+    @Body({ schema: attachEgressGatewaySchema }) dto: AttachEgressGateway,
+  ): Promise<EgressGatewayAttachResult> {
+    return this.gateways.attach(id, dto);
   }
 
   @Post(':id/rebuild')
@@ -149,7 +154,7 @@ export class EgressGatewaysController {
     summary:
       'Rebuild an egress gateway: remove its adapter, recreate a misconfigured egress network, attach the VPN container again and start the adapter.',
   })
-  @ApiOkResponse({ type: EgressGatewayAttachResultDto })
+  @ApiOkResponse({ standardSchema: egressGatewayAttachResultSchema })
   @ApiNotFoundResponse({ description: 'No such egress gateway.' })
   @ApiConflictResponse({
     description:
@@ -161,9 +166,9 @@ export class EgressGatewaysController {
   })
   rebuild(
     @Param('id') id: string,
-    @Body() dto: RebuildEgressGatewayDto,
-  ): Promise<EgressGatewayAttachResultDto> {
-    return this.gateways.rebuild(id, { allowRestart: dto.allowRestart });
+    @Body({ schema: rebuildEgressGatewaySchema }) dto: RebuildEgressGateway,
+  ): Promise<EgressGatewayAttachResult> {
+    return this.gateways.rebuild(id, dto);
   }
 
   @Delete(':id')
@@ -189,12 +194,12 @@ export class EgressGatewaysController {
     summary:
       'Ask the exit IP service through the gateway and store the exit IP and country.',
   })
-  @ApiOkResponse({ type: EgressGatewayExitIpTestDto })
+  @ApiOkResponse({ standardSchema: egressGatewayExitIpTestSchema })
   @ApiNotFoundResponse({ description: 'No such egress gateway.' })
   @ApiServiceUnavailableResponse({
     description: 'The gateway could not reach the exit IP service.',
   })
-  test(@Param('id') id: string): Promise<EgressGatewayExitIpTestDto> {
+  test(@Param('id') id: string): Promise<EgressGatewayExitIpTest> {
     return this.gateways.testConnection(id);
   }
 }
