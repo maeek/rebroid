@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { machinesByTarget, targetMachine, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
+import { machinesByTarget, workflowTargetId, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { DataGridFilterSelect, dataGridFilterValueOptions } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { allFilterValue } from './grid-query-utils'
 import type { AutomationTriggersGridQuery, WorkflowMachine } from '@/shared/contracts/automation'
@@ -57,7 +57,7 @@ export const automationGridFilterSummary = (
     entries.push({
       id: 'target',
       label: t('target'),
-      value: machine?.name ?? targetMachine(target).id,
+      value: machine?.name ?? workflowTargetId(target),
       onRemove: () => onUpdateGrid({ ...noTarget, page: 1 })
     })
   }
@@ -76,6 +76,7 @@ export const AutomationGridFilterControls = ({
 }: FilterProps & { tags: string[]; children?: ReactNode }) => {
   const t = useTranslations('automationWorkflows.filters')
   const target = targetOf(gridQuery)
+  const targetKey = target ? workflowTargetKey(target) : allFilterValue
   const byTarget = machinesByTarget(machines)
   return (
     <>
@@ -93,13 +94,17 @@ export const AutomationGridFilterControls = ({
         layout='vertical'
       >
         <SingleSelectCombobox
-          value={target ? workflowTargetKey(target) : allFilterValue}
+          value={targetKey}
           onValueChange={nextValue => {
+            if (nextValue === targetKey) return
             const machine = byTarget.get(nextValue)
             onUpdateGrid({ ...(machine ? targetFilter(machine) : noTarget), page: 1 })
           }}
           options={[
             { value: allFilterValue, label: t('allTargets') },
+            ...(target && !byTarget.has(targetKey)
+              ? [{ value: targetKey, label: workflowTargetId(target), description: gridQuery.targetHostId }]
+              : []),
             ...Array.from(byTarget, ([value, machine]) => ({
               value,
               label: machine.name,

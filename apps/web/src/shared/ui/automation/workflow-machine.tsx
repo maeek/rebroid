@@ -4,8 +4,8 @@ import { externalDeviceHref } from '@/shared/model/applications/external-device-
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import {
   runMachine,
-  targetMachine,
   workflowMachineKey,
+  workflowTargetId,
   workflowTargetKey
 } from '@/shared/model/workflows/workflow-machine'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
@@ -70,7 +70,7 @@ export function RunMachineLink({
   )
 }
 
-/** Names and links the machine of a schedule, by its id once the account cannot see it. */
+/** Names and links the machine of a schedule. One that is gone or not visible has no page, so it is only its id. */
 export function TargetMachineLink({
   target,
   machines,
@@ -82,15 +82,24 @@ export function TargetMachineLink({
   className?: string
 }) {
   const machine = machines.get(workflowTargetKey(target))
-  const ref = machine ?? targetMachine(target)
-  const name = machine?.name ?? ref.id
+  if (!machine) {
+    const id = workflowTargetId(target)
+    return (
+      <span
+        className={className}
+        title={id}
+      >
+        {id}
+      </span>
+    )
+  }
   return (
     <ResourceLink
-      href={workflowMachineHref(ref)}
+      href={workflowMachineHref(machine)}
       className={className}
-      title={name}
+      title={machine.name}
     >
-      {name}
+      {machine.name}
     </ResourceLink>
   )
 }

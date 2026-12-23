@@ -38,11 +38,9 @@ export const workflowTargetKey = (target: WorkflowTargetRef) =>
 export const machinesByTarget = <Machine extends WorkflowMachineRef>(machines: readonly Machine[]) =>
   new Map(machines.map(machine => [workflowTargetKey(machineTarget(machine)), machine]))
 
-/** The machine of a target that the account cannot see. It counts as a managed device, which has a page by its id. */
-export const targetMachine = (target: WorkflowTargetRef): WorkflowMachineRef =>
-  target.kind === 'virtual-machine'
-    ? { kind: target.kind, hostId: target.hostId, id: target.uuid }
-    : { kind: 'managed', id: target.id }
+/** What names a target that is not among the machines an account can see. */
+export const workflowTargetId = (target: WorkflowTargetRef) =>
+  target.kind === 'virtual-machine' ? target.uuid : target.id
 
 /** Finds the machine of a run among those an account can see. */
 export const workflowMachineLookup = (machines: readonly WorkflowMachine[]) => {

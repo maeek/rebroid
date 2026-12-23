@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { runMachine, workflowMachineLookup } from '@/shared/model/workflows/workflow-machine'
-import { RunMachineLink, workflowMachineHref } from './workflow-machine'
+import { machinesByTarget, runMachine, workflowMachineLookup } from '@/shared/model/workflows/workflow-machine'
+import { RunMachineLink, TargetMachineLink, workflowMachineHref } from './workflow-machine'
 import type { WorkflowMachine } from '@/shared/contracts/automation'
 
 it.each([
@@ -27,4 +27,26 @@ it.each([
     />
   )
   expect(screen.getByRole('link', { name: 'one' })).toHaveAttribute('href', href)
+})
+
+it('links the machine of a schedule, and only names one that is not among the machines', () => {
+  const target = { kind: 'virtual-machine', hostId: 'lab', uuid: 'one' } as const
+  const machine = { kind: 'virtual-machine', hostId: 'lab', id: 'one', name: 'Build server', icon: null } as const
+  const { rerender } = render(
+    <TargetMachineLink
+      target={target}
+      machines={machinesByTarget([machine])}
+    />
+  )
+  expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/one')
+  for (const gone of [{ ...target, hostId: 'attic' }, { kind: 'device', id: 'one' } as const]) {
+    rerender(
+      <TargetMachineLink
+        target={gone}
+        machines={machinesByTarget([machine])}
+      />
+    )
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByText('one')).toHaveAttribute('title', 'one')
+  }
 })

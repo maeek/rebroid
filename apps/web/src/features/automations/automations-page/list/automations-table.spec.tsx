@@ -134,9 +134,7 @@ it('names and links the devices and the virtual machines that a workflow is sche
   const row = within(screen.getByRole('row', { name: /Backup/ }))
   expect(row.getByRole('link', { name: 'Shop phone' })).toHaveAttribute('href', '/machines/android/phone')
   expect(row.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/uuid')
-  // A machine that is gone, and one with the same UUID on another host, keep their ids.
-  expect(row.getAllByRole('link', { name: 'uuid' }).map(link => link.getAttribute('href'))).toEqual([
-    '/machines/android/uuid',
-    '/machines/vm/attic/uuid'
-  ])
+  // A device that is gone, and a machine with the same UUID on another host, are only their ids.
+  expect(row.queryByRole('link', { name: 'uuid' })).toBeNull()
+  expect(row.getAllByText('uuid')).toHaveLength(2)
 })

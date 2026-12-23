@@ -34,6 +34,29 @@ it('keeps a tag named all distinct from clearing the tag filter', async () => {
   expect(automationGridFilterSummary(t, { ...props, gridQuery: { lastRun: 'all' } })).toEqual([])
 })
 
+it.each([
+  [{ targetDeviceId: 'gone', targetHostId: 'lab' }, 'gonelab'],
+  [{ targetDeviceId: 'gone' }, 'gone']
+])('shows the id of a filtered machine that it cannot name, and keeps the filter', async (gridQuery, text) => {
+  const onUpdateGrid = vi.fn()
+  render(
+    <AutomationGridFilterControls
+      machines={[]}
+      tags={[]}
+      gridQuery={gridQuery}
+      onUpdateGrid={onUpdateGrid}
+    />
+  )
+  const field = screen.getByRole('combobox', { name: 'Target machine' })
+  expect(field).toHaveValue('gone')
+  fireEvent.click(field)
+  const option = await screen.findByRole('option', { selected: true })
+  expect(option).toHaveTextContent(text)
+  fireEvent.pointerDown(option, { pointerType: 'mouse' })
+  fireEvent.click(option)
+  for (const [patch] of onUpdateGrid.mock.calls) expect(patch).toMatchObject(gridQuery)
+})
+
 it('names the filtered machine by its host and its UUID', () => {
   const onUpdateGrid = vi.fn()
   const t = renderHook(() => useTranslations('automationWorkflows.filters')).result.current
