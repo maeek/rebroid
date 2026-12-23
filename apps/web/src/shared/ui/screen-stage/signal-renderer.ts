@@ -1,5 +1,5 @@
 import { createFullscreenProgram } from '@/lib/webgl-program'
-import { fieldScale, knownDrawCost, reportDrawCost, timeDraw } from './drawing-power'
+import { drawOnProcessor, fieldQuality, FrameWatch } from './drawing-power'
 import { easeLevel, signalLevels, signalStart, type SignalLevels, type SignalMood } from './signal-mood'
 import { signalShaderSource } from './signal-shader'
 import type { HeldPicture } from './held-picture'
@@ -37,14 +37,8 @@ const maxPixelRatio = 2
 const maxPixels = 2560
 /** The width of a glyph's cell, in CSS pixels. */
 const cellWidth = 16
-/** The pixels of a field that holds still, which is drawn once for each mood. */
-const stillScale = 0.5
+/** How many times a still picture is drawn again. */
 const stillRepeats = 2
-const sampleCount = 3
-/** A draw this slow needs no third look, which would only hold the page up again. */
-const hopelessMs = 60
-/** Drawing a small canvas mostly measures the way to the graphics card and back. */
-const fewestPixels = 40_000
 
 type Tone = [number, number, number]
 
@@ -82,23 +76,22 @@ export class SignalRenderer {
   private lastFrameAt = 0
   private visible = true
   private disposed = false
-  private still: boolean
+  private readonly still: boolean
   /** How many times a still picture is yet to be drawn again. */
   private repeats = 0
-  /** How long the first draws took, until there are enough to tell. */
-  private samples: number[] = []
+  private readonly watch = new FrameWatch()
 
   /** Throws when the browser cannot draw it. */
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly options: { still: boolean; onOpened: () => void }
   ) {
-    const gl = canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: false,
-      depth: false,
-      powerPreference: 'low-power'
-    })
+    const wanted: WebGLContextAttributes = { alpha: true, antialias: false, depth: false }
+    let gl = canvas.getContext('webgl2', { ...wanted, failIfMajorPerformanceCaveat: true })
+    if (!gl) {
+      gl = canvas.getContext('webgl2', wanted)
+      drawOnProcessor()
+    }
     if (!gl) throw new Error('WebGL2 is unavailable.')
     this.gl = gl
     this.still = options.still
@@ -125,7 +118,6 @@ export class SignalRenderer {
     if (this.texture) gl.deleteTexture(this.texture)
     this.texture = null
     this.picture = picture
-    this.samples = []
     if (picture) {
       this.texture = gl.createTexture()
       gl.bindTexture(gl.TEXTURE_2D, this.texture)
@@ -154,12 +146,9 @@ export class SignalRenderer {
   resize() {
     const { width: boxWidth, height: boxHeight } = this.canvas.getBoundingClientRect()
     const ratio = Math.min(window.devicePixelRatio || 1, maxPixelRatio, maxPixels / Math.max(boxWidth, boxHeight, 1))
-    const cost = knownDrawCost(this.kind)
-    // Fewer pixels where drawing is slow, and no motion where it is too slow for that.
-    const scale = cost === null ? 1 : fieldScale(cost, boxWidth * boxHeight * ratio * ratio)
-    this.still = this.options.still || scale === 0
-    const width = Math.max(Math.round(boxWidth * ratio * (scale || stillScale)), 1)
-    const height = Math.max(Math.round(boxHeight * ratio * (scale || stillScale)), 1)
+    const scale = ratio * (this.still ? 1 : fieldQuality().scale)
+    const width = Math.max(Math.round(boxWidth * scale), 1)
+    const height = Math.max(Math.round(boxHeight * scale), 1)
     if (this.canvas.width !== width || this.canvas.height !== height) {
       this.canvas.width = width
       this.canvas.height = height
@@ -204,10 +193,7 @@ export class SignalRenderer {
 
   /** Without motion, a mood is its last frame. */
   private settle() {
-    if (this.sinking !== null) {
-      this.dropPicture()
-      return
-    }
+    if (this.sinking !== null) this.dropPicture()
     Object.assign(this.levels, signalLevels[this.mood])
     this.redraw()
     this.showStill()
@@ -220,28 +206,13 @@ export class SignalRenderer {
     if (!this.frame && !this.disposed) this.frame = requestAnimationFrame(this.tick)
   }
 
-  /** The glyphs alone may be quick enough to move where a picture was not. */
   private dropPicture() {
     this.sinking = null
     this.setPicture(null)
-    this.resize()
   }
 
   private redraw() {
     if (!this.disposed && this.canvas.width > 1) this.draw()
-  }
-
-  private get kind() {
-    return this.texture ? ('picture' as const) : ('glyphs' as const)
-  }
-
-  /** Times the first draws of a kind. The fastest one tells: the first ones include compiling the shader. */
-  private measure() {
-    this.samples.push(timeDraw(this.gl, () => this.draw()))
-    const fastest = Math.min(...this.samples)
-    if (this.samples.length < 2 || (this.samples.length < sampleCount && fastest < hopelessMs)) return
-    reportDrawCost(this.kind, fastest / ((this.canvas.width * this.canvas.height) / 1e6))
-    this.resize()
   }
 
   private wake() {
@@ -259,12 +230,18 @@ export class SignalRenderer {
       if (this.repeats > 0) this.frame = requestAnimationFrame(this.tick)
       return
     }
-    this.advance(Math.max(0, Math.min((now - this.lastFrameAt) / 1000, 0.1)))
+    const passed = Math.max(0, now - this.lastFrameAt)
+    const { paceMs } = fieldQuality()
+    if (passed < paceMs) {
+      this.frame = requestAnimationFrame(this.tick)
+      return
+    }
+    this.advance(Math.min(passed / 1000, 0.1))
     this.lastFrameAt = now
-    if (knownDrawCost(this.kind) === null && this.canvas.width * this.canvas.height > fewestPixels) this.measure()
+    if (this.watch.passed(passed)) this.resize()
     else this.draw()
     // Fitting the field to its box may have asked for the next frame already.
-    if (this.disposed || this.still || this.frame) return
+    if (this.disposed || this.frame) return
     if (this.mood === 'live' && this.opened >= 1) {
       this.options.onOpened()
       return

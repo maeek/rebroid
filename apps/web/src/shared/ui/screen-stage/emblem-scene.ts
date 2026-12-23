@@ -22,7 +22,6 @@ import {
   type WebGLRenderTarget
 } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { admitsEmblem, timeDraw } from './drawing-power'
 import { glyphStrokes } from './glyph-strokes'
 
 type Piece = {
@@ -227,20 +226,14 @@ export class EmblemScene {
   private opened = false
   private disposed = false
 
-  /** Builds an emblem without holding the page up, or resolves to null where it would not run smoothly. */
+  /** Builds an emblem without holding the page up. */
   static async open(...parts: EmblemParts) {
     const emblem = new EmblemScene(...parts)
     const { renderer, scene, camera } = emblem
     await renderer.compileAsync(scene, camera)
-    const render = () => renderer.render(scene, camera)
-    const smooth = !emblem.disposed && admitsEmblem(Math.min(...[1, 2, 3].map(() => timeDraw(parts[1], render))))
-    if (smooth) {
-      emblem.opened = true
-      emblem.start()
-      return emblem
-    }
-    emblem.dispose()
-    return null
+    emblem.opened = true
+    emblem.start()
+    return emblem
   }
 
   private constructor(
