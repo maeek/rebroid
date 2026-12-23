@@ -10,21 +10,50 @@ const requestedContract = process.argv
   .find((argument) => argument.startsWith("--contract="))
   ?.split("=", 2)[1];
 
+const fetchSpec = async (url, specPath) => {
+  const response = await fetch(url);
+  if (!response.ok)
+    throw new Error(
+      `Could not fetch the OpenAPI document from ${url}: ${response.status}`,
+    );
+  mkdirSync(dirname(specPath), { recursive: true });
+  writeFileSync(
+    specPath,
+    `${JSON.stringify(await response.json(), null, 2)}\n`,
+  );
+};
+
 const contracts = [
   {
     name: "orchestrator",
     spec: "packages/orchestrator-contracts/openapi.json",
     schema: "packages/orchestrator-contracts/src/schema.ts",
-    url:
-      process.env.ORCHESTRATOR_OPENAPI_URL || "http://127.0.0.1:4100/docs-json",
+    // A spec builds the document from the code, without a running server.
+    updateSpec: () =>
+      execFileSync(
+        process.execPath,
+        [
+          "--experimental-vm-modules",
+          "node_modules/jest/bin/jest.js",
+          "src/platform/openapi-document.spec.ts",
+        ],
+        {
+          cwd: resolve(root, "apps/orchestrator"),
+          env: { ...process.env, REBROID_WRITE_OPENAPI: "1" },
+          stdio: "inherit",
+        },
+      ),
   },
   {
     name: "display-sidecar",
     spec: "packages/display-sidecar-contracts/openapi.json",
     schema: "packages/display-sidecar-contracts/src/schema.ts",
-    url:
-      process.env.SIDECAR_OPENAPI_URL ||
-      "http://127.0.0.1:8000/docs/openapi.json",
+    updateSpec: (specPath) =>
+      fetchSpec(
+        process.env.SIDECAR_OPENAPI_URL ||
+          "http://127.0.0.1:8000/docs/openapi.json",
+        specPath,
+      ),
   },
 ];
 
@@ -39,18 +68,7 @@ if (requestedContract && selectedContracts.length === 0) {
 for (const contract of selectedContracts) {
   const specPath = resolve(root, contract.spec);
   const schemaPath = resolve(root, contract.schema);
-  if (fetchSpecs) {
-    const response = await fetch(contract.url);
-    if (!response.ok)
-      throw new Error(
-        `Could not fetch ${contract.name} OpenAPI document: ${response.status}`,
-      );
-    mkdirSync(dirname(specPath), { recursive: true });
-    writeFileSync(
-      specPath,
-      `${JSON.stringify(await response.json(), null, 2)}\n`,
-    );
-  }
+  if (fetchSpecs) await contract.updateSpec(specPath);
 
   execFileSync(
     resolve(root, "node_modules/.bin/openapi-typescript"),

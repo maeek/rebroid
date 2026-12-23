@@ -132,7 +132,19 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   denied: 'The host refused that request.',
   failed: 'The host could not complete that.',
   host_busy: 'The request waited for other work on the host and was not run.',
-  host_key_unavailable: 'The encryption keyring is unavailable, so the host key cannot be read or stored.'
+  host_key_unavailable: 'The encryption keyring is unavailable, so the host key cannot be read or stored.',
+  rdp_needs_full_access: 'Remote Desktop needs permission to control the machine and use its clipboard.',
+  rdp_blocked_by_workflow: 'A workflow is using this machine and blocks input.',
+  rdp_workflow_active: 'A workflow is using this machine.',
+  rdp_address_unknown: 'The network address of the machine is not known.',
+  rdp_certificate_not_offered: 'The machine has not offered this certificate recently. Connect again.',
+  workspace_needs_firewall: 'Containers cannot start because the firewall service is not available.',
+  workspace_relay_unavailable: 'The stream relay is not available.',
+  workspace_not_running: 'The container is not running.',
+  workspace_session_limit: 'The container has reached its limit of open screens.',
+  workspace_limit_reached: 'The CPU or memory limit for your containers has been reached.',
+  workspace_host_memory: 'The server does not have enough free memory to start this container.',
+  workspace_network_unavailable: 'No free network address range is left for this container.'
 }
 
 const knownCodes = new Set<string>(Object.keys(orchestratorErrors))

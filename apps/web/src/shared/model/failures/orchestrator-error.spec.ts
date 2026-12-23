@@ -1,4 +1,7 @@
+import { orchestratorErrorCodes } from '@rebroid/core/contracts/error-codes'
 import { describe, expect, it } from 'vitest'
+import en from '@/i18n/messages/en/errors.json'
+import pl from '@/i18n/messages/pl/errors.json'
 import {
   isOrchestratorErrorCode,
   orchestratorErrorMessage,
@@ -56,6 +59,17 @@ describe('orchestrator error catalog', () => {
       'The host or machine does not support that.'
     )
     expect(orchestratorErrorMessageKey('console_unreachable')).toBe('errors.orchestrator.console_unreachable')
+  })
+
+  it('has an entry for every code', () => {
+    expect(orchestratorErrorCodes.filter(code => !isOrchestratorErrorCode(code))).toEqual([])
+  })
+
+  it('words the replaced codes, and only those, in every language', () => {
+    const replaced = orchestratorErrorCodes.filter(code => orchestratorErrorMessageKey(code) !== null).toSorted()
+    expect(replaced).toContain('workspace_not_running')
+    expect(Object.keys(en.orchestrator).toSorted()).toEqual(replaced)
+    expect(Object.keys(pl.orchestrator).toSorted()).toEqual(replaced)
   })
 
   it('recognizes only registered codes', () => {
