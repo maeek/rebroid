@@ -5,13 +5,10 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { machineFilter } from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withHash } from '@/shared/navigation/path'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
-import {
-  AutomationGridFilterControls,
-  automationGridFilterSummary,
-  noTarget
-} from '../shared/automation-grid-filter-controls'
+import { AutomationGridFilterControls, automationGridFilterSummary } from '../shared/automation-grid-filter-controls'
 import { allFilterValue } from '../shared/grid-query-utils'
 import { WorkflowListRefresh } from '../shared/workflow-list-refresh'
 import type {
@@ -86,7 +83,7 @@ export const AutomationTriggersToolbar = ({
         onReset: () =>
           onUpdateGrid({
             tag: undefined,
-            ...noTarget,
+            ...machineFilter(),
             enabled: undefined,
             status: undefined,
             lastRun: undefined,

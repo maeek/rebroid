@@ -33,6 +33,8 @@ type InlineScheduleActions = {
   busy: boolean
 }
 
+const noTypes: never[] = []
+
 const InlineScheduleContext = createContext<InlineScheduleActions | null>(null)
 export function useInlineScheduleActions() {
   const actions = useContext(InlineScheduleContext)
@@ -47,7 +49,8 @@ export function AutomationTriggersPage({
   triggersPage,
   gridQuery: committedQuery,
   targetApps,
-  virtualMachines,
+  hostedMachines,
+  unreadTypes = noTypes,
   canRun = false,
   canCreateApp = false,
   loading = false
@@ -77,10 +80,9 @@ export function AutomationTriggersPage({
   )
   const machineByTarget = useMemo(() => machinesByTarget(machines), [machines])
   const tOptions = useTranslations('automationTriggers.options')
-  const virtualMachinesFailed = virtualMachines === null
   const choices = useMemo(
-    () => scheduleMachines(tOptions, targetApps, virtualMachines ?? []),
-    [tOptions, targetApps, virtualMachines]
+    () => scheduleMachines(tOptions, targetApps, hostedMachines),
+    [tOptions, targetApps, hostedMachines]
   )
   const tagSuggestions = useMemo(
     () =>
@@ -91,7 +93,7 @@ export function AutomationTriggersPage({
     [triggersPage.facets.tags, triggersPage.items, initialAutomations]
   )
   const editor = useScheduleEditor({
-    lookups: { automations: initialAutomations, machines: choices, virtualMachinesFailed, automationById },
+    lookups: { automations: initialAutomations, machines: choices, unreadTypes, automationById },
     createRequested,
     loading,
     mutationPendingRef
@@ -164,7 +166,7 @@ export function AutomationTriggersPage({
         >
           {empty ? (
             <EmptySchedules
-              missingMachines={choices.length === 0 && !virtualMachinesFailed}
+              missingMachines={choices.length === 0 && unreadTypes.length === 0}
               missingWorkflows={initialAutomations.length === 0}
               canCreateApp={canCreateApp}
             />
@@ -247,8 +249,8 @@ export function AutomationTriggersPage({
         onOpenChangeComplete={open => {
           if (!open) editor.dispatch({ type: 'closed' })
         }}
-        machines={choices}
-        virtualMachinesFailed={virtualMachinesFailed}
+        machines={editor.machines}
+        unreadTypes={unreadTypes}
         automations={initialAutomations}
         form={form}
         saving={editor.saving}

@@ -5,7 +5,7 @@ import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { withIntl } from '@/test/intl-provider'
 import { AutomationCreatePageSkeleton } from '../automation-page-skeletons'
 import { WorkflowTypeChooser } from './workflow-type-chooser'
-import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 const query = vi.hoisted(() => ({ value: '' }))
 vi.mock('next/navigation', () => ({
@@ -32,7 +32,7 @@ it('loads as the cards only while the type has to be asked', () => {
       disconnect() {}
     }
   )
-  const asks = (types: AvailableMachineType[], search = '') => {
+  const asks = (types: WorkflowMachineType[], search = '') => {
     query.value = search
     const { unmount } = render(
       <QueryClientWrapper>
@@ -45,7 +45,7 @@ it('loads as the cards only while the type has to be asked', () => {
     unmount()
     return asked
   }
-  const both: AvailableMachineType[] = ['android', 'virtual-machine']
+  const both: WorkflowMachineType[] = ['android', 'virtual-machine']
   expect(asks(both)).toBe(true)
   expect(asks(both, 'type=docker')).toBe(true)
   expect(asks(both, 'type=virtual-machine')).toBe(false)

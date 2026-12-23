@@ -11,9 +11,12 @@ import artwork from './machine-kind-cards.module.css'
 import type { MachineKindId } from '@/shared/model/machines/machine-kinds'
 import type { Route } from 'next'
 
+/** Containers are not listed as machines, but workflows run on them. */
+type PictureId = MachineKindId | 'docker'
+
 export type MachineKindCard = {
   /** Picks the picture. */
-  kind: MachineKindId
+  kind: PictureId
   title: string
   description: string
   /** Left out for a card that connects a phone, which opens a dialog over this page. */
@@ -73,9 +76,31 @@ const VirtualMachineArtwork = () => (
   </span>
 )
 
-const kindArtwork: Record<MachineKindId, ReactNode> = {
+/** Stacked freight containers, one of them in use. */
+const ContainerArtwork = () => (
+  <span
+    aria-hidden='true'
+    className={artwork.artwork}
+  >
+    <span className={artwork.window}>
+      <span className={artwork.bar}>
+        <span className={artwork.indicator} />
+      </span>
+      <span className={artwork.yard}>
+        <span className={artwork.freight} />
+        <span className={artwork.freightActive} />
+        <span className={artwork.freight} />
+        <span className={artwork.freight} />
+        <span className={artwork.freight} />
+      </span>
+    </span>
+  </span>
+)
+
+const kindArtwork: Record<PictureId, ReactNode> = {
   android: <VirtualDeviceArtwork />,
   'virtual-machine': <VirtualMachineArtwork />,
+  docker: <ContainerArtwork />,
   external: (
     <StateIllustration
       kind='external-devices'

@@ -14,7 +14,6 @@ import { buildYaml, defaultStep, definitionToForm, type AutomationStepForm } fro
 import { WorkflowInputSettings } from './workflow-input-settings'
 import type { AutomationEditorPageProps, WorkflowStarts } from './types'
 import type { Automation, AutomationCommand, AutomationValidation } from '@/shared/contracts/automation'
-import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
@@ -116,7 +115,7 @@ const savedWorkflow = {
 const renderEditor = (
   initialAutomation?: Automation,
   commands: AutomationCommand[] = [],
-  machineTypes: AvailableMachineType[] = ['android'],
+  machineTypes: WorkflowMachineType[] = ['android'],
   props: Partial<AutomationEditorPageProps> = {}
 ) =>
   render(
@@ -462,7 +461,7 @@ it('tests unsaved changes on a device without saving or leaving the editor', asy
   vi.mocked(getBff).mockResolvedValue({
     workflows: [savedWorkflow],
     targets: [{ kind: 'managed', id: 'device-1', name: 'Pixel test' }],
-    canBrowseExternal: false
+    unreadTypes: []
   })
   vi.mocked(runAutomationFromEditorAction).mockResolvedValue(
     actionOk({
@@ -532,7 +531,7 @@ const machineCommands = [
   command('debug.log', []),
   command('machine.start', ['start'])
 ]
-const bothTypes: AvailableMachineType[] = ['android', 'virtual-machine']
+const bothTypes: WorkflowMachineType[] = ['android', 'virtual-machine']
 
 it.each([
   { type: 'android', uses: 'android.viewerCommand', shown: 'Type: Android' },
@@ -620,7 +619,9 @@ describe('changing the type', () => {
       starts: { ...actionError({ code: 'internal', message: 'Offline' }), requestId: 'request' }
     })
     const dialog = await openDialog()
-    expect(dialog.getByText(/^Schedules on devices do not run until they have a virtual machine\./)).toBeVisible()
+    expect(
+      dialog.getByText(/^Schedules on other machines do not run until they have a virtual machine\./)
+    ).toBeVisible()
   })
 
   it('moves focus to the inputs when it leaves no other type to change to', async () => {

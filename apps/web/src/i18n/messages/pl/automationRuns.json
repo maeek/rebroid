@@ -47,7 +47,9 @@
       "started": "Rozpoczęto",
       "finished": "Zakończono",
       "duration": "Czas trwania",
-      "targetMachineId": "ID maszyny wirtualnej"
+      "targetMachineId": "ID maszyny wirtualnej",
+      "targetContainerId": "ID kontenera",
+      "targetContainer": "Kontener"
     },
     "profileTemporary": "Tymczasowy",
     "profileDefault": "Domyślny",

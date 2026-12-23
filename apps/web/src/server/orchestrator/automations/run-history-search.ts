@@ -22,7 +22,8 @@ export const searchWorkflowRunHistory = async (
   for (const machine of candidates) {
     if (search && !machine.name.toLowerCase().includes(search)) continue
     if (machine.kind === 'virtual-machine') matchingVirtualMachines.push({ hostId: machine.hostId, uuid: machine.id })
-    else matchingTargetIds.push(machine.id)
+    // The name of a container is what its runs keep, so the search finds them by itself.
+    else if (machine.kind !== 'container') matchingTargetIds.push(machine.id)
   }
   return orchestratorAutomationsClient.searchRunHistory(user.ownerUserId, workflowId, query, {
     matchingTargetIds,

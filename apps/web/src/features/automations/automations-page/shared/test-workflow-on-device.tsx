@@ -24,9 +24,9 @@ import {
 } from '@/server/orchestrator/automations/automation-run-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { requestMiniPlayer } from '@/shared/model/mini-player-request'
-import { workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
+import { isDevice, machineTarget, workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
-import { canRunOnMachine, useWorkflowRunTargets, WorkflowTargetField } from './workflow-target-field'
+import { canRunOnMachine, NoMachines, useWorkflowRunTargets, WorkflowTargetField } from './workflow-target-field'
 import type { AutomationRun, WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { WorkflowValueInput } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
@@ -138,7 +138,6 @@ function TestRunDialog({
   onRunStarted: (started: WorkflowTestRun) => void
 }) {
   const t = useTranslations('automationWorkflows.testRun')
-  const tField = useTranslations('automationWorkflows.targetField')
   const failureText = useFailureText()
   const [choice, setChoice] = useState(readLastTarget)
   const [values, setValues] = useState<Record<string, string>>({})
@@ -158,13 +157,8 @@ function TestRunDialog({
     const entered = Object.keys(values).length > 0 && { inputs: values, inputRevision: workflow.inputRevision ?? 0 }
     const draft = unsaved && draftYaml !== null ? draftYaml : undefined
     const request = () =>
-      target.kind === 'virtual-machine'
-        ? runOnMachineAction(
-            workflow.id,
-            { target: { kind: target.kind, hostId: target.hostId, uuid: target.id }, ...entered },
-            draft
-          )
-        : runAutomationFromEditorAction(
+      isDevice(target)
+        ? runAutomationFromEditorAction(
             workflow.id,
             {
               targetDeviceId: target.id,
@@ -176,6 +170,7 @@ function TestRunDialog({
             },
             draft
           )
+        : runOnMachineAction(workflow.id, { target: machineTarget(target), ...entered }, draft)
     try {
       const result = unwrapActionResult(await request())
       if ('staleInputs' in result) {
@@ -184,7 +179,7 @@ function TestRunDialog({
         return
       }
       rememberTarget(workflowMachineKey(target))
-      if (target.kind !== 'virtual-machine') requestMiniPlayer({ kind: target.kind, id: target.id })
+      if (isDevice(target)) requestMiniPlayer({ kind: target.kind, id: target.id })
       onRunStarted({ run: result, target })
       close()
     } catch (error) {
@@ -220,12 +215,7 @@ function TestRunDialog({
           type={type}
           value={target ? choice : ''}
           onValueChange={setChoice}
-          empty={
-            <Notice
-              title={tField('emptyTitle', { type: type ?? 'android' })}
-              description={tField('emptyDescription')}
-            />
-          }
+          empty={<NoMachines type={type} />}
         />
         {target?.kind === 'managed' ? (
           <FormField

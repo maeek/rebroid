@@ -13,7 +13,6 @@ import {
   useResponsiveDialogMode
 } from '@/components/ui/responsive-dialog'
 import { UnsupportedStepsNotice } from './unsupported-steps-notice'
-import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
 
 export type WorkflowStartCounts = {
   schedules: Record<WorkflowTargetKind, number>
@@ -23,12 +22,12 @@ export type WorkflowStartCounts = {
 
 export type ChangeTypeProps = {
   current: WorkflowMachineType
-  types: readonly AvailableMachineType[]
+  types: readonly WorkflowMachineType[]
   /** The steps of the workflow that do not work on a type, by what they use. */
-  unsupportedOn: (type: AvailableMachineType) => string[]
+  unsupportedOn: (type: WorkflowMachineType) => string[]
   /** The machines of the workflow's schedules, and its webhook listeners. Null when they could not be read. */
   starts: WorkflowStartCounts | null
-  onChange: (type: AvailableMachineType) => void
+  onChange: (type: WorkflowMachineType) => void
   returnFocus: () => HTMLElement | null
   onClose: () => void
 }
@@ -40,7 +39,7 @@ const Body = ({ children }: { children: ReactNode }) => {
 }
 
 /** What a new type keeps from running: schedules with a machine of another kind, and webhook listeners off devices. */
-const StoppedStarts = ({ type, starts }: { type: AvailableMachineType; starts: WorkflowStartCounts | null }) => {
+const StoppedStarts = ({ type, starts }: { type: WorkflowMachineType; starts: WorkflowStartCounts | null }) => {
   const t = useTranslations('automationEditor.changeType')
   if (!starts) return <Notice>{t('startsUnknown', { type })}</Notice>
   const onDevices = type === 'android'
@@ -68,7 +67,6 @@ export const ChangeTypeDialog = ({
 }: ChangeTypeProps) => {
   const t = useTranslations('automationEditor.changeType')
   const typeText = useTranslations('sharedUi.machineType')
-  const descriptions = { android: typeText('android'), 'virtual-machine': typeText('virtualMachine') }
   const [open, setOpen] = useState(true)
   const [chosen, setChosen] = useState(() => types.find(type => type !== current))
   const unsupported = chosen && chosen !== current ? unsupportedOn(chosen) : []
@@ -106,7 +104,7 @@ export const ChangeTypeDialog = ({
               options={types.map(type => ({
                 value: type,
                 title: typeText('name', { type }),
-                detail: descriptions[type]
+                detail: typeText('description', { type })
               }))}
             />
             {chosen && unsupported.length > 0 ? (

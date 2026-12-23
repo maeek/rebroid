@@ -135,8 +135,16 @@ describe('a run on a virtual machine', () => {
     expect(await screen.findByText('Checking the virtual machine…')).toBeVisible()
   })
 
+  it('says that the container is checked', async () => {
+    show({ ...machineRun, targetKind: 'container', status: 'queued' }, [
+      event('run.preparing', { phase: 'checking-container' })
+    ])
+    expect(await screen.findByText('Checking the container…')).toBeVisible()
+  })
+
   it.each([
     ['virtual-machine' as const, /may not use this virtual machine/],
+    ['container' as const, /Only administrators/],
     ['managed' as const, /Check your access to the app, the selected profile/]
   ])('explains denied access to a %s in the summary and in the events', async (targetKind, text) => {
     const failed = { ...machineRun, targetKind, status: 'failed' as const, failureCode: 'authorization_rejected' }

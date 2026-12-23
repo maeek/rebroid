@@ -21,10 +21,11 @@ import { triggerWorkflowOption } from './automation-trigger-resource-options'
 import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
 import type { AutomationOption } from '@/shared/contracts/automation'
 import type { AutomationTag } from '@rebroid/core/automation/definition'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export function AutomationTriggerFormDialog({
   machines,
-  virtualMachinesFailed,
+  unreadTypes,
   automations,
   tagSuggestions,
   form,
@@ -42,8 +43,8 @@ export function AutomationTriggerFormDialog({
 }: {
   /** Opened from a workflow: hide the workflow picker and use one column. */
   workflowFixed?: boolean
-  machines: ScheduleMachine[]
-  virtualMachinesFailed: boolean
+  machines: readonly ScheduleMachine[]
+  unreadTypes: readonly WorkflowMachineType[]
   automations: AutomationOption[]
   tagSuggestions: AutomationTag[]
   form: TriggerFormState | null
@@ -75,7 +76,7 @@ export function AutomationTriggerFormDialog({
     ...fieldProps,
     baseline,
     machines,
-    virtualMachinesFailed,
+    unreadTypes,
     selectedMachine,
     selectedWorkflow,
     onUpdateMachine

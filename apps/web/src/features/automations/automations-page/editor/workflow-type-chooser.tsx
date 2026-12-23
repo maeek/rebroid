@@ -4,19 +4,18 @@ import { pagePath, withQuery } from '@/shared/navigation/path'
 import { MachineKindCards } from '@/shared/ui/machine-kind-cards'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 /** Asks what a new workflow runs on. Each card opens the editor for that type. */
 export const WorkflowTypeChooser = ({
   types,
   loading = false
 }: {
-  types: readonly AvailableMachineType[]
+  types: readonly WorkflowMachineType[]
   loading?: boolean
 }) => {
   const t = useTranslations('automationEditor.chooseType')
   const typeText = useTranslations('sharedUi.machineType')
-  const descriptions = { android: typeText('android'), 'virtual-machine': typeText('virtualMachine') }
   return (
     <StandardPage>
       <PageHeader page='/automations/workflows/new' />
@@ -32,7 +31,7 @@ export const WorkflowTypeChooser = ({
             cards={types.map(type => ({
               kind: type,
               title: typeText('name', { type }),
-              description: descriptions[type],
+              description: typeText('description', { type }),
               href: withQuery(pagePath('/automations/workflows/new'), { type })
             }))}
           />

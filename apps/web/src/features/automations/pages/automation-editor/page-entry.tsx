@@ -3,10 +3,10 @@ import { AutomationEditorPageSkeleton } from '../../automations-page/automation-
 import { AutomationEditorPage } from '../../automations-page/editor/automation-editor-page'
 import { AutomationPageUnavailable } from '../../automations-page/shared/automation-page-unavailable'
 import { loadWorkflowEditor } from './page-data.server'
-import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 type EditorRouteProps =
-  { params: Promise<{ id: string }>; newType?: undefined } | { params?: undefined; newType: AvailableMachineType }
+  { params: Promise<{ id: string }>; newType?: undefined } | { params?: undefined; newType: WorkflowMachineType }
 
 async function WorkflowEditorContent({ params, newType }: EditorRouteProps) {
   const id = (await params)?.id

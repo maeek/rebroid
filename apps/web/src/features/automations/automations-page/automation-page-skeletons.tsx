@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
-import { newWorkflowType, type AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
+import { newWorkflowType } from '@/shared/model/workflows/workflow-machine'
 import { AutomationEditorActions } from './editor/automation-editor-actions'
 import { defaultForm } from './editor/builder-utils'
 import { WorkflowEditorWorkspace } from './editor/workflow-editor-workspace'
@@ -13,12 +13,13 @@ import { AutomationsListPage } from './list/automations-list-page'
 import { WorkflowStepsEditor } from './steps/canvas/workflow-steps-editor'
 import { AutomationTracesPage } from './traces/automation-traces-page'
 import { AutomationTriggersPage } from './triggers/automation-triggers-page'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export const AutomationsListPageSkeleton = ({
   machineTypes = ['android'],
   canManageHistoryRetention = false
 }: {
-  machineTypes?: readonly AvailableMachineType[]
+  machineTypes?: readonly WorkflowMachineType[]
   canManageHistoryRetention?: boolean
 }) => {
   const q = useSearchParams()?.get('q')?.trim() || undefined
@@ -47,7 +48,7 @@ export const AutomationTriggersPageSkeleton = () => {
   return (
     <AutomationTriggersPage
       targetApps={[]}
-      virtualMachines={[]}
+      hostedMachines={[]}
       machines={[]}
       initialAutomations={[]}
       triggersPage={{
@@ -66,7 +67,7 @@ export const AutomationTriggersPageSkeleton = () => {
 const noop = () => undefined
 
 /** The cards while the type has to be asked, else the editor. */
-export const AutomationCreatePageSkeleton = ({ types }: { types: readonly AvailableMachineType[] }) => {
+export const AutomationCreatePageSkeleton = ({ types }: { types: readonly WorkflowMachineType[] }) => {
   const requested = useSearchParams()?.get('type')
   if (newWorkflowType(types, requested)) return <AutomationEditorPageSkeleton creating />
   return (

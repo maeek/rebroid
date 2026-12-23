@@ -22,7 +22,8 @@ import type {
   PlatformVolumeDetails,
   PlatformVolumeSize,
   PlatformVolumeSizeCancel,
-  PlatformVolumeSizeRefresh
+  PlatformVolumeSizeRefresh,
+  WorkflowContainer
 } from '@/shared/contracts/platform'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
@@ -48,6 +49,14 @@ export const platformContainerSchema = contractObject<PlatformContainer>()({
   ports: z.array(jsonObject),
   networks: z.array(z.string()),
   applicationName: z.string().nullable().optional()
+})
+
+export const workflowContainerSchema = contractObject<WorkflowContainer>()({
+  id: z.string(),
+  name: z.string(),
+  image: z.string(),
+  state: z.enum(['running', 'off', 'paused', 'restarting', 'other']),
+  composeProject: z.string().nullable()
 })
 
 const platformImageShape = {

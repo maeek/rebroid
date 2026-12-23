@@ -4,7 +4,6 @@ import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useTranslations } from 'next-intl'
 import { readBffFailure } from '@/lib/http/bff'
 import { readAutomationDraftStream } from '@/shared/model/automation-draft/read-automation-draft-stream'
-import { isAvailableType } from '@/shared/model/workflows/workflow-machine'
 import { definitionToForm } from './builder-utils'
 import { useAiDraftModelSelection } from './use-ai-draft-model-selection'
 import type { EditorSnapshot } from './use-automation-editor-history'
@@ -131,7 +130,7 @@ export const useAutomationAiDraft = ({
       await consumeDraftStream(
         {
           prompt,
-          ...(isAvailableType(machineType) && { machineType }),
+          ...(machineType && machineType !== 'docker' && { machineType }),
           providerId: selectedAiDraftProvider.id,
           modelId: selectedAiDraftModel.id,
           clarifications: nextClarifications

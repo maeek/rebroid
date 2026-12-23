@@ -23,11 +23,16 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
-import { workflowMachineKey, workflowMachineType } from '@/shared/model/workflows/workflow-machine'
+import {
+  isDevice,
+  machineTarget,
+  workflowMachineKey,
+  workflowMachineType
+} from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
-import { canRunOnMachine, useWorkflowRunTargets, WorkflowTargetField } from './workflow-target-field'
+import { canRunOnMachine, NoMachines, useWorkflowRunTargets, WorkflowTargetField } from './workflow-target-field'
 import type { WorkflowRunMachine } from '@/shared/contracts/automation'
 import type { Route } from 'next'
 
@@ -133,14 +138,14 @@ function WorkflowMachineChoices({
     close()
     afterClosingBackEntry(() => (onNavigate ?? router.push)(href))
   }
-  const run = async (machine: Extract<WorkflowRunMachine, { kind: 'virtual-machine' }>) => {
+  const run = async (machine: Exclude<WorkflowRunMachine, { kind: 'managed' | 'external' }>) => {
     if (pending.current) return
     pending.current = true
     setRunning(true)
     try {
       const result = unwrapActionResult(
         await runOnMachineAction(workflowId, {
-          target: { kind: machine.kind, hostId: machine.hostId, uuid: machine.id },
+          target: machineTarget(machine),
           ...inputs.payload
         })
       )
@@ -163,12 +168,13 @@ function WorkflowMachineChoices({
     }
   }
   // Before a choice the button says what every machine this workflow runs on has in common.
-  const runsFromHere = target ? target.kind === 'virtual-machine' : type === 'virtual-machine'
+  const runsFromHere = target ? !isDevice(target) : type !== undefined && type !== 'android'
   const submit = () => {
     if (!ready) return
     // A device has its own run form, with its profile and start options.
-    if (target.kind === 'virtual-machine') void run(target)
-    else navigate(deviceWorkflowsHref[target.kind](target.id, 'workflows', { launchWorkflow: workflowId }))
+    if (isDevice(target))
+      navigate(deviceWorkflowsHref[target.kind](target.id, 'workflows', { launchWorkflow: workflowId }))
+    else void run(target)
   }
   return (
     <>
@@ -179,21 +185,18 @@ function WorkflowMachineChoices({
         onValueChange={setChoice}
         unavailable={workflow ? null : <Notice>{t('runOnDevice.unavailable')}</Notice>}
         empty={
-          <Notice
-            title={t('targetField.emptyTitle', { type: type ?? 'android' })}
-            description={t('targetField.emptyDescription')}
-          >
+          <NoMachines type={type}>
             <Button
               type='button'
               variant='outline'
-              onClick={() => navigate(pagePath('/machines'))}
+              onClick={() => navigate(pagePath(type === 'docker' ? '/admin/docker/containers' : '/machines'))}
             >
-              {t('targetField.openMachines')}
+              {type === 'docker' ? t('targetField.openContainers') : t('targetField.openMachines')}
             </Button>
-          </Notice>
+          </NoMachines>
         }
       />
-      {target?.kind === 'virtual-machine' ? (
+      {target && !isDevice(target) ? (
         <WorkflowRunInputs
           inputs={workflow?.inputs}
           configuredSecrets={workflow?.configuredSecrets}

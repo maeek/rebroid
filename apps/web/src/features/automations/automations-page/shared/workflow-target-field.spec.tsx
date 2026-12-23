@@ -34,7 +34,9 @@ const renderField = (unavailable?: string, type?: WorkflowMachineType) =>
   )
 
 it('shows loading, then retries a failed device lookup', async () => {
-  vi.mocked(getBff).mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ workflows: [], targets: [] })
+  vi.mocked(getBff)
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValue({ workflows: [], targets: [], unreadTypes: [] })
   renderField()
   expect(screen.getByRole('status')).toHaveTextContent('Loading machines…')
   fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
@@ -45,7 +47,8 @@ it('shows loading, then retries a failed device lookup', async () => {
 it('prefers the unavailable state over the device choices', async () => {
   vi.mocked(getBff).mockResolvedValue({
     workflows: [],
-    targets: [{ id: 'phone', name: 'Shop phone', kind: 'managed' }]
+    targets: [{ id: 'phone', name: 'Shop phone', kind: 'managed' }],
+    unreadTypes: []
   })
   renderField('Workflow gone')
   expect(await screen.findByText('Workflow gone')).toBeInTheDocument()
@@ -54,7 +57,8 @@ it('prefers the unavailable state over the device choices', async () => {
 it('lists devices in a combobox', async () => {
   vi.mocked(getBff).mockResolvedValue({
     workflows: [],
-    targets: [{ id: 'phone', name: 'Shop phone', kind: 'managed' }]
+    targets: [{ id: 'phone', name: 'Shop phone', kind: 'managed' }],
+    unreadTypes: []
   })
   renderField()
   fireEvent.click(await screen.findByRole('combobox', { name: /Machine/ }))
@@ -64,12 +68,18 @@ it('lists devices in a combobox', async () => {
 const machines = [
   { kind: 'managed', id: 'phone', name: 'Shop phone', description: 'com.shop' },
   { kind: 'virtual-machine', hostId: 'lab', id: 'uuid', name: 'Build server', icon: null, description: 'Lab host' },
-  { kind: 'virtual-machine', hostId: 'lab', id: 'free', name: 'Old server', icon: null, unowned: true }
+  { kind: 'virtual-machine', hostId: 'lab', id: 'free', name: 'Old server', icon: null, unowned: true },
+  { kind: 'container', id: 'db', containerId: 'c1', name: 'db', description: 'postgres:18 · shop' }
 ]
 
 it('lists only the machines of the type, grouped by kind', async () => {
   const phone = { kind: 'external', id: 'usb', name: 'Lab phone' }
-  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: [phone, ...machines] })
+  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: [phone, ...machines], unreadTypes: [] })
+  const groups = {
+    android: ['Virtual devices', 'External devices'],
+    docker: ['Docker containers'],
+    'virtual-machine': ['Virtual machines']
+  }
   const names = async (type: WorkflowMachineType) => {
     const { unmount } = renderField(undefined, type)
     fireEvent.click(await screen.findByRole('combobox', { name: /Machine/ }))
@@ -78,8 +88,7 @@ it('lists only the machines of the type, grouped by kind', async () => {
       within(screen.getByRole('group', { name: group }))
         .getAllByRole('option')
         .map(option => option.textContent)
-    const groups = type === 'android' ? ['Virtual devices', 'External devices'] : ['Virtual machines']
-    expect(groups.flatMap(grouped)).toEqual(found)
+    expect(groups[type].flatMap(grouped)).toEqual(found)
     unmount()
     return found
   }
@@ -91,17 +100,18 @@ it('lists only the machines of the type, grouped by kind', async () => {
     expect.stringMatching(/^Build server.*Lab host/),
     expect.stringMatching(/^Old server/)
   ])
+  expect(await names('docker')).toEqual([expect.stringMatching(/^db.*postgres:18 · shop/)])
 })
 
 it('is empty when the account has machines of other types only', async () => {
-  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines.slice(1) })
+  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines.slice(1), unreadTypes: [] })
   renderField()
   expect(await screen.findByText('No machines')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Set an owner' })).not.toBeInTheDocument()
 })
 
 it('shows a machine without an owner disabled, with a way to set one', async () => {
-  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines })
+  vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines, unreadTypes: [] })
   renderField(undefined, 'virtual-machine')
   expect(await screen.findByRole('link', { name: 'Set an owner' })).toHaveAttribute(
     'href',
@@ -113,14 +123,14 @@ it('shows a machine without an owner disabled, with a way to set one', async () 
   expect(unowned).toHaveTextContent('This machine has no owner')
 })
 
-describe('when the virtual machines cannot be read', () => {
+describe('when the machines of the type cannot be read', () => {
   const failed = 'Could not load virtual machines'
-  const answer = (targets: object[]) => ({ workflows: [], targets, virtualMachinesUnavailable: true })
+  const answer = (targets: object[]) => ({ workflows: [], targets, unreadTypes: ['virtual-machine'] })
 
   it('offers a retry beside what could be read', async () => {
     vi.mocked(getBff)
       .mockResolvedValueOnce(answer([machines[1]]))
-      .mockResolvedValue({ workflows: [], targets: machines })
+      .mockResolvedValue({ workflows: [], targets: machines, unreadTypes: [] })
     renderField(undefined, 'virtual-machine')
     expect(await screen.findByText(failed)).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: /Machine/ })).toBeInTheDocument()
@@ -140,5 +150,13 @@ describe('when the virtual machines cannot be read', () => {
     renderField()
     expect(await screen.findByRole('combobox', { name: /Machine/ })).toBeInTheDocument()
     expect(screen.queryByText(failed)).not.toBeInTheDocument()
+  })
+
+  it('names the containers when those are what is missing', async () => {
+    vi.mocked(getBff).mockResolvedValue({ workflows: [], targets: machines.slice(0, 3), unreadTypes: ['docker'] })
+    renderField(undefined, 'docker')
+    expect(await screen.findByText('Could not load containers')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(screen.queryByText('No machines')).not.toBeInTheDocument()
   })
 })

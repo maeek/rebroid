@@ -20,7 +20,7 @@ import { useAutomationEditorSelection } from './use-automation-editor-selection'
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
 import { WorkflowInputsProvider } from './workflow-input-settings'
 import type { AutomationCommand } from '@/shared/contracts/automation'
-import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 const commandLabels: Record<string, string> = {
   'android.viewerCommand': 'Viewer command',
@@ -63,7 +63,7 @@ export const WorkflowEditorPreview = ({
   canDraftFromPrompt?: boolean
   long?: boolean
   unsupportedStep?: boolean
-  type?: AvailableMachineType
+  type?: WorkflowMachineType
 }) => {
   const t = useTranslations('automationEditor.page')
   const router = useRouter()

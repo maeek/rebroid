@@ -29,7 +29,7 @@ async function loadWorkflowStarts(
   workflow: Automation
 ): Promise<WorkflowStarts> {
   const owner = user.ownerUserId
-  const [schedules, endpoints, deliveries, { targetApps, virtualMachines, machines }, latestRows] = await Promise.all([
+  const [schedules, endpoints, deliveries, { targetApps, ...machines }, latestRows] = await Promise.all([
     orchestratorAutomationsClient.listTriggers(owner),
     webhookClient.list(owner),
     webhookClient.workflowDeliveries(owner, workflow.id),
@@ -59,8 +59,7 @@ async function loadWorkflowStarts(
     })),
     deliveries,
     targets: targetApps,
-    virtualMachines,
-    machines,
+    ...machines,
     latest: latest && {
       id: latest.id,
       trigger: latest.trigger,

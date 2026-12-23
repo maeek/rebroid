@@ -57,7 +57,9 @@
     "enabled": "Enabled",
     "enabledDescription": "Run automatically on this schedule.",
     "targetMissing": "This machine is not available. Choose another machine.",
-    "targetWrongType": "This workflow now runs on {type, select, android {devices} other {virtual machines}}. Choose {type, select, android {a device} other {a virtual machine}} for this schedule.",
+    "targetWrongType": "This workflow now runs on {type, select, android {devices} docker {Docker containers} other {virtual machines}}. Choose {type, select, android {a device} docker {a container} other {a virtual machine}} for this schedule.",
+    "containerByName": "The schedule uses the container that has this name when it runs.",
+    "containerMissing": "No available container has this name now.",
     "externalNote": "The device needs a verified connection when the schedule runs, unless you let workflows connect it.",
     "startIfNeeded": "Start app if needed",
     "startIfNeededOn": "Each scheduled run can start this app if it is stopped.",
@@ -98,6 +100,7 @@
       "enabled": "Enabled"
     },
     "verifiedAttachmentRequired": "Verified attachment required",
+    "container": "Docker container",
     "profile": "{name} / {mode, select, persistent {persistent} temporary {temporary} other {{mode}}}",
     "noRunScheduled": "No run scheduled",
     "queueing": "Queueing…",

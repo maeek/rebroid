@@ -8,7 +8,14 @@ import { Section } from '@/components/ui/section'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { useFormatters } from '@/lib/use-formatters'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
-import { workflowMachineKey, workflowMachineLookup } from '@/shared/model/workflows/workflow-machine'
+import {
+  filteredTarget,
+  machineFilter,
+  machinesByTarget,
+  workflowMachineKey,
+  workflowMachineLookup,
+  workflowTargetKey
+} from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { RunMachineLink } from '@/shared/ui/automation/workflow-machine'
@@ -112,14 +119,10 @@ export function AutomationTracesSection({
     }
   })
   const history = useRunHistoryPages({ firstPage: runs, nextCursor, total, workflowId, query: gridQuery })
-  const { status: statusFilter = 'all', trigger: sourceFilter = 'all', targetDeviceId, targetHostId } = grid.query
+  const { status: statusFilter = 'all', trigger: sourceFilter = 'all', targetDeviceId } = grid.query
   const machines = useMemo(() => workflowMachineLookup(applications), [applications])
-  // The address names a machine by its id and, for a virtual machine, its host.
-  const filteredMachine = applications.find(
-    machine =>
-      machine.id === targetDeviceId &&
-      (machine.kind === 'virtual-machine' ? machine.hostId === targetHostId : targetHostId === undefined)
-  )
+  const target = filteredTarget(grid.query)
+  const filteredMachine = target ? machinesByTarget(applications).get(workflowTargetKey(target)) : undefined
   const targetFilter = filteredMachine ? workflowMachineKey(filteredMachine) : (targetDeviceId ?? 'all')
   const applyFilters = (filters: Partial<WorkflowRunHistoryQuery>) =>
     afterClosingBackEntry(() => grid.pushGridParams({ ...filters, page: 1 }))
@@ -127,13 +130,7 @@ export function AutomationTracesSection({
     applyFilters({ status: value === 'all' ? undefined : (value as AutomationRunStatus) })
   const setSourceFilter = (value: string) =>
     applyFilters({ trigger: value === 'all' ? undefined : (value as AutomationRunTrigger) })
-  const setTargetFilter = (value: string) => {
-    const machine = machines.byKey.get(value)
-    applyFilters({
-      targetDeviceId: machine?.id,
-      targetHostId: machine?.kind === 'virtual-machine' ? machine.hostId : undefined
-    })
-  }
+  const setTargetFilter = (value: string) => applyFilters(machineFilter(machines.byKey.get(value)))
   const columns = useMemo<DataGridColumnDef<AutomationRunHistoryRow>[]>(
     () => [
       {

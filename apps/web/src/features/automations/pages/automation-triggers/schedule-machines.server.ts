@@ -1,9 +1,7 @@
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import {
   listExternalWorkflowDevices,
-  namedVirtualMachines,
-  readVisibleVirtualMachines,
-  runnableVirtualMachines
+  readHostedMachines
 } from '@/server/orchestrator/automations/workflow-device-options'
 import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import {
@@ -13,12 +11,15 @@ import {
 } from '../../automations-page/triggers/automation-trigger-resource-options'
 import type { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import type { WorkflowMachine, WorkflowRunMachine } from '@/shared/contracts/automation'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export type ScheduleMachines = {
   /** The devices of the account to choose from. */
   targetApps: TriggerApplication[]
-  /** The virtual machines to choose from. Null when they could not be read. */
-  virtualMachines: WorkflowRunMachine[] | null
+  /** The other machines to choose from. */
+  hostedMachines: WorkflowRunMachine[]
+  /** The types whose machines could not be read. */
+  unreadTypes: WorkflowMachineType[]
   /** What saved schedules can name. */
   machines: WorkflowMachine[]
 }
@@ -27,21 +28,22 @@ export type ScheduleMachines = {
 export const loadScheduleMachines = async (
   user: Awaited<ReturnType<typeof requireAutomationUser>>
 ): Promise<ScheduleMachines> => {
-  const [applications, external, visible] = await Promise.all([
+  const [applications, external, hosted] = await Promise.all([
     listVisibleApplications(),
     listExternalWorkflowDevices(user),
-    readVisibleVirtualMachines(user)
+    readHostedMachines(user)
   ])
   return {
     targetApps: [
       ...applications.filter(app => app.ownerUserId === user.ownerUserId).map(toTriggerApplication),
       ...external.filter(device => canTargetExternalDevice(user, device)).map(toTriggerExternalDevice)
     ],
-    virtualMachines: visible && runnableVirtualMachines(user, visible),
+    hostedMachines: hosted.choices,
+    unreadTypes: hosted.unreadTypes,
     machines: [
       ...applications.map(({ id, name }) => ({ id, name, kind: 'managed' as const })),
       ...external.map(({ id, name }) => ({ id, name, kind: 'external' as const })),
-      ...(visible ? namedVirtualMachines(visible) : [])
+      ...hosted.named
     ]
   }
 }

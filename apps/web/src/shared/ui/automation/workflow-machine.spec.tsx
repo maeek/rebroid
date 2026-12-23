@@ -7,12 +7,7 @@ import type { WorkflowMachine } from '@/shared/contracts/automation'
 it.each([
   [{ targetKind: 'managed' as const }, '/machines/android/one', '/machines/android/one/workflows?run=run'],
   [{ targetKind: 'external' as const }, '/machines/external/one', '/machines/external/one'],
-  [{ targetKind: 'virtual-machine' as const, targetHostId: 'lab' }, '/machines/vm/lab/one', '/machines/vm/lab/one'],
-  [
-    { targetKind: 'container' as const, targetContainerId: 'c1' },
-    '/admin/docker/containers/c1',
-    '/admin/docker/containers/c1'
-  ]
+  [{ targetKind: 'virtual-machine' as const, targetHostId: 'lab' }, '/machines/vm/lab/one', '/machines/vm/lab/one']
 ])('links the machine of a run by its kind', (kind, href, runHref) => {
   const run = { ...kind, targetDeviceId: 'one' }
   const machine = runMachine(run)
@@ -57,5 +52,25 @@ it('links the machine of a schedule, and only names one that is not among the ma
     )
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.getByText('one')).toHaveAttribute('title', 'one')
+  }
+})
+
+it('links the container of a run only while it is listed, not one that replaced it under its name', () => {
+  const run = { targetKind: 'container', targetDeviceId: 'db', targetContainerId: 'c1' } as const
+  const page = (containerId?: string) => (
+    <RunMachineLink
+      run={run}
+      machines={
+        workflowMachineLookup(containerId ? [{ kind: 'container', id: 'db', containerId, name: 'db' }] : []).byKey
+      }
+      fallback='Open machine'
+    />
+  )
+  const { rerender } = render(page('c1'))
+  expect(screen.getByRole('link', { name: 'db' })).toHaveAttribute('href', '/admin/docker/containers/c1')
+  for (const other of ['c2', undefined]) {
+    rerender(page(other))
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.getByText('db')).toBeVisible()
   }
 })

@@ -1,5 +1,6 @@
 import type { AutomationCommandEditorMetadata } from '@rebroid/core/automation/command-registry'
 import type { AutomationCommandOutput, AutomationDefinition, AutomationTag } from '@rebroid/core/automation/definition'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import type { ContainerTargetRef, VirtualMachineTargetRef, WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
@@ -21,6 +22,7 @@ export type WorkflowMachineRef =
 export type WorkflowMachine =
   | { kind: 'managed' | 'external'; id: string; name: string }
   | { kind: 'virtual-machine'; hostId: string; hostName?: string; id: string; name: string; icon: string | null }
+  | { kind: 'container'; id: string; containerId?: string; name: string }
 
 export interface Automation {
   /** The machines to choose for each run, with their type. One for now. */
@@ -172,8 +174,8 @@ export type WorkflowRunMachine = WorkflowMachine & {
 export interface WorkflowRunTargets {
   workflows: RunnableAutomationOption[]
   targets: WorkflowRunMachine[]
-  /** The virtual machines could not be read, so the targets leave them out. */
-  virtualMachinesUnavailable?: true
+  /** The types whose machines could not be read, so the targets leave those out. */
+  unreadTypes: WorkflowMachineType[]
 }
 
 /** One workflow step tried on a running device from its Workflows tab. */

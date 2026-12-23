@@ -49,7 +49,8 @@ const section = (schedules: AutomationTrigger[]) => {
     schedules,
     targets: [],
     machines: [machine],
-    virtualMachines: [{ ...machine, description: 'Lab host' }],
+    hostedMachines: [{ ...machine, description: 'Lab host' }],
+    unreadTypes: [],
     endpoints: [],
     deliveries: [],
     latest: null

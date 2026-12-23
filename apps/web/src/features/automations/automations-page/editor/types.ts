@@ -16,7 +16,7 @@ import type {
 } from '@/shared/contracts/automation'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
 import type { WebhookDelivery, WebhookEndpoint } from '@/shared/contracts/webhooks'
-import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export interface AutomationsListPageProps {
   loading?: boolean
@@ -25,7 +25,7 @@ export interface AutomationsListPageProps {
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
   /** The types the account can give a workflow. */
-  machineTypes: readonly AvailableMachineType[]
+  machineTypes: readonly WorkflowMachineType[]
   workflowHistoryRetention?: ActionResult<WorkflowHistoryRetention> | null
   canRun?: boolean
   canManageHistoryRetention?: boolean
@@ -44,8 +44,10 @@ export interface WorkflowStarts {
   deliveries: Array<WebhookDelivery & { endpointId: string; endpointName: string }>
   /** The devices to choose from, for a schedule or a webhook. */
   targets: TriggerApplication[]
-  /** The virtual machines to choose from, for a schedule. Null when they could not be read. */
-  virtualMachines: WorkflowRunMachine[] | null
+  /** The other machines to choose from, for a schedule. */
+  hostedMachines: WorkflowRunMachine[]
+  /** The types whose machines could not be read. */
+  unreadTypes: WorkflowMachineType[]
   /** What the schedules can name. */
   machines: WorkflowMachine[]
   latest: WorkflowLastRun | null
@@ -61,9 +63,9 @@ export interface AutomationEditorPageProps {
   draftOwnerUserId?: string
   initialCommands: AutomationCommand[]
   /** The types a workflow can have here. */
-  machineTypes: AvailableMachineType[]
+  machineTypes: WorkflowMachineType[]
   /** The type of a workflow that is being created. */
-  newType?: AvailableMachineType
+  newType?: WorkflowMachineType
   canRun?: boolean
   canUseAi: boolean
   canManageAi: boolean
@@ -73,8 +75,10 @@ export interface AutomationTriggersPageProps {
   loading?: boolean
   /** The devices to choose from. */
   targetApps: TriggerApplication[]
-  /** The virtual machines to choose from. Null when they could not be read. */
-  virtualMachines: WorkflowRunMachine[] | null
+  /** The other machines to choose from. */
+  hostedMachines: WorkflowRunMachine[]
+  /** The types whose machines could not be read. */
+  unreadTypes?: WorkflowMachineType[]
   canRun?: boolean
   canCreateApp?: boolean
   /** What the listed schedules can name. */

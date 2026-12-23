@@ -36,6 +36,7 @@ it('keeps a tag named all distinct from clearing the tag filter', async () => {
 
 it.each([
   [{ targetDeviceId: 'gone', targetHostId: 'lab' }, 'gonelab'],
+  [{ targetDeviceId: 'gone', targetHostId: 'container-engine' }, 'goneDocker container'],
   [{ targetDeviceId: 'gone' }, 'gone']
 ])('shows the id of a filtered machine that it cannot name, and keeps the filter', async (gridQuery, text) => {
   const onUpdateGrid = vi.fn()
@@ -72,4 +73,30 @@ it('names the filtered machine by its host and its UUID', () => {
   expect(target().value).toBe('uuid')
   target('lab').onRemove()
   expect(onUpdateGrid).toHaveBeenCalledWith({ targetDeviceId: undefined, targetHostId: undefined, page: 1 })
+})
+
+it('tells a container from a device and a virtual machine with the same id', async () => {
+  const onUpdateGrid = vi.fn()
+  const machines = [
+    { kind: 'managed', id: 'db', name: 'Phone' },
+    { kind: 'virtual-machine', hostId: 'lab', id: 'db', name: 'Server', icon: null },
+    { kind: 'container', id: 'db', containerId: 'c1', name: 'db' }
+  ] as const
+  render(
+    <AutomationGridFilterControls
+      machines={[...machines]}
+      tags={[]}
+      gridQuery={{ targetDeviceId: 'db', targetHostId: 'lab' }}
+      onUpdateGrid={onUpdateGrid}
+    />
+  )
+  const field = screen.getByRole('combobox', { name: 'Target machine' })
+  expect(field).toHaveValue('Server')
+  fireEvent.click(field)
+  fireEvent.click(await screen.findByRole('option', { name: /^db.*Docker container/ }))
+  const filter = { targetDeviceId: 'db', targetHostId: 'container-engine' }
+  expect(onUpdateGrid).toHaveBeenCalledExactlyOnceWith({ ...filter, page: 1 })
+  const t = renderHook(() => useTranslations('automationWorkflows.filters')).result.current
+  const named = automationGridFilterSummary(t, { machines: [...machines], gridQuery: filter, onUpdateGrid })
+  expect(named.map(({ value }) => value)).toEqual(['db'])
 })

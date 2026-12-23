@@ -6,7 +6,7 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { assertPermission } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
-import { isAndroidWorkflow, type AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
+import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import { allPermissionIds, hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 import { requireOwnedRuntimeContext, ownedRuntimeControlMessage } from '../applications/actions/common/action-helpers'
@@ -24,6 +24,7 @@ import {
   targetKindOf
 } from './target-permissions'
 import type { AutomationCommand, RunAutomationInput } from '@/shared/contracts/automation'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
 type CurrentAutomationUser = Pick<
@@ -198,7 +199,7 @@ export const validatePermittedWorkflowYaml = async (user: CurrentAutomationUser,
 /** The steps AI may draft with: what the account may run on the type of machine the draft is for. */
 export const listPermittedDraftCommands = async (
   user: CurrentAutomationUser,
-  { machineType = 'android', external = false }: { machineType?: AvailableMachineType; external?: boolean } = {}
+  { machineType = 'android', external = false }: { machineType?: WorkflowMachineType; external?: boolean } = {}
 ) => {
   const kind = machineTypeTargets[machineType]
   return (await listPermittedAutomationCommands(user))

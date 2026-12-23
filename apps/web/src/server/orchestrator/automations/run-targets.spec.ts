@@ -1,12 +1,14 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { shortcutUser } from '@/server/shortcuts/access'
 import { shortcutOptionsFor } from '@/server/shortcuts/queries'
+import { orchestratorPlatformClient } from '../platform/client'
 import { orchestratorVirtualMachinesClient } from '../virtual-machines/client'
 import { readWorkflowRunTargets } from './run-targets'
 
 vi.mock('@/server/shortcuts/access', () => ({ shortcutUser: vi.fn() }))
 vi.mock('@/server/shortcuts/queries', () => ({ shortcutOptionsFor: vi.fn() }))
 vi.mock('../virtual-machines/client', () => ({ orchestratorVirtualMachinesClient: { listMachines: vi.fn() } }))
+vi.mock('../platform/client', () => ({ orchestratorPlatformClient: { listWorkflowContainers: vi.fn() } }))
 vi.mock('../features', () => ({
   readWhileOn: (key: string, read: () => unknown, off: unknown) => (offFeatures.has(key) ? off : read())
 }))
@@ -26,6 +28,11 @@ const names = async () => (await readWorkflowRunTargets()).targets.map(({ name, 
 beforeEach(() => {
   vi.clearAllMocks()
   offFeatures.clear()
+  offFeatures.add('feature.docker')
+  vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue([
+    { id: 'c2', name: 'web', image: 'nginx:1', state: 'off', composeProject: 'shop' },
+    { id: 'c1', name: 'db', image: 'postgres:18', state: 'running', composeProject: null }
+  ])
   vi.mocked(shortcutOptionsFor).mockResolvedValue({ canBrowseExternal: false, workflows: [], targets: [device] })
   const machine = { hostId: 'lab', displayName: null, icon: null, osIcon: null }
   vi.mocked(orchestratorVirtualMachinesClient.listMachines, { partial: true, deep: true }).mockResolvedValue({
@@ -70,5 +77,51 @@ it('offers devices alone while virtual machines are off', async () => {
 it('offers devices and says so when the virtual machines cannot be read', async () => {
   signIn(true)
   vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockRejectedValue(new Error('vm read failed'))
-  expect(await readWorkflowRunTargets()).toEqual({ workflows: [], targets: [device], virtualMachinesUnavailable: true })
+  expect(await readWorkflowRunTargets()).toEqual({
+    workflows: [],
+    targets: [device],
+    unreadTypes: ['virtual-machine']
+  })
+})
+
+describe('containers', () => {
+  beforeEach(() => {
+    offFeatures.delete('feature.docker')
+    offFeatures.add('feature.virtual-machines')
+  })
+
+  it('come after the other machines by name, also stopped ones, and wait for a slow engine', async () => {
+    signIn(true)
+    expect((await readWorkflowRunTargets()).targets).toEqual([
+      device,
+      { kind: 'container', id: 'db', containerId: 'c1', name: 'db', description: 'postgres:18' },
+      { kind: 'container', id: 'web', containerId: 'c2', name: 'web', description: 'nginx:1 · shop' }
+    ])
+    expect(orchestratorPlatformClient.listWorkflowContainers).toHaveBeenCalledExactlyOnceWith(undefined)
+  })
+
+  it('are never asked for on behalf of somebody who is not an administrator', async () => {
+    signIn(false)
+    expect(await readWorkflowRunTargets()).toEqual({ workflows: [], targets: [device], unreadTypes: [] })
+    expect(orchestratorPlatformClient.listWorkflowContainers).not.toHaveBeenCalled()
+  })
+
+  it('are not asked for while Docker is off', async () => {
+    signIn(true)
+    offFeatures.add('feature.docker')
+    expect(await readWorkflowRunTargets()).toEqual({ workflows: [], targets: [device], unreadTypes: [] })
+    expect(orchestratorPlatformClient.listWorkflowContainers).not.toHaveBeenCalled()
+  })
+
+  it('leave the other machines when the engine does not answer', async () => {
+    signIn(true)
+    offFeatures.delete('feature.virtual-machines')
+    vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockRejectedValue(new Error('no answer'))
+    expect(await names()).toEqual([
+      ['Shop phone', false],
+      ['mine', false],
+      ['nobody', true]
+    ])
+    expect((await readWorkflowRunTargets()).unreadTypes).toEqual(['docker'])
+  })
 })

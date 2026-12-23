@@ -68,7 +68,7 @@
     "noModelDescription": "Włącz model o przeznaczeniu Planowanie w sekcji Integracje → Dostawcy AI.",
     "openAiSettings": "Otwórz ustawienia AI",
     "promptLabel": "Opisz swój przepływ",
-    "promptPlaceholder": "{type, select, android {Na przykład: otwórz aplikację i poczekaj na ekran główny…} other {Na przykład: uruchom maszynę ponownie i poczekaj, aż będzie działać…}}",
+    "promptPlaceholder": "{type, select, android {Na przykład: otwórz aplikację i poczekaj na ekran główny…} docker {Na przykład: uruchom kontener ponownie i poczekaj, aż przejdzie kontrolę stanu…} other {Na przykład: uruchom maszynę ponownie i poczekaj, aż będzie działać…}}",
     "preparing": "Przygotowywanie szkicu…",
     "readyTitle": "Szkic gotowy",
     "readyDescription": "Zastosuj go, aby przejrzeć i edytować wygenerowane kroki.",
@@ -197,7 +197,7 @@
     "scheduleTileDescription": "Uruchamiaj o ustalonych porach, na przykład w każdy dzień roboczy o 9:00.",
     "webhookTile": "Przychodzący webhook",
     "webhookTileDescription": "Uruchamiaj, gdy inna usługa wyśle żądanie na adres URL.",
-    "webhookDevicesOnly": "Przychodzące webhooki uruchamiają przepływy na urządzeniach. Ten przepływ działa na maszynach wirtualnych.",
+    "webhookDevicesOnly": "Przychodzące webhooki uruchamiają przepływy na urządzeniach. Ten przepływ działa na {type, select, docker {kontenerach Dockera} other {maszynach wirtualnych}}.",
     "addedTitle": "Dodano wyzwalacz webhook",
     "addedDescription": "Żądania na ten adres URL uruchamiają {name}. Skopiuj go teraz do usługi wysyłającej: nie zostanie pokazany ponownie.",
     "copyUrl": "Kopiuj URL",
@@ -223,7 +223,7 @@
     "createAndAdd": "Utwórz webhook i dodaj wyzwalacz"
   },
   "unsupportedSteps": {
-    "title": "Te kroki nie działają na {type, select, android {Androidzie} other {maszynach wirtualnych}}",
+    "title": "Te kroki nie działają na {type, select, android {Androidzie} docker {kontenerach Dockera} other {maszynach wirtualnych}}",
     "steps": "{steps}{more, plural, =0 {} other { i jeszcze #}}"
   },
   "chooseType": {
@@ -234,8 +234,8 @@
     "title": "Zmień typ",
     "description": "Zmiana zacznie obowiązywać po zapisaniu przepływu.",
     "label": "Typ maszyny",
-    "schedules": "{count, plural, one {# harmonogram nie zadziała, dopóki nie otrzyma} few {# harmonogramy nie zadziałają, dopóki nie otrzymają} many {# harmonogramów nie zadziała, dopóki nie otrzyma} other {# harmonogramu nie zadziała, dopóki nie otrzyma}} {type, select, android {urządzenia} other {maszyny wirtualnej}}.",
+    "schedules": "{count, plural, one {# harmonogram nie zadziała, dopóki nie otrzyma} few {# harmonogramy nie zadziałają, dopóki nie otrzymają} many {# harmonogramów nie zadziała, dopóki nie otrzyma} other {# harmonogramu nie zadziała, dopóki nie otrzyma}} {type, select, android {urządzenia} docker {kontenera} other {maszyny wirtualnej}}.",
     "listeners": "{count, plural, one {# odbiornik webhooka przestanie} few {# odbiorniki webhooków przestaną} many {# odbiorników webhooków przestanie} other {# odbiornika webhooka przestanie}} uruchamiać ten przepływ. Odbiorniki webhooków działają na urządzeniach.",
-    "startsUnknown": "{type, select, android {Harmonogramy na maszynach wirtualnych nie zadziałają, dopóki nie otrzymają urządzenia.} other {Harmonogramy na urządzeniach nie zadziałają, dopóki nie otrzymają maszyny wirtualnej. Odbiorniki webhooków przestaną uruchamiać ten przepływ, bo działają na urządzeniach.}}"
+    "startsUnknown": "{type, select, android {Harmonogramy na innych maszynach nie zadziałają, dopóki nie otrzymają urządzenia.} docker {Harmonogramy na innych maszynach nie zadziałają, dopóki nie otrzymają kontenera. Odbiorniki webhooków przestaną uruchamiać ten przepływ, bo działają na urządzeniach.} other {Harmonogramy na innych maszynach nie zadziałają, dopóki nie otrzymają maszyny wirtualnej. Odbiorniki webhooków przestaną uruchamiać ten przepływ, bo działają na urządzeniach.}}"
   }
 }

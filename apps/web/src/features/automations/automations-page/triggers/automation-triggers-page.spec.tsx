@@ -51,7 +51,7 @@ const named = ({ id, name }: { id: string; name: string }) => ({ kind: 'managed'
 const singleTargetPage = (
   <AutomationTriggersPage
     machines={[named(applicationPreview)]}
-    virtualMachines={[]}
+    hostedMachines={[]}
     targetApps={[applicationPreview]}
     initialAutomations={[previewWorkflowOption]}
     gridQuery={{}}
@@ -69,7 +69,7 @@ const twoSchedulesPage = (
   <AutomationTriggersPage
     canRun
     machines={[named(applicationPreview)]}
-    virtualMachines={[]}
+    hostedMachines={[]}
     targetApps={[applicationPreview]}
     initialAutomations={[previewWorkflowOption]}
     gridQuery={{}}
@@ -191,7 +191,7 @@ describe('Triggers editor workflow', () => {
     render(
       <AutomationTriggersPage
         machines={[]}
-        virtualMachines={[]}
+        hostedMachines={[]}
         targetApps={[]}
         initialAutomations={[previewWorkflowOption]}
         canCreateApp={canCreateApp}
@@ -327,7 +327,7 @@ describe('Triggers editor workflow', () => {
     render(
       <AutomationTriggersPage
         machines={[named(applicationPreview)]}
-        virtualMachines={[]}
+        hostedMachines={[]}
         targetApps={[applicationPreview]}
         initialAutomations={[]}
         triggersPage={{
@@ -356,7 +356,7 @@ describe('Triggers editor workflow', () => {
     render(
       <AutomationTriggersPage
         machines={[named(applicationPreview), named(replacement)]}
-        virtualMachines={[]}
+        hostedMachines={[]}
         targetApps={[replacement]}
         initialAutomations={[previewWorkflowOption]}
         triggersPage={{
@@ -408,7 +408,7 @@ describe('Triggers editor workflow', () => {
       <AutomationTriggersPage
         machines={[named(applicationPreview), lab, copy]}
         targetApps={[applicationPreview]}
-        virtualMachines={choices}
+        hostedMachines={choices}
         initialAutomations={[onMachines]}
         triggersPage={{
           items: [],
@@ -550,7 +550,7 @@ describe('Triggers editor workflow', () => {
 
     it('can be edited while the virtual machines cannot be read', async () => {
       vi.mocked(updateAutomationTriggerAction).mockResolvedValue(actionOk(nightly))
-      render(page({ ...listed(nightly), virtualMachines: null }))
+      render(page({ ...listed(nightly), hostedMachines: [], unreadTypes: ['virtual-machine'] }))
       const dialog = await openForm('Morning inventory', 'Edit schedule')
       expect(dialog.getByText('Could not load virtual machines')).toBeVisible()
       expect(dialog.queryByText(/not available/)).toBeNull()
@@ -581,7 +581,7 @@ describe('Triggers editor workflow', () => {
     render(
       <AutomationTriggersPage
         machines={[named(applicationPreview)]}
-        virtualMachines={[]}
+        hostedMachines={[]}
         targetApps={[applicationPreview]}
         initialAutomations={[
           {
@@ -630,7 +630,7 @@ describe('Triggers editor workflow', () => {
     render(
       <AutomationTriggersPage
         machines={[named(applicationPreview)]}
-        virtualMachines={[]}
+        hostedMachines={[]}
         targetApps={[applicationPreview]}
         initialAutomations={[previewWorkflowOption]}
         triggersPage={{

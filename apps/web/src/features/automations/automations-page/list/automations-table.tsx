@@ -12,12 +12,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteAutomationsAction } from '@/server/orchestrator/automations/automation-management-actions'
-import {
-  machinesByTarget,
-  workflowMachineType,
-  workflowTargetKey,
-  type AvailableMachineType
-} from '@/shared/model/workflows/workflow-machine'
+import { machinesByTarget, workflowMachineType, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -42,6 +37,7 @@ import type {
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import type { AutomationTag } from '@rebroid/core/automation/definition'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
@@ -84,7 +80,7 @@ export function AutomationsTable({
   machines: WorkflowMachine[]
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
-  machineTypes: readonly AvailableMachineType[]
+  machineTypes: readonly WorkflowMachineType[]
 }) {
   const t = useTranslations('automationWorkflows.list')
   const typeName = useTranslations('sharedUi.machineType')

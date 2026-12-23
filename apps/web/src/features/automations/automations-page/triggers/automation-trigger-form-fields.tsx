@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
+import { machineTypeTargets, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -20,7 +20,7 @@ import { ApplicationProfileSelect } from '@/shared/ui/application-profile/applic
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { ScheduleEditor } from '@/shared/ui/schedule/schedule-editor'
 import { SavedSecretField } from '../editor/saved-secret-field'
-import { WorkflowMachineField } from '../shared/workflow-target-field'
+import { NoMachines, WorkflowMachineField } from '../shared/workflow-target-field'
 import { AutomationTriggerTagPicker } from './automation-trigger-tag-picker'
 import { appProfileMode, appProfileName, appSavedProfiles } from './automation-trigger-utils'
 import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
@@ -65,15 +65,15 @@ export function TriggerTargetFields({
   baseline,
   saving,
   machines,
-  virtualMachinesFailed,
+  unreadTypes,
   selectedMachine,
   selectedWorkflow,
   onUpdateForm,
   onUpdateMachine
 }: TriggerFormFieldsProps & {
   baseline?: TriggerFormState | null
-  machines: ScheduleMachine[]
-  virtualMachinesFailed: boolean
+  machines: readonly ScheduleMachine[]
+  unreadTypes: readonly WorkflowMachineType[]
   selectedMachine?: ScheduleMachine
   selectedWorkflow?: AutomationOption
   onUpdateMachine: (machineKey: string) => void
@@ -87,8 +87,15 @@ export function TriggerTargetFields({
     if (!type || !form.target) return undefined
     if (machineTypeTargets[type] !== form.target.kind) return t('targetWrongType', { type })
     if (selectedMachine?.unowned) return tField('noOwner')
-    if (selectedMachine || (virtualMachinesFailed && type === 'virtual-machine')) return undefined
+    if (selectedMachine || unreadTypes.includes(type)) return undefined
     return t('targetMissing')
+  }
+  const hint = () => {
+    const missing =
+      type === 'docker' && fits && selectedMachine && !('containerId' in selectedMachine) && !unreadTypes.includes(type)
+    if (missing) return `${t('containerMissing')} ${t('containerByName')}`
+    if (type === 'docker') return t('containerByName')
+    return fits ? selectedMachine?.description : undefined
   }
   const app = fits ? selectedMachine?.app : undefined
   return (
@@ -98,18 +105,13 @@ export function TriggerTargetFields({
         type={type}
         value={selectedMachine && fits ? workflowMachineKey(selectedMachine) : ''}
         onValueChange={onUpdateMachine}
-        virtualMachinesFailed={virtualMachinesFailed}
+        unreadTypes={unreadTypes}
         onRetry={() => router.refresh()}
         field='target'
-        description={fits ? selectedMachine?.description : undefined}
+        description={hint()}
         error={targetError()}
         disabled={saving}
-        empty={
-          <Notice
-            title={tField('emptyTitle', { type: type ?? 'android' })}
-            description={tField('emptyDescription')}
-          />
-        }
+        empty={<NoMachines type={type} />}
       />
       {app &&
         (form.external ? (

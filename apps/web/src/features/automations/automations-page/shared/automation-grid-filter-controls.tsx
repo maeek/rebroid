@@ -2,7 +2,14 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { machinesByTarget, workflowTargetId, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
+import {
+  filteredTarget,
+  machineFilter,
+  machinesByTarget,
+  machineTarget,
+  workflowTargetId,
+  workflowTargetKey
+} from '@/shared/model/workflows/workflow-machine'
 import { DataGridFilterSelect, dataGridFilterValueOptions } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { allFilterValue } from './grid-query-utils'
 import type { AutomationTriggersGridQuery, WorkflowMachine } from '@/shared/contracts/automation'
@@ -27,21 +34,6 @@ const lastResultLabel = (t: AutomationFiltersTranslator, value: string) => t('la
 const lastRunLabel = (t: AutomationFiltersTranslator, value: string | undefined) =>
   value ? t('lastRunValue', { value }) : ''
 
-/** The machine a list is filtered by. An id without a host is a device's. */
-const targetOf = ({ targetDeviceId, targetHostId }: AutomationTriggersGridQuery): WorkflowTargetRef | null => {
-  if (!targetDeviceId) return null
-  return targetHostId
-    ? { kind: 'virtual-machine', hostId: targetHostId, uuid: targetDeviceId }
-    : { kind: 'device', id: targetDeviceId }
-}
-
-export const noTarget = { targetDeviceId: undefined, targetHostId: undefined }
-
-const targetFilter = (machine: WorkflowMachine) => ({
-  targetDeviceId: machine.id,
-  targetHostId: machine.kind === 'virtual-machine' ? machine.hostId : undefined
-})
-
 export const automationGridFilterSummary = (
   t: AutomationFiltersTranslator,
   { machines, gridQuery, onUpdateGrid }: FilterProps
@@ -51,14 +43,14 @@ export const automationGridFilterSummary = (
     if (value) entries.push({ id: key, label, value, onRemove: () => onUpdateGrid({ [key]: undefined, page: 1 }) })
   }
   add('tag', t('tag'))
-  const target = targetOf(gridQuery)
+  const target = filteredTarget(gridQuery)
   if (target) {
     const machine = machinesByTarget(machines).get(workflowTargetKey(target))
     entries.push({
       id: 'target',
       label: t('target'),
       value: machine?.name ?? workflowTargetId(target),
-      onRemove: () => onUpdateGrid({ ...noTarget, page: 1 })
+      onRemove: () => onUpdateGrid({ ...machineFilter(undefined), page: 1 })
     })
   }
   if (gridQuery.enabled) add('enabled', t('state'), gridQuery.enabled === 'true' ? t('enabled') : t('disabled'))
@@ -75,9 +67,13 @@ export const AutomationGridFilterControls = ({
   children
 }: FilterProps & { tags: string[]; children?: ReactNode }) => {
   const t = useTranslations('automationWorkflows.filters')
-  const target = targetOf(gridQuery)
+  const target = filteredTarget(gridQuery)
   const targetKey = target ? workflowTargetKey(target) : allFilterValue
   const byTarget = machinesByTarget(machines)
+  const describe = (item: WorkflowTargetRef) => {
+    if (item.kind === 'container') return t('container')
+    return item.kind === 'virtual-machine' ? item.hostId : item.id
+  }
   return (
     <>
       <DataGridFilterSelect
@@ -97,18 +93,17 @@ export const AutomationGridFilterControls = ({
           value={targetKey}
           onValueChange={nextValue => {
             if (nextValue === targetKey) return
-            const machine = byTarget.get(nextValue)
-            onUpdateGrid({ ...(machine ? targetFilter(machine) : noTarget), page: 1 })
+            onUpdateGrid({ ...machineFilter(byTarget.get(nextValue)), page: 1 })
           }}
           options={[
             { value: allFilterValue, label: t('allTargets') },
             ...(target && !byTarget.has(targetKey)
-              ? [{ value: targetKey, label: workflowTargetId(target), description: gridQuery.targetHostId }]
+              ? [{ value: targetKey, label: workflowTargetId(target), description: describe(target) }]
               : []),
             ...Array.from(byTarget, ([value, machine]) => ({
               value,
               label: machine.name,
-              description: machine.kind === 'virtual-machine' ? (machine.hostName ?? machine.hostId) : machine.id,
+              description: (machine.kind === 'virtual-machine' && machine.hostName) || describe(machineTarget(machine)),
               keywords: [machine.id]
             }))
           ]}

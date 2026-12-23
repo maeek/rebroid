@@ -8,6 +8,7 @@ import type { AutomationRunEvent, AutomationRunStatus } from '@/shared/contracts
 const preparationPhases = {
   'checking-target': 'checkingTarget',
   'checking-virtual-machine': 'checkingVirtualMachine',
+  'checking-container': 'checkingContainer',
   'starting-app': 'startingApp',
   'waiting-for-android': 'waitingForAndroid',
   'connecting-device': 'connectingDevice'

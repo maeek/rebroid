@@ -8,7 +8,6 @@ import { Notice, type NoticeRetry } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
-import { machineKinds, type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import { workflowMachineKey, workflowMachineKinds } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { workflowMachineArtwork } from '@/shared/ui/automation/workflow-machine'
@@ -35,6 +34,20 @@ const isOfType = ({ kind }: WorkflowRunMachine, type: KnownType) => workflowMach
 export const canRunOnMachine = (machine: WorkflowRunMachine, type: KnownType) =>
   !machine.unowned && isOfType(machine, type)
 
+/** Says that the account has no machine of the type. */
+export function NoMachines({ type, children }: { type: KnownType; children?: ReactNode }) {
+  const t = useTranslations('automationWorkflows.targetField')
+  const named = { type: type ?? 'android' }
+  return (
+    <Notice
+      title={t('emptyTitle', named)}
+      description={t('emptyDescription', named)}
+    >
+      {children}
+    </Notice>
+  )
+}
+
 const machineRetry = (label: string, onRetry: () => void): NoticeRetry => ({
   onRetry,
   label,
@@ -53,7 +66,7 @@ type MachineFieldProps = {
 
 /**
  * The machine field of runs and schedules: the machines of the workflow's type grouped by kind, or `empty`. One without
- * an owner stays in the list, disabled, with the reason. When the virtual machines could not be read, it says so.
+ * an owner stays in the list, disabled, with the reason. When the machines of the type could not be read, it says so.
  */
 export function WorkflowMachineField({
   machines,
@@ -61,12 +74,13 @@ export function WorkflowMachineField({
   value,
   onValueChange,
   empty,
-  virtualMachinesFailed,
+  unreadTypes,
   onRetry,
   ...field
 }: MachineFieldProps & {
   machines: readonly WorkflowRunMachine[]
-  virtualMachinesFailed: boolean
+  /** The types whose machines could not be read. */
+  unreadTypes: readonly WorkflowMachineType[]
   onRetry: () => void
   field?: string
   description?: ReactNode
@@ -76,25 +90,26 @@ export function WorkflowMachineField({
   const t = useTranslations('automationWorkflows')
   const targets = machines.filter(machine => isOfType(machine, type))
   const failed =
-    virtualMachinesFailed && type === 'virtual-machine' ? (
+    type && unreadTypes.includes(type) ? (
       <Notice
         tone='warning'
-        title={t('targetField.virtualMachinesFailed')}
+        title={t('targetField.unread', { type })}
         retry={machineRetry(t('targetField.retry'), onRetry)}
       />
     ) : null
   if (type && !targets.length) return failed ?? empty
 
-  const groups: Record<MachineKindId, string> = {
-    android: t('inventory.managed'),
-    'virtual-machine': t('inventory.virtualMachines'),
-    external: t('inventory.external')
+  const groups: Record<WorkflowRunMachine['kind'], string> = {
+    managed: t('inventory.managed'),
+    external: t('inventory.external'),
+    container: t('inventory.containers'),
+    'virtual-machine': t('inventory.virtualMachines')
   }
   const describe = (machine: WorkflowRunMachine) => {
     if (machine.unowned) return t('targetField.noOwner')
     return machine.description ?? machine.id
   }
-  const kinds = Object.keys(machineKinds) as MachineKindId[]
+  const kinds = Object.keys(groups) as WorkflowRunMachine['kind'][]
   const unowned = targets.filter(machine => machine.unowned).length
   const { disabled, ...formField } = field
   return (
@@ -113,7 +128,7 @@ export function WorkflowMachineField({
           placeholder={type ? t('targetField.placeholder') : t('targetField.workflowFirst')}
           options={kinds.flatMap(kind =>
             targets
-              .filter(machine => workflowMachineKinds[machine.kind].listed === kind)
+              .filter(machine => machine.kind === kind)
               .map(machine => ({
                 value: workflowMachineKey(machine),
                 Artwork: workflowMachineArtwork(machine),
@@ -167,7 +182,7 @@ export function WorkflowTargetField({
     <WorkflowMachineField
       {...field}
       machines={options.data.targets}
-      virtualMachinesFailed={Boolean(options.data.virtualMachinesUnavailable)}
+      unreadTypes={options.data.unreadTypes}
       onRetry={refetch}
     />
   )

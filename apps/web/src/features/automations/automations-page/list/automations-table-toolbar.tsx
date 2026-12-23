@@ -2,13 +2,10 @@ import { type ReactNode } from 'react'
 import { IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { machineFilter } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
-import {
-  AutomationGridFilterControls,
-  automationGridFilterSummary,
-  noTarget
-} from '../shared/automation-grid-filter-controls'
+import { AutomationGridFilterControls, automationGridFilterSummary } from '../shared/automation-grid-filter-controls'
 import { WorkflowListRefresh } from '../shared/workflow-list-refresh'
 import type { AutomationsGridPage, AutomationsGridQuery, WorkflowMachine } from '@/shared/contracts/automation'
 
@@ -62,7 +59,8 @@ export const AutomationsTableToolbar = ({
       }}
       filter={{
         active: automationGridFilterSummary(tFilters, { machines, gridQuery, onUpdateGrid }),
-        onReset: () => onUpdateGrid({ tag: undefined, ...noTarget, status: undefined, lastRun: undefined, page: 1 }),
+        onReset: () =>
+          onUpdateGrid({ tag: undefined, ...machineFilter(), status: undefined, lastRun: undefined, page: 1 }),
         content: (
           <AutomationGridFilterControls
             machines={machines}

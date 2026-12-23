@@ -3,14 +3,14 @@ import {
   type TriggerApplication,
   type TriggerOptionsTranslator
 } from './automation-trigger-resource-options'
-import type { ScheduleMachine } from './automation-trigger-types'
+import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
 import type { WorkflowRunMachine } from '@/shared/contracts/automation'
 
-/** The machines of the schedule form: the devices with their profiles, then the virtual machines. */
+/** The machines of the schedule form: the devices with their profiles, then the others. */
 export const scheduleMachines = (
   t: TriggerOptionsTranslator,
   devices: readonly TriggerApplication[],
-  virtualMachines: readonly WorkflowRunMachine[]
+  hostedMachines: readonly WorkflowRunMachine[]
 ): ScheduleMachine[] => [
   ...devices.map(app => ({
     kind: 'transport' in app ? ('external' as const) : ('managed' as const),
@@ -19,5 +19,19 @@ export const scheduleMachines = (
     description: triggerApplicationOption(t)(app).description,
     app
   })),
-  ...virtualMachines
+  ...hostedMachines
 ]
+
+/**
+ * The machines for a schedule that is being edited. It names its container, so the name stays a choice while no
+ * container has it.
+ */
+export const withStoredContainer = (
+  machines: readonly ScheduleMachine[],
+  stored: TriggerFormState['target'] | undefined
+): readonly ScheduleMachine[] => {
+  if (stored?.kind !== 'container') return machines
+  const { name } = stored
+  if (machines.some(({ kind, id }) => kind === 'container' && id === name)) return machines
+  return [...machines, { kind: 'container', id: name, name }]
+}

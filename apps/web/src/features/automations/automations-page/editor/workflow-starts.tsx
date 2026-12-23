@@ -69,7 +69,8 @@ export function WorkflowStartSection({
   return (
     <AutomationTriggersPage
       targetApps={data.targets}
-      virtualMachines={data.virtualMachines}
+      hostedMachines={data.hostedMachines}
+      unreadTypes={data.unreadTypes}
       machines={data.machines}
       initialAutomations={[option]}
       triggersPage={{

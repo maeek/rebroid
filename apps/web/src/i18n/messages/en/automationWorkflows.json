@@ -15,7 +15,8 @@
     "lastResultValue": "{value, select, never_run {Never run} running {Running} success {Success} failed {Failed} other {{value}}}",
     "lastRun": "Last run",
     "anyRun": "Any run",
-    "lastRunValue": "{value, select, never {Never run} 7d {Last 7 days} 30d {Last 30 days} 90d {Last 90 days} other {{value}}}"
+    "lastRunValue": "{value, select, never {Never run} 7d {Last 7 days} 30d {Last 30 days} 90d {Last 90 days} other {{value}}}",
+    "container": "Docker container"
   },
   "unavailable": {
     "description": "Automation data is temporarily unavailable.",
@@ -45,19 +46,21 @@
     "managed": "Virtual devices",
     "external": "External devices",
     "create": "Create virtual device",
-    "virtualMachines": "Virtual machines"
+    "virtualMachines": "Virtual machines",
+    "containers": "Docker containers"
   },
   "targetField": {
     "loadFailed": "Could not load machines",
-    "virtualMachinesFailed": "Could not load virtual machines",
+    "unread": "{type, select, docker {Could not load containers} other {Could not load virtual machines}}",
     "retry": "Retry",
     "loading": "Loading machines…",
     "label": "Machine",
     "placeholder": "Choose a machine",
     "workflowFirst": "Choose a workflow first",
-    "emptyTitle": "{type, select, android {No devices available} other {No virtual machines available}}",
-    "emptyDescription": "A workflow runs on a machine you own.",
+    "emptyTitle": "{type, select, android {No devices available} docker {No containers available} other {No virtual machines available}}",
+    "emptyDescription": "{type, select, docker {Containers that belong to Rebroid are not listed.} other {A workflow runs on a machine you own.}}",
     "openMachines": "Open Machines",
+    "openContainers": "Open Containers",
     "noOwner": "This machine has no owner",
     "unowned": "{count, plural, one {# virtual machine has no owner.} other {# virtual machines have no owner.}} <link>Set an owner</link>"
   },

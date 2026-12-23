@@ -15,7 +15,8 @@
     "lastResultValue": "{value, select, never_run {Nigdy nie uruchomiono} running {W toku} success {Sukces} failed {Błąd} other {{value}}}",
     "lastRun": "Ostatnie uruchomienie",
     "anyRun": "Dowolne uruchomienie",
-    "lastRunValue": "{value, select, never {Nigdy nie uruchomiono} 7d {Ostatnie 7 dni} 30d {Ostatnie 30 dni} 90d {Ostatnie 90 dni} other {{value}}}"
+    "lastRunValue": "{value, select, never {Nigdy nie uruchomiono} 7d {Ostatnie 7 dni} 30d {Ostatnie 30 dni} 90d {Ostatnie 90 dni} other {{value}}}",
+    "container": "Kontener Dockera"
   },
   "unavailable": {
     "description": "Dane automatyzacji są chwilowo niedostępne.",
@@ -45,19 +46,21 @@
     "managed": "Urządzenia wirtualne",
     "external": "Urządzenia zewnętrzne",
     "create": "Utwórz urządzenie wirtualne",
-    "virtualMachines": "Maszyny wirtualne"
+    "virtualMachines": "Maszyny wirtualne",
+    "containers": "Kontenery Dockera"
   },
   "targetField": {
     "loadFailed": "Nie udało się wczytać maszyn",
-    "virtualMachinesFailed": "Nie udało się wczytać maszyn wirtualnych",
+    "unread": "{type, select, docker {Nie udało się wczytać kontenerów} other {Nie udało się wczytać maszyn wirtualnych}}",
     "retry": "Spróbuj ponownie",
     "loading": "Wczytywanie maszyn…",
     "label": "Maszyna",
     "placeholder": "Wybierz maszynę",
     "workflowFirst": "Najpierw wybierz przepływ",
-    "emptyTitle": "{type, select, android {Brak dostępnych urządzeń} other {Brak dostępnych maszyn wirtualnych}}",
-    "emptyDescription": "Przepływ działa na maszynie, której jesteś właścicielem.",
+    "emptyTitle": "{type, select, android {Brak dostępnych urządzeń} docker {Brak dostępnych kontenerów} other {Brak dostępnych maszyn wirtualnych}}",
+    "emptyDescription": "{type, select, docker {Kontenery należące do Rebroid nie są wyświetlane.} other {Przepływ działa na maszynie, której jesteś właścicielem.}}",
     "openMachines": "Otwórz Maszyny",
+    "openContainers": "Otwórz Kontenery",
     "noOwner": "Ta maszyna nie ma właściciela",
     "unowned": "{count, plural, one {# maszyna wirtualna nie ma właściciela.} few {# maszyny wirtualne nie mają właściciela.} many {# maszyn wirtualnych nie ma właściciela.} other {# maszyny wirtualnej nie ma właściciela.}} <link>Ustaw właściciela</link>"
   },

@@ -6,7 +6,7 @@ import { actionError, actionOk } from '@/shared/actions/action-result'
 import { previewWorkflow, previewWorkflowGridRow } from '@/shared/testing/automation-preview'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { AutomationsTable } from './automations-table'
-import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 const refresh = vi.fn()
 
@@ -22,14 +22,14 @@ vi.mock('@/server/orchestrator/automations/automation-management-actions', () =>
 }))
 
 const rows = ['Backup', 'Cleanup'].map(name => ({ ...previewWorkflowGridRow, id: name.toLowerCase(), name }))
-const both: AvailableMachineType[] = ['android', 'virtual-machine']
+const both: WorkflowMachineType[] = ['android', 'virtual-machine']
 
 const machines = [
   { kind: 'managed' as const, id: 'phone', name: 'Shop phone' },
   { kind: 'virtual-machine' as const, hostId: 'lab', id: 'uuid', name: 'Build server', icon: null }
 ]
 
-const renderTable = (machineTypes: AvailableMachineType[], items = rows) =>
+const renderTable = (machineTypes: WorkflowMachineType[], items = rows) =>
   render(
     <AutomationsTable
       machines={machines}
@@ -101,7 +101,7 @@ it('shows the type once there is more than one to tell apart', () => {
     ...rows[1],
     machineInputs: [{ key: 'machine', type: 'virtual-machine' as const }]
   }
-  const types = (machineTypes: AvailableMachineType[], items = rows) => {
+  const types = (machineTypes: WorkflowMachineType[], items = rows) => {
     const { unmount } = renderTable(machineTypes, items)
     const headers = screen.getAllByRole('columnheader').map(header => header.textContent)
     const column = headers.indexOf('Type')

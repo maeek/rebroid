@@ -3,9 +3,9 @@ import { runSafeAction } from '@/server/actions/safe-action'
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { WorkflowTypeChooser } from '../../automations-page/editor/workflow-type-chooser'
 import { AutomationPageUnavailable } from '../../automations-page/shared/automation-page-unavailable'
-import type { AvailableMachineType } from '@/shared/model/workflows/workflow-machine'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
-type TypeEntryProps = { types: readonly AvailableMachineType[] }
+type TypeEntryProps = { types: readonly WorkflowMachineType[] }
 
 async function WorkflowTypes({ types }: TypeEntryProps) {
   const result = await runSafeAction(() => requireAutomationUser('automations:manage'), {

@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { listApplicationNames } from '../applications/application-gallery-query'
 import { externalDeviceClient } from '../external-devices/client'
+import { orchestratorPlatformClient } from '../platform/client'
 import { orchestratorVirtualMachinesClient } from '../virtual-machines/client'
 import { listWorkflowMachines } from './workflow-device-options'
 
@@ -10,6 +11,7 @@ vi.mock('../external-devices/configured', () => ({ externalDevicesConfigured: ()
 vi.mock('../features', () => ({
   readWhileOn: (key: string, read: () => unknown, off: unknown) => (offFeatures.has(key) ? off : read())
 }))
+vi.mock('../platform/client', () => ({ orchestratorPlatformClient: { listWorkflowContainers: vi.fn() } }))
 vi.mock('../virtual-machines/client', () => ({ orchestratorVirtualMachinesClient: { listMachines: vi.fn() } }))
 
 const offFeatures = new Set<string>()
@@ -22,6 +24,7 @@ beforeEach(() => {
     hosts: [],
     machines: []
   })
+  vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue([])
 })
 
 it('names the managed devices first, then the external devices the account owns', async () => {
@@ -72,4 +75,16 @@ it('still names the devices when the virtual machines cannot be read', async () 
   vi.mocked(listApplicationNames).mockResolvedValue([{ id: 'managed', name: 'Lab device' }])
   vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockRejectedValue(new Error('The host list is away'))
   expect(await listWorkflowMachines(account(true))).toEqual([{ id: 'managed', name: 'Lab device', kind: 'managed' }])
+})
+
+it('names containers for administrators only, and does not hold a page up for a silent engine', async () => {
+  vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue([
+    { id: 'c1', name: 'db', image: 'postgres:18', state: 'running', composeProject: null }
+  ])
+  expect(await listWorkflowMachines(account(true))).toEqual([
+    { kind: 'container', id: 'db', containerId: 'c1', name: 'db', description: 'postgres:18' }
+  ])
+  expect(orchestratorPlatformClient.listWorkflowContainers).toHaveBeenLastCalledWith(3_000)
+  expect(await listWorkflowMachines(account(false))).toEqual([])
+  expect(orchestratorPlatformClient.listWorkflowContainers).toHaveBeenCalledOnce()
 })

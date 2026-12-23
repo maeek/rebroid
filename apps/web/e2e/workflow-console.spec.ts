@@ -70,7 +70,8 @@ test('chooses a device for a saved workflow before visiting its run form', async
               machineInputs: [{ key: 'machine', type: 'android' }]
             }
           ],
-          targets: [{ kind: 'external', id: 'preview-device', name: 'Shop phone' }]
+          targets: [{ kind: 'external', id: 'preview-device', name: 'Shop phone' }],
+          unreadTypes: []
         }
       }
     })
@@ -118,7 +119,8 @@ test('runs a virtual machine workflow on the machines of its type only', async (
             { kind: 'managed', id: 'phone', name: 'Shop phone' },
             { ...machine, id: 'build', name: 'Build server' },
             { ...machine, id: 'import', name: 'Old import', unowned: true }
-          ]
+          ],
+          unreadTypes: []
         }
       }
     })

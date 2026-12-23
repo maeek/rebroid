@@ -25,7 +25,8 @@ import {
   platformVolumeDetailsSchema,
   platformVolumeSchema,
   platformVolumeSizeCancelSchema,
-  platformVolumeSizeRefreshSchema
+  platformVolumeSizeRefreshSchema,
+  workflowContainerSchema
 } from './schemas'
 import type {
   ContainerImageBuildKind,
@@ -38,6 +39,13 @@ import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 export const orchestratorPlatformClient = {
   listPlatformContainers(signal?: AbortSignal) {
     return emptyRequest('/platform/docker/containers', z.array(platformContainerSchema), { signal })
+  },
+
+  /** The containers that workflows can run on, without those of Rebroid. */
+  listWorkflowContainers(timeoutMs?: number) {
+    return emptyRequest('/platform/docker/workflow-containers', z.array(workflowContainerSchema), {
+      ...(timeoutMs !== undefined && { timeoutMs })
+    })
   },
 
   getPlatformContainer(id: string) {

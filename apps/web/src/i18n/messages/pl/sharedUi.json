@@ -278,6 +278,7 @@
   "runProgress": {
     "checkingTarget": "Sprawdzanie aplikacji i profilu…",
     "checkingVirtualMachine": "Sprawdzanie maszyny wirtualnej…",
+    "checkingContainer": "Sprawdzanie kontenera…",
     "startingApp": "Uruchamianie aplikacji…",
     "waitingForAndroid": "Oczekiwanie na Androida…",
     "connectingDevice": "Łączenie z urządzeniem…",
@@ -288,7 +289,8 @@
   },
   "runFailure": {
     "machineDenied": "Odmówiono dostępu przepływowi pracy",
-    "machineDeniedDescription": "Przepływ pracy nie może użyć tej maszyny wirtualnej albo jednego ze swoich poleceń. Maszyna wirtualna i przepływ pracy muszą mieć tego samego właściciela."
+    "machineDeniedDescription": "Przepływ pracy nie może użyć tej maszyny wirtualnej albo jednego ze swoich poleceń. Maszyna wirtualna i przepływ pracy muszą mieć tego samego właściciela.",
+    "containerDeniedDescription": "Tylko administratorzy mogą uruchamiać przepływy na kontenerach Dockera."
   },
   "runEvents": {
     "toolStarted": "Używanie: {tool}",
@@ -451,12 +453,11 @@
     "unavailable": "Nie udało się odczytać użycia"
   },
   "devicesOnly": {
-    "title": "Ten przepływ działa tylko na maszynach wirtualnych",
-    "description": "Webhooki i skróty uruchamiają przepływy na urządzeniach. Harmonogramy uruchamiają je także na maszynach wirtualnych."
+    "title": "Ten przepływ działa tylko na {type, select, docker {kontenerach Dockera} other {maszynach wirtualnych}}",
+    "description": "Webhooki i skróty uruchamiają przepływy na urządzeniach. Harmonogramy uruchamiają je także na {type, select, docker {kontenerach Dockera} other {maszynach wirtualnych}}."
   },
   "machineType": {
     "name": "{type, select, android {Android} docker {Docker} other {Maszyna wirtualna}}",
-    "android": "Działa na wirtualnych urządzeniach z Androidem i podłączonych telefonach.",
-    "virtualMachine": "Działa na maszynach wirtualnych Twoich hostów."
+    "description": "{type, select, android {Działa na wirtualnych urządzeniach z Androidem i podłączonych telefonach.} docker {Działa na kontenerach Dockera tego serwera. Dostępne tylko dla administratorów.} other {Działa na maszynach wirtualnych Twoich hostów.}}"
   }
 }

@@ -121,3 +121,32 @@
   height: 9%;
   background: #0f1317d9;
 }
+
+/* Freight containers in two rows, the upper one shorter, with corrugated sides. */
+.yard {
+  display: grid;
+  width: 76%;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.2cqi;
+}
+
+.freight,
+.freightActive {
+  grid-column: span 2;
+  height: 12cqi;
+  border: max(1px, 0.4cqi) solid #171a1f;
+  border-radius: 0.8cqi;
+  background:
+    linear-gradient(#0000 82%, #0004 82%), repeating-linear-gradient(90deg, #0000 0 1cqi, #0004 1cqi 1.5cqi), #5b6168;
+}
+
+.freightActive {
+  background:
+    linear-gradient(#0000 82%, #0004 82%), repeating-linear-gradient(90deg, #0000 0 1cqi, #0004 1cqi 1.5cqi),
+    var(--color-primary);
+}
+
+/* The upper row holds two, centered over the three below. */
+.yard > :first-child {
+  grid-column: 2 / span 2;
+}

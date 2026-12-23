@@ -47,7 +47,9 @@
       "started": "Started",
       "finished": "Finished",
       "duration": "Duration",
-      "targetMachineId": "Virtual machine ID"
+      "targetMachineId": "Virtual machine ID",
+      "targetContainerId": "Container ID",
+      "targetContainer": "Container"
     },
     "profileTemporary": "Temporary",
     "profileDefault": "Default",

@@ -278,6 +278,7 @@
   "runProgress": {
     "checkingTarget": "Checking app and profile…",
     "checkingVirtualMachine": "Checking the virtual machine…",
+    "checkingContainer": "Checking the container…",
     "startingApp": "Starting app…",
     "waitingForAndroid": "Waiting for Android…",
     "connectingDevice": "Connecting device…",
@@ -288,7 +289,8 @@
   },
   "runFailure": {
     "machineDenied": "Workflow access was denied",
-    "machineDeniedDescription": "The workflow may not use this virtual machine or one of its commands. The virtual machine and the workflow must have the same owner."
+    "machineDeniedDescription": "The workflow may not use this virtual machine or one of its commands. The virtual machine and the workflow must have the same owner.",
+    "containerDeniedDescription": "Only administrators can run workflows on Docker containers."
   },
   "runEvents": {
     "toolStarted": "Using {tool}",
@@ -451,12 +453,11 @@
     "unavailable": "Usage could not be read"
   },
   "devicesOnly": {
-    "title": "This workflow runs on virtual machines only",
-    "description": "Webhooks and shortcuts run workflows on devices. Schedules also run them on virtual machines."
+    "title": "This workflow runs on {type, select, docker {Docker containers} other {virtual machines}} only",
+    "description": "Webhooks and shortcuts run workflows on devices. Schedules also run them on {type, select, docker {Docker containers} other {virtual machines}}."
   },
   "machineType": {
     "name": "{type, select, android {Android} docker {Docker} other {Virtual machine}}",
-    "android": "Runs on virtual Android devices and connected phones.",
-    "virtualMachine": "Runs on virtual machines of your hosts."
+    "description": "{type, select, android {Runs on virtual Android devices and connected phones.} docker {Runs on Docker containers of this server. Only administrators can use it.} other {Runs on virtual machines of your hosts.}}"
   }
 }

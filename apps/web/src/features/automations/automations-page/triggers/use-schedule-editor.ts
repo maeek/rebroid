@@ -26,15 +26,17 @@ import {
   triggerFormUpdatePayload
 } from './automation-triggers-page-model'
 import { initialScheduleEditorState, scheduleEditorReducer } from './schedule-editor-state'
+import { withStoredContainer } from './schedule-machines'
 import type { ScheduleMachine, TriggerFormState } from './automation-trigger-types'
 import type { ScheduleNaming } from './automation-triggers-page-model'
 import type { AutomationOption, AutomationTrigger } from '@/shared/contracts/automation'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 type ScheduleLookups = {
   automations: readonly AutomationOption[]
   machines: readonly ScheduleMachine[]
-  /** The virtual machines could not be read, so an account without devices may still have one. */
-  virtualMachinesFailed: boolean
+  /** The types whose machines could not be read, so an account without machines may still have one. */
+  unreadTypes: readonly WorkflowMachineType[]
   automationById: ReadonlyMap<string, AutomationOption>
 }
 
@@ -61,14 +63,18 @@ export function useScheduleEditor({
   )
   const failureText = useFailureText()
   const router = useRouter()
-  const { automations, machines, virtualMachinesFailed, automationById } = lookups
+  const { automations, unreadTypes, automationById } = lookups
+  const [state, dispatch] = useReducer(scheduleEditorReducer, initialScheduleEditorState)
+  const { form, baseline } = state
+  const machines = useMemo(
+    () => withStoredContainer(lookups.machines, baseline?.target),
+    [lookups.machines, baseline?.target]
+  )
   const byTarget = useMemo(() => machinesByTarget(machines), [machines])
   const machineOf = ({ target }: TriggerFormState) => (target ? byTarget.get(workflowTargetKey(target)) : undefined)
-  const [state, dispatch] = useReducer(scheduleEditorReducer, initialScheduleEditorState)
   const [saving, setSaving] = useState(false)
-  const { form, baseline } = state
   const selectedMachine = form ? machineOf(form) : undefined
-  const canCreate = automations.length > 0 && (machines.length > 0 || virtualMachinesFailed)
+  const canCreate = automations.length > 0 && (machines.length > 0 || unreadTypes.length > 0)
   const onlyMachine = (workflow: AutomationOption | undefined) => {
     if (!workflow) return undefined
     const runnable = machines.filter(machine => canRunOnMachine(machine, workflowMachineType(workflow)))
@@ -172,6 +178,7 @@ export function useScheduleEditor({
     dispatch,
     saving,
     canCreate,
+    machines,
     selectedMachine,
     openCreate,
     openEdit,

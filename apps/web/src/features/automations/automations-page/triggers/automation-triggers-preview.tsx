@@ -65,7 +65,7 @@ export const AutomationTriggersPreview = ({
       canRun
       machines={[...applications.map(({ id, name }) => ({ kind: 'managed' as const, id, name })), machine]}
       targetApps={applications}
-      virtualMachines={machines ? [{ ...machine, description: machine.hostName }] : []}
+      hostedMachines={machines ? [{ ...machine, description: machine.hostName }] : []}
       initialAutomations={[
         {
           ...previewWorkflowOption,

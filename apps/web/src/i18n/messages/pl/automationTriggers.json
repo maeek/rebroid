@@ -57,7 +57,9 @@
     "enabled": "Włączony",
     "enabledDescription": "Uruchamiaj automatycznie według tego harmonogramu.",
     "targetMissing": "Ta maszyna jest niedostępna. Wybierz inną maszynę.",
-    "targetWrongType": "Ten przepływ działa teraz na {type, select, android {urządzeniach} other {maszynach wirtualnych}}. Wybierz {type, select, android {urządzenie} other {maszynę wirtualną}} dla tego harmonogramu.",
+    "targetWrongType": "Ten przepływ działa teraz na {type, select, android {urządzeniach} docker {kontenerach Dockera} other {maszynach wirtualnych}}. Wybierz {type, select, android {urządzenie} docker {kontener} other {maszynę wirtualną}} dla tego harmonogramu.",
+    "containerByName": "Harmonogram używa kontenera, który w chwili uruchomienia ma tę nazwę.",
+    "containerMissing": "Żaden dostępny kontener nie ma teraz tej nazwy.",
     "externalNote": "W chwili uruchomienia harmonogramu urządzenie musi mieć zweryfikowane połączenie, chyba że pozwolisz przepływom je łączyć.",
     "startIfNeeded": "Uruchom aplikację w razie potrzeby",
     "startIfNeededOn": "Każde zaplanowane uruchomienie może włączyć tę aplikację, jeśli jest zatrzymana.",
@@ -98,6 +100,7 @@
       "enabled": "Włączony"
     },
     "verifiedAttachmentRequired": "Wymagane zweryfikowane podłączenie",
+    "container": "Kontener Dockera",
     "profile": "{name} / {mode, select, persistent {trwały} temporary {tymczasowy} other {{mode}}}",
     "noRunScheduled": "Brak zaplanowanego uruchomienia",
     "queueing": "Kolejkowanie…",

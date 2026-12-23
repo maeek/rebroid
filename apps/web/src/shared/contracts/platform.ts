@@ -9,6 +9,8 @@ export type PlatformContainerDetails = Omit<
 > & {
   container: PlatformContainer
 }
+/** A container that workflows can run on. */
+export type WorkflowContainer = OrchestratorApiSchemas['WorkflowContainerDto']
 export type PlatformContainerLog = OrchestratorApiSchemas['DockerPlatformContainerLogDto']
 export type PlatformContainerSummary = OrchestratorApiSchemas['DockerPlatformContainerSummaryDto']
 export type PlatformContainerStats = OrchestratorApiSchemas['DockerPlatformContainerStatsDto']

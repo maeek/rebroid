@@ -3,8 +3,8 @@ import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import {
+  machineOfRun,
   runMachine,
-  workflowMachineKey,
   workflowTargetId,
   workflowTargetKey
 } from '@/shared/model/workflows/workflow-machine'
@@ -57,7 +57,10 @@ export const workflowMachineArtwork = (machine: WorkflowMachineRef) => {
 
 type RunTarget = Pick<AutomationRun, 'targetKind' | 'targetDeviceId' | 'targetHostId' | 'targetContainerId'>
 
-/** Names and links the machine of a run, by its id once the account cannot see it. */
+/**
+ * Names and links the machine of a run, by its id once the account cannot see it. A container is only named then:
+ * its page is for administrators, and is gone with it.
+ */
 export function RunMachineLink({
   run,
   machines,
@@ -67,10 +70,19 @@ export function RunMachineLink({
   machines: ReadonlyMap<string, WorkflowMachine>
   fallback?: string
 }) {
-  const machine = runMachine(run)
+  const machine = machineOfRun(machines, run)
+  if (!machine && run.targetKind === 'container')
+    return (
+      <span
+        className='truncate'
+        title={run.targetDeviceId}
+      >
+        {run.targetDeviceId}
+      </span>
+    )
   return (
-    <ResourceLink href={workflowMachineHref(machine)}>
-      {machines.get(workflowMachineKey(machine))?.name ?? fallback ?? run.targetDeviceId}
+    <ResourceLink href={workflowMachineHref(runMachine(run))}>
+      {machine?.name ?? fallback ?? run.targetDeviceId}
     </ResourceLink>
   )
 }
