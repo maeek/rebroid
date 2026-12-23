@@ -142,6 +142,33 @@ describe('HostAgentsRepository', () => {
     });
   });
 
+  it('lists the agent hosts by name, with what their agents serve', async () => {
+    await db.query(
+      `INSERT INTO libvirt_hosts (id, kind, name, enabled)
+       VALUES ('local', 'local', 'This host', 1), ('kvm', 'ssh', 'KVM', 1),
+              ('away', 'agent', 'Away', 0)`,
+    );
+    await issue('token');
+    await issue('ssh-token', 'kvm');
+    const away = { id: 'away', name: 'Away', enabled: false, services: null };
+    const far = { id: 'far', name: 'Far', enabled: true };
+    expect(await repository.hosts()).toEqual([
+      away,
+      { ...far, services: null },
+    ]);
+
+    await repository.storeServices('far', ['libvirt', 'docker']);
+    // A host whose agent was given no token has nothing to store it with.
+    await repository.storeServices('away', ['libvirt']);
+    // A new token is for the same host, so what it served stays known.
+    await issue('next');
+
+    expect(await repository.hosts()).toEqual([
+      away,
+      { ...far, services: ['libvirt', 'docker'] },
+    ]);
+  });
+
   it('drops the authority only when no host has a token or a key', async () => {
     await repository.replaceAuthority(
       { certificate: 'pem', sealedPrivateKey: '{}' },

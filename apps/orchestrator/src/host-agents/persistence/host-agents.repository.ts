@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { AgentDirectory } from '@rebroid/agent-protocol';
 import { IsNull, Not, type EntityManager, type Repository } from 'typeorm';
+import type { AgentHostRecord } from '../contracts/host-agents.port';
 import { AgentAuthority } from './agent-authority.entity';
 import { HostAgent } from './host-agent.entity';
 
@@ -134,6 +135,41 @@ export class HostAgentsRepository implements AgentDirectory {
       enrolmentTokenHash: Not(IsNull()),
     });
     return agents.map(({ hostId }) => hostId);
+  }
+
+  /** The hosts that have an agent. `libvirt_hosts` has their names. */
+  async hosts(): Promise<AgentHostRecord[]> {
+    const rows = await this.manager.query<
+      Array<{
+        id: string;
+        name: string;
+        enabled: number;
+        services: string | null;
+      }>
+    >(
+      `SELECT host.id, host.name, host.enabled, agent.services
+       FROM libvirt_hosts host LEFT JOIN host_agents agent ON agent.hostId = host.id
+       WHERE host.kind = 'agent'
+       ORDER BY host.name, host.id`,
+    );
+    return rows.map(({ id, name, enabled, services }) => ({
+      id,
+      name,
+      enabled: Boolean(enabled),
+      services: services === null ? null : (JSON.parse(services) as string[]),
+    }));
+  }
+
+  /** Writes only what differs: an agent says the same each time it connects. */
+  async storeServices(
+    hostId: string,
+    services: readonly string[],
+  ): Promise<void> {
+    const names = JSON.stringify(services);
+    await this.manager.query(
+      'UPDATE host_agents SET services = ? WHERE hostId = ? AND services IS NOT ?',
+      [names, hostId, names],
+    );
   }
 
   /**

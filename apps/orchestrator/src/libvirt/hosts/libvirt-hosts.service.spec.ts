@@ -53,6 +53,10 @@ const setup = (
   };
   const agents = {
     accept: jest.fn(),
+    consumer: jest.fn(),
+    hosts: jest.fn(),
+    subscribeHosts: jest.fn(),
+    hostsChanged: jest.fn().mockResolvedValue(undefined),
     connectedAgent: jest.fn().mockReturnValue(null),
     openEnrolment: jest.fn().mockReturnValue(null),
     issueToken: jest.fn().mockResolvedValue({ token: 'rbh1_x', expiresAt }),
@@ -327,6 +331,23 @@ describe('LibvirtHostsService', () => {
     ).rejects.toThrow('no keyring');
 
     expect(records.map(({ id }) => id)).toEqual(['local']);
+    expect(service.list().map(({ id }) => id)).toEqual(['local']);
+    await service.onModuleDestroy();
+  });
+
+  it('has the agents read the hosts again after each change, and goes on when that fails', async () => {
+    const { service, agents, records, boot } = setup({ featureOn: true });
+    records.push(agentRecord());
+    await boot();
+    expect(agents.hostsChanged).toHaveBeenCalledTimes(1);
+
+    agents.hostsChanged.mockRejectedValue(new Error('disk full'));
+    await expect(
+      service.update('far', { name: 'Near' }),
+    ).resolves.toMatchObject({ name: 'Near' });
+    await service.remove('far');
+
+    expect(agents.hostsChanged).toHaveBeenCalledTimes(3);
     expect(service.list().map(({ id }) => id)).toEqual(['local']);
     await service.onModuleDestroy();
   });

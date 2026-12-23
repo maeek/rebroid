@@ -9,6 +9,7 @@ import { AddHostAgents1800000021000 } from './1800000021000-add-host-agents';
 import { AddWorkflowRunTargetHost1800000022000 } from './1800000022000-add-workflow-run-target-host';
 import { AddWorkflowTriggerTargetHost1800000023000 } from './1800000023000-add-workflow-trigger-target-host';
 import { AddWorkflowWebhookListenerTarget1800000024000 } from './1800000024000-add-workflow-webhook-listener-target';
+import { AddHostAgentServices1800000025000 } from './1800000025000-add-host-agent-services';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
@@ -710,6 +711,46 @@ describe('orchestrator migrations', () => {
         await db.undoLastMigration();
 
         expect(await listeners(db)).toEqual(released);
+        expect(await tableSql(db)).toEqual(releasedTables);
+      } finally {
+        await db.destroy();
+      }
+    }
+  });
+
+  it('does not know what the agents of a release serve, and keeps them on the way back', async () => {
+    const agents = (db: DataSource) =>
+      db.query<object[]>('SELECT * FROM host_agents ORDER BY hostId');
+    const migration = AddHostAgentServices1800000025000;
+    for (const fixture of await releaseFixtures()) {
+      const copy = join(directory, `agents-${fixture.label}.sqlite`);
+      await copyFile(fixture.path, copy);
+      const older = await open(copy, true, migrationsBefore(migration));
+      const isNew = !(await wasReleasedWith(older, migration));
+      await older.query(
+        `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('agent-host', 'agent', 'Far')`,
+      );
+      await older.query(
+        `INSERT INTO host_agents (hostId, keyHash) VALUES ('agent-host', 'key')`,
+      );
+      const released = await agents(older);
+      const releasedTables = await tableSql(older);
+      await older.destroy();
+      if (!isNew) continue;
+
+      const db = await open(copy, true, [
+        ...migrationsBefore(migration),
+        migration,
+      ]);
+      try {
+        expect(await agents(db)).toEqual(
+          released.map((agent) => ({ ...agent, services: null })),
+        );
+        await db.query(`UPDATE host_agents SET services = '["libvirt"]'`);
+
+        await db.undoLastMigration();
+
+        expect(await agents(db)).toEqual(released);
         expect(await tableSql(db)).toEqual(releasedTables);
       } finally {
         await db.destroy();

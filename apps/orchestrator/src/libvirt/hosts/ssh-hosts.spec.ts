@@ -48,6 +48,10 @@ const setup = async () => {
   };
   const agents = {
     accept: jest.fn(() => jest.fn()),
+    consumer: jest.fn(),
+    hosts: () => [],
+    subscribeHosts: () => () => undefined,
+    hostsChanged: async () => undefined,
     connectedAgent: () => null,
     openEnrolment: () => null,
     issueToken: jest.fn(),

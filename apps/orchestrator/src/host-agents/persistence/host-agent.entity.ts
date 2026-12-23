@@ -19,4 +19,8 @@ export class HostAgent {
   /** The key that used the open token. It becomes `keyHash` when it first connects. */
   @Column({ type: 'text', nullable: true })
   enrolmentKeyHash!: string | null;
+
+  /** A JSON array with the names of what the agent serves. Null until one was connected. */
+  @Column({ type: 'text', nullable: true })
+  services!: string | null;
 }

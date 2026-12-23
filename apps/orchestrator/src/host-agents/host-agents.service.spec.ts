@@ -1,4 +1,4 @@
-import { ServiceUnavailableException } from '@nestjs/common';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import {
   AGENT_PATH,
   type AgentIdentity,
@@ -76,9 +76,9 @@ describe('HostAgentsService', () => {
     rebroid = await serveHostAgents(service, rebroid?.port);
   };
 
-  const accept = (hostId: string) => {
+  const accept = (hostId: string, consumer = '') => {
     const seen: AgentStatus['status'][] = [];
-    const release = service.accept(hostId, ({ status }) => {
+    const release = service.consumer(consumer).accept(hostId, ({ status }) => {
       seen.push(status);
     });
     return { seen, release };
@@ -87,20 +87,20 @@ describe('HostAgentsService', () => {
   const enrol = (token: string) =>
     enrolAgent(token, AbortSignal.timeout(5_000));
 
-  const run = (identity: AgentIdentity) => {
+  const run = (identity: AgentIdentity, services = [idle]) => {
     const agent = runAgent({
       identity,
       version: 'v1.2.3',
-      services: [idle],
+      services,
       log: silent,
     });
     agents.push(agent);
     return agent;
   };
 
-  const addHost = (id: string) =>
+  const addHost = (id: string, kind = 'agent') =>
     db.query(
-      `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('${id}', 'agent', '${id}')`,
+      `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('${id}', '${kind}', '${id}')`,
     );
   const removeHost = async (id: string) => {
     await db.query(`DELETE FROM libvirt_hosts WHERE id = '${id}'`);
@@ -108,6 +108,7 @@ describe('HostAgentsService', () => {
   };
 
   beforeEach(async () => {
+    Logger.overrideLogger(false);
     setWorkflowKeyring('a'.repeat(64));
     agents = [];
     db = await new DataSource({
@@ -179,6 +180,189 @@ describe('HostAgentsService', () => {
     second.release();
     expect(service.connectedAgent('far')).toBeNull();
     expect(second.seen).toEqual(['connected']);
+  });
+
+  it('lets several follow one agent, which stays until the last one leaves', async () => {
+    const libvirt = accept('far');
+    const { token } = await service.issueToken('far', rebroid.address);
+    await until(() => isOpen(rebroid.address));
+    const identity = await enrol(token);
+    const first = run(identity);
+    await until(() => service.connectedAgent('far') !== null);
+    const docker = accept('far', 'docker');
+    expect(docker.seen).toEqual(['connected']);
+
+    await first.stop(0);
+    await until(() => docker.seen.at(-1) === 'disconnected');
+    expect(libvirt.seen.at(-1)).toBe('disconnected');
+
+    run(identity);
+    await until(() => docker.seen.at(-1) === 'connected');
+    expect(libvirt.seen.at(-1)).toBe('connected');
+
+    const heard = libvirt.seen.length;
+    libvirt.release();
+    expect(service.connectedAgent('far')).not.toBeNull();
+    expect(docker.seen).toEqual(['connected', 'disconnected', 'connected']);
+
+    docker.release();
+    expect(service.connectedAgent('far')).toBeNull();
+    expect(libvirt.seen).toHaveLength(heard);
+
+    const next = accept('far');
+    libvirt.release();
+    docker.release();
+    await removeHost('far');
+    expect(next.seen.at(-1)).toBe('not-enrolled');
+  });
+
+  it('hands a host over only within one consumer', async () => {
+    const libvirt = accept('far');
+    const older = accept('far', 'docker');
+    const newer = accept('far', 'docker');
+    expect(newer.seen).toEqual(['not-enrolled']);
+
+    older.release();
+    const { token } = await service.issueToken('far', rebroid.address);
+    await until(() => isOpen(rebroid.address));
+    run(await enrol(token));
+    await until(() => newer.seen.at(-1) === 'connected');
+
+    expect(libvirt.seen.at(-1)).toBe('connected');
+    expect(older.seen).toEqual(['not-enrolled']);
+  });
+
+  it('tells the other consumers when the listener of one throws', async () => {
+    service.accept('far', () => {
+      throw new Error('listener');
+    });
+    const docker = accept('far', 'docker');
+    const { token } = await service.issueToken('far', rebroid.address);
+    await until(() => isOpen(rebroid.address));
+    run(await enrol(token));
+    await until(() => docker.seen.at(-1) === 'connected');
+  });
+
+  it('tells everyone who follows a removed host that it has no agent', async () => {
+    await addHost('near');
+    await service.issueToken('near', rebroid.address);
+    const { token } = await service.issueToken('far', rebroid.address);
+    const libvirt = accept('far');
+    const docker = accept('far', 'docker');
+    run(await enrol(token));
+    await until(() => docker.seen.at(-1) === 'connected');
+
+    await removeHost('far');
+
+    expect(libvirt.seen.at(-1)).toBe('not-enrolled');
+    expect(docker.seen.at(-1)).toBe('not-enrolled');
+    expect(service.connectedAgent('far')).toBeNull();
+    expect(service.hosts().map(({ id }) => id)).toEqual(['near']);
+    const heard = [libvirt.seen.length, docker.seen.length];
+    libvirt.release();
+    docker.release();
+    expect([libvirt.seen.length, docker.seen.length]).toEqual(heard);
+  });
+
+  it('refuses the agent of another machine for an SSH host that others follow too', async () => {
+    await addHost('kvm', 'ssh');
+    await service.hostsChanged();
+    let problem: 'other-host' | null = 'other-host';
+    const docker = accept('kvm', 'docker');
+    service.accept(
+      'kvm',
+      () => undefined,
+      () => Promise.resolve(problem),
+    );
+    const { token } = await service.issueToken('kvm', rebroid.address);
+    const identity = await enrol(token);
+    const refused = run(identity);
+    await until(() => service.openEnrolment('kvm')?.refusal != null);
+    expect(docker.seen).not.toContain('connected');
+    expect(service.hosts().map(({ id }) => id)).toEqual(['far']);
+    await refused.stop(0);
+
+    problem = null;
+    const listed: string[][] = [];
+    service.subscribeHosts(() =>
+      listed.push(service.hosts().map(({ id }) => id)),
+    );
+    run(identity);
+    await until(() => docker.seen.at(-1) === 'connected');
+    expect(listed[0]).toEqual(['far', 'kvm']);
+  });
+
+  it('knows the agent hosts, and tells when they changed', async () => {
+    const far = { id: 'far', name: 'far', enabled: true, services: null };
+    expect(service.hosts()).toEqual([far]);
+    const changed = jest.fn();
+    const unsubscribe = service.subscribeHosts(changed);
+
+    await service.hostsChanged();
+    expect(changed).not.toHaveBeenCalled();
+
+    await addHost('kvm', 'ssh');
+    await db.query(
+      `UPDATE libvirt_hosts SET name = 'Far', enabled = 0 WHERE id = 'far'`,
+    );
+    await service.hostsChanged();
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(service.hosts()).toEqual([{ ...far, name: 'Far', enabled: false }]);
+
+    unsubscribe();
+    await removeHost('far');
+    expect(service.hosts()).toEqual([]);
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps what an agent serves over a restart', async () => {
+    const servicesOfFar = () => service.hosts()[0].services;
+    accept('far');
+    const { token } = await service.issueToken('far', rebroid.address);
+    const identity = await enrol(token);
+    expect(servicesOfFar()).toBeNull();
+
+    const told: unknown[] = [];
+    service.subscribeHosts(() => told.push(servicesOfFar()));
+    const agent = run(identity, [idle, { ...idle, name: 'docker' }]);
+    await until(() => told.length > 0);
+    expect(told).toEqual([['libvirt', 'docker']]);
+    await agent.stop(0);
+    await service.onModuleDestroy();
+
+    await boot();
+    expect(servicesOfFar()).toEqual(['libvirt', 'docker']);
+
+    accept('far');
+    run(identity);
+    await until(() => servicesOfFar()?.length === 1);
+    await until(async () => {
+      const [row] = await db.query('SELECT services FROM host_agents');
+      return row.services === '["libvirt"]';
+    });
+  });
+
+  it('knows what an agent serves when that could not be stored', async () => {
+    const store = jest
+      .spyOn(HostAgentsRepository.prototype, 'storeServices')
+      .mockRejectedValue(new Error('disk full'));
+    try {
+      const changed = jest.fn();
+      service.subscribeHosts(changed);
+      accept('far');
+      const { token } = await service.issueToken('far', rebroid.address);
+      run(await enrol(token));
+      await until(() => changed.mock.calls.length > 0);
+      await service.hostsChanged();
+
+      expect(service.hosts()[0].services).toEqual(['libvirt']);
+      expect(store).toHaveBeenCalledTimes(1);
+      expect(await db.query('SELECT services FROM host_agents')).toEqual([
+        { services: null },
+      ]);
+    } finally {
+      store.mockRestore();
+    }
   });
 
   it('puts the origin an agent connects to into the token', async () => {

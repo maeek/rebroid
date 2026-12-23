@@ -314,6 +314,13 @@ export class LibvirtHostsService
       }
       this.rebuild.clear();
       await this.startAndStop();
+      await this.agents
+        .hostsChanged()
+        .catch((error: unknown) =>
+          this.logger.error(
+            `Reading the agent hosts again failed: ${getErrorMessage(error)}`,
+          ),
+        );
     });
   }
 

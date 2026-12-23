@@ -18,13 +18,36 @@ export interface OpenEnrolment {
   refusal: NewAgentRefusal | null;
 }
 
+/** A host that is reached through an agent. */
+export interface AgentHostRecord {
+  id: string;
+  name: string;
+  enabled: boolean;
+  /** The names of what its agent served when it last connected. Null when none has said so yet. */
+  services: readonly string[] | null;
+}
+
 export interface HostAgentsPort extends AgentAccess {
   /**
    * Accepting a host that is accepted already hands it over: the new listener
    * hears its status at once, an agent that is linked stays so, and the
    * function the older call returned does nothing any more.
+   *
+   * This is the consumer named `''`.
    */
   accept: AgentAccess['accept'];
+  /**
+   * Lets several follow the agent of one host. Accepting it as one consumer
+   * hands over only from the same consumer, and the agent stays linked until
+   * the last one leaves.
+   */
+  consumer(name: string): AgentAccess;
+  /** The hosts that are reached through an agent, also disabled ones, from memory. */
+  hosts(): AgentHostRecord[];
+  /** Called after `hosts` changed. */
+  subscribeHosts(listener: () => void): () => void;
+  /** Reads the hosts again. Call after their records changed. */
+  hostsChanged(): Promise<void>;
   /** The agent of an accepted host while it is linked. */
   connectedAgent(hostId: string): ConnectedAgent | null;
   openEnrolment(hostId: string): OpenEnrolment | null;
@@ -38,8 +61,9 @@ export interface HostAgentsPort extends AgentAccess {
     address: string,
   ): Promise<{ token: string; expiresAt: Date }>;
   /**
-   * Call after a host was removed: closes its sessions, and drops the
-   * authority when no host is left that was given a token.
+   * Call after a host was removed: closes its sessions, tells who still
+   * follows it that it has no agent, and drops the authority when no host is
+   * left that was given a token.
    */
   hostRemoved(hostId: string): Promise<void>;
   /** Ends every connection as a shutdown does. Agents then try again at once. */
