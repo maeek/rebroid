@@ -28,7 +28,7 @@ beforeEach(() => {
   vi.mocked(listVisibleApplications).mockResolvedValue([{ ...applicationPreview, ownerUserId: 'someone' }])
   vi.mocked(listExternalWorkflowDevices).mockResolvedValue([])
   vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue([
-    { id: 'c1', name: 'db', image: 'postgres:18', state: 'off', composeProject: null }
+    { id: 'c1', name: 'db', image: 'postgres:18', composeProject: null }
   ])
 })
 

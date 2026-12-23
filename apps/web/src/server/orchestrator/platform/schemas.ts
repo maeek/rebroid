@@ -55,7 +55,6 @@ export const workflowContainerSchema = contractObject<WorkflowContainer>()({
   id: z.string(),
   name: z.string(),
   image: z.string(),
-  state: z.enum(['running', 'off', 'paused', 'restarting', 'other']),
   composeProject: z.string().nullable()
 })
 

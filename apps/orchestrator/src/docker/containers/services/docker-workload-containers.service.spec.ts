@@ -163,9 +163,8 @@ describe('workload containers', () => {
           name: 'db',
           image: 'postgres:17',
           composeProject: null,
-          state: 'off',
         },
-        expect.objectContaining({ name: 'friend', state: 'running' }),
+        expect.objectContaining({ name: 'friend' }),
       ]);
     });
   });

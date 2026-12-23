@@ -20,9 +20,9 @@ export interface WorkloadContainer extends WorkloadContainerRef {
   removedWhenOff: boolean;
 }
 
-export type WorkloadContainerListing = Omit<
+export type WorkloadContainerListing = Pick<
   WorkloadContainer,
-  'health' | 'removedWhenOff'
+  'id' | 'name' | 'image' | 'composeProject'
 >;
 
 export type WorkloadContainerFailure =

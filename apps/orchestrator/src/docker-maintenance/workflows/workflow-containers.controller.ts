@@ -9,18 +9,9 @@ import {
   DOCKER_WORKLOAD_CONTAINERS,
   type DockerWorkloadContainersPort,
   type WorkloadContainerListing,
-  type WorkloadContainerState,
 } from '../../docker/contracts/docker-workload-containers.port';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { containerRefusal } from './container-failure';
-
-const states = [
-  'running',
-  'off',
-  'paused',
-  'restarting',
-  'other',
-] as const satisfies readonly WorkloadContainerState[];
 
 class WorkflowContainerDto implements WorkloadContainerListing {
   @ApiProperty()
@@ -31,9 +22,6 @@ class WorkflowContainerDto implements WorkloadContainerListing {
 
   @ApiProperty()
   image!: string;
-
-  @ApiProperty({ enum: states })
-  state!: WorkloadContainerState;
 
   @ApiProperty({ type: String, nullable: true })
   composeProject!: string | null;

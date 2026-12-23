@@ -9615,8 +9615,6 @@ export interface components {
             id: string;
             name: string;
             image: string;
-            /** @enum {string} */
-            state: "running" | "off" | "paused" | "restarting" | "other";
             composeProject: string | null;
         };
         SchedulePreviewDto: {

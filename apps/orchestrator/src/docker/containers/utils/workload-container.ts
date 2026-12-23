@@ -16,18 +16,15 @@ const maxStopAnswerMs = 10 * 60_000;
 /** The engine's own stop time for a container that does not name one. */
 const engineStopSeconds = 10;
 
-const statesByStatus: Record<string, WorkloadContainerState> = {
-  running: 'running',
-  paused: 'paused',
-  restarting: 'restarting',
-  created: 'off',
-  exited: 'off',
-  dead: 'off',
+const offStatuses: readonly string[] = [
+  'created',
+  'exited',
+  'dead',
   // Podman's words.
-  configured: 'off',
-  initialized: 'off',
-  stopped: 'off',
-};
+  'configured',
+  'initialized',
+  'stopped',
+];
 
 const healthStates = ['healthy', 'unhealthy', 'starting'] as const;
 
@@ -37,7 +34,7 @@ export const stateOfInspect = ({
   if (State.Paused) return 'paused';
   if (State.Restarting) return 'restarting';
   if (State.Running) return 'running';
-  return statesByStatus[State.Status] === 'off' ? 'off' : 'other';
+  return offStatuses.includes(State.Status) ? 'off' : 'other';
 };
 
 export const workloadContainerOf = (
@@ -58,13 +55,11 @@ export const workloadContainerOf = (
 
 export const listedWorkloadContainer = (
   facts: ContainerFacts,
-  status: string,
 ): WorkloadContainerListing => ({
   id: facts.id,
   name: facts.name,
   image: facts.image,
   composeProject: composeProjectOf(facts),
-  state: statesByStatus[status] ?? 'other',
 });
 
 /**

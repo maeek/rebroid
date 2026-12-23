@@ -79,7 +79,7 @@ it('still names the devices when the virtual machines cannot be read', async () 
 
 it('names containers for administrators only, and does not hold a page up for a silent engine', async () => {
   vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue([
-    { id: 'c1', name: 'db', image: 'postgres:18', state: 'running', composeProject: null }
+    { id: 'c1', name: 'db', image: 'postgres:18', composeProject: null }
   ])
   expect(await listWorkflowMachines(account(true))).toEqual([
     { kind: 'container', id: 'db', containerId: 'c1', name: 'db', description: 'postgres:18' }

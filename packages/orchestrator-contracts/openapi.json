@@ -35475,16 +35475,6 @@
           "image": {
             "type": "string"
           },
-          "state": {
-            "type": "string",
-            "enum": [
-              "running",
-              "off",
-              "paused",
-              "restarting",
-              "other"
-            ]
-          },
           "composeProject": {
             "type": "string",
             "nullable": true
@@ -35494,7 +35484,6 @@
           "id",
           "name",
           "image",
-          "state",
           "composeProject"
         ]
       },

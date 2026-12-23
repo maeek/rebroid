@@ -78,24 +78,18 @@ export class DockerWorkloadContainersService implements DockerWorkloadContainers
       ),
     );
     const rebroid = await this.identity();
-    const all = rows.map((row) => ({
-      facts: factsOfListed(row),
-      status: row.State,
-    }));
+    const all = rows.map(factsOfListed);
     const lookup = async (reference: string) =>
-      all.find(
-        ({ facts }) => facts.id === reference || facts.name === reference,
-      )?.facts ?? null;
+      all.find(({ id, name }) => id === reference || name === reference) ??
+      null;
     const free = await Promise.all(
       all.map(
-        async ({ facts }) =>
+        async (facts) =>
           facts.name !== '' &&
           (await protectionOf(facts, rebroid, lookup)) === null,
       ),
     );
-    return all
-      .filter((_, index) => free[index])
-      .map(({ facts, status }) => listedWorkloadContainer(facts, status));
+    return all.filter((_, index) => free[index]).map(listedWorkloadContainer);
   }
 
   async find(name: string, signal?: AbortSignal) {

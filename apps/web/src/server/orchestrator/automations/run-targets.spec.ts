@@ -32,8 +32,8 @@ beforeEach(() => {
   offFeatures.clear()
   offFeatures.add('feature.docker')
   vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockResolvedValue([
-    { id: 'c2', name: 'web', image: 'nginx:1', state: 'off', composeProject: 'shop' },
-    { id: 'c1', name: 'db', image: 'postgres:18', state: 'running', composeProject: null }
+    { id: 'c2', name: 'web', image: 'nginx:1', composeProject: 'shop' },
+    { id: 'c1', name: 'db', image: 'postgres:18', composeProject: null }
   ])
   vi.mocked(shortcutOptionsFor).mockResolvedValue({ canBrowseExternal: false, workflows: [], targets: [device] })
   const machine = { hostId: 'lab', displayName: null, icon: null, osIcon: null }
