@@ -12,6 +12,8 @@ export type StepDetailText = {
   on: string
   off: string
   input: (name: string) => string
+  /** The name of a known setting, such as `timeoutMs`. Another one reads as its key. */
+  setting: (key: string) => string | undefined
   /** A whole or one-decimal number of seconds, such as "10 s" or "0.3 s". */
   seconds: (seconds: number) => string
 }
@@ -20,6 +22,7 @@ const englishDetailText: StepDetailText = {
   on: 'on',
   off: 'off',
   input: name => `input ${name}`,
+  setting: () => undefined,
   seconds: value => `${value} s`
 }
 
@@ -68,7 +71,7 @@ export const stepDetailRows = (
   for (const [key, value] of Object.entries(input)) {
     const formatted = formatValue(text, key, value)
     if (!formatted || said.includes(formatted.toLowerCase())) continue
-    rows.push({ label: humanize(key.replace(/Ms$/, '')), value: formatted })
+    rows.push({ label: text.setting(key) ?? humanize(key.replace(/Ms$/, '')), value: formatted })
     if (rows.length === limit) break
   }
   return rows

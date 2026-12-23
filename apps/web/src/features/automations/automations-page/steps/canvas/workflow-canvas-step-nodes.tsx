@@ -4,6 +4,7 @@ import { type ReactNode } from 'react'
 import { IconAlertTriangle, IconArrowBackUp, IconGitBranch } from '@tabler/icons-react'
 import { type NodeProps } from '@xyflow/react'
 import { useTranslations } from 'next-intl'
+import { asDynamicTranslator } from '@/i18n/dynamic-translator'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { AutomationStepIcon } from '../catalog/automation-command-catalog'
@@ -152,6 +153,10 @@ function StepDetails({ node }: { node: StepCanvasNode }) {
     on: t('stepNode.on'),
     off: t('stepNode.off'),
     input: name => t('stepNode.input', { name }),
+    setting: key => {
+      const name = `stepNode.settings.${key}` as Parameters<typeof t.has>[0]
+      return t.has(name) ? asDynamicTranslator(t)(name) : undefined
+    },
     seconds: value => t('stepNode.seconds', { value: format.number(value) })
   })
   return (

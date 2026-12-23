@@ -17,6 +17,17 @@ describe('stepDetailRows', () => {
     expect(stepDetailRows(step, 'Swipe up · 0.3 s')).toEqual([{ label: 'Retries', value: '2' }])
   })
 
+  it('names the settings it has a name for, and reads the others from their key', () => {
+    const rows = stepDetailRows(action({ timeoutMs: 10000, newSetting: 'a' }), '', 2, {
+      on: 'wł.',
+      off: 'wył.',
+      input: name => name,
+      setting: key => (key === 'timeoutMs' ? 'Limit czasu' : undefined),
+      seconds: value => `${value} s`
+    })
+    expect(rows.map(row => row.label)).toEqual(['Limit czasu', 'New setting'])
+  })
+
   it('leaves out every setting when the summary says them all in words', () => {
     const step = {
       ...defaultStep('machine.waitForState'),

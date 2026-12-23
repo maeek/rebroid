@@ -213,7 +213,24 @@
     "noSettings": "No settings",
     "brokenReference": "Broken reference",
     "goBackTo": "Go back to <mono>{target}</mono>",
-    "max": "Max"
+    "max": "Max",
+    "settings": {
+      "timeoutMs": "Timeout",
+      "durationMs": "Duration",
+      "intervalMs": "Interval",
+      "maxResults": "Max results",
+      "maxActions": "Max actions",
+      "maxDetections": "Max detections",
+      "query": "Query",
+      "state": "State",
+      "match": "Match",
+      "text": "Text",
+      "key": "Key",
+      "path": "Path",
+      "threshold": "Threshold",
+      "includeSystem": "Include system",
+      "requireSuccess": "Require success"
+    }
   },
   "editor": {
     "brokenReferences": "{count, plural, one {# step has broken references} other {# steps have broken references}}",

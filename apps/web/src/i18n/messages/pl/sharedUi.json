@@ -294,6 +294,18 @@
     "container": "{reason, select, lost {Nie ma kontenera o tej nazwie.} protected {Ten kontener należy do Rebroid, więc przepływy nie mogą go używać.} unidentified {Rebroid nie może ustalić, które kontenery są jego własne, więc przepływy nie mogą używać kontenerów.} engineAway {Silnik kontenerów nie odpowiada.} dockerOff {Docker jest wyłączony lub niedostępny, więc przepływy nie mogą działać na kontenerach.} replaced {Kontener został odtworzony lub zmienił nazwę po wybraniu.} hostAccess {Nie można uruchamiać poleceń w tym kontenerze, bo ma dostęp do hosta lub danych Rebroid.} paused {Kontener jest wstrzymany.} notRunning {Kontener nie działa.} tooMany {Działa już zbyt wiele poleceń w kontenerach.} exitCode {Polecenie zakończyło się kodem wyjścia {value, number, ::group-off}.} withheld {Polecenie zakończyło się kodem wyjścia {value, number, ::group-off}. Jego wynik nie został zapisany, bo Rebroid nie mógł potwierdzić, że konto nadal może używać kontenerów.} unanswered {Krok przekroczył limit czasu {value, number} s, zanim silnik kontenerów odpowiedział, więc zmiana mogła zostać wykonana. Rebroid jej nie powtarza.} timeout {Upłynął limit czasu polecenia: {value, number} s. Może ono nadal działać w kontenerze.} other {Odpowiedź silnika kontenerów została utracona, więc zmiana mogła zostać wykonana. Rebroid jej nie powtarza.}}"
   },
   "runEvents": {
+    "queued": "Przepływ pracy w kolejce",
+    "started": "Przepływ pracy uruchomiony",
+    "completed": "Przepływ pracy ukończony",
+    "canceled": "Przepływ pracy anulowany",
+    "stepCompleted": "Ukończono: {step}",
+    "ocrReturned": "OCR zwróciło {count, plural, one {# pole tekstowe} few {# pola tekstowe} many {# pól tekstowych} other {# pola tekstowego}}",
+    "ocrFailed": "Żądanie OCR nie powiodło się",
+    "ocrCanceled": "Żądanie OCR anulowano",
+    "agentStarted": "Agent na urządzeniu uruchomiony",
+    "modelAnswered": "Model odpowiedział",
+    "screenObserved": "Odczytano ekran",
+    "screenDescribed": "Model wizyjny opisał ekran",
     "toolStarted": "Używanie: {tool}",
     "toolPrepared": "Przygotowano: {tool}",
     "toolCompleted": "Ukończono: {tool}",

@@ -294,6 +294,18 @@
     "container": "{reason, select, lost {There is no container with this name.} protected {This container belongs to Rebroid, so workflows cannot use it.} unidentified {Rebroid cannot tell which containers are its own, so workflows cannot use containers.} engineAway {The container engine does not answer.} dockerOff {Docker is turned off or not available, so containers cannot run workflows.} replaced {The container was recreated or renamed after it was chosen.} hostAccess {Commands cannot run in this container because it has access to the host or to Rebroid’s data.} paused {The container is paused.} notRunning {The container is not running.} tooMany {Too many container commands are running.} exitCode {The command ended with exit code {value, number, ::group-off}.} withheld {The command ended with exit code {value, number, ::group-off}. Its output was not saved, because Rebroid could not confirm that the account may still use containers.} unanswered {The step timed out after {value, number} s, before the container engine answered, so the change may have run. Rebroid does not repeat it.} timeout {The command timed out after {value, number} s. It may still be running in the container.} other {The answer of the container engine was lost, so the change may have run. Rebroid does not repeat it.}}"
   },
   "runEvents": {
+    "queued": "Workflow queued",
+    "started": "Workflow started",
+    "completed": "Workflow completed",
+    "canceled": "Workflow canceled",
+    "stepCompleted": "Completed: {step}",
+    "ocrReturned": "OCR returned {count, plural, one {# text box} other {# text boxes}}",
+    "ocrFailed": "OCR request failed",
+    "ocrCanceled": "OCR request canceled",
+    "agentStarted": "Device agent started",
+    "modelAnswered": "The model answered",
+    "screenObserved": "Screen observed",
+    "screenDescribed": "Screen described by the vision model",
     "toolStarted": "Using {tool}",
     "toolPrepared": "Prepared {tool}",
     "toolCompleted": "Completed {tool}",
