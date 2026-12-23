@@ -1,9 +1,13 @@
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
+import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
 import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import {
   AutomationRun,
   AutomationRunStatus,
   AutomationRunTrigger,
 } from '../entities/automation-run.entity';
+import type { AutomationRunTargetOptions } from './automation-runner-options';
+import { machineRunOptions } from './automation-target-request';
 import {
   machine,
   openVirtualMachineRunWorld,
@@ -335,6 +339,59 @@ describe('a workflow run on a virtual machine', () => {
       ),
     ).rejects.toThrow('cannot run on a virtual machine.');
     expect(await world.db.getRepository(AutomationRun).count()).toBe(0);
+  });
+
+  describe('requested again with the key of a shortcut', () => {
+    const shortcutInvocation = {
+      shortcutId: 'shortcut',
+      shortcutRevision: 1,
+      invocationKey: 'key',
+    };
+    const launch = (
+      target: Partial<AutomationRunTargetOptions>,
+      type: WorkflowMachineType = 'virtual-machine',
+    ) =>
+      world.runner.enqueue(
+        world.edit([step('machine.shutdown')], type),
+        AutomationRunTrigger.Manual,
+        { ...target, shortcutInvocation },
+      );
+
+    it('gets the first run on the same machine, and none on its UUID on another host', async () => {
+      const first = await launch(machineRunOptions(machine));
+      await expect(launch(machineRunOptions(machine))).resolves.toMatchObject({
+        id: first.id,
+      });
+      await world.finished(first.id);
+      await expect(
+        launch(machineRunOptions({ ...machine, hostId: 'host-b' as never })),
+      ).rejects.toThrow('different shortcut, revision, machine');
+      expect(await world.db.getRepository(AutomationRun).count()).toBe(1);
+      expect(world.power.shutdown).toHaveBeenCalledTimes(1);
+    });
+
+    it('gets the first run on a container by its name', async () => {
+      world.targets.register({
+        kind: 'container',
+        noun: 'a container',
+        feature: 'feature.docker',
+        featureOffMessage: '',
+        admit: async () => ({
+          targetKind: 'container',
+          targetHostId: containerEngineHostId,
+          targetAttachmentId: 'f'.repeat(64),
+        }),
+        prepare: async () => {
+          throw new Error('Not needed here.');
+        },
+      });
+      const web = machineRunOptions({ kind: 'container', name: 'web' });
+      const first = await launch(web, 'docker');
+      await expect(launch(web, 'docker')).resolves.toMatchObject({
+        id: first.id,
+      });
+      await world.finished(first.id);
+    });
   });
 
   describe('requested by target', () => {

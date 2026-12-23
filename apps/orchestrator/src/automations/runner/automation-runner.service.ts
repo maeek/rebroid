@@ -27,7 +27,10 @@ import {
   AutomationRunTargetConflictError,
   ShortcutInvocationConflictError,
 } from '../persistence/automation-run-events.repository';
-import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
+import {
+  AutomationRunsRepository,
+  deviceHostId,
+} from '../persistence/automation-runs.repository';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import type {
   AdmitAutomationTargetWork,
@@ -336,17 +339,23 @@ export class AutomationRunnerService
           options.shortcutInvocation.invocationKey,
         );
         if (prior) {
+          // A run on a container stores the id that its name had, which the shortcut does not know.
+          const isOnDevice =
+            workflowTargetOf(targetDeviceId, options).kind === 'device';
           if (
             prior.shortcutId !== options.shortcutInvocation.shortcutId ||
             prior.shortcutRevision !==
               options.shortcutInvocation.shortcutRevision ||
             prior.automationId !== runnable.entity.id ||
             prior.targetDeviceId !== targetDeviceId ||
-            (prior.targetAttachmentId ?? null) !==
-              (options.targetAttachmentId ?? null)
+            (prior.targetHostId ?? deviceHostId) !==
+              (options.targetHostId ?? deviceHostId) ||
+            (isOnDevice &&
+              (prior.targetAttachmentId ?? null) !==
+                (options.targetAttachmentId ?? null))
           ) {
             throw new ConflictException(
-              'This invocation belongs to a different shortcut, revision or attachment.',
+              'This invocation belongs to a different shortcut, revision, machine or attachment.',
             );
           }
           return prior;
