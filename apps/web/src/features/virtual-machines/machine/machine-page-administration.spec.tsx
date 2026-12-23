@@ -184,7 +184,7 @@ describe('machine page for an administrator', () => {
       within(tabs)
         .getAllByRole('link')
         .map(link => link.textContent)
-    ).toEqual(['Overview', 'Hardware', 'Health', 'Snapshots', 'Recovery', 'Console', 'Activity'])
+    ).toEqual(['Overview', 'Hardware', 'Health', 'Snapshots', 'Workflows', 'Recovery', 'Console', 'Activity'])
     expect(within(tabs).getByRole('link', { name: 'Hardware' })).toHaveAttribute(
       'href',
       `/machines/vm/local/${previewDetail.machine.uuid}/hardware`

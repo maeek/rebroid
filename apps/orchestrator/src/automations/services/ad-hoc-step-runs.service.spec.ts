@@ -85,7 +85,9 @@ describe('AdHocStepRunsService', () => {
   });
 
   it('tries a step on a virtual machine as a workflow for virtual machines', async () => {
-    const { service, runner, definitions, targets } = setup({ offer: 'virtual-machine' });
+    const { service, runner, definitions, targets } = setup({
+      offer: 'virtual-machine',
+    });
     const machine = { hostId: 'lab', uuid: 'uuid' };
 
     await service.run({

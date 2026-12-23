@@ -35,6 +35,7 @@ const coveredRoutes = [
   '(standard)/machines/vm/[hostId]/[uuid]/health',
   '(standard)/machines/vm/[hostId]/[uuid]/recovery',
   '(standard)/machines/vm/[hostId]/[uuid]/snapshots',
+  '(standard)/machines/vm/[hostId]/[uuid]/workflows',
   '(standard)/machines/vm/[hostId]/[uuid]/xml'
 ]
 
