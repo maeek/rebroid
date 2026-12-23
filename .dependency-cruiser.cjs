@@ -377,7 +377,21 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/orchestrator/src/(?!docker/)" },
       to: {
-        path: "^apps/orchestrator/src/docker/(?!contracts/|docker\\.module\\.ts$|docker\\.types\\.ts$)",
+        path: "^apps/orchestrator/src/docker/(?!contracts/|testing/|docker\\.module\\.ts$|docker\\.types\\.ts$)",
+        dependencyTypesNot: ["type-only"],
+      },
+    },
+    {
+      // The fake engine is for specs of other modules and their test worlds,
+      // so their tests need no engine. Production code stays out.
+      name: "orchestrator-docker-testing-only-from-specs",
+      severity: "error",
+      from: {
+        path: "^apps/orchestrator/src/(?!docker/)",
+        pathNot: "(?:\\.spec\\.ts$|/testing/)",
+      },
+      to: {
+        path: "^apps/orchestrator/src/docker/testing/",
         dependencyTypesNot: ["type-only"],
       },
     },

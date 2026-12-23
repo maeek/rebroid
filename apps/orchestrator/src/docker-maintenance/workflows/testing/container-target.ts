@@ -2,13 +2,7 @@ import { Logger } from '@nestjs/common';
 import { machineTypeTargets } from '@rebroid/core/automation/machine-types';
 import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
 import type { ContainerActivity } from '../container-activity.service';
-import { DockerContainerLifecycleService } from '../../../docker/containers/services/docker-container-lifecycle.service';
-import {
-  DockerRebroidIdentityService,
-  ownSurroundings,
-} from '../../../docker/containers/services/docker-rebroid-identity.service';
-import { DockerWorkloadContainersService } from '../../../docker/containers/services/docker-workload-containers.service';
-import { openFakeEngine } from '../../../docker/testing/fake-container-engine';
+import { openWorkloadContainers } from '../../../docker/testing/workload-containers';
 import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import type { WorkflowTargetsPort } from '../../../workflow-targets/contracts/workflow-targets.port';
 import { ContainerWorkflowTargetProvider } from '../container-workflow-target.provider';
@@ -18,30 +12,23 @@ export const openContainerTarget = async (
   targets: WorkflowTargetsPort,
   features: Pick<FeatureFlagsService, 'isEnabled'>,
 ) => {
-  const engine = await openFakeEngine();
+  const world = await openWorkloadContainers();
   jest.spyOn(Logger.prototype, 'warn').mockReturnValue();
   jest.spyOn(Logger.prototype, 'error').mockReturnValue();
-  jest.spyOn(ownSurroundings, 'inContainer').mockReturnValue(false);
-  jest.spyOn(ownSurroundings, 'mountInfo').mockReturnValue('');
   // Docker is offered as a type once web has its screens.
   jest.replaceProperty(
     machineTypeTargets as { docker: 'container' | null },
     'docker',
     'container',
   );
-  const lifecycle = new DockerContainerLifecycleService(engine.engine);
   const activity = jest.fn<void, [ContainerActivity]>();
   new ContainerWorkflowTargetProvider(
     targets,
-    new DockerWorkloadContainersService(
-      engine.engine,
-      lifecycle,
-      new DockerRebroidIdentityService(engine.engine, lifecycle, engine.config),
-    ),
+    world.port,
     features as FeatureFlagsService,
     { report: activity } as never,
   );
-  return { ...engine, activity };
+  return { ...world, activity };
 };
 
 /** A run on the container with this name, as a request names it. */

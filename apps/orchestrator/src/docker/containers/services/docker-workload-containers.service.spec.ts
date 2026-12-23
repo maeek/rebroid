@@ -6,39 +6,25 @@ import {
 } from '../../contracts/docker-workload-containers.port';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import {
-  openFakeEngine,
   outputFrame,
   randomContainerId,
 } from '../../testing/fake-container-engine';
+import { openWorkloadContainers } from '../../testing/workload-containers';
 import { answerLimitMs } from '../utils/workload-container';
-import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
-import {
-  DockerRebroidIdentityService,
-  ownSurroundings,
-} from './docker-rebroid-identity.service';
-import { DockerWorkloadContainersService } from './docker-workload-containers.service';
+import { ownSurroundings } from './docker-rebroid-identity.service';
 
 const openWorld = async () => {
-  const world = await openFakeEngine();
+  const world = await openWorkloadContainers();
   jest.spyOn(Logger.prototype, 'warn').mockReturnValue();
-  jest.spyOn(ownSurroundings, 'inContainer').mockReturnValue(false);
-  jest.spyOn(ownSurroundings, 'mountInfo').mockReturnValue('');
-  const lifecycle = new DockerContainerLifecycleService(world.engine);
-  const containers = new DockerWorkloadContainersService(
-    world.engine,
-    lifecycle,
-    new DockerRebroidIdentityService(world.engine, lifecycle, world.config),
-  );
   const assertAllowed = jest.fn();
   return {
     ...world,
-    port: containers,
     assertAllowed,
     change: (
       ref: { id: string; name: string },
       action: WorkloadContainerAction,
       signal?: AbortSignal,
-    ) => containers.change(ref, action, { signal, assertAllowed }),
+    ) => world.port.change(ref, action, { signal, assertAllowed }),
   };
 };
 

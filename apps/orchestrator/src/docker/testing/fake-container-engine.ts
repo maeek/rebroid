@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import type Dockerode from 'dockerode';
 import { DockerEngineService } from '../engine/services/docker-engine.service';
 
-export const containerId = (seed: string) =>
+const containerId = (seed: string) =>
   Buffer.from(seed).toString('hex').padEnd(64, '0').slice(0, 64);
 
 export interface ContainerFields {

@@ -1,4 +1,3 @@
-import { AutomationRunStatus } from '../../automations/entities/automation-run.entity';
 import { AutomationAuthorizationError } from '../../automations/runner/automation-run-authorization.service';
 import { openScheduleWorld } from '../../automations/testing/schedule-world';
 import {
@@ -55,7 +54,7 @@ describe('schedules on containers', () => {
     const { lastRunId } = await world.tick(schedule.id);
 
     expect(await world.finished(lastRunId!)).toMatchObject({
-      status: AutomationRunStatus.Success,
+      status: 'success',
       targetKind: 'container',
       targetAttachmentId: recreated,
     });

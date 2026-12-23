@@ -1,8 +1,5 @@
 import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition';
-import {
-  AutomationRunStatus,
-  AutomationRunTrigger,
-} from '../../automations/entities/automation-run.entity';
+import type { AutomationRunTrigger } from '../../automations/entities/automation-run.entity';
 import { AutomationAuthorizationError } from '../../automations/runner/automation-run-authorization.service';
 import type { AutomationRunTargetOptions } from '../../automations/runner/automation-runner-options';
 import { AutomationsDtoMapper } from '../../automations/services/automations-dto-mapper.service';
@@ -73,7 +70,7 @@ describe('a workflow run on a container', () => {
   const start = (
     steps: AutomationDefinitionStep[],
     options: AutomationRunTargetOptions = onContainer('db'),
-    trigger = AutomationRunTrigger.Manual,
+    trigger = 'manual' as AutomationRunTrigger,
   ) => world.runner.enqueue(world.edit(steps, 'docker'), trigger, options);
   const finish = async (steps: AutomationDefinitionStep[]) =>
     world.finished((await start(steps)).id);
@@ -117,7 +114,7 @@ describe('a workflow run on a container', () => {
     const run = await world.finished(queued.id);
 
     expect(run).toMatchObject({
-      status: AutomationRunStatus.Success,
+      status: 'success',
       targetAttachmentId: db,
     });
     expect(engine.changes()).toEqual([
@@ -198,7 +195,7 @@ describe('a workflow run on a container', () => {
   ])('refuses %s once the rights are lost', async (_, steps, allowed) => {
     allowThen(allowed, refuse);
     expect(await finish(steps)).toMatchObject({
-      status: AutomationRunStatus.Failed,
+      status: 'failed',
       error: adminsOnly,
     });
     expect(engine.changes()).toEqual([]);
@@ -208,7 +205,7 @@ describe('a workflow run on a container', () => {
     engine.program.prints = [outputFrame('stdout', 'secret')];
     allowThen(3, refuse);
     const run = await finish([command()]);
-    expect(run.status).toBe(AutomationRunStatus.Failed);
+    expect(run.status).toBe('failed');
     expect(sent()).toEqual(['exec', 'start']);
     expect(await world.results(run.id)).toMatchObject([
       { status: 'failed', output: null, error: adminsOnly },
@@ -280,7 +277,7 @@ describe('a workflow run on a container', () => {
     ])('leaves a container alone that is %s', async (_case, change, error) => {
       allowThen(allowed, change);
       expect(await finish([step('machine.shutdown')])).toMatchObject({
-        status: AutomationRunStatus.Failed,
+        status: 'failed',
         error,
       });
       expect(engine.changes()).toEqual([]);
@@ -294,7 +291,7 @@ describe('a workflow run on a container', () => {
       step('machine.forceOff'),
     ]);
     expect(run).toMatchObject({
-      status: AutomationRunStatus.Failed,
+      status: 'failed',
       error:
         'The shutdown may have run: the answer of the container engine was lost. Rebroid does not repeat it.',
     });
@@ -312,7 +309,7 @@ describe('a workflow run on a container', () => {
     engine.program.prints = [outputFrame('stderr', 'no space left')];
     const run = await finish([command()]);
     expect(run).toMatchObject({
-      status: AutomationRunStatus.Failed,
+      status: 'failed',
       error: 'The command ended with exit code 3.',
     });
     expect(await world.results(run.id)).toMatchObject([
@@ -336,7 +333,7 @@ describe('a workflow run on a container', () => {
       } as never),
     ]);
     expect(await world.finished(id)).toMatchObject({
-      status: AutomationRunStatus.Success,
+      status: 'success',
     });
     expect(await world.results(id)).toMatchObject([
       {
@@ -355,14 +352,14 @@ describe('a workflow run on a container', () => {
     while (!sent().includes('start'))
       await new Promise((resolve) => setImmediate(resolve));
     await expect(world.runner.cancel('owner', id)).resolves.toMatchObject({
-      status: AutomationRunStatus.Canceled,
+      status: 'canceled',
     });
     expect(sent()).toEqual(['exec', 'start']);
     expect(engine.activity.mock.calls).toMatchObject([
       [{ action: 'exec', outcome: 'uncertain' }],
     ]);
     expect(await finish([step('machine.shutdown')])).toMatchObject({
-      status: AutomationRunStatus.Success,
+      status: 'success',
     });
   });
 
@@ -373,7 +370,7 @@ describe('a workflow run on a container', () => {
       start(
         [step('machine.start')],
         onContainer('db'),
-        AutomationRunTrigger.Schedule,
+        'schedule' as AutomationRunTrigger,
       ),
     ).rejects.toMatchObject({
       response: {
@@ -390,7 +387,7 @@ describe('a workflow run on a container', () => {
     const { id } = await start([command()], onContainer(machine.uuid));
     const onMachine = await world.start([step('machine.start')]);
     expect(await world.finished(onMachine.id)).toMatchObject({
-      status: AutomationRunStatus.Success,
+      status: 'success',
       targetKind: 'virtual-machine',
     });
     await world.runner.cancel('owner', id);
