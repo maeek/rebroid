@@ -64,6 +64,34 @@ const restrictedChainRules = (chain: string, policy: FirewallPolicy) => {
   return rules;
 };
 
+/** Policies whose containers may not open connections to the host, startup guards first. */
+const hostBlockingPolicies = (policies: Map<string, FirewallPolicy>) =>
+  startupFirst(policies).filter((policy) => policy.blockHost);
+
+/**
+ * The engine's resolver may forward a container's lookups to the host. A routed container resolves
+ * through its gateway instead.
+ */
+const mayAskHostForDns = (policy: FirewallPolicy) =>
+  Boolean(policy.allowInternet) && !policy.egress;
+
+/**
+ * Allowed traffic returns to the host's own input rules. Only replies pass by connection state: a
+ * connection the container opened before the rules were installed must not outlive them.
+ */
+const hostBlockingRules = (policy: FirewallPolicy) => {
+  const source = `-A ${INPUT_CHAIN} -s ${policy.containerIp}`;
+  return [
+    `${source} -m conntrack --ctstate RELATED,ESTABLISHED --ctdir REPLY -j RETURN`,
+    ...(mayAskHostForDns(policy)
+      ? DNS_PROTOCOLS.map(
+          (protocol) => `${source} -p ${protocol} --dport 53 -j RETURN`,
+        )
+      : []),
+    `${source} -j DROP`,
+  ];
+};
+
 /** Removes every jump from `from` to `to` and, when wanted, inserts one at the top. */
 const replaceJump = (
   listing: string[],
@@ -300,9 +328,12 @@ export class IptablesAdapter implements FirewallAdapter {
     }
     updates.push(...replaceJump(rules, this.anchor, ROOT_CHAIN, true));
 
-    // Routed devices may not use the host's resolvers, which Docker's DNS forwards to.
+    // Routed devices may not use the host's resolvers, which Docker's DNS forwards to. Their drops
+    // come before every rule that lets traffic pass.
+    const hostBlocking = hostBlockingPolicies(policies);
+    const inputChainWanted = routed.length > 0 || hostBlocking.length > 0;
     const inputChainExists = rules.includes(`-N ${INPUT_CHAIN}`);
-    if (routed.length || inputChainExists) {
+    if (inputChainWanted || inputChainExists) {
       declarations.push(`:${INPUT_CHAIN} - [0:0]`);
       for (const { containerIp, egress } of routed) {
         for (const protocol of DNS_PROTOCOLS) {
@@ -312,7 +343,8 @@ export class IptablesAdapter implements FirewallAdapter {
         }
       }
       updates.push(
-        ...replaceJump(rules, "INPUT", INPUT_CHAIN, routed.length > 0),
+        ...hostBlocking.flatMap(hostBlockingRules),
+        ...replaceJump(rules, "INPUT", INPUT_CHAIN, inputChainWanted),
       );
     }
     if (!this.restore("iptables-restore", [...declarations, ...updates]).ok) {
@@ -330,7 +362,7 @@ export class IptablesAdapter implements FirewallAdapter {
         (chain): chain is string =>
           chain !== undefined && !activeChains.has(chain),
       );
-    if (inputChainExists && !routed.length) staleChains.push(INPUT_CHAIN);
+    if (inputChainExists && !inputChainWanted) staleChains.push(INPUT_CHAIN);
     if (staleChains.length) {
       this.restore(
         "iptables-restore",
@@ -515,7 +547,8 @@ class NftablesAdapter implements FirewallAdapter {
       }
     }
     lines.push(" }");
-    if (routed.length) {
+    const hostBlocking = hostBlockingPolicies(policies);
+    if (routed.length || hostBlocking.length) {
       lines.push(
         " chain input {",
         "  type filter hook input priority -1; policy accept;",
@@ -526,6 +559,18 @@ class NftablesAdapter implements FirewallAdapter {
             `  ip saddr ${containerIp} iifname "${egress.sourceBridge}" ${protocol} dport 53 drop`,
           );
         }
+      }
+      for (const policy of hostBlocking) {
+        const source = `ip saddr ${policy.containerIp}`;
+        lines.push(
+          `  ${source} ct state established,related ct direction reply accept`,
+        );
+        if (mayAskHostForDns(policy)) {
+          for (const protocol of DNS_PROTOCOLS) {
+            lines.push(`  ${source} ${protocol} dport 53 accept`);
+          }
+        }
+        lines.push(`  ${source} drop`);
       }
       lines.push(" }");
     }
