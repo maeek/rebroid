@@ -48,7 +48,7 @@ const canUseAutomationCommand = (
   user: CurrentAutomationUser,
   command: Pick<AutomationCommand, 'requiredPermissions' | 'administratorOnly' | 'needs'>
 ) =>
-  mayRunOnSomeKind(user.permissions, command) &&
+  mayRunOnSomeKind(user, command) &&
   (!command.administratorOnly || user.isPlatformAdmin) &&
   command.requiredPermissions.every(
     permission => commandPermissionIsKnown(permission) && hasPermission(user.permissions, permission)
@@ -130,7 +130,7 @@ export const assertDefinitionPermissions = async (
       }
       assertAutomationPermission(user, permission)
     }
-    assertMayRunOnKind(user.permissions, kind, command)
+    assertMayRunOnKind(user, kind, command)
     if (command.administratorOnly && !user.isPlatformAdmin) throw administratorOnlyError()
   }
   visitAutomationSteps(definition.spec.steps, step => {
@@ -196,7 +196,7 @@ export const listPermittedDraftCommands = async (
       command =>
         command.uses !== 'ai.run' &&
         kind !== null &&
-        mayRunOnKind(user.permissions, kind, command) &&
+        mayRunOnKind(user, kind, command) &&
         (!external || allowsExternalCommand(user, command.uses))
     )
     .map(command => command.uses)

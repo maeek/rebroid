@@ -15,7 +15,7 @@ export const loadAutomationsListPageData = (searchParams: WorkflowGridSearchPara
       const [automationsPage, machines, machineTypes, workflowHistoryRetention] = await Promise.all([
         orchestratorAutomationsClient.listGrid(user.ownerUserId, gridQuery),
         listWorkflowMachines(user),
-        loadWorkflowTypes(user.permissions),
+        loadWorkflowTypes(user),
         loadWorkflowHistoryRetention()
       ])
       return {

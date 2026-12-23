@@ -33,6 +33,12 @@ export const targetCapabilityPermissions: Readonly<
   },
 };
 
+/**
+ * Kinds only an administrator may use. Being an administrator is not a
+ * permission, so no group can grant it.
+ */
+export const administratorOnlyTargets: readonly WorkflowTargetKind[] = [];
+
 /** What a command needs when it declares nothing. */
 export const undeclaredNeeds: readonly TargetCapability[] = ["android"];
 

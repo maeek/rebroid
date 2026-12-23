@@ -10,11 +10,10 @@ import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { hasPermission } from '@/shared/permissions/permissions'
-import { workflowTargetPermissions } from '@/shared/permissions/workflows'
+import { mayUseTargetKind, type WorkflowAccount } from '@/shared/permissions/workflows'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
-type Permissions = Parameters<typeof hasPermission>[0]
 type CommandNeeds = Pick<AutomationCommand, 'uses' | 'needs'>
 
 const targetNouns: Record<WorkflowTargetKind, string> = {
@@ -44,29 +43,27 @@ export const runsOnKind = (kind: WorkflowTargetKind, { needs }: Pick<CommandNeed
 
 /** Whether the account may use what the command needs on this kind. False when the kind lacks it. */
 export const mayRunOnKind = (
-  permissions: Permissions,
+  account: WorkflowAccount,
   kind: WorkflowTargetKind,
   { needs }: Pick<CommandNeeds, 'needs'>
-) => {
-  const required = [...workflowTargetPermissions[kind]]
-  for (const need of needs) {
+) =>
+  mayUseTargetKind(account, kind) &&
+  needs.every(need => {
     if (!isOffered(kind, need)) return false
     const permission = targetCapabilityPermissions[kind][need]
-    if (permission) required.push(permission)
-  }
-  return required.every(permission => hasPermission(permissions, permission))
-}
+    return !permission || hasPermission(account.permissions, permission)
+  })
 
 /** Whether the account may use a command that belongs to no workflow yet: on at least one kind that can run it. */
-export const mayRunOnSomeKind = (permissions: Permissions, command: Pick<CommandNeeds, 'needs'>) =>
-  workflowTargetKinds.some(kind => mayRunOnKind(permissions, kind, command))
+export const mayRunOnSomeKind = (account: WorkflowAccount, command: Pick<CommandNeeds, 'needs'>) =>
+  workflowTargetKinds.some(kind => mayRunOnKind(account, kind, command))
 
 /** Refuses a command that the kind lacks, or that the account may not use there. */
-export const assertMayRunOnKind = (permissions: Permissions, kind: WorkflowTargetKind, command: CommandNeeds) => {
+export const assertMayRunOnKind = (account: WorkflowAccount, kind: WorkflowTargetKind, command: CommandNeeds) => {
   if (!runsOnKind(kind, command)) {
     throw new PublicActionError(`Command "${command.uses}" cannot run on ${targetNouns[kind]}.`, { code: 'validation' })
   }
-  if (!mayRunOnKind(permissions, kind, command)) {
+  if (!mayRunOnKind(account, kind, command)) {
     throw new PublicActionError(`You do not have permission to run "${command.uses}" on ${targetNouns[kind]}.`, {
       code: 'forbidden',
       status: 403

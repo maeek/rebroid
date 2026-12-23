@@ -1,14 +1,24 @@
+import { administratorOnlyTargets, type WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 import { hasPermission, type PermissionId, type PermissionMap } from './permissions'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
-import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 
 type IsFeatureEnabled = (key: FeatureFlagKey) => boolean
 
+/** What decides which kinds of target an account may use. An administrator is more than its permissions. */
+export interface WorkflowAccount {
+  permissions: PermissionMap
+  isPlatformAdmin: boolean
+}
+
 /** What a workflow on this kind of target needs, whatever its steps do. */
-export const workflowTargetPermissions: Readonly<Record<WorkflowTargetKind, readonly PermissionId[]>> = {
+const targetPermissions: Readonly<Record<WorkflowTargetKind, readonly PermissionId[]>> = {
   device: [],
   'virtual-machine': ['virtual-machines:view']
 }
+
+export const mayUseTargetKind = ({ permissions, isPlatformAdmin }: WorkflowAccount, kind: WorkflowTargetKind) =>
+  (isPlatformAdmin || !administratorOnlyTargets.includes(kind)) &&
+  targetPermissions[kind].every(permission => hasPermission(permissions, permission))
 
 /** Active runs, step trials and their traces need both running and managing workflows. */
 export const canInspectWorkflowRuns = (permissions: PermissionMap) =>

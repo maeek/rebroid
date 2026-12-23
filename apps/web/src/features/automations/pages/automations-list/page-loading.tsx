@@ -6,7 +6,7 @@ export async function AutomationsListPageLoading() {
   const user = await getCurrentUserContext()
   return (
     <AutomationsListPageSkeleton
-      machineTypes={await loadWorkflowTypes(user.permissions)}
+      machineTypes={await loadWorkflowTypes(user)}
       canManageHistoryRetention={user.isPlatformAdmin}
     />
   )

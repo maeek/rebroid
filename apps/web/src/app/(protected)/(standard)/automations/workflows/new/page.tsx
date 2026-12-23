@@ -14,8 +14,7 @@ export default async function CreateAutomationRoute({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   await requireFeature('feature.workflows')
-  const { permissions } = await getCurrentUserContext()
-  const types = await loadWorkflowTypes(permissions)
+  const types = await loadWorkflowTypes(await getCurrentUserContext())
   const requested = (await searchParams).type
   const type = newWorkflowType(types, typeof requested === 'string' ? requested : null)
   return type ? <AutomationEditorPageEntry newType={type} /> : <NewWorkflowTypeEntry types={types} />

@@ -90,7 +90,7 @@ export const loadWorkflowEditor = (id?: string) =>
       const initialAutomation = id === undefined ? null : await getWorkflow(user.ownerUserId, id)
       const [commands, machineTypes, starts] = await Promise.all([
         listPermittedAutomationCommands(user),
-        loadWorkflowTypes(user.permissions),
+        loadWorkflowTypes(user),
         initialAutomation
           ? runSafeAction(() => loadWorkflowStarts(user, initialAutomation), {
               logLabel: 'Load workflow triggers and latest run'

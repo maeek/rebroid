@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { availableTypes, runMachine, workflowMachineKey, workflowMachineLookup } from './workflow-machine'
 import type { WorkflowMachine } from '@/shared/contracts/automation'
+import type { PermissionId } from '@/shared/permissions/permissions'
 
 const uuid = '7d1c0c5e-0000-4000-8000-000000000001'
 const machines: WorkflowMachine[] = [
@@ -23,14 +24,19 @@ it('never takes a virtual machine for a device with the same id', () => {
   expect(workflowMachineKey(runMachine({ targetKind: 'managed', targetDeviceId: uuid }))).toBe(`managed:${uuid}`)
 })
 
+const account = (...permissions: PermissionId[]) => ({
+  permissions: Object.fromEntries(permissions.map(permission => [permission, true])),
+  isPlatformAdmin: false
+})
+
 it('offers Android with either of its features, and when nothing is on', () => {
-  const on = (...keys: string[]) => availableTypes({ 'virtual-machines:view': true }, key => keys.includes(key))
+  const on = (...keys: string[]) => availableTypes(account('virtual-machines:view'), key => keys.includes(key))
   expect(on('feature.external-devices', 'feature.virtual-machines')).toEqual(['android', 'virtual-machine'])
   expect(on('feature.virtual-machines')).toEqual(['virtual-machine'])
   expect(on()).toEqual(['android'])
 })
 
 it('offers virtual machines only to an account that may see them', () => {
-  expect(availableTypes({ 'automations:manage': true }, () => true)).toEqual(['android'])
-  expect(availableTypes({ 'automations:manage': true }, key => key === 'feature.virtual-machines')).toEqual(['android'])
+  expect(availableTypes(account('automations:manage'), () => true)).toEqual(['android'])
+  expect(availableTypes(account('automations:manage'), key => key === 'feature.virtual-machines')).toEqual(['android'])
 })
