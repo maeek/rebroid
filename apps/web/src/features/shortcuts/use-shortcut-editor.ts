@@ -8,40 +8,38 @@ import { getBff } from '@/lib/http/bff'
 import { deleteShortcutAction, saveShortcutAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
+import { workflowMachineKey, workflowMachineType } from '@/shared/model/workflows/workflow-machine'
+import { canRunOnMachine } from '@/shared/ui/automation/workflow-target-field'
 import {
   canSaveShortcutDraft,
   currentInputSettings,
   initialShortcutDraft,
   shortcutDraftInput,
-  shortcutDraftReducer,
-  targetOptionValue
+  shortcutDraftReducer
 } from './shortcut-draft'
 import type { ActionResult } from '@/shared/actions/action-result'
-import type {
-  ShortcutOptions,
-  ShortcutScope,
-  WorkflowShortcut,
-  WorkflowShortcutInput
-} from '@/shared/contracts/workflow-shortcut'
+import type { WorkflowRunTargets } from '@/shared/contracts/automation'
+import type { ShortcutScope, WorkflowShortcut, WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
 
 type Options = {
   scope: ShortcutScope
   shortcut?: WorkflowShortcut
   prefill?: WorkflowShortcutInput
+  canOpenConsole: boolean
   onStale?: () => void
   onSave: (shortcut: WorkflowShortcut) => void
   onRemove?: (id: string) => void
 }
 
 /** Form state, option lookup and save/remove flow of the workflow shortcut editor. */
-export function useShortcutEditor({ scope, shortcut, prefill, onStale, onSave, onRemove }: Options) {
+export function useShortcutEditor({ scope, shortcut, prefill, canOpenConsole, onStale, onSave, onRemove }: Options) {
   const t = useTranslations('shortcuts.editor')
   const failureText = useFailureText()
   const [draft, dispatch] = useReducer(shortcutDraftReducer, shortcut ?? prefill, initialShortcutDraft)
   const optionsQuery = useQuery({
     queryKey: ['shortcut-options', 'workflow', scope],
     queryFn: ({ signal }) =>
-      getBff<ShortcutOptions>(`/api/bff/shortcuts/options?${new URLSearchParams({ scope })}`, signal),
+      getBff<WorkflowRunTargets>(`/api/bff/shortcuts/options?${new URLSearchParams({ scope })}`, signal),
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
     retry: false
@@ -56,9 +54,12 @@ export function useShortcutEditor({ scope, shortcut, prefill, onStale, onSave, o
   const [open, setOpen] = useState(true)
   const [confirm, setConfirm] = useState<'discard' | 'remove' | null>(null)
   const pending = useRef(false)
-  const targets = options?.targets ?? []
-  const target = targets.find(option => targetOptionValue(option) === draft.targetValue)
   const selectedWorkflow = options?.workflows.find(option => option.id === draft.workflow)
+  const type = selectedWorkflow && workflowMachineType(selectedWorkflow)
+  const machines = options?.targets ?? []
+  const chosen =
+    draft.machine && machines.find(machine => workflowMachineKey(machine) === workflowMachineKey(draft.machine!))
+  const machine = chosen && canRunOnMachine(chosen, type) ? chosen : undefined
   const currentSettings = currentInputSettings(draft, selectedWorkflow)
   const textValues = currentSettings?.textValues ?? {}
 
@@ -90,8 +91,8 @@ export function useShortcutEditor({ scope, shortcut, prefill, onStale, onSave, o
     event.preventDefault()
     // The launcher can open this portal from inside its own Run workflow form.
     event.stopPropagation()
-    if (pending.current || !target || !selectedWorkflow || !draft.name.trim()) return
-    const input = shortcutDraftInput(draft, selectedWorkflow, target)
+    if (pending.current || !machine || !selectedWorkflow || !draft.name.trim()) return
+    const input = shortcutDraftInput(draft, selectedWorkflow, machine, canOpenConsole)
     await mutate(
       () => saveShortcutAction(input, shortcut ? { id: shortcut.id, revision: shortcut.revision } : undefined),
       saved => {
@@ -120,13 +121,17 @@ export function useShortcutEditor({ scope, shortcut, prefill, onStale, onSave, o
     options,
     optionsError,
     retryOptions: () => void optionsQuery.refetch(),
-    targets,
-    target,
+    type,
+    machines,
+    chosen,
+    machine,
+    chooseMachine: (key: string) =>
+      dispatch({ type: 'edit', fields: { machine: machines.find(item => workflowMachineKey(item) === key) } }),
     selectedWorkflow,
     currentSettings,
     textValues,
     missing: selectedWorkflow ? missingShortcutInputs(selectedWorkflow, textValues) : [],
-    canSave: canSaveShortcutDraft(draft, selectedWorkflow, target),
+    canSave: canSaveShortcutDraft(draft, selectedWorkflow, machine),
     error,
     busy,
     open,

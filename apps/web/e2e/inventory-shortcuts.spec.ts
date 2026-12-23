@@ -139,7 +139,7 @@ test('phone shortcuts open from navigation and return focus to the same page', a
   await trigger.click()
   const drawer = page.getByRole('dialog', { name: 'My shortcuts' })
   await page.route('**/api/bff/shortcuts/options?scope=all', route =>
-    route.fulfill({ json: actionOk({ workflows: [], targets: [] }) })
+    route.fulfill({ json: actionOk({ workflows: [], targets: [], missing: {} }) })
   )
   const add = drawer.getByRole('button', { name: 'New shortcut' })
   await add.click()

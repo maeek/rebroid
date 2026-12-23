@@ -62,7 +62,9 @@
     "openMachines": "Open Machines",
     "openContainers": "Open Containers",
     "noOwner": "This machine has no owner",
-    "unowned": "{count, plural, one {# virtual machine has no owner.} other {# virtual machines have no owner.}} <link>Set an owner</link>"
+    "unowned": "{count, plural, one {# virtual machine has no owner.} other {# virtual machines have no owner.}} <link>Set an owner</link>",
+    "missing": "This machine is not available. Choose another machine.",
+    "wrongType": "This workflow now runs on {type, select, android {devices} docker {Docker containers} other {virtual machines}}. Choose {type, select, android {a device} docker {a container} other {a virtual machine}}."
   },
   "runOnDevice": {
     "button": "Run…",

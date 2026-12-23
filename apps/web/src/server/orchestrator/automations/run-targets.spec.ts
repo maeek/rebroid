@@ -35,7 +35,7 @@ beforeEach(() => {
     { id: 'c2', name: 'web', image: 'nginx:1', composeProject: 'shop' },
     { id: 'c1', name: 'db', image: 'postgres:18', composeProject: null }
   ])
-  vi.mocked(shortcutOptionsFor).mockResolvedValue({ canBrowseExternal: false, workflows: [], targets: [device] })
+  vi.mocked(shortcutOptionsFor).mockResolvedValue({ workflows: [], targets: [device] })
   const machine = { hostId: 'lab', displayName: null, icon: null, osIcon: null }
   vi.mocked(orchestratorVirtualMachinesClient.listMachines, { partial: true, deep: true }).mockResolvedValue({
     hosts: [{ hostId: 'lab', name: 'Lab host' }],
@@ -100,6 +100,12 @@ describe('containers', () => {
       { kind: 'container', id: 'web', containerId: 'c2', name: 'web', description: 'nginx:1 · shop' }
     ])
     expect(orchestratorPlatformClient.listWorkflowContainers).toHaveBeenCalledExactlyOnceWith(undefined)
+  })
+
+  it('hold up a form that has other machines to show for a short time only', async () => {
+    signIn(true)
+    await readWorkflowRunTargets({ patient: false })
+    expect(orchestratorPlatformClient.listWorkflowContainers).toHaveBeenCalledExactlyOnceWith(3_000)
   })
 
   it('do not hold up a workflow of another type while the engine is silent', async () => {

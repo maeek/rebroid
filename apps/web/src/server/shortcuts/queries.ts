@@ -4,14 +4,12 @@ import { orchestratorAutomationsClient } from '@/server/orchestrator/automations
 import { listExternalWorkflowDevices } from '@/server/orchestrator/automations/workflow-device-options'
 import { readWhileOn } from '@/server/orchestrator/features'
 import { listShortcuts } from '@/server/persistence/workflow-shortcuts-repository'
+import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { shortcutUser, personalShortcutUser, readableExternalDeviceOptions } from './access'
-import type {
-  SavedShortcut,
-  ShortcutDeviceOption,
-  ShortcutOptions,
-  ShortcutScope
-} from '@/shared/contracts/workflow-shortcut'
+import type { RunnableAutomationOption, WorkflowRunTargets } from '@/shared/contracts/automation'
+import type { SavedShortcut, ShortcutDeviceOption, ShortcutScope } from '@/shared/contracts/workflow-shortcut'
 
+type DeviceScope = Exclude<ShortcutScope, 'all'>
 type PersonalUser = Awaited<ReturnType<typeof personalShortcutUser>>
 
 const listGalleryRows = (ownerUserId?: string) =>
@@ -82,20 +80,23 @@ export async function readWorkflowShortcuts() {
   )
 }
 
-export const readShortcutOptions = async (scope: ShortcutScope) => shortcutOptionsFor(await shortcutUser(), scope)
+/** What a shortcut on the pages of one kind of device can run. */
+export async function readShortcutOptions(scope: DeviceScope): Promise<WorkflowRunTargets> {
+  const { workflows, targets } = await shortcutOptionsFor(await shortcutUser(), scope)
+  return { workflows: workflows.filter(isAndroidWorkflow), targets, missing: {} }
+}
 
 /** The workflows of an account and the devices it can run them on. */
 export async function shortcutOptionsFor(
   user: Awaited<ReturnType<typeof shortcutUser>>,
   scope: ShortcutScope
-): Promise<ShortcutOptions> {
+): Promise<{ workflows: RunnableAutomationOption[]; targets: ShortcutDeviceOption[] }> {
   const [workflows, managed, external] = await Promise.all([
     orchestratorAutomationsClient.listRunnableOptions(user.ownerUserId),
     scope === 'external' ? [] : listGalleryRows(user.ownerUserId),
     scope !== 'managed' && user.externalAllowed ? listExternalWorkflowDevices(user) : []
   ])
   return {
-    canBrowseExternal: user.canBrowseExternal,
     workflows,
     targets: [
       ...managed

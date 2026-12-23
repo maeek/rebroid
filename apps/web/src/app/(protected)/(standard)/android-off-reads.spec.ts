@@ -13,6 +13,7 @@ import { listApplicationGallery } from '@/server/orchestrator/applications/appli
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
+import { readWorkflowRunTargets } from '@/server/orchestrator/automations/run-targets'
 import {
   listExternalWorkflowDevices,
   listWorkflowMachines
@@ -148,7 +149,12 @@ it.each<[string, () => Promise<unknown>, unknown]>([
   ['Docker device names', readApplicationNames, new Map()],
   ['sidebar shortcuts', () => readShortcuts('all'), []],
   ['device shortcut options', () => readDeviceShortcutOptions('all'), []],
-  ['workflow shortcut options', () => readShortcutOptions('all'), expect.objectContaining({ targets: [] })],
+  [
+    'device page shortcut options',
+    () => readShortcutOptions('managed'),
+    expect.objectContaining({ targets: [], missing: {} })
+  ],
+  ['workflow shortcut options', () => readWorkflowRunTargets(), expect.objectContaining({ targets: [] })],
   [
     'run search',
     () => searchWorkflowRunHistory(user, undefined, { q: 'phone' }),

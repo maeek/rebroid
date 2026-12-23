@@ -83,29 +83,15 @@
   "editor": {
     "editTitle": "Edit shortcut",
     "newTitle": "New shortcut",
-    "description": "Run a saved workflow on one app or device.",
+    "description": "Run a saved workflow on one machine.",
     "choicesUnavailable": "Choices unavailable",
     "retry": "Retry",
-    "loadingChoices": "Loading workflows and targets…",
-    "loadChoicesFailed": "Could not load workflow and target choices.",
+    "loadingChoices": "Loading workflows and machines…",
+    "loadChoicesFailed": "Could not load workflows and machines.",
     "workflow": "Workflow",
     "workflowUnavailable": "This workflow is unavailable. Choose another workflow.",
     "noWorkflows": "You need a runnable workflow to save a shortcut.",
     "chooseWorkflow": "Choose a workflow",
-    "target": {
-      "all": "App or device",
-      "managed": "App",
-      "external": "Device"
-    },
-    "chooseTarget": {
-      "all": "Choose an app or device",
-      "managed": "Choose an app",
-      "external": "Choose a device"
-    },
-    "targetUnavailable": "This target is unavailable. Choose another target.",
-    "noTargets": "No eligible targets are available.",
-    "virtualDevices": "Virtual devices",
-    "externalDevices": "External devices",
     "name": "Shortcut name",
     "namePlaceholder": "Show shop card",
     "externalConnection": "The device needs a verified connection when you run this shortcut, unless you let workflows connect it.",
@@ -117,13 +103,14 @@
     "saveFailed": "Could not save your shortcut. Your changes are still here.",
     "removeFailed": "Could not remove your shortcut. Try again.",
     "removeTitle": "Remove “{name}”?",
-    "removeDescription": "The workflow, target and existing runs stay available.",
+    "removeDescription": "The workflow, machine and existing runs stay available.",
     "removeConfirm": "Remove shortcut",
     "removing": "Removing…",
     "discardTitle": "Discard shortcut changes?",
     "discardDescription": "Your edits to this shortcut will be discarded.",
     "discard": "Discard",
-    "keepEditing": "Keep editing"
+    "keepEditing": "Keep editing",
+    "openConsole": "Open console after success"
   },
   "inputs": {
     "legend": "Shortcut inputs",

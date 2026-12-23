@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { canSaveShortcutDraft, initialShortcutDraft, shortcutDraftInput, shortcutDraftReducer } from './shortcut-draft'
-import type { ShortcutOptions } from '@/shared/contracts/workflow-shortcut'
+import type { WorkflowRunTargets } from '@/shared/contracts/automation'
+import type { WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
 
-type Workflow = ShortcutOptions['workflows'][number]
+type Workflow = WorkflowRunTargets['workflows'][number]
 const workflow = (id: string, name: string, extra: Partial<Workflow> = {}) =>
   ({ id, name, machineInputs: [{ key: 'machine', type: 'android' }], ...extra }) as Workflow
-const workflows = [workflow('a', 'Show card'), workflow('b', 'Check parking')]
+const onServers = { machineInputs: [{ key: 'machine', type: 'virtual-machine' as const }] }
+const onContainers = { machineInputs: [{ key: 'machine', type: 'docker' as const }] }
+const workflows = [workflow('a', 'Show card'), workflow('b', 'Check parking'), workflow('c', 'Start server', onServers)]
 
 describe('shortcutDraftReducer', () => {
   it('names the shortcut after the workflow until the person renames it', () => {
@@ -16,6 +19,13 @@ describe('shortcutDraftReducer', () => {
     draft = shortcutDraftReducer(draft, { type: 'edit', fields: { name: 'Mine' } })
     draft = shortcutDraftReducer(draft, { type: 'select-workflow', id: 'a', workflows })
     expect(draft.name).toBe('Mine')
+  })
+
+  it('drops the machine only for a workflow of another type', () => {
+    const machine = { kind: 'managed' as const, id: 'app' }
+    const draft = { ...initialShortcutDraft(), workflow: 'a', machine }
+    expect(shortcutDraftReducer(draft, { type: 'select-workflow', id: 'b', workflows }).machine).toBe(machine)
+    expect(shortcutDraftReducer(draft, { type: 'select-workflow', id: 'c', workflows }).machine).toBeUndefined()
   })
 
   it('does not end a cut name in half an emoji', () => {
@@ -47,7 +57,7 @@ describe('shortcutDraftInput', () => {
         profile: { binding: 'pinned' as const, profileMode: 'persistent' as const, profileName: 'work' }
       }
     }
-    expect(shortcutDraftInput(initialShortcutDraft(input), workflows[0], target)).toEqual(input)
+    expect(shortcutDraftInput(initialShortcutDraft(input), workflows[0], target, false)).toEqual(input)
   })
 
   it('keeps input settings of the current revision only', () => {
@@ -58,11 +68,13 @@ describe('shortcutDraftInput', () => {
       settings: { revision: 1, textValues: { code: '1' }, askBeforeRun: true }
     }
     const inputs = [{ key: 'code', type: 'text' }] as Workflow['inputs']
-    expect(shortcutDraftInput(draft, workflow('a', 'Card', { inputs, inputRevision: 2 }), target)).toMatchObject({
-      name: 'Card',
-      inputSettings: { revision: 2, textValues: {}, askBeforeRun: false },
-      target: { profile: { binding: 'current' }, startPolicy: 'require-running' }
-    })
+    expect(shortcutDraftInput(draft, workflow('a', 'Card', { inputs, inputRevision: 2 }), target, false)).toMatchObject(
+      {
+        name: 'Card',
+        inputSettings: { revision: 2, textValues: {}, askBeforeRun: false },
+        target: { profile: { binding: 'current' }, startPolicy: 'require-running' }
+      }
+    )
   })
 
   it('requires a profile name for a named profile', () => {
@@ -71,15 +83,43 @@ describe('shortcutDraftInput', () => {
     expect(canSaveShortcutDraft(draft, workflows[0], { ...target, kind: 'external' })).toBe(true)
   })
 
-  it('does not save a workflow that only virtual machines can run', () => {
-    const draft = { ...initialShortcutDraft(), name: 'Start server' }
-    expect(canSaveShortcutDraft(draft, workflows[0], target)).toBe(true)
-    expect(
-      canSaveShortcutDraft(
-        draft,
-        { ...workflows[0], machineInputs: [{ key: 'machine', type: 'virtual-machine' }] },
-        target
-      )
-    ).toBe(false)
+  it.each<[string, Workflow, WorkflowShortcutInput['target'], boolean, WorkflowShortcutInput['presentation']]>([
+    [
+      'a virtual machine and its console',
+      workflows[2],
+      { kind: 'virtual-machine', hostId: 'lab', uuid: 'uuid' },
+      true,
+      'open-viewer-on-success'
+    ],
+    [
+      'a virtual machine without a console the account may not open',
+      workflows[2],
+      { kind: 'virtual-machine', hostId: 'lab', uuid: 'uuid' },
+      false,
+      'stay-here'
+    ],
+    [
+      'a container, which has nothing to open',
+      workflow('d', 'Restart', onContainers),
+      { kind: 'container', name: 'web', id: 'c1' },
+      true,
+      'stay-here'
+    ]
+  ])('names %s', (_, selected, saved, canOpenConsole, presentation) => {
+    const draft = { ...initialShortcutDraft(), workflow: selected.id, name: 'Mine', openViewer: true }
+    const machine =
+      saved.kind === 'container'
+        ? { kind: saved.kind, id: 'web', containerId: 'c1', name: 'web' }
+        : { kind: 'virtual-machine' as const, hostId: 'lab', id: 'uuid', name: 'Build server', icon: null }
+    expect(shortcutDraftInput(draft, selected, machine, canOpenConsole)).toEqual({
+      name: 'Mine',
+      automationId: selected.id,
+      presentation,
+      target: saved
+    })
+    expect(initialShortcutDraft({ name: '', automationId: '', presentation, target: saved }).machine).toMatchObject({
+      kind: machine.kind,
+      id: machine.id
+    })
   })
 })

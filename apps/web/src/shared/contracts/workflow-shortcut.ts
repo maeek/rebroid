@@ -69,9 +69,3 @@ export interface DeviceShortcut extends DeviceShortcutInput, ShortcutIdentity {
 }
 export type SavedShortcut = WorkflowShortcut | DeviceShortcut
 export type ShortcutDeviceOption = { kind: 'managed' | 'external'; id: string; name: string; description?: string }
-
-export interface ShortcutOptions {
-  canBrowseExternal: boolean
-  workflows: RunnableAutomationOption[]
-  targets: ShortcutDeviceOption[]
-}

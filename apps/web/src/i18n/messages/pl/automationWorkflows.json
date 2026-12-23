@@ -62,7 +62,9 @@
     "openMachines": "Otwórz Maszyny",
     "openContainers": "Otwórz Kontenery",
     "noOwner": "Ta maszyna nie ma właściciela",
-    "unowned": "{count, plural, one {# maszyna wirtualna nie ma właściciela.} few {# maszyny wirtualne nie mają właściciela.} many {# maszyn wirtualnych nie ma właściciela.} other {# maszyny wirtualnej nie ma właściciela.}} <link>Ustaw właściciela</link>"
+    "unowned": "{count, plural, one {# maszyna wirtualna nie ma właściciela.} few {# maszyny wirtualne nie mają właściciela.} many {# maszyn wirtualnych nie ma właściciela.} other {# maszyny wirtualnej nie ma właściciela.}} <link>Ustaw właściciela</link>",
+    "missing": "Ta maszyna jest niedostępna. Wybierz inną maszynę.",
+    "wrongType": "Ten przepływ działa teraz na {type, select, android {urządzeniach} docker {kontenerach Dockera} other {maszynach wirtualnych}}. Wybierz {type, select, android {urządzenie} docker {kontener} other {maszynę wirtualną}}."
   },
   "runOnDevice": {
     "button": "Uruchom…",

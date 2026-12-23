@@ -125,5 +125,5 @@ type TypedWorkflow = { machineInputs: readonly { type: WorkflowMachineType }[] }
 /** The type of machine a workflow is for. */
 export const workflowMachineType = ({ machineInputs }: TypedWorkflow) => machineInputs[0].type
 
-/** Webhooks, shortcuts and a device's own pages run workflows for Android only. */
+/** A device's own pages run workflows for Android only. */
 export const isAndroidWorkflow = (workflow: TypedWorkflow) => workflowMachineType(workflow) === 'android'

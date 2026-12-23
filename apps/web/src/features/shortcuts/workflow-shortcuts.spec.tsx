@@ -7,6 +7,7 @@ import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { readDeviceShortcutOptions, readShortcuts } from '@/server/shortcuts/queries'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { PersonalShortcuts } from './workflow-shortcuts'
+import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
 const render = (ui: ReactElement | null) => renderTree(ui, { wrapper: QueryClientWrapper })
@@ -32,13 +33,19 @@ vi.mock('@/server/shortcuts/actions', () => ({ runShortcutAction: vi.fn() }))
 const target = { id: 'target', name: 'Lab phone', kind: 'managed' as const }
 const workflow = { id: 'workflow', name: 'Check inventory' }
 
-function setAccess(permissions: PermissionMap, workflows = true, externalDevices = true) {
+function setAccess(
+  permissions: PermissionMap,
+  workflows = true,
+  externalDevices = true,
+  otherFeatures: readonly FeatureFlagKey[] = []
+) {
   vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({ ownerUserId: 'owner', permissions })
   vi.mocked(loadFeatureFlags, { partial: true, deep: true }).mockResolvedValue({
     features: [
       { key: 'feature.android', effective: true },
       { key: 'feature.workflows', effective: workflows },
-      { key: 'feature.external-devices', effective: externalDevices }
+      { key: 'feature.external-devices', effective: externalDevices },
+      ...otherFeatures.map(key => ({ key, effective: true }))
     ]
   })
 }
@@ -78,6 +85,21 @@ it('shows shortcut setup only when the inventory has a target', async () => {
   expect(screen.queryByRole('button', { name: 'New shortcut' })).not.toBeInTheDocument()
   render(await PersonalShortcuts())
   expect(screen.getByRole('button', { name: 'New shortcut' })).toBeEnabled()
+})
+
+it.each([
+  {
+    reaches: 'a virtual machine',
+    permissions: { 'automations:run': true, 'virtual-machines:view': true },
+    shown: true
+  },
+  { reaches: 'no machine', permissions: { 'automations:run': true }, shown: false },
+  { reaches: 'no workflow', permissions: { 'virtual-machines:view': true }, shown: false }
+])('lets an account without devices that reaches $reaches add a first shortcut: $shown', async account => {
+  setAccess(account.permissions, true, false, ['feature.virtual-machines'])
+  vi.mocked(readDeviceShortcutOptions).mockResolvedValue([])
+  render(await PersonalShortcuts())
+  expect(screen.queryAllByRole('button', { name: 'New shortcut' })).toHaveLength(account.shown ? 1 : 0)
 })
 
 it('shows existing shortcuts even without looking up options for a new one', async () => {

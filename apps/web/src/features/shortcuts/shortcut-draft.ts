@@ -1,7 +1,9 @@
 import { cutText } from '@rebroid/core/text/cut-text'
 import { isDeviceShortcutTarget } from '@/shared/model/shortcut-target'
-import { isAndroidWorkflow, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
-import type { ShortcutOptions, WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
+import { isDevice, machineTarget, workflowMachineType } from '@/shared/model/workflows/workflow-machine'
+import type { WorkflowMachineRef, WorkflowRunMachine, WorkflowRunTargets } from '@/shared/contracts/automation'
+import type { WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
+import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 type WorkflowShortcutInputSettings = NonNullable<WorkflowShortcutInput['inputSettings']>
 
@@ -12,7 +14,8 @@ export type ShortcutDraft = {
   name: string
   workflow: string
   settings?: WorkflowShortcutInputSettings
-  targetValue: string
+  /** The chosen machine, also when it is not among those of the account any more. */
+  machine?: WorkflowMachineRef
   start: boolean
   openViewer: boolean
   binding: ProfileBinding
@@ -20,20 +23,19 @@ export type ShortcutDraft = {
   dirty: boolean
 }
 
-type ShortcutWorkflowOption = ShortcutOptions['workflows'][number]
-type ShortcutTargetOption = ShortcutOptions['targets'][number]
+type ShortcutWorkflowOption = WorkflowRunTargets['workflows'][number]
 type DraftFields = Omit<ShortcutDraft, 'dirty' | 'workflow'>
 
 export type ShortcutDraftAction =
   | { type: 'edit'; fields: Partial<DraftFields> }
   | { type: 'select-workflow'; id: string; workflows: readonly ShortcutWorkflowOption[] }
 
-export const targetOptionValue = (target: { kind: string; id: string }) => target.kind + ':' + target.id
-
-const savedTargetValue = (target: WorkflowShortcutInput['target']) =>
-  isDeviceShortcutTarget(target)
-    ? targetOptionValue({ kind: target.kind, id: target.targetDeviceId })
-    : workflowTargetKey(target)
+const savedMachine = (target: WorkflowShortcutInput['target']): WorkflowMachineRef => {
+  if (isDeviceShortcutTarget(target)) return { kind: target.kind, id: target.targetDeviceId }
+  return target.kind === 'container'
+    ? { kind: target.kind, id: target.name }
+    : { kind: target.kind, hostId: target.hostId, id: target.uuid }
+}
 
 export function initialShortcutDraft(seed?: WorkflowShortcutInput): ShortcutDraft {
   const managed = seed?.target.kind === 'managed' ? seed.target : undefined
@@ -42,7 +44,7 @@ export function initialShortcutDraft(seed?: WorkflowShortcutInput): ShortcutDraf
     name: seed?.name ?? '',
     workflow: seed?.automationId ?? '',
     settings: seed?.inputSettings,
-    targetValue: seed ? savedTargetValue(seed.target) : '',
+    machine: seed && savedMachine(seed.target),
     start: managed?.startPolicy === 'start-if-needed',
     openViewer: seed?.presentation === 'open-viewer-on-success',
     binding: pinned?.profileMode ?? 'current',
@@ -54,12 +56,15 @@ export function initialShortcutDraft(seed?: WorkflowShortcutInput): ShortcutDraf
 export function shortcutDraftReducer(draft: ShortcutDraft, action: ShortcutDraftAction): ShortcutDraft {
   if (action.type === 'edit') return { ...draft, ...action.fields, dirty: true }
   const previous = action.workflows.find(item => item.id === draft.workflow)
+  const selected = action.workflows.find(item => item.id === action.id)
+  const sameType = previous && selected && workflowMachineType(previous) === workflowMachineType(selected)
   const keepName = draft.name && draft.name !== previous?.name
   return {
     ...draft,
     workflow: action.id,
     settings: action.id === draft.workflow ? draft.settings : undefined,
-    name: keepName ? draft.name : cutText(action.workflows.find(item => item.id === action.id)?.name ?? '', 60),
+    name: keepName ? draft.name : cutText(selected?.name ?? '', 60),
+    machine: sameType ? draft.machine : undefined,
     dirty: true
   }
 }
@@ -79,19 +84,37 @@ function profileOf(draft: ShortcutDraft) {
   }
 }
 
+function targetOf(draft: ShortcutDraft, machine: WorkflowRunMachine): WorkflowShortcutInput['target'] {
+  if (!isDevice(machine)) return machineTarget(machine)
+  if (machine.kind === 'external') return { kind: machine.kind, targetDeviceId: machine.id }
+  return {
+    kind: machine.kind,
+    targetDeviceId: machine.id,
+    startPolicy: draft.start ? 'start-if-needed' : 'require-running',
+    profile: profileOf(draft)
+  }
+}
+
+/** What a shortcut can open after its run: the viewer of a device or the console of a virtual machine. */
+export function screenOf(type: WorkflowMachineType | undefined, canOpenConsole: boolean) {
+  if (type === 'android') return 'viewer'
+  return type === 'virtual-machine' && canOpenConsole ? 'console' : null
+}
+
 export function canSaveShortcutDraft(
   draft: ShortcutDraft,
   workflow?: ShortcutWorkflowOption,
-  target?: ShortcutTargetOption
+  machine?: WorkflowRunMachine
 ) {
-  if (!draft.name.trim() || !workflow || !target || !isAndroidWorkflow(workflow)) return false
-  return !(target.kind === 'managed' && draft.binding === 'persistent' && !draft.profileName.trim())
+  if (!draft.name.trim() || !workflow || !machine) return false
+  return !(machine.kind === 'managed' && draft.binding === 'persistent' && !draft.profileName.trim())
 }
 
 export function shortcutDraftInput(
   draft: ShortcutDraft,
   workflow: ShortcutWorkflowOption,
-  target: ShortcutTargetOption
+  machine: WorkflowRunMachine,
+  canOpenConsole: boolean
 ): WorkflowShortcutInput {
   const settings = currentInputSettings(draft, workflow)
   return {
@@ -104,15 +127,10 @@ export function shortcutDraftInput(
         askBeforeRun: settings?.askBeforeRun ?? false
       }
     }),
-    presentation: draft.openViewer ? 'open-viewer-on-success' : 'stay-here',
-    target:
-      target.kind === 'external'
-        ? { kind: 'external', targetDeviceId: target.id }
-        : {
-            kind: 'managed',
-            targetDeviceId: target.id,
-            startPolicy: draft.start ? 'start-if-needed' : 'require-running',
-            profile: profileOf(draft)
-          }
+    presentation:
+      draft.openViewer && screenOf(workflowMachineType(workflow), canOpenConsole)
+        ? 'open-viewer-on-success'
+        : 'stay-here',
+    target: targetOf(draft, machine)
   }
 }

@@ -36,7 +36,8 @@ export function ShortcutList({
   initial,
   canRunWorkflows = true,
   canStart,
-  canPinProfile
+  canPinProfile,
+  canOpenConsole = false
 }: {
   scope: ShortcutScope
   ownerId: string
@@ -44,6 +45,7 @@ export function ShortcutList({
   canRunWorkflows?: boolean
   canStart: boolean
   canPinProfile: boolean
+  canOpenConsole?: boolean
 }) {
   const t = useTranslations('shortcuts.list')
   const failureText = useFailureText()
@@ -300,6 +302,7 @@ export function ShortcutList({
             onStale={() => reload(expanded)}
             canStart={canStart}
             canPinProfile={canPinProfile}
+            canOpenConsole={canOpenConsole}
             finalFocus={() => (editing.trigger.isConnected ? editing.trigger : addButton.current)}
             onClose={() => setEditing(null)}
             onSave={save}

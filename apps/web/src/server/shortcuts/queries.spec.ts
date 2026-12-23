@@ -7,8 +7,14 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { listShortcuts } from '@/server/persistence/workflow-shortcuts-repository'
-import { personalShortcutUser } from './access'
-import { readDeviceShortcutOptions, readShortcutOptions, readShortcuts, readWorkflowShortcuts } from './queries'
+import { personalShortcutUser, shortcutUser } from './access'
+import {
+  readDeviceShortcutOptions,
+  readShortcutOptions,
+  readShortcuts,
+  readWorkflowShortcuts,
+  shortcutOptionsFor
+} from './queries'
 import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
 
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
@@ -49,8 +55,9 @@ it.each([
     vi.mocked(listExternalWorkflowDevices, { partial: true, deep: true }).mockResolvedValue([
       { id: 'phone', name: 'Lab phone', transport: 'tcp', connection: { state: 'disconnected' } }
     ])
-    const result = await readShortcutOptions('all')
-    expect(result.canBrowseExternal).toBe(browse)
+    const account = await shortcutUser()
+    expect(account.canBrowseExternal).toBe(browse)
+    const result = await shortcutOptionsFor(account, 'all')
     expect(listExternalWorkflowDevices).toHaveBeenCalledTimes(enabled && use ? 1 : 0)
     expect(result.targets).toEqual(
       enabled && use
@@ -66,6 +73,24 @@ it.each([
     )
   }
 )
+
+it('offers only workflows for devices to a shortcut of a device page', async () => {
+  vi.mocked(requireAutomationUser, { partial: true }).mockResolvedValue({ ownerUserId: 'owner', permissions: {} })
+  vi.mocked(readFeatureManifest, { partial: true, deep: true }).mockResolvedValue({
+    features: [{ key: 'feature.workflows', effective: true }]
+  })
+  const workflow = (type: 'android' | 'virtual-machine' | 'docker') => ({
+    id: type,
+    name: type,
+    machineInputs: [{ key: 'machine', type }]
+  })
+  vi.mocked(orchestratorAutomationsClient.listRunnableOptions).mockResolvedValue([
+    workflow('virtual-machine'),
+    workflow('android'),
+    workflow('docker')
+  ])
+  expect(await readShortcutOptions('managed')).toEqual({ workflows: [workflow('android')], targets: [], missing: {} })
+})
 
 it('returns slim device destinations for navigation and rechecks access and names before applying a preview limit', async () => {
   vi.mocked(getCurrentUserContext, { partial: true }).mockResolvedValue({

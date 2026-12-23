@@ -1,6 +1,7 @@
 import { runSafeAction } from '@/server/actions/safe-action'
 import { personalShortcutUser } from '@/server/shortcuts/access'
 import { readDeviceShortcutOptions, readShortcuts } from '@/server/shortcuts/queries'
+import { canOpenVmConsole } from '@/shared/permissions/vm-console'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import { ShortcutList } from './shortcut-list'
 import { ShortcutSidebar } from './shortcut-sidebar'
@@ -11,7 +12,9 @@ export async function PersonalShortcuts() {
     fallbackMessage: 'Could not load your shortcuts.'
   })
   if (!initial.ok && ['unauthenticated', 'forbidden', 'not_found'].includes(initial.error.code)) return null
-  if (initial.ok && !initial.data.length) {
+  const { shortcutKinds } = user
+  const reachesOtherMachines = user.canRunWorkflows && (shortcutKinds['virtual-machine'] || shortcutKinds.container)
+  if (initial.ok && !initial.data.length && !reachesOtherMachines) {
     const options = await runSafeAction(() => readDeviceShortcutOptions('all'), {
       fallbackMessage: 'Could not load shortcut options.'
     })
@@ -27,6 +30,7 @@ export async function PersonalShortcuts() {
       canRunWorkflows={user.canRunWorkflows}
       canStart={launch.canStart}
       canPinProfile={launch.canSwitchProfile}
+      canOpenConsole={canOpenVmConsole(user.permissions)}
     />
   )
 }

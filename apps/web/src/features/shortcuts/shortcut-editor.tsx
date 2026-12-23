@@ -10,9 +10,10 @@ import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
-import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
-import { DevicesOnlyNotice } from '@/shared/ui/automation/devices-only-notice'
-import { targetOptionValue } from './shortcut-draft'
+import { machineTarget, workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
+import { useMachineIssue } from '@/shared/ui/automation/use-machine-issue'
+import { NoMachines, WorkflowMachineField } from '@/shared/ui/automation/workflow-target-field'
+import { screenOf } from './shortcut-draft'
 import { ShortcutInputsFieldset, ShortcutManagedTargetFields } from './shortcut-editor-fields'
 import { useShortcutEditor } from './use-shortcut-editor'
 import type { ShortcutScope, WorkflowShortcut, WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
@@ -24,28 +25,38 @@ type Props = {
   onStale?: () => void
   canStart: boolean
   canPinProfile: boolean
+  canOpenConsole?: boolean
   finalFocus: () => HTMLElement | null
   onClose: () => void
   onSave: (shortcut: WorkflowShortcut) => void
   onRemove?: (id: string) => void
 }
 
-export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, ...options }: Props) {
+export function ShortcutEditor({
+  canStart,
+  canPinProfile,
+  canOpenConsole = false,
+  finalFocus,
+  onClose,
+  ...options
+}: Props) {
   const t = useTranslations('shortcuts.editor')
-  const editor = useShortcutEditor(options)
-  const { scope, shortcut } = options
+  const editor = useShortcutEditor({ ...options, canOpenConsole })
+  const machineIssue = useMachineIssue()
+  const { shortcut } = options
   const {
     draft,
     dispatch,
     options: choices,
     optionsError,
-    targets,
-    target,
+    type,
+    machine,
     selectedWorkflow,
     error,
     busy,
     confirm
   } = editor
+  const screen = screenOf(type, canOpenConsole)
   return (
     <>
       <Dialog
@@ -103,27 +114,24 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
                 onValueChange={id => dispatch({ type: 'select-workflow', id, workflows: choices?.workflows ?? [] })}
               />
             </FormField>
-            <DevicesOnlyNotice workflow={selectedWorkflow} />
-            <FormField
-              layout='vertical'
-              label={t(`target.${scope}`)}
-              error={choices && draft.targetValue && !target ? t('targetUnavailable') : undefined}
-              required
-              hint={choices && !targets.length ? t('noTargets') : undefined}
-            >
-              <SingleSelectCombobox
-                disabled={busy || !targets.length}
-                value={target ? draft.targetValue : ''}
-                options={targets.map(item => ({
-                  value: targetOptionValue(item),
-                  Artwork: item.kind === 'external' ? ExternalDeviceArtwork : undefined,
-                  label: item.name,
-                  group: item.kind === 'managed' ? t('virtualDevices') : t('externalDevices')
-                }))}
-                placeholder={t(`chooseTarget.${scope}`)}
-                onValueChange={targetValue => dispatch({ type: 'edit', fields: { targetValue } })}
+            {choices && (
+              <WorkflowMachineField
+                type={type}
+                machines={editor.machines}
+                missing={choices.missing}
+                value={machine ? workflowMachineKey(machine) : ''}
+                error={machineIssue({
+                  type,
+                  target: draft.machine && machineTarget(draft.machine),
+                  machine: editor.chosen,
+                  missing: choices.missing
+                })}
+                disabled={busy}
+                onValueChange={editor.chooseMachine}
+                onRetry={editor.retryOptions}
+                empty={<NoMachines type={type} />}
               />
-            </FormField>
+            )}
             <FormField
               layout='vertical'
               label={t('name')}
@@ -139,27 +147,29 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
               />
             </FormField>
             <ShortcutInputsFieldset editor={editor} />
-            {target?.kind === 'external' ? (
+            {machine?.kind === 'external' ? (
               <p className='text-sm text-foreground-muted'>{t('externalConnection')}</p>
             ) : null}
-            {target?.kind === 'managed' ? (
+            {machine?.kind === 'managed' ? (
               <ShortcutManagedTargetFields
                 editor={editor}
                 canStart={canStart}
                 canPinProfile={canPinProfile}
               />
             ) : null}
-            <FormField
-              layout='horizontal'
-              label={t('openViewer')}
-              description={t('openViewerDescription')}
-            >
-              <Switch
-                checked={draft.openViewer}
-                disabled={busy}
-                onCheckedChange={openViewer => dispatch({ type: 'edit', fields: { openViewer } })}
-              />
-            </FormField>
+            {screen && (
+              <FormField
+                layout='horizontal'
+                label={t(screen === 'console' ? 'openConsole' : 'openViewer')}
+                description={t('openViewerDescription')}
+              >
+                <Switch
+                  checked={draft.openViewer}
+                  disabled={busy}
+                  onCheckedChange={openViewer => dispatch({ type: 'edit', fields: { openViewer } })}
+                />
+              </FormField>
+            )}
             {error && confirm !== 'remove' ? <Notice tone='danger'>{error}</Notice> : null}
             <DialogActions
               leading={

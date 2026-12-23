@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render as renderTree, screen, waitFor, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { InventoryPreview } from '@/features/applications/pages/devices/inventory-preview'
 import { getBff } from '@/lib/http/bff'
@@ -131,7 +131,8 @@ it('confirms the selected revisions and keeps the selection available after a re
 it('preserves an edit on a failed save and submits the owned revision with the selected behavior', async () => {
   vi.mocked(getBff).mockResolvedValue({
     workflows: [{ id: 'workflow', name: 'Show card', machineInputs: [{ key: 'machine', type: 'android' }] }],
-    targets: [{ kind: 'managed', id: 'app', name: 'Selgros' }]
+    targets: [{ kind: 'managed', id: 'app', name: 'Selgros' }],
+    missing: {}
   })
   const saved = { ...first, revision: 3, presentation: 'stay-here' as const, name: 'My shop card' }
   vi.mocked(saveShortcutAction)
@@ -171,7 +172,8 @@ it('saves an external-device preset with no managed startup or profile fields', 
   const preset = { ...first, target: { kind: 'external' as const, targetDeviceId: 'phone' } }
   vi.mocked(getBff).mockResolvedValue({
     workflows: [{ id: 'workflow', name: 'Show card', machineInputs: [{ key: 'machine', type: 'android' }] }],
-    targets: [{ kind: 'external', id: 'phone', name: 'Pixel' }]
+    targets: [{ kind: 'external', id: 'phone', name: 'Pixel' }],
+    missing: {}
   })
   vi.mocked(saveShortcutAction).mockResolvedValue(actionOk(preset))
   const runWorkflow = vi.fn()
@@ -241,7 +243,8 @@ it.each(['managed', 'external'] as const)(
     }
     vi.mocked(getBff).mockResolvedValue({
       workflows: [workflow],
-      targets: [{ kind: scope, id: target.targetDeviceId, name: 'Phone' }]
+      targets: [{ kind: scope, id: target.targetDeviceId, name: 'Phone' }],
+      missing: {}
     })
     vi.mocked(saveShortcutAction).mockResolvedValue(actionOk(first))
     render(
@@ -356,4 +359,139 @@ it('asks to remove the selected shortcuts with Polish plural forms', async () =>
   fireEvent.click(screen.getByRole('button', { name: 'Usuń zaznaczone skróty' }))
   const dialog = await screen.findByRole('dialog', { name: 'Usunąć 2 skróty?' })
   expect(within(dialog).getByRole('button', { name: 'Usuń skróty' })).toBeVisible()
+})
+
+describe('a shortcut for another machine', () => {
+  const server = (hostId: string, name: string) => ({
+    kind: 'virtual-machine' as const,
+    hostId,
+    hostName: `Host ${hostId}`,
+    description: `Host ${hostId}`,
+    id: 'uuid',
+    name,
+    icon: null
+  })
+  const workflowFor = (type: 'android' | 'virtual-machine' | 'docker') => ({
+    id: type,
+    name: `For ${type}`,
+    machineInputs: [{ key: 'machine', type }]
+  })
+  const options = {
+    workflows: [workflowFor('android'), workflowFor('virtual-machine'), workflowFor('docker')],
+    targets: [
+      { kind: 'managed', id: 'app', name: 'Selgros' },
+      server('lab', 'Build server'),
+      server('attic', 'Spare server'),
+      { kind: 'container', id: 'web', containerId: 'c1', name: 'web', description: 'nginx:1' }
+    ],
+    missing: {}
+  }
+  const onServer: WorkflowShortcut = {
+    ...first,
+    automationId: 'virtual-machine',
+    presentation: 'stay-here',
+    target: { kind: 'virtual-machine', hostId: 'lab', uuid: 'uuid' },
+    targetName: 'Build server'
+  }
+
+  const open = async (props: { shortcut?: WorkflowShortcut; canOpenConsole?: boolean }, choices: object = options) => {
+    vi.mocked(getBff).mockResolvedValue(choices)
+    vi.mocked(saveShortcutAction).mockResolvedValue(actionOk(onServer))
+    render(
+      <ShortcutEditor
+        scope='all'
+        canStart
+        canPinProfile
+        finalFocus={() => null}
+        onClose={() => undefined}
+        onSave={() => undefined}
+        {...props}
+      />
+    )
+    const field = await screen.findByRole('combobox', { name: /^Workflow/ })
+    await waitFor(() => expect(field).toBeEnabled())
+  }
+  const pick = async (field: RegExp, option: RegExp) => {
+    fireEvent.click(screen.getByRole('combobox', { name: field }))
+    fireEvent.click(await screen.findByRole('option', { name: option }))
+  }
+  const save = () => screen.getByRole('button', { name: 'Save shortcut' })
+
+  it('offers the machines of the workflow and opens the console of a virtual machine', async () => {
+    await open({ canOpenConsole: true })
+    expect(screen.queryByRole('switch')).toBeNull()
+    await pick(/^Workflow/, /^For virtual-machine/)
+    fireEvent.click(screen.getByRole('combobox', { name: /^Machine/ }))
+    expect(await screen.findAllByRole('option')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('option', { name: /^Spare server.*Host attic/ }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Open console after success' }))
+    fireEvent.click(save())
+    await waitFor(() =>
+      expect(saveShortcutAction).toHaveBeenCalledWith(
+        {
+          name: 'For virtual-machine',
+          automationId: 'virtual-machine',
+          presentation: 'open-viewer-on-success',
+          target: { kind: 'virtual-machine', hostId: 'attic', uuid: 'uuid' }
+        },
+        undefined
+      )
+    )
+  })
+
+  it('has nothing to open for a container, and names the one that was picked', async () => {
+    await open({ canOpenConsole: true })
+    await pick(/^Workflow/, /^For docker/)
+    await pick(/^Machine/, /^web/)
+    expect(screen.queryByRole('switch')).toBeNull()
+    fireEvent.click(save())
+    await waitFor(() =>
+      expect(saveShortcutAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          presentation: 'stay-here',
+          target: { kind: 'container', name: 'web', id: 'c1' }
+        }),
+        undefined
+      )
+    )
+  })
+
+  it('does not offer a console that the account may not open', async () => {
+    await open({ shortcut: onServer })
+    expect(await screen.findByRole('combobox', { name: /^Machine/ })).toHaveValue('Build server')
+    expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('clears the machine for a workflow of another type', async () => {
+    await open({ shortcut: onServer })
+    expect(save()).toBeEnabled()
+    await pick(/^Workflow/, /^For android/)
+    expect(screen.getByRole('combobox', { name: /^Machine/ })).toHaveValue('')
+    expect(save()).toBeDisabled()
+  })
+
+  it.each([
+    [
+      'is gone',
+      { targets: [server('attic', 'Spare server')] },
+      'This machine is not available. Choose another machine.'
+    ],
+    [
+      'is of another type than the workflow is now',
+      { workflows: [{ ...workflowFor('android'), id: 'virtual-machine' }] },
+      'This workflow now runs on devices. Choose a device.'
+    ]
+  ])('asks for another machine when the saved one %s', async (_, over, text) => {
+    await open({ shortcut: onServer }, { ...options, ...over })
+    expect(await screen.findByText(text)).toBeVisible()
+    expect(screen.getByRole('combobox', { name: /^Machine/ })).toHaveValue('')
+    expect(save()).toBeDisabled()
+  })
+
+  it('says why there are no containers', async () => {
+    await open({}, { ...options, targets: [], missing: { docker: 'engineAway' } })
+    await pick(/^Workflow/, /^For docker/)
+    expect(await screen.findByText('Could not load containers')).toBeVisible()
+    expect(screen.queryByRole('combobox', { name: /^Machine/ })).toBeNull()
+  })
 })

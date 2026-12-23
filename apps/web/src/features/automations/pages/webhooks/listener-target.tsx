@@ -18,6 +18,7 @@ import {
   workflowTargetKey
 } from '@/shared/model/workflows/workflow-machine'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
+import { useMachineIssue } from '@/shared/ui/automation/use-machine-issue'
 import { canRunOnMachine, NoMachines, WorkflowMachineField } from '@/shared/ui/automation/workflow-target-field'
 import {
   appProfileMode,
@@ -25,7 +26,6 @@ import {
   appSavedProfiles
 } from '../../automations-page/triggers/automation-trigger-utils'
 import { scheduleMachines } from '../../automations-page/triggers/schedule-machines'
-import { useMachineIssue } from '../../automations-page/triggers/use-machine-issue'
 import type { TriggerApplication } from '../../automations-page/triggers/automation-trigger-resource-options'
 import type { ScheduleMachine } from '../../automations-page/triggers/automation-trigger-types'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'

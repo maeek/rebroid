@@ -96,7 +96,7 @@ type MachineFieldProps = {
 }
 
 /**
- * The machine field of runs and schedules: the machines of the workflow's type grouped by kind, or `empty`. One without
+ * The machine field of a workflow form: the machines of the workflow's type grouped by kind, or `empty`. One without
  * an owner stays in the list, disabled, with the reason. When the type's machines are missing for a reason, it says so.
  */
 export function WorkflowMachineField({
