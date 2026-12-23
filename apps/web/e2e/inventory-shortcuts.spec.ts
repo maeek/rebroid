@@ -96,6 +96,27 @@ test('the shortcuts sidebar spans the console and remembers its visibility acros
   }
 })
 
+test('a floating save bar with a long note stays beside the shortcuts sidebar', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=vm-inventory-network-configuration')
+  await page.getByLabel('MTU', { exact: true }).fill('1400')
+  const bar = page.getByRole('region', { name: 'Unsaved changes' })
+  const panel = page.getByRole('complementary', { name: 'My shortcuts' })
+  const barEnd = async () => {
+    const box = (await bar.boundingBox())!
+    return box.x + box.width
+  }
+  for (const width of [1024, 1280, 1440, 2294]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(panel).toBeVisible()
+    // The bar may touch the panel; a pixel is left for rounding.
+    await expect.poll(async () => (await panel.boundingBox())!.x - (await barEnd())).toBeGreaterThan(-1)
+    await expect(bar.getByRole('button', { name: 'Save changes' })).toBeInViewport({ ratio: 1 })
+  }
+  const besidePanel = await barEnd()
+  await panel.getByRole('button', { name: 'Hide shortcuts' }).click()
+  await expect.poll(barEnd).toBeGreaterThan(besidePanel)
+})
+
 test('the workflow editor keeps the shortcuts sidebar out of its full-screen canvas', async ({ page }) => {
   for (const width of [1024, 1440, 2000]) {
     await page.setViewportSize({ width, height: 900 })

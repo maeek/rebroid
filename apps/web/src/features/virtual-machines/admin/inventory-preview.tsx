@@ -316,7 +316,14 @@ export const previewStoppedNetworkPage = networkPage({
 })
 
 export type VmInventoryPreviewVariant =
-  'networks' | 'networks-lab-1' | 'network' | 'network-stopped' | 'pools' | 'volumes' | 'volumes-empty'
+  | 'networks'
+  | 'networks-lab-1'
+  | 'network'
+  | 'network-configuration'
+  | 'network-stopped'
+  | 'pools'
+  | 'volumes'
+  | 'volumes-empty'
 
 /** The networks and storage pool pages on fixture data. */
 export const VmInventoryPreview = ({ variant }: { variant: VmInventoryPreviewVariant }) => (
@@ -328,6 +335,12 @@ export const VmInventoryPreview = ({ variant }: { variant: VmInventoryPreviewVar
       />
     ) : null}
     {variant === 'network' ? <NetworkPageClient data={previewNetworkPage} /> : null}
+    {variant === 'network-configuration' ? (
+      <NetworkPageClient
+        data={previewNetworkPage}
+        view='configuration'
+      />
+    ) : null}
     {variant === 'network-stopped' ? <NetworkPageClient data={previewStoppedNetworkPage} /> : null}
     {variant === 'pools' ? <StoragePoolsPageClient reads={previewPoolReads} /> : null}
     {variant === 'volumes' || variant === 'volumes-empty' ? (

@@ -835,7 +835,7 @@ export default async function SkeletonContractPage({
   if (editor === 'vm-mini-player') return <VmMiniPlayerPreview abilities={params.abilities} />
   if (editor?.startsWith('vm-inventory-'))
     return (
-      <ConsoleShellPreview>
+      <ConsoleShellPreview shortcuts={await previewShortcuts()}>
         <VmInventoryPreview variant={editor.slice('vm-inventory-'.length) as VmInventoryPreviewVariant} />
       </ConsoleShellPreview>
     )

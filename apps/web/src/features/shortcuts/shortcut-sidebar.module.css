@@ -30,7 +30,7 @@
   }
 
   :global(body:has([data-workspace-search-slot])) .rail[data-pending][data-collapsed='true'] ~ main {
-    padding-inline-end: 0;
+    --shortcuts-inset: 0px;
   }
 
   :global(body:has([data-workspace-search-slot])) .rail[data-pending] .header > [data-slot='button'] {
@@ -40,7 +40,7 @@
   /* The header keeps the toggle's place too: see [data-shortcut-host] in globals.css. */
 
   .rail[hidden] ~ main {
-    padding-inline-end: 0;
+    --shortcuts-inset: 0px;
   }
 
   /* Full-screen editors, such as the workflow editor, mark themselves to keep the rail and its space out of view. */
@@ -49,11 +49,13 @@
   }
 
   :global(body:has([data-hide-shortcuts])) .rail ~ main {
-    padding-inline-end: 0;
+    --shortcuts-inset: 0px;
   }
 
   .rail ~ main {
-    padding-inline-end: calc(var(--shortcuts-width) + var(--shell-sidebar-inset));
+    /* The space the rail takes from the page. Bars fixed to the screen keep clear of it too. */
+    --shortcuts-inset: calc(var(--shortcuts-width) + var(--shell-sidebar-inset));
+    padding-inline-end: var(--shortcuts-inset);
     transition-property: padding-left, padding-inline-end;
     transition-duration: var(--shell-sidebar-duration), var(--shortcuts-duration);
     transition-timing-function: var(--ease-out);

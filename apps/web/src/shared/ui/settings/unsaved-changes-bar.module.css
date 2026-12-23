@@ -205,7 +205,7 @@
   .floatingDock {
     position: fixed;
     inset-inline-start: var(--machine-workspace-left, var(--shell-sidebar-offset));
-    inset-inline-end: var(--machine-workspace-right, 0px);
+    inset-inline-end: var(--machine-workspace-right, var(--shortcuts-inset, 0px));
     bottom: calc(var(--console-bottom-inset) + 1rem);
     margin: 0;
   }
