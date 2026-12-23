@@ -1,0 +1,106 @@
+{
+  "page": {
+    "section": "偏好设置",
+    "title": "安全",
+    "description": "管理你的密码、多因素身份验证和活动会话。"
+  },
+  "password": {
+    "title": "修改密码",
+    "description": "设置新密码前，请先确认你的当前密码。",
+    "current": "当前密码",
+    "new": "新密码",
+    "confirm": "确认新密码",
+    "mismatch": "请在两个输入框中输入相同的新密码。",
+    "submit": "修改密码",
+    "pending": "正在修改密码…",
+    "changedTitle": "密码已修改",
+    "changedDescription": "请使用新密码重新登录。",
+    "failed": "无法修改密码"
+  },
+  "mfa": {
+    "title": "多因素身份验证",
+    "description": "使用身份验证器应用。每个恢复码只能使用一次。",
+    "requiredNotice": "已开启。你的管理员要求启用多因素身份验证。",
+    "currentPassword": "当前密码",
+    "code": "验证码或恢复码",
+    "disable": "禁用 MFA",
+    "disabling": "正在禁用…",
+    "disabledTitle": "已禁用多因素身份验证",
+    "disabledDescription": "请重新登录以继续。",
+    "disableFailed": "无法禁用 MFA",
+    "setUp": "设置 MFA",
+    "status": {
+      "title": "身份验证器应用",
+      "off": "未设置。",
+      "on": "已开启。"
+    }
+  },
+  "apiTokens": {
+    "title": "API 令牌",
+    "reference": "API 参考",
+    "empty": "你还没有 API 令牌。",
+    "created": "创建于 <time></time>",
+    "expires": "过期于 <time></time>",
+    "lastUsed": "最后使用于 <time></time>",
+    "neverUsed": "最后使用：从未",
+    "revoke": "撤销",
+    "revokeLabel": "撤销 {name}",
+    "revokeTitle": "撤销 {name}？",
+    "revokeTokenTitle": "撤销令牌？",
+    "revokeDescription": "此集成将立即失去 API 访问权限。",
+    "revokeConfirm": "撤销令牌",
+    "revoking": "正在撤销…",
+    "generate": {
+      "trigger": "生成令牌",
+      "title": "生成 API 令牌",
+      "description": "选择你的集成所需的操作。",
+      "credentialTitle": "复制你的 API 令牌",
+      "credentialDescription": "请立即将此令牌保存到你的集成中。关闭此对话框后，令牌将永久隐藏。",
+      "copy": "复制令牌",
+      "done": "完成",
+      "name": "名称",
+      "scopes": "权限范围",
+      "manageAdminsHint": "与 users:write 配合，可管理 Administrators 成员身份并重置管理员密码。",
+      "expiry": "有效期",
+      "expiryDays": "{days, plural, other {# 天}}",
+      "pending": "生成中…",
+      "submit": "生成令牌"
+    }
+  },
+  "sessions": {
+    "title": "活动会话",
+    "label": "{browser}（{os}）",
+    "current": "此会话",
+    "signedInAt": "登录于 {time}",
+    "searchPlaceholder": "搜索会话",
+    "gridLabel": "账户会话",
+    "columns": {
+      "browser": "浏览器",
+      "signedIn": "登录时间",
+      "lastActive": "最后活动"
+    },
+    "empty": {
+      "title": "没有活动会话",
+      "description": "新的登录会话将显示在这里。"
+    },
+    "signOutSelected": "退出所选会话（{count, number}）",
+    "signOutSession": "退出会话",
+    "signOutAll": "退出所有会话",
+    "signOutOthers": "退出其他会话",
+    "signingOut": "正在退出…",
+    "confirm": {
+      "allTitle": "退出所有会话？",
+      "othersTitle": "退出其他会话？",
+      "allDescription": "所有已登录此账户的浏览器将返回登录页，其 Android 观看端将断开连接。",
+      "othersDescription": "你的其他浏览器将返回登录页，其 Android 观看端将断开连接。",
+      "selectedTitle": "退出 {count, plural, other {# 个会话}}？",
+      "selectedDescription": "这些浏览器将返回登录页，其 Android 观看端将断开连接。",
+      "selectedConfirm": "退出会话",
+      "oneTitle": "退出 {session}？",
+      "thisSessionTitle": "退出此会话？",
+      "oneDescription": "此浏览器将返回登录页，其 Android 观看端将断开连接。"
+    },
+    "signedOut": "{count, plural, other {已退出 # 个会话}}",
+    "someFailed": "部分会话无法退出"
+  }
+}

@@ -1,0 +1,306 @@
+{
+  "sections": {
+    "automations": "自动化",
+    "workflows": "工作流"
+  },
+  "routes": {
+    "workflows": "工作流",
+    "newWorkflow": "新建工作流",
+    "workflow": "工作流",
+    "schedules": "计划",
+    "webhooks": "Webhook",
+    "webhook": "Webhook"
+  },
+  "activeRuns": {
+    "title": "活动中的工作流运行",
+    "description": "工作流中已排队和正在运行的执行。",
+    "columns": {
+      "workflow": "工作流运行",
+      "target": "目标设备",
+      "status": "状态",
+      "queuedAt": "排队时间"
+    },
+    "viewRun": "查看运行",
+    "runId": "运行 {id}",
+    "openDevice": "打开设备",
+    "search": "搜索活动中的运行",
+    "searchDetail": "{target} · {status, select, queued {已排队} running {运行中} other {{status}}}",
+    "gridLabel": "活动中的工作流运行",
+    "emptyTitle": "没有活动中的工作流运行",
+    "emptyDescription": "已排队和正在运行的工作流会显示在这里。"
+  },
+  "allRuns": {
+    "title": "所有运行",
+    "description": "查看工作流执行记录。",
+    "emptyTitle": "还没有运行",
+    "emptyDescription": "工作流运行开始后会显示在这里。打开运行以查看其步骤和结果。",
+    "viewWorkflows": "查看工作流",
+    "newWorkflow": "新建工作流"
+  },
+  "traces": {
+    "runDetails": "运行详情",
+    "runHistory": "运行历史",
+    "description": "查看工作流执行历史。"
+  },
+  "webhooks": {
+    "state": {
+      "enabled": "已启用",
+      "disabled": "已禁用",
+      "expired": "已过期"
+    },
+    "deliveryStatus": {
+      "queued": "已排队运行",
+      "target_busy": "目标忙碌",
+      "invalid_inputs": "输入不合法",
+      "workflow_changed": "因工作流已变更而跳过",
+      "unavailable": "不可用"
+    },
+    "saving": "保存中…",
+    "list": {
+      "description": "接收事件并启动订阅了该事件的工作流。",
+      "search": "搜索 Webhook",
+      "refresh": "刷新 Webhook",
+      "emptyTitle": "还没有 Webhook",
+      "emptyDescription": "将外部事件连接到应启动的工作流。",
+      "workflowsDisabled": "工作流已禁用。",
+      "open": "打开 {name}",
+      "openEditor": "打开编辑器"
+    },
+    "columns": {
+      "webhook": "Webhook",
+      "status": "状态",
+      "listeners": "监听器",
+      "lastTriggered": "最近触发",
+      "noDelivery": "无投递记录"
+    },
+    "bulk": {
+      "enable": "启用",
+      "enabling": "启用中…",
+      "disable": "禁用",
+      "disabling": "禁用中…",
+      "delete": "删除",
+      "deleting": "删除中…",
+      "enableSelected": "启用所选（{count, number}）",
+      "disableSelected": "禁用所选（{count, number}）",
+      "deleteSelected": "删除所选（{count, number}）",
+      "enabled": "已启用所选 Webhook",
+      "disabled": "已禁用所选 Webhook",
+      "deleted": "已删除所选 Webhook",
+      "updateFailed": "部分 Webhook 无法更新",
+      "deleteFailed": "部分 Webhook 无法删除",
+      "disableTitle": "{count, plural, other {禁用 # 个 Webhook？}}",
+      "disableConfirm": "{count, plural, other {禁用 # 个 Webhook}}",
+      "disableDescription": "所选 Webhook 将停止接受所有监听器的投递。",
+      "deleteTitle": "{count, plural, other {删除 # 个 Webhook？}}",
+      "deleteConfirm": "{count, plural, other {删除 # 个 Webhook}}",
+      "deleteDescription": "删除所选 Webhook 及其监听器，并撤销它们的 URL。"
+    },
+    "actions": {
+      "copyLink": "复制链接",
+      "copied": "已复制 Webhook 链接",
+      "copyFailed": "无法复制 Webhook 链接",
+      "rename": "重命名 Webhook",
+      "rotate": "轮换 URL",
+      "rotateTitle": "轮换 URL？",
+      "rotateDescription": "仍在使用「{name}」旧 URL 的发送方需要改用新的 URL。",
+      "enable": "启用 Webhook",
+      "enableTitle": "启用 Webhook？",
+      "enableDescription": "「{name}」将重新接受投递。",
+      "disable": "禁用 Webhook",
+      "disableTitle": "禁用 Webhook？",
+      "disableDescription": "「{name}」将停止接受所有监听器的投递。",
+      "delete": "删除 Webhook",
+      "deleteTitle": "删除 Webhook？",
+      "deleteDescription": "删除「{name}」及其监听器，并撤销其 URL。",
+      "affectedWorkflows": "受影响的工作流：{workflows}。"
+    },
+    "create": {
+      "action": "创建 Webhook",
+      "newAction": "创建新 Webhook",
+      "title": "创建 Webhook",
+      "description": "为事件来源起一个名字。创建后可以添加工作流作为监听器。",
+      "descriptionInline": "为端点命名，以便获得发送方使用的 URL。",
+      "name": "名称",
+      "creating": "创建中…",
+      "continue": "继续设置"
+    },
+    "rename": {
+      "title": "重命名 Webhook",
+      "description": "为「{name}」选择新名称。",
+      "save": "保存名称"
+    },
+    "urlDialog": {
+      "title": "复制 Webhook URL",
+      "description": "将此 URL 保存到你的集成中。任何拿到它的人都可以发送事件。",
+      "copy": "复制 URL",
+      "done": "完成"
+    },
+    "endpoint": {
+      "url": "Webhook URL",
+      "maskedUrl": "已隐藏的 Webhook URL",
+      "actions": "Webhook 操作"
+    },
+    "removeListener": {
+      "action": "移除监听器",
+      "title": "移除监听器？",
+      "description": "后续投递将不再为「{name}」启动此监听器。"
+    },
+    "settings": {
+      "title": "Webhook 详情",
+      "saving": "保存中…",
+      "save": "保存更改",
+      "appliesTo": "这些设置适用于 {workflows}。"
+    },
+    "fields": {
+      "methods": "允许的 HTTP 方法",
+      "getWarning": "打开或预览此链接可能会启动其工作流。",
+      "methodRequired": "至少选择一种方法。",
+      "expiresAt": "过期时间",
+      "expiresAtHint": "本地时间。留空表示不过期。",
+      "clearExpiration": "清除过期时间",
+      "futureExpiration": "请选择一个未来的过期时间。"
+    },
+    "editor": {
+      "back": "返回 Webhook",
+      "name": "Webhook 名称",
+      "listeners": "监听器",
+      "recentDeliveries": "最近的投递",
+      "refreshDeliveries": "刷新投递"
+    },
+    "review": {
+      "listenerRemoved": "监听器已移除",
+      "workflowsDisabled": "工作流已禁用",
+      "runPermission": "需要运行工作流权限才能查看",
+      "unavailable": "工作流或目标不可用",
+      "devicePermission": "需要设备权限才能查看"
+    },
+    "listeners": {
+      "workflow": "工作流",
+      "target": "目标设备",
+      "mappings": "输入映射",
+      "noMappings": "无",
+      "actions": "操作",
+      "gridLabel": "Webhook 监听器",
+      "emptyTitle": "还没有监听器",
+      "emptyDescription": "监听器将此端点连接到工作流和目标设备。"
+    },
+    "deliveries": {
+      "received": "接收时间",
+      "id": "投递 ID",
+      "outcomes": "监听器结果",
+      "openRun": "打开运行",
+      "noListeners": "没有活动的监听器",
+      "gridLabel": "Webhook 投递",
+      "emptyTitle": "还没有投递",
+      "emptyDescription": "传入的事件及其监听器结果会显示在这里。"
+    },
+    "listener": {
+      "add": "添加监听器",
+      "addDescription": "选择此端点接收到事件时要运行的内容。",
+      "editTitle": "编辑监听器绑定",
+      "editDescription": "查看 {workflow} 在 {device} 上的输入。保存绑定以供后续投递使用。",
+      "editBindings": "编辑绑定",
+      "reviewInputs": "查看输入",
+      "reviewBindings": "查看绑定",
+      "workflow": "工作流",
+      "chooseWorkflow": "选择工作流",
+      "summary": "当 {endpoint} 收到请求时，在 {device} 上运行 {workflow}。",
+      "saving": "保存中…",
+      "save": "保存绑定",
+      "pointerIssue": "请修正「{key}」的请求体指针。",
+      "requiredIssue": "请为必填输入「{key}」选择来源。"
+    },
+    "bindings": {
+      "legend": "输入绑定",
+      "source": "{key} 来源",
+      "required": "必填输入",
+      "optional": "可选输入",
+      "workflowDefault": "工作流默认值",
+      "unbound": "未绑定",
+      "requestBody": "请求体",
+      "savedSecret": "已保存的密钥",
+      "savedText": "已保存的文本",
+      "pointer": "{key} JSON 指针",
+      "pointerHint": "空指针将选择整个 JSON 请求体。",
+      "pointerFormat": "指针必须以「/」开头，例如 {example}。",
+      "secretSaved": "密钥已保存",
+      "replaceSecret": "替换密钥",
+      "removeSecret": "移除密钥",
+      "keepSecret": "保留已保存的密钥",
+      "secretValue": "{key} 密钥",
+      "textValue": "{key} 文本",
+      "removeTitle": "移除已保存的密钥？",
+      "removeDescription": "保存此监听器将会移除它为 {key} 保存的值。",
+      "removing": "移除中…"
+    },
+    "target": {
+      "device": "目标设备",
+      "choose": "选择设备",
+      "externalHint": "除非你允许工作流连接此设备，否则投递到达时该设备需要一个已验证的连接。",
+      "start": "如有需要则启动应用",
+      "profile": "选择配置"
+    }
+  },
+  "stepTrial": {
+    "title": "试运行步骤",
+    "description": "立即在此设备上运行一个步骤。不会保存，也不会出现在运行历史中。",
+    "columns": {
+      "step": "步骤",
+      "status": "状态",
+      "result": "结果",
+      "time": "时间"
+    },
+    "status": "{status, select, notStarted {未开始} running {运行中} canceled {已取消} passed {已通过} failed {失败} other {{status}}}",
+    "otherGroup": "其他",
+    "loading": "加载步骤中…",
+    "choose": "选择步骤",
+    "loadFailed": "无法加载步骤",
+    "retry": "重试",
+    "connectTitle": "连接设备以试运行步骤",
+    "connectDescription": "步骤通过已验证的连接运行。打开设备观看器以连接它。",
+    "startTitle": "启动设备以试运行步骤",
+    "startDescription": "步骤会在设备当前状态下运行，不会启动设备或更改其配置。",
+    "run": "运行步骤",
+    "running": "运行中…",
+    "pick": "在屏幕上选取",
+    "picking": "请点击实时屏幕…",
+    "tried": "试运行过的步骤",
+    "clear": "清除",
+    "selectIdle": "选择有效果的步骤以保留它们",
+    "copyYaml": "复制为 YAML",
+    "openWorkflow": "作为新工作流打开",
+    "copied": "{count, plural, other {已复制 # 个步骤}}",
+    "copyFailed": "无法复制步骤",
+    "workflowName": "试运行步骤"
+  },
+  "recorder": {
+    "title": "录制步骤",
+    "description": "照常使用实时屏幕。点按、滑动、输入的文本和设备按键都会成为工作流步骤。",
+    "connectTitle": "连接设备以录制步骤",
+    "startTitle": "启动设备以录制步骤",
+    "notReadyDescription": "录制会跟随你在实时屏幕上的操作。",
+    "typedTitle": "输入的文本会随输入保存",
+    "typedDescription": "录制时不要输入密码或其他机密信息。请改为以密钥输入的形式添加到工作流中。",
+    "keepPauses": "停顿超过 {duration} 时添加等待步骤",
+    "start": "开始录制",
+    "continue": "继续录制",
+    "stop": "停止录制",
+    "recording": "{count, plural, other {录制中 · # 个步骤}}",
+    "recorded": "已录制的步骤",
+    "selectIdle": "选择要移除的步骤",
+    "remove": "移除",
+    "longPress": "长按",
+    "workflowName": "录制的步骤",
+    "columns": {
+      "order": "顺序",
+      "step": "步骤",
+      "detail": "详情"
+    },
+    "summary": {
+      "point": "横向 {x}，纵向 {y}",
+      "press": "{point} · {duration}",
+      "swipe": "{start} 到 {end}",
+      "text": "「{text}」"
+    }
+  }
+}

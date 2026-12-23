@@ -4,6 +4,10 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 ## Unreleased
 
+### Added
+
+- The console is available in Simplified Chinese. Each account picks its language under **Account → Language**, and administrators set the default for new accounts and the sign-in page under **Administration → Account policy → Default language**.
+
 ## v0.8.0 - 2026-12-16
 
 ### Upgrade notes

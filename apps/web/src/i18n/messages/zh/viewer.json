@@ -1,0 +1,925 @@
+{
+  "actions": {
+    "deviceActions": "设备操作",
+    "profiles": "配置",
+    "exportDefinition": "导出定义",
+    "openAsMe": {
+      "action": "复制到我的应用",
+      "pending": "正在复制应用…"
+    },
+    "delete": {
+      "appFallback": "应用",
+      "provisioningImpact": "Rebroid 会停止设置并移除部分创建的应用。",
+      "deleteImpact": "Rebroid 会永久移除该应用及其运行时资源。",
+      "profileDataDeleted": "这也会删除已保存的配置数据。",
+      "profileDataKept": "Rebroid 会尽可能保留已保存的配置数据。",
+      "description": "{impact} {profileImpact}",
+      "cancelFailed": "无法取消应用预置",
+      "deleteFailed": "无法删除应用",
+      "cancelProvisioning": "取消预置",
+      "deleteApp": "删除应用",
+      "cancelTitle": "取消 {name} 的预置？",
+      "deleteTitle": "删除 {name}？",
+      "cancelConfirm": "取消并删除",
+      "cancelling": "正在取消…",
+      "deleting": "正在删除…"
+    },
+    "runWorkflow": {
+      "action": "运行工作流",
+      "title": "运行工作流",
+      "description": "为此应用选择工作流和运行时配置。",
+      "workflow": "工作流",
+      "searchWorkflows": "搜索工作流",
+      "loadFailed": "无法加载工作流。",
+      "loading": "正在加载工作流…",
+      "unavailable": "请求的工作流不可用。请选择其他工作流。",
+      "empty": "没有可用的工作流。请创建工作流或向其所有者申请访问权限。",
+      "startIfNeeded": "必要时启动应用",
+      "startIfNeededDescription": "在运行工作流前启动已停止的应用。否则，应用必须已经在运行。",
+      "retry": "重试",
+      "queuing": "正在排队…",
+      "queued": "工作流已排队",
+      "queuedDescription": "运行 {run} 已加入队列。",
+      "failed": "无法运行工作流",
+      "failedFallback": "再次启动工作流前请检查运行历史。"
+    },
+    "power": {
+      "appFallback": "应用",
+      "primary": {
+        "starting": "正在启动…",
+        "stopping": "正在停止…",
+        "restarting": "正在重启…",
+        "recreating": "正在重建…",
+        "running": "停止",
+        "idle": "启动"
+      },
+      "phase": {
+        "starting": "正在启动…",
+        "stopping": "正在停止…",
+        "restarting": "正在重启…",
+        "recreating": "正在重建…"
+      },
+      "startDefaults": "使用默认值启动",
+      "startProfile": "使用配置启动",
+      "restart": "重启",
+      "recreateMenu": "重建运行时…",
+      "startApp": "启动应用",
+      "stopApp": "停止应用",
+      "restartApp": "重启应用",
+      "stopTitle": "停止 {name}？",
+      "restartTitle": "重启 {name}？",
+      "restartDescription": "Android 使用当前配置重启期间，观看者会短暂断开连接。",
+      "recreateTitle": "重建 {name} 的运行时？",
+      "recreateTitleFallback": "重建此应用的运行时？",
+      "recreateDescription": "Rebroid 会替换容器和网络，然后使用当前配置启动 Android。仅存储在旧容器中的数据将丢失。已保存的设置和持久配置会被保留。",
+      "recreateRuntime": "重建运行时",
+      "startFailed": "无法启动应用",
+      "stopFailed": "无法停止应用",
+      "restartFailed": "无法重启应用",
+      "recreateFailed": "无法重建运行时"
+    }
+  },
+  "page": {
+    "appUnavailable": "应用不可用",
+    "appUnavailableDescription": "无法使用你的账户打开此应用。",
+    "loadFailed": "无法加载应用",
+    "loadFailedDescription": "Rebroid 无法检查该应用的状态。",
+    "adminView": "管理员视图中无法使用显示",
+    "adminViewDescription": "只有应用所有者才能打开此实时显示。",
+    "stopped": "应用已停止",
+    "stoppedDescription": "应用运行后即可使用实时显示。",
+    "notRunning": "应用未在运行",
+    "notRunningDescription": "打开该应用以检查其当前状态。",
+    "accessUnavailable": "观看者访问不可用",
+    "accessUnavailableDescription": "Rebroid 无法为此账户会话授权实时显示。",
+    "shortcutUnavailable": "快捷方式结果不可用",
+    "shortcutUnavailableDescription": "应用或其配置已更改。请再次运行快捷方式以打开其结果。",
+    "notReady": "应用尚未准备好观看",
+    "notReadyDescription": "打开显示时，应用的运行时发生了变化。",
+    "connectionPending": "应用正在运行，但实时显示连接仍在准备中。",
+    "openFailed": "无法打开实时显示",
+    "openFailedDescription": "Rebroid 无法启动显示会话。",
+    "displayServiceUnavailable": "显示服务不可用",
+    "displayServiceNotReady": "实时显示服务尚未就绪。",
+    "adbMissing": "托管显示服务中 ADB 不可用。",
+    "adbMissingDetail": "请在显示服务修复后重试。",
+    "transportUnavailable": "观看者传输不可用",
+    "transportUnavailableDescription": "应用正在运行，但无法访问实时显示。",
+    "sessionPending": "应用正在运行，但实时显示会话仍在准备中。",
+    "sessionUnavailable": "观看者会话不可用",
+    "sessionUnavailableDescription": "应用正在运行，但无法创建实时显示会话。",
+    "starting": "正在启动 Android 观看端",
+    "displayNotReady": "应用已启动，但 Android 显示尚未就绪。",
+    "retrying": "每秒重试一次。",
+    "retryingFor": "每秒重试一次，最多 {seconds, plural, other {# 秒}}。",
+    "unreachable": "观看者无法连接到应用",
+    "unreachableDescription": "实时 Android 显示无法连接到该应用。",
+    "tryAgain": "重试",
+    "retryPending": "正在重试…",
+    "openApp": "打开应用",
+    "backToDevices": "返回设备"
+  },
+  "embed": {
+    "tryAgain": "重试",
+    "openApp": "打开应用",
+    "backToDevices": "返回设备",
+    "androidDisplay": "Android 显示",
+    "unavailable": "观看者不可用",
+    "opening": "正在打开显示会话…",
+    "waitingForService": "正在等待显示服务就绪。",
+    "connecting": "正在连接实时显示服务。",
+    "minimize": "最小化播放器",
+    "errors": {
+      "sessionUnavailable": "Rebroid 无法启动显示会话。",
+      "noAccess": "无法使用你的账户打开此显示。",
+      "notReady": "应用尚未准备好观看。请检查其当前状态。",
+      "serviceNotReady": "实时显示服务尚未就绪。",
+      "adbMissing": "托管显示服务中 ADB 不可用。"
+    }
+  },
+  "frame": {
+    "iframeTitle": "显示观看端",
+    "displayChanged": "观看端显示已更改。",
+    "commandFailed": "观看端未执行该命令。",
+    "commandUnconfirmed": "观看端未确认该命令。",
+    "copyFailed": "无法复制到此浏览器",
+    "copyFailedDescription": "选择「读取 Android 剪贴板」，然后选择「复制到此设备」。",
+    "pasteTooLong": "粘贴内容过长",
+    "pasteTooLongDescription": "一次最多粘贴 {max, number} 个字符。",
+    "pasteUnconfirmed": "无法确认粘贴",
+    "pasteUnconfirmedDescription": "重试前请检查设备。"
+  },
+  "surface": {
+    "exitFullscreen": "退出全屏",
+    "enterFullscreen": "进入全屏",
+    "openPopout": "在新窗口中打开观看端",
+    "closeVirtual": "关闭虚拟显示",
+    "closingVirtual": "正在关闭虚拟显示…",
+    "addVirtual": "添加虚拟显示",
+    "addingVirtual": "正在添加虚拟显示…",
+    "activeDisplay": "当前显示",
+    "display": "显示",
+    "active": "当前",
+    "minimized": "主显示已最小化",
+    "minimizedDescription": "小播放器正在显示主显示。",
+    "returnToViewer": "返回应用观看端",
+    "retryDisplay": "重试显示",
+    "reopening": "正在重新打开显示…",
+    "closeMiniPlayer": "关闭小播放器",
+    "reopenFailed": "无法重新打开显示。请在连接可用时重试。",
+    "screenshotFailed": "无法截取屏幕截图",
+    "addFailed": "无法添加显示",
+    "closeFailed": "无法关闭显示",
+    "pickHint": "点击步骤应操作的位置 · Esc 取消",
+    "streamStatus": {
+      "audioDisabled": "音频已禁用",
+      "reconnecting": "正在重新连接…",
+      "recovering": "串流正在恢复",
+      "issue": "串流问题"
+    },
+    "overlay": {
+      "interrupted": "与设备屏幕的连接已中断。",
+      "willResume": "连接恢复后，实时显示将继续。",
+      "h264Incompatible": "设备与浏览器无法就 H.264 配置档达成一致。请在串流设置中选择 WebSocket 以查看屏幕。",
+      "reconnecting": "正在重新连接…",
+      "paused": "实时显示已暂停"
+    }
+  },
+  "clipboard": {
+    "title": "设备剪贴板",
+    "text": "剪贴板文本",
+    "placeholder": "在此粘贴或输入文本",
+    "reading": "正在读取…",
+    "read": "读取 Android 剪贴板",
+    "copyHere": "复制到此设备",
+    "sending": "正在发送…",
+    "send": "复制到 Android 剪贴板",
+    "loaded": "已加载 Android 剪贴板。",
+    "empty": "Android 剪贴板为空。",
+    "sent": "已复制到 Android。请在 Android 应用中粘贴。",
+    "readFailed": "无法读取 Android 剪贴板。请检查观看端连接并重试。",
+    "sendFailed": "无法确认复制到 Android。重试前请检查 Android 剪贴板。"
+  },
+  "controls": {
+    "deviceControls": "设备控制",
+    "moreDeviceControls": "更多设备控制",
+    "closeDeviceControls": "关闭设备控制",
+    "drawerDescription": "所选显示的命令和观看端设置。",
+    "keyboardCapture": "键盘捕获",
+    "enableKeyboard": "启用键盘捕获",
+    "disableKeyboard": "禁用键盘捕获",
+    "captureScreenshot": "截取屏幕截图",
+    "capturingScreenshot": "正在截取屏幕截图…",
+    "androidPanels": "Android 面板",
+    "panels": "面板",
+    "hideToolbar": "隐藏工具栏",
+    "showToolbar": "显示工具栏",
+    "fullscreenControls": "全屏观看端控制",
+    "moveToolbar": "移动观看端工具栏",
+    "sendFailed": "观看端命令失败",
+    "sendFailedDescription": "观看端无法发送该命令。请刷新观看端或重启应用，然后重试。",
+    "pendingCleared": "{description} 其他待处理命令已清除。",
+    "notConnected": "此显示未连接。",
+    "commands": {
+      "back": "返回",
+      "home": "主页",
+      "recents": "最近应用",
+      "expand-settings": "快捷设置",
+      "collapse-panels": "收起面板",
+      "volume-down": "音量减",
+      "mute": "设备静音",
+      "volume-up": "音量加",
+      "rotate": "自动旋转显示",
+      "wake": "唤醒显示",
+      "power": "电源",
+      "sleep": "休眠显示"
+    },
+    "controls": "控制",
+    "disabledByPermissions": "观看端控制已因权限而被禁用。"
+  },
+  "diagnostics": {
+    "resources": {
+      "title": "资源",
+      "description": "设备运行时显示实时 CPU、内存和网络图表。",
+      "limits": "限制",
+      "memoryLimit": "内存限制",
+      "cpuLimit": "CPU 限制",
+      "idleTimeout": "空闲超时",
+      "runtimeDefault": "运行时默认值",
+      "unlimited": "无限制",
+      "megabytes": "{size} MB",
+      "cores": "{count, plural, other {# 核}}",
+      "seconds": "{count, plural, other {# 秒}}"
+    },
+    "startup": {
+      "title": "启动耗时",
+      "description": "共享时间轴上的启动阶段，从容器启动到第一帧。重叠的条形表示并行运行。",
+      "refresh": "刷新耗时",
+      "unavailable": "启动耗时不可用",
+      "unavailableDescription": "刷新以再次尝试读取生命周期事件。",
+      "empty": "未记录启动事件",
+      "emptyDescription": "此启动没有可用的阶段。",
+      "phases": {
+        "create": "创建容器",
+        "start": "启动容器",
+        "boot": "Android 启动",
+        "network": "显示网络",
+        "adb": "ADB 设置",
+        "finish": "最终设置",
+        "first-frame": "到第一帧",
+        "viewer-wait": "观看端打开前",
+        "viewer-session": "观看者会话",
+        "viewer-stream": "串流到第一帧"
+      },
+      "waitIncludesViewer": "包含观看端打开前的任何等待。",
+      "waitNotWork": "不是启动工作。",
+      "waitCompressed": "{note} 绘制长度短于实际时长。",
+      "barDuration": "{label}：{duration}",
+      "barRange": "从 +{from} 到 +{to}",
+      "barShare": "占启动的 {share}",
+      "slowestStep": "最慢步骤",
+      "slowestSuffix": "，最慢步骤",
+      "startsAt": "开始于 ",
+      "timeline": "启动时间轴，{duration}",
+      "phaseList": "启动阶段",
+      "recordedSoFar": "目前记录的",
+      "toReady": "到就绪",
+      "firstFrame": "第一帧 <value></value>",
+      "slowest": "最慢：<phase></phase> <value></value>"
+    }
+  },
+  "miniPlayer": {
+    "openViewer": "打开观看端",
+    "restoreViewer": "还原观看端",
+    "expand": "展开小播放器",
+    "move": "移动小播放器",
+    "displayLabel": "{name} 显示",
+    "playerLabel": "{name} 小播放器",
+    "controls": "小播放器控制",
+    "moveInstructions": "使用方向键移动小播放器。",
+    "collapse": "收起小播放器",
+    "close": "关闭小播放器",
+    "resizeInstructions": "拖动以调整大小。使用方向键放大或缩小播放器。",
+    "resize": "调整小播放器大小",
+    "toolbar": "观看端工具栏",
+    "actionFailed": "设备操作失败",
+    "actionFailedDescription": "检查设备连接并重试。"
+  },
+  "player": {
+    "start": "启动 {name}",
+    "stepOf": "第 {step, number, ::group-off} 步，共 {total, number} 步",
+    "setupProgress": "设置进度",
+    "next": "下一步 · {label}",
+    "stepState": {
+      "done": "{label}（完成）",
+      "current": "{label}（进行中）",
+      "pending": "{label}"
+    },
+    "steps": {
+      "image": {
+        "label": "准备 Android 镜像",
+        "active": "正在准备 Android 镜像"
+      },
+      "resources": {
+        "label": "创建存储和网络",
+        "active": "正在创建存储和网络"
+      },
+      "container": {
+        "label": "启动容器",
+        "active": "正在启动容器"
+      },
+      "boot": {
+        "label": "启动 Android",
+        "active": "正在启动 Android"
+      },
+      "apk": {
+        "label": "安装 APK",
+        "active": "正在安装 APK"
+      }
+    },
+    "placeholder": {
+      "loading": {
+        "title": "正在加载应用",
+        "description": "应用详情仍在加载中。"
+      },
+      "fallback": {
+        "title": "观看者不可用",
+        "description": "此环境无法使用实时观看端。"
+      },
+      "error": {
+        "title": "应用启动失败",
+        "description": "Rebroid 在准备观看端时报告了错误。"
+      },
+      "provisioning": {
+        "title": "正在准备应用",
+        "description": "正在准备 Android 环境和观看端连接。"
+      },
+      "removing": {
+        "title": "正在移除应用",
+        "description": "移除应用期间，显示将关闭。"
+      },
+      "stopped": {
+        "title": "应用已停止",
+        "description": "应用运行后即可使用实时显示。"
+      }
+    }
+  },
+  "logs": {
+    "source": "来源",
+    "sourceLabel": "日志来源",
+    "sources": {
+      "orchestrator": "编排器事件",
+      "container": "容器日志",
+      "adb": "ADB logcat"
+    },
+    "live": "实时",
+    "empty": "尚无日志输出。",
+    "loadFailed": "无法加载日志",
+    "unavailable": {
+      "noApp": "选择一个应用以查看日志。",
+      "adb": "Android 容器运行后即可查看 ADB 日志。",
+      "container": "尚无运行时容器，因此容器日志不可用。",
+      "orchestrator": "刷新日志以查看编排器生命周期事件。"
+    }
+  },
+  "tools": {
+    "unavailable": "工具不可用",
+    "unavailableDescription": "此工具对你的账户不可用，或已被平台禁用。"
+  },
+  "files": {
+    "folder": "文件夹",
+    "items": "{count, plural, other {# 个项目}}",
+    "nameErrors": {
+      "empty": "请输入名称。",
+      "reserved": "请选择其他名称。",
+      "separator": "名称不能包含路径分隔符。",
+      "control": "名称不能包含控制字符。",
+      "tooLong": "名称不能超过 {max, number} 个字符。"
+    },
+    "locations": {
+      "downloads": "下载",
+      "internal": "内部存储",
+      "appData": "应用数据",
+      "pictures": "图片",
+      "movies": "视频",
+      "dcim": "DCIM",
+      "documents": "文档"
+    },
+    "locationsLabel": "文件位置",
+    "moreFolders": "更多文件夹",
+    "currentFolder": "当前文件夹",
+    "newFolder": "新建文件夹",
+    "uploadFiles": "上传文件",
+    "saving": "正在保存…",
+    "create": {
+      "title": "创建文件夹",
+      "description": "在当前运行时目录中创建文件夹。",
+      "label": "文件夹名称"
+    },
+    "rename": {
+      "title": "重命名项目",
+      "description": "重命名此项目，而不将其移动到其他目录。",
+      "label": "新名称",
+      "submit": "重命名"
+    },
+    "delete": {
+      "folderTitle": "删除文件夹？",
+      "fileTitle": "删除文件？",
+      "folderDescription": "永久删除“{path}”及其中的所有内容。",
+      "fileDescription": "永久删除“{path}”。",
+      "confirm": "永久删除",
+      "pending": "正在删除…",
+      "bulkTitle": "{count, plural, other {删除 # 个项目？}}",
+      "bulkDescription": "{count, plural, other {永久删除 # 个项目。}}",
+      "bulkWithFolders": "{count, plural, other {永久删除 # 个项目。}} 文件夹会连同其中所有内容一起删除。",
+      "showItems": "显示项目"
+    },
+    "inspector": {
+      "title": "文件详情",
+      "description": "所选文件的预览和操作。",
+      "fileDetails": "文件详情",
+      "previewAlt": "{name} 的预览",
+      "path": "路径",
+      "type": "类型",
+      "file": "文件",
+      "size": "大小",
+      "modified": "修改时间",
+      "unknown": "未知"
+    },
+    "preparingDownload": "正在准备下载…",
+    "download": "下载",
+    "deleteAction": "删除",
+    "columns": {
+      "name": "名称",
+      "size": "大小",
+      "modified": "修改时间"
+    },
+    "searchPlaceholder": "搜索此文件夹",
+    "deleteSelected": "删除所选",
+    "deleteSelectedCount": "删除所选（{count, number}）",
+    "sortLabel": "按 {field} 排序，{direction, select, asc {升序} other {降序}}",
+    "sort": "排序",
+    "refreshing": "正在刷新…",
+    "entriesLabel": "文件夹条目",
+    "openFolder": "打开文件夹",
+    "openNamed": "打开 {name}",
+    "downloadNamed": "下载 {name}",
+    "loadFailed": "无法加载此文件夹",
+    "tryAgain": "重试",
+    "empty": {
+      "title": "此文件夹为空",
+      "description": "在此上传或拖放文件，或选择其他位置。"
+    },
+    "unavailable": {
+      "title": "运行时文件不可用",
+      "description": "启动应用以浏览其运行时数据卷。"
+    },
+    "status": {
+      "preparingMany": "正在准备 {count, number} 个下载。",
+      "preparingOne": "正在准备 {name} 的下载。",
+      "entries": "{path} 中有 {count, plural, other {# 个条目}}。",
+      "entriesRefreshing": "{path} 中有 {count, plural, other {# 个条目}}，正在刷新。",
+      "loading": "正在加载 {path}。"
+    },
+    "destination": "目标位置：{path}",
+    "uploads": {
+      "title": "上传队列",
+      "active": "{count, plural, other {# 个上传进行中}}",
+      "cancel": "取消 {name}",
+      "retry": "重试",
+      "skip": "跳过",
+      "replace": "替换",
+      "dismiss": "关闭 {name}",
+      "progressLabel": "{name} 的上传进度",
+      "status": {
+        "processing": "正在处理…",
+        "progress": "{value, number, percent}",
+        "conflict": "文件已存在",
+        "failed": "失败",
+        "completed": "完成",
+        "canceled": "已取消",
+        "queued": "排队中"
+      },
+      "errors": {
+        "failed": "文件上传失败。",
+        "invalidResponse": "上传服务返回了无效的响应。",
+        "timedOut": "文件上传超时。",
+        "tooLarge": "文件上传超出 {limit, number} MB 的限制。"
+      }
+    },
+    "toasts": {
+      "created": "已创建文件夹",
+      "createdDescription": "{name} 在 {path} 中可用。",
+      "createFailed": "无法创建文件夹",
+      "renamed": "已重命名项目",
+      "renamedDescription": "{from} 现已重命名为 {to}。",
+      "renameFailed": "无法重命名项目",
+      "deleted": "{count, plural, other {已删除 # 个项目}}",
+      "deletedDescription": "{name} 已被永久删除。",
+      "deleteFailed": "无法删除项目",
+      "bulkDeleteFailed": "部分项目无法删除",
+      "downloadFailed": "无法下载文件"
+    }
+  },
+  "streaming": {
+    "status": {
+      "live": "实时",
+      "idle": "空闲",
+      "dropping": "正在丢帧",
+      "stalled": "已停滞",
+      "waiting": "等待中",
+      "no-data": "无近期采样"
+    },
+    "sampleAt": "时间 {time}",
+    "health": {
+      "title": "串流健康状况",
+      "stalledTitle": "视频停滞",
+      "stalledDescription": "设备正在生成帧，但帧没有到达屏幕。观看端会自动重新同步或重新连接。",
+      "idle": "屏幕没有变化。编码器仅在画面变化时发送帧，因此帧率和比特率保持为零。",
+      "idleConfirmed": "屏幕没有变化。编码器仅在画面变化时发送帧，因此帧率和比特率保持为零。最后一帧已确认显示在屏幕上。",
+      "dropping": "过去一秒内有丢帧。偶发丢帧是正常的；持续丢帧说明网络或解码器负载过高。",
+      "noData": "观看端已有几秒未报告。页面可能处于后台，或者串流可能已关闭。",
+      "waiting": "正在收集此显示的第一个采样…",
+      "live": "新的帧正在到达屏幕。"
+    },
+    "stats": {
+      "frameRate": "帧率",
+      "idle": "空闲",
+      "noNewFrames": "无新帧",
+      "sourceFps": "源 {value} fps",
+      "bitrate": "比特率",
+      "screenUnchanged": "屏幕未变化",
+      "onTheWire": "传输中",
+      "dropped": "已丢弃",
+      "frames": "{count, plural, other {帧}}",
+      "inThisSecond": "本秒内",
+      "lastFiveMinutes": "最近 5 分钟",
+      "relayQueue": "中继队列",
+      "roundTrip": "往返延迟",
+      "jitter": "抖动 {value} ms"
+    },
+    "details": {
+      "title": "详情",
+      "pipeline": "管道",
+      "fpsByStage": "各阶段 FPS",
+      "frameGap": "帧间隔 p95 / 最大",
+      "decodeQueue": "解码 / 呈现队列",
+      "framesValue": "{value} 帧",
+      "liveEdgeBuffer": "实时边缘缓冲",
+      "bufferValue": "{value} ms（目标 {target} ms）",
+      "relayWrite": "中继 / RTP 写入 p95",
+      "droppedTotal": "已丢弃（总计）",
+      "droppedValue": "中继 {relay}，解码 {decode}，呈现 {present}",
+      "receivedDecodedPresented": "接收 / 解码 / 呈现",
+      "packets": "丢包 / NACK / PLI",
+      "video": "视频",
+      "renderer": "渲染器",
+      "encoder": "编码器",
+      "unknown": "未知",
+      "h264Profile": "H.264 配置档",
+      "dimensions": "尺寸",
+      "firstFrameAtNewSize": "新尺寸下的第一帧",
+      "session": "会话",
+      "frameAcknowledgement": "帧确认",
+      "acknowledgementsSent": "本次尝试已发送 {value} 次",
+      "consumerAttempt": "消费端尝试",
+      "sourceAttempt": "源端尝试",
+      "codecGeneration": "编解码器 / 重置代次",
+      "resetCompletion": "编码器重置完成",
+      "resetPending": "待处理或未请求",
+      "resetCompleted": "代次 {generation}，耗时 {elapsed} ms",
+      "recovery": "恢复",
+      "recoveryValue": "重连 {reconnect}，重新同步 {resync}，重置 {reset}"
+    },
+    "frameAcknowledgement": {
+      "callback-unavailable": "帧回调不可用",
+      "waiting-for-frame": "正在等待帧",
+      "timestamp-unavailable": "帧时间戳不可用",
+      "waiting-for-quiet": "正在等待静止帧",
+      "window-expired": "确认窗口已过期",
+      "channel-unavailable": "控制通道不可用",
+      "channel-buffered": "控制通道已缓冲",
+      "send-failed": "发送失败",
+      "sent": "已发送"
+    },
+    "legend": {
+      "idle": "空闲：屏幕未变化",
+      "stalled": "已停滞"
+    },
+    "graphs": {
+      "frameRate": "帧率",
+      "presented": "已呈现",
+      "source": "源",
+      "bitrate": "比特率",
+      "droppedFrames": "丢帧",
+      "relay": "中继",
+      "queue": "队列",
+      "jitter": "抖动 p95",
+      "network": "网络",
+      "rtt": "RTT",
+      "history": "串流历史，最近 5 分钟",
+      "noSamples": "尚无采样",
+      "windowStart": "5 分钟前",
+      "now": "现在",
+      "point": {
+        "idle": "{time}：空闲，无新帧",
+        "fps": "已呈现 {value, number} fps",
+        "bitrate": "{value} Mbps",
+        "dropped": "已丢弃 {count, number}",
+        "summary": "{time}：{health}，{parts}"
+      }
+    },
+    "players": {
+      "webcodecs": {
+        "label": "原生低延迟",
+        "description": "WebRTC 原生视频，使用优化的 Chromium WebCodecs，并回退到 Firefox MediaSource。"
+      },
+      "unavailable": {
+        "notReady": "浏览器 API 尚不可用。",
+        "unsupported": "此浏览器不支持 WebRTC 及由 worker 拥有的 WebSocket 媒体 API。"
+      }
+    },
+    "settings": {
+      "title": "串流",
+      "transport": "传输",
+      "sound": "声音捕获",
+      "soundOn": "为此串流请求 Android 音频。",
+      "soundOff": "仅视频串流。",
+      "soundLabel": "启用 Android 声音捕获",
+      "preset": "预设",
+      "presets": {
+        "custom": "自定义",
+        "low-latency": "低延迟",
+        "balanced": "均衡",
+        "high-quality": "高质量",
+        "bandwidth-saver": "省带宽"
+      },
+      "bitrateValue": "{value} Mbps",
+      "fpsValue": "{value, number} fps",
+      "nativeResolution": "原生分辨率",
+      "longEdge": "长边 {value, number}px",
+      "encoderNote": "编码器目标 {value} Mbps 是质量上限目标。线路比特率反映当前编码流量，在静态屏幕上自然会更低。交互式串流始终请求 60 fps 的原生分辨率。",
+      "bitrate": "比特率",
+      "bitrateDescription": "串流比特率，单位 Mbps。",
+      "bitrateRange": "比特率范围"
+    }
+  },
+  "ai": {
+    "message": {
+      "yourMessage": "你的消息",
+      "defaultTitle": "AI 代理"
+    },
+    "conversation": {
+      "region": "设备对话",
+      "heading": "对话",
+      "actions": "对话操作",
+      "export": "导出对话",
+      "clear": "清空对话",
+      "suggestions": "建议的请求"
+    },
+    "transcript": {
+      "region": "AI 代理记录",
+      "loading": "正在加载 AI 聊天历史",
+      "emptyTitle": "给设备代理一个任务",
+      "emptyDescription": "试着问问 Android 屏幕上有什么。",
+      "latest": "最新消息",
+      "historyFailedTitle": "无法加载聊天历史",
+      "historyFailedDescription": "你待发送的消息仍在这里。",
+      "retryHistory": "重试历史"
+    },
+    "queue": {
+      "behindEarlier": "排在较早的任务之后。",
+      "behindCurrent": "排在当前任务之后。",
+      "ready": "已准备好运行。准备好后请选择「运行下一个任务」。",
+      "next": "此任务排在队列的下一个。"
+    },
+    "turn": {
+      "agent": "代理",
+      "blocked": "已阻止",
+      "starting": "正在启动任务…",
+      "verifiedObservations": "已验证的观察",
+      "observation": "观察 {number, number, ::group-off}",
+      "taskActivity": "任务活动",
+      "canceled": "运行已取消。",
+      "continueTask": "继续任务"
+    },
+    "status": {
+      "waitingForHistory": "正在等待聊天历史",
+      "queued": "排队中",
+      "starting": "正在启动",
+      "running": "运行中",
+      "canceling": "正在取消",
+      "done": "完成",
+      "canceled": "已取消",
+      "failed": "失败"
+    },
+    "composer": {
+      "label": "给设备代理发消息",
+      "placeholderRunning": "为此 Android 设备描述一个任务…",
+      "placeholderIdle": "起草一个任务…",
+      "queueMessage": "将消息加入队列",
+      "sendMessage": "发送消息",
+      "stop": "停止",
+      "startingTask": "正在启动任务",
+      "canceling": "正在取消",
+      "runNextTask": "运行下一个任务",
+      "notReady": "发送需要就绪的设备和已启用的 AI 模型。",
+      "needsModel": "在 AI 提供方中启用设备控制模型后才能发送任务。",
+      "deviceNotReady": "设备必须就绪才能发送任务。",
+      "loadingModels": "正在加载可用模型…",
+      "screenMetadata": "屏幕图像和识别出的文本可能会发送给所选的 AI 提供方。",
+      "runTimeLimit": "运行时长限制"
+    },
+    "indicator": {
+      "stopping": "正在安全停止…",
+      "working": "正在处理下一步…"
+    },
+    "save": {
+      "draft": "起草工作流",
+      "drafting": "正在起草…",
+      "failed": "无法起草工作流",
+      "unknown": "未知错误"
+    },
+    "export": {
+      "failed": "无法导出对话",
+      "unknown": "未知错误"
+    },
+    "notice": {
+      "messageSent": "消息已发送",
+      "taskQueued": "任务已排队"
+    },
+    "plan": {
+      "label": "代理任务计划",
+      "updated": "已更新计划",
+      "task": "任务计划",
+      "steps": "{count, plural, other {# 个可验证步骤}}"
+    },
+    "approval": {
+      "required": "需要审批",
+      "scope": "审批适用于一次后续运行以及只读命令允许列表。",
+      "keepBlocked": "保持阻止",
+      "allowOnce": "允许一次",
+      "queued": "审批已作为后续事项排队。",
+      "kept": "请求已保持阻止。"
+    },
+    "perception": {
+      "inspected": "已检查屏幕",
+      "visionConfidence": "视觉置信度 {percent, number}%。",
+      "visibleText": "可见文本：{values}",
+      "summary": {
+        "ok": "正常",
+        "ui": "UI {status}",
+        "ocr": "OCR {status}",
+        "vision": "视觉：{kind}"
+      },
+      "rows": {
+        "uiXml": "UI XML",
+        "nodes": "{count, plural, other {# 个节点}}",
+        "detections": "{count, plural, other {# 个检测结果}}",
+        "textBoxes": "{count, plural, other {# 个文本框}}",
+        "mode": "模式 {mode}",
+        "ocr": "OCR",
+        "ocrAttempts": "OCR 尝试次数",
+        "vision": "视觉",
+        "correction": "纠正",
+        "visibleText": "可见文本",
+        "affordances": "可操作元素"
+      }
+    },
+    "tool": {
+      "failed": "工具失败",
+      "completed": "工具已完成",
+      "using": "正在使用工具",
+      "input": "输入",
+      "result": "结果"
+    },
+    "presets": {
+      "inspectScreen": "检查屏幕",
+      "openSettings": "打开设置",
+      "findPackage": "查找软件包",
+      "readScreenText": "读取屏幕文本",
+      "navigateSafely": "安全导航"
+    },
+    "reasoning": {
+      "reasoned": "已推理下一步",
+      "prepared": "已准备下一步",
+      "outputTokens": "{count, plural, other {# 个输出 token}}"
+    },
+    "planLabels": {
+      "currentScreen": "当前屏幕",
+      "goal": "目标",
+      "nextMove": "下一步操作",
+      "nextMoves": "后续操作",
+      "firstAction": "第一个操作",
+      "firstActionAttempted": "已尝试第一个操作",
+      "attempted": "已尝试",
+      "result": "结果",
+      "reason": "原因",
+      "remaining": "剩余",
+      "blocked": "已阻止",
+      "blocker": "阻碍",
+      "replan": "重新规划",
+      "replanIf": "重新规划条件"
+    }
+  },
+  "workflows": {
+    "deletedWorkflow": "已删除的工作流",
+    "launch": "运行工作流",
+    "details": {
+      "label": "运行详情",
+      "notFound": "未找到工作流运行",
+      "loadFailed": "无法加载工作流运行",
+      "notFoundDescription": "此运行对此应用不可用。",
+      "retry": "重试",
+      "runAgain": "再次运行",
+      "fixInEditor": "在编辑器中修复",
+      "openInEditor": "在编辑器中打开",
+      "stopping": "正在停止…",
+      "stopRun": "停止运行",
+      "refreshFailed": "无法刷新工作流运行",
+      "stopFailed": "无法停止工作流运行",
+      "summary": "摘要",
+      "events": "事件"
+    },
+    "fields": {
+      "runId": "运行 ID",
+      "created": "创建时间",
+      "started": "开始时间",
+      "finished": "结束时间",
+      "duration": "耗时",
+      "trigger": "触发器",
+      "profile": "配置"
+    },
+    "history": {
+      "title": "运行历史",
+      "columns": {
+        "workflow": "工作流",
+        "status": "状态",
+        "time": "时间",
+        "trigger": "触发器",
+        "duration": "耗时"
+      },
+      "run": "运行 {id}",
+      "searchPlaceholder": "搜索工作流或运行 ID",
+      "searchScope": "设备运行历史",
+      "searchDetail": "运行 {id} · {status}",
+      "refreshFailed": "无法刷新工作流运行",
+      "loadFailed": "无法加载工作流运行",
+      "emptyTitle": "尚无工作流运行",
+      "emptyDescription": "在此应用上运行工作流即可在此处看到它。",
+      "itemLabel": "运行"
+    },
+    "trigger": {
+      "webhook": "Webhook",
+      "api": "API",
+      "manual": "手动",
+      "schedule": "计划"
+    },
+    "outcome": {
+      "steps": "{count, plural, other {# 个步骤}}",
+      "allPassed": "全部 {steps} 个步骤已在 {duration} 内通过",
+      "finishedIn": "在 {duration} 内完成",
+      "failedBeforeFirst": "在第一步之前失败",
+      "failedAtStep": "在第 {step, number, ::group-off} 步失败",
+      "passedStoppedAfter": "{passed} 个通过 · 在 {duration} 后停止",
+      "stoppedAfterStep": "在第 {count, number} 步之后停止",
+      "stoppedBeforeFirst": "在第一步之前停止",
+      "passed": "{passed} 个通过",
+      "doneSoFar": "目前已完成 {steps}",
+      "starting": "正在启动",
+      "slowerThanUsual": "比平时慢（{usual}）",
+      "fasterThanUsual": "比平时快（{usual}）",
+      "aboutAsFast": "与平时大致一样快",
+      "firstFailureAfter": "第一次失败发生在 {passes, plural, other {# 次通过}}后",
+      "passedOfTotal": "已通过 {passed, number} / {total, number}",
+      "median": " · 中位数 {duration}"
+    },
+    "summary": {
+      "profile": {
+        "temporary": "临时配置",
+        "named": "{name} 配置",
+        "default": "默认"
+      },
+      "stepFailed": "{step} 失败",
+      "couldNotStart": "工作流无法启动",
+      "requestId": "请求 ID",
+      "copyRequestId": "复制请求 ID",
+      "steps": "步骤",
+      "skipped": "已跳过",
+      "lastRuns": "最近 {count, number} 次运行",
+      "recentAria": "最近 {count, number} 次运行，最早的在前",
+      "recentRunAria": "{date} 的 {status} 运行",
+      "run": "运行",
+      "copyRunId": "复制运行 ID",
+      "openTrace": "打开完整追踪",
+      "fullTrace": "完整追踪",
+      "status": {
+        "passed": "已通过",
+        "failed": "失败",
+        "stopped": "已停止",
+        "running": "运行中",
+        "queued": "排队中"
+      }
+    }
+  }
+}

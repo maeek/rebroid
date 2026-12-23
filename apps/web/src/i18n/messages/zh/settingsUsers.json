@@ -1,0 +1,547 @@
+{
+  "accountPolicy": {
+    "defaultLanguage": {
+      "label": "默认语言",
+      "description": "新账户使用此语言。现有账户保留其语言。"
+    },
+    "title": "账户策略",
+    "description": "所有账户的登录、密码和会话规则，以及新用户的默认设置。",
+    "saveFailed": "无法保存账户策略",
+    "restored": "已恢复账户策略默认值",
+    "restoreFailed": "无法恢复账户策略",
+    "unlimited": "无限制",
+    "units": {
+      "characters": "{count, plural, other {字符}}",
+      "attempts": "{count, plural, other {次}}",
+      "minutes": "{count, plural, other {分钟}}",
+      "days": "{count, plural, other {天}}",
+      "sessions": "{count, plural, other {个会话}}"
+    },
+    "period": {
+      "never": "从不",
+      "hours": "{count, plural, other {# 小时}}",
+      "days": "{count, plural, other {# 天}}",
+      "years": "{count, plural, other {# 年}}"
+    },
+    "afterPeriod": {
+      "never": "从不",
+      "hours": "{count, plural, other {# 小时后}}",
+      "days": "{count, plural, other {# 天后}}",
+      "years": "{count, plural, other {# 年后}}"
+    },
+    "passwords": {
+      "title": "密码",
+      "description": "在设置或重置密码时检查。现有密码继续有效。",
+      "minimumLength": "最小长度",
+      "noMinimum": "无最小长度"
+    },
+    "signIn": {
+      "title": "登录保护",
+      "description": "限制反复登录失败。被阻止的尝试会记录在审计日志中。",
+      "lockoutAttempts": "登录失败后锁定（次数）",
+      "lockoutAttemptsHint": "按账户和网络地址分别统计。成功登录后会清零计数。",
+      "lockoutWindow": "锁定时长",
+      "lockoutWindowHint": "早于此时长的失败尝试不再计入。",
+      "sourceAttemptLimit": "每个网络地址的尝试次数",
+      "sourceAttemptLimitHint": "同一网络地址在所有账户上的登录失败次数，按时间窗口统计。"
+    },
+    "mfa": {
+      "title": "多因素身份验证",
+      "description": "用户在各自的安全设置中绑定身份验证器应用。",
+      "requireFor": "要求范围",
+      "requireForHint": "被要求的用户无法关闭 MFA。未设置 MFA 的用户必须完成设置才能继续。",
+      "options": {
+        "optional": "可选",
+        "admins": "管理员",
+        "everyone": "所有人"
+      },
+      "gracePeriod": "设置宽限期",
+      "gracePeriodHint": "在必须完成设置之前，用户仍可工作的时间。",
+      "atNextVisit": "下次访问时"
+    },
+    "sessions": {
+      "title": "会话",
+      "description": "用户可以在<link>安全设置</link>中查看和结束自己的会话。",
+      "lifetime": "会话有效期",
+      "lifetimeHint": "每次访问都会将会话延长到此长度。适用于新登录和下次访问。",
+      "idle": "空闲多久后退出登录",
+      "idleHint": "在此时间内没有页面加载或操作，则结束会话。",
+      "perUser": "每个用户的会话数",
+      "perUserHint": "超过上限登录时，会结束该用户最久未使用的会话。"
+    },
+    "signOutEveryone": {
+      "title": "让所有人退出登录",
+      "dirty": "请先保存或放弃你的更改。",
+      "description": "立即结束所有会话和已打开的观看端，包括你自己的。API 令牌继续有效。",
+      "action": "让所有人退出登录…",
+      "failed": "无法让所有人退出登录",
+      "confirmTitle": "让所有人退出登录？",
+      "confirmDescription": "每个用户（包括你）都必须重新登录。已打开的观看端会关闭。API 令牌继续有效。",
+      "pending": "正在退出登录…"
+    },
+    "apiTokens": {
+      "title": "API 令牌",
+      "description": "供脚本和公共 API 使用的个人令牌。组权限决定谁可以创建令牌。",
+      "maxExpiry": "令牌最长有效期",
+      "maxExpiryHint": "现有令牌保留其到期日期。"
+    },
+    "usersGroups": {
+      "title": "用户与组",
+      "description": "新账户的默认设置，以及用户可以在自己的个人资料中更改的内容。",
+      "defaultGroups": "默认组",
+      "defaultGroupsHint": "创建用户时预先选中。通过 API 创建且未指定组的账户会加入这些组。",
+      "newUsersChangePassword": "新用户更改密码",
+      "newUsersChangePasswordHint": "首次登录时要求设置新密码。管理员重置密码后总是要求更改。",
+      "disableInactive": "禁用不活跃账户",
+      "disableInactiveHint": "每小时以及登录时检查。管理员账户永远不会被自动禁用。",
+      "editAvatar": "用户可更改个人头像"
+    },
+    "reset": {
+      "title": "重置",
+      "description": "将此页面上的每个值恢复为内置默认值。",
+      "restoreTitle": "恢复账户策略默认值",
+      "restoreDescription": "丢弃未保存的修改，并立即为所有账户恢复这些规则。",
+      "action": "恢复默认值…",
+      "confirmTitle": "恢复账户策略默认值？",
+      "confirmDescription": "这会为所有人恢复默认的密码、登录、会话和新账户规则。",
+      "confirmAction": "恢复默认值",
+      "pending": "正在恢复…"
+    }
+  },
+  "userLanguage": {
+    "createDescription": "默认取自账户策略中的默认语言。用户可以在偏好设置中更改。",
+    "editDescription": "此用户看到的语言。他们可以在偏好设置中更改。"
+  },
+  "editor": {
+    "userTabs": "用户设置",
+    "groupTabs": "组设置",
+    "tabs": {
+      "account": "账户",
+      "details": "详情",
+      "groups": "组",
+      "permissions": "权限",
+      "quotas": "配额"
+    },
+    "membership": {
+      "title": "组成员关系",
+      "description": "权限或配额冲突时，靠后的组优先。Administrators 组始终授予完全访问权限。"
+    },
+    "permissions": {
+      "userDescription": "组成员关系决定此用户的权限。更改成员关系会影响此账户。编辑组的权限会影响其所有成员。",
+      "groupDescription": "为成员授予或拒绝权限。不设置则将该权限留给其他组；靠后的组优先。"
+    },
+    "quotas": {
+      "description": "应用和会话的资源限制。保存后生效。"
+    },
+    "loading": "正在加载设置"
+  },
+  "createGroup": {
+    "created": "组已创建",
+    "createFailed": "无法创建组",
+    "trigger": "新建组",
+    "title": "创建组",
+    "description": "设置组成员继承的权限和配额。",
+    "progress": "组创建进度",
+    "stepLabel": "{number, number, ::group-off}. {step}",
+    "steps": {
+      "details": "详情",
+      "quotas": "配额",
+      "permissions": "权限"
+    },
+    "name": "名称",
+    "namePlaceholder": "支持运维",
+    "descriptionLabel": "描述",
+    "descriptionHint": "可选，会在任何选中此组的地方显示。",
+    "descriptionPlaceholder": "说明哪些人应属于此组。",
+    "back": "上一步",
+    "next": "下一步",
+    "creating": "正在创建…",
+    "submit": "创建组"
+  },
+  "createUser": {
+    "created": "用户已创建",
+    "createFailed": "无法创建用户",
+    "trigger": "新建用户",
+    "title": "创建用户",
+    "description": "创建用户名/密码账户并为其分配组。",
+    "username": "用户名",
+    "temporaryPassword": "临时密码",
+    "password": "密码",
+    "changeRequired": "需要更改密码",
+    "changeRequiredHint": "用户首次登录时必须设置新密码。",
+    "passwordHint": "用户使用此密码登录。之后可以在安全设置中更改。",
+    "passwordPlaceholder": "最少 {count, plural, other {# 个字符}}",
+    "hidePassword": "隐藏临时密码",
+    "showPassword": "显示临时密码",
+    "generatePassword": "生成密码",
+    "generate": "生成",
+    "copyPassword": "复制临时密码",
+    "groups": "组",
+    "creating": "正在创建…",
+    "submit": "创建用户",
+    "usernamePlaceholder": "admin"
+  },
+  "membership": {
+    "edit": "编辑成员关系",
+    "dialogTitle": "编辑组成员关系",
+    "dialogDescription": "为此用户选择组。可以在「组」标签页中调整它们的优先级。",
+    "groups": "组",
+    "groupsHint": "移除所有组会恢复默认组。选择「保存用户」将成员关系更改应用到该账户。",
+    "apply": "应用成员关系",
+    "assignedCount": "{count, plural, other {已分配 # 个组}}。保存后生效。",
+    "search": "搜索已分配的组",
+    "gridLabel": "已分配的组",
+    "emptyTitle": "未分配任何组",
+    "emptyDescription": "使用「编辑成员关系」分配组并授予访问权限。",
+    "grid": {
+      "moveEarlier": "将 {name} 前移",
+      "moveLater": "将 {name} 后移",
+      "remove": "移除 {name}",
+      "group": "组",
+      "priority": "优先级",
+      "actions": "成员关系操作"
+    },
+    "picker": {
+      "placeholder": "搜索并添加组",
+      "empty": "没有与搜索匹配的组。",
+      "selected": "已选择 {selected, number} 个，共 {count, plural, other {# 个组}}"
+    }
+  },
+  "groupList": {
+    "group": "组",
+    "deleted": "已删除所选组",
+    "deleteFailed": "部分组无法删除",
+    "label": "组列表",
+    "search": "搜索组",
+    "deleteSelected": "删除所选",
+    "gridLabel": "组",
+    "emptyTitle": "还没有组",
+    "emptyDescription": "创建一个组来管理共享的权限和配额。",
+    "deleteSelectedCount": "删除所选（{count, number}）",
+    "open": "打开组",
+    "delete": "删除",
+    "confirm": {
+      "titleOne": "删除 {name}？",
+      "titleMany": "删除所选的 {count, number} 个组？",
+      "description": "成员会失去从被删除的组继承的权限和配额。",
+      "action": "{count, plural, other {删除组}}",
+      "pending": "正在删除…"
+    }
+  },
+  "quotas": {
+    "unlimited": "无限制",
+    "setUnlimited": "将 {label} 设为无限制",
+    "maxOpenApps": {
+      "label": "最大打开应用数",
+      "description": "用户可同时运行或正在准备的应用的最大数量。",
+      "suffix": " 个应用",
+      "unit": "应用",
+      "value": "{value, plural, other {# 个应用}}"
+    },
+    "maxSessionSeconds": {
+      "label": "最大会话时长",
+      "description": "用户可请求的最大空闲超时时间。",
+      "suffix": " 秒",
+      "unit": "秒",
+      "value": "{value, plural, other {# 秒}}"
+    },
+    "maxMemoryMb": {
+      "label": "最大内存",
+      "description": "每个容器的最大内存限制。",
+      "suffix": " MB",
+      "unit": "MB",
+      "value": "{value, number} MB"
+    },
+    "maxCpuCpus": {
+      "label": "最大 CPU",
+      "description": "每个容器的最大 CPU 限制。",
+      "suffix": " 核",
+      "unit": "核",
+      "value": "{value, plural, other {# 核}}"
+    }
+  },
+  "permissionCategory": {
+    "integrations": "集成",
+    "application-lifecycle": "应用生命周期",
+    "external-devices": "外部设备",
+    "apk-management": "APK 管理",
+    "runtime-configuration": "运行时配置",
+    "network-access": "网络访问",
+    "profiles-diagnostics": "配置与诊断",
+    "viewer-files": "观看端与文件",
+    "automations": "自动化"
+  },
+  "permission": {
+    "api-tokens:manage": {
+      "name": "使用个人 API 令牌",
+      "description": "以账户当前权限签发个人令牌并访问公共 API。"
+    },
+    "devices:enroll-external": {
+      "name": "登记外部设备",
+      "description": "发现已批准的 USB 设备，并为该账户注册和验证外部 Android 设备。"
+    },
+    "devices:use-external": {
+      "name": "使用外部设备",
+      "description": "连接你拥有的外部设备，并在具备所需权限时使用其观看端和自动化工具。"
+    },
+    "applications:create": {
+      "name": "创建应用",
+      "description": "创建托管的应用容器。"
+    },
+    "applications:start": {
+      "name": "启动应用",
+      "description": "启动应用容器并打开运行时会话。"
+    },
+    "applications:stop": {
+      "name": "停止应用",
+      "description": "停止你拥有的应用容器。"
+    },
+    "applications:delete": {
+      "name": "删除应用",
+      "description": "删除你拥有的应用及其托管运行时资源。"
+    },
+    "applications:update-apk": {
+      "name": "更新 APK",
+      "description": "更改你拥有的托管设备上的 APK。"
+    },
+    "applications:upload-apk": {
+      "name": "上传 APK",
+      "description": "将 Android 应用包上传到你的账户。"
+    },
+    "apks:review": {
+      "name": "审核跨账户 APK",
+      "description": "审核所有账户上传的 APK 及其检查结果。"
+    },
+    "apks:delete": {
+      "name": "删除 APK 文件",
+      "description": "删除未使用的 APK 文件及其上传记录。需要「审核跨账户 APK」权限。"
+    },
+    "apks:block": {
+      "name": "管理 APK 屏蔽",
+      "description": "在整个平台屏蔽或解除屏蔽 APK 上传和安装。需要「审核跨账户 APK」权限。"
+    },
+    "applications:change-base-image": {
+      "name": "更改基础镜像",
+      "description": "在创建应用时选择不同的基础容器镜像。"
+    },
+    "applications:use-redroid-images": {
+      "name": "使用 Redroid 镜像",
+      "description": "运行名称以 redroid 开头的镜像。"
+    },
+    "applications:use-custom-images": {
+      "name": "使用自定义镜像",
+      "description": "运行非 Redroid 镜像，例如自定义 Android 或工具镜像。"
+    },
+    "applications:change-resources": {
+      "name": "更改资源",
+      "description": "设置 CPU 和内存限制。"
+    },
+    "applications:change-session-limit": {
+      "name": "更改会话限制",
+      "description": "更改空闲超时和会话时长相关设置。"
+    },
+    "applications:change-container-args": {
+      "name": "更改容器参数",
+      "description": "覆盖容器命令参数。设备以特权模式运行时，只有管理员可以更改显示设置以外的参数。"
+    },
+    "applications:configure-egress": {
+      "name": "配置出口",
+      "description": "编辑每个应用的网络允许列表。"
+    },
+    "applications:use-internet": {
+      "name": "使用互联网出口",
+      "description": "允许广泛的出站互联网地址范围，例如 0.0.0.0/0。"
+    },
+    "applications:use-egress-gateways": {
+      "name": "使用出口网关",
+      "description": "通过出口网关路由你可配置的设备。"
+    },
+    "applications:switch-profile": {
+      "name": "切换配置",
+      "description": "使用另一个持久或临时配置运行应用。"
+    },
+    "applications:view-logs": {
+      "name": "查看日志",
+      "description": "查看你拥有的应用的容器日志和 ADB 日志。"
+    },
+    "applications:transfer-files": {
+      "name": "传输文件",
+      "description": "通过实时观看端工作区上传和下载文件。设备以特权模式运行时，只有管理员可以更改共享存储之外的文件。"
+    },
+    "applications:manage-files": {
+      "name": "管理文件",
+      "description": "在实时应用存储中创建文件夹、重命名条目并永久删除文件。需要「传输文件」权限。"
+    },
+    "applications:sync-clipboard": {
+      "name": "同步剪贴板",
+      "description": "从浏览器读写应用的剪贴板。"
+    },
+    "applications:control-viewer": {
+      "name": "控制观看端",
+      "description": "向你拥有的观看端会话发送导航、旋转、电源和音量命令。"
+    },
+    "applications:capture-screenshot": {
+      "name": "截取屏幕截图",
+      "description": "从实时观看端工作区保存屏幕截图。"
+    },
+    "applications:view-backend-details": {
+      "name": "查看后端详情",
+      "description": "查看容器 ID、名称、网络名称、卷名称和 ADB 端点。"
+    },
+    "automations:manage": {
+      "name": "管理自动化",
+      "description": "创建、编辑、导入、导出和删除你拥有的自动化。"
+    },
+    "automations:run": {
+      "name": "运行工作流",
+      "description": "对你拥有的应用容器运行你拥有的工作流。"
+    },
+    "automations:run-adb-shell": {
+      "name": "运行 ADB shell 步骤",
+      "description": "允许运行 Android shell 命令的自动化步骤。设备以特权模式运行时，只有管理员可以使用它们，因为特权 shell 可以访问主机。"
+    },
+    "automations:manage-network": {
+      "name": "管理自动化网络策略",
+      "description": "允许更改应用容器网络限制和允许列表的自动化步骤。"
+    },
+    "automations:run-ai": {
+      "name": "运行 AI 自动化",
+      "description": "允许使用已配置的 AI 提供商和工具调用的自动化步骤。"
+    }
+  },
+  "permissionEditor": {
+    "set": "设置 {name}",
+    "unset": "未设置",
+    "allow": "授予",
+    "deny": "拒绝",
+    "granted": "已授予",
+    "notGranted": "未授予",
+    "fromGroup": "来自 {group}",
+    "noGroup": "无组授予",
+    "permission": "权限",
+    "effective": "有效访问权限",
+    "setting": "组设置",
+    "grantedCount": "已授予 {granted, number} / {count, number} 项权限",
+    "search": "搜索权限",
+    "category": "权限类别",
+    "allCategories": "所有类别",
+    "empty": "没有匹配的权限",
+    "applyOnSave": "保存后更改生效。"
+  },
+  "userList": {
+    "updating": "正在更新…",
+    "status": {
+      "active": "正常",
+      "disabled": "已禁用"
+    },
+    "passwordChange": "需要更改密码",
+    "columns": {
+      "user": "用户",
+      "groups": "组",
+      "status": "状态"
+    },
+    "search": "搜索用户",
+    "filters": {
+      "anyStatus": "任何状态",
+      "mfa": "MFA",
+      "anyMfa": "任何 MFA 状态",
+      "mfaEnabled": "已启用",
+      "mfaDisabled": "已禁用"
+    },
+    "enableSelected": "启用所选",
+    "disableSelected": "禁用所选",
+    "deleteSelected": "删除所选",
+    "gridLabel": "用户",
+    "emptyTitle": "还没有用户",
+    "emptyDescription": "添加用户以授予平台访问权限。",
+    "enableSelectedCount": "启用所选（{count, number}）",
+    "disableSelectedCount": "禁用所选（{count, number}）",
+    "deleteSelectedCount": "删除所选（{count, number}）",
+    "enable": "启用用户",
+    "disable": "禁用用户…",
+    "delete": "删除"
+  },
+  "page": {
+    "section": "用户与组",
+    "groups": "组",
+    "groupsDescription": "组提供成员继承的权限和配额。",
+    "users": "用户",
+    "user": "用户",
+    "group": "组"
+  },
+  "groupEditor": {
+    "saveFailed": "无法保存组",
+    "description": "组成员的默认权限和配额。",
+    "saving": "保存中…",
+    "save": "保存组",
+    "adminQuotasDescription": "应用和会话的资源限制。",
+    "adminQuotasTitle": "无限制配额",
+    "adminQuotas": "管理员拥有无限制配额。组资源限制不会约束管理员用户。"
+  },
+  "userEditor": {
+    "saveFailed": "无法保存用户",
+    "description": "账户设置、配额、组和权限。",
+    "passwordChangeRequired": "需要更改密码",
+    "saving": "保存中…",
+    "save": "保存用户",
+    "quotasDescription": "根据所选组得出的有效限制。"
+  },
+  "users": {
+    "deleted": "用户已删除",
+    "deleteFailed": "无法删除用户",
+    "selectedDisabled": "所选用户已禁用",
+    "selectedEnabled": "所选用户已启用",
+    "disabled": "用户已禁用",
+    "enabled": "用户已启用",
+    "updateFailed": "部分用户无法更新",
+    "selectedDeleted": "所选用户已删除",
+    "selectedDeleteFailed": "部分用户无法删除",
+    "listLabel": "用户列表",
+    "disableConfirm": {
+      "titleOne": "禁用 {name}？",
+      "titleMany": "禁用 {count, number} 个用户？",
+      "description": "禁用访问会让用户退出登录并阻止新的登录。之后可以再次启用他们。",
+      "showUsernames": "{count, plural, other {查看用户名}}",
+      "action": "{count, plural, other {禁用用户}}",
+      "pending": "正在禁用…"
+    },
+    "deleteConfirm": {
+      "titleOne": "删除 {name}？",
+      "titleFallback": "删除用户？",
+      "descriptionOne": "Rebroid 会移除该账户并保留其现有的部署。",
+      "actionOne": "删除用户",
+      "titleMany": "删除所选的 {count, number} 个用户？",
+      "descriptionMany": "Rebroid 会移除所选账户并保留其现有的部署。",
+      "actionMany": "删除用户",
+      "pending": "正在删除…"
+    }
+  },
+  "notFound": {
+    "groupTitle": "找不到组",
+    "groupDescription": "该组可能已被移除，或链接已失效。",
+    "groupBack": "返回组列表",
+    "userTitle": "找不到用户",
+    "userDescription": "该账户可能已被移除，或链接已失效。",
+    "userBack": "返回用户列表"
+  },
+  "identity": {
+    "title": "身份",
+    "username": "用户名",
+    "displayName": "显示名称",
+    "password": "密码",
+    "newPassword": "新密码",
+    "newPasswordHint": "留空以保留当前密码。重置后用户下次登录时必须更改密码。",
+    "status": "账户状态",
+    "active": "启用账户",
+    "activeHint": "允许此用户登录。",
+    "appearance": "外观"
+  },
+  "groupDetails": {
+    "title": "组详情",
+    "name": "名称",
+    "nameHint": "此组易识别的名称。",
+    "notes": "备注",
+    "description": "描述",
+    "descriptionHint": "帮助管理员为用户选择合适的组。"
+  }
+}

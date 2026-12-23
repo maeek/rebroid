@@ -1,0 +1,326 @@
+{
+  "summary": {
+    "noRules": "未配置规则",
+    "rule": "{value} {operator}",
+    "ruleWithCompare": "{value} {operator} {compare}",
+    "unsetValue": "未设置",
+    "unsetCompare": "（未设置）",
+    "if": "如果 {rule}",
+    "while": "当 {rule}",
+    "moreRules": "{condition}（还有 {count, plural, other {# 条规则}}）",
+    "match": "匹配 {value}",
+    "times": "{count, plural, other {# 次}}",
+    "whileUpTo": "{condition}（最多 {count, plural, other {# 次迭代}}）",
+    "goBack": "跳回 {target}，最多 {count, plural, other {# 次}}",
+    "noTarget": "（没有目标）",
+    "usesInput": "使用工作流输入 → {key}",
+    "usesOutput": "使用 {step} → {output}"
+  },
+  "inspector": {
+    "startSettings": "启动设置",
+    "start": "启动",
+    "close": "关闭检查器",
+    "stepConfiguration": "步骤配置",
+    "startDescription": "此工作流的启动方式及其接收的值。",
+    "editStep": "编辑步骤",
+    "editStepDescription": "编辑所选工作流步骤。",
+    "editVisually": "可视化编辑",
+    "editYaml": "编辑 YAML",
+    "tabs": {
+      "label": "步骤详情",
+      "settings": "设置",
+      "output": "输出",
+      "lastRun": "上次运行"
+    },
+    "emptyBranch": {
+      "title": "为此块添加步骤",
+      "condition": "「否则」分支至少需要一个步骤。",
+      "repeat": "重复体至少需要一个步骤。",
+      "switch": "每个分支至少需要一个步骤。"
+    },
+    "issues": {
+      "title": "失效的步骤引用",
+      "item": "{field} 使用了 <code>{reference}</code>，{reason}",
+      "field": {
+        "source": "{key} 的来源",
+        "switchValue": "Switch 值",
+        "ruleValue": "组 {group, number}，规则 {rule, number, ::group-off} 值",
+        "ruleComparison": "组 {group, number}，规则 {rule, number, ::group-off} 比较值"
+      },
+      "reason": {
+        "unavailable": "该引用在此步骤不可用。",
+        "singleInput": "必须指定单个工作流输入键。",
+        "missingInput": "该键在工作流输入中缺失。",
+        "wrongInputType": "但此字段不能使用 {type} 类型的工作流输入。"
+      }
+    }
+  },
+  "stepMenu": {
+    "more": "更多步骤操作",
+    "moveUp": "上移步骤",
+    "moveDown": "下移步骤",
+    "duplicate": "复制一份",
+    "replace": "替换块",
+    "replaceDescription": "替换后的块会以默认设置开始。",
+    "searchActions": "搜索动作",
+    "delete": "删除步骤"
+  },
+  "outputs": {
+    "empty": "此步骤没有输出。",
+    "intro": "后续步骤可在字段中引用 <code>{step}</code> 来使用这些值。",
+    "thisStep": "此步骤"
+  },
+  "picker": {
+    "searchSteps": "搜索步骤",
+    "searchActions": "搜索动作"
+  },
+  "blocks": {
+    "condition": "在「否则」和「否则如果」之间选择。",
+    "switch": "选择第一个与某个值匹配的分支。",
+    "repeat": "按固定次数运行步骤，或在条件成立时反复运行。",
+    "goBack": "跳回更早的步骤，最多执行设定的次数。也可以从某个步骤拖拽到更早的步骤。"
+  },
+  "library": {
+    "addItem": "添加 {step}",
+    "dragHint": "将其拖到画布上，或单击以添加到所选步骤之后。",
+    "search": "搜索步骤",
+    "noMatch": "没有与「{query}」匹配的步骤。",
+    "groupSteps": "{group} 步骤",
+    "addStep": "添加步骤",
+    "addStepDescription": "选择要添加到所选步骤之后的步骤。",
+    "label": "步骤库",
+    "show": "显示步骤库",
+    "title": "步骤",
+    "fold": "折叠步骤库"
+  },
+  "canvas": {
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "fitToView": "适应视图",
+    "editorToolbar": "工作流编辑器",
+    "addStep": "添加步骤",
+    "undo": "撤销",
+    "redo": "重做",
+    "fit": "适应",
+    "label": "工作流画布"
+  },
+  "outcomes": {
+    "change": "{outcome}：更改后续行为",
+    "choice": {
+      "continue": "继续下一步",
+      "runSteps": "运行步骤，然后继续",
+      "stop": "停止运行",
+      "fail": "使运行失败"
+    },
+    "removePath": "移除此路径",
+    "title": "结果",
+    "description": "路径会在画布上与当前步骤并排运行其步骤，随后工作流继续。在路径拥有步骤之前，使用默认行为。",
+    "timeLimit": "时间限制",
+    "timeLimitHint": "留空表示除步骤自身的等待外不设限制。",
+    "timeLimitRange": "请输入 {min, number} 到 {max, number} 秒。",
+    "seconds": "秒",
+    "noLimit": "无限制",
+    "when": {
+      "onSuccess": "成功时",
+      "onFailure": "失败时",
+      "onTimeout": "超时时"
+    },
+    "default": {
+      "onSuccess": "默认：继续下一步",
+      "onFailure": "默认：使运行失败",
+      "onTimeout": "默认：与失败时相同"
+    }
+  },
+  "yaml": {
+    "title": "YAML 输入",
+    "label": "步骤输入 YAML",
+    "notAnObject": "步骤输入必须是 YAML 对象。",
+    "invalid": "无效的 YAML。"
+  },
+  "start": {
+    "paused": "{label}（已暂停）",
+    "edit": "编辑工作流的启动方式及其输入",
+    "title": "启动",
+    "manualAndAutomatic": "手动与自动启动",
+    "manual": "手动启动",
+    "noInputs": "没有输入。选择以添加一个。",
+    "more": "+{count, number}"
+  },
+  "end": {
+    "fail": "使运行失败",
+    "stop": "停止运行"
+  },
+  "clipboard": {
+    "copied": "已复制块",
+    "copyFailed": "无法复制块",
+    "pasted": "已粘贴块",
+    "pasteFailed": "无法粘贴块",
+    "notABlock": "剪贴板中不包含工作流块"
+  },
+  "toolbar": {
+    "label": "步骤操作",
+    "menu": "步骤菜单",
+    "delete": "删除",
+    "loopBack": "从此处跳回",
+    "addFailurePath": "添加失败路径",
+    "addTimeoutPath": "添加超时路径",
+    "continueOnFailure": "失败时继续"
+  },
+  "addStep": {
+    "title": "添加步骤",
+    "insertAt": "在位置 {position} 插入步骤",
+    "description": "选择要插入的动作或控制块。",
+    "search": "搜索步骤",
+    "paste": "粘贴块",
+    "pasteAt": "在位置 {position} 粘贴块"
+  },
+  "insertPosition": {
+    "before": "{step} 之前",
+    "end": "在末尾",
+    "branchEnd": "在此分支末尾"
+  },
+  "branches": {
+    "then": "Then",
+    "otherwise": "否则",
+    "eachTime": "每次",
+    "repeat": "重复",
+    "outcome": {
+      "success": "成功",
+      "failure": "失败",
+      "timeout": "超时"
+    },
+    "jumps": "最多 {count, number}×"
+  },
+  "handles": {
+    "before": "拖动以在此步骤之前添加步骤，或拖到更早的步骤以跳回该步骤",
+    "failure": "拖动以添加此步骤失败时执行的内容，或拖到更早的步骤以跳回该步骤",
+    "next": "拖动以添加下一步，或拖到更早的步骤以跳回该步骤"
+  },
+  "stepNode": {
+    "edit": "编辑步骤 {position, number, ::group-off}：{step}",
+    "addCase": "添加分支",
+    "addElseIf": "添加否则如果",
+    "addCaseDescription": "为此 Switch 添加一个分支",
+    "addElseIfDescription": "添加另一个检查，在此检查不匹配时运行",
+    "addCaseLabel": "添加分支：为此 Switch 添加一个分支",
+    "addElseIfLabel": "添加否则如果：添加另一个检查，在此检查不匹配时运行",
+    "run": "运行",
+    "timesSuffix": "{count, plural, other {次}}",
+    "on": "开启",
+    "off": "关闭",
+    "input": "输入 {name}",
+    "seconds": "{value} 秒",
+    "noSettings": "无设置",
+    "brokenReference": "引用失效",
+    "goBackTo": "跳回 <mono>{target}</mono>",
+    "max": "最大"
+  },
+  "editor": {
+    "brokenReferences": "{count, plural, other {# 个步骤存在失效的引用}}",
+    "invalidStepsHidden": "部分无效步骤已隐藏。请在保存前修正 YAML。",
+    "brokenReferencesDescription": "选择受影响的步骤，在保存前修正其引用。",
+    "issueStep": "{step}（{id}）"
+  },
+  "condition": {
+    "groupsHint": "组内所有规则都必须匹配。任意一组匹配即通过。",
+    "or": "或",
+    "addRule": "添加 AND 规则",
+    "addGroup": "添加 OR 组",
+    "value": "值",
+    "operator": "条件",
+    "delete": "删除条件",
+    "compareWith": "比较对象"
+  },
+  "literal": {
+    "type": "类型",
+    "value": "值",
+    "kind": {
+      "string": "文本",
+      "number": "数字",
+      "boolean": "布尔值",
+      "null": "空"
+    },
+    "true": "是",
+    "false": "否"
+  },
+  "blockSettings": {
+    "condition": "条件",
+    "valueToMatch": "要匹配的值",
+    "cases": "分支",
+    "casesDescription": "运行第一个完全匹配的分支。否则，当「否则」分支有步骤时，工作流会使用它。",
+    "addCase": "添加分支",
+    "caseValue": "分支 {position, number, ::group-off} 值",
+    "duplicateCase": "更早的分支已经匹配此值。",
+    "caseTypeMismatch": "此分支的类型与要匹配的值的类型不同。",
+    "deleteCase": "删除分支",
+    "mode": "模式",
+    "modeCount": "重复固定次数",
+    "modeWhile": "当条件为真时",
+    "count": "重复次数",
+    "maxIterations": "最大迭代次数",
+    "maxIterationsWhile": "每次迭代前检查条件。重复体可能一次都不运行。",
+    "maxIterationsCount": "此上限限制重复的次数。",
+    "chooseTarget": "选择要跳回的位置",
+    "chooseTargetDescription": "引用只能跳转到其列表中的更早步骤，或包含它的块。",
+    "target": "跳回到",
+    "targetPlaceholder": "选择步骤",
+    "targetOption": "{step}（{id}）",
+    "maxJumps": "最大跳转次数",
+    "maxJumpsDescription": "在整个运行中累计计算。用完后，工作流继续执行下一步。",
+    "wholeNumber": "请输入 {min, number} 到 {max, number} 之间的整数。"
+  },
+  "lastRun": {
+    "stepStatus": {
+      "success": "已通过",
+      "failed": "失败",
+      "skipped": "已跳过"
+    },
+    "stepLabel": "上次运行：{status}",
+    "stepLabelWithDuration": "上次运行：{status}，用时 {duration}",
+    "summary": "上次运行 <strong>{status, select, queued {已排队} running {运行中} success {已通过} failed {失败} canceled {已取消} other {{status}}}</strong>",
+    "stepsDone": " · 已完成 {count, plural, other {# 个步骤}}",
+    "viewRun": "查看运行",
+    "neverRun": "此工作流尚未运行。",
+    "result": "结果",
+    "duration": "耗时",
+    "run": "运行",
+    "stepNotRun": "此步骤在最近一次运行中未运行。"
+  },
+  "binding": {
+    "secret": "密钥",
+    "text": "文本",
+    "workflowInputs": "工作流输入",
+    "useInputOrOutput": "使用输入或输出",
+    "useOutput": "使用步骤输出",
+    "changeSource": "更改来源",
+    "useInputOrOutputFor": "为 {field} 使用输入或输出",
+    "useOutputFor": "为 {field} 使用步骤输出",
+    "changeSourceFor": "更改 {field} 的来源",
+    "valueFor": "{field} 的值",
+    "searchFor": "搜索 {field} 的来源",
+    "searchInputsAndOutputs": "搜索变量和步骤输出",
+    "searchOutputs": "搜索步骤输出",
+    "acceptsTextInputs": "此字段接受文本输入。",
+    "noInputs": "添加一个工作流输入，以便在工作流运行时设置此值。",
+    "addInput": "添加工作流输入",
+    "secretInput": "密钥输入",
+    "textInput": "文本输入",
+    "unavailable": "不可用",
+    "quickInputsFor": "为 {field} 使用工作流输入",
+    "useInput": "使用输入",
+    "useInputFor": "为 {field} 使用输入 {input}",
+    "useInputTitle": "在运行工作流时使用 {input}",
+    "useFixedValue": "使用固定值",
+    "useFixedValueFor": "为 {field} 使用固定值",
+    "removeReferenceFor": "移除 {field} 的输出引用"
+  },
+  "reference": {
+    "runContext": "运行上下文",
+    "previousSteps": "之前的步骤",
+    "enterValue": "输入一个值",
+    "literal": "字面量",
+    "unavailable": "{value}（不可用）",
+    "placeholder": "查找值或输出",
+    "enteredValue": "输入的值"
+  }
+}

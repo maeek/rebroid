@@ -1,0 +1,64 @@
+{
+  "language": {
+    "description": "菜单、标签、日期和数字均使用此语言。已保存到你的账户。",
+    "saveFailed": "无法保存语言设置"
+  },
+  "page": {
+    "title": "通用",
+    "description": "个性化你的外观、观看端布局和头像。"
+  },
+  "appearance": {
+    "title": "外观",
+    "theme": {
+      "label": "主题",
+      "description": "在此浏览器中立即生效。"
+    },
+    "viewerPlacement": {
+      "label": "观看端布局",
+      "description": "选择观看端在宽屏上的显示位置。",
+      "narrowScreens": "在窄屏上，它位于页面内容上方。",
+      "options": {
+        "right": "观看端在右侧",
+        "top": "观看端在顶部"
+      }
+    },
+    "accent": {
+      "label": "强调色",
+      "description": "主要操作、高亮和导航强调都使用此颜色。",
+      "saveFailed": "无法保存强调色",
+      "colors": {
+        "blue": "蓝色",
+        "cyan": "青色",
+        "green": "绿色",
+        "purple": "紫色",
+        "pink": "粉色",
+        "red": "红色",
+        "amber": "琥珀色"
+      }
+    }
+  },
+  "viewer": {
+    "title": "观看端"
+  },
+  "profile": {
+    "title": "个人资料",
+    "managedByAdministrator": "你的管理员管理头像。",
+    "discard": "放弃更改",
+    "save": "保存头像",
+    "saving": "保存中…",
+    "saveFailed": "无法保存头像"
+  },
+  "avatar": {
+    "label": "头像",
+    "description": "PNG、JPEG 或 WebP，最大 5 MB。裁剪为正方形。保存后更改生效。",
+    "unsupportedFile": "请选择不超过 5 MB 的 PNG、JPEG 或 WebP 图片。",
+    "prepareFailed": "无法准备图片。请尝试其他图片。",
+    "alt": "{name} 的头像",
+    "altUnnamed": "用户头像",
+    "choose": "选择图片",
+    "preparing": "正在准备…",
+    "current": "当前头像",
+    "initials": "使用姓名首字母",
+    "remove": "移除头像"
+  }
+}

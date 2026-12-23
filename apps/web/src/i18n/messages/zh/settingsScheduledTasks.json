@@ -1,0 +1,133 @@
+{
+  "page": {
+    "title": "维护任务",
+    "description": "Docker 清理、数据保留和完整性检查。立即运行任何任务，或按计划运行。",
+    "descriptionWithSummary": "Docker 清理、数据保留和完整性检查。{total, plural, other {# 个任务}} · {enabled, number} 个已计划 · {paused, number} 个已暂停。",
+    "newTask": "新建任务",
+    "failedTitle": "{count, plural, other {# 个任务上次运行失败}}",
+    "failedDescription": "在「上次运行」列中打开失败的结果，查看出了什么问题。"
+  },
+  "groups": {
+    "docker": "Docker 清理",
+    "retention": "数据保留",
+    "integrity": "完整性",
+    "custom": "自定义任务"
+  },
+  "columns": {
+    "task": "任务",
+    "enabled": "已启用",
+    "schedule": "计划",
+    "nextRun": "下次运行",
+    "lastRun": "上次运行",
+    "runNow": "立即运行"
+  },
+  "row": {
+    "builtIn": "内置",
+    "custom": "自定义",
+    "retentionDays": "{days, plural, other {# 天}}",
+    "runsEveryCleanup": "每次 Docker 清理时运行",
+    "enable": "启用 {name}",
+    "disable": "禁用 {name}",
+    "run": "立即运行 {name}",
+    "runNow": "立即运行",
+    "noScheduledRun": "无计划运行"
+  },
+  "lastRun": {
+    "running": "运行中…",
+    "runningTask": "正在运行 {name}",
+    "neverRun": "从未运行",
+    "failed": "失败",
+    "viewFailed": "查看 {name} 的失败运行",
+    "failedTitle": "上次运行失败",
+    "runTime": "运行时间",
+    "failureDetails": "失败详情",
+    "noErrorDetails": "未记录错误详情。",
+    "success": "成功"
+  },
+  "table": {
+    "searchPlaceholder": "搜索计划任务",
+    "filterTitle": "筛选计划任务",
+    "kind": "类型",
+    "anyKind": "任何类型",
+    "state": "状态",
+    "anyState": "任何状态",
+    "enabled": "已启用",
+    "paused": "已暂停",
+    "lastResult": "上次结果",
+    "result": "结果",
+    "anyResult": "任何结果",
+    "runProgress": "{total, number} 个中已完成 {settled, number} 个",
+    "runProgressStatus": "已完成 {total, number} 个维护任务中的 {settled, number} 个。",
+    "run": "运行",
+    "enable": "启用",
+    "disable": "禁用",
+    "delete": "删除",
+    "gridLabel": "计划任务",
+    "emptyTitle": "暂无计划任务",
+    "emptyDescription": "创建一个任务以按计划执行维护。",
+    "runSelected": "运行所选 ({count, number})",
+    "enableSelected": "启用所选 ({count, number})",
+    "disableSelected": "禁用所选 ({count, number})",
+    "deleteSelected": "删除所选 ({count, number})",
+    "edit": "编辑",
+    "runNow": "立即运行",
+    "runTitle": "立即运行「{name}」？",
+    "runTitleGeneric": "立即运行任务？",
+    "runConfirmation": {
+      "prune_volumes": "永久删除没有容器引用的 Docker 卷。它们仍可能保存着已保存的应用数据。",
+      "prune_containers": "移除 Docker 主机上所有已停止的容器，包括 Rebroid 之外的容器。这将删除它们的可写数据。",
+      "prune_all": "移除整个 Docker 主机上已停止的容器、悬空镜像、未使用的网络和未使用的卷，包括 Rebroid 之外的。已移除容器和卷中的数据将丢失。APK 上传会保留。"
+    },
+    "deleteTitleOne": "删除「{name}」？",
+    "deleteTitleMany": "删除 {count, plural, other {# 个计划任务}}？",
+    "deleteDescription": "Rebroid 会删除该计划及任务设置，并保留过去的运行记录。",
+    "deleteConfirm": "{count, plural, other {删除任务}}",
+    "deleting": "删除中…",
+    "bulk": {
+      "ranTitle": "所选任务已完成",
+      "runFailedTitle": "无法运行所有所选任务",
+      "enabledTitle": "所选任务已启用",
+      "disabledTitle": "所选任务已禁用",
+      "updateFailedTitle": "无法更新所有所选任务",
+      "deletedTitle": "所选任务已删除",
+      "deleteFailedTitle": "无法删除所有所选任务"
+    }
+  },
+  "form": {
+    "editTitle": "编辑计划任务",
+    "newTitle": "新建计划任务",
+    "editDescription": "更新此维护任务的计划和可用性。",
+    "newDescription": "使用简单的计划创建一个重复执行的维护任务。",
+    "detailsTitle": "任务详情",
+    "name": "名称",
+    "namePlaceholder": "夜间清理",
+    "action": "操作",
+    "enabled": "已启用",
+    "enabledDescription": "按此计划自动运行。",
+    "danglingOnly": "仅悬空镜像",
+    "retention": {
+      "clean_runtime_logs": "移除早于以下时间的日志",
+      "clean_workflow_history": "保留已结束的工作流运行",
+      "clean_image_build_history": "保留已完成的镜像构建"
+    },
+    "workflowHistoryDescription": "该任务会按计划移除过期的运行、步骤结果和事件。",
+    "days": "天",
+    "saving": "正在保存更改…",
+    "creating": "正在创建任务…",
+    "save": "保存更改",
+    "create": "创建任务"
+  },
+  "controller": {
+    "updated": "计划任务已更新",
+    "created": "计划任务已创建",
+    "saveFailed": "无法保存计划任务",
+    "updateFailed": "无法更新计划任务",
+    "alreadyRunningError": "{name} 已在运行。",
+    "alreadyRunning": "已在运行",
+    "runReportedFailure": "该任务报告运行失败。请检查其上次结果。",
+    "completed": "计划任务已完成",
+    "runFailed": "无法运行计划任务",
+    "deleted": "计划任务已删除",
+    "deleteFailed": "无法删除计划任务"
+  }
+}

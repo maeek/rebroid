@@ -1,0 +1,25 @@
+{
+  "stopConfirmation": {
+    "viewers": "Android 将停止，正在观看的观看者会断开连接。",
+    "checking": "正在检查配置数据…",
+    "impact": {
+      "runtime-kept": "保留当前的 Android 配置和运行时数据。",
+      "temporary-lost": "停止会删除临时配置以及只存储在此运行时中的数据。",
+      "persistent-kept": "保留持久化配置。只存储在此运行时中的数据将丢失。",
+      "unknown": "Rebroid 无法确认会保留哪些数据。临时配置数据可能丢失。"
+    },
+    "summary": {
+      "temporary-lost": "{count, plural, other {# 个应用将丢失临时配置数据。}}",
+      "persistent-kept": "{count, plural, other {# 个应用将保留持久化配置数据，并丢失仅存于运行时的数据。}}",
+      "runtime-kept": "{count, plural, other {# 个应用将保留当前数据。}}",
+      "unknown": "{count, plural, other {# 个应用可能丢失临时数据，因为影响未知。}}"
+    },
+    "detail": "{names} — {impact}",
+    "detailsLabel": "各应用的数据影响"
+  },
+  "openAppAsMe": {
+    "requested": "已请求复制应用",
+    "requestedDescription": "Rebroid 正在你的账户中准备一个独立的应用。",
+    "failed": "无法复制应用"
+  }
+}

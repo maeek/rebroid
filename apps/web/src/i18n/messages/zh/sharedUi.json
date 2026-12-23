@@ -1,0 +1,438 @@
+{
+  "codeEditor": {
+    "loading": "正在加载编辑器…",
+    "unavailable": "代码编辑器无法加载，因此高亮和代码建议已关闭。重新加载页面以重试。"
+  },
+  "codeViewer": {
+    "wrap": "自动换行",
+    "loading": "正在加载 {format}"
+  },
+  "searchField": {
+    "clear": "清除搜索"
+  },
+  "cardGrid": {
+    "scrollArea": "{label} 滚动区域"
+  },
+  "unsavedChanges": {
+    "title": "不保存就离开？",
+    "description": "如果离开此页面，你的更改将被丢弃。",
+    "keepEditing": "继续编辑",
+    "leave": "离开页面"
+  },
+  "detailFields": {
+    "copy": "复制 {label}",
+    "notAvailable": "不可用"
+  },
+  "dateTime": {
+    "empty": "未记录时间戳"
+  },
+  "unsavedChangesBar": {
+    "changes": "{count, plural, other {# 项未保存的更改}}",
+    "changesWithNote": "{changes} · {note}",
+    "saving": "正在保存更改…",
+    "saved": "更改已保存",
+    "discard": "放弃",
+    "hide": "隐藏",
+    "region": "未保存的更改",
+    "save": "保存更改"
+  },
+  "breadcrumbs": {
+    "home": "首页",
+    "earlierPages": "之前的页面"
+  },
+  "editableTitle": {
+    "saveFailed": "无法保存名称",
+    "edit": "编辑 {label}"
+  },
+  "platformUnavailable": {
+    "back": "前往概览",
+    "title": "无法连接运行时服务",
+    "description": "请稍后重试。如果服务持续离线，请联系你的管理员。"
+  },
+  "pageLoadFailure": {
+    "retry": "重试",
+    "retrying": "正在重试…"
+  },
+  "refresh": {
+    "action": "刷新",
+    "updated": "已更新"
+  },
+  "workspaceSearch": {
+    "open": "搜索工作区",
+    "openWithShortcut": "搜索工作区（⌘K / Ctrl+K）"
+  },
+  "schedule": {
+    "legend": "计划",
+    "cronExpression": "Cron 表达式",
+    "replace": "替换计划",
+    "frequency": "频率",
+    "frequencyOption": {
+      "hourly": "每隔几小时",
+      "daily": "每天",
+      "weekly": "每周",
+      "monthly": "每月"
+    },
+    "intervalHours": "间隔（小时）",
+    "time": "时间",
+    "weekdayLabel": "星期几",
+    "weekday": "{day, select, 0 {星期日} 1 {星期一} 2 {星期二} 3 {星期三} 4 {星期四} 5 {星期五} 6 {星期六} other {{day}}}",
+    "monthDay": "每月几号",
+    "monthDayHint": "选择 1 到 28 中的一天。",
+    "summary": {
+      "hourly": "{hours, plural, other {每 # 小时}}",
+      "weekly": "每{day, select, 0 {星期日} 1 {星期一} 2 {星期二} 3 {星期三} 4 {星期四} 5 {星期五} 6 {星期六} other {周}}",
+      "monthly": "每月的第 {day, number, ::group-off} 天",
+      "daily": "每天"
+    },
+    "preview": {
+      "checking": "正在检查计划时区和下次运行时间…",
+      "unavailable": "计划预览不可用。",
+      "retry": "重试预览",
+      "timeZone": "计划时区：{timeZone}",
+      "nextRun": "你所在时区的下次计划时间：<time></time>",
+      "nextRunIfEnabled": "如果启用，你所在时区的下次运行将是：<time></time>"
+    }
+  },
+  "serviceLinks": {
+    "container": "打开 Docker 容器",
+    "containerFor": "打开 {service} 的 Docker 容器",
+    "logs": "查看日志",
+    "logsFor": "查看 {service} 的日志"
+  },
+  "hostTotal": {
+    "unavailable": "主机总量不可用",
+    "cpus": "{count, plural, other {# 个逻辑 CPU}}",
+    "total": "主机总量 <strong>{value}</strong>"
+  },
+  "serviceDetail": {
+    "section": "管理",
+    "trail": "系统健康"
+  },
+  "liveResources": {
+    "title": "实时资源",
+    "statsFailed": "无法收集实时容器统计信息。",
+    "paused": "已暂停",
+    "live": "实时 · 每 {seconds, number} 秒",
+    "resume": "继续",
+    "pause": "暂停",
+    "clear": "清除",
+    "cpu": "CPU",
+    "cpuDetail": "平均 {average} · 峰值 {peak}",
+    "memory": "内存",
+    "memoryDetail": "峰值 {peak} · 上限 {limit}",
+    "memoryDetailNoLimit": "峰值 {peak} · 无 Docker 上限",
+    "network": "网络",
+    "networkDetail": "总计 ↓ {received} · ↑ {sent}",
+    "sampling": "此页面打开时每 {seconds, number} 秒采样一次。不会存储任何数据；离开后图表会重置。",
+    "samplingWithSpan": "此页面打开时每 {seconds, number} 秒采样一次（目前已 {span}）。不会存储任何数据；离开后图表会重置。"
+  },
+  "network": {
+    "internetThrough": "通过 {gateway} 访问互联网",
+    "singleAddressPort": "单个地址，端口 {port}",
+    "remove": "移除 {range}",
+    "alwaysAllowed": "始终允许"
+  },
+  "ipRangeBulkEdit": {
+    "lineError": "第 {line, number, ::group-off} 行：{error}",
+    "tooMany": "最多输入 {max, number} 条。此列表有 {count, number} 条。",
+    "saveFailed": "无法保存列表。请重试。",
+    "fieldLabel": "每行一个范围",
+    "hint": "单个地址使用 /32。空行和 # 注释会被忽略。",
+    "moreProblems": "{count, plural, other {还有 # 个问题。}}",
+    "saving": "保存中…",
+    "save": "保存列表"
+  },
+  "egressGateway": {
+    "title": "添加出口网关",
+    "description": "通过你已在运行的 VPN 容器路由设备流量。使用它的设备共享其出口 IP。",
+    "name": "名称",
+    "nameHint": "显示在人们选择网关的位置。",
+    "namePlaceholder": "瑞典 VPN",
+    "containerHint": "一个不属于 Rebroid 的运行中容器。按名称、镜像或 ID 搜索。",
+    "containerEmpty": "启动你的 VPN 容器，然后再次打开此表单。Rebroid 自己的容器以及已经作为网关后端的容器不会列出。",
+    "changesTitle": "Rebroid 会更改此容器",
+    "changesDescription": "它会将容器挂载到一个新的出口网络，并添加一个小型路由器，只转发设备流量。",
+    "adding": "正在添加…",
+    "add": "添加网关"
+  },
+  "egressPicker": {
+    "listFailed": "无法列出运行中的容器",
+    "empty": "没有可选择的运行中容器",
+    "current": "当前容器",
+    "loading": "正在加载容器…",
+    "search": "按名称、镜像或 ID 搜索",
+    "label": "容器"
+  },
+  "appCard": {
+    "select": "选择 {name}",
+    "actions": "{name} 的操作",
+    "selectDevice": "选择设备",
+    "selectApp": "选择应用",
+    "copyToMyDevices": "复制到我的设备",
+    "copyToMyApps": "复制到我的应用",
+    "connection": "连接",
+    "configuration": "配置",
+    "view": "查看 {name}",
+    "open": "打开 {name}",
+    "loadingActions": "正在加载应用操作",
+    "administratorView": "管理员视图",
+    "screenOf": "{name} 的屏幕",
+    "latestScreenshot": "{name} 的最新截图",
+    "previewLoading": "正在加载预览…",
+    "previewUnavailable": "预览不可用"
+  },
+  "runtimeImage": {
+    "android": "Android {version}",
+    "noGoogleServices": "无 Google 服务",
+    "customRuntime": "自定义运行时",
+    "useReference": "使用此镜像引用",
+    "placeholder": "选择镜像",
+    "metadataUnavailable": "镜像元数据不可用"
+  },
+  "logs": {
+    "source": "日志来源",
+    "allSources": "所有来源",
+    "allSourcesCount": "所有来源 · {count}",
+    "sourceCount": "{source} · {count}",
+    "output": "日志输出",
+    "lines": "{count, plural, other {# 行}}",
+    "visibleLines": "{count, plural, other {# 行}}中的 {visible} 行",
+    "collectedAt": "收集于 {time}",
+    "controls": "日志控件",
+    "search": "搜索日志",
+    "searchPlaceholder": "搜索",
+    "matchPosition": "第 {current, number} 个，共 {total} 个",
+    "noMatches": "没有匹配",
+    "previousMatch": "上一个匹配",
+    "nextMatch": "下一个匹配",
+    "streams": "流",
+    "stdout": "stdout {count}",
+    "stderr": "stderr {count}",
+    "timestamps": "时间戳",
+    "wrap": "自动换行",
+    "download": "下载",
+    "refresh": "刷新",
+    "allHidden": "所有行都被筛选器隐藏。",
+    "latest": "最新输出"
+  },
+  "applicationProfile": {
+    "label": "配置",
+    "temporary": "临时",
+    "temporaryHint": "会话结束后不会保存任何数据",
+    "active": "（活动）",
+    "selectedPersistent": "所选持久化配置",
+    "persistent": "持久化数据",
+    "remove": "移除 {name}",
+    "new": "新建配置",
+    "newHint": "在首次启动时创建持久化数据",
+    "newName": "新配置名称",
+    "newNamePlaceholder": "default",
+    "removeTitle": "移除配置？",
+    "removeDescription": "永久删除“{name}”及其已保存的数据。",
+    "removeConfirm": "移除配置",
+    "removing": "正在移除…"
+  },
+  "aiHealth": {
+    "checking": "检查中",
+    "unknown": "未知",
+    "online": "在线",
+    "disabled": "已禁用",
+    "error": "错误",
+    "checkFailed": "健康检查失败。"
+  },
+  "aiModel": {
+    "agentSettings": "代理设置：{model}",
+    "checkConnection": "检查连接",
+    "connection": "连接",
+    "healthLine": "{label}：{status}",
+    "recheck": "重新检查模型健康状态",
+    "choose": "选择 AI 模型",
+    "runSettings": "运行设置",
+    "search": "搜索模型",
+    "available": "可用模型",
+    "noMatches": "没有匹配的模型。",
+    "noneConfigured": "未配置已启用的 AI 提供商或模型。",
+    "message": "消息",
+    "visionProviderPlaceholder": "可选的视觉提供商",
+    "providerPlaceholder": "选择提供商",
+    "visionProvider": "视觉提供商",
+    "provider": "提供商",
+    "loadingProviders": "正在加载提供商…",
+    "visionModel": "视觉模型",
+    "model": "模型",
+    "visionModelPlaceholder": "可选的视觉模型",
+    "modelPlaceholder": "选择模型",
+    "defaultFor": "{roles} 默认"
+  },
+  "runStatus": {
+    "queued": "排队中",
+    "running": "运行中",
+    "success": "已完成",
+    "failed": "失败",
+    "canceled": "已取消",
+    "canceling": "停止中"
+  },
+  "runProgress": {
+    "checkingTarget": "正在检查应用和配置…",
+    "startingApp": "正在启动应用…",
+    "waitingForAndroid": "正在等待 Android…",
+    "connectingDevice": "正在连接设备…",
+    "queued": "正在队列中等待…",
+    "runningStep": "正在运行步骤 · {step}",
+    "running": "正在运行工作流…",
+    "stopping": "正在停止工作流…"
+  },
+  "runEvents": {
+    "toolStarted": "正在使用 {tool}",
+    "toolPrepared": "已准备 {tool}",
+    "toolCompleted": "已完成 {tool}",
+    "toolActionCompleted": "已完成工具操作",
+    "step": "步骤 {step}",
+    "requestId": "请求 ID <id></id>",
+    "eventData": "事件数据",
+    "emptyOcr": "未记录 OCR 交互",
+    "empty": "没有已记录的事件",
+    "emptyDescription": "使用「摘要」查看运行结果。",
+    "ocrEventsFor": "{step} 的 OCR 事件",
+    "showAll": "显示所有事件",
+    "log": "运行 {run} 的事件",
+    "waiting": "正在等待事件",
+    "waitingDescription": "事件会随着工作流运行而出现。",
+    "list": "工作流事件",
+    "count": "{count, plural, other {# 个已记录的事件}}",
+    "stopFailed": "无法停止工作流运行",
+    "stream": {
+      "reconnecting": "正在重新连接到实时更新…",
+      "invalidEvent": "无法读取一个实时事件。",
+      "unavailable": "实时更新暂时不可用。",
+      "loadFailed": "无法加载已记录的事件。"
+    },
+    "ocr": {
+      "eventData": "事件数据",
+      "screenshotAlt": "发送用于文本识别的 Android 截图",
+      "screenshotCaption": "已提交的截图预览",
+      "request": "OCR 请求",
+      "response": "OCR 响应"
+    }
+  },
+  "runInputs": {
+    "savedSecret": "留空以使用已保存的密钥。",
+    "stale": "工作流输入已更改。请检查当前字段并重新输入值。"
+  },
+  "runSummary": {
+    "title": "运行摘要"
+  },
+  "externalDevice": {
+    "external": "外部",
+    "state": {
+      "disconnected": "已断开",
+      "connecting": "正在连接…",
+      "awaiting_android_approval": "在手机上批准",
+      "awaiting_usb_replug": "重新插入 USB",
+      "awaiting_verification": "验证",
+      "ready": "已连接",
+      "offline": "离线"
+    }
+  },
+  "dataGrid": {
+    "matching": "{count, plural, other {# 个匹配}}",
+    "matchingOf": "共 {total, number} 个中的 {count, number} 个",
+    "clearFilters": "清除筛选",
+    "toggleColumns": "切换列",
+    "visibleColumns": "可见列",
+    "compactRows": "紧凑行",
+    "resizeColumn": "调整{column}列宽",
+    "pixels": "{count, plural, other {# 像素}}",
+    "activeFilters": "活动筛选",
+    "removeFilterValue": "移除 {filter} 筛选，{value}",
+    "removeFilter": "移除 {filter} 筛选",
+    "clearAll": "全部清除",
+    "range": "{first, number}–{last, number} / 共 {total, number} 个",
+    "results": "{count, plural, other {# 个结果}}",
+    "previousPage": "上一页",
+    "nextPage": "下一页",
+    "page": "第 {page, number} 页，共 {count, number} 页",
+    "loadMore": {
+      "showingItems": "已显示 {loaded, number} 个{items}",
+      "showingItemsOf": "已显示 {total, number} 个{items}中的 {loaded, number} 个",
+      "showingRows": "已显示 {loaded, plural, other {# 行}}",
+      "showingRowsOf": "已显示 {total, plural, other {# 行}}中的 {loaded, number} 行",
+      "failed": "无法加载更多。",
+      "retry": "重试",
+      "loading": "加载中…",
+      "action": "加载更多"
+    },
+    "empty": {
+      "clearSearch": "清除搜索",
+      "clearFilters": "清除筛选",
+      "resetView": "重置视图",
+      "noResultsTitle": "没有匹配的结果",
+      "noResultsDescription": "尝试其他搜索或调整筛选条件。",
+      "title": "还没有条目",
+      "description": "有可用的条目时，它们会显示在这里。"
+    },
+    "rowActions": "行操作",
+    "openRowActions": "打开行操作",
+    "filters": "筛选",
+    "filtersCount": "{label}（{count, number}）",
+    "filtersApply": "筛选在更改时立即生效。",
+    "resetFilters": "重置筛选",
+    "done": "完成",
+    "scroll": {
+      "first": "前几行",
+      "previous": "上一批行",
+      "next": "下一批行",
+      "last": "后几行",
+      "navigation": "{label} 行导航",
+      "range": "第 {first, number}–{last, number} 行，共 {total, number} 行"
+    },
+    "containsText": "包含文本",
+    "updating": "正在更新结果…",
+    "noTime": "未记录时间",
+    "copyId": "复制 ID",
+    "selected": "已选择 {count, number} 个",
+    "selectPage": "选择当前页",
+    "selectRow": "选择行",
+    "selectAllMatching": "选择所有匹配的行",
+    "selectionActions": "选择操作",
+    "clearSelection": "清除选择",
+    "selectIdle": "选择行以进行批量操作",
+    "selectAll": "全选",
+    "select": "选择",
+    "moreTags": "还有 {count, number} 个：{tags}",
+    "moreCount": "+{count, number}",
+    "scopes": {
+      "activeRuns": "活动运行",
+      "aiProviders": "AI 提供商",
+      "apkLibrary": "APK 库",
+      "apkReview": "APK 审核",
+      "assignedGroups": "已分配的组",
+      "auditLog": "审计日志",
+      "containers": "容器",
+      "deviceActivity": "设备活动",
+      "deviceRunHistory": "设备运行历史",
+      "devices": "设备",
+      "folder": "此文件夹",
+      "gateways": "网关",
+      "groups": "组",
+      "images": "镜像",
+      "models": "模型",
+      "networks": "网络",
+      "permissions": "权限",
+      "policies": "策略",
+      "previewResources": "预览资源",
+      "relatedContainers": "相关容器",
+      "rememberedDevices": "已记住的设备",
+      "resources": "资源",
+      "runHistory": "运行历史",
+      "scheduledTasks": "计划任务",
+      "schedules": "计划",
+      "services": "服务",
+      "sessions": "会话",
+      "users": "用户",
+      "volumes": "卷",
+      "webhooks": "Webhook",
+      "workflows": "工作流"
+    }
+  }
+}

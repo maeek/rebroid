@@ -1,0 +1,414 @@
+{
+  "inventory": {
+    "scope": {
+      "label": "Docker 清单范围",
+      "managed": "Rebroid 管理的",
+      "all": "全部 Docker 资源"
+    },
+    "empty": {
+      "showAll": "显示全部 Docker 资源",
+      "images": {
+        "managedTitle": "没有由 Rebroid 管理的镜像",
+        "managedDescription": "此主机上可能还有其它 Docker 镜像。",
+        "allTitle": "没有 Docker 镜像",
+        "allDescription": "Docker 报告此主机上没有镜像。"
+      },
+      "networks": {
+        "managedTitle": "没有由 Rebroid 管理的网络",
+        "managedDescription": "此主机上可能还有其它 Docker 网络。",
+        "allTitle": "没有 Docker 网络",
+        "allDescription": "Docker 报告此主机上没有网络。"
+      },
+      "containers": {
+        "managedTitle": "没有由 Rebroid 管理的容器",
+        "managedDescription": "此主机上可能还有其它 Docker 容器。",
+        "allTitle": "没有 Docker 容器",
+        "allDescription": "Docker 报告此主机上没有容器。"
+      },
+      "volumes": {
+        "managedTitle": "没有由 Rebroid 管理的卷",
+        "managedDescription": "此主机上可能还有其它 Docker 卷。",
+        "allTitle": "没有 Docker 卷",
+        "allDescription": "Docker 报告此主机上没有卷。"
+      }
+    },
+    "search": {
+      "images": "搜索镜像",
+      "networks": "搜索网络",
+      "containers": "搜索容器",
+      "volumes": "搜索卷"
+    },
+    "gridLabel": {
+      "images": "Docker 镜像",
+      "networks": "Docker 网络",
+      "containers": "Docker 容器",
+      "volumes": "Docker 卷"
+    },
+    "flags": {
+      "managed": "已管理",
+      "internal": "内部",
+      "orphaned": "已孤立"
+    },
+    "removeSelected": "移除所选",
+    "removeSelectedCount": "移除所选（{count, number}）",
+    "details": "详情",
+    "removing": "正在移除…",
+    "none": "无",
+    "openApplication": "打开应用"
+  },
+  "remove": {
+    "image": {
+      "titleOne": "移除「{name}」？",
+      "titleMany": "移除 {count, plural, other {# 个镜像}}？",
+      "confirmOne": "移除镜像",
+      "confirmMany": "移除镜像",
+      "done": "镜像已移除",
+      "failed": "无法移除镜像",
+      "bulkDone": "已移除所选镜像",
+      "bulkFailed": "部分镜像无法移除"
+    },
+    "network": {
+      "titleOne": "移除「{name}」？",
+      "titleMany": "移除 {count, plural, other {# 个网络}}？",
+      "confirmOne": "移除网络",
+      "confirmMany": "移除网络",
+      "done": "网络已移除",
+      "failed": "无法移除网络",
+      "bulkDone": "已移除所选网络",
+      "bulkFailed": "部分网络无法移除"
+    },
+    "volume": {
+      "titleOne": "移除「{name}」？",
+      "titleMany": "移除 {count, plural, other {# 个卷}}？",
+      "confirmOne": "移除卷",
+      "confirmMany": "移除卷",
+      "done": "卷已移除",
+      "failed": "无法移除卷",
+      "bulkDone": "已移除所选卷",
+      "bulkFailed": "部分卷无法移除"
+    }
+  },
+  "filters": {
+    "containers": {
+      "title": "筛选容器",
+      "description": "按生命周期和资源关系缩小 Docker 清单范围。",
+      "state": "状态",
+      "anyState": "任意状态",
+      "application": "应用",
+      "anyApplication": "任意应用",
+      "image": "镜像",
+      "anyImage": "任意镜像",
+      "network": "网络",
+      "anyNetwork": "任意网络"
+    },
+    "images": {
+      "title": "筛选镜像",
+      "description": "按归属、使用情况和 Android 运行时兼容性查找镜像。",
+      "usage": "使用情况",
+      "anyUsage": "任意使用情况",
+      "inUse": "使用中",
+      "unused": "未使用",
+      "unknownUsage": "未知",
+      "runtimeKind": "运行时类型",
+      "runtimeChip": "运行时",
+      "anyRuntime": "任意运行时",
+      "generic": "通用",
+      "androidVersion": "Android 版本",
+      "androidChip": "Android",
+      "anyVersion": "任意版本",
+      "architecture": "架构",
+      "anyArchitecture": "任意架构",
+      "googleServices": "Google 服务",
+      "anyMode": "任意模式",
+      "noGoogleServices": "无"
+    },
+    "networks": {
+      "title": "筛选网络",
+      "description": "按 Docker 属性和关联资源缩小网络范围。",
+      "driver": "驱动",
+      "anyDriver": "任意驱动",
+      "dockerScope": "Docker 范围",
+      "scopeChip": "范围",
+      "anyScope": "任意范围",
+      "characteristic": "特性",
+      "anyCharacteristic": "任意特性",
+      "internal": "内部",
+      "attachable": "可附加",
+      "ingress": "入口",
+      "containers": "容器",
+      "anyAttachment": "任意附加状态",
+      "attached": "有容器",
+      "unattached": "无容器"
+    },
+    "volumes": {
+      "title": "筛选卷",
+      "description": "按驱动、设备和挂载它们的容器缩小卷范围。",
+      "device": "设备",
+      "anyDevice": "任意设备",
+      "deviceStatus": "设备状态",
+      "anyStatus": "任意状态",
+      "removed": "已移除",
+      "driver": "驱动",
+      "anyDriver": "任意驱动",
+      "containers": "容器",
+      "anyMountState": "任意挂载状态",
+      "attached": "已挂载",
+      "unattached": "未挂载"
+    }
+  },
+  "containers": {
+    "state": "{state, select, created {已创建} running {运行中} paused {已暂停} restarting {重启中} removing {移除中} exited {已退出} dead {已死亡} other {{state}}}",
+    "columns": {
+      "container": "容器",
+      "state": "状态",
+      "image": "镜像",
+      "application": "应用",
+      "networks": "网络"
+    },
+    "copyId": "复制容器 ID",
+    "unmanaged": "未管理",
+    "orphanedNotice": "{count, plural, other {# 个 Rebroid 管理的容器已不再有对应的应用记录。}}",
+    "selectOrphaned": "选择可见的孤立项",
+    "startSelected": "启动所选",
+    "startSelectedCount": "启动所选（{count, number}）",
+    "stopSelected": "停止所选",
+    "stopSelectedCount": "停止所选（{count, number}）",
+    "startContainer": "启动容器",
+    "stopContainer": "停止容器",
+    "logs": "日志",
+    "startFromDevice": "从设备启动",
+    "confirm": {
+      "stopTitle": "停止「{name}」？",
+      "removeTitle": "移除「{name}」？",
+      "stopDescription": "Docker 容器将停止，之后仍可再次启动。",
+      "removeDescription": "永久删除该 Docker 容器及其可写数据。持久卷会保留。",
+      "stopConfirm": "停止容器",
+      "removeConfirm": "移除容器",
+      "stopping": "正在停止…",
+      "bulkStopTitle": "停止 {count, plural, other {# 个容器}}？",
+      "bulkRemoveTitle": "移除 {count, plural, other {# 个容器}}？",
+      "bulkStopDescription": "停止所选范围内所有运行中的容器。",
+      "bulkRemoveDescription": "永久删除所选范围内符合条件的容器及其可写数据。持久卷会保留。",
+      "bulkStopConfirm": "停止容器",
+      "bulkRemoveConfirm": "移除容器"
+    },
+    "toast": {
+      "started": "容器已启动",
+      "stopped": "容器已停止",
+      "removed": "容器已移除",
+      "startFailed": "无法启动容器",
+      "stopFailed": "无法停止容器",
+      "removeFailed": "无法移除容器",
+      "bulkStarted": "已启动所选容器",
+      "bulkStartFailed": "部分容器无法启动",
+      "bulkStopped": "已停止所选容器",
+      "bulkStopFailed": "部分容器无法停止",
+      "bulkRemoved": "已移除所选容器",
+      "bulkRemoveFailed": "部分容器无法移除"
+    }
+  },
+  "images": {
+    "columns": {
+      "image": "镜像",
+      "size": "大小",
+      "created": "创建时间",
+      "usedBy": "使用者",
+      "id": "ID"
+    },
+    "copyId": "复制镜像 ID",
+    "notInUse": "未使用",
+    "containerCount": "{count, plural, =0 {没有容器} other {容器：#}}",
+    "containerCountUnknown": "容器：未知",
+    "buildImage": "构建镜像",
+    "removeDescription": "从 Docker 中永久移除镜像数据。被容器使用的镜像可能需要额外清理。",
+    "removeDescriptionWithDevices": "从 Docker 中永久移除镜像数据。被容器使用的镜像可能需要额外清理。配置为运行这些镜像的设备必须重新拉取镜像后才能启动。",
+    "badges": {
+      "generic": "通用",
+      "android": "Android {version}",
+      "spoofing": {
+        "not_applicable": "伪装不适用",
+        "external_required": "需要伪装",
+        "present_unverified": "伪装未验证",
+        "verified": "伪装已验证"
+      }
+    },
+    "usageDevices": "{count, plural, other {# 台设备}}",
+    "usageContainers": "{count, plural, other {# 个容器}}",
+    "usageContainersUnknown": "容器未知"
+  },
+  "imagePull": {
+    "title": "拉取镜像",
+    "description": "不带标签或摘要的镜像名使用 latest。",
+    "registry": "镜像仓库",
+    "dockerHub": "Docker Hub（匿名）",
+    "customRegistry": "其它镜像仓库（匿名）",
+    "image": "镜像",
+    "dockerHubPlaceholder": "redroid/redroid:latest",
+    "customPlaceholder": "ghcr.io/owner/image:tag",
+    "submit": "拉取镜像",
+    "pulled": "镜像已拉取",
+    "submitting": "正在提交拉取请求…",
+    "phase": {
+      "queued": "等待 Docker…",
+      "contacting-registry": "正在连接镜像仓库…",
+      "transferring-layers": "正在下载并解压层…",
+      "registering": "正在本地注册镜像…",
+      "pulled": "镜像已拉取",
+      "failed": "镜像拉取失败"
+    },
+    "failedTitle": "无法拉取镜像",
+    "failedMessage": "请检查镜像引用和镜像仓库访问权限，然后重试。",
+    "unconfirmedTitle": "无法确认镜像拉取结果",
+    "unconfirmedMessage": "重试前请刷新镜像列表。拉取可能仍在进行中。",
+    "requestId": "请求 ID {id}",
+    "stale": "无法刷新进度。正在重试…"
+  },
+  "networks": {
+    "columns": {
+      "network": "网络",
+      "driver": "驱动",
+      "scope": "范围",
+      "subnet": "子网",
+      "gateway": "网关",
+      "containers": "容器"
+    },
+    "copyId": "复制网络 ID",
+    "removeDescription": "从 Docker 中永久移除这些网络设置。Docker 要求你先分离所有容器。"
+  },
+  "volumes": {
+    "columns": {
+      "volume": "卷",
+      "device": "设备",
+      "size": "大小",
+      "mountedBy": "挂载者",
+      "driver": "驱动",
+      "created": "创建时间"
+    },
+    "untracked": "未跟踪",
+    "profile": "配置 {name}",
+    "defaultProfile": "默认配置",
+    "removedDevice": "已移除的设备",
+    "dataKeptFrom": "设备 {id} 被移除后保留的数据。",
+    "profileDataKept": "{profile} · 数据已保留",
+    "openDevice": "打开设备",
+    "size": {
+      "measured": "已测量",
+      "updating": "更新中 ·",
+      "notMeasured": "未测量",
+      "measuring": "正在测量…",
+      "couldNotMeasure": "无法测量",
+      "couldNotMeasureAgain": "再次测量失败",
+      "unavailable": "不可用",
+      "updatingHint": "Rebroid 正在重新测量此卷。",
+      "pendingHint": "Rebroid 正在测量此卷。",
+      "unavailableHint": "没有辅助镜像，Rebroid 无法测量大小。请查看上方的提示。",
+      "notMeasuredHint": "Rebroid 只在你要求时才测量大小，因为它会读取每个文件。请选择「测量大小」，或在维护任务中计划「测量 Docker 卷大小」。",
+      "failedHint": "{reason} 打开该卷查看详情。",
+      "failedReasonFallback": "大小辅助程序无法读取此卷。"
+    },
+    "blocker": {
+      "deviceData": "它保存着现有设备的数据。请改为移除该设备或其配置。",
+      "mounted": "{count, plural, other {# 个容器挂载了它。}}请先移除它们。"
+    },
+    "measure": {
+      "measuring": "正在测量 {count, plural, other {# 个卷}}",
+      "partialFailure": "正在测量 {count, plural, other {# 个卷}}，但无法将其余卷加入队列",
+      "failed": "无法测量大小",
+      "nothingTitle": "没有可测量的内容",
+      "nothingDescription": "这些卷已不存在。",
+      "queuedDescription": "每批完成后，大小会在此处填入。你可以离开此页面。",
+      "stopped": "已停止测量",
+      "stoppedDescription": "已测量的卷会保留新的大小。",
+      "nothingToStop": "没有可停止的内容",
+      "nothingToStopDescription": "测量已经完成。",
+      "stopFailed": "无法停止测量",
+      "noticeTitle": "正在测量卷大小",
+      "progressLabel": "卷大小测量",
+      "starting": "正在开始测量…",
+      "left": "还剩 {count, plural, other {# 个卷}}。每批完成后会填入大小，你可以离开此页面。",
+      "unmeasuredTitle": "{count, plural, other {# 个卷尚未测量}}",
+      "unmeasuredDescription": "测量会读取卷中的每个文件，因此 Rebroid 只在你要求时才执行。立即测量大小，或在<link>维护任务</link>中计划<strong>测量 Docker 卷大小</strong>。",
+      "measureUnmeasured": "{count, plural, other {测量这 # 个}}",
+      "unavailableTitle": "卷大小不可用",
+      "unavailableDescription": "大小由辅助容器测量，而此编排器没有对应的镜像。请在容器中运行编排器，或将 BACKUP_HELPER_IMAGE 设置为带有 du 的镜像并重启。",
+      "measureSelected": "测量所选",
+      "measureSelectedCount": "测量所选（{count, number}）",
+      "measureSizes": "测量大小",
+      "measureSize": "测量大小",
+      "inProgressHint": "正在测量大小",
+      "measureShownHint": "测量此处显示的卷"
+    },
+    "orphans": {
+      "title": "{count, plural, other {# 个卷属于已移除的设备}}",
+      "filteredDescription": "它们的数据已保留{hasSize, select, true {（{size}）} other {}}。选择你不需要的并点击<strong>移除所选</strong>，或更改<link>Android 默认值</link>以在移除设备时删除数据。",
+      "description": "它们的数据已保留{hasSize, select, true {（{size}）} other {}}。检查它们以释放空间。",
+      "showAll": "显示全部卷",
+      "showOnly": "仅显示这些"
+    },
+    "removeBlocked": "所选卷正在使用中，或保存着现有设备的数据",
+    "removeDescription": "{count, plural, other {其数据会被删除}}，从 Docker 中删除且无法恢复，除非从备份恢复。{kept, plural, =0 {} other { # 个所选卷正在使用中或保存着现有设备的数据，将被保留。}}"
+  },
+  "overview": {
+    "title": "概览",
+    "refreshHint": "刷新概览以重试。",
+    "status": {
+      "unavailable": "状态不可用 · 刷新概览以重试",
+      "loading": "正在加载状态",
+      "needAttention": "{count, plural, other {# 台设备需要关注}}",
+      "alerts": "{count, plural, other {# 条提醒}}",
+      "allClear": "一切正常",
+      "inProgress": "{count} 项进行中",
+      "running": "{running} / {count, plural, other {# 台虚拟设备}}运行中",
+      "runningNow": "{count, plural, =0 {没有运行中的设备} other {# 台正在运行}}",
+      "couldNotRefresh": "无法刷新",
+      "updated": "更新于 <stamp>{time}</stamp>"
+    },
+    "capacity": {
+      "title": "容量",
+      "diagnostics": "诊断",
+      "unavailable": "容量不可用",
+      "loadHint": "刷新概览以加载容量。",
+      "refreshFailed": "无法刷新容量",
+      "showingLast": "显示的是最近一次采集的数值。刷新概览以重试。",
+      "loadError": "无法加载编排器资源。",
+      "samplingNote": "容器统计信息按需刷新，可能会复用最近的采样。",
+      "noneRunning": "没有运行中的受管理容器。",
+      "cpu": "CPU",
+      "cores": "{count, plural, other {# 核}}",
+      "memory": "内存",
+      "ofMemory": "共 {size}",
+      "runningContainers": "运行中的容器",
+      "lastSample": "上次采样：{time}"
+    },
+    "runs": {
+      "title": "工作流运行",
+      "history": "运行历史",
+      "loading": "正在加载工作流运行",
+      "unavailable": "工作流运行不可用",
+      "active": "{count, plural, other {# 个运行进行中}}",
+      "none": "没有排队中或运行中的工作流。"
+    },
+    "recent": {
+      "title": "最近的设备",
+      "allDevices": "全部设备",
+      "galleryLabel": "最近打开的设备",
+      "loading": "正在加载最近打开的设备",
+      "loadFailed": "无法加载最近打开的设备。刷新概览以重试。",
+      "empty": "打开虚拟设备或外部设备后，就可以在这里找到它。",
+      "refreshFailedTitle": "无法刷新最近打开的设备",
+      "refreshFailedDescription": "显示的是上次加载的设备。刷新概览以重试。"
+    },
+    "activity": {
+      "title": "最近活动",
+      "auditLog": "审计日志",
+      "loading": "正在加载最近活动",
+      "unavailable": "最近活动不可用",
+      "empty": "设备、工作流和设置的更改会显示在这里。",
+      "refreshFailedTitle": "无法刷新最近活动",
+      "refreshFailedDescription": "显示的是上次加载的事件。",
+      "today": "今天",
+      "yesterday": "昨天",
+      "actor": "{failed, select, true {失败 · 由 {actor}} other {由 {actor}}}"
+    }
+  }
+}

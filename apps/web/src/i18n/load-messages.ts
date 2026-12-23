@@ -1,5 +1,6 @@
 import * as en from './messages/en'
 import * as pl from './messages/pl'
+import * as zh from './messages/zh'
 import { pseudoLocalize } from './pseudo-locale'
 import type { Locale } from './locales'
 
@@ -7,7 +8,7 @@ export type Messages = typeof en
 
 type MessageTree = { [key: string]: string | MessageTree }
 
-const catalogs: Record<Locale, MessageTree> = { en, pl }
+const catalogs: Record<Locale, MessageTree> = { en, pl, zh }
 
 const reportedMissing = new Set<string>()
 

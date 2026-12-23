@@ -1,0 +1,369 @@
+{
+  "section": "管理",
+  "saving": "保存中…",
+  "save": "保存",
+  "runtime": {
+    "title": "Android 默认值",
+    "description": "适用于所有未覆盖这些设置的 Android 应用。观看端和列表设置在<link>观看端默认值</link>中。",
+    "formLabel": "运行时默认值",
+    "image": {
+      "title": "运行时镜像",
+      "description": "新建和重启的应用使用的 ReDroid 镜像。",
+      "defaultImage": "默认镜像",
+      "defaultImageDescription": "应用没有覆盖镜像时使用。选择本地镜像或输入镜像引用。",
+      "registry": "镜像仓库",
+      "registryDescription": "可选。为不含仓库主机的镜像名称添加前缀，例如 <code>registry.local:5000</code>。",
+      "registryPlaceholder": "无（Docker Hub）"
+    },
+    "rendering": {
+      "title": "渲染",
+      "description": "ReDroid 如何绘制 Android 应用。运行中的应用在重启前保持原模式。",
+      "mode": "渲染模式",
+      "modeDescription": "软件模式在任何环境中都可用。主机 GPU 更快，但需要<link>主机设置</link>。",
+      "software": "软件",
+      "host": "主机 GPU",
+      "device": "GPU 渲染设备",
+      "deviceDescription": "运行 Docker 的 Linux 主机上的 DRM 渲染节点。",
+      "allMatch": "{count, plural, other {全部 # 个运行时均匹配}}",
+      "needRestart": "{count, plural, other {# 个运行时需要重启}}",
+      "notRecorded": "{count, plural, other {# 个运行时未记录}}",
+      "unverified": "硬件渲染尚未验证。",
+      "applyHint": "停止并启动应用以应用已保存的模式。持久化配置会被保留。",
+      "renderDeviceError": "请输入 DRM 渲染设备，例如 /dev/dri/renderD128。"
+    },
+    "lifecycle": {
+      "title": "生命周期",
+      "description": "空闲应用何时停止，以及停止时移除哪些内容。",
+      "keepRunning": "保持设备运行",
+      "keepRunningDescription": "空闲应用会保持运行，直到有人将其停止。应用可以覆盖此设置。",
+      "stopAfter": "空闲应用在此时间后停止",
+      "stopAfterKeepRunning": "关闭「保持设备运行」后才能设置超时时间。",
+      "stopAfterDescription": "应用可以覆盖此设置。",
+      "minutes": "分钟",
+      "cleanupOnStop": "应用停止时释放 Docker 资源",
+      "cleanupOnStopDescription": "手动停止或空闲超时后，移除应用的容器、网络和临时卷。持久化配置会被保留。"
+    },
+    "uploads": {
+      "title": "上传",
+      "description": "添加到平台的 APK 的限制。",
+      "maxApkSize": "最大 APK 大小",
+      "maxApkSizeDescription": "适用于所有 APK 上传。"
+    },
+    "dockerCleanup": {
+      "title": "Docker 清理",
+      "description": "在 Docker 主机上自动运行的清理工作。",
+      "itemTitle": "镜像、容器、网络和卷",
+      "itemDescription": "立即运行清理，或在维护任务中按计划运行。",
+      "open": "打开维护任务"
+    },
+    "danger": {
+      "title": "危险区域",
+      "description": "会删除数据的设置和操作。",
+      "removeData": "移除应用时删除应用数据",
+      "removeDataDescription": "持久化存储和已存储的 APK 会被永久删除。关闭则保留它们。",
+      "restoreTitle": "还原运行时默认值",
+      "restoreDescription": "放弃未保存的编辑，并立即还原本页的以及可选服务连接的值。上方的应用数据设置会被保留。",
+      "restore": "还原默认值…"
+    },
+    "saveFailed": "无法保存设置",
+    "restored": "运行时默认值已还原",
+    "restoreFailed": "无法还原默认值",
+    "refreshFailedTitle": "无法刷新运行时默认值",
+    "refreshFailedDescription": "你的草稿已保留。运行时服务有响应后，设置和维护功能将可用。",
+    "renderingConfirm": {
+      "title": "保存 Android 渲染更改？",
+      "description": "停止并启动受影响的 Redroid 应用以应用新设置。替换容器可能会清除临时数据。持久化配置会被保留。",
+      "detailsLabel": "ADB 恢复步骤",
+      "details": "如果应用启动后无法连接 ADB，请在 管理 → 投屏 中使用「重启显示服务」，然后重试该应用。重启显示服务会中断进行中的显示会话。",
+      "confirm": "保存渲染更改"
+    },
+    "restoreConfirm": {
+      "title": "还原运行时默认值？",
+      "description": "替换未保存的编辑，并立即还原新应用的默认值、停止时清理、APK 上传和服务连接。现有的应用定义和应用数据删除策略会被保留。",
+      "confirm": "还原默认值",
+      "pending": "还原中…"
+    },
+    "unavailable": {
+      "title": "运行时默认值不可用",
+      "description": "无法加载运行时设置。请检查编排器和 Docker 是否可用，然后重试。",
+      "back": "前往概览"
+    }
+  },
+  "ai": {
+    "title": "AI",
+    "description": "管理模型提供商和 AI 辅助自动化。",
+    "unavailableDescription": "配置 AI 自动化步骤使用的 OpenAI、Ollama 和 OpenAI 兼容提供商。",
+    "providerTitle": "AI 提供商",
+    "providerDescription": "管理提供商的模型和连接设置。",
+    "addProvider": "添加提供商",
+    "suggestions": {
+      "sectionTitle": "辅助",
+      "label": "上下文建议",
+      "description": "在应用会话中生成提示建议。更改会立即保存。",
+      "saveFailed": "无法保存 AI 设置"
+    },
+    "create": {
+      "incomplete": "请为 OpenAI 输入提供商 ID、Base URL 和 API 密钥。",
+      "created": "AI 提供商已创建"
+    },
+    "bulk": {
+      "enabled": "已启用提供商",
+      "disabled": "已禁用提供商",
+      "updateFailed": "无法更新所有提供商",
+      "deletedOne": "AI 提供商已删除",
+      "deletedMany": "AI 提供商已删除",
+      "deleteFailedOne": "无法删除 AI 提供商",
+      "deleteFailedMany": "无法删除所有 AI 提供商"
+    },
+    "deleteConfirm": {
+      "titleOne": "删除「{name}」？",
+      "titleMany": "{count, plural, other {删除 # 个 AI 提供商？}}",
+      "description": "Rebroid 会删除该提供商的设置和模型分配。依赖它的自动化在配置其他提供商之前可能停止工作。",
+      "confirmOne": "删除提供商",
+      "confirmMany": "删除提供商",
+      "pending": "删除中…"
+    },
+    "billing": {
+      "rejected": "OpenAI 于 <time>{date}</time> 拒绝了一次模型请求。"
+    },
+    "providers": {
+      "title": "提供商",
+      "description": "管理每个提供商的连接、已注册模型和默认值。",
+      "search": "搜索 AI 提供商",
+      "gridLabel": "AI 提供商",
+      "emptyTitle": "未配置提供商",
+      "emptyDescription": "添加提供商以连接你的模型。",
+      "columns": {
+        "provider": "提供商",
+        "connection": "连接",
+        "models": "模型",
+        "status": "状态",
+        "health": "健康状况"
+      },
+      "configured": "{count, plural, other {已配置 # 个}}",
+      "enabledCount": "{count, plural, other {已启用 # 个}}",
+      "enableSelected": "启用所选",
+      "disableSelected": "禁用所选",
+      "deleteSelected": "删除所选",
+      "enableSelectedCount": "启用所选（{count, number}）",
+      "disableSelectedCount": "禁用所选（{count, number}）",
+      "deleteSelectedCount": "删除所选（{count, number}）",
+      "edit": "编辑",
+      "delete": "删除"
+    },
+    "status": {
+      "enabled": "已启用",
+      "disabled": "已禁用"
+    },
+    "health": {
+      "checking": "正在检查所选提供商/模型…",
+      "notChecked": "尚未检查健康状况。",
+      "checkFailed": "无法检查提供商。请重试。",
+      "check": "检查 AI 提供商健康状况",
+      "checkConnection": "检查连接",
+      "checkPending": "检查中…"
+    },
+    "editor": {
+      "available": "可用于自动化",
+      "disabled": "已禁用于自动化"
+    },
+    "connection": {
+      "title": "连接",
+      "description": "连接到托管 API 或本地模型服务器。",
+      "enabled": "可用于自动化",
+      "enabledDescription": "启用的模型在其用途匹配时会出现在自动化中。",
+      "provider": "提供商",
+      "kinds": {
+        "openai": "OpenAI",
+        "ollama": "Ollama",
+        "openaiCompatible": "OpenAI 兼容服务器"
+      },
+      "apiKey": "API 密钥",
+      "apiKeySaved": "替换已掩码的值以更改已保存的密钥。",
+      "apiKeyOpenAi": "使用将运行你的工作流的项目中的 OpenAI API 密钥。",
+      "apiKeyOptional": "可选。如果你的服务器需要密钥，请输入。",
+      "baseUrl": "Base URL",
+      "baseUrlDescription": "使用编排器可访问的地址。兼容服务器的地址通常以 /v1 结尾。",
+      "advanced": "高级连接设置",
+      "displayName": "显示名称",
+      "providerId": "提供商 ID",
+      "providerIdEdit": "现有工作流使用此 ID。",
+      "providerIdCreate": "工作流使用的固定标识符。",
+      "protocol": "传输协议",
+      "protocols": {
+        "openaiChatCompletions": "OpenAI Chat Completions",
+        "ollamaNativeChat": "Ollama 原生对话"
+      },
+      "flavor": "服务器类型",
+      "flavors": {
+        "auto": "自动检测"
+      },
+      "change": "更改",
+      "done": "完成",
+      "apiKeySet": "API 密钥已保存",
+      "changeAdvanced": "更改高级连接设置",
+      "hideAdvanced": "隐藏高级连接设置",
+      "endpoint": "端点",
+      "changeEndpoint": "更改端点",
+      "hideEndpoint": "隐藏端点"
+    },
+    "dialog": {
+      "title": "添加 AI 提供商",
+      "description": "连接提供商以起草工作流并在自动化中使用 AI。",
+      "starterModel": "添加 GPT-5.6 Luna",
+      "starterModelDescription": "使用 Luna 起草工作流。关闭此项可在连接后选择其他模型。",
+      "chooseLater": "连接服务器后再选择模型。",
+      "connectFailed": "无法连接提供商",
+      "connecting": "连接中…",
+      "connectOpenAi": "连接 OpenAI",
+      "connect": "连接提供商"
+    },
+    "purposes": {
+      "legend": "将此模型用于",
+      "hint": "分配模型支持的用途。这些分配不会增加模型能力。",
+      "none": "未分配用途",
+      "controller": {
+        "label": "设备控制",
+        "description": "在 Android 设备上选择并执行操作。"
+      },
+      "planner": {
+        "label": "规划",
+        "description": "规划自动化步骤。也可用于设备控制。"
+      },
+      "vision": {
+        "label": "屏幕理解",
+        "description": "为自动化解读屏幕截图。"
+      }
+    },
+    "defaults": {
+      "title": "按用途划分的默认值",
+      "description": "当自动化未选择特定模型时，在此提供商内使用。保存以应用更改。",
+      "loading": "加载模型中…",
+      "none": "未分配已启用的模型"
+    },
+    "models": {
+      "title": "模型",
+      "description": "选择一个模型以编辑其名称或用途。",
+      "add": "添加模型",
+      "saveFirst": "添加模型或检查健康状况前，请先保存或放弃更改。",
+      "checkingDownloads": "正在检查模型下载…",
+      "downloadsFailed": "无法检查进行中的下载",
+      "downloads": "模型下载",
+      "search": "搜索模型或用途",
+      "gridLabel": "提供商模型",
+      "emptyTitle": "未添加模型",
+      "emptyDescription": "从该提供商添加模型，使其可用于自动化。",
+      "columns": {
+        "model": "模型",
+        "purposes": "用于",
+        "enabled": "已启用",
+        "health": "健康状况"
+      },
+      "enable": "启用 {name}",
+      "disable": "禁用 {name}",
+      "enableSelected": "启用所选",
+      "disableSelected": "禁用所选",
+      "removeSelected": "移除所选",
+      "enableSelectedCount": "启用所选（{count, number}）",
+      "disableSelectedCount": "禁用所选（{count, number}）",
+      "removeSelectedCount": "移除所选（{count, number}）",
+      "edit": "编辑模型",
+      "retryDownload": "重试下载",
+      "download": "下载或更新模型",
+      "remove": "从提供商移除"
+    },
+    "addModel": {
+      "title": "添加模型",
+      "descriptionOpenAi": "从你的 OpenAI 项目中选择模型。添加后会立即保存。",
+      "description": "向此提供商注册模型。添加后会立即保存。",
+      "sources": {
+        "manual": "输入模型 ID",
+        "download": "使用 Ollama 下载"
+      },
+      "available": "可用模型",
+      "loadingAvailable": "加载可用模型中…",
+      "refresh": "刷新可用模型",
+      "noneFound": "未找到未配置的模型。",
+      "modelId": "模型 ID",
+      "duplicate": "此模型已配置。",
+      "modelIdDownload": "Ollama 模型的确切名称和标签。下载在后台进行。",
+      "modelIdManual": "使用提供商接受的确切标识符。这不会下载模型。",
+      "modelIdPlaceholder": "模型 ID，包括标签",
+      "displayName": "显示名称",
+      "displayNameDescription": "可选。在模型选择器中显示的名称。",
+      "displayNameOptional": "显示名称（可选）",
+      "downloadNotice": "Ollama 会添加此模型用于规划和设备控制。下载进度会显示在模型列表中。",
+      "startingDownload": "开始下载…",
+      "adding": "添加模型中…",
+      "downloadAndAdd": "下载并添加",
+      "submit": "添加模型",
+      "chooseDescription": "选择提供商报告的模型。接下来可以设置其名称和用途。",
+      "search": "搜索模型",
+      "listFailed": "无法列出可用模型",
+      "noMatches": "没有匹配搜索的模型。",
+      "notListed": "未列出？",
+      "vision": "视觉",
+      "continue": "继续",
+      "back": "返回"
+    },
+    "download": {
+      "queued": "排队中",
+      "downloading": "下载中",
+      "downloaded": "已下载",
+      "failed": "失败",
+      "progress": "{model} 的下载进度"
+    },
+    "modelSettings": {
+      "title": "模型设置",
+      "description": "选择 Rebroid 如何使用此模型。保存提供商时更改生效。",
+      "displayName": "显示名称",
+      "customInstructions": "自定义指令",
+      "advanced": "高级生成设置",
+      "advancedDescription": "使用你的服务器支持的覆盖项。",
+      "systemPrompt": "系统提示词",
+      "systemPromptDescription": "可选。此模型起草或运行自动化时使用的指令。",
+      "thinkingMode": "思考模式",
+      "thinkingModeOllama": "选择模型在回答前是否思考。",
+      "thinkingModeCompatible": "在兼容服务器上限制或禁用推理。",
+      "thinkingModes": {
+        "disabled": "已禁用",
+        "enabled": "已启用",
+        "bounded": "限定上限",
+        "providerDefault": "提供商默认"
+      },
+      "reasoningBudget": "推理预算",
+      "reasoningBudgetDescription": "选择限定上限模式时，隐藏推理令牌的最大数量。",
+      "temperature": "温度",
+      "temperatureDescription": "采样随机性，范围 0 到 2。",
+      "topP": "Top P",
+      "topPDescription": "核采样值，范围 0 到 1。",
+      "topK": "Top K",
+      "topKDescription": "Ollama top-k 采样限制。",
+      "contextLength": "上下文长度",
+      "contextLengthDescription": "Ollama num_ctx 选项。",
+      "repeatPenalty": "重复惩罚",
+      "repeatPenaltyDescription": "Ollama repeat_penalty 选项。",
+      "seed": "种子",
+      "seedDescription": "可选。确定性种子。",
+      "keepAlive": "保持活跃",
+      "keepAliveDescription": "Ollama keep_alive 值，例如 5m、1h 或 -1。",
+      "done": "完成"
+    },
+    "toasts": {
+      "modelIdRequired": "必须填写模型 ID",
+      "selectModel": "添加前请选择或输入模型。",
+      "enterOllamaModel": "输入要下载的 Ollama 模型名称。",
+      "modelExists": "模型已存在",
+      "modelAdded": "AI 模型已添加",
+      "addFailed": "无法添加 AI 模型",
+      "modelDownloaded": "AI 模型已下载",
+      "downloadFailed": "无法下载 AI 模型",
+      "downloadStarted": "AI 模型下载已开始",
+      "listFailed": "无法列出提供商模型。",
+      "saveFirst": "下载模型前，请先保存或放弃更改。",
+      "incomplete": "提供商信息不完整",
+      "incompleteDescription": "必须填写提供商 ID 和 Base URL。",
+      "saveFailed": "无法保存 AI 提供商"
+    }
+  }
+}

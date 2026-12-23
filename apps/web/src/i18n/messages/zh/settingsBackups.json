@@ -1,0 +1,328 @@
+{
+  "page": {
+    "title": "备份",
+    "section": "管理",
+    "description": "将账户、设备、工作流和设置备份到主机上的文件。要还原备份，请在其行操作中选择「还原」。",
+    "unavailableDescription": "将账户、设备、工作流和设置备份到主机上的文件，并下载。",
+    "upload": "上传",
+    "createBackup": "创建备份",
+    "uploadingTitle": "正在上传 {fileName}",
+    "uploadingDescription": "已发送 {percent, number}%。请保持此页面打开，直到上传完成。",
+    "cancelUpload": "取消上传",
+    "uploadProgress": "上传进度"
+  },
+  "toasts": {
+    "cancelled": "备份已取消",
+    "cancelFailed": "无法取消备份",
+    "deleted": "备份已删除",
+    "deletedMany": "所选备份已删除",
+    "deleteManyFailed": "部分备份无法删除",
+    "uploaded": "备份已上传",
+    "uploadedDescription": "{fileName} 已在列表中。在其行操作中选择「还原」即可还原它。",
+    "uploadFailed": "无法上传备份",
+    "dismissRestoreFailed": "无法关闭还原结果"
+  },
+  "upload": {
+    "failed": "无法上传备份。",
+    "forbidden": "你无法上传备份。请以平台管理员身份重新登录。"
+  },
+  "grid": {
+    "columns": {
+      "backup": "备份",
+      "created": "创建时间",
+      "size": "大小",
+      "version": "版本",
+      "skipped": "已跳过",
+      "skippedDevices": "已跳过的设备"
+    },
+    "download": "下载 {fileName}",
+    "downloadAction": "下载",
+    "new": "新",
+    "newBackup": "新备份",
+    "notReadable": "不是可读取的 Rebroid 备份",
+    "noPassphrase": " · 无口令",
+    "skippedNone": "无",
+    "skippedCount": "{count, plural, other {# 台设备}}",
+    "stoppedDevices": "{count, plural, other {# 台设备已停止直到备份结束}}",
+    "queued": "备份已排队",
+    "creating": "正在创建备份",
+    "progress": "备份进度",
+    "failed": "备份失败",
+    "writeFailed": "无法写入备份。",
+    "noPartialFile": "{reason} 未保留部分文件。",
+    "sizeSoFar": "当前 {size}",
+    "dismissFailed": "关闭失败的备份",
+    "cancelBackup": "取消备份",
+    "dismiss": "关闭",
+    "restore": "还原",
+    "deleteSelectedCount": "删除所选（{count, number}）",
+    "deleteSelected": "删除所选",
+    "delete": "删除",
+    "emptyTitle": "还没有备份",
+    "emptyDescription": "创建一个备份，或上传在其他主机上创建的备份。",
+    "deleteFailed": "无法删除备份。",
+    "deleteTitle": "{count, plural, other {删除这 # 个备份？}}",
+    "deleteConfirm": "{count, plural, other {删除备份}}",
+    "deleting": "删除中…",
+    "deleteOneDescription": "{fileName} 已从备份目录中移除。此操作无法撤销。",
+    "deleteManyDescription": "它们已从备份目录中移除。此操作无法撤销。",
+    "deleteDescription": "该备份已从备份目录中移除。此操作无法撤销。",
+    "percent": "{percent, number}%"
+  },
+  "jobNotice": {
+    "dismiss": "关闭",
+    "notRestarted": "{count, plural, other {# 台设备未重新启动}}",
+    "cancelledNotRestarted": "备份已取消；{devices}",
+    "createdNotRestarted": "备份已创建；{devices}",
+    "failed": "备份失败",
+    "notRestartedList": "{devices}：",
+    "deviceMessage": "<strong>{name}</strong>：{message}"
+  },
+  "restoreResult": {
+    "dismiss": "关闭",
+    "dismissing": "关闭中…",
+    "restoredFrom": "{fileName}，由 Rebroid {version} 创建于 {createdAt}。",
+    "failedRolledBack": "还原失败并已回滚",
+    "failed": "还原失败",
+    "didNotFinish": "还原未完成。",
+    "rolledBackDescription": "{error} Rebroid 已按还原前的状态启动。",
+    "failedDescription": "{error} 请检查编排器日志。",
+    "triedToRestore": "尝试还原 {source}",
+    "restoredWithWarnings": "备份已还原，但有警告",
+    "restored": "备份已还原",
+    "restoredDescription": "已还原 {source}",
+    "restoredKeptDescription": "已还原 {source} 被替换的状态保留在备份目录的 {folder} 中。",
+    "warnings": {
+      "apiTokens": "{count, plural, other {备份中的 # 个 API 令牌重新生效，包括创建后被撤销的令牌。如果不再使用，请撤销它们。}}",
+      "imageRebuild": "{name} 需要重建其运行时镜像（{image}）。",
+      "skippedDevice": "{name} 不在备份中：{message}",
+      "reattach": "{name} 必须重新附加。",
+      "untrackedVolume": "Rebroid 不再跟踪卷 {volume}。它被留在原处。",
+      "noRollback": "设备数据已被替换且没有副本，因此无法回滚。"
+    },
+    "egressRoute": {
+      "before": "{name} 将继续使用出口网关 {gateway}，在容器 {container} 于本主机上运行之前无法访问互联网。",
+      "after": "{name} 使用出口网关 {gateway}，在容器 {container} 于本主机上运行之前无法访问互联网。"
+    }
+  },
+  "restoring": {
+    "title": "正在还原备份",
+    "description": "请保持此页面打开。应用还原时所有人都会被退出登录。",
+    "stopped": "还原已停止",
+    "blockedBy": "{name}：{message}",
+    "blockedDescription": "{reason} Rebroid 未重启，未还原任何内容，已停止的设备已重新启动。",
+    "blockedOthersDescription": "{reason} Rebroid 未重启，未还原任何内容，其他已停止的设备已重新启动。",
+    "notRestarted": "部分已停止的设备无法重新启动：",
+    "backToBackups": "返回备份",
+    "backToSetup": "返回设置",
+    "stoppingDevices": "正在停止设备",
+    "restarting": "正在重启 Rebroid",
+    "progress": "还原进度",
+    "phase": {
+      "quiescing": "等待进行中的工作完成并停止设备。",
+      "restarting": "Rebroid 正在重启并应用备份。恢复后本页面会打开登录。",
+      "back": "Rebroid 已恢复。正在打开登录…"
+    },
+    "deviceMessage": "<strong>{name}</strong>：{message}"
+  },
+  "createForm": {
+    "errors": {
+      "passphraseTooShort": "{minimum, plural, other {至少使用 # 个字符。}}",
+      "passphraseMismatch": "两次输入的口令不一致。",
+      "noDevices": "请至少选择一台设备。",
+      "space": "此备份无法放入备份目录。请释放一些空间或少选一些内容。"
+    },
+    "names": {
+      "andMore": "{names} 以及另外 {count, number} 个",
+      "and": "{names} 和 {last}"
+    },
+    "running": {
+      "none": "此备份中没有正在运行的设备。",
+      "stop": "{count, plural, other {{names} 会在进行中的工作完成后停止，并在其数据复制完成后重新启动。}}",
+      "skip": "{count, plural, other {{names} 正在运行，因此不包含其数据。请先将其停止以包含在内。}}"
+    }
+  },
+  "createDialog": {
+    "title": "创建备份",
+    "description": "账户、设备、工作流和设置始终包含在内。备份在后台运行，并保存到主机上的备份目录，随时可下载。",
+    "estimateFailed": "无法估算备份大小。",
+    "startFailed": "无法启动备份。",
+    "contents": "内容",
+    "deviceData": "设备数据",
+    "deviceDataDescription": "复制每台设备的 Android 数据。不包含此项时，设备还原后会是空的。",
+    "skipUserFiles": "跳过用户文件",
+    "skipUserFilesDescription": "不包含 Downloads、照片、视频和音乐。应用数据（包括 Android/data、obb 和媒体）会保留。",
+    "profiles": "配置",
+    "profilesAll": "所有已保存的配置",
+    "profilesActive": "仅当前配置",
+    "runningDevices": "运行中的设备",
+    "runningDevicesDescription": "备份中的设备在复制其数据期间无法启动。",
+    "runningSkip": "跳过它们",
+    "runningStop": "停止，然后再启动",
+    "devices": "设备",
+    "everyDevice": "所有设备",
+    "chosenDevices": "所选设备",
+    "devicesToInclude": "要包含的设备",
+    "noDevices": "没有设备。",
+    "loadingDevices": "加载设备中…",
+    "deviceRunning": "运行中 · ",
+    "sizeUnknown": "大小未知",
+    "apks": "已上传的 APK",
+    "apksDescription": "保留 APK 库，并在还原后重新安装以恢复工作。",
+    "adbKey": "外部 ADB 密钥",
+    "adbKeyDescription": "还原后，你已授权的手机不会再次询问授权。",
+    "passphraseSection": "口令",
+    "passphraseSectionDescription": "可选。保护备份中的密钥。如果设置了，还原时必须输入；无法找回。",
+    "passphrase": "口令",
+    "confirmPassphrase": "确认口令",
+    "estimating": "正在估算备份大小…",
+    "freeUnknown": "可用空间未知",
+    "free": "可用 {size}",
+    "estimate": "预计大小 {size} · 备份目录可用 {free}",
+    "estimateUpdating": "预计大小（更新中）{size} · 备份目录可用 {free}",
+    "estimateFailedTitle": "无法估算备份大小",
+    "estimateFailedDescription": "{error} Rebroid 会在备份启动时再次检查可用空间，并拒绝无法放入的备份。",
+    "notEnoughSpace": "空间不足",
+    "keepPrivate": "保持备份文件私有",
+    "keepPrivateDescription": "口令仅保护密钥。任何拿到该文件的人都可以读取账户、工作流、设置和设备数据。",
+    "noPassphraseTitle": "无口令：请保持备份文件私有",
+    "noPassphraseDescription": "没有口令时，密钥以未受保护的方式存储。任何拿到该文件的人都会同时获得密钥，以及账户、工作流、设置和设备数据。",
+    "startFailedTitle": "无法启动备份",
+    "starting": "正在启动…"
+  },
+  "check": {
+    "failed": {
+      "generic": {
+        "title": "无法检查备份",
+        "description": "Rebroid 无法检查此备份。未做任何更改。请检查编排器日志，然后重试。"
+      },
+      "archiveInvalid": {
+        "title": "备份已损坏",
+        "description": "此文件不是可读取的 Rebroid 备份。"
+      },
+      "unknownFormat": {
+        "title": "未知的备份格式",
+        "description": "此 Rebroid 无法读取该备份的格式。请更新 Rebroid，然后重试。"
+      },
+      "checksumMismatch": {
+        "title": "备份已损坏",
+        "description": "备份中的某个文件与其校验和不匹配。请重新复制该备份，然后重试。"
+      },
+      "insufficientSpace": {
+        "title": "空间不足",
+        "description": "备份目录中没有足够的可用空间来检查此备份。"
+      },
+      "preparerFailed": {
+        "title": "无法准备备份",
+        "description": "该备份的数据库无法升级到此版本 Rebroid。请检查编排器日志。"
+      },
+      "passphraseRequired": {
+        "title": "需要口令",
+        "description": "此备份受口令保护。请输入口令并再次检查。"
+      },
+      "wrongPassphrase": {
+        "title": "口令错误",
+        "description": "该口令无法打开此备份。请检查后重试。"
+      },
+      "backupNewer": {
+        "title": "备份比当前 Rebroid 更新",
+        "description": "此备份由更新版本的 Rebroid 创建。请将此实例更新到 {version} 或更高版本，然后还原它。",
+        "descriptionUnknown": "此备份由更新版本的 Rebroid 创建。请将此实例更新到创建该备份的版本或更高版本，然后还原它。"
+      },
+      "environmentKeys": {
+        "title": "密钥已在环境变量中设置"
+      }
+    },
+    "phase": {
+      "starting": "正在启动检查",
+      "opening_secrets": "正在使用口令打开备份",
+      "checking_compatibility": "正在检查此 Rebroid 能否还原它",
+      "verifying": "正在检查备份中的每个文件",
+      "preparing_web": "正在准备账户数据库的副本",
+      "preparing_orchestrator": "正在准备设备和工作流数据库的副本",
+      "recording": "正在保存已检查的文件",
+      "reporting": "正在比对备份与此实例"
+    },
+    "detail": "已检查 {verified}/{total}"
+  },
+  "restoreDialog": {
+    "title": "还原备份",
+    "confirmTitle": "确认还原",
+    "cancel": "取消",
+    "stoppedAnswering": "备份检查停止响应。",
+    "checkFailed": "无法检查备份。",
+    "checkFailedTitle": "无法检查备份",
+    "restoreFailed": "无法启动还原。",
+    "restoreFailedTitle": "无法启动还原",
+    "intro": "Rebroid 会在所有内容继续运行的同时检查备份。在你确认之前不会发生任何改变。",
+    "passphrase": "口令",
+    "passphraseRequired": "创建备份时设置的口令。",
+    "passphraseOptional": "创建备份时设置的口令。如果备份没有口令，请留空。",
+    "noPassphrase": "此备份没有口令，还原时无需输入。",
+    "checking": "检查中…",
+    "checkBackup": "检查备份",
+    "nothingChanged": "{description} 未做任何更改。",
+    "checkAgain": "再次检查",
+    "continue": "继续",
+    "confirmIntro": "Rebroid 会停止所有设备、重启并应用备份。在恢复之前控制台不可用，且所有人都会被退出登录。",
+    "keepDeviceData": "保留当前设备数据",
+    "keepDeviceDataDescription": "先复制还原时要替换的设备数据，以便可以回滚。{spaceNeed}",
+    "spaceNeed": "使用此选项时，还原至少需要 {needed}（可用 {free}）用于设备数据。",
+    "noRollbackTitle": "设备数据无法回滚",
+    "noRollbackDescription": "当前设备数据将在没有副本的情况下被替换。如果还原失败或你改变主意，将无法回滚。",
+    "notEnoughSpace": "空间不足",
+    "notEnoughFiles": "备份或上传目录没有足够的空间用于替换文件（{replaced}）和已上传的 APK（{apks}）。请在主机上释放空间，然后再次检查备份。",
+    "notEnoughKeeping": "还原的设备数据与当前数据的副本无法同时容纳。请关闭「保留当前设备数据」，或在主机上释放空间。",
+    "notEnoughDeviceData": "还原的设备数据无法容纳。请在主机上释放空间，然后再次检查备份。",
+    "password": "你的密码",
+    "confirmationText": "确认文本",
+    "confirmationDescription": "输入 <code>{text}</code> 以确认。",
+    "back": "返回",
+    "starting": "正在启动…",
+    "restoreBackup": "还原备份",
+    "checkingTitle": "正在检查备份",
+    "checkingDescription": "Rebroid 会在所有内容继续运行的同时读取备份中的每个文件并升级其数据库的副本。在你确认之前不会发生任何改变。",
+    "checkingPercent": "{label} · {percent, number}%",
+    "checkingPending": "{label}…",
+    "checkProgress": "检查进度",
+    "report": {
+      "created": "创建时间",
+      "madeBy": "创建者",
+      "contents": "内容",
+      "passphrase": "口令",
+      "passphraseProtected": "保护密钥",
+      "passphraseNone": "无，密钥未受保护",
+      "devicesTitle": "备份中的设备（{count, number}）",
+      "devicesDescription": "它们会替换此实例上的设备，并以停止状态启动。",
+      "devicesList": "备份中的设备",
+      "withoutData": " · 无设备数据",
+      "external": " · 外部设备，还原后需重新附加",
+      "onlyHereTitle": "仅在此实例上（{count, number}）",
+      "onlyHereDescription": "Rebroid 将不再跟踪这些设备。它们的数据卷会保留在主机上。",
+      "onlyHereList": "仅在此实例上的设备",
+      "runningTitle": "要停止的运行中设备（{count, number}）",
+      "runningDescription": "进行中的工作会先完成，然后它们停止。其中未保存的工作会丢失。",
+      "runningList": "要停止的运行中设备",
+      "space": "备份中的设备数据至少需要 {size} · 设备数据可用 {free}",
+      "freeUnknown": "可用空间未知",
+      "free": "可用 {size}",
+      "warningsTitle": "还原后检查",
+      "apiTokens": "{count, plural, other {备份中的 # 个 API 令牌将重新生效，包括创建后被撤销的令牌。}}",
+      "imageRebuild": "{name} 需要重建其运行时镜像（{image}）。",
+      "skippedDevice": "{name} 不在备份中：{message}",
+      "reattach": "{name} 必须重新附加。"
+    }
+  },
+  "setup": {
+    "uploadFailed": "无法上传备份。",
+    "heading": "从其他主机迁移？",
+    "description": "还原备份以恢复其账户、设备、工作流和设置。它自带的账户会替换当前的账户。",
+    "uploadingTitle": "正在上传 {fileName}",
+    "uploadingDescription": "已发送 {percent, number}%。请保持此页面打开。",
+    "cancelUpload": "取消上传",
+    "uploadProgress": "上传进度",
+    "restoreFromBackup": "从备份还原",
+    "checkAgain": "再次检查 {fileName}",
+    "uploadFailedTitle": "无法上传备份"
+  }
+}

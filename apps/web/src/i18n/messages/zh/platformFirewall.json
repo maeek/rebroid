@@ -1,0 +1,53 @@
+{
+  "policyFailure": {
+    "title": "网络策略不可用",
+    "description": "刷新以加载应用策略。"
+  },
+  "access": {
+    "approved": "仅允许的目标",
+    "internet": "仅互联网",
+    "unrestricted": "不受限制"
+  },
+  "columns": {
+    "application": "应用",
+    "runtime": "运行时",
+    "access": "出站访问",
+    "destinations": "目标",
+    "enforcement": "防火墙执行"
+  },
+  "destinations": {
+    "all": "所有目标",
+    "internetOnly": "互联网，不含本地网络",
+    "defaultsOnly": "仅 Rebroid 默认目标",
+    "internetPlus": "互联网，加上",
+    "moreRanges": "{count, plural, other {另有 # 个允许的地址段}}"
+  },
+  "grid": {
+    "sectionTitle": "网络策略",
+    "search": "搜索策略",
+    "accessFilter": "出站访问",
+    "anyAccess": "任意访问模式",
+    "runtimeFilter": "运行时",
+    "anyRuntime": "任意运行时状态",
+    "enforcementFilter": "防火墙执行",
+    "anyEnforcement": "任意执行状态",
+    "accessChip": "访问",
+    "runtimeChip": "运行时",
+    "enforcementChip": "执行",
+    "rowsLabel": "防火墙应用",
+    "emptyTitle": "没有应用策略",
+    "emptyDescription": "配置应用容器后，网络策略会显示在这里。"
+  },
+  "sync": {
+    "pending": "同步中…",
+    "selected": "同步所选的 {count, number} 项",
+    "all": "同步所有规则",
+    "allSynced": "防火墙规则已同步",
+    "allSyncedDescription": "防火墙已按已保存的策略刷新规则，并移除了过期的规则。",
+    "partialTitle": "部分防火墙规则无法确认",
+    "partialDescription": "已同步 {synced, number} 条。{failed, number} 条仍处于选中状态，可供重试。",
+    "selectedSynced": "所选防火墙规则已同步",
+    "failed": "无法同步防火墙规则",
+    "failedFallback": "检查防火墙服务后重试。"
+  }
+}

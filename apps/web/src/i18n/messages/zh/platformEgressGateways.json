@@ -1,0 +1,224 @@
+{
+  "actions": {
+    "add": "添加网关",
+    "back": "返回",
+    "close": "关闭",
+    "completeSetup": "完成设置",
+    "details": "详情",
+    "done": "完成",
+    "save": "保存",
+    "saving": "保存中…",
+    "testing": "测试中…",
+    "testConnection": "测试连接",
+    "viewDetails": "查看详情",
+    "attachForMe": "帮我挂载",
+    "rebuildGateway": "重建网关",
+    "editGateway": "编辑网关",
+    "deleteGateway": "删除网关",
+    "moveGateway": "移动网关"
+  },
+  "page": {
+    "section": "网络",
+    "title": "出口网关",
+    "description": "通过你已在运行的 VPN 容器路由设备互联网流量。",
+    "loadFailureTitle": "无法加载出口网关",
+    "loadFailureDescription": "请稍后重试。如果运行时服务持续离线，请检查系统健康状态。"
+  },
+  "unavailable": {
+    "title": "出口网关不可用",
+    "fallbackReason": "此主机无法通过出口网关路由设备。",
+    "routed": "在使用网关的设备在修复之前无法访问互联网。",
+    "featureOff": "在功能管理中开启此功能以添加网关。",
+    "hostSetup": "当主机满足指南中的要求后，即可添加网关。",
+    "openFeatures": "打开功能管理",
+    "hostRequirements": "主机要求"
+  },
+  "setupRequired": {
+    "title": "{name} 需要更改其 VPN 容器",
+    "canAttach": "在其 VPN 隧道处于活动状态时，Docker 无法将网络 {network} 挂载到 {container}。Rebroid 可以帮你挂载，或者你也可以手动挂载。",
+    "cannotAttach": "在其 VPN 隧道处于活动状态时，Docker 无法将网络 {network} 挂载到 {container}。出口网关不可用期间 Rebroid 无法挂载它，请手动挂载。"
+  },
+  "toasts": {
+    "addedTitle": "已添加 {name}",
+    "connecting": "Rebroid 正在连接容器。当网关显示已连接后，请测试网关。",
+    "movedTitle": "{name} 现在使用 {container}",
+    "notRestartedTitle": "{container} 未重启",
+    "notAttached": "网络未挂载。",
+    "notAttachedKeep": "网络未挂载，且「保持挂载」保持为{keepAttached, select, on {开} other {关}}。",
+    "testFailedTitle": "无法测试 {name}",
+    "testedTitle": "{name} 可以访问互联网",
+    "exitIpInCountry": "出口 IP {ip}，位于 {country}。",
+    "exitIp": "出口 IP {ip}。"
+  },
+  "bulk": {
+    "deleteTitle": "{count, plural, other {删除 {name}？}}",
+    "deleteDescription": "Rebroid 会移除每个网关的出口网络以及它添加到容器中的路由器。容器本身会继续运行。",
+    "deleteSkipped": "{count, plural, other {# 个选中的网关仍被设备使用，因此不会被删除。}}请先将这些设备设为直连或另一个网关。",
+    "deleteConfirm": "{count, plural, other {删除网关}}",
+    "deleting": "正在删除…",
+    "deleteList": "要删除的网关",
+    "rebuildTitle": "{count, plural, other {重建 {name}？}}",
+    "rebuildDescription": "对于每个网关，Rebroid 会移除出口适配器，在其设置不正确时重新创建其网络，再次挂载 VPN 容器并启动一个新的适配器。这些网关上的设备会短暂断网。Rebroid 不会在此处重启 VPN 容器：需要重启的网关会保持选中状态，以便你单独重建它。",
+    "rebuildConfirm": "{count, plural, other {重建网关}}",
+    "rebuilding": "正在重建…",
+    "rebuildList": "要重建的网关",
+    "testSkipped": "{count, plural, other {# 个选中的网关已停止、失败或等待设置，因此不会被测试}}",
+    "deleteSkippedTitle": "{count, plural, other {# 个选中的网关仍被设备使用，因此不会被删除}}",
+    "deletedTitle": "已删除选中的网关",
+    "deleteFailedTitle": "部分网关无法删除",
+    "rebuiltTitle": "已重建选中的网关",
+    "rebuildFailedTitle": "部分网关无法重建",
+    "testedTitle": "选中的网关可以访问互联网",
+    "testFailedTitle": "部分网关无法测试",
+    "needsRestart": "{name} 需要重启 {container}。请单独重建它来允许重启。"
+  },
+  "grid": {
+    "label": "出口网关列表",
+    "searchPlaceholder": "搜索网关",
+    "notTested": "未测试",
+    "rowDetails": "{name} 的详情",
+    "testRow": "测试 {name}",
+    "columns": {
+      "gateway": "网关",
+      "container": "容器",
+      "state": "状态",
+      "details": "详情",
+      "lastExitIp": "最近出口 IP",
+      "devices": "设备"
+    },
+    "test": "测试",
+    "rebuild": "重建",
+    "delete": "删除",
+    "testSelected": "测试所选（{count, number}）",
+    "rebuildSelected": "重建所选（{count, number}）",
+    "deleteSelected": "删除所选（{count, number}）",
+    "emptyTitle": "还没有出口网关",
+    "emptyCanAdd": "添加一个网关，通过你运行的 VPN 容器路由设备的互联网流量。",
+    "emptyCannotAdd": "当此主机能够路由设备流量后，即可添加网关。上方的提示说明了缺少什么。"
+  },
+  "details": {
+    "factsLabel": "网关详情",
+    "status": "状态",
+    "container": "容器",
+    "composeService": "Compose 服务",
+    "none": "无",
+    "egressNetwork": "出口网络",
+    "gatewayAddress": "网关地址",
+    "notAssigned": "尚未分配",
+    "lastExitIp": "最近出口 IP",
+    "notTested": "未测试",
+    "devices": "设备",
+    "keepAttached": "保持挂载",
+    "on": "开",
+    "off": "关",
+    "manualLabel": "手动设置步骤",
+    "manualAddNetwork": "将网络 <code>{network}</code> 添加到 <code>{service}</code> 服务。保留它已有的网络。",
+    "copySnippet": "复制 compose 片段",
+    "manualRecreate": "使用 <code>docker compose up -d {service}</code> 重新创建它。与其共享网络的容器也会随之重新创建。",
+    "reasonAttachManually": "在其 VPN 隧道处于活动状态时，Docker 无法将网络 {network} 挂载到 {container}，且在出口网关不可用期间 Rebroid 也无法挂载。请手动挂载。",
+    "setupStep": "VPN 隧道处于活动状态时，Docker 无法挂载网络 {network}。请选择挂载方式。",
+    "manualStep": "在你的 compose 文件中声明该网络，然后重新创建容器。",
+    "setupRequired": "需要设置",
+    "setupChoices": "设置选项",
+    "attachForMeDescription": "Rebroid 会短暂调整隧道的路由。不会有任何重启。",
+    "attachUnavailable": "出口网关不可用期间不可用。",
+    "attachManually": "手动挂载",
+    "attachManuallyDescription": "将网络添加到你的 compose 文件并重新创建容器。"
+  },
+  "keepAttached": {
+    "label": "保持挂载",
+    "description": "当 {container} 在未包含该网络的情况下被重新创建或重启时（例如通过 <code>docker compose up</code>），Rebroid 会再次挂载它。如果这需要重启，Rebroid 会重启 {container} 以及与其共享网络的容器。"
+  },
+  "edit": {
+    "title": "编辑 {name}",
+    "description": "设备会继续使用此网关，只是使用它的新名称或容器。",
+    "name": "名称",
+    "containerDescription": "此网关通过其发送流量的 VPN 容器。输入名称、镜像或 ID 进行搜索。",
+    "emptyHint": "没有其他正在运行的容器可以接管此网关。启动新的 VPN 容器，然后再次打开此表单。",
+    "stillDetachedTitle": "保存不会挂载 {container}",
+    "stillDetachedDescription": "保存不会重启任何内容。「保持挂载」会在容器下次被重新创建或重启时生效。如需立即挂载，请改为选择「帮我挂载」。",
+    "moveTitle": "将 {name} 移动到 {container}？",
+    "moveDescription": "Rebroid 会卸载 {from} 并以相同地址挂载 {to}。{count, plural, =0 {目前没有设备使用此网关。} other {其 # 台设备在 {to} 连接之前无法访问互联网；它们不会回退到直连路由。}}",
+    "moving": "正在移动…"
+  },
+  "delete": {
+    "title": "删除 {name}？",
+    "description": "Rebroid 会移除出口网络以及它添加到容器中的路由器。容器本身会继续运行。",
+    "pending": "正在删除…",
+    "inUseTitle": "{name} 仍在使用中",
+    "inUseDescription": "请先在设备的「网络」标签页中将其设置为直连或另一个网关，然后删除该网关。",
+    "devicesLabel": "正在使用此网关的设备"
+  },
+  "attach": {
+    "sharedLoading": "正在查找共享其网络的容器…",
+    "sharedFailed": "无法列出共享其网络的容器",
+    "sharedNone": "没有其他容器共享其网络。",
+    "sharedRunning": "这些容器共享 {container} 的网络，并会在其重启时失去该网络。Rebroid 会在其后重启它们：",
+    "sharedStopped": "这些容器共享 {container} 的网络。它们已停止，因此 Rebroid 不会处理它们：",
+    "sharedLabel": "共享其网络的容器",
+    "restarts": "会重启",
+    "leftAlone": "已停止，不处理",
+    "restartAndAttach": "重启并挂载",
+    "restartAndRebuild": "重启并重建",
+    "restartTitle": "重启 {container} 以挂载网络？",
+    "restartDescription": "Rebroid 会停止 {container}，挂载网络 {network} 并再次启动它。VPN 会短暂中断。",
+    "restarting": "正在重启…",
+    "rebuildTitle": "重建 {name}？",
+    "rebuildDescription": "Rebroid 会移除出口适配器，重新挂载 {container} 并启动一个新的适配器。{count, plural, =0 {目前没有设备使用此网关。} other {其 # 台设备会短暂断网。}}Rebroid 在重启 VPN 容器前会先询问。",
+    "rebuilding": "正在重建…",
+    "attachTitle": "将 {container} 挂载到其出口网络？",
+    "attachDescription": "Rebroid 会短暂调整 {container} 的隧道路由，以便 Docker 能够挂载网络 {network}，然后恢复它们。不会有任何重启，VPN 保持连接。",
+    "attachConfirm": "挂载网络",
+    "attaching": "正在挂载…",
+    "restartReason": "在 {container} 的 VPN 隧道处于活动状态时，Docker 仍然拒绝了网络 {network}。其隧道路由已恢复原状。请选择{action}以允许 Rebroid 重启 {container}。",
+    "unsettledAttach": "{message} Rebroid 可能仍在挂载 {container}。{next}",
+    "unsettledRebuild": "{message} Rebroid 可能仍在重建 {container}。{next}",
+    "unsettledChecking": "正在检查网关…",
+    "unsettledNowShows": "{name} 现在显示{state}。只有在它仍需要时再试一次。",
+    "restartFailedTitle": "不重启的挂载未成功",
+    "checkFailedTitle": "无法检查 {container}",
+    "networkRecreatedTitle": "网络 {network} 已重新创建",
+    "noContainerTitle": "没有名为 {container} 的容器",
+    "noContainerDescription": "启动它，或编辑此网关以选择另一个容器。",
+    "attachFinishingTitle": "挂载可能仍在完成中",
+    "rebuildFinishingTitle": "重建可能仍在完成中",
+    "keepAttachedNote": "Rebroid 只有在 {container} 挂载后才会保存此项。"
+  },
+  "outcome": {
+    "rebuiltTitle": "{name} 已重建",
+    "attachedTitle": "{container} 已挂载",
+    "next": "Rebroid 正在启动出口适配器；当网关显示已连接后，请测试网关。",
+    "restarted": "Rebroid 已重启 {container} 以挂载网络 {network}。",
+    "restartedOthers": "已重启 {names}。",
+    "notRestarted": "{count, plural, other {无法重启 {names}：请自行重启。}}",
+    "routeSplit": "网络 {network} 已挂载；没有任何重启。",
+    "newAdapter": "Rebroid 已启动一个新的出口适配器。",
+    "alreadyAttached": "{container} 已挂载到网络 {network}。"
+  },
+  "state": {
+    "connected": {
+      "label": "已连接",
+      "description": "VPN 容器正在运行，此网关上的设备通过它访问互联网。"
+    },
+    "reconnecting": {
+      "label": "正在重连",
+      "description": "Rebroid 正在连接 VPN 容器。在连接成功之前，此网关上的设备无法访问互联网。"
+    },
+    "container-stopped": {
+      "label": "容器已停止",
+      "description": "VPN 容器未运行。在它运行之前，此网关上的设备无法访问互联网。"
+    },
+    "tunnel-down": {
+      "label": "隧道断开",
+      "description": "VPN 容器正在运行，但其隧道已断开。在隧道恢复之前，此网关上的设备无法访问互联网。"
+    },
+    "setup-required": {
+      "label": "需要设置",
+      "description": "在你更改 VPN 容器之前，Rebroid 无法挂载它。在此之前，此网关上的设备无法访问互联网。"
+    },
+    "failed": {
+      "label": "失败",
+      "description": "Rebroid 无法设置该网关，正在持续重试。在连接成功之前，此网关上的设备无法访问互联网。"
+    }
+  }
+}
