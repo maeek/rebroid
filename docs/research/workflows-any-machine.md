@@ -1,6 +1,6 @@
 # Workflows on any machine
 
-2026-12-23. Steps 1 to 6, 9, 11 and 12 are built: a person can run or schedule a workflow that starts, stops, waits for or takes and reverts to snapshots of one of their virtual machines, also from the machine's own page, webhooks, shortcuts and the public API can start one, and a workflow in format v3 declares its machine type. Left are 7, 8 and 10, in this order: the screen of a virtual machine, finding text on it, and AI. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7), and that webhooks and API tokens start nothing on containers (decision 9). Decisions 3, 4 and 5 belong to the steps that are left; the answers below are recommendations. Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
+2026-12-23. Steps 1 to 7, 9, 11 and 12 are built: a person can run or schedule a workflow that starts, stops, waits for, takes and reverts to snapshots of or uses the screen, mouse and keyboard of one of their virtual machines, also from the machine's own page, webhooks, shortcuts and the public API can start one, and a workflow in format v3 declares its machine type. Left are 8 and 10, in this order: finding text on the screen of a virtual machine, and AI. The owner decided that starting a machine is a step, that a run has one machine for now, that a virtual machine needs an owner before a workflow can use it, and that the neutral steps are renamed (decisions 1, 2 and 7), that nobody types on the console during a run and that steps see 1280×800 (decisions 3 and 4), and that webhooks and API tokens start nothing on containers (decision 9). Decision 5 belongs to step 8. Written against the code at 628cb61b9; nothing was run. The decision is in [ADR-0011](../adr/0011-workflow-targets.md). Sizes and times are estimates unless they say measured.
 
 Short paths: `O` is `apps/orchestrator/src`, `W` is `apps/web/src`, `C` is `packages/core/src`.
 
@@ -277,7 +277,13 @@ Every step lands alone, leaves the app working and brings its tests, both langua
 
 Measured on 2026-12-23 on an Apple silicon Mac that was busy with other work: a fake VNC server in another process, a full 1280×800 picture that changes at five frames a second, and one screenshot a second. The event-loop delay at p99 was 13.4 ms with Raw and 13.1 ms with ZRLE, and with four consoles at once 14.2 and 14.8 ms. The sampling interval of 10 ms is part of these numbers; an idle process shows 11.9 ms. Decoding therefore stays on the main thread. A slower host was not measured.
 
-**7. See and operate a VM's screen** (medium, after 4, 5 and 6). `screen`, `pointer`, `text`, `desktop-input` and `clipboard` for VMs. New steps `mouse.click`, `mouse.scroll`, `keyboard.press`. The run checks first that the console is set up and says what is missing.
+**7. See and operate a VM's screen** (medium, after 4, 5 and 6; built). `screen`, `pointer`, `text`, `desktop-input` and `clipboard` for VMs. New steps `mouse.click`, `mouse.scroll`, `keyboard.press`. The run checks first that the console is set up and says what is missing. As built:
+
+- The console is held from the first step that needs it until the run ends, also while the machine is off. Text for the guest's clipboard from viewers is dropped too.
+- Text is typed by keys only. Pasting a character without a key would use the clipboard without its permission.
+- An owner change or a revoked account ends the console at once, also in the middle of a long text. Administrators can stop the run from the console.
+- The vision steps stay off virtual machines until step 8, because their prompts describe an Android screen.
+- Known limits: a restart by somebody else is not noticed, because the machine and its VNC connection stay the same. Step 10 must not take a picture from before one as evidence. A machine whose VNC has a `keymap` in its XML gets wrong characters, as it does from viewers. When a viewer leaves, QEMU lifts keys that a run holds. The last two are read from QEMU's code and not tried.
 
 **8. Find text on any screen** (medium, after 7). The three OCR steps, and `screen.typeSecret` for login screens (see Decisions). Secret inputs are allowed only in the two UI tree assertions today, and every step with one reports "Private text assertion succeeded"; both change here.
 

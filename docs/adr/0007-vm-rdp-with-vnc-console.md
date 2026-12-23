@@ -32,13 +32,9 @@ For a VM that Rebroid sets up, Rebroid may create a separate guest account for R
 
 ## Automations use VNC
 
-Automations drive the console: it shows the physical screen before and without a sign-in and needs no credentials. The orchestrator opens its own shared VNC connection and offers it as a lease with screenshots, keys, text, an absolute pointer and the clipboard, at a fixed resolution. The lease is built; workflows don't use it yet.
+Automations drive the console: it shows the physical screen before and without a sign-in and needs no credentials. The orchestrator opens its own shared VNC connection and offers it as a lease with screenshots, keys, text, an absolute pointer and the clipboard, at a fixed resolution. Workflows use it at 1280×800, and nobody else can give input until the run ends ([plan](../research/workflows-any-machine.md)).
 
-Text is entered in this order:
-
-1. Keys from the table of the guest's keyboard layout (a VM setting, US by default), including Shift, AltGr and dead keys.
-2. A clipboard paste for characters the layout can't produce.
-3. If neither works, the step fails with a clear error. It never types something else.
+Text is entered with keys from the table of the guest's keyboard layout (a VM setting, US by default), including Shift, AltGr and dead keys. When the layout can't produce a character, the step fails with a clear error before it types anything. It never types something else and never pastes by itself: the clipboard has its own permission, and not every program pastes with Ctrl+V. A workflow that wants to paste has steps for it. (Changed on 2026-12-23. Before, such characters were pasted.)
 
 The clipboard needs libvirt 8.4 and QEMU 6.1 on the host, and a clipboard agent already running in the guest. It is offered only while that agent is connected.
 
