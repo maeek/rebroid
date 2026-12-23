@@ -1507,7 +1507,6 @@
     "label": "Konsola maszyny wirtualnej",
     "toolbar": {
       "viewOnly": "Tylko podgląd",
-      "keyboardLayout": "Układ klawiatury: {layout}",
       "sendKeys": "Wyślij klawisze",
       "clipboard": "Schowek",
       "keyboard": "Klawiatura",
@@ -1516,32 +1515,64 @@
       "openFullPage": "Otwórz na całej stronie",
       "pin": "Pokaż w miniodtwarzaczu",
       "disconnect": "Rozłącz",
-      "more": "Więcej działań konsoli"
+      "more": "Więcej działań konsoli",
+      "streaming": "Ustawienia strumieniowania",
+      "floating": "Sterowanie konsolą na pełnym ekranie",
+      "controls": "Sterowanie",
+      "moveControls": "Przesuń sterowanie",
+      "showControls": "Pokaż sterowanie",
+      "hideControls": "Ukryj sterowanie"
+    },
+    "streaming": {
+      "preset": "Ustawienie wstępne",
+      "presets": {
+        "low-latency": "Niskie opóźnienie",
+        "balanced": "Zrównoważone",
+        "bandwidth-saver": "Oszczędzanie łącza"
+      },
+      "description": {
+        "low-latency": "Tyle odświeżeń, ile rysuje maszyna, z lekką kompresją.",
+        "balanced": "Do 20 odświeżeń na sekundę, z większą kompresją.",
+        "bandwidth-saver": "Do 8 odświeżeń na sekundę, z silną kompresją. Dla wolnych łączy."
+      },
+      "rate": "{size} · {updates} odśw./s · {megabits} Mbit/s",
+      "noRate": "Mierzenie połączenia…"
     },
     "scaling": {
       "label": "Skalowanie",
       "fit": "Dopasuj",
       "native": "1:1",
       "resize": "Zmień rozmiar gościa",
-      "resizeUnavailable": "Zmiana rozmiaru gościa jest niedostępna, gdy automatyzacja zajmuje rozdzielczość lub bez kontroli."
+      "resizeUnavailable": "Zmiana rozmiaru gościa jest niedostępna, gdy automatyzacja zajmuje rozdzielczość lub bez kontroli.",
+      "description": {
+        "fit": "Cały ekran, dopasowany do dostępnego miejsca.",
+        "native": "Każdy piksel bez zmian, z paskami przewijania.",
+        "resize": "Gość zmienia rozdzielczość do dostępnego miejsca."
+      }
     },
     "keys": {
-      "ctrlAltDel": "Ctrl+Alt+Del",
-      "ctrlAltF": "Ctrl+Alt+F{number}",
-      "altTab": "Alt+Tab",
-      "super": "Super",
-      "printScreen": "Print Screen",
-      "custom": "Własna kombinacja",
-      "key": "Klawisz",
-      "sendChord": "Wyślij kombinację",
+      "panel": "Klawisze dla maszyny",
+      "shortcuts": "Skróty",
+      "keyboard": "Dowolne klawisze",
+      "hint": "Wybierz modyfikatory, a potem naciśnij klawisz tutaj lub na swojej klawiaturze.",
+      "nextKey": "naciśnij klawisz",
       "modifier": {
         "ctrl": "Ctrl",
         "alt": "Alt",
         "shift": "Shift",
         "super": "Super"
+      },
+      "arrow": {
+        "up": "Strzałka w górę",
+        "down": "Strzałka w dół",
+        "left": "Strzałka w lewo",
+        "right": "Strzałka w prawo"
       }
     },
     "clipboard": {
+      "sync": "Synchronizuj schowki",
+      "syncOn": "Kopiuj po jednej stronie i wklejaj po drugiej zwykłymi skrótami.",
+      "syncOff": "Tekst przechodzi tylko wtedy, gdy go tu wyślesz lub skopiujesz.",
       "sendLabel": "Tekst do wysłania do gościa",
       "send": "Wyślij do gościa",
       "needsControl": "Wysyłanie wymaga kontroli klawiatury i wskaźnika.",

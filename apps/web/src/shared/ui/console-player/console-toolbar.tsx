@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import {
+  IconAdjustments,
   IconArrowsMaximize,
   IconArrowsMinimize,
   IconClipboard,
@@ -16,24 +17,17 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
+import { FloatingToolbar } from '@/shared/ui/floating-toolbar/floating-toolbar'
 import { ConsoleClipboardPanel, type ConsoleClipboardInfo } from './console-clipboard-panel'
 import { ConsoleSendKeysPanel } from './console-send-keys-panel'
-import { scalingModes, type ConsoleScalingMode } from './console-session'
+import { ConsoleStreamingPanel, type ConsoleReading } from './console-streaming-panel'
 import { ConsoleToolbarPanel } from './console-toolbar-panel'
 import type { ConsoleChord } from './console-keys'
+import type { ConsoleQuality } from './console-quality'
+import type { ConsoleScalingMode } from './console-session'
 import type { Route } from 'next'
 
 type ConsoleToolbarProps = {
@@ -45,18 +39,23 @@ type ConsoleToolbarProps = {
   clipboardCapability: boolean
   clipboardInfo: ConsoleClipboardInfo
   clipboardReceived: string | null
+  clipboardSync: boolean
+  quality: ConsoleQuality
   scaling: ConsoleScalingMode
   /** Resize guest is unavailable: no control, or an automation holds the resolution. */
   resizeDisabled: boolean
-  keyboardLayout?: string
+  /** The player has the whole display. The bar then floats over the screen and folds away. */
   fullscreen: boolean
   fullPageHref?: Route
   onPin?: () => void
   onSendChord: (chord: ConsoleChord) => void
   onSendClipboard: (text: string) => void
+  onClipboardSync: (on: boolean) => void
   /** Reads the clipboard's state again while its panel is open. */
   onRefreshClipboard?: () => Promise<unknown>
+  onQuality: (quality: ConsoleQuality) => void
   onScaling: (mode: ConsoleScalingMode) => void
+  onReading: () => ConsoleReading | null
   onToggleFullscreen: () => void
   onKeyboard: () => void
   onDisconnect: () => void
@@ -90,7 +89,10 @@ const IconAction = ({
   </Tooltip>
 )
 
-/** The slim chrome bar above the screen. On narrow screens the secondary actions collapse into a menu. */
+/**
+ * The console's controls: a slim bar above the screen with what goes to the machine on the left and what is about the
+ * view on the right. On narrow screens the secondary actions collapse into a menu.
+ */
 export const ConsoleToolbar = ({
   connected,
   viewOnly,
@@ -98,82 +100,64 @@ export const ConsoleToolbar = ({
   clipboardCapability,
   clipboardInfo,
   clipboardReceived,
+  clipboardSync,
+  quality,
   scaling,
   resizeDisabled,
-  keyboardLayout,
   fullscreen,
   fullPageHref,
   onPin,
   onSendChord,
   onSendClipboard,
+  onClipboardSync,
   onRefreshClipboard,
+  onQuality,
   onScaling,
+  onReading,
   onToggleFullscreen,
   onKeyboard,
   onDisconnect
 }: ConsoleToolbarProps) => {
   const t = useTranslations('virtualMachines.console.toolbar')
-  const tScaling = useTranslations('virtualMachines.console.scaling')
   const desktop = useDesktopViewport() === true
-  const [keysOpen, setKeysOpen] = useState(false)
-  const [clipboardOpen, setClipboardOpen] = useState(false)
+  const [open, setOpen] = useState<'keys' | 'clipboard' | 'streaming' | null>(null)
+  const panel = (name: NonNullable<typeof open>) => ({
+    open: open === name,
+    onOpenChange: (next: boolean) =>
+      setOpen(current => {
+        if (next) return name
+        // Another panel may have opened since.
+        return current === name ? null : current
+      })
+  })
+  const named = desktop && !fullscreen
+  const align = fullscreen ? 'center' : 'start'
 
-  const scalingMenu = (
+  const viewOnlyBadge = viewOnly ? <Badge variant='neutral'>{t('viewOnly')}</Badge> : null
+  const input = (
     <>
-      <DropdownMenuGroup>
-        <DropdownMenuLabel>{tScaling('label')}</DropdownMenuLabel>
-      </DropdownMenuGroup>
-      <DropdownMenuRadioGroup
-        value={scaling}
-        onValueChange={onScaling}
-      >
-        {scalingModes.map(mode => (
-          <DropdownMenuRadioItem
-            key={mode}
-            value={mode}
-            disabled={mode === 'resize' && resizeDisabled}
-          >
-            {tScaling(mode)}
-          </DropdownMenuRadioItem>
-        ))}
-      </DropdownMenuRadioGroup>
-      {resizeDisabled ? (
-        <p className='px-2 py-1.5 text-xs text-foreground-muted'>{tScaling('resizeUnavailable')}</p>
-      ) : null}
-    </>
-  )
-
-  return (
-    <div
-      data-slot='console-toolbar'
-      className='flex min-h-10 items-center gap-1 border-b border-border/60 px-2'
-    >
-      {viewOnly ? <Badge variant='neutral'>{t('viewOnly')}</Badge> : null}
-      <span className='min-w-0 flex-1 truncate px-1 text-xs text-foreground-muted'>
-        {keyboardLayout ? t('keyboardLayout', { layout: keyboardLayout }) : null}
-      </span>
-
       {control ? (
         <ConsoleToolbarPanel
+          {...panel('keys')}
           label={t('sendKeys')}
           icon={<IconCommand />}
-          open={keysOpen}
-          onOpenChange={setKeysOpen}
+          named={named}
+          align={align}
+          className='w-140'
           disabled={!connected || viewOnly}
         >
           <ConsoleSendKeysPanel
-            onSend={chord => {
-              onSendChord(chord)
-              setKeysOpen(false)
-            }}
+            onSend={onSendChord}
+            onShortcut={() => setOpen(null)}
           />
         </ConsoleToolbarPanel>
       ) : null}
       <ConsoleToolbarPanel
+        {...panel('clipboard')}
         label={t('clipboard')}
         icon={<IconClipboard />}
-        open={clipboardOpen}
-        onOpenChange={setClipboardOpen}
+        named={named}
+        align={align}
         disabled={!connected}
       >
         <ConsoleClipboardPanel
@@ -181,6 +165,8 @@ export const ConsoleToolbar = ({
           capability={clipboardCapability}
           canSend={!viewOnly}
           received={clipboardReceived}
+          sync={clipboardSync}
+          onSync={onClipboardSync}
           onSend={onSendClipboard}
           onRefresh={onRefreshClipboard}
         />
@@ -194,27 +180,78 @@ export const ConsoleToolbar = ({
           <IconKeyboard />
         </IconAction>
       ) : null}
+    </>
+  )
+  const streaming = (
+    <ConsoleToolbarPanel
+      {...panel('streaming')}
+      label={t('streaming')}
+      icon={<IconAdjustments />}
+      align={fullscreen ? 'center' : 'end'}
+    >
+      <ConsoleStreamingPanel
+        quality={quality}
+        onQuality={onQuality}
+        scaling={scaling}
+        onScaling={onScaling}
+        resizeDisabled={resizeDisabled}
+        read={onReading}
+      />
+    </ConsoleToolbarPanel>
+  )
+  const fullscreenAction = (
+    <IconAction
+      label={fullscreen ? t('exitFullscreen') : t('fullscreen')}
+      onClick={onToggleFullscreen}
+    >
+      {fullscreen ? <IconArrowsMinimize /> : <IconArrowsMaximize />}
+    </IconAction>
+  )
+  const disconnectAction = (
+    <IconAction
+      label={t('disconnect')}
+      disabled={!connected}
+      onClick={onDisconnect}
+    >
+      <IconPlugConnectedX />
+    </IconAction>
+  )
 
+  if (fullscreen) {
+    return (
+      <FloatingToolbar
+        start='center'
+        fades
+        labels={{
+          toolbar: t('floating'),
+          title: t('controls'),
+          move: t('moveControls'),
+          show: t('showControls'),
+          hide: t('hideControls')
+        }}
+        actions={fullscreenAction}
+      >
+        <div className='flex items-center justify-center gap-1 border-t border-surface-border/60 p-1'>
+          {viewOnlyBadge}
+          {input}
+          {streaming}
+          {disconnectAction}
+        </div>
+      </FloatingToolbar>
+    )
+  }
+
+  return (
+    <div
+      data-slot='console-toolbar'
+      className='flex min-h-10 items-center gap-1 border-b border-border/60 px-2'
+    >
+      {input}
+      {viewOnlyBadge}
+      <span className='flex-1' />
+      {streaming}
       {desktop ? (
         <>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type='button'
-                variant='ghost'
-                size='sm'
-              >
-                {tScaling(scaling)}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align='end'>{scalingMenu}</DropdownMenuContent>
-          </DropdownMenu>
-          <IconAction
-            label={fullscreen ? t('exitFullscreen') : t('fullscreen')}
-            onClick={onToggleFullscreen}
-          >
-            {fullscreen ? <IconArrowsMinimize /> : <IconArrowsMaximize />}
-          </IconAction>
           {onPin ? (
             <IconAction
               label={t('pin')}
@@ -242,13 +279,8 @@ export const ConsoleToolbar = ({
               <TooltipContent>{t('openFullPage')}</TooltipContent>
             </Tooltip>
           ) : null}
-          <IconAction
-            label={t('disconnect')}
-            disabled={!connected}
-            onClick={onDisconnect}
-          >
-            <IconPlugConnectedX />
-          </IconAction>
+          {fullscreenAction}
+          {disconnectAction}
         </>
       ) : (
         <DropdownMenu>
@@ -263,11 +295,7 @@ export const ConsoleToolbar = ({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align='end'>
-            {scalingMenu}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onToggleFullscreen}>
-              {fullscreen ? t('exitFullscreen') : t('fullscreen')}
-            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onToggleFullscreen}>{t('fullscreen')}</DropdownMenuItem>
             {fullPageHref ? (
               <DropdownMenuItem asChild>
                 <Link href={fullPageHref}>{t('openFullPage')}</Link>

@@ -1507,7 +1507,6 @@
     "label": "Virtual machine console",
     "toolbar": {
       "viewOnly": "View only",
-      "keyboardLayout": "Keyboard layout: {layout}",
       "sendKeys": "Send keys",
       "clipboard": "Clipboard",
       "keyboard": "Keyboard",
@@ -1516,32 +1515,64 @@
       "openFullPage": "Open full page",
       "pin": "Show in mini-player",
       "disconnect": "Disconnect",
-      "more": "More console actions"
+      "more": "More console actions",
+      "streaming": "Streaming settings",
+      "floating": "Fullscreen console controls",
+      "controls": "Controls",
+      "moveControls": "Move the controls",
+      "showControls": "Show the controls",
+      "hideControls": "Hide the controls"
+    },
+    "streaming": {
+      "preset": "Preset",
+      "presets": {
+        "low-latency": "Low latency",
+        "balanced": "Balanced",
+        "bandwidth-saver": "Bandwidth saver"
+      },
+      "description": {
+        "low-latency": "As many updates as the machine draws, lightly compressed.",
+        "balanced": "Up to 20 updates a second, with more compression.",
+        "bandwidth-saver": "Up to 8 updates a second, with strong compression. For slow connections."
+      },
+      "rate": "{size} · {updates} updates/s · {megabits} Mbit/s",
+      "noRate": "Measuring the connection…"
     },
     "scaling": {
       "label": "Scaling",
       "fit": "Fit",
       "native": "1:1",
       "resize": "Resize guest",
-      "resizeUnavailable": "Resizing the guest is unavailable while an automation holds the resolution or without control."
+      "resizeUnavailable": "Resizing the guest is unavailable while an automation holds the resolution or without control.",
+      "description": {
+        "fit": "The whole screen, scaled to the room it has.",
+        "native": "Every pixel as it is, with scrollbars.",
+        "resize": "The guest changes its resolution to the room it has."
+      }
     },
     "keys": {
-      "ctrlAltDel": "Ctrl+Alt+Del",
-      "ctrlAltF": "Ctrl+Alt+F{number}",
-      "altTab": "Alt+Tab",
-      "super": "Super",
-      "printScreen": "Print Screen",
-      "custom": "Custom chord",
-      "key": "Key",
-      "sendChord": "Send chord",
+      "panel": "Keys for the machine",
+      "shortcuts": "Shortcuts",
+      "keyboard": "Any keys",
+      "hint": "Choose modifiers, then press a key here or on your keyboard.",
+      "nextKey": "press a key",
       "modifier": {
         "ctrl": "Ctrl",
         "alt": "Alt",
         "shift": "Shift",
         "super": "Super"
+      },
+      "arrow": {
+        "up": "Arrow up",
+        "down": "Arrow down",
+        "left": "Arrow left",
+        "right": "Arrow right"
       }
     },
     "clipboard": {
+      "sync": "Sync clipboards",
+      "syncOn": "Copy on one side and paste on the other with the usual shortcuts.",
+      "syncOff": "Text moves only when you send or copy it here.",
       "sendLabel": "Text to send to the guest",
       "send": "Send to guest",
       "needsControl": "Sending needs keyboard and pointer control.",

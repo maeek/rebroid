@@ -3,7 +3,10 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react'
 import RFB from '@novnc/novnc'
 import { findsPicture, holdPicture, type HeldPicture } from '@/shared/ui/screen-stage/held-picture'
+import { syncConsoleClipboard } from './console-clipboard-sync'
+import { consoleQualitySettings, type ConsoleQuality } from './console-quality'
 import { consoleTextChords } from './console-text'
+import { watchConsoleTraffic, type ConsoleTraffic } from './console-traffic'
 import type { ConsoleChord, ConsoleKey } from './console-keys'
 import type { ConsoleScalingMode } from './console-session'
 import type { VirtualMachineKeyboardLayout } from '@/shared/contracts/virtual-machines'
@@ -19,6 +22,8 @@ export type ConsoleScreenHandle = {
   focus: () => void
   /** The guest's framebuffer size, or null before the first frame. */
   guestSize: () => { width: number; height: number } | null
+  /** What came over the connection so far, or null before it opened. */
+  traffic: () => ConsoleTraffic | null
 }
 
 const socketClosed = 3
@@ -26,8 +31,9 @@ const socketClosed = 3
 const firstPictureCheckMs = 80
 
 /**
- * noVNC copies between the browser's and the guest's clipboard by itself where the browser allows it, and then reports
- * no received text. It has no option for that, so this gives it the answer of a browser that does not allow it.
+ * noVNC copies between the browser's and the guest's clipboard by itself in Chromium only, and then reports no received
+ * text. `syncConsoleClipboard` does it in every browser. noVNC has no option for that, so this gives it the answer of a
+ * browser that does not allow it.
  */
 const turnOffClipboardSync = (rfb: RFB) => {
   const { _asyncClipboard: sync } = rfb as unknown as { _asyncClipboard?: { _isAvailable: boolean | null } }
@@ -46,6 +52,9 @@ type ConsoleScreenProps = {
   url: string
   viewOnly: boolean
   scaling: ConsoleScalingMode
+  quality: ConsoleQuality
+  /** Keep the browser's and the guest's clipboard the same. */
+  syncClipboard: boolean
   onConnected: () => void
   /** The guest shows this picture, or the person already uses the screen without one. May come more than once. */
   onPainted: (picture: HeldPicture | null) => void
@@ -65,6 +74,8 @@ const ConsoleScreen = ({
   url,
   viewOnly,
   scaling,
+  quality,
+  syncClipboard,
   onConnected,
   onPainted,
   onClosed,
@@ -73,12 +84,14 @@ const ConsoleScreen = ({
 }: ConsoleScreenProps) => {
   const target = useRef<HTMLDivElement>(null)
   const client = useRef<RFB | null>(null)
+  const traffic = useRef<ReturnType<typeof watchConsoleTraffic> | null>(null)
+  const clipboards = useRef<ReturnType<typeof syncConsoleClipboard> | null>(null)
   const callbacks = useRef({ onConnected, onPainted, onClosed, onTaken, onClipboard })
-  const options = useRef({ viewOnly, scaling })
+  const options = useRef({ viewOnly, scaling, quality, syncClipboard })
 
   useEffect(() => {
     callbacks.current = { onConnected, onPainted, onClosed, onTaken, onClipboard }
-    options.current = { viewOnly, scaling }
+    options.current = { viewOnly, scaling, quality, syncClipboard }
   })
 
   // A layout effect's cleanup runs while the canvas is still in its place.
@@ -105,9 +118,22 @@ const ConsoleScreen = ({
         focused = element.contains(document.activeElement)
         picture = holdPicture(element.querySelector('canvas'), element)
       })
+      const watched = watchConsoleTraffic(
+        socket,
+        () => consoleQualitySettings[options.current.quality].updatesPerSecond
+      )
+      traffic.current = watched
       const rfb = new RFB(element, socket, { shared: true })
       client.current = rfb
       turnOffClipboardSync(rfb)
+      const synced = syncConsoleClipboard({
+        element,
+        enabled: () => options.current.syncClipboard && !options.current.viewOnly,
+        paste: text => rfb.clipboardPasteFrom(text),
+        sendKey: ({ keysym, code }, down) => rfb.sendKey(keysym, code, down)
+      })
+      clipboards.current = synced
+      rfb.compressionLevel = consoleQualitySettings[options.current.quality].compressionLevel
       rfb.background = 'rgb(0, 0, 0)'
       rfb.showDotCursor = true
       rfb.viewOnly = options.current.viewOnly
@@ -135,7 +161,9 @@ const ConsoleScreen = ({
         lookIn(firstPictureCheckMs)
       }
       const clipboard = (event: CustomEvent<{ text: string }>) => {
-        if (live) callbacks.current.onClipboard(event.detail.text)
+        if (!live) return
+        synced.received(event.detail.text)
+        callbacks.current.onClipboard(event.detail.text)
       }
       const closed = (event: CloseEvent) => {
         disconnected = true
@@ -152,6 +180,10 @@ const ConsoleScreen = ({
         rfb.removeEventListener('clipboard', clipboard)
         socket.removeEventListener('close', closed)
         client.current = null
+        traffic.current = null
+        clipboards.current = null
+        watched.stop()
+        synced.stop()
         // noVNC logs an error when asked to disconnect a connection that already ended.
         if (socket.readyState !== socketClosed) rfb.disconnect()
       }
@@ -174,6 +206,10 @@ const ConsoleScreen = ({
     rfb.resizeSession = scaling === 'resize' && !viewOnly
   }, [viewOnly, scaling])
 
+  useEffect(() => {
+    if (client.current) client.current.compressionLevel = consoleQualitySettings[quality].compressionLevel
+  }, [quality])
+
   useImperativeHandle(
     handle,
     () => ({
@@ -188,12 +224,16 @@ const ConsoleScreen = ({
         return untyped
       },
       tapKey: ({ keysym, code }) => client.current?.sendKey(keysym, code),
-      pasteClipboard: text => client.current?.clipboardPasteFrom(text),
+      pasteClipboard: text => {
+        clipboards.current?.given(text)
+        client.current?.clipboardPasteFrom(text)
+      },
       focus: () => client.current?.focus(),
       guestSize: () => {
         const canvas = target.current?.querySelector('canvas')
         return canvas && canvas.width > 0 && canvas.height > 0 ? { width: canvas.width, height: canvas.height } : null
-      }
+      },
+      traffic: () => traffic.current?.read() ?? null
     }),
     []
   )

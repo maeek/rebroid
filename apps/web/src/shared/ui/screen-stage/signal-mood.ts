@@ -28,11 +28,11 @@ export type SignalLevels = {
 export const signalStart: SignalLevels = { glyphs: 0, flow: 0.3, tear: 0, alarm: 0, blur: 0, dim: 0 }
 
 export const signalLevels: Record<SignalMood, SignalLevels> = {
-  asleep: { glyphs: 0.6, flow: 0.4, tear: 0, alarm: 0, blur: 1, dim: 1 },
-  tuning: { glyphs: 1, flow: 1.5, tear: 0, alarm: 0, blur: 0.6, dim: 0.8 },
-  adrift: { glyphs: 0.8, flow: 0.7, tear: 0, alarm: 0, blur: 0.8, dim: 0.88 },
-  lost: { glyphs: 1, flow: 0.7, tear: 1, alarm: 1, blur: 0.8, dim: 0.88 },
-  live: { glyphs: 0, flow: 1.5, tear: 0, alarm: 0, blur: 0, dim: 0 }
+  asleep: { glyphs: 0.6, flow: 0.8, tear: 0, alarm: 0, blur: 1, dim: 1 },
+  tuning: { glyphs: 1, flow: 3, tear: 0, alarm: 0, blur: 0.6, dim: 0.8 },
+  adrift: { glyphs: 0.8, flow: 2, tear: 0, alarm: 0, blur: 0.8, dim: 0.88 },
+  lost: { glyphs: 1, flow: 1.4, tear: 1, alarm: 1, blur: 0.8, dim: 0.88 },
+  live: { glyphs: 0, flow: 3, tear: 0, alarm: 0, blur: 0, dim: 0 }
 }
 
 /** Moves a level towards its target by the time that passed, so a slow frame lands where fast ones would. */

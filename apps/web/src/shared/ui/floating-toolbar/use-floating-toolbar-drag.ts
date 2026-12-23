@@ -11,7 +11,8 @@ const keyboardMoves: Record<string, Position> = {
   ArrowDown: { x: 0, y: 16 }
 }
 
-export const useFloatingToolbarDrag = () => {
+/** Keeps a toolbar inside its bounds while a person drags it by its handle or moves it with the arrow keys. */
+export const useFloatingToolbarDrag = (start: 'left' | 'center' = 'left') => {
   const boundsRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ pointerId: number; offset: Position } | null>(null)
@@ -37,11 +38,13 @@ export const useFloatingToolbarDrag = () => {
     const toolbar = toolbarRef.current
     if (!bounds || !toolbar) return
 
+    if (start === 'center') moveToolbar(() => ({ x: (bounds.clientWidth - toolbar.offsetWidth) / 2, y: 0 }))
+    if (typeof ResizeObserver === 'undefined') return
     const resize = new ResizeObserver(() => moveToolbar(current => current))
     resize.observe(bounds)
     resize.observe(toolbar)
     return () => resize.disconnect()
-  }, [])
+  }, [start])
 
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0 || drag.current || !toolbarRef.current) return

@@ -1,9 +1,13 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import { clampConsoleHeight, consoleHeightCookie, defaultConsoleHeight, parseConsoleHeight } from './console-height'
+import { consoleQualities, defaultConsoleQuality, type ConsoleQuality } from './console-quality'
 import { scalingModes, type ConsoleScalingMode } from './console-session'
 
 export const consoleHeightKey = 'rebroid.console-player.height'
 export const consoleScalingKey = 'rebroid.console-player.scaling'
+
+export const consoleQualityKey = 'rebroid.console-player.quality'
+export const consoleClipboardSyncKey = 'rebroid.console-player.clipboard-sync'
 
 export const consoleHeightStep = 24
 
@@ -43,20 +47,14 @@ export const shareConsoleHeight = (known: number | null) => {
   if (stored !== null && stored !== known) writeHeightCookie(stored)
 }
 
-const readStoredConsoleScaling = (): ConsoleScalingMode | null => {
-  const value = read(consoleScalingKey)
-  return scalingModes.find(mode => mode === value) ?? null
-}
-
-const storeConsoleScaling = (mode: ConsoleScalingMode) => write(consoleScalingKey, mode)
-
 /** The height that gives a guest of this size the page width, within the allowed range. */
 export const heightForAspect = (width: number, guest: { width: number; height: number }, max: number) =>
   guest.width > 0 ? clampConsoleHeight((width * guest.height) / guest.width, max) : null
 
 const listeners = new Set<() => void>()
 let memoryHeight: number | null = null
-let memoryScaling: ConsoleScalingMode | null = null
+/** What a browser without storage chose, by key. */
+const memoryChoices = new Map<string, string>()
 
 const subscribe = (onChange: () => void) => {
   listeners.add(onChange)
@@ -89,16 +87,33 @@ export const useConsoleHeight = () => {
   return [height, setHeight] as const
 }
 
-/** The player's stored scaling mode: Fit until the browser's storage is read. */
-export const useConsoleScaling = () => {
-  const scaling = useSyncExternalStore(
+/** A stored choice between a few values: `initial` until the browser's storage is read. */
+const useStoredChoice = <Value extends string>(key: string, values: readonly Value[], initial: Value) => {
+  const choice = useSyncExternalStore(
     subscribe,
-    () => readStoredConsoleScaling() ?? memoryScaling ?? 'fit',
-    () => 'fit' as const
+    () => {
+      const stored = read(key) ?? memoryChoices.get(key)
+      return values.find(value => value === stored) ?? initial
+    },
+    () => initial
   )
-  const setScaling = (next: ConsoleScalingMode) => {
-    memoryScaling = storeConsoleScaling(next) ? null : next
+  const choose = (next: Value) => {
+    if (write(key, next)) memoryChoices.delete(key)
+    else memoryChoices.set(key, next)
     notify()
   }
-  return [scaling, setScaling] as const
+  return [choice, choose] as const
+}
+
+/** The player's stored scaling mode. */
+export const useConsoleScaling = () => useStoredChoice<ConsoleScalingMode>(consoleScalingKey, scalingModes, 'fit')
+
+/** The player's stored quality. It belongs to the browser, as its connection does. */
+export const useConsoleQuality = () =>
+  useStoredChoice<ConsoleQuality>(consoleQualityKey, consoleQualities, defaultConsoleQuality)
+
+/** Whether the browser's and the guest's clipboard are kept the same. */
+export const useConsoleClipboardSync = () => {
+  const [choice, choose] = useStoredChoice(consoleClipboardSyncKey, ['on', 'off'], 'on')
+  return [choice === 'on', (on: boolean) => choose(on ? 'on' : 'off')] as const
 }

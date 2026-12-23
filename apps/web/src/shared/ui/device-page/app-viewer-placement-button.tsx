@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef } from 'react'
 import { IconLayoutNavbar, IconLayoutSidebarRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { KbdGroup } from '@/components/ui/kbd'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { ViewerPlacement } from '@/shared/model/settings/viewer-placement'
 
@@ -24,18 +25,7 @@ const isViewerLayoutShortcut = (event: KeyboardEvent) =>
 
 const LayoutShortcutKeys = () => {
   const isAppleKeyboard = /Mac|iPad|iPhone/.test(navigator.platform)
-  return (
-    <span className='flex items-center gap-1'>
-      {shortcutKeys.map(key => (
-        <kbd
-          key={key}
-          className='rounded-control border border-control-border bg-surface-band px-1.5 py-0.5 text-xs leading-none text-foreground-muted'
-        >
-          {key === 'Alt' && isAppleKeyboard ? 'Option' : key}
-        </kbd>
-      ))}
-    </span>
-  )
+  return <KbdGroup keys={shortcutKeys.map(key => (key === 'Alt' && isAppleKeyboard ? 'Option' : key))} />
 }
 
 export const AppViewerPlacementButton = ({

@@ -22,7 +22,13 @@ import { ScreenStage } from '@/shared/ui/screen-stage/screen-stage'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 import { clampConsoleHeight, consoleHeightStyle, maxConsoleHeight } from './console-height'
 import { consoleMood } from './console-mood'
-import { heightForAspect, useConsoleHeight, useConsoleScaling } from './console-preferences'
+import {
+  heightForAspect,
+  useConsoleClipboardSync,
+  useConsoleHeight,
+  useConsoleQuality,
+  useConsoleScaling
+} from './console-preferences'
 import {
   closureOffersReconnect,
   isAccessRefusal,
@@ -117,7 +123,7 @@ export type ConsolePlayerProps = {
   /** What the account may do, for the toolbar before a session says. */
   capabilities: { control: boolean; clipboard: boolean }
   automation?: ConsoleAutomationState
-  /** The machine's icon key. Its emblem keeps a person company while the machine is off or starts. */
+  /** The machine's icon key. Its emblem keeps a person company while there is no picture. */
   icon?: string | null
   /** The guest's keyboard layout, for the text the on-screen keyboard types. */
   keyboardLayout?: VirtualMachineKeyboardLayout
@@ -170,6 +176,8 @@ export const ConsolePlayer = ({
   })
   const [height, setHeight] = useConsoleHeight()
   const [scaling, setScaling] = useConsoleScaling()
+  const [quality, setQuality] = useConsoleQuality()
+  const [clipboardSync, setClipboardSync] = useConsoleClipboardSync()
   /** The player's own element while it is fullscreen. */
   const [fullscreenElement, setFullscreenElement] = useState<HTMLElement | null>(null)
   const fullscreen = fullscreenElement !== null
@@ -213,9 +221,16 @@ export const ConsolePlayer = ({
     const next = heightForAspect(width, guest, max)
     if (next !== null) changeHeight(next)
   }
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen()
-    else void root.current?.requestFullscreen()
+  const toggleFullscreen = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await root.current?.requestFullscreen()
+    // The button that had the focus is gone with its bar, and the next key is meant for the machine.
+    screen.current?.focus()
+  }
+  const readTraffic = () => {
+    const traffic = screen.current?.traffic()
+    const guest = screen.current?.guestSize()
+    return traffic && guest ? { ...traffic, ...guest } : null
   }
 
   const retryAction: StateViewAction = { label: t('actions.retry'), onClick: connect, retry: true }
@@ -332,7 +347,7 @@ export const ConsolePlayer = ({
   const notices: { key: string; text: string }[] = []
   if (automation?.active)
     notices.push({ key: 'automation', text: inputBlocked ? t('automation.blocked') : t('automation.active') })
-  if (pointerSession?.pointer === 'relative-only' && pointerSession.capabilities.control)
+  if (pointerSession?.pointer === 'relative-only' && pointerSession.capabilities.control && !fullscreen)
     notices.push({ key: 'pointer', text: t('relativePointer') })
   if (untyped?.characters && untyped.session === session)
     notices.push({ key: 'untyped', text: t('untyped', { characters: untyped.characters }) })
@@ -356,7 +371,8 @@ export const ConsolePlayer = ({
         data-state={phaseName}
         data-fullscreen={fullscreen || undefined}
         className={cn(
-          'flex min-w-0 flex-col overflow-hidden rounded-panel border border-border/60 bg-surface',
+          'relative flex min-w-0 flex-col overflow-hidden bg-surface',
+          !fullscreen && 'rounded-panel border border-border/60',
           fills && 'h-full min-h-0',
           className
         )}
@@ -369,16 +385,20 @@ export const ConsolePlayer = ({
             clipboardCapability={session?.capabilities.clipboard ?? capabilities.clipboard}
             clipboardInfo={clipboard}
             clipboardReceived={received}
+            clipboardSync={clipboardSync}
+            quality={quality}
             scaling={effectiveScaling}
             resizeDisabled={resizeDisabled}
-            keyboardLayout={keyboardLayout}
             fullscreen={fullscreen}
             fullPageHref={fullPageHref}
             onSendChord={chord => screen.current?.sendChord(chord)}
             onSendClipboard={text => screen.current?.pasteClipboard(text)}
+            onClipboardSync={setClipboardSync}
             onRefreshClipboard={onRefreshClipboard}
+            onQuality={setQuality}
             onScaling={setScaling}
-            onToggleFullscreen={toggleFullscreen}
+            onReading={readTraffic}
+            onToggleFullscreen={() => void toggleFullscreen()}
             onKeyboard={() => keyboard.current?.focus()}
             onDisconnect={disconnect}
             onPin={onPin}
@@ -407,6 +427,8 @@ export const ConsolePlayer = ({
               url={session.url}
               viewOnly={viewOnly}
               scaling={effectiveScaling}
+              quality={quality}
+              syncClipboard={clipboardSync && session.capabilities.clipboard && clipboard.state !== 'unavailable'}
               onConnected={() => {
                 connected()
                 if (refocus.current && document.activeElement === document.body) screen.current?.focus()
@@ -430,7 +452,7 @@ export const ConsolePlayer = ({
             mood={mood}
             state={stageState()}
             picture={withdrawn ? null : held}
-            emblem={booting && !mini ? icon : null}
+            emblem={mini ? null : icon}
             onOpened={() => setHeld(null)}
           >
             {stateContent() ?? connectingContent()}
